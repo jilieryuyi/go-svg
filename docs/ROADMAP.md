@@ -15714,3 +15714,13 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [x] Assert the empty SVG 2 attribute suppresses XLink template fallback, while the local Pattern remains valid and retains its own drawable children.
 - [x] Keep the regression with existing Pattern href resolver tests in `pattern_test.go`.
 - [ ] Execute focused href tests and full Go tests; validate against an independent SVG implementation.
+
+
+## 2026-12-18 — Self-contained Pattern with cyclic optional href
+
+**Status: resolver regression authored; runtime-unverified.**
+
+- [x] Cover a Pattern that supplies all template attributes and drawable children while its optional href participates in a cycle.
+- [x] Assert the resolver keeps the local geometry attributes and content without traversing the unnecessary cyclic template chain.
+- [x] Extend the existing `pattern_test.go`; no new test file.
+- [ ] Execute focused Pattern href tests and full Go tests; compare behavior with an independent SVG renderer.
