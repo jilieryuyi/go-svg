@@ -16118,3 +16118,8 @@ Added pixel inclusion/exclusion assertions for a translated userSpaceOnUse clip 
 ## 2026-12-18 — L1544: nested SVG viewport and transform regression
 
 Added nested svg viewport/viewBox mapping with preserveAspectRatio=none and an element-level translation to the existing viewport test file. Next cover meet/slice alignment, nested viewport clipping, and rotate/scale combinations after runtime verification.
+
+
+## 2026-12-18 — L1545: nested use rotation, scale, and clipping
+
+Added a nested use interaction case with inner non-uniform scaling, outer rotation, and a local clip. Coordinate expectations are explicitly provisional pending test execution and independent-renderer comparison; retain this as a targeted regression, not a coverage-complete claim.
