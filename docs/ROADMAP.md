@@ -13817,3 +13817,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Tests remain consolidated in `clip_test.go`.
 - Status: **Authored — unverified**; local Go tests and independent renderer checks have not been run.
 - Next L1267: verify independent coordinate mapping for two non-empty consumers using different `clipPathUnits`.
+
+
+## 2026-12-18 — active mapping coverage for both clipPathUnits modes (L1267)
+
+- Added `TestNonEmptySharedConsumersMapDifferentClipPathUnitsIndependently` to `clip_test.go`.
+- Two non-empty instances of one referenced subtree use distinct placements and different ClipPath coordinate systems: objectBoundingBox and userSpaceOnUse.
+- Verifies the expected interior and excluded half for both instances.
+- Status: **Authored — unverified**; tests have not been run locally or compared with an independent renderer.
+- Next L1268: inspect target SVG specification/version and parser support before deciding whether ClipPath element transforms are in scope.
