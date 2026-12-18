@@ -11496,3 +11496,20 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`; edge pixels are avoided to isolate fill-rule semantics from antialiasing.
 - Evidence: **Implemented — unverified**. Verify clip-rule support in the renderer and compare the same SVG with an independent implementation before promoting status.
 - Next: cover `clip-rule="nonzero"` contrast and nested clip-path references, then validate L1569–L1581 as a focused batch.
+
+
+## L1582 — nonzero versus even-odd clip-rule contrast (2026-12-18)
+
+- Added paired subtests over identical same-direction nested contours, varying only `clip-rule` between `nonzero` and `evenodd`.
+- The center pixel distinguishes the filled nonzero region from the even-odd hole; an outer-ring pixel confirms both retain the outer contour.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Confirm the renderer applies `clip-rule` to clip geometry and compare against an independent SVG renderer.
+
+
+## L1583 — clipPath child referencing another clipPath (2026-12-18)
+
+- Added a clipPath whose rectangle child references a second clipPath, producing a restricted child geometry before the outer clip is applied to the target.
+- Pixel assertions cover the expected intersection and excluded areas on both sides and at the lower edge.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Nested clip-path support and exact pixel output require focused Go execution and independent renderer comparison.
+- Next: inspect implementation handling of clip-path on clipPath descendants and cyclic references; then validate L1569–L1583 together.
