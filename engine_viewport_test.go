@@ -18921,6 +18921,50 @@ func TestSVGNonScalingStrokeTransformAndPaintBoundsScope(t *testing.T) {
 	}
 }
 
+// L1634: resource-aware Marker extents are not yet part of the local geometry
+// bounds model. Every marker position, inherited marker values, and <use>
+// instances must therefore fail closed rather than return clipped bounds.
+func TestSVGMarkerPaintBoundsFailClosedAcrossPositionsAndUse(t *testing.T) {
+	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
+	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+		t.Run(property, func(t *testing.T) {
+			marked := &svgNode{name: "path", attrs: map[string]string{
+				"d": "M0 0L10 0", "stroke": "black", property: "url(#arrow)",
+			}}
+			if _, ok := svgStrokeBoundsExpansion(marked, parent); ok {
+				t.Fatalf("%s must reject ordinary local-space bounds", property)
+			}
+			if svgSubtreeHasSupportedPaintBounds(marked, parent, nil, nil) {
+				t.Fatalf("%s must reject supported subtree paint bounds", property)
+			}
+			use := &svgNode{name: "use", attrs: map[string]string{"href": "#marked"}}
+			if svgSubtreeHasSupportedPaintBounds(use, parent, map[string]*svgNode{"marked": marked}, nil) {
+				t.Fatalf("<use> of %s geometry must reject supported subtree paint bounds", property)
+			}
+		})
+	}
+
+	inherited := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1,
+		lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16,
+		markerStart: "url(#inherited)"}
+	child := &svgNode{name: "path", attrs: map[string]string{"d": "M0 0L10 0", "stroke": "black"}}
+	if _, ok := svgStrokeBoundsExpansion(child, inherited); ok {
+		t.Fatal("inherited marker-start must reject ordinary local-space bounds")
+	}
+	child.attrs["style"] = "marker-start:none"
+	if _, ok := svgStrokeBoundsExpansion(child, inherited); !ok {
+		t.Fatal("explicit marker-start:none should restore ordinary stroke bounds eligibility")
+	}
+
+	group := &svgNode{name: "g", children: []*svgNode{{name: "path", attrs: map[string]string{
+		"d": "M0 0L10 0", "stroke": "black",
+	}}}}
+	group.attrs = map[string]string{"marker-mid": "url(#group-marker)"}
+	if svgSubtreeHasSupportedPaintBounds(group, parent, nil, nil) {
+		t.Fatal("group-inherited marker must reject subtree paint bounds")
+	}
+}
+
 
 // L1631: marker properties participate in the inherited SVG style cascade.
 // Rendering marker resources remains a separate conformance gap; this test
