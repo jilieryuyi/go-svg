@@ -12442,3 +12442,8 @@ Added render-level pixel-equivalence checks for missing fragment targets, target
 Added an end-to-end render matrix for Marker overflow: UA default, explicit hidden/visible, initial, unset, and inherit from visible/hidden parent values. The test checks paint both outside and inside the Marker viewport, distinguishing overflow clipping from missing Marker rendering.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+## L1837 — Marker viewBox and preserveAspectRatio mapping
+
+Added a render-level comparison using a square Marker viewBox mapped into a wide Marker viewport. `xMidYMid meet`, `none`, and `xMidYMid slice` must produce distinct pixel outputs, while each mode must retain visible Marker content. This isolates Marker-local viewBox scaling/alignment from outer SVG viewport behavior.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
