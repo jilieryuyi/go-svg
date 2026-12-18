@@ -7232,3 +7232,100 @@ func TestNestedUseTargetAndContentObjectBoundsUseDistinctFrames(t *testing.T) {
 		}
 	}
 }
+
+
+// L1257: multiple nested consumers of one referenced subtree retain
+// instance-local target clips and group-opacity compositing surfaces.
+func TestSharedNestedUseConsumersKeepClipAndOpacityStateInstanceLocal(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="112" height="28"
+		viewBox="0 0 112 28" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="target-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="content-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<g id="shared-painted-content">
+				<g opacity="0.5">
+					<rect x="10" y="3" width="10" height="10" fill="yellow"/>
+					<rect x="10" y="3" width="10" height="10" fill="blue"/>
+				</g>
+			</g>
+			<g id="shared-clipped-content" clip-path="url(#content-half)">
+				<use href="#shared-painted-content"/>
+			</g>
+			<g id="shared-nested-consumer">
+				<use href="#shared-clipped-content"/>
+				<rect x="30" y="3" width="10" height="10" fill="purple"/>
+			</g>
+			<g id="later-independent">
+				<rect x="10" y="17" width="10" height="8" fill="orange"/>
+			</g>
+		</defs>
+		<use href="#shared-nested-consumer" transform="translate(2 1)"
+			clip-path="url(#target-half)"/>
+		<use href="#shared-nested-consumer" transform="translate(52 1) scale(0.75 1)"
+			clip-path="url(#target-half)"/>
+		<use href="#later-independent" transform="translate(2 1)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 112, Height: 28})
+	if err != nil {
+		t.Fatalf("Render() shared nested-use consumers: %v", err)
+	}
+
+	// Each consumer maps the inner [10,20] content frame independently.
+	// The target frame spans [10,40], but the content half-clip restricts
+	// painted pixels to the first half of the inner group.
+	for _, p := range []struct {
+		name string
+		x, y int
+	}{
+		{name: "first consumer overlap", x: 14, y: 7},
+		{name: "scaled consumer overlap", x: 60, y: 7},
+	} {
+		got := color.NRGBAModel.Convert(img.At(p.x, p.y)).(color.NRGBA)
+		if got.A < 110 || got.A > 145 {
+			t.Errorf("%s at (%d,%d) = %#v, want one approximately 50%% group composite", p.name, p.x, p.y, got)
+		}
+		if got.B <= got.G {
+			t.Errorf("%s at (%d,%d) = %#v, want top blue child", p.name, p.x, p.y, got)
+		}
+	}
+
+	// The second consumer's scale changes its local-to-device mapping. Its
+	// content clip must not inherit the first consumer's device-space bounds.
+	for _, p := range []struct {
+		name string
+		x, y int
+	}{
+		{name: "first consumer beyond content half", x: 19, y: 7},
+		{name: "scaled consumer beyond content half", x: 62, y: 7},
+		{name: "first consumer outside target half", x: 29, y: 7},
+		{name: "scaled consumer outside target half", x: 72, y: 7},
+	} {
+		got := color.NRGBAModel.Convert(img.At(p.x, p.y)).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("%s at (%d,%d) = %#v, want transparent", p.name, p.x, p.y, got)
+		}
+	}
+
+	// The independent later sibling is opaque and must not inherit either
+	// shared consumer's clip or opacity state.
+	for _, p := range []struct {
+		name string
+		x, y int
+		want bool
+	}{
+		{name: "later sibling interior", x: 14, y: 21, want: true},
+		{name: "later sibling exterior", x: 19, y: 21, want: false},
+	} {
+		got := color.NRGBAModel.Convert(img.At(p.x, p.y)).(color.NRGBA)
+		if p.want && (got.R < 180 || got.G < 70 || got.B > 80 || got.A < 240) {
+			t.Errorf("%s at (%d,%d) = %#v, want opaque orange", p.name, p.x, p.y, got)
+		}
+		if !p.want && got.A != 0 {
+			t.Errorf("%s at (%d,%d) = %#v, want transparent", p.name, p.x, p.y, got)
+		}
+	}
+}
