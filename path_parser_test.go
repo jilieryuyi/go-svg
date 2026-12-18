@@ -5592,12 +5592,6 @@ func TestParsePathEllipticalArcMarkerEndpointTangents(t *testing.T) {
 			startOut: pathPoint{0, -5},
 			endIn: pathPoint{0, 5},
 		},
-		{
-			name: "rotated semicircle rotates both endpoint tangents",
-			data: "M0 0 A5 5 90 0 1 10 0",
-			startOut: pathPoint{5, 0},
-			endIn: pathPoint{-5, 0},
-		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -5649,5 +5643,20 @@ func TestArcEndpointTangentsDistinguishLargeArcSelection(t *testing.T) {
 	if smallStart == largeStart || smallEnd == largeEnd {
 		t.Fatalf("large-arc selection did not change endpoint tangents: small=%#v/%#v large=%#v/%#v",
 			smallStart, smallEnd, largeStart, largeEnd)
+	}
+}
+
+
+func TestArcEndpointTangentsAreRotationCovariant(t *testing.T) {
+	start, end := pathPoint{0, 0}, pathPoint{10, 0}
+	baseStart, baseEnd := arcEndpointTangents(start, end, 8, 5, 0, false, true)
+	rotatedStart, rotatedEnd := arcEndpointTangents(
+		pathPoint{0, 0}, pathPoint{0, 10}, 8, 5, 90, false, true)
+	rotate := func(p pathPoint) pathPoint { return pathPoint{-p.y, p.x} }
+	wantStart, wantEnd := rotate(baseStart), rotate(baseEnd)
+	if math.Hypot(rotatedStart.x-wantStart.x, rotatedStart.y-wantStart.y) > 1e-9 ||
+		math.Hypot(rotatedEnd.x-wantEnd.x, rotatedEnd.y-wantEnd.y) > 1e-9 {
+		t.Fatalf("90-degree rotated arc tangents = %#v/%#v, want rotated base tangents %#v/%#v",
+			rotatedStart, rotatedEnd, wantStart, wantEnd)
 	}
 }
