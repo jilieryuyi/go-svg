@@ -15326,13 +15326,19 @@ func TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots(t *testing.T) {
 			</svg>`
 			root, err := parseSVG(strings.NewReader(src))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-			ids := map[string]*svgNode{
-				"hidden": root.children[0].children[0],
-				"nested": root.children[0].children[1],
+			var defs *svgNode
+			instances := make([]*svgNode, 0, 2)
+			for _, child := range root.children {
+				if child.name == "defs" { defs = child }
+				if child.name == "use" { instances = append(instances, child) }
 			}
+			if defs == nil || len(defs.children) < 2 || len(instances) != 2 {
+				t.Fatal("test setup: defs or use instances not found")
+			}
+			ids := map[string]*svgNode{"hidden": defs.children[0], "nested": defs.children[1]}
 			for _, instance := range []struct{name string; node *svgNode}{
-				{name:"direct use", node:root.children[1]},
-				{name:"nested use", node:root.children[2]},
+				{name:"direct use", node:instances[0]},
+				{name:"nested use", node:instances[1]},
 			} {
 				t.Run(instance.name, func(t *testing.T) {
 					bounds, boundsErr := nodeGeometryBoundsWithViewport(instance.node, ids, make(map[string]bool), 40, 30, 16, 16, nil)
