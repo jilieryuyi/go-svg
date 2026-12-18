@@ -5866,6 +5866,58 @@ func rootComputedFontSize(n *svgNode) float64 {
 	return computedFontSizeWithRoot(value,16,16)
 }
 
+// resolveSVGClipCascade applies the shared author candidate resolver to
+// SVG 1.1 clip. Invalid declarations without var() are discarded before
+// cascade; values containing var() are validated after substitution. The
+// presentation attribute is deliberately handled by styleFor only after the
+// author candidate stream is exhausted.
+func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
+	if n == nil || !svg11PropertyAppliesTo(n, "clip") {
+		return "", false
+	}
+	candidates := cssCascadeCandidates(n, "clip")
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		raw := strings.TrimSpace(candidate.value)
+		keyword := strings.ToLower(raw)
+		if keyword != "inherit" && keyword != "initial" && keyword != "unset" &&
+			keyword != "revert" && keyword != "revert-layer" &&
+			!strings.Contains(strings.ToLower(raw), "var(") {
+			if _, _, valid := parseSVG11ClipValue(raw); !valid {
+				continue
+			}
+		}
+		kept = append(kept, candidate)
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(raw string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0)
+	})
+	if !ok {
+		return "", false
+	}
+	value := strings.TrimSpace(winner.value)
+	switch strings.ToLower(value) {
+	case "revert":
+		// User and UA origins are not modeled. Author revert therefore
+		// reaches the property's initial value, not the XML presentation hint.
+		return "auto", true
+	case "inherit":
+		if parent.clip == "" {
+			return "auto", true
+		}
+		return parent.clip, true
+	case "initial", "unset":
+		return "auto", true
+	default:
+		if _, _, valid := parseSVG11ClipValue(value); valid {
+			return value, true
+		}
+		// Invalid-at-computed-value declarations become unset. They do not
+		// reveal a lower-priority author declaration or presentation hint.
+		return "auto", true
+	}
+}
+
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
 	// opacity is a non-inherited compositing property. Group opacity is
@@ -5876,89 +5928,13 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s.clip = "auto"
 	property := func(key string) (string, bool) { return styleProperty(n,key) }
 	if s.maskType == "" { s.maskType = "luminance" }
-	if value, ok := property("clip"); ok {
-		rawValue := value
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0); valid {
-			value = resolved
-		} else {
-			value = "unset"
-		}
-		keyword := strings.ToLower(strings.TrimSpace(value))
-		if keyword == "revert" {
-			// There are no modeled user-origin declarations, so author-origin
-			// revert exposes the initial clip value.
-			s.clip = "auto"
-		} else if keyword == "revert-layer" {
-			// var() is substituted after the declaration wins the cascade.
-			// Preserve that declaration's layer when applying the resulting
-			// CSS-wide rollback keyword.
-			_, sheetOK, sheetImportant, _, _, _, _, sheetLayerRank := stylesheetProperty(n, "clip")
-			inlineValue, inlineOK, inlineImportant := cssDeclarationValue(n.attrs["style"], "clip")
-			inlineWins := inlineOK && (!sheetImportant || inlineImportant && sheetLayerRank <= -1)
-			excludedLayers := make(map[string]bool)
-			if inlineWins && inlineValue == rawValue {
-				excludedLayers[""] = true
-			} else if sheetOK {
-				excludedLayers[stylesheetWinningLayer(n, "clip", nil)] = true
-			}
-			for {
-				layered, layeredOK, layeredImportant, _, _, _, _, layeredLayerRank := stylesheetPropertyExcludingLayers(n, "clip", excludedLayers)
-				// A stylesheet rollback can expose the inline declaration. Inline
-				// declarations share the unlayered author layer: they outrank
-				// unlayered stylesheet declarations by specificity, outrank
-				// named normal layers, but remain below named important layers.
-				inlineValue, inlineOK, inlineImportant := cssDeclarationValue(n.attrs["style"], "clip")
-				inlineWins := !excludedLayers[""] && inlineOK &&
-					(!layeredImportant || inlineImportant && layeredLayerRank <= -1)
-				if inlineWins {
-					layered, layeredOK = inlineValue, true
-				}
-				if !layeredOK {
-					// With no remaining author declaration, the presentation
-					// attribute is the next lower-priority source.
-					if hint, exists := n.attrs["clip"]; exists && svgPresentationAttributeApplies(n, "clip") {
-						if _, _, valid := parseSVG11ClipValue(hint); valid { s.clip = strings.TrimSpace(hint) }
-					}
-					break
-				}
-				if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, layered, 0); valid {
-					layered = resolved
-				} else {
-					layered = "unset"
-				}
-				layeredKeyword := strings.ToLower(strings.TrimSpace(layered))
-				if layeredKeyword == "revert-layer" {
-					// Substitution can reveal another rollback keyword at each
-					// lower layer, including the inline unlayered layer.
-					if inlineWins {
-						excludedLayers[""] = true
-					} else {
-						nextLayer := stylesheetWinningLayer(n, "clip", excludedLayers)
-						excludedLayers[nextLayer] = true
-					}
-					continue
-				}
-				switch layeredKeyword {
-				case "revert", "initial", "unset":
-					s.clip = "auto"
-				case "inherit":
-					s.clip = parent.clip
-					if s.clip == "" { s.clip = "auto" }
-				default:
-					if _, _, valid := parseSVG11ClipValue(layered); valid { s.clip = strings.TrimSpace(layered) }
-				}
-				break
-			}
-		} else {
-			switch keyword {
-			case "inherit":
-				s.clip = parent.clip
-				if s.clip == "" { s.clip = "auto" }
-			case "initial", "unset":
-				s.clip = "auto"
-			default:
-				if _, _, valid := parseSVG11ClipValue(value); valid { s.clip = strings.TrimSpace(value) }
-			}
+	if value, ok := resolveSVGClipCascade(n, parent); ok {
+		s.clip = value
+	} else if hint, exists := n.attrs["clip"]; exists && svgPresentationAttributeApplies(n, "clip") {
+		// SVG presentation attributes are the lowest-priority fallback after
+		// all author declarations (including revert-layer) are exhausted.
+		if _, _, valid := parseSVG11ClipValue(hint); valid {
+			s.clip = strings.TrimSpace(hint)
 		}
 	}
 	if value, ok := property("mask-type"); ok {
