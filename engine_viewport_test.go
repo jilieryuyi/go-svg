@@ -17055,3 +17055,36 @@ func TestClipPathNestedChildrenInheritDisplayAndVisibility(t *testing.T) {
 		})
 	}
 }
+
+
+// L1579-L1580: clipPath child shapes contribute a union of clipping areas,
+// and transforms on nested groups map each child into the clip coordinate space.
+func TestClipPathMultipleChildrenUnionWithNestedTransforms(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+		<defs>
+			<clipPath id="unionTransformedClip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="2" width="5" height="5"/>
+				<g transform="translate(12 0)">
+					<g transform="translate(0 8)">
+						<circle cx="4" cy="4" r="3"/>
+					</g>
+				</g>
+			</clipPath>
+		</defs>
+		<rect width="32" height="20" fill="teal" clip-path="url(#unionTransformedClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{4, 4}, {16, 12}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 128, B: 128, A: 255}) {
+			t.Errorf("union clip interior at (%d,%d) = %#v, want opaque teal", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{10, 4}, {12, 12}, {16, 17}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("union clip exterior at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
