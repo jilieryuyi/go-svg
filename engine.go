@@ -6037,14 +6037,38 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 	byFirstDeclaration(topLevel)
 	for parent := range children { byFirstDeclaration(children[parent]) }
 	ordered := make(map[string]int, len(layerOrder))
-	var visitLayer func(string)
 	nextOrder := 0
-	visitLayer = func(name string) {
-		for _, child := range children[name] { visitLayer(child) }
-		ordered[name] = nextOrder
-		nextOrder++
+	// Use an explicit post-order stack: layer nesting is input-controlled, so
+	// flattening must not consume the Go call stack even when the layer budget
+	// permits a very deep path.
+	type layerVisit struct {
+		name string
+		exit bool
 	}
-	for _, name := range topLevel { visitLayer(name) }
+	stack := make([]layerVisit, 0, len(layerOrder)*2)
+	for i := len(topLevel)-1; i >= 0; i-- {
+		stack = append(stack, layerVisit{name: topLevel[i]})
+	}
+	for len(stack) > 0 {
+		last := len(stack)-1
+		visit := stack[last]
+		stack = stack[:last]
+		if visit.exit {
+			if _, exists := ordered[visit.name]; !exists {
+				ordered[visit.name] = nextOrder
+				nextOrder++
+			}
+			continue
+		}
+		if _, exists := ordered[visit.name]; exists { continue }
+		stack = append(stack, layerVisit{name: visit.name, exit: true})
+		for i := len(children[visit.name])-1; i >= 0; i-- {
+			child := children[visit.name][i]
+			if _, exists := ordered[child]; !exists {
+				stack = append(stack, layerVisit{name: child})
+			}
+		}
+	}
 	for i := range out {
 		if out[i].layer != "" { out[i].layerOrder = ordered[out[i].layer] }
 	}
