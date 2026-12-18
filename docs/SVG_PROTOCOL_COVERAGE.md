@@ -10109,3 +10109,18 @@ Added grouped regressions to rounded_rect_test.go and paint_test.go for coarse/f
 Extracted svgGeometrySamplingTolerance so rounded rectangles and circles/ellipses use the same rule: 0.01 output-pixel target only when path-length computes to a valid value; otherwise retain 0.25. Added TestSVGGeometrySamplingToleranceRequiresValidPathLength for missing, valid, invalid, and unresolved-variable cases. This removes duplicated activation logic and makes the ordinary rendering path's tessellation budget directly testable.
 
 **Evidence status: implementation + authored test / runtime-unverified.** Source-level call-site audit confirms all roundedRectPath calls now handle the returned error and every flattenCubic call supplies a point budget. Go compilation and test execution remain outstanding.
+
+
+## Active SVG protocol coverage — L1416 computed path-length activation cascade (2026-12-18)
+
+Extended the existing paint_test.go path-length sampling gate matrix through the computed-value path, rather than testing only raw attribute strings. The grouped cases exercise SVG pathLength presentation-attribute mapping, inline CSS precedence over the presentation hint, custom-property substitution, zero as a valid computed non-negative length, and rejection of negative and percentage values. Each case checks both svgComputedPathLength and the selected geometry sampling tolerance (0.01 for a valid computed value, 0.25 otherwise).
+
+**Evidence status: authored / runtime-unverified.** These tests have not been executed. This checkpoint does not claim CSS stylesheet selector/cascade coverage, inheritance semantics, or independent browser parity; those remain separate audit items. No new test file was created.
+
+### Next L1417 plan
+
+1. Audit path-length CSS-wide keywords (initial, unset, revert, revert-layer, and explicit inherit) against the non-inherited SVG 2 property definition and cascade rollback behavior.
+2. Add a compact stylesheet-vs-inline-vs-presentation-hint precedence matrix in paint_test.go, keeping invalid declaration recovery distinct from a valid lower-priority declaration.
+3. Verify custom-property inheritance and fallback behavior through actual ancestor/child computed styles, including cycles and invalid substitutions.
+4. Keep path-length sampling activation separate from dash calibration and preserve the ordinary 0.25 tessellation path when no valid computed value exists.
+5. Run focused and full Go validation plus browser-reference comparisons when a source checkout/runtime is available; do not promote authored fixtures to executed evidence.
