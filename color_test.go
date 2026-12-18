@@ -1945,3 +1945,39 @@ func TestSVGTypeSelectorsRemainXMLCaseSensitive(t *testing.T) {
 		t.Fatalf("uppercase RECT selector matched lowercase SVG rect: %#v; want lime", got)
 	}
 }
+
+ 
+// L1380: color is inherited, while currentColor in paint properties consumes
+// the element's computed color. Layer rollback must expose the XML color hint.
+func TestSVGColorRevertLayerRestoresHintForCurrentColorPaint(t *testing.T) {
+	render := func(stylesheet string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="22"
+			color="#1648c0">
+			<style>` + stylesheet + `</style>
+			<g color="currentColor">
+				<rect x="2" y="2" width="10" height="10" fill="currentColor"/>
+				<path d="M15 4 L25 18" fill="none" stroke="currentColor" stroke-width="4"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 28, Height: 22})
+		if err != nil { t.Fatalf("Render(%q): %v", stylesheet, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	baseline := render("")
+	for _, stylesheet := range []string{
+		"@layer override { svg { color: revert-layer; } }",
+		"@layer override { svg { color: var(--missing, revert-layer); } }",
+		"@layer override { g { color: currentColor; } }",
+	} {
+		got := render(stylesheet)
+		if !bytes.Equal(got, baseline) {
+			t.Fatalf("currentColor paint changed for stylesheet %q", stylesheet)
+		}
+	}
+	painted := 0
+	for i := 3; i < len(baseline); i += 4 {
+		if baseline[i] != 0 { painted++ }
+	}
+	if painted == 0 { t.Fatal("currentColor baseline produced no visible pixels") }
+}

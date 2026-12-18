@@ -11900,3 +11900,8 @@ The existing paint cascade resolver already models `fill` and `stroke` XML prese
 ### L1379 — stroke subproperty presentation-hint rollback regressions
 
 Added a grouped Render-level test in the existing `stroke_test.go` for `stroke-width`, `stroke-dasharray`, `stroke-dashoffset`, `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit`. Each property is tested for direct stylesheet `revert-layer` and `var(--missing, revert-layer)`; raster output must match the XML presentation-hint baseline. Test source is authored; execution and independent browser parity remain pending.
+
+
+### L1380 — color/currentColor cascade rollback regressions
+
+Added a grouped Render regression in the existing `color_test.go`. The SVG root supplies an XML `color` presentation hint; a descendant uses `color="currentColor"`, and fill/stroke consume `currentColor`. Cases cover author-layer `revert-layer`, `var(--missing, revert-layer)`, and inherited `currentColor`. Pixel output is compared with the unstyled baseline. Test source is authored; runtime and independent browser parity remain pending.

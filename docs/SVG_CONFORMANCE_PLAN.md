@@ -11873,3 +11873,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No production change was made because the resolver already retains the presentation hints; this checkpoint adds missing regression evidence.
 - **Validation:** source authored; Go formatting, focused/full tests, vet and independent renderer comparison remain pending.
 - **Next:** audit `color` / `currentColor` rollback and inheritance, then verify paint consumers (markers, patterns, gradients) against computed color.
+
+
+## L1380 — inherited color and currentColor propagation
+
+- **Status:** Regression test authored; runtime unverified.
+- Audited `resolveSVGColorCascade` and `styleFor`: the color property is inherited, presentation attributes are retained as lowest-priority candidates, and `currentColor` resolves from the inherited computed color.
+- Added one grouped Render regression in `color_test.go`: root XML `color` hint, descendant `color="currentColor"`, and fill/stroke paint consumption of `currentColor`. Tests direct `revert-layer`, `var()` fallback to `revert-layer`, and inherited `currentColor` against a pixel-identical baseline.
+- No production change was made; the audited source path already expresses the intended fallback/inheritance behavior.
+- **Validation:** source authored; gofmt, focused/full Go tests, vet and browser parity remain pending.
+- **Next:** trace computed color through marker context paint, pattern content, and gradient stops, including object/reference boundaries.

@@ -3154,3 +3154,8 @@ The existing shared paint cascade resolver already appends valid XML `fill` and 
 ## L1379 — stroke subproperty rollback evidence
 
 The shared stroke cascade resolver filters declarations using each property's grammar and adds the valid XML presentation attribute as a lowest-priority candidate. Added grouped raster regressions for six stroke subproperties, covering direct stylesheet `revert-layer` and `var()` fallback. Evidence: **test source authored — runtime unverified**. No browser-equivalence claim is made.
+
+
+## L1380 — color/currentColor inheritance evidence
+
+The color cascade resolver retains the XML `color` attribute as a lowest-priority presentation-hint candidate. `styleFor` maps `currentColor` on the color property to the inherited computed color, and paint resolution receives that computed value for fill/stroke. Added a grouped Render regression covering layer rollback, var() fallback, and currentColor inheritance/consumption. Evidence: **test source authored — runtime unverified**; no browser parity claim.
