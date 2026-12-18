@@ -11274,3 +11274,10 @@ The test is grouped in `engine_viewport_test.go`. Intermediate alignment combina
 - [ ] Execute focused/full Go tests and vet; compare edge alpha against an independent renderer and assess sampling quality.
 
 The implementation uses deterministic 4×4 supersampling. This is an approximation to coverage, not a claim of pixel-identical renderer output; test execution and reference comparison remain required.
+
+## L1550 — transformed nested SVG viewport edge coverage (2026-12-18)
+
+- Added rotation and skew cases to the existing `engine_viewport_test.go` test module. Each case checks for both partially covered boundary pixels and fully covered interior pixels.
+- Evidence status: **Implemented — unverified**. Source and regression fixtures are committed; Go execution, full-suite validation, and independent-renderer parity have not been performed in this environment.
+- Scope note: this is a focused raster-compositing regression, not acceptance of the complete nested viewport or clipping feature family. No global SVG coverage percentage is asserted; S0's normative denominator and exclusions remain prerequisites.
+- Next: compare edge coverage with a named reference renderer, inspect rotated/sheared and fractional overflow defaults, and assess whether the existing supersampling strategy should be shared with other clip compositors.
