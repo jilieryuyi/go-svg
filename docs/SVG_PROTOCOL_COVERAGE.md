@@ -12141,3 +12141,8 @@ Added a layered stylesheet regression in which a later layer's custom-property `
 ### Cascade-layer rollback extensions (2026-12-19)
 
 Added regression cases for nested sibling layers and important declarations. The important case asserts reversed layer precedence for !important custom-property declarations and verifies revert-layer reveals the next eligible important layer. Tests: TestCSSCustomPropertyRevertLayerInNestedLayers and TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder in gradient_test.go. Runtime execution remains pending.
+
+
+### Unlayered / anonymous layer rollback and revert distinction (2026-12-19)
+
+Regression cases now distinguish `revert-layer` from `revert`: unlayered style rollback reveals the last named author layer; author `revert` does not expose a lower author layer in the author-only cascade model; and anonymous layers are separate rollback units. Tests: TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer, TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer, and TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers in gradient_test.go. Runtime execution remains pending.
