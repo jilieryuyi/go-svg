@@ -11735,3 +11735,10 @@ The renderer already rejects non-positive values in svgComputedPathLength; this 
 Added focused helper regressions proving pathLength geometric measurement sums all open subpaths, includes the implicit closing segment for closed subpaths, does not double-count a closing point already present in the point sequence, and handles mixed open/closed subpaths. Tests are consolidated in stroke_test.go. This validates the helper's current polygonal measurement contract only; curve/arc approximation accuracy, runtime execution, and independent renderer comparison remain pending.
 
 - **Status: regression source committed; runtime-unverified.**
+
+
+### L1688 — Curve and arc pathLength measurement tolerance (2026-12-19)
+
+Added a consolidated regression in stroke_test.go for quadratic Bézier, cubic Bézier, and quarter-circle elliptical-arc path lengths. Each case compares the flattened geometric measurement against an analytic reference, requires the tighter sampling tolerance to stay within 0.01 user units, and verifies that tightening the tolerance does not increase the measurement error. The test exercises parsePathWithTolerance plus svgPathLengthScale; it does not replace independent renderer comparison or runtime execution.
+
+- **Status: regression source committed; runtime-unverified.**
