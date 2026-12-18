@@ -5156,3 +5156,41 @@ func TestCSSLayerOrderStatementsPrecedeBlockOrder(t *testing.T) {
 		}
 	}
 }
+
+
+// L1801: normal declarations prefer the unlayered bucket, while important
+// declarations reverse named-layer order and keep unlayered author styles last.
+func TestCSSLayerCascadeImportantAndUnlayeredPrecedence(t *testing.T) {
+	t.Run("normal unlayered beats named layers", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: "@layer base { rect { fill: red; } } @layer theme { rect { fill: blue; } } rect { fill: green; }", parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+		root.children = []*svgNode{style, target}
+		candidates := cssCascadeCandidates(target, "fill")
+		var winner cssCascadeCandidate
+		for _, candidate := range candidates {
+			if winner.value == "" || cssCascadeCandidateWins(candidate, winner) {
+				winner = candidate
+			}
+		}
+		if winner.value != "green" || winner.layer != "" {
+			t.Fatalf("normal winner = value %q layer %q, want unlayered green", winner.value, winner.layer)
+		}
+	})
+	t.Run("earliest named important layer beats later and unlayered", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: "@layer base { rect { fill: red !important; } } @layer theme { rect { fill: blue !important; } } rect { fill: green !important; }", parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{"style": "fill: black !important"}, parent: root}
+		root.children = []*svgNode{style, target}
+		candidates := cssCascadeCandidates(target, "fill")
+		var winner cssCascadeCandidate
+		for _, candidate := range candidates {
+			if winner.value == "" || cssCascadeCandidateWins(candidate, winner) {
+				winner = candidate
+			}
+		}
+		if winner.value != "red" || winner.layer == "" {
+			t.Fatalf("important winner = value %q layer %q, want earliest named layer red", winner.value, winner.layer)
+		}
+	})
+}
