@@ -10949,3 +10949,11 @@ Added a nested-use regression in the existing objectBoundingBox/use-instance tab
 Added two cases to the existing objectBoundingBox/use-instance test matrix. Both reference a symbol whose viewBox and rectangle geometry begin at a non-zero origin; the inner use places it with percentage x/y offsets into a non-square viewport. The cases exercise `xMinYMin meet` and `xMaxYMax meet`, then apply the outer use placement and objectBoundingBox clip and inspect inside/outside pixels.
 
 **Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. These two cases do not imply complete SVG viewBox, preserveAspectRatio, or nested-use coverage.
+
+
+
+### L1533 — nested symbol slice alignment at nonzero viewBox origin (2026-12-18)
+
+Added two cases to the existing objectBoundingBox/use-instance matrix. They use a symbol with non-zero viewBox origin and matching geometry coordinates, instantiated into a non-square viewport with `xMinYMin slice` and `xMaxYMax slice`. The nested inner use retains percentage offsets; the outer use applies placement and objectBoundingBox clipping, with inside/outside raster samples.
+
+**Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. These cases complement L1532's meet alignment coverage but do not establish complete slice, viewport-clipping, or nested-use conformance.
