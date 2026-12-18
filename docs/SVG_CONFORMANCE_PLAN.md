@@ -11329,3 +11329,9 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Added rendered-pixel cases for symbol overflow hidden and visible after symbol-to-SVG instance promotion by use.
 - Added an outer nested-SVG hidden-overflow case to ensure ancestor viewport clipping still constrains a symbol instance whose own overflow is visible.
 - Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
+
+## L1560 — use references to SVG viewport elements
+
+- Added direct `use href="#…"` references to an `svg` target, distinct from symbol references.
+- Covered target overflow hidden/visible, use width overriding the target viewport, and clipping by an ancestor nested SVG.
+- Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
