@@ -2476,3 +2476,8 @@ Reverse dependency propagation was audited for `feTile` and `feConvolveMatrix`. 
 ## L1658 — VP-029: nested Filter lifecycle and reference reuse
 
 Audited nested Filter execution through embedded SVG `feImage`, same-document cycles, shared reference-depth accounting, and temporary-surface cleanup. Existing coverage includes nested failure/retry, named-result and backdrop isolation, mixed reference-kind depth boundaries, and structural validation of over-depth references even for empty `feImage` regions. Added `TestSVGFilterSameReferenceCanBeReusedSequentially` to `filter_test.go`; it invokes one Filter resource repeatedly under a shared budget and checks rendered pixels, recursion-stack unwind, and temporary-pixel release after every invocation. No production change was justified. Runtime execution remains pending.
+
+
+## L1659 — VP-030: Filter color-interpolation-filters and DropShadow
+
+Audited inherited `color-interpolation-filters` resolution, definition-tree inheritance, premultiplied sRGB/linearRGB conversion, and the color-sensitive primitive implementations. Existing coverage includes inherited SVG ancestors, primitive overrides, conversion/alpha behavior, turbulence, Blend, Composite, Lighting, and nested Filter result isolation. Added `TestSVGFilterDropShadowColorInterpolation` to the existing `filter_test.go`; it verifies the default linearRGB result, a distinct sRGB overlap composite, and primitive-level override of the filter setting. No production change was justified. Runtime validation remains pending.
