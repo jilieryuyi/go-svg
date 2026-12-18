@@ -9513,3 +9513,21 @@ Added grouped tests to the existing `clip_test.go` for variable-produced rollbac
 3. Add regression coverage to existing paint/style test files rather than creating a new file.
 4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when a local Go environment is available.
 5. Do not broaden the conformance claim beyond the migrated paint properties; user/UA cascade origins remain unmodeled.
+
+## Active SVG protocol coverage — L1381 implementation (2026-12-18)
+
+Audited inherited SVG paint properties and confirmed `fill` and `stroke` had the same post-substitution rollback gap as the opacity family. Their prior style path selected the raw cascade winner, substituted `var()`, and then parsed the paint; a fallback-produced `revert-layer` therefore became an invalid paint instead of exposing the previous layer.
+
+Added `resolveSVGPaintCascade` in `engine.go`. It filters invalid raw paint values before cascade, retains custom-property expressions for computed-value processing, includes the SVG `marker`-independent presentation-hint fallback as lower-priority candidates, and uses the shared resolver to apply `revert` / `revert-layer` after substitution. Paint parsing remains property-specific and continues to preserve `context-fill`, `context-stroke`, `currentColor`, paint-server references, fallback colors, and inherited paint-context metadata. `fill` initial remains black; `stroke` initial remains none; both inherited properties restore the parent's complete paint state for unset/invalid computed values.
+
+Added grouped regression coverage in the existing `paint_test.go` for stylesheet layer rollback on fill/stroke and presentation-hint recovery after author-layer exhaustion. No new test file was created.
+
+**Evidence status: authored / runtime-unverified.** No local gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, or independent renderer comparison was executed. The environment has Go installed but cannot clone the repository because GitHub DNS resolution is unavailable.
+
+### Next L1382 plan
+
+1. Audit the `color` property and paint-server context propagation for post-substitution rollback, especially `currentColor` consumers in gradients, Patterns, and markers.
+2. Preserve the inherited color semantics and avoid invalidating already-computed paint references or their context metadata.
+3. Migrate only a demonstrated mismatch; keep regressions in existing paint/style test files.
+4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when local source is available.
+5. Continue to mark the CSS implementation as a tested subset, not full CSS or SVG conformance.
