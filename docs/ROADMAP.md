@@ -15428,3 +15428,10 @@ Added grouped smooth-quadratic (T) marker-tangent regressions to the existing `p
 - [ ] Run focused Path/Marker tests and the full Go test suite when a working Go environment is available; record exact commands/results.
 
 **Progress:** 0/5 L1478 tasks complete (0%). Runtime verification is currently unavailable through the GitHub repository interface; authored-only checks must not be reported as accepted conformance.
+
+
+## 2026-12-18 — L1478 progress update
+
+Completed source tracing of `arcEndpointTangents` through `parsePath` marker metadata and `markerOrientation`. Added grouped regressions to the existing `path_parser_test.go` for both sweep directions, radii correction, 90-degree rotation, large-arc selection, and Marker start/end orientation consuming analytic arc tangents. Existing zero-radius and coincident-endpoint parser tests were reviewed and retained.
+
+**Progress: 2/5 tasks (40%)** — source trace complete; grouped arc tangent regression source committed. Still open: public rendered Marker boundary cases for degenerate/transformed arcs, independent SVG renderer comparison, and focused/full Go test execution. Tests remain runtime-unverified; do not count this increment as accepted conformance.
