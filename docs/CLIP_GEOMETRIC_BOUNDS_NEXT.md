@@ -1167,3 +1167,19 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. Add resource-level intersection tests for both `userSpaceOnUse` and `objectBoundingBox` where applicable.
 3. Audit ClipPath transform and inherited presentation properties after nested clipping is complete.
 4. Run focused tests and full Go validation when execution is available.
+
+
+## L1287 — resource-level ClipPath intersection
+
+- SVG 1.1 §14.3.5 explicitly permits `clip-path` on the `clipPath` resource; the resulting clipping region is the intersection of the resource's aggregate child silhouette and the referenced clipping path.
+- Implemented this by rendering the resource's child list through a synthetic group carrying the resource-level `clip-path`. This reuses the existing clipping pipeline rather than duplicating reference resolution, coordinate mapping, and reference-depth accounting.
+- The synthetic group is evaluated in the already-established ClipPath transform and coordinate context. For an inner `objectBoundingBox` reference, the group bounds are computed from the aggregate child geometry.
+- Added `TestClipPathResourceClipPathIntersectsAggregateSilhouette` to `clip_test.go`, with equivalent userSpaceOnUse and objectBoundingBox fixtures compared pixel-for-pixel against explicit geometry.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1288: cover resource-level intersection with multiple child silhouettes, resource transforms, CSS style declarations, and cyclic nested references.
+2. L1289: audit clipPathUnits defaulting, invalid unit values, and objectBoundingBox zero/degenerate geometry.
+3. Revisit the full ClipPath feature matrix for text, use shadow-tree inheritance, and external resource behavior; keep unsupported features out of positive coverage.
+4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available.
