@@ -40582,3 +40582,69 @@ func TestSVGFilterFeImageRejectsForeignNamespaceChildren(t *testing.T) {
 		})
 	}
 }
+
+
+// L1297: structured Filter descendants must be matched by expanded XML name,
+// not by a foreign element's local-name spelling.
+func TestSVGFilterStructuredChildrenRejectForeignNamespaces(t *testing.T) {
+	cases := []struct {
+		name, filter string
+	}{
+		{
+			name: "foreign feMergeNode",
+			filter: `<feMerge><f:feMergeNode xmlns:f="urn:foreign" in="SourceGraphic"/></feMerge>`,
+		},
+		{
+			name: "foreign transfer function",
+			filter: `<feComponentTransfer><f:feFuncR xmlns:f="urn:foreign" type="linear" slope="0.5"/></feComponentTransfer>`,
+		},
+		{
+			name: "foreign lighting source",
+			filter: `<feDiffuseLighting><f:fePointLight xmlns:f="urn:foreign" x="2" y="2" z="4"/></feDiffuseLighting>`,
+		},
+		{
+			name: "foreign animation under merge node",
+			filter: `<feMerge><feMergeNode in="SourceGraphic"><f:animate xmlns:f="urn:foreign" attributeName="opacity"/></feMergeNode></feMerge>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f">` +
+				tc.filter + `</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+			if _, err := Render(src, Options{Width: 10, Height: 10}); err == nil {
+				t.Fatalf("foreign namespace child unexpectedly accepted: %s", tc.name)
+			}
+		})
+	}
+}
+
+// Namespace-less legacy SVG and explicitly prefixed SVG documents retain
+// their established compatibility while exercising structured Filter nodes.
+func TestSVGFilterStructuredChildrenSupportLegacyAndPrefixedSVGNamespaces(t *testing.T) {
+	for _, tc := range []struct {
+		name, root, filter string
+	}{
+		{
+			name: "namespace-less legacy SVG",
+			root: "svg",
+			filter: `<feMerge><feMergeNode in="SourceGraphic"><animate attributeName="opacity" values="0;1"/></feMergeNode></feMerge>`,
+		},
+		{
+			name: "prefixed SVG namespace",
+			root: `s:svg xmlns:s="http://www.w3.org/2000/svg"`,
+			filter: `<s:feComponentTransfer><s:feFuncR type="linear" slope="0.5"><s:set attributeName="slope" to="1"/></s:feFuncR></s:feComponentTransfer>`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var src string
+			if tc.name == "namespace-less legacy SVG" {
+				src = `<svg width="10" height="10"><defs><filter id="f">` + tc.filter + `</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`
+			} else {
+				src = `<s:svg xmlns:s="http://www.w3.org/2000/svg" width="10" height="10"><s:defs><s:filter id="f">` + tc.filter + `</s:filter></s:defs><s:rect width="8" height="8" fill="red" filter="url(#f)"/></s:svg>`
+			}
+			if _, err := Render([]byte(src), Options{Width: 10, Height: 10}); err != nil {
+				t.Fatalf("Render(%s): %v", tc.name, err)
+			}
+		})
+	}
+}
