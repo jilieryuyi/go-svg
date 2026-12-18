@@ -1689,3 +1689,8 @@ Grouped tests cover nested important rollback scope and reversed important order
 ### CSS layer syntax recovery (L1806)
 
 Added coverage for recovery after malformed layer paths and invalid layer-order lists, ensuring later valid layer rules remain discoverable. Runtime and browser validation remain pending.
+
+
+### Cascade layer count limit (L1807)
+
+Added coverage for maximum layer count, overflow rejection, atomic stylesheet rollback, and clean registration in the next stylesheet. Runtime validation remains pending.
