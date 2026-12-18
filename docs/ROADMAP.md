@@ -17764,6 +17764,8 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 
 ### Incremental implementation checkpoint — L1723 (2026-12-19)
 
+- Follow-up boundary hardening: collapsed whitespace and explicit line breaks reset the previous-glyph pair; spaces and tabs cannot carry kerning context into the next visible character. Added a regression with deliberately large `A ` and ` V` kerning values to prove no cross-space adjustment is applied.
+
 - Added selected-font same-face pair kerning to foreignObject layout width accumulation and soft-wrap decisions for adjacent characters within a text node.
 - Added a grouped custom-font regression proving a -4px pair adjustment changes whether `AV` fits a 16px line.
 - Explicitly scoped: no cross-inline shaping, ligatures, or complex-script shaping claim.
