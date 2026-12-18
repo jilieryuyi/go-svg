@@ -18224,3 +18224,13 @@ Added grouped regressions in gradient_test.go for namespace scan exhaustion, val
 **Progress:** targeted namespace scan audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Committed directly to main; runtime-unverified.
 
 - **Next:** audit compound matching for unmetered identifier/attribute scans and namespace wildcard map iteration; check nested :not/:is/:where specificity calls for budget bypasses. Add adversarial grouped cases in gradient_test.go, then run focused selector tests and the full Go test/vet suite when local execution is available.
+
+## L1791 — charge compound and namespace-wildcard scans to the shared CSS budget (2026-12-19)
+
+Continued the selector budget audit and fixed three bypasses: ordinary compound identifier decoding now consumes the active budget; attribute selector matching now uses a budget-aware helper and charges each namespace-wildcard attribute-map entry plus key/value bytes; nested :not() specificity validation now uses cssSpecificityWithinBudget instead of creating a fresh budget. Exact attribute-name lookups remain constant-time. Added grouped regression coverage in gradient_test.go for type-selector exhaustion, namespace-wildcard map scanning, and nested :not() budget exhaustion.
+
+**Known limits:** attribute selector token decoding is bounded by the selector-span scan but still uses a bounded local decode allowance; a full review of nested logical pseudo-class paths and stylesheet namespace preprocessing remains. Runtime tests and independent browser comparison are still pending.
+
+**Progress:** targeted audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Direct main commits; runtime-unverified.
+
+- **Next:** inspect CSS selector parsing/matching for additional fresh-budget wrappers, especially :is()/:where() nested specificity and namespace rewriting before selector evaluation. Then add adversarial tests for deep nested logical selectors and broad attribute maps.
