@@ -3583,3 +3583,16 @@ func TestSVGPathLengthDashOffsetCalcPreservesPercentagePart(t *testing.T) {
   t.Fatalf("computed dashoffset = %v unscaled=%v scale=%v, want 12/10/true",computed.dashOffset,computed.dashOffsetPathLengthUnscaled,computed.dashOffsetPathLengthScale)
  }
 }
+
+
+func TestSVGPathLengthInvalidCSSDeclarationFallsBackToPresentationAttribute(t *testing.T) {
+ source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10">
+  <path d="M1 5 H29" pathLength="10" style="path-length: 5"
+   fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+ </svg>`)
+ img, err := Render(source, Options{Width:30,Height:10})
+ if err != nil { t.Fatalf("Render invalid unitless CSS path-length: %v",err) }
+ alpha := func(x int) uint8 { return color.NRGBAModel.Convert(img.At(x,5)).(color.NRGBA).A }
+ if alpha(6)==0 { t.Fatal("invalid CSS declaration suppressed the valid pathLength presentation attribute") }
+ if alpha(8)!=0 { t.Fatal("presentation-attribute calibration did not end the first dash") }
+}
