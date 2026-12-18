@@ -16361,3 +16361,16 @@ Added a pixel regression for referenced nested SVG viewports using `preserveAspe
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
 
 Regression remains in `engine_viewport_test.go`; no production code or new test file was added. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
+
+
+## 2026-12-18 — L1603: referenced SVG xMid and vertical meet alignment
+
+Added pixel coverage for a referenced SVG viewBox aligned with `xMidYMid meet` in a wider `<use>` viewport, plus `xMidYMin meet` and `xMidYMax meet` in taller viewports. The objectBoundingBox ClipPath must follow the alignment-translated geometry, and repeated instances must remain isolated.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover horizontal `xMid` alignment under `meet`.
+- [x] Cover vertical `YMin` and `YMax` alignment under `meet`.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
+
+Regression is grouped in `engine_viewport_test.go`; no new test file or production code was added. `slice`, overflow clipping, and independent renderer evidence remain open.
