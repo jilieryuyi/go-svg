@@ -10486,3 +10486,10 @@ Reviewed SVG 2 closepath and stroke-linecap requirements. A closepath joins the 
 Added three consolidated tests to the existing `paint_test.go`: closed zero-length cap behavior in ordinary/non-scaling modes, linecap independence at a non-degenerate closed seam, and dashed raster equivalence for an explicit zero-length closepath. No production change was made pending execution and renderer comparison.
 
 Status: Implemented — unverified. Next L1402 audits zero-valued dash entries and exact dashoffset phase at closed-path seams, including first/last run merge behavior. Keep tests grouped in `paint_test.go`; no new test files.
+
+
+## Active SVG protocol coverage — L1402 closed dash seam correction (2026-12-18)
+
+Corrected a prior source-level assumption from L1395. SVG 2 Painting §13.5.7 computes dash intervals along each subpath and applies start/end caps to each interval; it does not direct implementations to merge the first and last intervals at a closed seam. Removed the seam merge from `engine.go:splitDashRuns` and rewrote the existing `paint_test.go` geometry regression to expect separate first/last intervals. This keeps the two coincident seam endpoints as separate dash boundaries.
+
+Status: implementation + authored regression — runtime unverified. This is a normative correction, not yet an accepted conformance result. Next validate the exact seam pixel behavior against a named browser/reference renderer, then audit zero-valued first/last entries and offsets landing exactly on the seam.
