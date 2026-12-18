@@ -11112,6 +11112,6 @@ Added grouped rendered tests in `engine_viewport_test.go` for reversed `!importa
 
 ## 2026-12-18 — ClipPath inheritance and nested layer rollback L1592
 
-Added grouped rendered/unit regression coverage for explicit `inherit` across nested SVG parent chains, the non-inherited `clip-path` `unset` keyword, inherited style context in `<use>` referenced descendants, same-layer `revert-layer` removing all declarations in that layer, and nested named-layer rollback preserving a sibling nested layer. Tests remain in `engine_viewport_test.go`; no new test files. These additions exercise existing behavior without changing production cascade code.
+Added grouped rendered/unit regression coverage for explicit `inherit` across nested SVG parent chains, the non-inherited `clip-path` `unset` keyword (production resolver now maps it to the initial `none` value), inherited style context in `<use>` referenced descendants, same-layer `revert-layer` removing all declarations in that layer, and nested named-layer rollback preserving a sibling nested layer. Tests remain in `engine_viewport_test.go`; no new test files. These additions exercise existing behavior without changing production cascade code.
 
 **Status:** Implemented — unverified. Go tests, gofmt, vet, and independent renderer comparison have not been run.
