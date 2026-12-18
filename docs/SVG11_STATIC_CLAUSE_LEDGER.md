@@ -1613,3 +1613,6 @@ L1402 follow-up note: the all-zero dash-pattern fallback returns a single solid 
 
 
 L1402 verification note: the existing `TestSVGStrokeDashZeroEntriesAdvanceSafely` case for `[0, 0, 2, 2]` now expects the zero-length on interval at the second pattern period boundary (distance 4), consistent with the SVG 2 position algorithm. The prior test expectation omitted this valid interval.
+
+
+| PATHLENGTH-DASH-001 | SVG 2 pathLength does not affect percentage distance-along-a-path calculations | Scale absolute dash-array entries and absolute dashoffset only; retain percentage entries and percentage offset as viewport-relative values; duplicate per-entry metadata for odd dash lists | `engine.go`: `svgStyle`, `parseDashArrayWithViewportPathLength`, stroke cascade; `path.go`: `renderPathElement`; `paint_test.go`: `TestSVGPathLengthDoesNotScalePercentageDashComponents` | Implemented — runtime unverified | Verify mixed calc() decomposition, transforms, zero pathLength, and browser output |
