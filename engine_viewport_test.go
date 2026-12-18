@@ -963,10 +963,16 @@ func TestForeignObjectViewportClipResolvesLengthUnits(t *testing.T) {
 		want []foreignLayoutPoint
 	}{
 		{
-			name: "font-relative em and physical point",
-			clip: "rect(1em, 30px, 2em, 5pt)",
+			name: "font-relative ex and em with physical point",
+			clip: "rect(1ex, 30px, 2em, 5pt)",
 			fontSize: 10,
-			want: []foreignLayoutPoint{{x: 10 + 5*96.0/72, y: 30}, {x: 40, y: 30}, {x: 40, y: 40}, {x: 10 + 5*96.0/72, y: 40}},
+			want: []foreignLayoutPoint{{x: 10 + 5*96.0/72, y: 25}, {x: 40, y: 25}, {x: 40, y: 40}, {x: 10 + 5*96.0/72, y: 40}},
+		},
+		{
+			name: "auto edges use viewport boundaries",
+			clip: "rect(auto, 30, 20, auto)",
+			fontSize: 16,
+			want: []foreignLayoutPoint{{x: 10, y: 20}, {x: 40, y: 20}, {x: 40, y: 40}, {x: 10, y: 40}},
 		},
 		{
 			name: "physical millimeter and centimeter",
