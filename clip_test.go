@@ -9211,7 +9211,6 @@ func TestSVGClipComputedImportantVarRevertLayer(t *testing.T) {
 				#sheet-important-var { clip: var(--missing-clip, revert-layer) !important; }
 			}
 			#inline-important-var { clip: rect(3px, 5px, 4px, 4px) !important; }
-			#inline-important-unlayered-var { clip: rect(3px, 5px, 4px, 4px) !important; }
 			@layer important-base {
 				#inline-named-important { clip: rect(2px, 6px, 5px, 3px) !important; }
 			}
@@ -9235,9 +9234,6 @@ func TestSVGClipComputedImportantVarRevertLayer(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			attrs := map[string]string{"id": tc.id, "clip": hint}
 			if tc.id == "inline-important-var" {
-				attrs["style"] = "clip: " + unlayered + " !important"
-			}
-			if tc.id == "inline-important-unlayered-var" {
 				attrs["style"] = "clip: " + unlayered + " !important"
 			}
 			if tc.inline != "" {
