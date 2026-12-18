@@ -294,3 +294,18 @@ A source audit found that `engine.go` contained two adjacent, identical declarat
 **Commit:** `4eb1a5f` on `main`.
 
 Runtime validation has not been performed. Next: run formatting, focused clip/Marker tests, full Go tests, and vet; then continue the SVG 1.1 clip applicability audit.
+
+## Increment: Marker CSS-wide rollback after custom-property substitution
+
+Added two regressions to the existing `marker_test.go` for the computed Marker property path:
+- A `var()` substitution that produces `revert-layer` must roll back the layer that supplied the Marker declaration, not the layer that supplied the custom property.
+- A failed `var()` substitution computes to `unset` for the inherited Marker property and must not reveal a lower-priority declaration.
+
+This increment verifies the intended hand-off between Marker-specific candidate collection and the shared CSS custom-property/cascade resolver. Tests are committed but have **not** been executed; no runtime or independent-renderer acceptance is claimed.
+
+## Updated next steps
+
+1. Extend the post-substitution rollback matrix to shorthand `marker` declarations and all three longhands.
+2. Verify CSS-wide keyword substitution with important declarations and nested/anonymous layers.
+3. Continue checking Marker computed-value behavior and rendering through `<use>` and nested referenced groups.
+4. Run focused Marker tests, the full Go test/vet suites, and named independent-renderer comparisons when an execution environment is available.
