@@ -12439,3 +12439,8 @@ Added grouped regressions proving that `@layer framework.theme` and nested `@lay
 ## L1804 — anonymous nested-layer isolation and cross-stylesheet ordering (2026-12-19)
 
 Added grouped regressions for anonymous nested layers under the same named parent across separate style elements, ensuring anonymous layer identity does not alias a named sibling and `revert-layer` remains scoped to the anonymous layer. Added a cross-stylesheet order test proving that repeated registration of an existing named layer retains its first order and newly encountered layers append to the document-wide order. Runtime/browser validation remains pending.
+
+
+## L1805 — important revert-layer in nested and anonymous layers (2026-12-19)
+
+Added grouped custom-property regressions for `revert-layer !important` in a nested child layer and for important declarations in two independent anonymous layers. The nested case verifies rollback is scoped to the winning child layer and reveals an earlier important declaration in another layer; the anonymous case verifies important layer ordering is reversed and the first anonymous layer wins. Runtime/browser validation remains pending.
