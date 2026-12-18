@@ -15202,3 +15202,13 @@ Added `TestSVGPathLengthCircleEllipseTransformedDashCoordinates` to the existing
 No production change was made: this checkpoint adds missing reference coverage for the existing shared pathLength stroke path. **Validation: authored / runtime-unverified.** Formatting, focused/full Go tests, vet, race/fuzz checks, and independent browser comparison remain outstanding.
 
 Next L1449: audit circle/ellipse adaptive sampling near the 4096-point cap and under extreme but finite affine transforms; verify pathLength precision remains bounded and ordinary raster tessellation is unchanged when pathLength is absent or invalid.
+
+## 2026-12-18 — SVG conformance L1449 arc sampling budget
+
+Added two grouped regressions to the existing `path_parser_test.go` for the arc tessellator's 4096-step boundary, caller-provided point budget, tighter pathLength measurement tolerance, and extreme finite magnification. The tests assert bounded failure as `ErrDocumentTooComplex` when the requested tolerance cannot be met, while confirming the ordinary display-tolerance parse remains usable for the same half-circle fixture.
+
+Source review confirms `renderPathElement` falls back to the ordinary display tessellation when its optional tighter pathLength measurement parse fails. The new tests do not yet exercise that complete renderer branch; a renderer-level fallback regression remains open.
+
+**Validation: authored / source-reviewed / runtime-unverified.** No claim of Go test execution or independent browser parity is made.
+
+Next L1450: add a renderer-level regression proving a pathLength-only measurement pass that exceeds the arc cap does not reject an otherwise renderable path; verify the resulting dash calibration remains finite and bounded, and ordinary/no-pathLength output remains unchanged.
