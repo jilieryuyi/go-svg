@@ -698,6 +698,11 @@ func svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter *svgNode, outpu
 						return nil, false, err
 					}
 				}
+			case primitive.name == "feDisplacementMap" && dependency.InputSlot != "in2":
+				primitiveTransform, transformErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
+				if transformErr != nil { return nil, false, transformErr }
+				input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
+				if err != nil { return nil, false, err }
 			case dependency.InputSlot == "in2":
 				if primitive.name == "feDisplacementMap" {
 					input, ok, err = filterPrimitiveSecondaryInputBounds(primitive, requested)
@@ -1688,6 +1693,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			scale, xChannel, yChannel, e := parseDisplacementMap(p, dst.Bounds())
 			if e != nil { return e }
+			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
+			maxDX := math.Abs(scale) * (math.Abs(primitiveUnitsTransform.a)+math.Abs(primitiveUnitsTransform.c)) / 2
+			maxDY := math.Abs(scale) * (math.Abs(primitiveUnitsTransform.b)+math.Abs(primitiveUnitsTransform.d)) / 2
+			if !primitiveUnitsTransform.finite() || !finiteMatrixValue(maxDX) || !finiteMatrixValue(maxDY) ||
+				maxDX > float64(dst.Bounds().Dx())*4 || maxDY > float64(dst.Bounds().Dy())*4 {
+				return fmt.Errorf("SVG feDisplacementMap scale exceeds viewport limit")
+			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			displacementMap := in2
@@ -1704,7 +1717,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseMap != nil { releaseMap() }
 				return err
 			}
-			displacementMapRGBA(out, in1, displacementMap, scale, xChannel, yChannel)
+			displacementMapRGBAWithTransform(out, in1, displacementMap, scale, primitiveUnitsTransform, xChannel, yChannel)
 			if releaseMap != nil { releaseMap() }
 		case "feDropShadow":
 			dx, e := parseFilterNumber(p.attrs["dx"], 2)
@@ -2823,36 +2836,31 @@ func parseDisplacementMap(node *svgNode,bounds image.Rectangle)(float64,int,int,
 	return scale,x,y,nil
 }
 func displacementMapRGBA(dst, source, mapImage *image.RGBA, scale float64, xChannel, yChannel int) {
+	displacementMapRGBAWithTransform(dst, source, mapImage, scale, identity(), xChannel, yChannel)
+}
+
+// displacementMapRGBAWithTransform resolves channel offsets in primitive
+// user space and maps the complete displacement vector through the effective
+// primitiveUnits/target transform. This preserves axis coupling under affine
+// transforms instead of treating one scalar as two device-space lengths.
+func displacementMapRGBAWithTransform(dst, source, mapImage *image.RGBA, scale float64, transform matrix, xChannel, yChannel int) {
 	bounds := dst.Bounds()
 	mapBounds := mapImage.Bounds()
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			di := dst.PixOffset(x, y)
-			// Filter inputs are transparent outside their image bounds. Their
-			// unpremultiplied color channels are therefore zero, not a reason to
-			// skip displacement or clear the destination unconditionally.
 			var mapR, mapG, mapB, mapA float64
 			if image.Pt(x, y).In(mapBounds) {
 				mi := mapImage.PixOffset(x, y)
-				mapR = float64(mapImage.Pix[mi])
-				mapG = float64(mapImage.Pix[mi+1])
-				mapB = float64(mapImage.Pix[mi+2])
-				mapA = float64(mapImage.Pix[mi+3])
+				mapR, mapG, mapB, mapA = float64(mapImage.Pix[mi]), float64(mapImage.Pix[mi+1]), float64(mapImage.Pix[mi+2]), float64(mapImage.Pix[mi+3])
 			}
-			// image.RGBA stores premultiplied 8-bit channels, while SVG
-			// channel selectors operate on unpremultiplied color values.
-			// Keep the recovered channels in float64 so low-alpha values
-			// such as 1/2 (127.5) are not rounded before displacement math.
-			// Alpha itself remains the stored A value for the A selector.
-			if mapA != 0 {
-				mapR = mapR * 255 / mapA
-				mapG = mapG * 255 / mapA
-				mapB = mapB * 255 / mapA
-			}
+			// Channel selectors use unpremultiplied RGB values.
+			if mapA != 0 { mapR, mapG, mapB = mapR*255/mapA, mapG*255/mapA, mapB*255/mapA }
 			channels := [4]float64{mapR, mapG, mapB, mapA}
-			dx := scale * (channels[xChannel]/255 - 0.5)
-			dy := scale * (channels[yChannel]/255 - 0.5)
-			sampleFilterBilinear(dst, x, y, source, float64(x)+dx, float64(y)+dy)
+			localDX := scale * (channels[xChannel]/255 - 0.5)
+			localDY := scale * (channels[yChannel]/255 - 0.5)
+			deviceDX := transform.a*localDX + transform.c*localDY
+			deviceDY := transform.b*localDX + transform.d*localDY
+			sampleFilterBilinear(dst, x, y, source, float64(x)+deviceDX, float64(y)+deviceDY)
 		}
 	}
 }
