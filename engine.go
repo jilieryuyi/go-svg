@@ -7710,6 +7710,7 @@ func intersectFloatBounds(a, b floatBounds) floatBounds {
 type svgBoundsOptions struct {
 	parentStyle svgStyle
 	includeStroke bool
+	omitZeroOpacity bool
 }
 
 // nodeLocalGeometryBounds measures a node's own local coordinate-space
@@ -7762,7 +7763,7 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		}
 		childBounds, childErr := nodeGeometryBoundsWithViewport(child, ids, useStack,
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget,
-			svgBoundsOptions{parentStyle: markerStyle, includeStroke: true})
+			svgBoundsOptions{parentStyle: markerStyle, includeStroke: true, omitZeroOpacity: true})
 		if childErr != nil { return floatBounds{}, childErr }
 		childBounds, clipSupported, clipErr := markerChildClipPathBounds(child, childBounds, ids, useStack,
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget, markerStyle)
@@ -8063,6 +8064,9 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if svgNodeDisplayNone(n, parentStyle) {
 		return floatBounds{}, nil
 	}
+	if len(options) > 0 && options[0].omitZeroOpacity && styleFor(n, parentStyle).opacity <= 0 {
+		return floatBounds{}, nil
+	}
 	// Geometry callers may omit a render budget. Keep a lightweight viewport
 	// scope anyway so descendant view-box transforms resolve identically.
 	if budget == nil {
@@ -8248,7 +8252,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		defer restoreViewport()
 	}
 	for _, child := range n.children {
-		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: style, includeStroke: includeStroke})
+		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack, childViewportWidth, childViewportHeight, style.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: style, includeStroke: includeStroke, omitZeroOpacity: len(options) > 0 && options[0].omitZeroOpacity})
 		if err != nil {
 			return bounds, err
 		}
@@ -8334,7 +8338,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	}
 	leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 	defer leaveUseReference()
-	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleFor(n, boundsOptions.parentStyle), includeStroke: boundsOptions.includeStroke})
+	targetBounds, err := nodeGeometryBoundsWithViewport(instance, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: styleFor(n, boundsOptions.parentStyle), includeStroke: boundsOptions.includeStroke, omitZeroOpacity: boundsOptions.omitZeroOpacity})
 	if err != nil {
 		return bounds, err
 	}

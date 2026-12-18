@@ -16939,3 +16939,14 @@ Marker content geometry measurement now returns an empty extent when the Marker 
 - [x] Omit fully transparent direct Marker child compositing groups.
 - [ ] Resolve zero-opacity groups nested below direct Marker children without flattening group compositing semantics.
 - [ ] Integrate supported Marker mask/filter regions and host-vertex placement bounds.
+
+
+## 2026-12-18 — L1650 follow-up: nested zero-opacity groups
+
+Extended the bounds traversal with an opt-in paint-bounds mode used by Marker measurement. It checks computed opacity at every visited node, propagates the mode through nested SVG containers and referenced use instances, and leaves general geometry-only callers unchanged. Added a regression case for a transparent nested group alongside a visible sibling.
+
+**Progress: 3/4 tasks complete (75%); runtime validation pending.**
+- [x] Omit a fully transparent Marker resource from paint bounds.
+- [x] Omit zero-opacity groups at direct and nested Marker descendant levels.
+- [x] Propagate the opt-in opacity check through nested containers and use-instance bounds.
+- [ ] Integrate supported Marker mask/filter regions and host-vertex placement bounds.

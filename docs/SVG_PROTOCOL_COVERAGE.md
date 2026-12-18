@@ -11582,3 +11582,10 @@ L1649 safety follow-up: clipPath <use> children whose referenced subtree carries
 Marker geometry bounds now omit the whole resource when its computed opacity is zero and omit direct child compositing groups with zero opacity. Opacity is non-inherited, so the implementation checks each compositing boundary rather than multiplying opacity down the subtree. Nonzero opacity leaves geometric bounds unchanged. Nested descendant group-opacity handling and mask/filter/host integration are still incomplete.
 
 **Progress: 2/4 tasks complete (50%); runtime validation pending.**
+
+
+## 2026-12-18 — L1650 follow-up: nested zero-opacity groups
+
+Marker paint-bound traversal now optionally omits zero-opacity nodes at every nested level, including referenced use-instance geometry, without changing general geometry-only bounds callers. Added a nested transparent-group regression test. Mask/filter region and host-vertex integration remain outstanding.
+
+**Progress: 3/4 tasks complete (75%); runtime validation pending.**
