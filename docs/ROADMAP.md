@@ -15187,3 +15187,10 @@ Added TestSVGPathLengthTransformedNonPathGeometryDashCoordinates to the existing
 No production change: the existing source dispatch already routes line, polygon, and polyline through svgStrokeStyleWithPathLength. This pass adds direct rendering assertions rather than changing a shared implementation without a demonstrated failure.
 
 Validation: test authored / runtime-unverified. gofmt, focused/full Go tests, vet, race/fuzz and browser-reference comparison have not been executed. Next L1447: add transformed circle/ellipse and referenced-instance equivalence coverage, then validate the test assumptions in an executable Go environment.
+
+
+## Active SVG protocol coverage — L1447 referenced geometry pathLength in use instances (2026-12-18)
+
+Added two grouped regressions to the existing `paint_test.go`. The first compares direct and referenced instances for circle, ellipse, rect and path under a composed rotation/non-uniform-scale transform, with the referenced geometry receiving its CSS `path-length` from a custom property inherited from the `use` host. The second checks three cascade boundaries: host custom-property fallback, CSS `path-length` overriding the referenced geometry's `pathLength` presentation hint, and referenced-instance local custom properties overriding the host fallback. The target geometry owns the pathLength semantics; `use` remains a container and is not treated as a pathLength target.
+
+Source audit confirms circle/ellipse, rect and path route their stroke style through the shared `svgStrokeStyleWithPathLength` helper, and the existing custom-property scope machinery supplies the `use` host fallback. No production change was justified by source inspection alone. **Evidence: tests authored / source-reviewed / runtime-unverified.** No Go tests, formatting, vet, race/fuzz, or independent browser comparisons have been executed. Next: add an independent transformed circle/ellipse distance oracle, review all use-instance property applicability boundaries, then execute focused tests and reference comparisons.
