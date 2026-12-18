@@ -15650,3 +15650,17 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 **Progress:** 5/7 source/test/documentation tasks complete (about 71%); execution and external comparison remain pending. This is L1491 task progress, not total SVG protocol coverage. Source inspection confirms Marker and Pattern each have dedicated clip application paths; the newly added Pattern cascade regression is authored but not runtime-verified.
 
 **Next:** expand Pattern clip cases to transformed content/viewBox and CSS-wide rollback; then audit clip property behavior on nested viewport-establishing elements and reconcile SVG 1.1 vs SVG 2 applicability.
+
+
+## 2026-12-18 — L1491 follow-up: Pattern clip coordinate and CSS-wide cascade
+
+**Status: regression matrix expanded; runtime-unverified.**
+
+- [x] Extend the existing Pattern clip cascade test with CSS-wide initial, unset, and revert; each must reset the non-inherited clip property to auto.
+- [x] Add revert-layer coverage with a presentation attribute and no lower author layer; the presentation hint must become visible again.
+- [x] Add a Pattern viewBox case to assert that clip coordinates are interpreted in Pattern content user space and mapped through the viewBox transform.
+- [x] Keep all cases in the existing pattern_test.go.
+- [ ] Run focused Pattern clip tests and full Go test/vet suites.
+- [ ] Validate viewBox and CSS-wide behavior against an independent SVG renderer.
+
+**Progress:** 8/10 source/test/documentation tasks complete (80%); runtime and external conformance checks remain pending. This is L1491 follow-up progress, not total SVG protocol coverage.
