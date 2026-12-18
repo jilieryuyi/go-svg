@@ -10666,3 +10666,10 @@ Add path-length render-equivalence tests for custom-property inherit/unset, init
 Corrected the layer collector to use the layer's previously registered index rather than calling the two-argument registration helper with one argument. Added a rendering regression for !important custom-property declarations: important layer order reverses, and revert-layer removes the winning layer to reveal the next important layer. Keep all path-length protocol tests grouped in paint_test.go.
 
 **Status: authored — runtime-unverified.** Local execution was attempted but the environment could not resolve github.com to clone the repository. Next validate gofmt and focused/full tests in an environment with the Go toolchain and repository checkout. Then test nested and anonymous layer rollback and browser-reference parity.
+
+
+## L1422 — nested and anonymous cascade layers (2026-12-18)
+
+Extend the grouped path-length custom-property regressions with nested-layer and anonymous-layer rollback. The nested case checks the parent's implicit sublayer after nested children; the anonymous case checks independent anonymous layer identities. Preserve the important-layer reverse-order case in the same test function.
+
+**Status: authored — runtime-unverified.** Next verify with focused Go tests, then inspect repeated named layer statements and cross-style-element ordering. Do not claim layer conformance based on source inspection alone.
