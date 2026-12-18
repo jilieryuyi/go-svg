@@ -1977,6 +1977,61 @@ func TestSVG11CorePaintPropertyInheritanceAndInitialValues(t *testing.T) {
 }
 
 
+
+func TestSVGStrokeLengthPercentagesUseNormalizedViewportDiagonal(t *testing.T) {
+	parent := svgStyle{
+		strokeWidth: 3, dashArray: []float64{2, 4}, dashOffset: 1,
+		fontSize: 20, viewportDiagonal: 100,
+	}
+	node := &svgNode{name: "path", namespaceURI: "http://www.w3.org/2000/svg", attrs: map[string]string{
+		"stroke-width": "25%",
+		"stroke-dasharray": "10% 2px calc(5% + 1px)",
+		"stroke-dashoffset": "-15%",
+	}}
+	computed := styleFor(node, parent)
+	if math.Abs(computed.strokeWidth-25) > 1e-9 {
+		t.Errorf("stroke-width percentage = %v, want 25", computed.strokeWidth)
+	}
+	wantDash := []float64{10, 2, 6, 10, 2, 6}
+	if len(computed.dashArray) != len(wantDash) {
+		t.Fatalf("stroke-dasharray = %v, want %v", computed.dashArray, wantDash)
+	}
+	for i, want := range wantDash {
+		if math.Abs(computed.dashArray[i]-want) > 1e-9 {
+			t.Errorf("dash[%d] = %v, want %v", i, computed.dashArray[i], want)
+		}
+	}
+	if math.Abs(computed.dashOffset+15) > 1e-9 {
+		t.Errorf("negative stroke-dashoffset percentage = %v, want -15", computed.dashOffset)
+	}
+}
+
+func TestSVGStrokeLengthPercentagesRequireViewportAndPreserveValueConstraints(t *testing.T) {
+	parent := svgStyle{strokeWidth: 7, dashArray: []float64{3, 2}, dashOffset: 4, viewportDiagonal: 100}
+	node := &svgNode{name: "path", namespaceURI: "http://www.w3.org/2000/svg", attrs: map[string]string{
+		"stroke-width": "-1%",
+		"stroke-dasharray": "2% -1%",
+		"stroke-dashoffset": "-2%",
+	}}
+	computed := styleFor(node, parent)
+	if computed.strokeWidth != parent.strokeWidth {
+		t.Errorf("negative stroke-width should compute as unset: got %v want %v", computed.strokeWidth, parent.strokeWidth)
+	}
+	if len(computed.dashArray) != len(parent.dashArray) || computed.dashArray[0] != 3 || computed.dashArray[1] != 2 {
+		t.Errorf("negative dash component should compute as unset: got %v want %v", computed.dashArray, parent.dashArray)
+	}
+	if computed.dashOffset != -2 {
+		t.Errorf("signed dash offset percentage = %v, want -2", computed.dashOffset)
+	}
+	withoutViewport := svgStyle{strokeWidth: 9, viewportDiagonal: 0}
+	if got := svgStrokeLength("10%", math.NaN(), withoutViewport); finiteMatrixValue(got) {
+		t.Errorf("percentage without an active viewport unexpectedly resolved to %v", got)
+	}
+	if got := svgStrokeLength("2px", math.NaN(), withoutViewport); got != 2 {
+		t.Errorf("absolute length without viewport = %v, want 2", got)
+	}
+}
+
 // L937: SVG 1.1 color is inherited and supplies currentColor; font-size is
 // inherited by text descendants and computes percentages against its parent.
 func TestSVG11ColorAndFontSizeComputedInheritance(t *testing.T) {
