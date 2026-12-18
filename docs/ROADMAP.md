@@ -14280,3 +14280,11 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Normative references: https://www.w3.org/TR/filter-effects-1/#CommonAttributes ; https://www.w3.org/TR/css-values-4/#custom-idents ; https://www.w3.org/TR/css-syntax-3/#consume-an-escaped-code-point
 - Status: implementation and tests committed; local Go execution and independent renderer acceptance remain outstanding. GitHub CI remains non-blocking under the user's temporary waiver.
 - Next L1313: verify escaped identifiers and invalid-value fallback through actual rendered pixel comparisons, including escaped built-in input keywords and both primary/secondary input slots.
+
+
+## 2026-12-18 — SVG conformance L1313: rendered CSS-escaped Filter references
+
+- Added grouped render-level coverage in `filter_test.go` for escaped result/input names, escaped `SourceGraphic`, invalid `in2="default"` fallback, and invalid `in="initial"` fallback.
+- Assertions verify exact center-pixel RGBA output after the complete parse/dependency/render pipeline.
+- Status: tests authored and committed, but not executed. The local checkout attempt failed before tests could start because `github.com` DNS resolution is unavailable; CI remains non-blocking under the temporary waiver.
+- Next L1314: audit escaped whitespace and Unicode whitespace-like code points through the full identifier storage and lookup path; fix any trimming mismatch and keep tests grouped in `filter_test.go`.
