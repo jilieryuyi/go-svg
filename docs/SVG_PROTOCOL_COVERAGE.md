@@ -10087,3 +10087,19 @@ L1413 validation environment note (2026-12-18): attempted a local shallow clone 
 3. Audit singular, near-singular, reflected, and strongly sheared transforms for finite path-distance calculations.
 4. Check that the tighter sampling path is activated only when a valid path-length value computes, and that ordinary SVG rendering retains its previous tessellation cost.
 5. Run focused pathLength tests, then the full package suite, vet, and race checks when a source checkout is available.
+
+## Active SVG protocol coverage — L1414 bounded shape flattening and affine edge cases (2026-12-18)
+
+Source review found a compile-time API mismatch: roundedRectPath called flattenCubic without the maxPoints argument required by the shared path flattener. Corrected the helper contract to return an error, pass the repository-wide maxSVGPathPoints budget, and propagate geometry-complexity failures from the rectangle renderer. Also changed flattenCubic to return ErrDocumentTooComplex when its recursion-depth ceiling is reached before the requested flatness tolerance is satisfied; it no longer silently accepts an approximation outside the requested error bound.
+
+Added grouped regressions to rounded_rect_test.go and paint_test.go for coarse/fine rounded-rectangle path-length convergence, explicit rejection when the flattening tolerance cannot be met, ellipse cap approximation limits, and singular/reflected/near-singular/strong-shear transforms.
+
+**Evidence status: source fix + authored tests / runtime-unverified.** No Go compiler or test suite has been run in this environment. L1414 fixes a statically identified compile blocker, but successful compilation is not yet confirmed.
+
+### Next L1415 plan
+
+1. Re-check every roundedRectPath and flattenCubic call site after the signature/error-contract changes.
+2. Audit the global 1<<20 geometry budget interaction with the four rounded-rectangle corner curves and confirm error propagation is deterministic.
+3. Verify invalid/missing pathLength does not select fine sampling, and valid pathLength does.
+4. Run gofmt, focused rounded-rectangle/pathLength tests, go test ./..., and go vet when a source checkout is available.
+5. Compare ellipse/circle/rounded-rectangle pathLength calibration against a browser renderer; do not mark the geometry clause complete before this evidence exists.
