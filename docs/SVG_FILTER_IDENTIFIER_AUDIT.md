@@ -86,10 +86,20 @@ Status: test committed at `835b3bc2725815af3b72a42fc84509644a26b4cb`. Go executi
 
 Reviewed the filter dispatch in `renderNode` and the enclosing capture wrapper. A filter on the container itself is applied before the node returns to `renderNodeWithBackgroundCapture`; therefore the parent snapshot should receive the filtered result layer, not the container's unfiltered child content.
 
-Added `TestSVGFilterFilteredNestedContainerPublishesFilteredOutput` to `filter_test.go`. The nested container's filter first consumes caller `BackgroundImage`, then deliberately produces a fully transparent final result. A later sibling consumes parent `BackgroundAlpha`; the test asserts the corresponding pixels remain transparent, detecting accidental publication of the unfiltered child `SourceGraphic`.
+Added `TestSVGFilterFilteredNestedContainerPublishesFilteredOutput` to `filter_test.go`. The nested container's filter first consumes caller `BackgroundImage`, then deliberately produces a fully transparent final result. A later sibling composites its `SourceGraphic` through parent `BackgroundAlpha`. The assertion distinguishes the expected half-alpha prior sibling from an accidentally published opaque child layer. The first assertion revision incorrectly expected transparency despite the prior sibling remaining visible; it was corrected in commit `0d46eae` to check the expected approximately 192-alpha composite instead.
 
 Status: test committed at `6fce8bb42c88fb999ec71541daa6498961da042b`. Go execution and the expected transparent-pixel assertion remain unverified. No production change was made.
 
 ## Next slice — L1335
 
 Review whether the same filtered-output publication guarantee holds when the nested container is subject to group opacity and viewport/clip isolation. Add a small matrix only for combinations not already covered by existing group-opacity and nested-SVG clipping tests, and ensure the parent backdrop sees the post-filter, post-group-compositing contribution.
+
+## L1335 — group opacity before backdrop publication
+
+Added `TestSVGFilterGroupOpacityIsAppliedBeforeBackdropPublication` to `filter_test.go`. An isolated nested group paints an opaque child at group opacity 0.5; a following sibling masks blue `SourceGraphic` through `BackgroundAlpha`. The expected source-over alpha is approximately 192. An unattenuated publication would instead make the result fully opaque.
+
+Status: test committed in `338f2bd1c301355a37e68f7da3787eeef6e82168`; execution remains unverified.
+
+## Next slice — L1336
+
+Inspect nested SVG viewport clipping and explicit clip-path isolation around backdrop-reading descendants. Add coverage only where the parent backdrop should receive the clipped final contribution, while visible painting and backdrop contribution remain correctly separated.
