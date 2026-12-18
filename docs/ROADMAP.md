@@ -18296,3 +18296,11 @@ Replaced recursive `visitLayer` post-order traversal with an explicit stack. Lay
 The layer registry and stylesheet scan budgets continue to bound total nodes and source work; child sorting remains bounded by the 4096-layer cap. Runtime execution and browser comparison remain pending.
 
 - **Next:** inspect cascade-layer duplicate registration, anonymous layer identity, and ordered-list allocation behavior; run focused tests when runtime access is available.
+
+## L1798 — CSS Layer path allocation budget and identity checks (2026-12-19)
+
+Audited Layer path construction and found that each nested path copied its complete parent string without charging that allocation/copy cost to the stylesheet budget. Added `appendCSSLayerPathWithinBudget` and routed named block layers, anonymous block layers, and layer-order statements through it. Each path construction charges the encoded parent, separator/length prefix, and segment before allocating; exhaustion fails the current style element closed through the existing shared-budget rollback.
+
+Added grouped tests for exact/over-budget path construction and for repeated named Layer declarations versus distinct anonymous Layer identities. The named path must retain one cascade order; separate anonymous blocks must not alias. Go runtime tests and browser comparison remain pending.
+
+- **Next:** audit multi-name layer statements for partial registration on count/path-budget exhaustion and verify failure rollback cannot leak a partial layer tree or rules.
