@@ -17606,3 +17606,28 @@ func TestClipPathCustomPropertyInheritanceThroughNestedUseInstances(t *testing.T
   if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
  }
 }
+
+
+// L1596: custom properties and nested var() fallbacks must remain available
+// across three successive use shadow-tree boundaries.
+func TestClipPathCustomPropertyInheritanceAcrossThreeNestedUseInstances(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="8"><defs>` +
+  `<clipPath id="left"><rect width="4" height="8"/></clipPath>` +
+  `<g id="leaf"><rect width="12" height="8" fill="teal" style="clip-path:var(--instance-clip, var(--fallback-clip, none))"/></g>` +
+  `<g id="level-one"><use href="#leaf"/></g>` +
+  `<g id="level-two"><use href="#level-one"/></g></defs>` +
+  `<use href="#level-two" x="0" style="--instance-clip:url(#left)"/>` +
+  `<use href="#level-two" x="16" style="--fallback-clip:url(#left)"/>` +
+  `<use href="#level-two" x="28" style="--instance-clip:url(#left)"/></svg>`
+ img, err := Render([]byte(src), Options{Width:40,Height:8})
+ if err != nil { t.Fatalf("Render() error = %v",err) }
+ cases := []struct { x int; want bool }{
+  {1,true},{3,true},{5,false},{10,false},
+  {17,true},{19,true},{21,false},{26,false},
+  {29,true},{31,true},{33,false},{38,false},
+ }
+ for _, tc := range cases {
+  got := img.RGBAAt(tc.x,4).A != 0
+  if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
+ }
+}
