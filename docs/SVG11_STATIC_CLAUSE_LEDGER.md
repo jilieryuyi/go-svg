@@ -1928,3 +1928,10 @@ SVG 1.1 §8.3 treats an elliptical arc with either radius equal to zero as a str
 - Failure boundary: one fewer available point returns `ErrDocumentTooComplex` and no partial geometry.
 - Evidence state: **Authored — unverified**. The source path already maps zero-radius arcs to a line; this increment adds missing post-closepath budget and geometry evidence. Local execution and independent-renderer comparison remain outstanding.
 - Next: repeated `closepath` and `moveto` aggregate-point accounting, followed by the broader SVG 1.1 §8.3 command/separator audit.
+
+
+## L1468 — repeated closepath and relative moveto accounting (2026-12-18)
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-CLOSE-DB-001 | SVG 1.1 §8.3.3 closepath; §8.3.4 moveto | Repeated closepath commands do not add phantom subpaths or geometry; a following relative moveto is resolved from the restored subpath start and creates exactly one new moveto point | `path_parser_test.go`: `TestParsePathRepeatedClosepathAndMovetoAccounting` | Authored — unverified | Execute focused and full tests; extend exact aggregate budget coverage across repeated moveto groups and inspect marker metadata at closed boundaries |
