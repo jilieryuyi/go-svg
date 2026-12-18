@@ -10714,3 +10714,10 @@ A source scan found two identical declarations of `TestSVG11ClipValueParser` in 
 Cross-checked the `svg11ClipBounds` call sites and the separate Pattern/Marker rendering paths. The current source resolves legacy `clip` in nested SVG and foreignObject viewport rendering, Pattern content rasterization, and Marker viewport/content composition. Pattern's `applyPatternClipRect` masks the tile in content coordinates; Marker composition uses the mapped marker content transform and applies viewport clipping according to the SVG overflow rules, with `clip:auto` independently bounding the viewport.
 
 Extended the existing `engine_viewport_test.go` with helper regressions for font-relative `em/ex`, CSS absolute `pt/mm/cm`, mixed `auto` edges, reversed rectangles, and clip rectangles entirely outside the foreignObject viewport. These tests are source-authored and **runtime-unverified**. No coverage percentage or conformance pass is inferred from the source audit.
+
+
+### SVG `ex` x-height precision gap — L1499
+
+The unit audit found that `svg11ClipBounds` resolves `ex` as `fontSize * 0.5`. The current optional `FontFaceMetricsAtSize` contract exposes ascent, descent, and line gap, but not the selected font's x-height. The half-em value is therefore a deterministic approximation, not guaranteed SVG/CSS x-height behavior. The new unit tests capture current behavior only; they do not establish exact `ex` conformance.
+
+**Open work:** add a backward-compatible optional x-height metric contract and thread it into SVG length resolution, or explicitly define a fallback strategy where font metrics are unavailable. Keep `ex` marked partial until provider-backed tests exercise fonts with non-half-em x-heights.
