@@ -11263,3 +11263,16 @@ Added paired hidden/visible overflow rendering cases for a referenced SVG using 
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Test remains grouped in `engine_viewport_test.go`; no new test file or production code was added. A two-level nested-use chain and broader clip interaction matrix remain open.
+
+
+## 2026-12-18 — L1609: nested referenced-SVG slice and symbol viewport overflow
+
+Added a two-level `<use>` regression where an outer symbol instantiates a referenced SVG mapped with `xMidYMax slice`. Inner SVG and outer symbol overflow policies are varied independently. Pixel assertions distinguish overflow beyond the inner viewport but still within the outer symbol viewport, overflow beyond the outer viewport, and content inside both viewports.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover nested `<use>` with referenced SVG `xMidYMax slice` mapping.
+- [x] Verify inner and outer overflow clips remain independent across policy combinations.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Regression remains grouped in `engine_viewport_test.go`; no new test file or production code was added. Transformed outer instances and clipPath intersection remain open.
