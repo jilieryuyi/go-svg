@@ -10426,3 +10426,12 @@ Status: committed — execution unverified. Next L1322: audit XML absent/empty a
 Added a consolidated render regression comparing absent and explicitly empty XML attributes for `in`, `in2`, and `feMergeNode in`. The test checks rendered pixel equivalence rather than relying only on parser representation. Current normalization treats both forms as unspecified; no production change was identified in this pass.
 
 Status: committed — execution unverified. Next L1323: audit normative token grammar and whitespace rules for filter input references and primitive result identifiers, then test valid-but-unresolved names separately from syntactically invalid values across parser, graph planning, runtime lookup, and region inference.
+
+
+## Active SVG protocol coverage — L1323 update (2026-12-18)
+
+Reviewed the existing `parseSVGFilterCustomIdent` and `normalizeSVGFilterIdentifierAttributes` path against Filter Effects Level 1 and CSS Values Level 4. Added `TestSVGFilterEscapedWhitespaceCustomIdentAcrossDependencyAndRegion` to the existing `filter_test.go`. The test proves that two distinct CSS escape spellings resolve to one decoded custom identifier containing a significant space, and that the dependency graph and input-region propagation use the same protected storage key.
+
+No production change was indicated. Test execution remains unverified. References: https://www.w3.org/TR/filter-effects/ and https://www.w3.org/TR/css-values-4/#custom-idents.
+
+Status: committed — execution unverified. Next L1324: exercise invalid identifier fallback through actual rendered output for primary, secondary, and merge-node input slots, and verify invalid result names are ignored without corrupting implicit chaining.
