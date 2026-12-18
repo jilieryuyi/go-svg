@@ -11479,3 +11479,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1635 — Marker bounds implementation dependency
 
 Source audit of `marker.go` confirms Marker painted extents depend on path placement vertices and tangents, `markerUnits`, non-scaling-stroke host-space placement, nested viewport/viewBox mapping, post-mapping `refX`/`refY`, child paint, and viewport clipping/compositing. A simple Marker viewport rectangle cannot represent visible overflow, and path stroke padding omits Marker child geometry. Keep marker-bearing bounds fail-closed until shared placement/mapping logic is available to both rendering and bounds calculation. The L1634 test now checks inherited values and explicit `none` overrides for all three marker properties. Evidence: authored/source-audited; runtime execution pending.
+
+
+## L1635 — Shared Marker bounds classification
+
+`engine.go` now uses `svgStyleHasMarkerPaint` for both stroke expansion and `<use>` subtree bounds checks, avoiding divergent Marker policy. `engine_viewport_test.go` covers marker-start/mid/end on groups and directly on `<use>`, in addition to direct geometry and inherited child values. This protects the conservative fallback only; transformed Marker child extents are still not modeled. Runtime execution pending.
