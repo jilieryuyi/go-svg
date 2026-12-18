@@ -18387,3 +18387,72 @@ func TestNestedUseMixedClipUnitsSliceViewportAndTransformedHostIntersect(t *test
   t.Fatalf("mixed-unit slice intersection did not exercise all regions: retained=%d innerExcluded=%d outerExcluded=%d",retained,innerExcluded,outerExcluded)
  }
 }
+
+
+// L1621: verify the exact crop edge produced by preserveAspectRatio="... slice".
+// The 10x8 / 24x20 and 8x10 / 20x24 viewport pairs create exactly one
+// device-pixel of overflow on the tested axis. A narrow edge rectangle makes
+// xMin/xMid/xMax and YMin/YMid/YMax offsets observable as absent, partial,
+// or fully covered boundary pixels.
+func TestNestedSVGViewportSliceAlignmentCropsExactEdges(t *testing.T) {
+	xAlignments := []struct { name string; want int }{
+		{"xMinYMid", 0}, {"xMidYMid", 1}, {"xMaxYMid", 2},
+	}
+	xLeftAlignments := []struct { name string; want int }{
+		{"xMinYMid", 2}, {"xMidYMid", 1}, {"xMaxYMid", 0},
+	}
+	yAlignments := []struct { name string; want int }{
+		{"xMidYMin", 2}, {"xMidYMid", 1}, {"xMidYMax", 0},
+	}
+	yBottomAlignments := []struct { name string; want int }{
+		{"xMidYMin", 0}, {"xMidYMid", 1}, {"xMidYMax", 2},
+	}
+	render := func(width, height int, viewBox, alignment, rect string) image.Image {
+		src := fmt.Sprintf(
+			`<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><svg x="0" y="0" width="%d" height="%d" viewBox="%s" preserveAspectRatio="%s slice">%s</svg></svg>`,
+			width, height, width, height, viewBox, alignment, rect,
+		)
+		img, err := Render([]byte(src), Options{Width: width, Height: height})
+		if err != nil {
+			t.Fatalf("Render(%s slice, viewBox=%q): %v", alignment, viewBox, err)
+		}
+		return img
+	}
+	assertCoverage := func(t *testing.T, img image.Image, x, y, want int) {
+		t.Helper()
+		_, _, _, a := img.At(x, y).RGBA()
+		alpha := uint8(a >> 8)
+		switch want {
+		case 0:
+			if alpha != 0 { t.Fatalf("boundary pixel (%d,%d) alpha=%d, want transparent", x, y, alpha) }
+		case 1:
+			if alpha == 0 || alpha == 255 { t.Fatalf("boundary pixel (%d,%d) alpha=%d, want partial coverage", x, y, alpha) }
+		case 2:
+			if alpha != 255 { t.Fatalf("boundary pixel (%d,%d) alpha=%d, want fully covered", x, y, alpha) }
+		}
+	}
+	run := func(t *testing.T, width, height int, viewBox, rect string, sampleX, sampleY int, alignments []struct {
+		name string
+		want int
+	}) {
+		t.Helper()
+		for _, alignment := range alignments {
+			t.Run(alignment.name, func(t *testing.T) {
+				img := render(width, height, viewBox, alignment.name, rect)
+				assertCoverage(t, img, sampleX, sampleY, alignment.want)
+			})
+		}
+	}
+	t.Run("horizontal crop at right edge", func(t *testing.T) {
+		run(t, 24, 20, "0 0 10 8", `<rect x="9.6" y="2" width="0.4" height="4" fill="red"/>`, 23, 10, xAlignments)
+	})
+	t.Run("horizontal crop at left edge", func(t *testing.T) {
+		run(t, 24, 20, "0 0 10 8", `<rect x="0" y="2" width="0.4" height="4" fill="red"/>`, 0, 10, xLeftAlignments)
+	})
+	t.Run("vertical crop at top edge", func(t *testing.T) {
+		run(t, 20, 24, "0 0 8 10", `<rect x="2" y="0" width="4" height="0.4" fill="red"/>`, 10, 0, yAlignments)
+	})
+	t.Run("vertical crop at bottom edge", func(t *testing.T) {
+		run(t, 20, 24, "0 0 8 10", `<rect x="2" y="9.6" width="4" height="0.4" fill="red"/>`, 10, 23, yBottomAlignments)
+	})
+}

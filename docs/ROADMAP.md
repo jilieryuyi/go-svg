@@ -16583,3 +16583,14 @@ Audited the existing viewport test suite (594 declarations; topic categories ove
 - [x] Inventory related test declarations.
 - [x] Remove duplicate test function name.
 - [ ] Validate compilation/runtime and add exact slice crop placement assertions.
+
+
+## 2026-12-18 — L1621: exact preserveAspectRatio slice crop edges
+
+Added pixel-level assertions for `slice` alignment at all four observable crop edges. Complementary horizontal and vertical viewport ratios create one device pixel of overflow; narrow rectangles at the crop boundary distinguish `Min`, `Mid`, and `Max` alignment by transparent, partially covered, and fully covered edge pixels. The cases remain grouped in `engine_viewport_test.go`; no new test file or production behavior change was needed.
+
+**Progress: 2/3 tasks complete (67%); execution and independent-renderer comparison remain pending.**
+
+- [x] Audit the one-pixel slice overflow and alignment offsets on both axes.
+- [x] Add exact edge-pixel regressions for left/right/top/bottom crop boundaries.
+- [ ] Run focused and full Go tests, `go vet ./...`, and compare canonical fixtures with an independent renderer.
