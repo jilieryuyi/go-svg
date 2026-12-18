@@ -18399,3 +18399,4 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - L1834 adds self-cycle and mutual-cycle Marker render regressions. Source audit confirms active resource IDs are guarded by the shared reference stack; runtime and independent browser verification remain pending.
 - L1835 adds pixel-equivalence regressions proving unresolved, non-Marker, malformed, and external Marker references leave ordinary stroke rendering intact. Runtime and independent browser verification remain pending.
 - L1836 adds render-level Marker overflow coverage for UA default, hidden/visible, initial/unset, and inherited parent values, checking both viewport escape and internal paint. Runtime and independent browser verification remain pending.
+- L1837 adds Marker-local viewBox mapping coverage comparing meet, none, and slice in a non-square viewport. Runtime and independent browser verification remain pending.
