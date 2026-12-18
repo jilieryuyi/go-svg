@@ -11027,3 +11027,8 @@ Added a translated userSpaceOnUse clipPath regression with inside and immediatel
 ## 2026-12-18 — Nested SVG viewport increment L1544
 
 Added a nested svg with explicit viewport dimensions, viewBox, preserveAspectRatio=none, and an element-level translation. Pixel assertions cover expected interior geometry and positions outside the mapped shape. This is source-level evidence only; execution and independent-renderer comparison remain pending. Meet/slice alignment and viewport-edge clipping are not covered by this slice.
+
+
+## 2026-12-18 — Nested use transform/clip increment L1545
+
+Added a nested use fixture with non-uniform scale on the inner instance, rotation on the outer instance, and clipping on referenced geometry. Pixel samples are provisional until the test is executed and checked against an independent renderer. This extends source-level interaction coverage only and does not establish transform or clipping conformance.
