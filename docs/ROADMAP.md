@@ -15336,3 +15336,10 @@ L1466 follow-up: tightened the fixture assertion to reject any phantom subpath f
 - [ ] Continue the next Path budget audit: repeated `closepath`, moveto accounting, and aggregate point-limit transitions.
 
 **Progress:** 3/6 source/planning items complete (50%); 3 validation/next-audit items remain. This is task progress, not an SVG protocol coverage percentage.
+
+
+## 2026-12-18 — SVG conformance L1468
+
+Audited repeated `closepath` and a relative `moveto` following closepath. Added a grouped regression proving repeated Z commands do not create phantom subpaths or geometry, and that relative moveto uses the restored current point at the prior subpath start. Corrected L1467's synthetic exact-budget fixture to use 4,093 preceding line endpoints (plus the post-Z implicit start and endpoint) to reach exactly `maxSVGPathPoints`; the over-budget case uses 4,094.
+
+**Status:** source/test and plan updated; runtime-unverified. Next: audit consecutive moveto parameter groups, implicit lineto behavior, and aggregate-budget rejection across moveto-created subpaths.
