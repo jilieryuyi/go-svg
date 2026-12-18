@@ -5049,3 +5049,21 @@ func TestCSSLayerNameAndListBudgets(t *testing.T) {
 		t.Fatalf("exact-budget layer list = %#v, ok=%v remaining=%d", names, ok, budget)
 	}
 }
+
+// L1797: deeply nested named layers must flatten without recursive Go calls.
+func TestCSSLayerFlatteningDeepNesting(t *testing.T) {
+	const depth = 1024
+	segments := make([]string, depth)
+	for i := range segments { segments[i] = "a" }
+	css := "@layer " + strings.Join(segments, ".") + " { rect { fill: red; } }"
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: css, parent: root}
+	root.children = []*svgNode{style}
+	rules := collectCSSRules(root)
+	if len(rules) != 1 {
+		t.Fatalf("collectCSSRules() returned %d rules, want 1", len(rules))
+	}
+	if rules[0].layer == "" || rules[0].layerOrder < 0 {
+		t.Fatalf("deep layer was not assigned a flattened order: %#v", rules[0])
+	}
+}
