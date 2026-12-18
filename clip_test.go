@@ -8199,41 +8199,36 @@ func TestClipPathDescendantClipRuleOverrideIsIsolatedFromSibling(t *testing.T) {
 }
 
 
-// L1274: a nested clip-path on a container inside another ClipPath intersects
-// the outer clip geometry for all descendants of that container.
+// L1274: a nested clip-path on a container inside a ClipPath resource
+// intersects the outer resource geometry before it clips the referencing target.
 func TestNestedGroupClipPathIntersectsOuterClipPathSubtree(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"
 		viewBox="0 0 32 20">
 		<defs>
 			<clipPath id="outer">
-				<rect x="2" y="2" width="26" height="16"/>
+				<g clip-path="url(#inner)">
+					<rect x="2" y="2" width="26" height="16"/>
+				</g>
 			</clipPath>
 			<clipPath id="inner">
 				<rect x="10" y="0" width="10" height="20"/>
 			</clipPath>
 		</defs>
-		<g clip-path="url(#outer)">
-			<g clip-path="url(#inner)">
-				<rect width="32" height="20" fill="green"/>
-				<rect x="1" y="1" width="30" height="18" fill="yellow"/>
-			</g>
-		</g>
+		<rect width="32" height="20" fill="green" clip-path="url(#outer)"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 32, Height: 20})
 	if err != nil {
-		t.Fatalf("Render(nested group clip intersection): %v", err)
+		t.Fatalf("Render(nested group clip inside ClipPath): %v", err)
 	}
-	// The two nested group clips intersect on x=[10,20], y=[2,18].
 	inside := color.NRGBAModel.Convert(img.At(15, 10)).(color.NRGBA)
-	if inside.G < 100 || inside.R < 200 {
-		t.Errorf("nested group clip composition at (15,10) = %#v, want top yellow descendant", inside)
+	if inside.G < 100 || inside.A == 0 {
+		t.Errorf("nested clip intersection interior at (15,10) = %#v, want green", inside)
 	}
-	outsideInner := color.NRGBAModel.Convert(img.At(5, 10)).(color.NRGBA)
-	if outsideInner.A != 0 {
-		t.Errorf("outside inner group clip at (5,10) = %#v, want transparent", outsideInner)
-	}
-	outsideOuter := color.NRGBAModel.Convert(img.At(29, 10)).(color.NRGBA)
-	if outsideOuter.A != 0 {
-		t.Errorf("outside outer group clip at (29,10) = %#v, want transparent", outsideOuter)
+	for _, point := range [][2]int{{5, 10}, {29, 10}, {15, 1}, {15, 19}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside nested clip intersection at (%d,%d) = %#v, want transparent",
+				point[0], point[1], got)
+		}
 	}
 }
