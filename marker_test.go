@@ -11672,7 +11672,7 @@ func renderArcMarkerOrientationFixture(t *testing.T, orient, transform, pathData
 	if err != nil {
 		t.Fatalf("Render(arc Marker orient=%q transform=%q path=%q): %v", orient, transform, pathData, err)
 	}
-	return append([]byte(nil), img.(*image.NRGBA).Pix...)
+	return append([]byte(nil), img.Pix...)
 }
 
 func TestRenderedArcMarkerAutoMatchesExplicitAnalyticTangent(t *testing.T) {
