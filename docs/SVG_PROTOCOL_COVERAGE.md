@@ -9548,3 +9548,18 @@ Added grouped regressions to the existing `paint_test.go` for lower-layer restor
 2. Migrate only the property path with a concrete mismatch and preserve stroke geometry / non-scaling transform semantics.
 3. Add focused tests to existing `clip_test.go` or `paint_test.go`; do not add a new file for a small property group.
 4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when local source is available.
+
+## Active SVG protocol coverage — L1383 implementation (2026-12-18)
+
+Audited `vector-effect` and confirmed the non-inherited property had the same `var()`-produced `revert-layer` gap. Added `resolveSVGVectorEffectCascade` in `engine.go`, filtering unsupported raw tokens before cascade, resolving custom properties before rollback, and including SVG presentation attributes as lower-priority candidates. The computed consumer preserves the property-specific behavior: `non-scaling-stroke` enables the mode, `inherit` uses the parent value, and `none`, `initial`, `unset`, `revert`, or invalid-at-computed-value results use the non-inherited initial value.
+
+Added grouped regressions to the existing `clip_test.go` for lower-layer restoration, invalid computed-value reset, and presentation-hint recovery after author-layer exhaustion. No new test file was created.
+
+**Evidence status: authored / runtime-unverified.** Local gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison remain outstanding.
+
+### Next L1384 plan
+
+1. Audit `stroke-width`, `stroke-dasharray`, and `stroke-dashoffset` for post-substitution rollback and invalid raw declaration filtering.
+2. Preserve each property's own grammar, inherited/initial behavior, unit handling, and downstream stroke geometry.
+3. Migrate only the affected property paths; keep tests in the existing stroke/paint test files.
+4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when local source is available.
