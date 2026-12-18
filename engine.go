@@ -1969,8 +1969,12 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					}
 					pendingCollapsedSpace=nil
 				}
-				advance,advanceErr:=foreignLayoutGlyphAdvance(r,textMetrics,budget);if advanceErr!=nil{return advanceErr}
-				if r=='\t' { advance=textMetrics.fontSize*2 }
+				advance:=textMetrics.fontSize*2
+				if r!='\t' {
+					var advanceErr error
+					advance,advanceErr=foreignLayoutGlyphAdvance(r,textMetrics,budget)
+					if advanceErr!=nil{return advanceErr}
+				}
 				if line.width>0&&line.width+advance>contentWidth {
 					if textMetrics.whiteSpace=="pre-wrap" {
 						// pre-wrap preserves spaces and only takes a soft wrap at an
