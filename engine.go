@@ -8337,7 +8337,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 			cb,err:=nodeGeometryBoundsWithStyle(child,ids,useStack,budget,computedStyle);if err!=nil{return b,err}
 			viewportWidth, viewportHeight := 0.0, 0.0
 			if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
-			parentStyle := styleFor(n, svgStyle{fontSize:16})
+			parentStyle := computedStyle
 			var childViewBox floatBounds
 			childHasViewBox := false
 			if child.name == "svg" || child.name == "symbol" {
