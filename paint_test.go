@@ -2930,3 +2930,87 @@ func TestSVGStrokeZeroLengthDashUsesLineCap(t *testing.T) {
 		})
 	}
 }
+
+
+// A zero-length subpath starts at distance zero. If the dash phase is on,
+// retain the zero-length dash so round/square caps can be painted.
+func TestSVGStrokeDashOnZeroLengthSubpathRespectsLineCap(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		cap  string
+		want bool
+	}{
+		{name: "round", cap: "round", want: true},
+		{name: "square", cap: "square", want: true},
+		{name: "butt", cap: "butt", want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<path d="M6 6 L6 6" fill="none" stroke="black" stroke-width="4"
+					stroke-linecap="` + tc.cap + `" stroke-dasharray="2 2"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render zero-length dashed subpath: %v", err)
+			}
+			alpha := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA).A
+			if got := alpha > 0; got != tc.want {
+				t.Errorf("center pixel painted=%v, want %v (alpha=%d)", got, tc.want, alpha)
+			}
+		})
+	}
+}
+
+// A zero-length dash at an interior segment boundary is retained, while a
+// dash that would begin exactly at the terminal path distance is not emitted.
+func TestSVGStrokeZeroDashAtSegmentBoundaryAndPathEnd(t *testing.T) {
+	pattern := []float64{2, 2, 0, 2}
+	interior := []pathPoint{{x: 0, y: 0}, {x: 4, y: 0}, {x: 8, y: 0}}
+	runs := splitDashRuns(interior, false, pattern, 0)
+	if len(runs) != 3 {
+		t.Fatalf("interior boundary produced %d runs, want 3: %#v", len(runs), runs)
+	}
+	if runs[1][0] != (pathPoint{x: 4, y: 0}) || runs[1][1] != runs[1][0] {
+		t.Errorf("zero dash at segment boundary = %#v, want point (4,0)", runs[1])
+	}
+	terminal := splitDashRuns(interior[:2], false, pattern, 0)
+	if len(terminal) != 1 {
+		t.Fatalf("terminal boundary produced %d runs, want only initial dash: %#v", len(terminal), terminal)
+	}
+}
+
+// Dashoffset changes whether a zero-length on-entry is located at the
+// subpath origin: phase zero includes it; a phase inside the following gap
+// does not.
+func TestSVGStrokeZeroDashAtOriginDependsOnDashOffset(t *testing.T) {
+	path := []pathPoint{{x: 0, y: 0}, {x: 8, y: 0}}
+	pattern := []float64{0, 2, 2, 2}
+	atOrigin := splitDashRuns(path, false, pattern, 0)
+	shifted := splitDashRuns(path, false, pattern, 1)
+	if len(atOrigin) != 3 || atOrigin[0][0] != atOrigin[0][1] ||
+		atOrigin[0][0] != (pathPoint{x: 0, y: 0}) {
+		t.Fatalf("zero dash at origin = %#v, want zero run followed by two visible dashes", atOrigin)
+	}
+	if len(shifted) != 2 {
+		t.Fatalf("shifted phase produced %d runs, want 2 without origin zero dash: %#v", len(shifted), shifted)
+	}
+	for _, run := range shifted {
+		if len(run) == 2 && run[0] == run[1] && run[0] == path[0] {
+			t.Fatalf("shifted phase unexpectedly retained origin zero dash: %#v", shifted)
+		}
+	}
+}
+
+// A wholly zero-length path still has an origin dash when the initial
+// dash phase is on; a phase inside a gap yields no dash.
+func TestSVGStrokeDashZeroLengthGeometryUsesInitialPhase(t *testing.T) {
+	path := []pathPoint{{x: 3, y: 4}, {x: 3, y: 4}}
+	on := splitDashRuns(path, false, []float64{2, 2}, 0)
+	off := splitDashRuns(path, false, []float64{2, 2}, 3)
+	if len(on) != 1 || on[0][0] != path[0] || on[0][1] != path[0] {
+		t.Fatalf("zero-length geometry on-phase = %#v, want one zero run", on)
+	}
+	if len(off) != 0 {
+		t.Fatalf("zero-length geometry gap-phase = %#v, want no dash", off)
+	}
+}
