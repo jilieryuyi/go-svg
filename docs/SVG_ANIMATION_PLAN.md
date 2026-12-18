@@ -74,3 +74,8 @@ The project must continue prioritizing static SVG protocol coverage and acceptan
 ## Status
 
 **Planned — not implemented.** This document adds the animation workstream to the roadmap; it does not assert that the current renderer supports SMIL, CSS animation, animated frame sampling, or SVG-to-GIF.
+
+
+## 2026-12-18 — SVG path-distance dependency note (L1431)
+
+`animateMotion` remains unimplemented and is not part of static SVG 1.1 conformance coverage. Its path-distance consumer behavior must be addressed only within the planned SMIL parsing/timing and deterministic time-sampled rendering phases (A1/A2). The static renderer's existing path-length stroke calibration does not imply support for motion animation. Add motion-path geometry, distance-to-position/tangent mapping, keyPoints/rotate semantics, and timing/interpolation tests when the animation subsystem reaches those phases; do not report this as implemented before then.
