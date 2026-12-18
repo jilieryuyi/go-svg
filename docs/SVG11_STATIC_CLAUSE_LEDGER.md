@@ -2547,3 +2547,12 @@ Added `TestMarkerRootClipPathUsesMarkerStylesheetAndCustomProperties` to the con
 
 
 Additional VP-038 coverage: `TestMarkerRootMaskAndFilterUseStylesheetCascade` verifies that root-level Mask and Filter declarations selected by a Marker class selector are carried to the complete content group and applied together. The test is authored and committed but remains runtime-unverified.
+
+
+## L1668 — VP-039: Marker root ClipPath CSS-wide keyword cascade
+
+Added `TestMarkerRootClipPathCSSWideKeywords` with separate raster subtests for `inherit`, `initial`, `unset`, and `revert`. A parent `defs` rule supplies a ClipPath so the test distinguishes explicit inheritance from the non-inherited initial/unset behavior and author-origin rollback. It checks both an interior painted pixel and a pixel outside the inherited clip.
+
+- Status: **Authored / committed / runtime-unverified**. The test has not been compiled or executed.
+- Expected semantics: `inherit` reuses the parent ClipPath; `initial`, `unset`, and `revert` leave the Marker root unclipped in this renderer's modeled origins.
+- Follow-up: cover `revert-layer`, invalid custom-property substitution, and the corresponding Mask/Filter CSS-wide values. Validate percentage Filter regions against Marker content viewport dimensions.
