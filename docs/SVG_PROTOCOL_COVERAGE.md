@@ -12978,3 +12978,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Verify inherited, initial, and unset values under mixed layer rollback.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Top-level CSS recovery and anonymous Layer ordering (L1857)
+
+- [x] Ignore a stray top-level closing brace without swallowing a following valid `@layer` block.
+- [x] Confirm the recovered Layer is registered at the expected clean first-declaration order.
+- [x] Verify repeated conflicting order statements across style elements do not reorder already established layers.
+- [x] Verify same-named child layers under distinct anonymous parents retain distinct identities and stable order.
+- [ ] Execute focused Go regression tests.
+- [ ] Browser comparison for top-level malformed-token recovery and Layer ordering.
+- [ ] Test `inherit`, `initial`, and `unset` custom-property values through nested `var()` substitution.
+- [ ] Verify unmatched block delimiters and nested malformed blocks against CSS Syntax recovery rules.
+
+Runtime and protocol conformance acceptance remain pending.
