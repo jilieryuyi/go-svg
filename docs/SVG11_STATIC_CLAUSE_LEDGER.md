@@ -1873,3 +1873,10 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-051 | §14.3.5; reference processing | Child-level clip-path references that recurse to the containing ClipPath, directly or through another resource's resource-level clip-path, terminate without exposing unclipped geometry | `engine.go`; `clip_test.go`: `TestClipPathMixedChildAndResourceCyclesTerminate` | Authored — unverified | Confirm SVG 1.1 error recovery semantics and add depth-budget boundary assertions |
+
+
+## L1294 — ClipPath reference-depth boundary
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-052 | SVG implementation structural/reference processing limit | A resource-level ClipPath chain of exactly `maxSVGReferenceDepth` references is accepted; one additional active reference returns `ErrDocumentTooComplex` | `engine.go`: `activeSVGReferenceDepth`; `clip_test.go`: `TestClipPathResourceReferenceDepthBoundary` | Authored — unverified | Execute boundary cases; inspect deferred mask/layer release after over-limit failure and mixed-kind reference nesting |
