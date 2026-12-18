@@ -1769,3 +1769,10 @@ Evidence inventory:
 - Go runtime and independent browser conformance: not verified.
 
 No production change in this audit. All listed test evidence remains authored / runtime-unverified; do not equate test presence with pass status or claim 100% verified SVG 1.1 coverage. Next: add focused reference-instance and transformed non-path geometry comparisons, then run focused and full validation when dependencies are available.
+
+
+## L1446 — transformed non-path geometry pathLength (2026-12-18)
+
+Added TestSVGPathLengthTransformedNonPathGeometryDashCoordinates in paint_test.go. It covers line, polyline, and polygon under nested rotation/non-uniform scale/translation, comparing pathLength-calibrated dash patterns with explicit dash lengths. Ordinary stroke uses local segment/perimeter length; non-scaling stroke uses the transformed host-space length. This checks three non-path geometry consumers against independent geometric dash oracles.
+
+No production change; shared source dispatch was already present. Evidence status: authored / source-reviewed / runtime-unverified. No Go test or browser-reference result is claimed. Next: transformed circle/ellipse and referenced-instance equivalence.
