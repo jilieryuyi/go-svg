@@ -2634,3 +2634,66 @@ func TestSVGPathLengthDashOffsetWithNonScalingStroke(t *testing.T) {
 		t.Fatalf("offset calibrated gap sample at x=6 unexpectedly painted")
 	}
 }
+
+
+// L1392: non-scaling stroke keeps a fixed host-space width under a
+// non-uniform scale while dash distances follow the transformed centerline.
+func TestSVGNonScalingStrokeWithNonUniformScale(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="18">
+		<path transform="scale(2 3)" d="M2 1 V5" pathLength="2"
+			fill="none" stroke="black" stroke-width="2" stroke-dasharray="1 1"
+			vector-effect="non-scaling-stroke"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 14, Height: 18})
+	if err != nil {
+		t.Fatalf("Render non-uniform non-scaling stroke: %v", err)
+	}
+	alpha := func(x, y int) uint8 {
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A
+	}
+	// The local vertical length is four, calibrated by pathLength=2;
+	// scaleY=3 maps each one-unit dash to three output pixels.
+	for _, y := range []int{4, 5, 10, 11} {
+		if got := alpha(4, y); got == 0 {
+			t.Errorf("expected non-uniform calibrated dash at (4,%d)", y)
+		}
+	}
+	for _, y := range []int{7, 8, 13, 14} {
+		if got := alpha(4, y); got != 0 {
+			t.Errorf("non-uniform calibrated gap at (4,%d) alpha=%d, want 0", y, got)
+		}
+	}
+	// The non-scaling stroke stays two output pixels wide rather than
+	// inheriting the scaleX=2 / scaleY=3 expansion.
+	if got := alpha(2, 4); got != 0 {
+		t.Errorf("non-scaling stroke expanded across x under non-uniform scale: alpha=%d", got)
+	}
+}
+
+// Rotation changes the centerline orientation but must not scale the
+// non-scaling stroke width or reset the calibrated dash phase.
+func TestSVGNonScalingStrokeWithRotationAndTranslation(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<path transform="translate(12 1) rotate(90)" d="M1 1 H7" pathLength="3"
+			fill="none" stroke="black" stroke-width="2" stroke-dasharray="1 1"
+			stroke-dashoffset="0.5" vector-effect="non-scaling-stroke"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render rotated non-scaling stroke: %v", err)
+	}
+	alpha := func(x, y int) uint8 {
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A
+	}
+	// Rotation maps the six-unit horizontal path to a six-unit vertical
+	// centerline. pathLength=3 doubles each dash distance; the half-unit
+	// offset is calibrated in the same author-distance coordinate space.
+	for _, y := range []int{4, 5, 10, 11} {
+		if got := alpha(11, y); got == 0 {
+			t.Errorf("expected rotated calibrated dash at (11,%d)", y)
+		}
+	}
+	if got := alpha(9, 5); got != 0 {
+		t.Errorf("rotated non-scaling stroke width expanded beyond host footprint: alpha=%d", got)
+	}
+}
