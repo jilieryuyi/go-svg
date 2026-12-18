@@ -12369,3 +12369,9 @@ Namespace-qualified selector parsing and specificity calculation now share a bud
 **Known limits:** stylesheet preprocessing, namespace rewriting, attribute-map iteration, and all nested pseudo evaluation paths still require complete budget auditing. Runtime execution and independent renderer comparison remain pending.
 
 **Progress:** targeted audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Committed directly to main; runtime-unverified.
+
+## L1791 — charge compound and namespace-wildcard scans to the shared CSS budget (2026-12-19)
+
+Compound selector identifier decoding now consumes the active budget. Namespace-wildcard attribute selectors charge each scanned map entry and its key/value bytes through a budget-aware matcher. Nested :not() specificity validation now shares the caller's budget rather than starting a fresh one. Grouped tests cover type-selector budget exhaustion, wildcard attribute-map scans, and nested :not() exhaustion.
+
+**Known limits:** nested logical pseudo-class paths and stylesheet namespace preprocessing still need full review. Runtime execution, independent browser comparison, and formal acceptance remain pending.
