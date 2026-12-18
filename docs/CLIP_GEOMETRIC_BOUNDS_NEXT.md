@@ -1257,3 +1257,20 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. L1294: reference-depth budget boundaries and allocation cleanup when nested clipping fails.
 3. L1295: invalid clipPathUnits and invalid nested clip IRI error-processing behavior.
 4. Execute focused and full Go tests when a local Go runtime is available.
+
+
+## L1293 — mixed child-level and resource-level cycles
+
+- Added `TestClipPathMixedChildAndResourceCyclesTerminate` to `clip_test.go`.
+- Cases: a child directly references its containing ClipPath; a child references a second ClipPath whose resource-level clip references the containing resource.
+- Each case asserts that no unclipped target pixels escape and that rendering terminates.
+- Source review: `clipStack` is shared by child-level and resource-level nested rendering, so the same active-resource guard is used across both paths.
+- Important qualification: the transparent result is the renderer's fail-closed cycle policy, not a claim that SVG 1.1 mandates this exact recovery output. Normative error handling remains a separate audit item.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1294: test reference-depth budget boundaries for nested ClipPath chains and verify temporary surface accounting is released on failure.
+2. L1295: audit invalid nested clip IRI and clipPathUnits error recovery against SVG 1.1.
+3. L1296: add skewY and compound transform coverage; compare against an independent SVG renderer.
+4. Execute focused and full Go tests when local Go execution is available.
