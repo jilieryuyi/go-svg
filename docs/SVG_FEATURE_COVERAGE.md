@@ -1450,3 +1450,17 @@ The L1163–L1164 extreme-span cases map to SVG 1.1 Second Edition §14.3.2 (`cl
 | Large representable object-bounds span maps through a large-origin root viewBox into a bounded viewport | Authored — unverified | `clip_test.go` — `TestClipPathObjectBoundingBoxPreservesLargeRepresentableGeometrySpan` | All viewBox alignments, nested viewports, degenerate bounds, or allocation limits |
 
 Do not infer chapter-wide clipping coverage or a numeric protocol coverage percentage from these cases.
+
+
+## L1286 — conditional-processing attributes on referenced paint-server roots
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Mask root ignores requiredFeatures/requiredExtensions/systemLanguage for reference applicability | Authored — unverified | mask_test.go — TestMaskConditionalAttributesDoNotDisableReference | Execute focused test and compare with SVG 1.1 / SVG 2 reference behavior |
+| Mask descendant graphics still apply conditional-processing tests | Authored — unverified | Same test: unsupported full-size child is skipped; eligible half-size child defines mask | Execute and verify mask alpha |
+| Pattern root ignores requiredFeatures/requiredExtensions/systemLanguage for reference applicability | Authored — unverified | pattern_test.go — TestPatternConditionalAttributesDoNotDisableReference | Execute focused test and compare with reference renderer |
+| Pattern descendant graphics still apply conditional-processing tests | Authored — unverified | Same test: unsupported full-tile child is skipped | Execute and verify tile repetition |
+| LinearGradient root remains usable when all three conditional attributes are present | Authored — unverified | gradient_test.go — TestGradientConditionalAttributesDoNotDisableReference | Execute focused test and compare stop interpolation |
+| RadialGradient root conditional-attribute applicability | Planned | L1286 resource-root audit; shared gradient resolver | Add radial-specific regression if the shared parser path does not adequately establish parity |
+
+These assertions are authored evidence only. They do not increase verified SVG protocol coverage until execution and reference comparison are complete.
