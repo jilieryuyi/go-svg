@@ -3680,16 +3680,8 @@ func TestSVGPathLengthCalibrationAppliesToAllGeometryElements(t *testing.T) {
 				if pathLength != "" {
 					attribute = ` pathLength="` + pathLength + `"`
 				}
-				element := strings.Replace(fixture.element, "/>", attribute+"/>", 1)
-				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="30">
-					` + element + `
-					</svg>`)
-				// Put common stroke properties on the geometry element.
-				if pathLength == "" {
-					source = []byte(strings.Replace(string(source), "/>", ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>`, 1))
-				} else {
-					source = []byte(strings.Replace(string(source), "/>", ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>`, 1))
-				}
+				element := strings.Replace(fixture.element, "/>", attribute+` fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>`, 1)
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="30">` + element + `</svg>`)
 				img, err := Render(source, Options{Width: 32, Height: 30})
 				if err != nil {
 					t.Fatalf("Render(pathLength=%q): %v", pathLength, err)
