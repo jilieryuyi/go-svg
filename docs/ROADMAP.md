@@ -18278,3 +18278,13 @@ Added TestCSSDeclarationAndRuleBoundaryBudgets in gradient_test.go, covering one
 **Validation status:** source and tests committed; Go runtime tests and browser comparison not run. Full SVG protocol acceptance remains open.
 
 - **Next:** audit namespace prelude parsing's other helper scans and CSS layer-name/list parsing for budget bypasses; then run focused tests when runtime access is available.
+
+## L1796 — budget CSS layer-name and layer-list parsing (2026-12-19)
+
+Added `parseCSSLayerNameWithinBudget` and `splitCSSLayerNameListWithinBudget`; the standalone helpers retain bounded default wrappers, while `collectCSSRules` now uses the active stylesheet budget for layer block names, statement lists, and each parsed name segment. Escaped identifiers are charged by their complete source span, and failed scans do not register partial names. The existing 4096-layer registration ceiling remains in force.
+
+Added `TestCSSLayerNameAndListBudgets` in `gradient_test.go`, covering exact-budget success and one-byte-over rejection for escaped nested layer names and comma-separated layer lists.
+
+**Audit note:** namespace prelude parsing charges its complete source span up front, bounding the declaration scanner and its token helpers; its import/charset skip helper still uses the standalone bounded rule scanner, but operates only within that already charged prelude span. No separate repeated-scan bypass was found in this pass. Runtime tests and browser comparison remain pending.
+
+- **Next:** audit CSS layer flattening recursion and cumulative allocations; add a depth/iteration bound if required, then run focused Go tests when runtime access is available.
