@@ -11218,3 +11218,14 @@ The test is kept in `engine_viewport_test.go`. The assertions use pixel centers 
 - [ ] Execute focused/full Go tests and vet; compare viewport-to-viewBox mapping and transform order with an independent SVG renderer.
 
 The fixture remains in `engine_viewport_test.go`. Further coverage is needed for meet/slice alignment, clipping at nested viewport edges, and non-translation transforms.
+
+
+## 2026-12-18 — L1545: nested use rotation, scale, and clip composition
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add a nested use chain with non-uniform scale at the referenced instance and rotation at the outer instance.
+- [x] Combine the nested transforms with a local clip and assert expected interior and exterior pixels.
+- [ ] Execute focused/full Go tests and vet; compare transform order, clip coordinate space, and instance behavior with an independent SVG renderer.
+
+The regression is grouped in `engine_viewport_test.go`. This fixture is intended to expand L1542 beyond translation-only nesting; confirm its sample coordinates against a reference renderer before treating it as conformance evidence.
