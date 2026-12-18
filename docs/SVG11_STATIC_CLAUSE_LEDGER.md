@@ -1319,3 +1319,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-032 | §14.3.2 ClipPath child graphics and referenced content | Two `<use>` children reference the same compound path; one inherits resource-level `evenodd`, while the other overrides to `nonzero`, preserving per-instance hole/fill behavior | `clip_test.go`: `TestClipPathUseInheritsAndOverridesClipRulePerInstance` | Authored — unverified | Run focused/full tests; audit remaining child element categories and explicit unsupported cases |
+
+
+## L1276 — text graphics as ClipPath child (unsupported capability)
+
+| ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-033 | §14.3.2 ClipPath child graphics elements | SVG 1.1 permits text graphics as clipping geometry, but renderer dispatch currently returns `ErrUnsupportedElement`; regression locks down explicit deterministic failure and is not counted as implemented support | `clip_test.go`: `TestClipPathTextChildReportsUnsupportedElement` | Authored — unverified; unsupported | Decide whether to implement text layout/clipping or retain a documented limitation; audit image and foreignObject children |
