@@ -13748,3 +13748,11 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Compares every output pixel and anchors the valid half-clip and group-opacity behavior.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1259: put an empty/degenerate instance beside a valid instance of shared content and verify the empty instance cannot contaminate the valid instance's bounds or compositing.
+
+## 2026-12-18 — empty shared consumer isolation (L1259)
+
+- Added `TestNestedUseEmptyConsumerDoesNotContaminateValidSharedConsumer` to `clip_test.go`.
+- Compares a valid nested-use render against the same render with an additional zero-scale `<use>` of the same referenced subtree and objectBoundingBox clip.
+- Performs a full pixel comparison and anchors the valid consumer's half-clip and group-opacity output.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1260: characterize objectBoundingBox clipping on a wholly empty referenced instance, using only behavior supported by the renderer's actual contract.
