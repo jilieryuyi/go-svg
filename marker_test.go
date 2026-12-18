@@ -12580,3 +12580,26 @@ func TestMarkerContentGeometryBoundsHonorsEmptyAndInvalidViewports(t *testing.T)
 		t.Fatal("negative Marker viewport dimension must fail")
 	}
 }
+
+func TestMarkerContentGeometryBoundsIncludesNestedUseInstance(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	target := &svgNode{name:"rect", attrs:map[string]string{
+		"id":"shape", "x":"2", "y":"3", "width":"6", "height":"4", "transform":"translate(1 2)",
+	}}
+	use := &svgNode{name:"use", attrs:map[string]string{"href":"#shape", "x":"11", "y":"13"}}
+	marker.children = []*svgNode{use}
+	bounds, err := markerContentGeometryBounds(marker, map[string]*svgNode{"shape":target}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16})
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX:14, minY:18, maxX:20, maxY:22, valid:true}
+	if bounds != want { t.Fatalf("Marker nested use bounds = %#v, want %#v", bounds, want) }
+}
+
+func TestMarkerContentGeometryBoundsStopsCyclicUseReference(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	use := &svgNode{name:"use", attrs:map[string]string{"href":"#shape"}}
+	marker.children = []*svgNode{use}
+	bounds, err := markerContentGeometryBounds(marker, map[string]*svgNode{"shape":use}, map[string]bool{"shape":true},
+		100, 100, 16, 16, nil, svgStyle{fontSize:16})
+	if err != nil { t.Fatal(err) }
+	if bounds.valid { t.Fatalf("cyclic use must contribute no bounds, got %#v", bounds) }
+}
