@@ -12429,3 +12429,8 @@ Added grouped regression cases for two core cascade rules: normal unlayered auth
 ## L1802 — nested parent implicit sublayer ordering (2026-12-19)
 
 Added grouped regressions for declarations directly in a parent layer versus declarations in a nested child layer. The tests assert that the parent's implicit sublayer follows nested layers for normal declarations, while the reversed important-layer order allows the nested child layer to win. This matches CSS Cascade Level 5 layer-ordering rules. Runtime and independent-browser validation remain pending.
+
+
+## L1803 — dotted nested-layer identity and innermost revert-layer (2026-12-19)
+
+Added grouped regressions proving that `@layer framework.theme` and nested `@layer framework { @layer theme { ... } }` declarations resolve to the same layer identity and order. Added a three-level custom-property rollback case in which `revert-layer` in `framework.theme.dark` removes only that innermost layer and reveals the declaration in the parent `framework.theme` layer. Runtime and browser validation remain pending.
