@@ -15071,3 +15071,14 @@ Audit confirmed existing tests already cover the coordinate-space distinction: o
 **Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
 
 Next L1437: extend the coordinate-space matrix to non-uniform scale and rotation, including nested group transforms. Check that path-length measurement uses the full composed transform for non-scaling strokes while ordinary strokes remain invariant to those transforms; add a dashoffset phase assertion only where pixel boundaries are deterministic.
+
+
+## 2026-12-18 — SVG conformance L1437 checkpoint
+
+Added `TestSVGPathLengthNestedTransformMatrixAcrossStrokeModes` to the existing `paint_test.go`. It tests three nested transform stacks: non-uniform scale, rotation plus translation, and shear plus non-uniform scale. Each stack is rendered with ordinary and non-scaling strokes, mixed `calc()` dasharray/dashoffset values, and both CSS `path-length` and XML `pathLength` authoring (6 render comparisons).
+
+No production change was made: this checkpoint adds integration coverage for transform composition, but the comparisons establish CSS/attribute equivalence rather than independently proving every pixel's browser-conformant dash position.
+
+**Validation status: authored / runtime-unverified.** Go tests, gofmt, vet, race/fuzz checks, and browser-reference comparisons have not been executed.
+
+Next L1438: add independent pixel-position assertions for transformed nested paths (not only CSS/attribute equivalence). Derive deterministic expected dash/gap samples for a simple non-uniformly transformed line and a rotated line, separately for ordinary and non-scaling strokes; only fix production code if those assertions expose a reproducible mismatch.
