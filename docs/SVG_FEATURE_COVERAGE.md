@@ -1480,3 +1480,15 @@ L1286 addendum: radialGradient root applicability is now **Authored — unverifi
 | Structured Filter descendants conditional processing | Planned | L1287 source audit: feMergeNode and lighting/component-transfer child lists use specialized parsers | Audit nested child applicability and add grouped tests |
 
 These entries do not increase verified protocol coverage until the tests are executed and compared with a reference implementation.
+
+
+## L1288 — conditional processing on top-level Filter primitives
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Ineligible Filter primitive is omitted from active primitive graph | Implemented — unverified | filter.go — shallow active Filter view in applySVGFilter | Execute focused test and verify default-input behavior |
+| All filter preflight and execution paths use the same eligible primitive list | Implemented — unverified | applySVGFilter passes filtered resource to validation/dependency/execution helpers | Execute focused and full tests |
+| feDropShadow participates in conditional primitive classification | Implemented — unverified | engine.go — svgFilterPrimitiveElement | Add a focused feDropShadow conditional case if needed |
+| Structured Filter child conditional processing | Planned | L1289 | Audit feMergeNode, feFunc*, and lighting child semantics |
+
+Do not count this implementation as verified SVG protocol coverage until tests execute and reference behavior is confirmed.
