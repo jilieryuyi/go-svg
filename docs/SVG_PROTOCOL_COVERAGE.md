@@ -10131,3 +10131,10 @@ Extended the existing paint_test.go path-length sampling gate matrix through the
 Added a grouped CSS-wide keyword regression matrix to the existing paint_test.go. It checks initial/unset resolving to the property's initial none state, revert/revert-layer with no modeled lower author origin/layer, explicit inherit reading a parent's computed pathLength presentation value, and the property's non-inherited default behavior. This keeps the semantic distinction between explicit inheritance and ordinary inheritance visible.
 
 **Evidence status: authored / runtime-unverified.** The tests have not been executed. Revert behavior with real stylesheet origin/layer stacks is not established by the no-lower-layer unit cases; stylesheet selector matching, important-layer reversal, and invalid declaration recovery remain open.
+
+
+## Active SVG protocol coverage — L1418 path-length stylesheet cascade (2026-12-18)
+
+Added grouped render-equivalence cases to paint_test.go for the path-length CSS cascade. The cases compare stylesheet declarations against equivalent presentation-hint baselines, verify ID specificity over a type selector, verify inline normal declarations over normal stylesheet declarations, and verify invalid unitless stylesheet/inline declarations are discarded so the next valid candidate remains eligible. Test fixtures remain in the existing paint_test.go.
+
+**Evidence status: authored / runtime-unverified.** The render comparisons have not been executed. This does not yet establish cascade-layer ordering, !important origin/layer reversal, CSS-wide rollback through full origin stacks, or browser parity. Next audit the parser's custom-property inheritance and invalid-at-computed-value behavior with ancestor/descendant stylesheet fixtures.
