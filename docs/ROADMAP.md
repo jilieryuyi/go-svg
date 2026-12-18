@@ -14709,3 +14709,13 @@ Added consolidated regressions in the existing `paint_test.go`: pixel-level cali
 **Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed. The path length calibration currently uses the renderer's flattened geometry; high-precision curve-length comparison remains an acceptance item.
 
 Next L1388: audit `em`, `ex`, and `rem` resolution for stroke lengths against the computed font size and root font size, including inherited values and nested SVG viewports. Add tests to existing `paint_test.go`; then review pathLength curve-length accuracy and the remaining stroke dash edge cases. Keep test files consolidated and record runtime evidence separately.
+
+## 2026-12-18 — SVG conformance L1388 implementation checkpoint
+
+Audited stroke relative font units. `svgStrokeLength` already resolves `em` against the computed inherited element font size, `ex` against half that size, and `rem` against the root font size. The audit exposed a root-font-size gap: `rootComputedFontSize` read the winning root `font-size` declaration but did not substitute its custom properties before calculating the root-relative basis. Updated it to resolve CSS variables first, with invalid substitution falling back to the initial root size.
+
+Added grouped regressions to the existing `paint_test.go` for inherited element `em` / `ex`, `rem` with a root font-size declaration, and root `font-size: var(--root-size)` feeding stroke `rem`. No new test file was created.
+
+**Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed.
+
+Next L1389: improve `pathLength` curve-length accuracy beyond the current renderer flattening tolerance. Add a high-curvature cubic and elliptical-arc fixture, verify cumulative length across subpaths and closed segments, and compare dash boundaries against an independent SVG implementation. Keep the implementation bounded and tests in existing `paint_test.go` / path test files.
