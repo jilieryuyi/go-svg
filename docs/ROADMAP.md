@@ -15220,3 +15220,11 @@ Added `TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap` to the ex
 **Validation: authored / source-reviewed / runtime-unverified.** No production change was necessary.
 
 Next L1451: verify that dashed strokes use the retained fallback measurement geometry deterministically when the tight measurement pass fails; include a non-scaling-stroke case and a transformed path case, with an independent expected dash-phase calculation.
+
+## 2026-12-18 — SVG conformance L1451 dashed pathLength fallback
+
+Added `TestSVGPathLengthDashFallbackUsesRetainedGeometry` in the existing `paint_test.go`. The test exercises a large arc whose tight pathLength measurement exceeds the sampler cap, derives independent explicit dash distances and offset from the retained display polyline, and compares calibrated versus explicit rendering for normal transformed strokes and `non-scaling-stroke`. Local and host-space path lengths are calculated separately.
+
+**Validation: authored / source-reviewed / runtime-unverified.** Go tests and browser parity have not been run.
+
+Next L1452: extend fallback calibration coverage to multiple subpaths and closed paths, checking subpath dash-phase reset, closure distance, and local/host coordinate handling under non-uniform transforms.
