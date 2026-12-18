@@ -3891,3 +3891,36 @@ func TestSVGPathLengthNestedUseTransformMatchesDirectPath(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGPathLengthUsesAggregateSubpathDistance(t *testing.T) {
+	cases := []struct {
+		name string
+		data string
+		pathLength string
+	}{
+		{name: "multiple drawable subpaths", data: "M 5 8 H 15 M 5 20 H 15", pathLength: "2"},
+		{name: "moveto-only subpath adds no distance", data: "M 5 8 M 20 8 H 30", pathLength: "1"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(dash string) *image.RGBA {
+				t.Helper()
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+					<path d="` + tc.data + `" pathLength="` + tc.pathLength + `"
+					 fill="none" stroke="black" stroke-width="2" stroke-dasharray="` + dash + `"/>
+				</svg>`)
+				img, err := Render(source, Options{Width: 36, Height: 28})
+				if err != nil { t.Fatalf("Render(dasharray=%q): %v", dash, err) }
+				return img
+			}
+			want, got := render("none"), render("1 1")
+			for y := 0; y < 28; y++ {
+				for x := 0; x < 36; x++ {
+					if before, after := want.RGBAAt(x, y), got.RGBAAt(x, y); before != after {
+						t.Fatalf("pixel (%d,%d): dashed=%#v, solid=%#v; pathLength must scale from aggregate drawable distance", x, y, after, before)
+					}
+				}
+			}
+		})
+	}
+}
