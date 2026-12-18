@@ -1733,6 +1733,18 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 			want: rounded4,
 		},
 		{
+			name: "inline important custom property revert-layer preserves unlayered stylesheet important",
+			styles: []string{`rect { --corner: 4px !important; }`},
+			inline: "--corner: revert-layer !important; rx: var(--corner); ry: var(--corner)",
+			want: rounded4,
+		},
+		{
+			name: "inline important custom property revert-layer preserves layered stylesheet important",
+			styles: []string{`@layer base { rect { --corner: 4px !important; } }`},
+			inline: "--corner: revert-layer !important; rx: var(--corner); ry: var(--corner)",
+			want: rounded4,
+		},
+		{
 			name: "separate anonymous layers have unique identities and reverse important order",
 			styles: []string{`@layer { rect { rx: 4px !important; ry: 4px !important; } }
 				@layer { rect { rx: 8px !important; ry: 8px !important; } }`},
