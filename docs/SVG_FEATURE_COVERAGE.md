@@ -1669,3 +1669,8 @@ Grouped tests cover normal unlayered precedence and reversed important-layer ord
 ### Nested parent/child CSS layer cascade ordering (L1802)
 
 Grouped tests cover normal precedence of a parent's implicit sublayer over its nested child and the reversed important precedence, where the nested child wins. The existing iterative flattening implementation is retained. Runtime/browser validation remains pending.
+
+
+### Dotted nested-layer identity and innermost revert-layer (L1803)
+
+Grouped regressions cover canonical identity/order shared by dotted and block-nested declarations, plus three-level `revert-layer` rollback that exposes the parent layer's value. Runtime and independent-renderer validation remain pending.
