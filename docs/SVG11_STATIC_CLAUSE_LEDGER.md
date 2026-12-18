@@ -2646,3 +2646,16 @@ Added two tests to the existing `marker_test.go`:
 - Scope: direct child `maskUnits="userSpaceOnUse"` and `filterUnits="userSpaceOnUse"` region geometry; no production change and no new test file.
 - Status: **Audit and regression source committed; runtime-unverified**. Go compilation, focused tests, full package tests, vet, race checks, and independent-renderer comparison remain outstanding.
 - Next: audit host-vertex placement, including closed subpaths and subpath boundaries, and then revisit transformed resource-region combinations that currently fail closed.
+
+
+## L1677 — VP-048: Marker host-space tangent and placement parity
+
+Reviewed the affine tangent flow used by Marker auto orientation. The direction vectors are transformed with the linear portion of the host matrix, excluding translation; the transformed incoming/outgoing directions are then used for marker-start, marker-mid join bisectors, and marker-end. This is especially important under skew and non-uniform scaling, where transforming only the vertex or using the untransformed tangent changes the angle.
+
+Added two tests to the existing `marker_test.go`:
+- `TestMarkerAutoOrientationUsesTransformedHostTangents`: verifies transformed start, mid, and end directions under a skewed, non-uniform affine matrix with non-zero translation.
+- `TestMarkerTransformedTangentsPreserveZeroLengthVertices`: verifies zero-length entries remain zero and translation does not introduce a tangent.
+
+- Scope: host-space tangent transformation and auto orientation at the three Marker position roles; no production change and no new test file.
+- Status: **Audit and regression source committed; runtime-unverified**. Focused tests, full Go tests, vet, race checks, and independent-renderer comparison remain outstanding.
+- Next: compare rendered host-vertex placement across multiple subpaths and closed-path seams, then inspect remaining effect-resource combinations that currently fail closed.
