@@ -9287,3 +9287,13 @@ Added `TestNestedSVGClipCSSInheritAutoAndVarSubstitution` to `clip_test.go`. The
 Evidence state: **Authored — unverified**. Go test execution, gofmt, and independent-renderer comparison remain pending.
 
 Next L1353: inspect CSS-wide keyword handling for legacy `clip` against `revert` and `revert-layer` support boundaries; avoid claiming cascade-layer semantics unless the stylesheet parser models layers.
+ 
+## L1353 — legacy clip cascade rollback keywords (2026-12-18)
+
+Added `TestNestedSVGClipRevertAndRevertLayerCascade` to `clip_test.go`. The `revert` case verifies that an author-origin stylesheet declaration rolls back past the presentation hint to the initial `auto` value. The `revert-layer` case uses two named author layers and verifies that the higher layer rolls back to the lower layer's `clip:rect()` declaration. Both compare rendered pixels with explicit baselines and assert non-empty output.
+
+Implementation audit: the stylesheet parser recognizes `@layer`, tracks layer order, and excludes a reverted layer when resolving `revert-layer`; the property resolver treats author-origin `revert` as no modeled lower-origin declaration. This is an implementation-path inspection, not runtime validation.
+
+Evidence state: **Authored — unverified**. Go tests, gofmt, and independent-renderer comparison remain pending.
+
+Next L1354: exercise `revert-layer` through inline style and presentation-hint fallback, and inspect important-layer ordering so tests match the resolver's supported cascade semantics.
