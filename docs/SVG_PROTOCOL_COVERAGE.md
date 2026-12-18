@@ -12173,3 +12173,10 @@ The current SVG screen-context evaluator recognizes comma-separated media query 
 Added TestCSSCustomPropertyNamesPreserveCaseAndDecodeEscapes to the existing gradient_test.go (no new test file). It verifies that custom-property names remain case-sensitive (--Tone differs from --tone), CSS hexadecimal escapes resolve to the same decoded non-ASCII identifier as a literal name, and a case-mismatched lookup selects the var() fallback. This is a focused CSS Values/Variables tokenizer and lookup contract, not full CSS Syntax conformance.
 
 **Progress:** source audit 100%; implementation audit 100% (existing decoder/lookup path); regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: regression source committed directly to main; runtime-unverified. Continue with escaped identifier boundary and invalid-code-point cases only where a concrete gap is found.
+
+
+### CSS identifier escape code-point and terminator boundaries (2026-12-19)
+
+Added TestCSSIdentifierEscapeCodePointBoundaries to the existing gradient_test.go. The cases cover the six-hex-digit limit, CRLF and tab terminators, NULL/surrogate/out-of-range scalar replacement with U+FFFD, escaped LF/CR/form-feed rejection, and a trailing backslash. The production decoder already implements these CSS Syntax rules; this increment adds focused regression coverage without duplicating test files or changing runtime behavior.
+
+**Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed to main; runtime-unverified.
