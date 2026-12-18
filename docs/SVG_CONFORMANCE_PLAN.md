@@ -10992,3 +10992,9 @@ Extended the consolidated objectBoundingBox/use-instance pixel matrix with `symb
 
 **Status: regression source authored and committed; runtime-unverified.** Next verify that analytical geometry bounds agree with raster viewport clipping for letterboxed meet and cropped slice instances, then compare against an independent SVG renderer. Do not mark conformance or overall SVG coverage as complete.
 
+## L1524 — preserveAspectRatio alignment variants
+
+Extended the existing objectBoundingBox/use-instance table with `xMinYMin meet` and `xMaxYMax meet`, alongside the existing `xMidYMid meet` case. Pixel samples now distinguish the left-, center-, and right-aligned local geometry produced by a non-square use viewport. All tests remain grouped in `engine_viewport_test.go`.
+
+**Status: regression source authored/committed; runtime-unverified.** Next verify all alignment families, especially the vertical alignment and slice overflow axes, against a reference renderer. Do not infer conformance from source-only assertions.
+
