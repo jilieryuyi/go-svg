@@ -1509,3 +1509,10 @@ The PATH-LENGTH-DB-001 regression inventory also includes `TestSVGPathLengthScal
 ### L1392 follow-up evidence note
 
 The non-uniform fixture dash period and rotated fixture sample coordinates were corrected by static tracing of the current calibration and dash-phase algorithm. Assertions remain unexecuted. The associated Actions run stops before tests due to the unresolved `github.com/jilieryuyi/svg2image` import in `cmd/svg2image/main.go`; this known CI/module-layout issue is intentionally not addressed in the protocol workstream.
+
+
+## L1393 — SVG transform-list matrix composition
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| TRANSFORM-DB-004 | SVG transform-list consolidation and affine matrix application | Confirms column-vector convention and `T*R*S` composition for translation, rotation, and scale; includes reversed-order control | `transform.go`: `parseTransformList` and `matrix.mul` in `engine.go`; `transform_test.go`: `TestSVGTransformListCompositionOrderForVectorEffectFixtures` | Implemented — runtime unverified | Execute regression and validate the dependent non-scaling-stroke raster fixtures against independent renderer output |
