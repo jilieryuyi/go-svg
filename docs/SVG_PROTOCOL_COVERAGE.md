@@ -9585,3 +9585,20 @@ Added grouped regressions to the existing `paint_test.go` for normalized-diagona
 **Validation status: authored / runtime-unverified.** Remote GitHub file updates succeeded, but local gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison have not been executed. GitHub Actions remains non-blocking per the development policy.
 
 Remaining L1385 work: audit `pathLength` scaling for dash distances, ensure nested viewport percentage bases are exercised by render-level tests, and check CSS relative units (`em`/`ex`/`rem`) against the correct computed font context. Then proceed to the `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` cascade audit.
+
+
+## Active SVG protocol coverage — L1386 implementation (2026-12-18)
+
+Extended `resolveSVGStrokeCascade` to the inherited stroke-style properties `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit`. Raw invalid values are discarded before cascade; custom properties are substituted before CSS-wide rollback; presentation attributes are retained as the lower-priority fallback. Grammar checks preserve the supported cap/join keywords and require a finite miter limit of at least 1. Computed invalid values continue to inherit, and initial values remain butt, miter, and 4.
+
+Added consolidated tests to the existing `paint_test.go` for `var(..., revert-layer)` lower-layer recovery, invalid raw declarations, invalid computed-value inheritance, and presentation-hint recovery. No test file was added.
+
+**Evidence status: authored / runtime-unverified.** No local gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, or independent renderer comparison has been executed.
+
+### Next L1387 plan
+
+1. Trace SVG `pathLength` from path element parsing through stroke dash segmentation; determine whether the author-unit to user-unit distance scale is currently missing or partially applied.
+2. Implement the normative scale consistently for `stroke-dasharray` and `stroke-dashoffset`, without changing stroke width or geometry coordinates.
+3. Add render-level pixel tests in existing path/paint test files, including a reference path with and without `pathLength` and an offset case.
+4. Verify percentage stroke values in nested SVG viewports and audit `em`, `ex`, and `rem` against computed font sizes.
+5. Keep all test additions grouped in existing module files; record runtime validation separately from authored coverage.
