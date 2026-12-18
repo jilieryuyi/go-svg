@@ -4042,3 +4042,27 @@ func TestCSSCustomPropertyImportantCascadeAndInheritance(t *testing.T) {
 		if got != "#333333" { t.Fatalf("child custom property = %q; want local value #333333", got) }
 	})
 }
+
+// L1768: presentation attributes remain low-priority CSS hints, but their
+// var() values are computed in the declaring SVG element's custom-property scope.
+func TestSVGPresentationPaintAttributeCascadeAndCustomPropertyScope(t *testing.T) {
+	t.Run("stylesheet declaration overrides presentation attribute", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: `rect { fill: #0000ff; }`, parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{"fill": "#ff0000"}, parent: root}
+		root.children = []*svgNode{style, target}
+		got, ok := resolveSVGPaintCascade(target, "fill", svgStyle{}, color.Black)
+		if !ok { t.Fatal("resolveSVGPaintCascade() did not return a paint value") }
+		if got != "#0000ff" { t.Fatalf("computed fill = %q; want stylesheet #0000ff", got) }
+	})
+
+	t.Run("presentation attribute var uses local custom property", func(t *testing.T) {
+		target := &svgNode{name: "rect", attrs: map[string]string{
+			"fill": "var(--paint, #ff0000)",
+			"style": "--paint: #00ff00",
+		}}
+		got, ok := resolveSVGPaintCascade(target, "fill", svgStyle{}, color.Black)
+		if !ok { t.Fatal("resolveSVGPaintCascade() did not return a paint value") }
+		if got != "#00ff00" { t.Fatalf("computed fill = %q; want local custom-property #00ff00", got) }
+	})
+}
