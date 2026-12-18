@@ -2989,10 +2989,10 @@ func TestSVGStrokeZeroDashAtOriginDependsOnDashOffset(t *testing.T) {
 	shifted := splitDashRuns(path, false, pattern, 1)
 	if len(atOrigin) != 3 || atOrigin[0][0] != atOrigin[0][1] ||
 		atOrigin[0][0] != (pathPoint{x: 0, y: 0}) {
-		t.Fatalf("zero dash at origin = %#v, want zero run followed by two visible dashes", atOrigin)
+		t.Fatalf("zero dash at origin = %#v, want origin zero dash, one visible dash, and later zero dash", atOrigin)
 	}
 	if len(shifted) != 3 {
-		t.Fatalf("shifted phase produced %d runs, want two visible dashes and one interior zero dash: %#v", len(shifted), shifted)
+		t.Fatalf("shifted phase produced %d runs, want two visible dash runs and one interior zero dash: %#v", len(shifted), shifted)
 	}
 	for _, run := range shifted {
 		if len(run) == 2 && run[0] == run[1] && run[0] == path[0] {
