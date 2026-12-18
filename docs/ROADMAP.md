@@ -16244,3 +16244,16 @@ Added a consolidated pixel regression for a referenced subtree whose descendant 
 - [ ] Execute focused/full Go tests and compare output with an independent SVG renderer.
 
 The regression source and all three tracking documents are committed on main. No global SVG coverage percentage is claimed from this targeted increment.
+
+
+## 2026-12-18 — L1594: nested `<use>` ClipPath inheritance propagation
+
+Added a pixel regression for a two-level use chain: an outer `<use>` instantiates a middle group, which itself instantiates a leaf group whose geometry declares `clip-path: inherit`. The test checks that the outer instance's clip reaches the leaf through the nested instance tree, while a sibling outer instance without a clip remains unclipped. Test is grouped in `engine_viewport_test.go`.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Add a two-level nested `<use>` fixture with explicit inherited ClipPath on leaf geometry.
+- [x] Assert clipped and unclipped output independently for sibling outer instances.
+- [ ] Execute focused/full Go tests and compare output with an independent SVG renderer.
+
+Source and tracking documents are committed on `main`; no global SVG coverage percentage is claimed.
