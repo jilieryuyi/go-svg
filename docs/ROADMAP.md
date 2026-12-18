@@ -16701,7 +16701,8 @@ A follow-up source audit corrected the earlier assessment: the repository alread
 - [x] Add consolidated regression coverage for presentation attributes, CSS variables, inheritance, and `none`.
 - [x] Confirm existing Marker resource painting and placement implementation in `marker.go` and the consolidated `marker_test.go` suite.
 - [ ] Validate Marker rendering at runtime, including resource availability under `display:none`, and compare representative fixtures with an independent renderer.
-- [ ] Extend paint-bounds support for marker-bearing geometry or document the intentional conservative fallback with a dedicated bounds contract test.
+- [x] Document the intentional conservative fallback with a dedicated contract test covering marker-start/mid/end, inherited markers, explicit none, groups, and <use> references.
+- [ ] Implement resource-aware marker paint bounds before allowing marker-bearing geometry into embedded-SVG overflow expansion.
 
 
 ## 2026-12-18 — L1632: referenced Marker resources under display:none
@@ -16713,3 +16714,16 @@ Added `TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone` to the exis
 - [x] Audit existing Marker renderer and test inventory; correct the inaccurate L1631 implementation-gap statement.
 - [x] Add consolidated rendering regression coverage for display suppression on the Marker and its ancestor.
 - [ ] Run focused Marker tests and full Go suite; compare the three fixtures against an independent SVG renderer.
+
+
+## 2026-12-18 — L1634: Marker painted-bounds fallback contract
+
+Added `TestSVGMarkerPaintBoundsFailClosedAcrossPositionsAndUse` to the existing `engine_viewport_test.go`. The regression locks down the current safe boundary: marker-start, marker-mid, and marker-end all reject ordinary local-space stroke bounds; inherited Marker values and group descendants are also rejected; an explicit `none` override restores ordinary stroke-bound eligibility; and a `<use>` instance referencing marker-bearing geometry remains unsupported by the current bounds estimator.
+
+This is a contract test and audit correction, not a claim that resource-aware Marker extents have been implemented. The next implementation step is to calculate transformed Marker viewport extents (including orientation, markerUnits, refX/refY, viewBox, overflow, and each placement vertex) before enabling these cases in embedded-SVG overflow expansion.
+
+**Progress: 2/3 tasks complete (67%); runtime test execution and independent raster comparison remain pending.**
+
+- [x] Audit the fail-closed Marker checks in stroke and subtree bounds estimation.
+- [x] Add consolidated bounds-contract assertions for all marker positions, inheritance, overrides, groups, and referenced use instances.
+- [ ] Implement and validate resource-aware Marker extents without clipping or over-expanding embedded SVG content.
