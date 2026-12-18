@@ -504,6 +504,14 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 				// sampling can reach the opposite edge of the complete input.
 				// Neither dependency is bounded by the requested output region.
 				input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
+			case primitive.name == "feDiffuseLighting" || primitive.name == "feSpecularLighting":
+				// Lighting normals sample a 3x3 neighborhood along the effective
+				// kernelUnitLength axes. Use the same primitiveUnits transform as
+				// forward rendering, including objectBoundingBox target scaling.
+				primitiveTransform, transformErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
+				if transformErr != nil { return nil, false, transformErr }
+				input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
+				if err != nil { return nil, false, err }
 			case primitive.name == "feConvolveMatrix":
 				_, _, _, _, _, _, _, edgeMode, _, parseErr := parseConvolveMatrix(primitive)
 				if parseErr != nil {
@@ -4812,6 +4820,16 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		// side safely covers that interpolation footprint.
 		return expand(math.Max(math.Abs(minX), math.Abs(maxX))+1,
 			math.Max(math.Abs(minY), math.Abs(maxY))+1)
+	case "feDiffuseLighting", "feSpecularLighting":
+		parameters, err := parseSVGFilterLighting(primitive)
+		if err != nil { return image.Rectangle{}, false, err }
+		// Sobel normal estimation samples one kernel unit in either direction
+		// along each transformed axis. Include the bilinear interpolation
+		// footprint at the outermost sample locations.
+		return expand(
+			math.Abs(transform.a)*parameters.kernelUnitX+math.Abs(transform.c)*parameters.kernelUnitY+1,
+			math.Abs(transform.b)*parameters.kernelUnitX+math.Abs(transform.d)*parameters.kernelUnitY+1,
+		)
 	case "feDisplacementMap":
 		// Geometry depends on scale only. Channel selectors are validated by
 		// filter execution; parseDisplacementMap's viewport-relative safety
