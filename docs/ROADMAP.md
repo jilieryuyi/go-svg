@@ -18395,3 +18395,4 @@ Added a Marker cascade regression where important revert-layer declarations succ
 
 - Audited the Marker resource style boundary: Marker descendants inherit the Marker tree's computed style; only context-fill/context-stroke paint channels cross from the referencing graphics element.
 - Added a consolidated regression for Marker-owned fill versus descendant context paint. Runtime and independent-browser verification remain pending.
+- L1833 adds pixel-equivalence coverage for Marker-bearing paths rendered directly and through `<use>`. Execution and independent browser comparison are pending.
