@@ -18028,3 +18028,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; runtime-unverified.
 - **Next:** audit CSS declaration parsing, comment removal/token boundaries, and malformed at-rule recovery.
+
+
+
+### Incremental protocol checkpoint — L1760 (2026-12-19)
+
+- Clarified CSS comment removal: comments do not inject whitespace; adjacent tokens can join, while comment-like text inside strings remains literal.
+- Changed CSS priority/value trimming to preserve non-ASCII whitespace in custom-property values.
+- Added declaration tokenization and error-recovery regressions in gradient_test.go; no new test file.
+- **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; runtime-unverified.
+- **Next:** audit escape/newline handling, unterminated comments/strings, declaration EOF behavior, and malformed at-rule recovery.
