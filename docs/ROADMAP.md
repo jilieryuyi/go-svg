@@ -18589,7 +18589,7 @@ Added a Marker cascade regression where important revert-layer declarations succ
 ## SVG protocol progress — var() comments and escaped function identifiers (L1863)
 
 - Expanded function-token coverage for comments before, within, and immediately after the `var` identifier.
-- Added one-digit and six-digit hexadecimal CSS escapes, escape terminator behavior, escaped-newline rejection, and unterminated-comment handling.
+- Added one-digit and six-digit hexadecimal CSS escapes, optional escape terminators, non-hex continuation, hex-digit consumption, escaped-newline rejection, and unterminated-comment handling.
 - Source audit identified that `cssVarFunctionTokenAt` stopped at comments and discarded most of a hexadecimal escape while constructing the decoded identifier. Updated the scanner to remove comments during token assembly and retain escape source bytes for decoding.
 - Tests remain in `svg2image_test.go`; no new test file.
 - Runtime execution and independent-browser comparison remain pending.

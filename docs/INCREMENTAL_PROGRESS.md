@@ -642,7 +642,7 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 
 ## L1863 — comments and escaped var() function identifiers
 
-- Added nine token-boundary regressions for comment elision and CSS hexadecimal escapes.
+- Added ten token-boundary regressions for comment elision and CSS hexadecimal escapes, including the distinction between non-hex continuation and a consumed hexadecimal digit.
 - Fixed token assembly to elide comments and preserve complete CSS escape sequences before identifier decoding.
 - The fix is source-audited but not runtime-verified; Go tests and browser comparison remain pending.
 - Tests remain consolidated in `svg2image_test.go`.

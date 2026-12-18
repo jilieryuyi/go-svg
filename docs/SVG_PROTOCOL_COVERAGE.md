@@ -13076,7 +13076,8 @@ Runtime and protocol conformance acceptance remain pending.
 - [x] Comments do not create a false identifier boundary.
 - [x] One-digit hexadecimal CSS escapes retain their complete source spelling.
 - [x] Six-digit hexadecimal CSS escapes decode as a function identifier.
-- [x] Hexadecimal escape terminator semantics are covered.
+- [x] Hexadecimal escape terminator semantics and non-hex continuation are covered.
+- [x] A following hexadecimal digit is consumed as part of the escape.
 - [x] Escaped newline and unterminated comment cases are rejected.
 - [ ] Execute focused L1860–L1863 Go regressions.
 - [ ] Compare comment elision and escaped function tokenization with an independent browser.

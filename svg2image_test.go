@@ -2143,7 +2143,8 @@ func TestCSSVarFunctionTokenCommentsAndHexEscapes(t *testing.T) {
 		{name:"comment does not create identifier boundary",raw:`my/**/var(--x)`,want:false},
 		{name:"single hex escape with terminator",raw:`v\61 r(--x)`,want:true},
 		{name:"six digit escapes",raw:`\000076\000061\000072(--x)`,want:true},
-		{name:"hex escape consumes following hex digit",raw:`v\61r(--x)`,want:false},
+		{name:"hex escape may be followed by a non-hex letter",raw:`v\61r(--x)`,want:true},
+		{name:"hex escape consumes following hex digit",raw:`v\61f(--x)`,want:false},
 		{name:"escaped newline is not an identifier escape",raw:"v\\\nr(--x)",want:false},
 		{name:"unterminated comment in function name",raw:`va/* broken(--x)`,want:false},
 	} {
