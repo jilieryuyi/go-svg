@@ -40310,3 +40310,42 @@ func TestSVGFilterComponentTransferOptionalAndDuplicateFunctions(t *testing.T) {
 		})
 	}
 }
+
+
+// L1292: descriptive and time-dependent descendants are accepted as inert
+// content by the static renderer; they must not alter filter pixels.
+func TestSVGFilterStructuredDescriptiveAndAnimationChildrenAreInert(t *testing.T) {
+	cases := []struct {
+		name string
+		primitive string
+		reference string
+	}{
+		{
+			name: "merge node descriptive and animation children",
+				primitive: `<feMerge><title>merge title</title><desc>merge description</desc><metadata><custom xmlns="urn:metadata"><nested/></custom></metadata><feMergeNode in="SourceGraphic"><title>node title</title><animate attributeName="in" values="SourceAlpha;SourceGraphic" dur="1s"/><set attributeName="in" to="SourceAlpha"/></feMergeNode></feMerge>`,
+			reference: `<feMerge><feMergeNode in="SourceGraphic"/></feMerge>`,
+		},
+		{
+			name: "component transfer descriptive and animation children",
+			primitive: `<feComponentTransfer><title>transfer title</title><desc>transfer description</desc><metadata><custom xmlns="urn:metadata"/></metadata><feFuncR type="linear" slope="0.5" intercept="0"><title>red title</title><animate attributeName="slope" values="0.5;1" dur="1s"/><set attributeName="intercept" to="0"/></feFuncR></feComponentTransfer>`,
+			reference: `<feComponentTransfer><feFuncR type="linear" slope="0.5" intercept="0"/></feComponentTransfer>`,
+		},
+		{
+			name: "lighting descriptive and animation children",
+			primitive: `<feDiffuseLighting><title>lighting title</title><desc>lighting description</desc><metadata><custom xmlns="urn:metadata"><nested/></custom></metadata><fePointLight x="4" y="4" z="8"><title>light title</title><animate attributeName="z" values="8;16" dur="1s"/><set attributeName="x" to="5"/></fePointLight></feDiffuseLighting>`,
+			reference: `<feDiffuseLighting><fePointLight x="4" y="4" z="8"/></feDiffuseLighting>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			build := func(primitive string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs><filter id="f">` + primitive + `</filter></defs><rect x="2" y="2" width="8" height="6" fill="#c08040" filter="url(#f)"/></svg>`)
+			}
+			got, err := Render(build(tc.primitive), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(with inert descendants): %v", err) }
+			want, err := Render(build(tc.reference), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(reference): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("descriptive or animation descendants changed static filter output") }
+		})
+	}
+}
