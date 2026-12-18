@@ -11714,3 +11714,10 @@ Required follow-up: derive the author-specified pathLength to computed geometric
 A full-source audit corrected the previous engine.go-only false negative. The implementation is in path.go: svgComputedPathLength() resolves the non-inherited property, svgPathLengthScale() measures flattened path geometry, and svgStrokeStyleWithPathLength() applies the ratio to eligible dasharray/dashoffset components. For vector-effect: non-scaling-stroke it transforms measurement geometry into host coordinates first. renderPathElement() also performs a tighter bounded measurement pass. Existing rounded-rectangle Render oracles cover mixed percentage/absolute components and transformed geometry. Added an actual <path> Render oracle in stroke_test.go for ordinary versus non-scaling transformed calibration.
 
 - **Status: implementation and regression coverage present; Go runtime tests and independent renderer comparison remain unverified.**
+
+
+### L1685 — SVG 1.1 pathLength must be strictly positive (2026-12-19)
+
+The path-length resolver previously accepted zero, although SVG 1.1 requires a positive pathLength value. Zero reached the calibration helper, whose infinite scale could turn finite dash values into infinite intervals. The resolver now rejects zero as well as negative and non-finite values, leaving the stroke's uncalibrated dash pattern intact. Added a Render-level pixel-equivalence matrix in the existing stroke_test.go for zero, negative, NaN, and Infinity against the no-pathLength baseline.
+
+- **Status: production fix and regression source committed; Go runtime and independent-renderer validation pending.**

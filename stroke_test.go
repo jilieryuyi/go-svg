@@ -794,3 +794,35 @@ func TestStrokeDashOffsetPathLengthComponents(t *testing.T) {
 		})
 	}
 }
+
+// SVG 1.1 pathLength values must be greater than zero. Invalid zero and
+// negative values are ignored rather than turning every dash interval into
+// an infinite distance or changing the stroke to an accidental solid line.
+func TestSVGPathLengthRejectsNonPositiveValues(t *testing.T) {
+ render := func(pathLength string) *image.RGBA {
+  t.Helper()
+  attribute := ""
+  if pathLength != "" { attribute = ` pathLength="` + pathLength + `"` }
+  source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="8" viewBox="0 0 24 8">
+   <path d="M2 4 H22" fill="none" stroke="black" stroke-width="2"
+    stroke-dasharray="2 2" stroke-dashoffset="1"` + attribute + `/>
+  </svg>`)
+  opts := DefaultOptions()
+  opts.Width, opts.Height = 24, 8
+  img, err := Render(source, opts)
+  if err != nil { t.Fatalf("Render pathLength=%q: %v", pathLength, err) }
+  return img
+ }
+ want := render("")
+ for _, invalid := range []string{"0", "-1", "-0.001", "NaN", "Infinity"} {
+  t.Run(invalid, func(t *testing.T) {
+   got := render(invalid)
+   if len(got.Pix) != len(want.Pix) { t.Fatal("raster dimensions differ") }
+   for i := range got.Pix {
+    if got.Pix[i] != want.Pix[i] {
+     t.Fatalf("invalid pathLength=%q changed stroke raster at byte %d: got %d, want %d", invalid, i, got.Pix[i], want.Pix[i])
+    }
+   }
+  })
+ }
+}

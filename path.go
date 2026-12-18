@@ -836,7 +836,7 @@ func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
 }
 
 
- // svgComputedPathLength resolves the non-inherited SVG 2 path-length property.
+ // svgComputedPathLength resolves the non-inherited SVG path-length value. SVG 1.1 requires pathLength to be strictly positive.
  // The XML pathLength presentation attribute is mapped to this property and
  // therefore loses to author CSS declarations in the normal cascade.
  func svgComputedPathLength(n *svgNode, style svgStyle) (float64, bool) {
@@ -858,12 +858,12 @@ func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
    return 0, false
   }
   value := svgStrokeLength(resolved, math.NaN(), style)
-  if !finiteMatrixValue(value) || value < 0 { return 0, false }
+  if !finiteMatrixValue(value) || value <= 0 { return 0, false }
   return value, true
  }
 
 // svgGeometrySamplingTolerance keeps the ordinary raster tessellation budget
-// unless path-length computes to a valid non-negative CSS length.
+// unless path-length computes to a valid positive CSS length.
 func svgGeometrySamplingTolerance(n *svgNode, style svgStyle) float64 {
 	if _, ok := svgComputedPathLength(n, style); ok {
 		return 0.01

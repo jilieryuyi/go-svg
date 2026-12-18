@@ -2956,7 +2956,7 @@ Added focused coverage proving that re-resolving a percentage-bearing inherited 
 
 ## Critical re-audit — pathLength and stroke-dash calibration (2026-12-19)
 
-**Disposition: NOT IMPLEMENTED end-to-end.** Existing helpers split dash lengths into absolute and percentage-derived components, and style state retains flags/unscaled values. However, those fields have no consumer in the actual stroke rendering path, and no pathLength attribute calibration factor is computed. Prior L1456–L1459 entries are groundwork for this clause only and must not be treated as a completed SVG 1.1 conformance item.
+**Disposition: SUPERSEDED by the audit correction below; do not use this historical finding as current status.** Existing helpers split dash lengths into absolute and percentage-derived components, and style state retains flags/unscaled values. However, those fields have no consumer in the actual stroke rendering path, and no pathLength attribute calibration factor is computed. Prior L1456–L1459 entries are groundwork for this clause only and must not be treated as a completed SVG 1.1 conformance item.
 
 Outstanding normative behavior: element pathLength must calibrate distance-along-path computations, including stroke dasharray and dashoffset. Implement geometric length and scale application in the same coordinate model as path measurement; preserve percentage-derived viewport contributions; validate transforms, subpaths, curves/arcs, and vector-effect interactions. Add end-to-end Render tests and independent renderer comparison.
 
@@ -2966,3 +2966,10 @@ Outstanding normative behavior: element pathLength must calibrate distance-along
 A full-source audit corrected the previous engine.go-only false negative. The implementation is in path.go: svgComputedPathLength() resolves the non-inherited property, svgPathLengthScale() measures flattened path geometry, and svgStrokeStyleWithPathLength() applies the ratio to eligible dasharray/dashoffset components. For vector-effect: non-scaling-stroke it transforms measurement geometry into host coordinates first. renderPathElement() also performs a tighter bounded measurement pass. Existing rounded-rectangle Render oracles cover mixed percentage/absolute components and transformed geometry. Added an actual <path> Render oracle in stroke_test.go for ordinary versus non-scaling transformed calibration.
 
 - **Status: implementation and regression coverage present; Go runtime tests and independent renderer comparison remain unverified.**
+
+
+### L1685 — SVG 1.1 pathLength must be strictly positive (2026-12-19)
+
+The path-length resolver previously accepted zero, although SVG 1.1 requires a positive pathLength value. Zero reached the calibration helper, whose infinite scale could turn finite dash values into infinite intervals. The resolver now rejects zero as well as negative and non-finite values, leaving the stroke's uncalibrated dash pattern intact. Added a Render-level pixel-equivalence matrix in the existing stroke_test.go for zero, negative, NaN, and Infinity against the no-pathLength baseline.
+
+- **Status: production fix and regression source committed; Go runtime and independent-renderer validation pending.**
