@@ -12644,3 +12644,16 @@ Runtime and conformance acceptance remain pending.
 - [ ] Runtime tests and independent-renderer comparison.
 
 Runtime and conformance acceptance remain pending.
+
+### Marker URL fragment escaping and Unicode identifiers (L1829)
+
+- [x] Quoted URL and surrounding whitespace.
+- [x] CSS hexadecimal escape decoding in URL targets.
+- [x] Percent-encoded UTF-8 and slash fragment identifiers.
+- [x] Literal plus preservation.
+- [x] Malformed percent escape and invalid UTF-8 rejection.
+- [x] Empty/external fragment and trailing-token rejection.
+- [x] Render-level percent-encoded Unicode Marker ID lookup.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
