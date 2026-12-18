@@ -8882,3 +8882,14 @@ Added two grouped regression tests in filter_test.go:
 The tests distinguish evaluation-only invalid values (ignored for disconnected trees) from invalid nested content models (still rejected).
 
 Status: implementation and tests committed; execution unverified. Next L1307: inspect dependency planning, primitive region parsing, computed style traversal, and resource-budget accounting for any remaining observable work caused by disconnected trees.
+
+
+## L1307 — Disconnected Filter region and resource isolation (2026-12-18)
+
+Audited dependency planning, primitive-region calculation, and resource decoding. svgFilterDependencyPlan performs graph-only input/result resolution; it does not parse primitive-specific numeric parameters or allocate image surfaces. svgFilterPrimitiveRegion is invoked during primary primitive execution, so disconnected primitives do not trigger primitive-region parsing or target geometry work. feImage resource decoding and raster rendering are likewise restricted to primary primitives, including the empty-filter-region validation path.
+
+Added TestSVGFilterSkipsRegionAndResourceWorkForDisconnectedTrees in filter_test.go. It covers invalid primitive x/y/width/height values, invalid feTurbulence parameters, and a malformed embedded raster data URI in disconnected trees; none should prevent the final primary feFlood from rendering.
+
+Required graph discovery still scans input/result names and active/display state; this is retained because it determines the actual primary dependency graph.
+
+Status: audit and test committed; execution unverified. Next L1308: verify primitive-index stability when display:none and conditional-processing remove nodes, including disconnected components, forward/unresolved result names, and feMerge input slots.
