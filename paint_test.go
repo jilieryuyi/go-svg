@@ -4305,6 +4305,47 @@ func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 		assertSame("nested important revert-layer", got, direct("5"))
 	})
 
+
+	t.Run("dotted and nested block paths share nested layer identity", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>@layer framework.theme { g { --pl: 5px; } }</style>
+			<style>@layer framework { @layer theme { g { --pl: 7px; } } }</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render nested layer identity fixture: %v", err) }
+		assertSame("dotted and nested layer identity", got, direct("7"))
+	})
+	t.Run("layer precedence is resolved before selector specificity", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>
+				@layer foundation { #target { --pl: 5px; } }
+				@layer theme { g { --pl: 7px; } }
+			</style>
+			<g id="target"><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render layer specificity fixture: %v", err) }
+		assertSame("later layer beats higher specificity", got, direct("7"))
+	})
+	t.Run("specificity decides within the same layer before source order", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>
+				@layer foundation {
+					#target { --pl: 5px; }
+					g { --pl: 7px; }
+				}
+			</style>
+			<g id="target"><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render same-layer specificity fixture: %v", err) }
+		assertSame("same-layer specificity", got, direct("5"))
+	})
+
 }
 
 func TestSVGPathLengthInheritedCustomProperties(t *testing.T) {
