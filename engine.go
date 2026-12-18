@@ -6930,8 +6930,10 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
 		pos := 0.0
   for pos<length{
    if remain<=0{
-    zeroDash:=on&&remain==0&&len(current)==0
     if len(current)>1{runs=append(runs,current);current=nil}
+    // Flush the preceding positive dash before deciding whether the current
+    // zero-length on-entry needs its own independent cap event.
+    zeroDash:=on&&remain==0&&len(current)==0
     if zeroDash{
      at:=a
      if pos>0{t:=pos/length;at=pathPoint{a.x+dx*t,a.y+dy*t}}
