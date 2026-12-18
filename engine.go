@@ -426,6 +426,7 @@ type svgNode struct {
 	name string
 	namespaceURI string
 	attrs map[string]string
+	deferNestedSVGViewportClip bool
 	text string
 	hasText bool
 	preserveMixedContent bool
@@ -7926,12 +7927,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		viewportWidth, viewportHeight := nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, groupStyle.fontSize, rootComputedFontSize(n))
 		// Every nested <svg> establishes a viewport, including the default
 		// 100%-by-100% viewport when width/height and viewBox are omitted.
-		clipViewport := n.name=="svg" && viewportWidth > 0 && viewportHeight > 0 && nestedSVGViewportClipsOverflow(n)
+		clipViewport := n.name=="svg" && !n.deferNestedSVGViewportClip && viewportWidth > 0 && viewportHeight > 0 && nestedSVGViewportClipsOverflow(n)
 		clipRect, hasClipRect := svg11ClipBounds(groupStyle.clip, n, viewportWidth, viewportHeight, groupStyle.fontSize)
 		// SVG 1.1 clip:auto independently clips to the viewport, even when
 		// overflow is visible. Keep the two causes distinct for composition.
 		clipAuto := strings.EqualFold(strings.TrimSpace(groupStyle.clip), "auto")
-		clipAutoViewport := n.name == "svg" && viewportWidth > 0 && viewportHeight > 0 && clipAuto
+		clipAutoViewport := n.name == "svg" && !n.deferNestedSVGViewportClip && viewportWidth > 0 && viewportHeight > 0 && clipAuto
 		clipSurface := n.name == "svg" && viewportWidth > 0 && viewportHeight > 0 && (clipViewport || clipAutoViewport || hasClipRect)
 		if opacity<1 || clipSurface {
 			layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
