@@ -14394,3 +14394,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Review confirms the XML parser stores non-XLink namespaced attributes under expanded-name keys, while filter identifier normalization only reads unqualified `in`, `in2`, and `result`. No production change was needed.
 - Test execution remains unverified.
 - Next L1326: inspect result-name registration and duplicate-name resolution for case sensitivity, CSS escape equivalence, and built-in input-name collisions; verify dependency plan and runtime use identical keys.
+
+
+## 2026-12-18 — SVG conformance L1326: Filter result-name identity
+
+- Added `TestSVGFilterResultNameIdentityRendering` to the existing `filter_test.go`.
+- Uses rendered center-pixel assertions to cover case-sensitive matching, exact-case resolution, CSS-escape-equivalent spellings, duplicate result names resolving to the closest preceding producer, and built-in `SourceGraphic` precedence over a same-named custom result.
+- Code review confirms dependency planning and runtime lookup both check built-in inputs before custom result maps, use exact Go string keys, and overwrite duplicate names in execution order. XML-boundary CSS decoding gives escape-equivalent spellings the same key.
+- Named input-region lookup uses the same decoded map key; no production change was indicated.
+- Test execution remains unverified.
+- Next L1327: audit Filter result names containing CSS-escaped whitespace and non-ASCII code points through actual rendering and region propagation; inspect collision safety of the internal protected storage key.
