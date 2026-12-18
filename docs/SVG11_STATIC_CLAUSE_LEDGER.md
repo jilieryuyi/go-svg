@@ -1797,3 +1797,17 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-040 | §14.3.5 ClipPath content model | switch is not an allowed ClipPath child; reject the invalid child rather than applying switch selection inside the resource | `clip_test.go`: `TestClipPathSwitchChildIsRejectedBySVG11ContentModel` | Authored — unverified | Confirm error handling and keep switch coverage in its own valid content context |
+
+
+## L1283 — descriptive and animation children do not define ClipPath geometry
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-041 | §14.3.5 ClipPath content model | title, desc, metadata, and animation elements are accepted as non-geometry children; in this static renderer they do not independently add silhouettes, while sibling shape geometry still defines the clip | `engine.go`; `clip_test.go`: `TestClipPathDescriptiveAndAnimationChildrenDoNotContributeGeometry` | Authored — unverified | Execute and compare with SVG 1.1 static-profile expectations; audit all animation element names supported by the parser |
+
+
+## L1284 — next ClipPath conformance slice
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-042 | §14.3.5 and Error Processing | Validate direct use references for missing targets, external IRIs, xlink:href, and namespace mismatches; retain only direct path/text/basic-shape references | `clip_test.go`: `TestClipPathUseRequiresDirectGeometryReference` | Planned | Determine precise SVG 1.1 error-processing behavior for each invalid URI/reference class before selecting the renderer's failure mode |
