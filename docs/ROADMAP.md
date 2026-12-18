@@ -16562,3 +16562,15 @@ Added a nested-SVG regression matrix covering all nine alignment values under `m
 - [ ] Validate with focused/full tests, vet, and independent renderer; tighten slice crop-boundary assertions after confirming edge behavior.
 
 Tests remain grouped in `engine_viewport_test.go`; no production changes.
+
+## 2026-12-18 — L1619: mixed-unit nested ClipPath audit
+
+Added a regression for nested use + referenced SVG slice viewport + visible overflow, combining inner objectBoundingBox and outer userSpaceOnUse ClipPaths under rotation and non-uniform scaling. Independent-mask comparisons verify that the combined result cannot escape either constraint.
+
+Source audit traced host/target transform composition, bbox mapping, use offset handling, and the ClipPath resource transform. No production change made because runtime/renderer validation has not yet established a defect.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+- [x] Audit ClipPath transform and coordinate-unit composition.
+- [x] Add mixed-unit nested viewport regression.
+- [ ] Validate focused/full tests, vet, and independent renderer output.
