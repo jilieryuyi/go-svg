@@ -9350,7 +9350,7 @@ func TestSVGClipDistinguishesCustomPropertyRollbackFromVarFallback(t *testing.T)
 			@layer top {
 				#custom-sheet-rollback { --clip-value: revert-layer; }
 			}
-			#invalid-inline-clip { clip: rect(4px, 12px, 11px, 4px); }
+			#invalid-inline-clip { clip: rect(4px, 12px, 11px, 4px); }\n\t\t\t@layer base { #custom-var-fallback { clip: rect(3px, 13px, 12px, 3px); } }
 		`},
 	}}
 	for _, child := range root.children {
