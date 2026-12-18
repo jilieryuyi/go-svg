@@ -8137,7 +8137,7 @@ func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
 }
 
 func svgSubtreeHasGeometryOnlyPaintBounds(n *svgNode, parent svgStyle) bool {
-	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
+	if n == nil || svgNodeDisplayNone(n, parent) {
 		return true
 	}
 	switch n.name {
@@ -8175,7 +8175,7 @@ func svgSubtreeHasGeometryOnlyPaintBounds(n *svgNode, parent svgStyle) bool {
 // It accepts ordinary stroke and resolvable use instances, but rejects paint
 // effects whose extents are not yet modeled by the embedded-SVG raster path.
 func svgSubtreeHasSupportedPaintBounds(n *svgNode, parent svgStyle, ids map[string]*svgNode, stack map[string]bool) bool {
-	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
+	if n == nil || svgNodeDisplayNone(n, parent) {
 		return true
 	}
 	style := styleFor(n, parent)
