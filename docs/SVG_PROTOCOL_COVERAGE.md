@@ -10260,3 +10260,12 @@ Added `TestSVGPathLengthZeroDashAtClosedSeam` to `paint_test.go`: closed path an
 Existing tests already cover zero-dash seam event deduplication and closed-vs-manually-closed seam behavior at the path segmentation level; L1434 covers their interaction with path-length zero calibration through public rendering.
 
 **Evidence status: 6 render cases authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
+
+
+## Active SVG protocol coverage — L1435 mixed dash components at zero path length (2026-12-18)
+
+Added `TestSVGPathLengthZeroMixedDashComponents` to `paint_test.go` (3 public-render cases). Coverage includes percentage-only dash lists remaining unchanged under `pathLength="0"`, a zero-length on-dash retaining its round-cap event before a mixed calc gap whose positive absolute component calibrates to infinity, and an infinite calibrated mixed on-entry covering the finite contour.
+
+The implementation's component bookkeeping distinguishes viewport-relative percentage contributions from absolute contributions. L1435 tests the combined behavior rather than only the separate parser/scaler helpers.
+
+**Evidence status: 3 render cases authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
