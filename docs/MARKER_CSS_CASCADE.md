@@ -391,3 +391,9 @@ The source audit shows style elements are traversed in document order and share 
 2. Cover declaration-list edge cases: duplicate properties, comments, whitespace, escaped identifiers, and !important parsing.
 3. Verify rendered Marker output and use-context/inheritance.
 4. Run focused and full Go test/vet suites, then compare representative cases with an independent browser renderer.
+
+## Increment: Marker specified-value grammar and invalid declarations (L1826)
+
+Marker declarations now pass a shared specified-value grammar check before entering the cascade candidate stream. The accepted forms are none, CSS-wide keywords, var()-deferred values, and URL references without trailing tokens. Invalid static declarations are discarded before importance and layer precedence are compared. This prevents an invalid higher-priority declaration from suppressing a lower valid declaration.
+
+Custom-property substitution remains a computed-value operation: a winning var() that becomes invalid computes as unset and does not cause the cascade to retry a lower declaration. Regression tests cover shorthand/longhand, important, inline, URL, CSS-wide, and deferred-substitution cases. Runtime execution remains pending.
