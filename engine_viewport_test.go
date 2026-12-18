@@ -15221,3 +15221,45 @@ func TestHiddenSubtreePaintBoundsUseComputedDisplay(t *testing.T) {
 		})
 	}
 }
+
+
+// L1515: the raster traversal must use the same computed display predicate
+// as analytical bounds and paint-bound eligibility.
+func TestRenderNodeSkipsComputedHiddenSubtree(t *testing.T) {
+	cases := []struct {
+		name string
+		style string
+	}{
+		{name: "inline display none", style: "display:none"},
+		{name: "var fallback", style: "display:var(--missing, none)"},
+		{name: "nested var fallback", style: "--hidden:none; display:var(--missing, var(--hidden))"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 20, 20))
+			before := append([]byte(nil), dst.Pix...)
+			child := &svgNode{name: "foreignObject", attrs: map[string]string{
+				"width": "10", "height": "10",
+			}}
+			target := &svgNode{name: "g", attrs: map[string]string{
+				"style": tc.style,
+			}, children: []*svgNode{child}}
+			child.parent = target
+			budget := &temporarySurfaceBudget{viewportWidth: 20, viewportHeight: 20}
+			err := renderNode(dst, target, svgStyle{
+				fill: color.Black, currentColor: color.Black, visibility: "visible",
+				strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+				lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+			}, identity(), nil, nil, nil, make(map[string]bool), make(map[string]bool), budget)
+			if err != nil {
+				t.Fatalf("renderNode() error = %v, want nil for hidden subtree", err)
+			}
+			if !bytes.Equal(dst.Pix, before) {
+				t.Fatal("hidden subtree changed destination pixels")
+			}
+			if budget.usedPixels != 0 {
+				t.Fatalf("hidden subtree allocated temporary pixels: %d", budget.usedPixels)
+			}
+		})
+	}
+}
