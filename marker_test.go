@@ -13679,7 +13679,7 @@ func TestMarkerNestedSVGViewportErrorRestoresViewportContext(t *testing.T) {
 	marker.children = []*svgNode{{
 		name:"svg", attrs:map[string]string{
 			"x":"11", "y":"20", "width":"2", "height":"1",
-			"viewBox":"100 200 0 10",
+			"viewBox":"100 200 invalid 10",
 		},
 		children:[]*svgNode{{name:"rect", attrs:map[string]string{
 			"x":"0", "y":"0", "width":"100%", "height":"100%",
@@ -13690,7 +13690,7 @@ func TestMarkerNestedSVGViewportErrorRestoresViewportContext(t *testing.T) {
 	}
 	if _, err := markerContentGeometryBounds(marker, nil, nil, 30, 40, 16, 16, budget,
 		svgStyle{fontSize:16, opacity:1}); err == nil {
-		t.Fatal("expected zero nested viewBox extent to fail")
+		t.Fatal("expected malformed nested viewBox to fail")
 	}
 	if budget.viewportWidth != 30 || budget.viewportHeight != 40 ||
 		budget.viewportOriginX != 7 || budget.viewportOriginY != 8 {
