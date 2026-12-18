@@ -14674,4 +14674,4 @@ The computed-property application preserves each property's inheritance and init
 
 **Validation status: authored/runtime-unverified.** GitHub Actions remains waived per the development policy. Local gofmt, focused/full tests, vet, race testing, and independent renderer comparison have not been run in this environment.
 
-Next L1385: audit `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` for post-substitution rollback mismatches. Preserve each property's grammar, inheritance, and initial values; keep regression cases grouped in the existing stroke/style test file.
+Next L1385: close the concrete SVG stroke-value grammar gaps exposed by the normative review: support `stroke-width` and `stroke-dashoffset` length-percentage values, and length-percentage entries in `stroke-dasharray`; resolve percentages against the normalized current viewport diagonal, preserve signed dash offsets versus non-negative widths/dashes, and audit `pathLength` scaling. Keep the new parsing and rendering regressions grouped in the existing stroke/style test file. After that, continue the `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` cascade audit.
