@@ -5697,6 +5697,17 @@ func appendCSSLayerPath(parent, segment string) string {
 	return parent + strconv.Itoa(len(segment)) + ":" + segment
 }
 
+func appendCSSLayerPathWithinBudget(parent, segment string, budget *int) (string, bool) {
+	length := strconv.Itoa(len(segment))
+	cost := len(parent) + len(length) + 1 + len(segment)
+	if budget == nil || cost > *budget {
+		if budget != nil { *budget = 0 }
+		return "", false
+	}
+	*budget -= cost
+	return parent + length + ":" + segment, true
+}
+
 func splitCSSLayerNameList(raw string) ([]string, bool) {
 	budget := maxCSSHasTraversalNodes
 	return splitCSSLayerNameListWithinBudget(raw, &budget)
@@ -5876,8 +5887,9 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 					fullName := currentLayer
 					if layerName == "" {
 						segment := fmt.Sprintf("\x00anonymous_%d", len(layerOrder))
-						fullName = appendCSSLayerPath(currentLayer, segment)
-						if ensureLayer(fullName, currentLayer) < 0 { *budget = 0; return }
+						var pathOK bool
+						fullName, pathOK = appendCSSLayerPathWithinBudget(currentLayer, segment, budget)
+						if !pathOK || ensureLayer(fullName, currentLayer) < 0 { *budget = 0; return }
 					} else {
 						parts, valid := parseCSSLayerNameWithinBudget(layerName, budget)
 						if !valid {
@@ -5885,8 +5897,8 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 							continue
 						}
 						for _, segment := range parts {
-							next := appendCSSLayerPath(fullName, segment)
-							if ensureLayer(next, fullName) < 0 { *budget = 0; return }
+							next, pathOK := appendCSSLayerPathWithinBudget(fullName, segment, budget)
+							if !pathOK || ensureLayer(next, fullName) < 0 { *budget = 0; return }
 							fullName = next
 						}
 					}
@@ -5908,8 +5920,8 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 					for _, parts := range parsedNames {
 						parent := currentLayer
 						for _, segment := range parts {
-							name := appendCSSLayerPath(parent, segment)
-							if ensureLayer(name, parent) < 0 { *budget = 0; return }
+							name, pathOK := appendCSSLayerPathWithinBudget(parent, segment, budget)
+							if !pathOK || ensureLayer(name, parent) < 0 { *budget = 0; return }
 							parent = name
 						}
 					}
