@@ -12635,3 +12635,12 @@ Runtime and conformance acceptance remain pending.
 
 Runtime and conformance acceptance remain pending.
 - Additional boundary check: empty custom-property names such as `var(--)` are rejected; regression coverage includes this malformed reference.
+
+### Nested Marker var() fallback and cycle handling (L1828)
+
+- [x] Cover nested fallback inside a custom property used by Marker.
+- [x] Cover nested var() fallback expressions in Marker declarations.
+- [x] Cover cyclic custom-property references with a valid outer fallback.
+- [ ] Runtime tests and independent-renderer comparison.
+
+Runtime and conformance acceptance remain pending.
