@@ -5855,6 +5855,12 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 			if *budget <= 0 { return }
 			raw = strings.TrimLeft(raw, " \t\r\n\f")
 			if raw == "" { return }
+			// A stray closing brace at the top level is a parse error token,
+			// not a reason to consume the next otherwise valid at-rule.
+			if raw[0] == '}' {
+				raw = raw[1:]
+				continue
+			}
 			if raw[0] == '@' {
 				nameEnd := 1
 				for nameEnd < len(raw) && (raw[nameEnd] == '-' || raw[nameEnd] >= 'a' && raw[nameEnd] <= 'z' || raw[nameEnd] >= 'A' && raw[nameEnd] <= 'Z') { nameEnd++ }
