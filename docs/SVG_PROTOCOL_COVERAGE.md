@@ -11087,3 +11087,10 @@ Added `TestClipPathMissingAndWrongTypeReferencesDoNotSuppressTarget` to the exis
 Audited the existing real-renderer alternating reference chain (`use → clipPath → mask → filter → contextual Pattern → use`) and its adjacent accepted/rejected boundary coverage. Strengthened `TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary` so the deepest accepted chain must paint an opaque red pixel, and must still do so after the immediately-over-limit chain is rejected. This prevents a nil-error-but-empty-render false positive. The work stays in `engine_viewport_test.go`; no new test file.
 
 **Status:** Implemented — unverified. The test is committed on `main`; Go execution and independent renderer comparison remain pending.
+
+
+## 2026-12-18 — Target ClipPath malformed IRI and CSS-wide fallback L1589
+
+Added `TestClipPathMalformedIRIsAndCSSWideInitialValuesDoNotSuppressTarget` in the existing `engine_viewport_test.go`. It covers an unterminated `url()`, an external IRI, an empty fragment, and stylesheet declarations `clip-path: initial` / `clip-path: unset`. Each case asserts successful rendering and opaque target pixels at multiple points, ensuring invalid/non-local references do not manufacture an empty clipping mask and CSS-wide initial values do not suppress geometry. Resource-level malformed IRI coverage already exists separately. No new test file.
+
+**Status:** Implemented — unverified. Go execution and independent renderer comparison remain pending.
