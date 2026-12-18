@@ -846,10 +846,16 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
   scaled := append([]float64(nil), s.dashArray...)
   validScale := true
   for i, value := range scaled {
+   if i < len(s.dashArrayPathLengthScale) && !s.dashArrayPathLengthScale[i] {
+    continue
+   }
    scaled[i] = value * dashScale
    if !finiteMatrixValue(scaled[i]) || scaled[i] < 0 { validScale = false; break }
   }
-  scaledOffset := s.dashOffset * dashScale
+  scaledOffset := s.dashOffset
+  if s.dashOffsetPathLengthScale {
+   scaledOffset *= dashScale
+  }
   if validScale && finiteMatrixValue(scaledOffset) {
    strokeStyle.dashArray = scaled
    strokeStyle.dashOffset = scaledOffset
