@@ -15016,3 +15016,14 @@ Added `TestSVGPathLengthMixedDashComponentsAcrossGeometry` to the existing `pain
 **Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
 
 Next L1432: audit CSS `path-length` and pathLength attribute behavior for `stroke-dasharray` odd-length duplication, zero entries, negative dashoffset, and closed-subpath boundaries across geometry hosts. Keep tests in `paint_test.go`. Separately, preserve `textPath` as blocked on the planned text-layout subsystem and `animateMotion` as blocked on the planned SMIL timeline; do not add fake placeholder rendering.
+
+
+## 2026-12-18 — SVG conformance L1432 checkpoint
+
+Audited existing stroke dash segmentation tests before adding coverage. The current suite already contains helper-level regressions for odd-length dasharray repetition, zero-valued entries, dashoffset normalization across positive/negative whole periods, and separate first/last intervals at a closed-path seam. No duplicate low-level tests or speculative `splitDashRuns` changes were justified.
+
+Added `TestSVGPathLengthOddDashNegativeOffsetAcrossGeometry` to `paint_test.go`. It exercises an odd three-entry dash list and negative dashoffset on path, rect, circle, ellipse, line, polyline, and polygon, comparing the CSS `path-length: 1px` route against the `pathLength="1"` presentation mapping at every pixel. This closes a combined integration gap between dash phase/repetition and path-length calibration.
+
+**Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
+
+Next L1433: inspect SVG stroke dash semantics for zero-length on-segments with non-butt linecaps, especially round/square cap rendering, and for closed-subpath seam joins. Add only public-render regressions that establish behavior beyond the current `splitDashRuns` helper coverage. Continue keeping tests in `paint_test.go`; no new test file unless the subsystem genuinely warrants separation.
