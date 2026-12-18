@@ -1904,3 +1904,94 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 		})
 	}
 }
+
+
+// L1859: nested var() fallback chains must resolve in the custom property's
+// defining element context, including inherited references. Nested @media and
+// @layer recovery must not leak inactive or malformed layer registrations.
+func TestCustomPropertyNestedFallbackResolvesInheritedValues(t *testing.T) {
+	render := func(svg string) image.Image {
+		t.Helper()
+		img, err := Render([]byte(svg), Options{Width: 32, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 32; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d)", name, x, y)
+				}
+			}
+		}
+	}
+
+	got := render(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+		<g style="--base: 6px">
+			<g style="--nested: var(--missing, var(--base, 4px))">
+				<rect x="4" y="4" width="24" height="24"
+					style="rx: var(--nested, 2px); ry: var(--nested, 2px)" fill="red"/>
+			</g>
+		</g>
+	</svg>`)
+	want := render(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+		<rect x="4" y="4" width="24" height="24" rx="6" ry="6" fill="red"/>
+	</svg>`)
+	assertSame("nested var() fallback resolves inherited custom property", got, want)
+
+	// The inherited custom property's nested fallback is computed where that
+	// property is declared, not against a descendant's later override.
+	inherited := render(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+		<g style="--base: 6px">
+			<g style="--nested: var(--missing, var(--base, 4px))">
+				<rect x="4" y="4" width="24" height="24"
+					style="--base: 10px; rx: var(--nested); ry: var(--nested)" fill="red"/>
+			</g>
+		</g>
+	</svg>`)
+	assertSame("inherited custom property retains defining-context fallback", inherited, want)
+}
+
+func TestCollectCSSRulesNestedMediaLayerRecoveryBoundaries(t *testing.T) {
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "style", text: `
+			@media print {
+				@layer inactive { rect { rx: 1px; } }
+			}
+			@media screen {
+				@layer parent..broken { rect { rx: 2px; } }
+				@layer recovered { rect { rx: 7px; } }
+			}
+			@layer outside { rect { rx: 9px; } }
+		`},
+	}}
+	rules := collectCSSRules(root)
+	if len(rules) != 2 {
+		t.Fatalf("got %d rules; want recovered nested layer and following outer layer", len(rules))
+	}
+	if rules[0].layer == "" || rules[0].layerOrder != 0 || rules[0].declarations["rx"] != "7px" {
+		t.Fatalf("inactive or malformed nested layer leaked state: %#v", rules[0])
+	}
+	if rules[1].layer == "" || rules[1].layerOrder != 1 || rules[1].declarations["rx"] != "9px" {
+		t.Fatalf("outer layer ordering changed after nested recovery: %#v", rules[1])
+	}
+
+	// A stray closing brace after a valid nested media block is a recoverable
+	// top-level parse error; the following layer must still be collected.
+	recoveredRoot := &svgNode{name: "svg", children: []*svgNode{
+		{name: "style", text: `@media screen { @layer active { rect { rx: 3px; } } } } @layer after { rect { rx: 8px; } }`},
+	}}
+	recovered := collectCSSRules(recoveredRoot)
+	if len(recovered) != 2 {
+		t.Fatalf("got %d rules after nested media recovery; want 2", len(recovered))
+	}
+	if recovered[0].layerOrder != 0 || recovered[0].declarations["rx"] != "3px" ||
+		recovered[1].layerOrder != 1 || recovered[1].declarations["rx"] != "8px" {
+		t.Fatalf("unexpected layer state after nested media recovery: %#v", recovered)
+	}
+}

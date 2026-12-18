@@ -13007,3 +13007,18 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Verify malformed nested `@media` and `@layer` recovery boundaries.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Inherited nested var() fallback and nested at-rule recovery (L1859)
+
+- [x] Nested `var()` fallback resolves through an inherited custom property.
+- [x] Inherited custom-property fallback remains computed in the defining-element context when a descendant overrides the referenced property.
+- [x] Inactive `@media print` does not register nested cascade layers in the screen renderer context.
+- [x] Malformed dotted `@layer` inside active `@media screen` does not prevent a following valid nested layer from being collected.
+- [x] Following outer layer retains stable first-declaration ordering after nested recovery.
+- [x] A stray top-level closing brace after a valid nested media block does not swallow the following valid layer.
+- [ ] Execute focused L1858–L1859 Go regressions.
+- [ ] Compare custom-property computed values and CSS Syntax recovery with an independent browser.
+- [ ] Resolve any demonstrated parser or computed-value divergence before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.

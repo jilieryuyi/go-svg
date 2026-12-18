@@ -593,3 +593,14 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Runtime test execution and independent browser comparison remain pending.
 
 **Progress:** parser audit 100%; new production changes 0% (shared implementation reused); regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+
+## L1859 — Inherited nested var() fallback and nested at-rule recovery
+
+- Added render regressions for nested `var()` fallback chains resolving inherited custom properties.
+- Added a defining-context assertion: an inherited custom property retains the fallback result computed at its declaration element, despite a descendant override.
+- Added direct `collectCSSRules` tests for inactive media subtrees, malformed nested layer names, valid nested-layer recovery, stable outer layer ordering, and stray-brace recovery after a nested media block.
+- No production change was made; the existing custom-property resolver and stylesheet parser are being tested before changing behavior.
+- Tests are consolidated in the existing `svg2image_test.go`; no new test file was added.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0% (no defect established yet); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.

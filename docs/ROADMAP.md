@@ -18543,3 +18543,14 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Tests remain grouped in `svg2image_test.go`; no extra test file was introduced.
 - Focused Go test execution and browser comparison remain pending.
 - Next: inspect `@media`/nested `@layer` malformed-block recovery and exercise nested `var()` fallback chains under inherited custom-property values.
+
+
+## SVG protocol progress — inherited nested var() and nested at-rule recovery (L1859)
+
+- Added render-level coverage for nested `var()` fallback chains that resolve through inherited custom properties.
+- Asserted that an inherited custom property's fallback is computed in its defining-element context and is not rebound to a descendant's later custom-property override.
+- Added direct stylesheet parser coverage for an inactive `@media print` subtree, malformed dotted `@layer` inside active `@media screen`, recovery to a following valid nested layer, and stable outer layer order.
+- Added recovery coverage for a stray closing brace after a valid nested media block.
+- Tests remain grouped in `svg2image_test.go`; no additional test file or production parser change was introduced in this test-first audit.
+- Runtime execution, browser comparison, and protocol conformance acceptance remain pending.
+- Next: execute L1858–L1859 focused regressions; compare nested custom-property computed values and CSS Syntax recovery cases in an independent browser; fix only demonstrated divergences.
