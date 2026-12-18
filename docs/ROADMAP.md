@@ -15758,7 +15758,7 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 
 ## Active SVG 1.1 protocol audit — clip applicability (2026-12-18)
 
-**Status: implementation and geometry regressions authored; CSS cascade integration and runtime verification remain open (2/4 tasks complete).**
+**Status: source audit, implementation, and geometry regressions authored; CSS cascade integration and runtime verification remain open (3/5 checklist items complete).**
 
 - [x] Trace `clip` applicability for `svg`, `symbol`, `image`, and `foreignObject`.
 - [x] Implement the SVG 1.1 `clip:rect()` intersection for positive-size `foreignObject` content in `foreignObjectViewportDeviceClip`; resolve the rectangle against the foreignObject viewport, translate it by the element viewport origin, transform it to device space, and intersect it with both the element viewport and surface bounds.
