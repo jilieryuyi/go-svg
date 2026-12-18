@@ -136,9 +136,13 @@ func pointLineDistance(p,a,b pathPoint) float64 {
 }
 
 func flattenCubic(out *[]pathPoint,p0,p1,p2,p3 pathPoint,tolerance float64,depth,maxPoints int) error {
- if depth>=18 || math.Max(pointLineDistance(p1,p0,p3),pointLineDistance(p2,p0,p3))<=tolerance {
+ deviation := math.Max(pointLineDistance(p1,p0,p3),pointLineDistance(p2,p0,p3))
+ if deviation <= tolerance {
   if len(*out)>=maxPoints { return ErrDocumentTooComplex }
   *out=append(*out,p3);return nil
+ }
+ if depth>=18 {
+  return ErrDocumentTooComplex
  }
  p01:=pathPoint{midpoint(p0.x,p1.x),midpoint(p0.y,p1.y)}
  p12:=pathPoint{midpoint(p1.x,p2.x),midpoint(p1.y,p2.y)}
