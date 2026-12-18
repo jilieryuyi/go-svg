@@ -11295,3 +11295,7 @@ The implementation uses deterministic 4×4 supersampling. This is an approximati
 - Inheritance is tested against parent SVG overflow values of visible and hidden, with outside-viewport pixel assertions.
 - Evidence status: **Implemented — unverified**. Test source is committed; focused/full Go tests and independent-renderer comparison have not been run.
 - Next: cover invalid-at-computed-value-time values and stylesheet cascade precedence, then combine overflow with meet/slice and affine viewport transforms.
+
+## 2026-12-18 — L1554: nested SVG overflow stylesheet cascade
+
+Added rendered-pixel regressions for author stylesheet declarations overriding presentation attributes and inline declarations overriding normal author stylesheet declarations. Tests remain in the existing viewport test module. Status: source committed; CSS cascade execution and independent-renderer comparison pending. The cases cover normal declarations only; important-layer ordering remains a separate conformance item.
