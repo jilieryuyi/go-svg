@@ -13191,3 +13191,68 @@ func TestMarkerResourcePaintBoundsUseIndependentContentAndViewportTransforms(t *
 		t.Fatalf("independently viewport-clipped Marker bounds = %#v, want %#v", clipped, wantClipped)
 	}
 }
+
+
+// Marker root effects must run once around the complete child group. These
+// tests intentionally put the effect on <marker>, not on its child geometry.
+func TestMarkerRootClipPathAppliesToCompositedContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs>
+			<clipPath id="half" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="2" height="2"/></clipPath>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2" refX="0" refY="0" orient="0" clip-path="url(#half)">
+				<rect x="0" y="0" width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 3 L3 3" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 6
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 240 { t.Fatalf("root clip inside pixel = %#v, want opaque red", inside) }
+	outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("root clip outside pixel = %#v, want transparent", outside) }
+}
+
+func TestMarkerRootMaskAppliesToCompositedContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs>
+			<mask id="half" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white"/>
+			</mask>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2" refX="0" refY="0" orient="0" mask="url(#half)">
+				<rect x="0" y="0" width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 3 L3 3" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 6
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.R < 200 || inside.A < 240 { t.Fatalf("root mask inside pixel = %#v, want opaque red", inside) }
+	outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("root mask outside pixel = %#v, want transparent", outside) }
+}
+
+func TestMarkerRootFilterAppliesToCompositedContent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs>
+			<filter id="gray"><feColorMatrix type="saturate" values="0"/></filter>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2" refX="0" refY="0" orient="0" filter="url(#gray)">
+				<rect x="0" y="0" width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 3 L3 3" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 6
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if got.A < 240 || got.R < 40 || got.R > 210 || got.R != got.G || got.G != got.B {
+		t.Fatalf("root filter pixel = %#v, want opaque grayscale", got)
+	}
+}
