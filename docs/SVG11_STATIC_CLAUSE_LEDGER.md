@@ -1463,6 +1463,8 @@ undefined
 
 ## L1387 — pathLength stroke-distance calibration and nested viewport stroke percentages
 
+The PATH-LENGTH-DB-001 regression inventory also includes `TestSVGPathLengthScalesStrokeDashOffset`.
+
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | PATH-LENGTH-DB-001 | SVG path `pathLength` distance calibration; stroke dasharray / dashoffset | A positive finite `pathLength` calibrates dash distances using actual path length across all subpaths; invalid values do not produce non-finite geometry or dash state | `path.go`: `svgPathLengthScale`; `paint_test.go`: `TestSVGPathLengthScalesStrokeDashDistances`, `TestSVGPathLengthScaleValidationAndMultipleSubpaths` | Implemented — runtime unverified | Compare flattened curve-length estimate with tighter adaptive integration and independent renderer output |
