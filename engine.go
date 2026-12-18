@@ -2100,6 +2100,7 @@ type svgStyle struct {
 	dashArrayPathLengthScale []bool
 	dashArrayPathLengthUnscaled []float64
 	dashOffset float64
+	dashOffsetRaw string
 	dashOffsetPathLengthScale bool
 	dashOffsetPathLengthUnscaled float64
 	nonScalingStroke bool
@@ -6680,16 +6681,19 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		switch strings.ToLower(strings.TrimSpace(v)) {
 		case "initial", "revert":
 			s.dashOffset = 0
+			s.dashOffsetRaw = "0"
 			s.dashOffsetPathLengthScale = true
 			s.dashOffsetPathLengthUnscaled = 0
 		case "inherit", "unset":
 			s.dashOffset = parent.dashOffset
+			s.dashOffsetRaw = parent.dashOffsetRaw
 			s.dashOffsetPathLengthScale = parent.dashOffsetPathLengthScale
 			s.dashOffsetPathLengthUnscaled = parent.dashOffsetPathLengthUnscaled
 		default:
 			parsed := svgStrokeLength(v, math.NaN(), parent)
 			if finiteMatrixValue(parsed) {
 				s.dashOffset = parsed
+				s.dashOffsetRaw = v
 				_, unscaledPart, validParts := svgStrokeLengthPathLengthParts(v, parent)
 				if validParts {
 					s.dashOffsetPathLengthUnscaled = unscaledPart
@@ -6700,6 +6704,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 				}
  			} else {
 				s.dashOffset = parent.dashOffset
+				s.dashOffsetRaw = parent.dashOffsetRaw
 				s.dashOffsetPathLengthScale = parent.dashOffsetPathLengthScale
 				s.dashOffsetPathLengthUnscaled = parent.dashOffsetPathLengthUnscaled
 			}
@@ -6951,6 +6956,28 @@ func svgStrokeLength(raw string, fallback float64, parent svgStyle) float64 {
 	rootFontSize := parent.rootFontSize
 	if rootFontSize <= 0 { rootFontSize = 16 }
 	return svgViewportLength(raw, fallback, parent.viewportDiagonal, parent.fontSize, rootFontSize, parent.xHeight)
+}
+
+
+// svgReResolveInheritedDashOffset recalculates a retained percentage-bearing
+// computed value when an SVG element establishes a new descendant viewport.
+func svgReResolveInheritedDashOffset(style *svgStyle) {
+	if style == nil || style.dashOffsetRaw == "" || !strings.Contains(style.dashOffsetRaw, "%") {
+		return
+	}
+	parsed := svgStrokeLength(style.dashOffsetRaw, math.NaN(), *style)
+	if !finiteMatrixValue(parsed) {
+		return
+	}
+	style.dashOffset = parsed
+	_, unscaled, valid := svgStrokeLengthPathLengthParts(style.dashOffsetRaw, *style)
+	if valid {
+		style.dashOffsetPathLengthUnscaled = unscaled
+		style.dashOffsetPathLengthScale = math.Abs(parsed-unscaled) > 1e-12
+	} else {
+		style.dashOffsetPathLengthUnscaled = 0
+		style.dashOffsetPathLengthScale = false
+	}
 }
 
 // parseDashArrayWithViewport parses the SVG dash list while retaining CSS
@@ -10909,6 +10936,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 		containerStyle.viewportDiagonal = normalizedSVGViewportDiagonal(contextWidth, contextHeight)
 		containerStyle.rootFontSize = rootFontSize
+		svgReResolveInheritedDashOffset(&containerStyle)
 		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreViewport()
 	}
