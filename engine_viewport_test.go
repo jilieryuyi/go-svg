@@ -20202,3 +20202,47 @@ func TestSVG11PropertySpecificApplicabilityProtocolMatrix(t *testing.T) {
 		})
 	}
 }
+
+// L1830: CSS url() tokenization boundaries shared by Marker references.
+func TestMarkerURLCSSStringAndEscapeBoundaries(t *testing.T) {
+	tests := []struct {
+		name, raw, want string
+	}{
+		{"case-insensitive function name", "URL(#tip)", "tip"},
+		{"outer whitespace", " \turl( #tip )\n", "tip"},
+		{"six-digit hexadecimal escape", `url(#\000074ip)`, "tip"},
+		{"hex escape consumes one whitespace", `url(#\74 ip)`, "tip"},
+		{"quoted LF continuation", "url(\"#ti\\\np\")", "tip"},
+		{"quoted CRLF continuation", "url(\"#ti\\\r\np\")", "tip"},
+		{"quoted escaped quote", `url("#ti\"p")`, `ti"p`},
+		{"quoted escaped closing parenthesis", `url("#tip\)name")`, "tip)name"},
+		{"unquoted escaped closing parenthesis", `url(#tip\)name)`, "tip)name"},
+		{"simple escaped identifier character", `url(#ti\p)`, "tip"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := parseGradientReference(tc.raw); got != tc.want {
+				t.Fatalf("parseGradientReference(%q) = %q, want %q", tc.raw, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMarkerURLCSSRejectsInvalidStringAndURLTokenBoundaries(t *testing.T) {
+	for _, raw := range []string{
+		"url(#tip\\\nname)", // unquoted escaped newline is invalid
+		`url("#tip)`,       // unterminated quoted string
+		`url(#tip`,         // unterminated URL function
+		`url(#tip))`,       // extra closing token
+		`url(#tip "name")`, // quote in an unquoted URL token
+		`url(#tip(name))`,  // unescaped parenthesis in an unquoted URL token
+		`url("#tip" extra)`,
+		`url(#tip) none`,
+	} {
+		t.Run(raw, func(t *testing.T) {
+			if got := parseGradientReference(raw); got != "" {
+				t.Fatalf("parseGradientReference(%q) = %q, want rejection", raw, got)
+			}
+		})
+	}
+}
