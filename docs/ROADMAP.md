@@ -17670,3 +17670,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and regression changes committed; runtime validation pending.
 - **Next:** audit CRLF/CR segment-break normalization and wrapping boundaries across mixed inline runs.
+
+
+### Incremental implementation checkpoint — L1710 (2026-12-19)
+
+- Normalized CRLF, standalone CR, and form-feed to a single segment-break representation before foreignObject whitespace processing.
+- Preserved normalized segment breaks for `pre`, `pre-wrap`, and `pre-line`; normal whitespace continues to collapse them.
+- Added grouped mode-by-mode regressions to `engine_viewport_test.go`; no new test file.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and regression changes committed; runtime validation pending.
+- **Next:** verify mixed-inline segment-break behavior and `pre-wrap` wrapping boundaries.

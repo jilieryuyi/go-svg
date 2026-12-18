@@ -11954,3 +11954,8 @@ Corrected XHTML line-height handling for unitless multipliers, percentages, abso
 ### L1709 — foreignObject white-space: pre-line
 
 Added bounded `pre-line` handling for collapsed horizontal whitespace and preserved explicit LF breaks, including empty lines. Added inherited/overridden inline style validation and grouped regression tests. **Source authored; runtime-unverified.**
+
+
+### L1710 — foreignObject segment-break normalization
+
+Added CRLF/CR/form-feed normalization before whitespace processing, with collapse in `normal` and explicit line preservation in `pre`, `pre-wrap`, and `pre-line`. **Source authored; runtime-unverified.**

@@ -19427,3 +19427,29 @@ func TestForeignObjectPreLineInheritanceAndOverride(t *testing.T) {
 	if got,want:=box.lines[1].text,"c";got!=want { t.Fatalf("second line=%q, want %q",got,want) }
 	if got,want:=box.lines[2].text,"d  e";got!=want { t.Fatalf("pre override text=%q, want %q",got,want) }
 }
+
+
+// L1710: CRLF, CR, and form-feed are normalized as segment breaks before
+// white-space processing; normal collapses them while preserving modes keep them.
+func TestForeignObjectWhitespaceNormalizesSegmentBreaks(t *testing.T) {
+	for _,tc:=range []struct{name,mode string; want []string}{
+		{name:"normal",mode:"normal",want:[]string{"a b c d"}},
+		{name:"pre",mode:"pre",want:[]string{"a","b","c","d"}},
+		{name:"pre-wrap",mode:"pre-wrap",want:[]string{"a","b","c","d"}},
+		{name:"pre-line",mode:"pre-line",want:[]string{"a","b","c","d"}},
+	} {
+		t.Run(tc.name,func(t *testing.T) {
+			root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",children:[]*foreignLayoutNode{
+				{kind:foreignLayoutInline,tag:"span",style:map[string]string{"white-space":tc.mode},children:[]*foreignLayoutNode{
+					{kind:foreignLayoutText,text:"a\\r\\nb\\rc\\fd"},
+				}},
+			}}
+			box,err:=layoutForeignObject(root,200,200)
+			if err!=nil { t.Fatalf("layoutForeignObject: %v",err) }
+			if len(box.lines)!=len(tc.want) { t.Fatalf("line count=%d, want %d: %#v",len(box.lines),len(tc.want),box.lines) }
+			for i,want:=range tc.want {
+				if got:=box.lines[i].text;got!=want { t.Errorf("line %d=%q, want %q",i,got,want) }
+			}
+		})
+	}
+}

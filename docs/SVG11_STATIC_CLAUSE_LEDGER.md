@@ -3217,3 +3217,12 @@ The bounded XHTML layout now accepts `white-space: pre-line`, collapsing horizon
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Classification:** implementation and regression source committed; runtime-unverified.
 - **No new test file.**
+
+
+## L1710 — foreignObject segment-break normalization
+
+ForeignObject text processing now normalizes CRLF, CR, and form-feed to a single segment-break representation before applying white-space modes. Normal mode collapses the breaks; pre, pre-wrap, and pre-line preserve them. Grouped regression coverage is in `engine_viewport_test.go`.
+
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Classification:** implementation and regression source committed; runtime-unverified.
+- **No new test file.**

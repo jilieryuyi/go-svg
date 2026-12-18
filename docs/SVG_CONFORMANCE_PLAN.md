@@ -11972,3 +11972,11 @@ Added bounded `pre-line` support: collapses horizontal whitespace while preservi
 
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source committed; runtime and browser parity pending.
+
+
+## L1710 — foreignObject segment-break normalization
+
+Normalize CRLF, CR, and form-feed before whitespace processing. The normalized segment breaks collapse in `normal` and remain explicit line breaks in `pre`, `pre-wrap`, and `pre-line`. Regression coverage is grouped in `engine_viewport_test.go`.
+
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source committed; runtime and independent-renderer validation pending.
