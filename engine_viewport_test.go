@@ -15836,3 +15836,35 @@ func TestNestedUseInstancesComposeRotationScaleAndClip(t *testing.T) {
 		}
 	}
 }
+
+// L1546: meet centers the viewBox content in a wider viewport, while slice
+// scales to cover the viewport and crops the excess along the other axis.
+func TestNestedSVGViewportMeetAndSliceAlignment(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="40">
+		<svg x="0" y="0" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid meet">
+			<rect x="0" y="0" width="5" height="5" fill="red"/>
+		</svg>
+		<svg x="50" y="0" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid slice">
+			<rect x="0" y="0" width="5" height="5" fill="blue"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 40})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{15, 5}, {25, 15}, {55, 5}} {
+		got := img.RGBAAt(point[0], point[1])
+		want := color.RGBA{R: 255, A: 255}
+		if point[0] >= 50 {
+			want = color.RGBA{B: 255, A: 255}
+		}
+		if got != want {
+			t.Errorf("aligned nested viewport pixel %v = %#v, want %#v", point, got, want)
+		}
+	}
+	for _, point := range [][2]int{{5, 5}, {35, 5}, {55, 15}, {75, 5}, {45, 5}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("misaligned nested viewport pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
