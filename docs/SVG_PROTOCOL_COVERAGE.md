@@ -8839,3 +8839,22 @@ Found and fixed a pass-through bug in applySVGFilter: with no effective primitiv
 The fix checks for an effective primitive after structural preflight and image-reference cycle validation, but before filter-region allocation and execution. This ordering ensures unsupported direct children still fail validation. Added TestSVGFilterWithoutEffectivePrimitiveTreeDoesNotRenderTarget to filter_test.go, covering empty, descriptive/inert-only, conditionally excluded, and display:none-only cases.
 
 Status: implementation and tests committed; execution unverified. Next L1304: audit disconnected primitive trees and primary-tree dependencies, including error/resource behavior of non-primary trees.
+
+
+## L1304 — Filter primary primitive tree and disconnected trees (2026-12-18)
+
+Normative source: Filter Effects Module Level 1 §9.3. A Filter may contain multiple disconnected primitive trees; the tree containing the last effective primitive is primary. Other trees may be ignored.
+
+Added svgFilterPrimaryPrimitiveIndices in filter.go. It resolves the existing dependency plan and walks backwards from the last effective primitive, including named-result, implicit-current, and multi-input edges. applySVGFilter now evaluates only reachable primary-tree primitives. filterNeedsSourceGraphic likewise considers only the primary tree, avoiding SourceGraphic allocation caused solely by disconnected non-primary work.
+
+Grouped regressions in filter_test.go:
+- TestSVGFilterPrimaryPrimitiveTreeSelectsOnlyReachableDependencies
+- TestSVGFilterDoesNotEvaluateDisconnectedNonPrimaryTree
+
+The render regression verifies that an invalid blur parameter in a disconnected non-primary tree does not prevent the primary tree from rendering identically to a primary-only reference.
+
+Scope limitation: structural preflight and image-reference-cycle validation still inspect the full active Filter child list. This update does not claim that all malformed non-primary content or resource references are ignored.
+
+Status: implementation and tests committed — execution unverified. Focused Go tests and independent browser/WPT comparison remain outstanding.
+
+Next L1305: audit non-primary tree behavior in structural preflight, feImage cycle validation, region/resource accounting, and error propagation; preserve document content-model validation while avoiding evaluation-only failures from trees that do not contribute to the primary output.
