@@ -475,3 +475,13 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - The local allowance is intentionally a per-attribute work bound, not a claim that internal scans are a single physical pass. Escape consumer scans are bounded by the same finite source slice.
 
 **Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1788 — budget CSS attribute pre-scan (2026-12-19)
+
+- Added `cssAttributeSelectorEndWithinBudget`; it charges the opening bracket, each inspected byte, and bytes consumed by CSS string/identifier escapes against the supplied budget.
+- Kept `cssAttributeSelectorEnd` as a compatibility wrapper with a local source-length budget.
+- Compound specificity now uses the budget-aware boundary scanner before parsing the attribute selector, so pre-scan work cannot bypass the shared traversal budget.
+- Added `TestCSSAttributeSelectorScanBudget` in `gradient_test.go` for budget exhaustion and valid escaped-boundary handling.
+
+**Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
