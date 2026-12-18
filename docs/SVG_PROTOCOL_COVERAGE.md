@@ -11032,3 +11032,8 @@ Added a nested svg with explicit viewport dimensions, viewBox, preserveAspectRat
 ## 2026-12-18 — Nested use transform/clip increment L1545
 
 Added a nested use fixture with non-uniform scale on the inner instance, rotation on the outer instance, and clipping on referenced geometry. Pixel samples are provisional until the test is executed and checked against an independent renderer. This extends source-level interaction coverage only and does not establish transform or clipping conformance.
+
+
+## 2026-12-18 — Nested SVG meet/slice increment L1546
+
+Added paired nested viewport fixtures for xMidYMid meet and xMidYMid slice. Assertions sample mapped content, meet letterboxing, and slice-cropped content. Source/test is committed but unexecuted; alignment and viewport clipping still require independent-renderer comparison.
