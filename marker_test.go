@@ -13256,3 +13256,35 @@ func TestMarkerRootFilterAppliesToCompositedContent(t *testing.T) {
 		t.Fatalf("root filter pixel = %#v, want opaque grayscale", got)
 	}
 }
+
+
+func TestMarkerRootEffectsComposeTogetherAndApplyOpacityOnce(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs>
+			<clipPath id="clip" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="2" height="2"/></clipPath>
+			<mask id="mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="2" height="2">
+				<rect x="0" y="0" width="2" height="2" fill="white"/>
+			</mask>
+			<filter id="gray"><feColorMatrix type="saturate" values="0"/></filter>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+				refX="0" refY="0" orient="0" opacity="0.5"
+				clip-path="url(#clip)" mask="url(#mask)" filter="url(#gray)">
+				<rect x="0" y="0" width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 3 L3 3" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 6
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+	if inside.A < 110 || inside.A > 145 {
+		t.Fatalf("combined root effects alpha = %d, want approximately 128 (single 0.5 opacity)", inside.A)
+	}
+	if inside.R != inside.G || inside.G != inside.B {
+		t.Fatalf("combined root filter pixel = %#v, want grayscale", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("combined root effects outside pixel = %#v, want transparent", outside) }
+}
