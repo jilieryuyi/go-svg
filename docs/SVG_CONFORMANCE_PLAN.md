@@ -10817,3 +10817,19 @@ The selected-font `ex` metric was already reaching ordinary SVG paint geometry a
 Updated `nodeGeometryBoundsWithViewport` to pass the computed x-height through rect geometry and size constraints, circle center/radius, ellipse center/radii, and line endpoints. The same value is now passed through geometry-only nested SVG viewport sizing, origin, and viewBox mapping. Added `TestSVGGeometryBoundsUseSelectedFontXHeight` to the existing `engine_viewport_test.go` with a provider-selected 0.62em metric and grouped rect/circle/ellipse/line cases.
 
 **Status: implementation and regression authored / source-reviewed / runtime-unverified.** This closes only the basic-shape bounds parity slice. Pattern/Marker and clip resource consumers, additional CSS math paths, Render pixel tests, local Go execution, and independent-renderer comparison remain outstanding. No global conformance percentage is claimed.
+
+
+## L1504 — selected-font x-height through SVG 1.1 clip consumers (2026-12-18)
+
+**Status: implementation and focused regressions authored; runtime-unverified.**
+
+- [x] Pass the computed x-height into nested SVG `clip:rect()` bounds resolution.
+- [x] Extend `foreignObjectViewportDeviceClip` with an optional x-height input and pass the element's computed metric into SVG 1.1 clip resolution.
+- [x] Resolve the Marker element's selected-font x-height before rendering its content, and use that metric for Marker `clip:rect()`.
+- [x] Extend Pattern clip masking to accept the Pattern content style's x-height; retain the existing bounded 0.5em fallback when no valid metric is available.
+- [x] Add a Pattern tile pixel regression and a foreignObject clip-polygon regression in existing module test files; no new test files.
+- [ ] Audit Pattern's own font-family override: `patternContentBaseStyle` currently derives from inherited style and must ensure its x-height corresponds to the Pattern's computed font chain rather than a stale inherited metric.
+- [ ] Add provider-backed Render pixel fixtures for nested SVG and Marker clipping with a non-half-em x-height.
+- [ ] Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons when the Go module-path blocker is scheduled for repair.
+
+This is a consumer-propagation slice, not full `ex` conformance. Tests are authored but have not been executed. The known CI import/module-path issue remains deferred as requested; no CI workflow changes were made. Do not mark the x-height workstream accepted until the remaining font-chain audit, runtime validation, and reference comparison are complete.
