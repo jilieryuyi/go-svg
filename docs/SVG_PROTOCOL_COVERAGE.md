@@ -11080,3 +11080,10 @@ Added a regression in `engine_viewport_test.go` for a clipPath whose geometry is
 Added `TestClipPathMissingAndWrongTypeReferencesDoNotSuppressTarget` to the existing `engine_viewport_test.go`. It covers a URL to an absent ID, a URL resolving to a rectangle rather than a `clipPath`, and the explicit `none` value. Each case asserts successful rendering and opaque target pixels across the viewport, preventing unresolved/non-applicable clip resources from accidentally suppressing content. No new test file was added.
 
 **Status:** Test authored and committed on `main` (**implemented — unverified**). Go execution and independent renderer comparison remain pending. Malformed IRI syntax and broader CSS-wide keyword handling remain separate coverage items.
+
+
+## 2026-12-18 — Cross-kind SVG reference depth boundary L1588
+
+Audited the existing real-renderer alternating reference chain (`use → clipPath → mask → filter → contextual Pattern → use`) and its adjacent accepted/rejected boundary coverage. Strengthened `TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary` so the deepest accepted chain must paint an opaque red pixel, and must still do so after the immediately-over-limit chain is rejected. This prevents a nil-error-but-empty-render false positive. The work stays in `engine_viewport_test.go`; no new test file.
+
+**Status:** Implemented — unverified. The test is committed on `main`; Go execution and independent renderer comparison remain pending.
