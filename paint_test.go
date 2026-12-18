@@ -2697,3 +2697,30 @@ func TestSVGNonScalingStrokeWithRotationAndTranslation(t *testing.T) {
 		t.Errorf("rotated non-scaling stroke width expanded beyond host footprint: alpha=%d", got)
 	}
 }
+
+
+// L1394: non-scaling-stroke dash segmentation measures the transformed
+// centerline in host space, including affine shear (not local path length).
+func TestSVGNonScalingStrokeDashSegmentationUsesAffineHostDistance(t *testing.T) {
+	local := []pathPoint{{x: 0, y: 0}, {x: 0, y: 4}}
+	shear := matrix{a: 1, b: 0, c: 1, d: 1}
+	host := transformFloatPoints(local, shear)
+	runs := splitDashRuns(host, false, []float64{2, 2}, 0)
+	if len(runs) != 2 {
+		t.Fatalf("host-space dash segmentation produced %d runs, want 2: %#v", len(runs), runs)
+	}
+	closePoint := func(got pathPoint, x, y float64) bool {
+		return math.Abs(got.x-x) < 1e-9 && math.Abs(got.y-y) < 1e-9
+	}
+	// The sheared host centerline is (0,0)..(4,4), length 4*sqrt(2).
+	// A two-unit dash ends at (sqrt(2),sqrt(2)); the next dash starts
+	// after a two-unit gap at (2*sqrt(2),2*sqrt(2)).
+	if !closePoint(runs[0][0], 0, 0) ||
+		!closePoint(runs[0][len(runs[0])-1], math.Sqrt2, math.Sqrt2) {
+		t.Fatalf("first host-space dash endpoints = %#v", runs[0])
+	}
+	if !closePoint(runs[1][0], 2*math.Sqrt2, 2*math.Sqrt2) ||
+		!closePoint(runs[1][len(runs[1])-1], 4, 4) {
+		t.Fatalf("second host-space dash endpoints = %#v", runs[1])
+	}
+}
