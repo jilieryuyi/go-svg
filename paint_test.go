@@ -2785,3 +2785,108 @@ func TestSVGNonScalingStrokeClosedDashRunMergesAcrossSeam(t *testing.T) {
 		t.Fatalf("merged seam point occurs %d times, want exactly once: %#v", seamCount, first)
 	}
 }
+
+
+// L1396: odd-length dash arrays repeat their complete sequence to produce
+// an even-length alternating dash/gap pattern.
+func TestSVGStrokeDashOddArrayRepeatsPattern(t *testing.T) {
+	path := []pathPoint{{x: 0, y: 0}, {x: 24, y: 0}}
+	runs := splitDashRuns(path, false, []float64{2, 1, 3}, 0)
+	if len(runs) != 6 {
+		t.Fatalf("odd dash array produced %d runs, want 6: %#v", len(runs), runs)
+	}
+	want := [][2]float64{{0, 2}, {3, 6}, {8, 9}, {12, 14}, {15, 18}, {20, 21}}
+	for i, pair := range want {
+		got := runs[i]
+		if math.Abs(got[0].x-pair[0]) > 1e-9 ||
+			math.Abs(got[len(got)-1].x-pair[1]) > 1e-9 {
+			t.Errorf("odd dash run %d = %.3f..%.3f, want %.3f..%.3f",
+				i, got[0].x, got[len(got)-1].x, pair[0], pair[1])
+		}
+	}
+}
+
+// Zero-valued dash entries are skipped without losing the current path
+// position or entering a non-advancing loop.
+func TestSVGStrokeDashZeroEntriesAdvanceSafely(t *testing.T) {
+	path := []pathPoint{{x: 0, y: 0}, {x: 8, y: 0}}
+	tests := []struct {
+		name string
+		pattern []float64
+		want [][2]float64
+	}{
+		{name: "zero gap", pattern: []float64{2, 0, 2, 2}, want: [][2]float64{{0, 2}, {2, 4}, {6, 8}}},
+		{name: "zero dash", pattern: []float64{0, 2, 2, 2}, want: [][2]float64{{2, 4}, {6, 8}}},
+		{name: "consecutive zero entries", pattern: []float64{0, 0, 2, 2}, want: [][2]float64{{0, 2}, {4, 6}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			runs := splitDashRuns(path, false, tc.pattern, 0)
+			if len(runs) != len(tc.want) {
+				t.Fatalf("pattern %v produced %d runs, want %d: %#v", tc.pattern, len(runs), len(tc.want), runs)
+			}
+			for i, pair := range tc.want {
+				got := runs[i]
+				if math.Abs(got[0].x-pair[0]) > 1e-9 ||
+					math.Abs(got[len(got)-1].x-pair[1]) > 1e-9 {
+					t.Errorf("run %d = %.3f..%.3f, want %.3f..%.3f",
+						i, got[0].x, got[len(got)-1].x, pair[0], pair[1])
+				}
+			}
+		})
+	}
+}
+
+// Dash offset is normalized modulo the complete repeated pattern; positive
+// and negative offsets that differ by one period produce identical runs.
+func TestSVGStrokeDashOffsetNormalizesAcrossPositiveAndNegativePeriods(t *testing.T) {
+	path := []pathPoint{{x: 0, y: 0}, {x: 16, y: 0}}
+	pattern := []float64{3, 2}
+	base := splitDashRuns(path, false, pattern, 1)
+	positive := splitDashRuns(path, false, pattern, 11)
+	negative := splitDashRuns(path, false, pattern, -9)
+	if len(base) != len(positive) || len(base) != len(negative) {
+		t.Fatalf("normalized offsets changed run counts: base=%d positive=%d negative=%d",
+			len(base), len(positive), len(negative))
+	}
+	assertSame := func(name string, got [][]pathPoint) {
+		t.Helper()
+		for i := range base {
+			if len(base[i]) != len(got[i]) {
+				t.Errorf("%s run %d has %d points, want %d", name, i, len(got[i]), len(base[i]))
+				continue
+			}
+			for j := range base[i] {
+				if math.Abs(base[i][j].x-got[i][j].x) > 1e-9 ||
+					math.Abs(base[i][j].y-got[i][j].y) > 1e-9 {
+					t.Errorf("%s run %d point %d = %#v, want %#v",
+						name, i, j, got[i][j], base[i][j])
+				}
+			}
+		}
+	}
+	assertSame("positive period", positive)
+	assertSame("negative period", negative)
+}
+
+// Repeated vertices and zero-length segments do not consume dash distance or
+// split an otherwise continuous dash run.
+func TestSVGStrokeDashRepeatedVerticesDoNotConsumeDistance(t *testing.T) {
+	path := []pathPoint{
+		{x: 0, y: 0}, {x: 2, y: 0}, {x: 2, y: 0},
+		{x: 4, y: 0}, {x: 4, y: 0}, {x: 8, y: 0},
+	}
+	runs := splitDashRuns(path, false, []float64{4, 2}, 0)
+	if len(runs) != 2 {
+		t.Fatalf("repeated vertices produced %d runs, want 2: %#v", len(runs), runs)
+	}
+	want := [][2]float64{{0, 4}, {6, 8}}
+	for i, pair := range want {
+		got := runs[i]
+		if math.Abs(got[0].x-pair[0]) > 1e-9 ||
+			math.Abs(got[len(got)-1].x-pair[1]) > 1e-9 {
+			t.Errorf("repeated-vertex run %d = %.3f..%.3f, want %.3f..%.3f",
+				i, got[0].x, got[len(got)-1].x, pair[0], pair[1])
+		}
+	}
+}
