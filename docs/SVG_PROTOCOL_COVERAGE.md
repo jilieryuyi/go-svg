@@ -11671,3 +11671,8 @@ Updated clipped reverse dependency analysis for feDiffuseLighting and feSpecular
 Added Render-level pixel-equivalence coverage for inherited `min()`, `max()`, and `clamp()` dash components, plus nested `calc(min(...))` and `calc(max(...))` expressions. The outer group declares the raw dash list while a nested SVG establishes a distinct 20×20 user viewport; explicit numeric oracles verify that percentage-derived contributions remain viewport-relative and only absolute contributions are calibrated by pathLength. Tests remain grouped in `rounded_rect_test.go`; no new test file or production change.
 
 **Progress: implementation and regression-source coverage added; focused/full Go execution and independent-renderer comparison remain pending.**
+
+
+## 2026-12-19 — L1456: CSS math dasharray active-branch pathLength decomposition
+
+Corrected the L1455 follow-up: zero-percent-basis evaluation can select a different min/max/clamp branch than the one active at the actual viewport. The percentage-derived contribution is now estimated from the local response to a small change in the actual viewport percentage basis, preserving the active branch for piecewise-linear CSS length-percentage math. Added helper cases for percentage-active and absolute-active min/max/clamp branches, and updated nested viewport Render pixel-equivalence oracles including nested calc(min/max()) expressions. Runtime and independent-renderer validation remain pending.

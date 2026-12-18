@@ -676,9 +676,13 @@ func TestStrokeDashOffsetPathLengthComponents(t *testing.T) {
 		{name: "absolute length", raw: "2px", wantValue: 2, wantUnscaled: 0},
 		{name: "mixed calc", raw: "calc(10% + 2px)", wantValue: 4, wantUnscaled: 2},
 		{name: "mixed calc subtraction", raw: "calc(10% - 2px)", wantValue: 0, wantUnscaled: 2},
-		{name: "min length-percentage", raw: "min(10%, 2px)", wantValue: 2, wantUnscaled: 2},
-		{name: "max length-percentage", raw: "max(20%, 2px)", wantValue: 4, wantUnscaled: 2},
-		{name: "clamp length-percentage", raw: "clamp(1px, 20%, 3px)", wantValue: 3, wantUnscaled: 2},
+		{name: "min percentage branch", raw: "min(5%, 2px)", wantValue: 1, wantUnscaled: 1},
+		{name: "min absolute branch", raw: "min(20%, 2px)", wantValue: 2, wantUnscaled: 0},
+		{name: "max absolute branch", raw: "max(5%, 2px)", wantValue: 2, wantUnscaled: 0},
+		{name: "max percentage branch", raw: "max(20%, 2px)", wantValue: 4, wantUnscaled: 4},
+		{name: "clamp percentage branch", raw: "clamp(1px, 8%, 3px)", wantValue: 1.6, wantUnscaled: 1.6},
+		{name: "clamp upper absolute branch", raw: "clamp(1px, 20%, 3px)", wantValue: 3, wantUnscaled: 0},
+		{name: "clamp lower absolute branch", raw: "clamp(2px, 5%, 3px)", wantValue: 2, wantUnscaled: 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

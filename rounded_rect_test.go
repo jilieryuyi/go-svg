@@ -758,11 +758,14 @@ func TestRoundedRectNestedViewportInheritedMathDashArrayPathLength(t *testing.T)
 		name, expression string
 		value, percentagePart float64
 	}{
-		{name: "min", expression: "min(10%, 2px)", value: 2, percentagePart: 2},
-		{name: "max", expression: "max(5%, 2px)", value: 2, percentagePart: 0},
-		{name: "clamp", expression: "clamp(1px, 10%, 3px)", value: 2, percentagePart: 1},
-		{name: "calc with nested min", expression: "calc(min(10%, 2px) + 1px)", value: 3, percentagePart: 2},
-		{name: "calc with nested max", expression: "calc(max(5%, 2px) - 1px)", value: 1, percentagePart: 0},
+		{name: "min percentage branch", expression: "min(5%, 2px)", value: 1, percentagePart: 1},
+		{name: "min absolute branch", expression: "min(20%, 2px)", value: 2, percentagePart: 0},
+		{name: "max absolute branch", expression: "max(5%, 2px)", value: 2, percentagePart: 0},
+		{name: "max percentage branch", expression: "max(20%, 2px)", value: 4, percentagePart: 4},
+		{name: "clamp percentage branch", expression: "clamp(1px, 8%, 3px)", value: 1.6, percentagePart: 1.6},
+		{name: "clamp upper absolute branch", expression: "clamp(1px, 20%, 3px)", value: 3, percentagePart: 0},
+		{name: "calc with nested min", expression: "calc(min(5%, 2px) + 1px)", value: 2, percentagePart: 1},
+		{name: "calc with nested max", expression: "calc(max(20%, 2px) - 1px)", value: 3, percentagePart: 4},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

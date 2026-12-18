@@ -11775,3 +11775,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - The outer group declares raw expressions; the nested 20×20 SVG viewport must resolve percentage contributions using its own normalized diagonal before pathLength calibration.
 - Each case compares raster output with an explicit numeric dasharray oracle; all tests remain in `rounded_rect_test.go`.
 - **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison remain outstanding.
+
+
+## L1456 — CSS math dasharray active-branch pathLength decomposition (2026-12-19)
+
+- Replaced zero-basis branch inference with local percentage-basis sensitivity around the actual normalized viewport diagonal.
+- Added min/max cases where either the percentage or absolute branch is active.
+- Added clamp cases for lower-bound, percentage, and upper-bound branches.
+- Updated nested viewport Render equivalence oracles and nested calc(min/max()) cases.
+- **Status: implemented — unverified.** Focused/full Go tests, vet, and independent SVG renderer comparison remain outstanding; exact branch-transition points require additional review.

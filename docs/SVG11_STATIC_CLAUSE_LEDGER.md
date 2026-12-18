@@ -2915,3 +2915,11 @@ Added nested-SVG Render equivalence cases for inherited `min()`, `max()`, `clamp
 
 - **Status: regression source added; runtime and independent-renderer validation pending.**
 - Tests are grouped in the existing `rounded_rect_test.go`; no additional test file was created.
+
+
+## L1456 — piecewise CSS math dasharray pathLength decomposition
+
+The L1455 implementation exposed a branch-selection flaw: evaluating min()/max()/clamp() with a zero percentage basis can choose a different branch than the one active at the actual viewport. Replaced that inference with a local percentage-basis sensitivity calculation around the used viewport diagonal, which captures the active branch for piecewise-linear CSS length-percentage expressions away from transition points. Expanded helper and nested Render regressions to cover percentage and absolute branches, clamp bounds, and nested calc(min/max()).
+
+- **Status: production change and regression source committed; runtime-unverified.**
+- Exact function transition points and independent-renderer parity remain open validation items.

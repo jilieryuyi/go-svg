@@ -17374,3 +17374,13 @@ Tests added to the existing `filter_test.go`:
 - [x] Keep all render cases in the existing `rounded_rect_test.go`; no new test file.
 - [ ] Run focused/full Go tests, vet, and independent SVG renderer comparison; correct any parser or raster mismatches.
 - **Progress: 4/5 implementation and regression-source tasks complete (80%); runtime and reference-renderer validation remain outstanding.**
+
+
+### CSS math dasharray pathLength active-branch decomposition (2026-12-19)
+
+- [x] Replace zero-percentage-basis decomposition for piecewise CSS math with local percentage-basis sensitivity at the actual viewport.
+- [x] Cover min/max percentage-active and absolute-active branches.
+- [x] Cover clamp lower-bound, percentage, and upper-bound branches.
+- [x] Update nested viewport Render oracles, including nested calc(min/max()) expressions.
+- [ ] Run focused/full Go tests, vet, and independent SVG renderer comparisons; inspect exact transition-point behavior.
+- **Progress: 4/5 implementation and regression-source tasks complete (80%); runtime/reference validation remains outstanding.**

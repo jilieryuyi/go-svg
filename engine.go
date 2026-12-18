@@ -7024,13 +7024,35 @@ func svgStrokeLengthPathLengthParts(raw string, parent svgStyle) (value, unscale
 		return value, value, true
 	}
 	fontSize, rootFontSize := parent.fontSize, parent.rootFontSize
-	if fontSize <= 0 { fontSize = 16 }
-	if rootFontSize <= 0 { rootFontSize = 16 }
-	absoluteOnly, ok := svgCSSMathLength(raw, 0, fontSize, rootFontSize, parent.xHeight)
-	if !ok {
+	if fontSize <= 0 {
+		fontSize = 16
+	}
+	if rootFontSize <= 0 {
+		rootFontSize = 16
+	}
+	// CSS min()/max()/clamp() are piecewise functions: evaluating at a
+	// zero-percent basis can select a different branch from the one active
+	// at the actual viewport. Estimate the local percentage contribution at
+	// the used basis instead, where the active branch is stable away from a
+	// function's transition point. CSS length-percentage arithmetic is
+	// piecewise linear in its percentage basis.
+	reference := parent.viewportDiagonal
+	if !finiteMatrixValue(reference) || reference <= 0 {
+		return value, 0, true
+	}
+	step := math.Max(1e-5, math.Abs(reference)*1e-6)
+	lower, lowerOK := svgCSSMathLength(raw, math.Max(0, reference-step), fontSize, rootFontSize, parent.xHeight)
+	upper, upperOK := svgCSSMathLength(raw, reference+step, fontSize, rootFontSize, parent.xHeight)
+	if !lowerOK || !upperOK {
 		return value, value, true
 	}
-	unscaled = value - absoluteOnly
+	basis := math.Max(0, reference-step)
+	span := reference + step - basis
+	if span <= 0 || !finiteMatrixValue(span) {
+		return value, value, true
+	}
+	slope := (upper - lower) / span
+	unscaled = slope * reference
 	if !finiteMatrixValue(unscaled) {
 		return 0, 0, false
 	}
