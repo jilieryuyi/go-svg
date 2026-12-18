@@ -1649,3 +1649,8 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | Translation plus skewY on resource-level objectBoundingBox intersection | Added — unverified | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew/translated_skewY_resource` | Validate expected pixels and transform-list order with runtime/independent renderer |
+
+
+### CSS cascade-layer resource failure atomicity (L1799)
+
+Budget-exhausted style elements no longer leak partial layer registrations into subsequent style elements. The stylesheet's emitted rules and layer registry are rolled back as one unit. Automated regression coverage is authored; runtime and independent-browser validation remain pending.
