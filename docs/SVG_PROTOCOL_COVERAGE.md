@@ -10721,3 +10721,10 @@ Extended the existing `engine_viewport_test.go` with helper regressions for font
 The unit audit found that `svg11ClipBounds` resolves `ex` as `fontSize * 0.5`. The current optional `FontFaceMetricsAtSize` contract exposes ascent, descent, and line gap, but not the selected font's x-height. The half-em value is therefore a deterministic approximation, not guaranteed SVG/CSS x-height behavior. The new unit tests capture current behavior only; they do not establish exact `ex` conformance.
 
 **Open work:** add a backward-compatible optional x-height metric contract and thread it into SVG length resolution, or explicitly define a fallback strategy where font metrics are unavailable. Keep `ex` marked partial until provider-backed tests exercise fonts with non-half-em x-heights.
+
+
+### Optional selected-font x-height API — L1500
+
+Added the source-compatible optional public interface `FontFaceXHeightAtSize` in `font.go`. Existing `FontFace`, `FontFaceAtSize`, and `FontMetrics` are unchanged. The engine adapter now bridges this capability and validates returned x-height as a finite, positive CSS-pixel distance no greater than the requested em size. Existing `engine_viewport_test.go` adds a provider fixture returning 0.62em, plus invalid-value and closed-face checks.
+
+**Important boundary:** current generic SVG length and `svg11ClipBounds` parsing still use the 0.5em fallback; the new capability is not yet threaded into those call sites. This is API groundwork, not completed `ex` integration. CSS Values Level 3/4 defines `ex` as the used x-height of the first available font and requires 0.5em when x-height determination is impossible or impractical. See the cited CSS Values specification.
