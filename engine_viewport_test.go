@@ -16529,3 +16529,32 @@ func TestUseSymbolClipPathIntersectsViewportOverflow(t *testing.T) {
 		})
 	}
 }
+
+// L1563: objectBoundingBox clipPath coordinates on a use instance are
+// resolved against the instantiated symbol geometry, and the resulting clip
+// remains active when the symbol permits viewport overflow.
+func TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="25">
+		<defs>
+			<clipPath id="halfInstance" clipPathUnits="objectBoundingBox">
+				<rect x="0" y="0" width="0.5" height="1"/>
+			</clipPath>
+			<symbol id="icon" viewBox="0 0 10 10" overflow="visible">
+				<rect x="0" y="0" width="20" height="10" fill="teal"/>
+			</symbol>
+		</defs>
+		<use href="#icon" x="10" y="5" width="10" height="10" clip-path="url(#halfInstance)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 25})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(12, 10); got != (color.RGBA{G: 128, B: 128, A: 255}) {
+		t.Errorf("inside objectBoundingBox clip = %#v, want opaque teal", got)
+	}
+	for _, x := range []int{17, 22} {
+		if got := img.RGBAAt(x, 10); got != (color.RGBA{}) {
+			t.Errorf("outside objectBoundingBox clip at (%d,10) = %#v, want transparent", x, got)
+		}
+	}
+}
