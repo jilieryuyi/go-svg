@@ -3480,3 +3480,10 @@ CSS layer names are sequences of identifiers separated by unescaped nesting dots
 A CSS escape is part of its identifier token, including hexadecimal escapes and their optional whitespace terminator. Escaped commas do not split a comma-separated layer-name list. The full raw token spelling is charged to the stylesheet budget, and incomplete trailing escapes are rejected. Added focused regression coverage for these rules.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1813 — CSS cascade-layer registry budget
+
+The global layer limit counts distinct registered layer nodes, including intermediate parent nodes created by dotted nested names. Repeated declarations of an existing path reuse its identity and do not increase the count. If a stylesheet exceeds the global limit, that stylesheet's rules and all layer registrations introduced by it are rolled back.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.

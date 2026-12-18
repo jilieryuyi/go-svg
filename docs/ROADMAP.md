@@ -18335,3 +18335,10 @@ Added a grouped identity regression for CSS cascade layers. It verifies that an 
 Audited CSS layer identifier tokenization and its shared resource accounting. Added grouped regressions for a hexadecimal escape with its optional whitespace terminator, a simple escaped comma inside one identifier, comma-list splitting that must ignore escaped commas, exact source-byte budget consumption, and a trailing invalid escape. The parser charges the complete raw spelling before decoding; source audit did not indicate a production change for these cases.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified; test remains grouped in gradient_test.go.
+
+
+## L1813 — duplicate layer reuse and nested path budget (2026-12-19)
+
+Added two grouped regressions for the document-wide CSS Layer registry. Repeated order statements for an already registered path must reuse its existing slot, allowing the next genuinely new layer to receive the final available index. A three-segment nested path must consume three slots (including implicit intermediate parents); if the following declaration exceeds the cap, the complete stylesheet must roll back, including its rule and all newly registered path segments. Tests remain in gradient_test.go.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.

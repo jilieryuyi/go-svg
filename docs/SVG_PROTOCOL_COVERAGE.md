@@ -12487,3 +12487,10 @@ Added a regression covering three distinct identity boundaries: escaped dot with
 Added regressions for hexadecimal CSS escapes, simple escaped punctuation, escaped comma handling in layer-order lists, exact source-byte budget accounting, and rejection of a trailing backslash. Escaped punctuation remains part of one identifier; only unescaped commas separate list members. Existing parser accounting charges the raw source spelling before decoding.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1813 — CSS Layer duplicate reuse and nested-path counting
+
+Added coverage proving repeated declarations of an existing layer path do not consume additional global slots, while each distinct segment in a nested dotted path consumes one slot. A later global-cap overflow must roll back the current stylesheet's emitted rules and all registrations made by that stylesheet; a following stylesheet must reuse the unconsumed order.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.

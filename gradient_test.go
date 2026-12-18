@@ -5537,3 +5537,28 @@ func TestCSSLayerEscapedIdentifierBudgetAndListBoundaries(t *testing.T) {
 		t.Fatal("trailing backslash must not be accepted as a complete CSS layer identifier")
 	}
 }
+
+// L1813: repeated declarations reuse existing layer identities, while each
+// previously unseen segment in a nested path consumes one global layer slot.
+func TestCSSLayerDuplicateReuseAndNestedPathCountLimit(t *testing.T) {
+	t.Run("duplicate path does not consume another global slot", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		appendCSSNamedLayerBudgetStyles(root, maxCSSLayerCount-1)
+		root.children = append(root.children, &svgNode{name: "style", text: "@layer budget-0000; @layer budget-0000; @layer survivor { rect { fill: red; } }", parent: root})
+		rules := collectCSSRules(root)
+		if len(rules) != 1 { t.Fatalf("collectCSSRules() returned %d rules, want only survivor rule", len(rules)) }
+		if rules[0].layer == "" || !strings.Contains(rules[0].layer, "survivor") || rules[0].layerOrder != maxCSSLayerCount-1 { t.Fatalf("survivor layer=%q order=%d, want order %d", rules[0].layer, rules[0].layerOrder, maxCSSLayerCount-1) }
+	})
+	t.Run("nested intermediate segments consume slots and rollback atomically", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		appendCSSNamedLayerBudgetStyles(root, maxCSSLayerCount-3)
+		root.children = append(root.children,
+			&svgNode{name: "style", text: "@layer outer.inner.leaf { rect { fill: blue; } } @layer overflow { circle { fill: black; } }", parent: root},
+			&svgNode{name: "style", text: "@layer survivor { path { fill: red; } }", parent: root},
+		)
+		rules := collectCSSRules(root)
+		if len(rules) != 1 { t.Fatalf("collectCSSRules() returned %d rules, want only following stylesheet rule: %#v", len(rules), rules) }
+		if rules[0].selector != "path" || rules[0].layer == "" || !strings.Contains(rules[0].layer, "survivor") { t.Fatalf("recovered rule=%#v, want path in survivor layer", rules[0]) }
+		if rules[0].layerOrder != maxCSSLayerCount-3 { t.Fatalf("survivor layer order=%d, want %d; nested partial registrations leaked", rules[0].layerOrder, maxCSSLayerCount-3) }
+	})
+}
