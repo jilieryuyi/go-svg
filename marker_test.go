@@ -11874,3 +11874,61 @@ func TestMarkerTangentsAfterClosepathMatchIndependentSubpath(t *testing.T) {
 		})
 	}
 }
+
+// L1484 — non-finite and syntactically invalid marker viewport lengths use
+// the initial 3-unit value; finite negative values remain errors.
+func TestMarkerViewportLengthNonFiniteAndMalformedFallback(t *testing.T) {
+	tests := []struct {
+		name string
+		raw string
+	}{
+		{name: "nan token", raw: "NaN"},
+		{name: "positive infinity token", raw: "Infinity"},
+		{name: "negative infinity token", raw: "-Infinity"},
+		{name: "overflowing number", raw: "1e999"},
+		{name: "overflowing percentage", raw: "1e999%"},
+		{name: "unsupported calc expression", raw: "calc(1px + 2px)"},
+		{name: "unknown unit", raw: "2qu"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := markerViewportLength(tt.raw, 20)
+			if err != nil {
+				t.Fatalf("markerViewportLength(%q) error = %v, want initial-value fallback", tt.raw, err)
+			}
+			if got != 3 {
+				t.Fatalf("markerViewportLength(%q) = %v, want default 3", tt.raw, got)
+			}
+		})
+	}
+}
+
+func TestRenderMarkerViewportNonFiniteValuesMatchDefaultDimensions(t *testing.T) {
+	render := func(width, height string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="` + width + `" markerHeight="` + height + `" refX="0" refY="0" orient="0">
+				<rect width="3" height="3" fill="red"/>
+			</marker></defs>
+			<path d="M8 12 H16" fill="none" stroke="none" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 40, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(markerWidth=%q, markerHeight=%q): %v", width, height, err)
+		}
+		return img
+	}
+	want := render("3", "3")
+	for _, tt := range []struct{name, width, height string}{
+		{name: "NaN width", width: "NaN", height: "3"},
+		{name: "Infinity width", width: "Infinity", height: "3"},
+		{name: "overflow width", width: "1e999", height: "3"},
+		{name: "unknown width unit", width: "2qu", height: "3"},
+		{name: "NaN height", width: "3", height: "NaN"},
+		{name: "negative infinity height", width: "3", height: "-Infinity"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			assertMarkerImagesEqual(t, render(tt.width, tt.height), want, "invalid/non-finite marker dimension falls back to 3")
+		})
+	}
+}
