@@ -292,6 +292,37 @@ func markerViewportContentMatrix(markerSVG *svgNode, viewportWorld matrix, width
 	return viewWorld, true, nil
 }
 
+// markerPaintBoundsInHostSpace maps a Marker child's local paint bounds
+// through the exact content matrix used by renderMarkers. When clipToViewport
+// is true, the result is intersected with the Marker viewport in host space;
+// overflow-visible callers must pass false.
+func markerPaintBoundsInHostSpace(contentBounds floatBounds, viewWorld matrix, viewportBounds floatBounds, clipToViewport bool) (floatBounds, bool) {
+	if !contentBounds.valid {
+		return floatBounds{}, true
+	}
+	if !contentBounds.finite() || !viewWorld.finite() {
+		return floatBounds{}, false
+	}
+	var mapped floatBounds
+	if err := mapped.addBoundsChecked(contentBounds, viewWorld); err != nil {
+		return floatBounds{}, false
+	}
+	if !clipToViewport {
+		return mapped, true
+	}
+	if !viewportBounds.finite() {
+		return floatBounds{}, false
+	}
+	mapped.minX = math.Max(mapped.minX, viewportBounds.minX)
+	mapped.minY = math.Max(mapped.minY, viewportBounds.minY)
+	mapped.maxX = math.Min(mapped.maxX, viewportBounds.maxX)
+	mapped.maxY = math.Min(mapped.maxY, viewportBounds.maxY)
+	if mapped.maxX < mapped.minX || mapped.maxY < mapped.minY {
+		return floatBounds{}, true
+	}
+	return mapped, true
+}
+
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
