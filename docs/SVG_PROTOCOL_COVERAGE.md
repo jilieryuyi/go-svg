@@ -9019,3 +9019,12 @@ Next L1317: compare result-name matching and input fallback against the Filter E
 Status: committed; execution remains unverified because no Go test run has been performed in this environment.
 
 Next L1319: audit whether input fallback for secondary slots and merge nodes matches the specification's unspecified-input semantics, and add rendered checks for duplicate result names consumed by `in2` and `feMergeNode`.
+
+
+## L1319 — rendered duplicate-result resolution for secondary and merge inputs (2026-12-18)
+
+Added `TestSVGFilterDuplicateResultsResolveForSecondaryAndMergeInputs` to the existing `filter_test.go`. The `feBlend` case consumes a duplicated result name through `in2` and checks the screen-blend pixel against the latest preceding producer. The `feMergeNode` case consumes the same duplicate-name pattern and checks the merged output pixel. Existing dependency-plan assertions continue to cover the selected producer indices for both slots.
+
+No production change was indicated by this cross-check. The regression remains **unverified** until focused Go tests and the full test suite execute; no CI pass is claimed.
+
+Next L1320: audit omitted, empty, invalid, forward, and unresolved fallback behavior independently for `in2` and `feMergeNode`, distinguishing their normative defaults from ordinary primary `in` behavior before changing implementation.
