@@ -4203,6 +4203,37 @@ func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 		assertSame("important revert-layer reverse order", got, direct("5"))
 	})
 
+
+	t.Run("nested parent layer rollback reveals last nested sublayer", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>
+				@layer framework {
+					@layer base { g { --pl: 5px; } }
+					@layer theme { g { --pl: 7px; } }
+					g { --pl: revert-layer; }
+				}
+			</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render nested layer rollback fixture: %v", err) }
+		assertSame("nested parent layer rollback", got, direct("7"))
+	})
+	t.Run("anonymous layer rollback reveals preceding anonymous layer", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>
+				@layer { g { --pl: 5px; } }
+				@layer { g { --pl: revert-layer; } }
+			</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render anonymous layer rollback fixture: %v", err) }
+		assertSame("anonymous layer rollback", got, direct("5"))
+	})
+
 }
 
 func TestSVGPathLengthInheritedCustomProperties(t *testing.T) {
