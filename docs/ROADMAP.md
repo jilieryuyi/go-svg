@@ -14967,3 +14967,12 @@ Audited CSS layer-name tokenization and identity encoding. The parser decodes es
 **Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or independent browser comparison have been executed. Do not count this checkpoint as runtime conformance proof.
 
 Next L1427: audit same-layer rollback when a layer is reopened across multiple style elements, including declaration source order, specificity, duplicate selectors, and `revert-layer` within a reopened nested layer. Verify that layer identity remains stable without merging distinct escaped and nested paths; add only cases that expose a concrete discrepancy, then execute focused tests when a working Go checkout/toolchain is available.
+
+
+## 2026-12-18 — SVG conformance L1427 checkpoint
+
+Added three render-equivalence subtests to the existing `paint_test.go` for reopened nested named layers across separate style elements. The cases cover: normal `revert-layer` removing earlier declarations from the same reopened layer and exposing the base sublayer; important `revert-layer` following reversed important-layer order; and selector specificity choosing a same-layer `revert-layer` candidate before source order, removing all candidates from that layer. The shared cascade implementation was audited at `collectCSSRules`, `cssCascadeCandidateWins`, `resolveCSSCascadeCandidates`, and `cssCustomPropertyValue`; no production change was justified. No new test file was created.
+
+**Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser-reference comparison has been executed.
+
+Next L1428: audit cascade rollback when a reopened layer contains multiple selector lists and declarations with mixed importance, including whether invalid declarations are discarded before rollback and whether post-substitution invalid values compute to unset without exposing another layer. Keep the regression matrix in `paint_test.go` and change resolver behavior only for a demonstrated mismatch.
