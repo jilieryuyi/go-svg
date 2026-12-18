@@ -10159,3 +10159,10 @@ Added grouped render-equivalence regressions in paint_test.go for custom-propert
 Audited the layer collector and corrected a compile-time-invalid call that passed one argument to the two-argument ensureLayer helper. Rule collection now reads the already-registered layer index from layerOrder. Added a render-equivalence case for !important custom-property declarations proving the first declared layer wins in reversed important-layer order and revert-layer then exposes the next important layer. Removed a stray invalid top-level declaration from the earlier layer fixture.
 
 **Evidence status: authored / runtime-unverified.** The focused Go tests could not be executed in this environment because the GitHub host could not be resolved for a local clone. Do not claim runtime success. Remaining validation: gofmt, focused and full Go tests, parser behavior for nested/anonymous layers, and browser parity.
+
+
+## Active SVG protocol coverage — L1422 nested and anonymous layer rollback (2026-12-18)
+
+Added render-equivalence subtests to the existing grouped path-length custom-property test. Nested-layer coverage verifies that reverting the parent layer's implicit sublayer exposes the last nested sublayer. Anonymous-layer coverage verifies that reverting the second anonymous layer exposes the first. The existing important-layer rollback test remains alongside these cases.
+
+**Evidence status: authored / runtime-unverified.** The cases were source-reviewed after insertion, including raw-string delimiters, but no Go tests or browser comparison have been run. Nested/anonymous layer semantics and parser behavior remain unconfirmed at runtime.
