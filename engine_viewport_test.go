@@ -15589,6 +15589,12 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 			inside: [2]int{18, 9}, outside: [2]int{18, 15},
 		},
 		{
+			name: "nested symbol nonzero viewBox origin none with arbitrary rotation",
+			defs: `<symbol id="shape" viewBox="5 7 10 10" preserveAspectRatio="none"><rect x="5" y="7" width="10" height="10"/></symbol><use id="inner" href="#shape" x="10%" y="10%" width="20" height="10"/>`,
+			target: `<use href="#inner" x="10" y="5" transform="translate(5 0) rotate(30)" clip-path="url(#half)"/>`,
+			inside: [2]int{14, 21}, outside: [2]int{23, 27},
+		},
+		{
 			name: "nested use instance",
 			defs: `<rect id="shape" width="20" height="10"/><use id="inner" href="#shape" x="4" y="3"/>`,
 			target: `<use href="#inner" x="10" y="5" clip-path="url(#half)"/>`,
@@ -15603,13 +15609,13 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
 				<defs>` + tc.defs + `
 					<clipPath id="half" clipPathUnits="objectBoundingBox"><rect x="0" y="0" width="0.5" height="1"/></clipPath>
 				</defs>
 				` + tc.target + `
 			</svg>`
-			img, err := Render([]byte(src), Options{Width:40, Height:24})
+			img, err := Render([]byte(src), Options{Width:40, Height:40})
 			if err != nil { t.Fatalf("Render() error = %v", err) }
 			for _, point := range [][2]int{tc.inside} {
 				if got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA); got.A == 0 {
