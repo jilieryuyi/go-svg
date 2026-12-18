@@ -12933,3 +12933,19 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Verify custom-property rollback, anonymous layer identity, and cross-stylesheet layer-order statements.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Anonymous layers and element-attached rollback (L1854)
+
+- [x] Separate anonymous layer blocks receive distinct layer identities.
+- [x] Same-named child layers are shared within one anonymous parent.
+- [x] First declaration fixes named-layer order across multiple style elements.
+- [x] Equal-importance element-attached declarations outrank stylesheet declarations before layer ordering.
+- [x] Normal inline declarations do not override stylesheet-important declarations.
+- [x] Inline important `revert-layer` preserves unlayered stylesheet-important declarations.
+- [ ] Execute focused Go regression tests.
+- [ ] Independent browser comparison for anonymous-layer and inline rollback cases.
+- [ ] Verify anonymous layer paths under parser budget exhaustion and malformed style elements.
+- [ ] Verify custom-property important `revert-layer` with inherited values.
+
+Runtime and protocol conformance acceptance remain pending.
