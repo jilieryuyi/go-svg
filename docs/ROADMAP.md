@@ -15841,7 +15841,7 @@ This stage exposes a backward-compatible parameter path only. Existing render ca
 - Pattern clip masking accepts the Pattern content style x-height; Pattern tile construction resolves the metric from the Pattern's computed font family and fails closed if metric resolution errors.
 - Added `TestPatternSVG11ClipUsesSelectedFontXHeight`, `TestForeignObjectClipUsesSelectedFontXHeight`, and `TestMarkerSVG11ClipBoundsUseSelectedFontXHeight` in existing module test files. Added public-Render pixel tests `TestNestedSVGRenderClipUsesSelectedFontXHeight` and `TestMarkerRenderClipUsesSelectedFontXHeight`, using a provider face with a 0.62em x-height.
 
-**Progress:** 7/8 L1504 tasks complete (87.5%). Source propagation and focused helper regressions are authored; runtime execution and independent-renderer comparison remain pending. This is L1504 task progress only, not overall SVG coverage. No global SVG coverage percentage is claimed. Next add provider-backed nested-SVG/Marker Render pixel checks.
+**Progress:** 7/8 L1504 tasks complete (87.5%). Source propagation and focused helper regressions are authored; runtime execution and independent-renderer comparison remain pending. This is L1504 task progress only, not overall SVG coverage. No global SVG coverage percentage is claimed. Next execute the focused Render fixtures and full Go checks, then compare nested-SVG and Marker clip pixels with an independent renderer.
 
 
 ## 2026-12-18 — L1505: provider-backed clip Render fixtures
