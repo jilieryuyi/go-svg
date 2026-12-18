@@ -8038,3 +8038,52 @@ func TestClipPathRotationComposesWithTranslatedTargetInUserSpace(t *testing.T) {
 		}
 	}
 }
+
+
+// L1270: a non-uniform ClipPath transform in objectBoundingBox coordinates
+// must map identically to the explicitly resolved user-space clip rectangle.
+func TestClipPathObjectBoundingBoxNonUniformTransformMatchesUserSpace(t *testing.T) {
+	render := func(clipDefinition string) *image.RGBA {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="48"
+			viewBox="0 0 72 48" preserveAspectRatio="none">
+			<defs>` + clipDefinition + `</defs>
+			<rect x="20" y="12" width="40" height="20" fill="red"
+				clip-path="url(#clip)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 72, Height: 48})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", clipDefinition, err)
+		}
+		return img
+	}
+
+	objectBox := render(`<clipPath id="clip" clipPathUnits="objectBoundingBox"
+		transform="scale(0.5 0.75)"><rect width="0.5" height="1"/></clipPath>`)
+	userSpace := render(`<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+		<rect x="20" y="12" width="10" height="15"/></clipPath>`)
+	for y := 0; y < objectBox.Bounds().Dy(); y++ {
+		for x := 0; x < objectBox.Bounds().Dx(); x++ {
+			got := color.NRGBAModel.Convert(objectBox.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(userSpace.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("objectBoundingBox non-uniform transform differs from user-space control at (%d,%d): got %#v, want %#v",
+					x, y, got, want)
+			}
+		}
+	}
+	for _, point := range [][2]int{{22, 15}, {28, 25}} {
+		got := color.NRGBAModel.Convert(objectBox.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+			t.Errorf("objectBoundingBox transformed interior at (%d,%d) = %#v, want opaque red",
+				point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{32, 15}, {25, 28}, {19, 15}, {31, 25}} {
+		got := color.NRGBAModel.Convert(objectBox.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("objectBoundingBox transformed exterior at (%d,%d) = %#v, want transparent",
+				point[0], point[1], got)
+		}
+	}
+}
