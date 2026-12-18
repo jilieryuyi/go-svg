@@ -10314,3 +10314,43 @@ func TestClipPathResourceClipPathIntersectsMultiChildUnion(t *testing.T) {
 		t.Fatal("resource-level clip-path did not intersect the OR-combined multi-child silhouette")
 	}
 }
+
+
+// L1289: clipPath transform is applied to the resource coordinate system,
+// including the resource-level clip-path intersection.
+func TestClipPathResourceClipPathTransformOrdering(t *testing.T) {
+	tests := []struct {
+		name, transform string
+		wantMinX, wantMaxX int
+	}{
+		{name: "translate", transform: "translate(2 0)", wantMinX: 2, wantMaxX: 7},
+		{name: "non-uniform scale", transform: "scale(2 1)", wantMinX: 0, wantMaxX: 10},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+				<defs>
+					<clipPath id="intersection"><rect width="5" height="10"/></clipPath>
+					<clipPath id="resource" transform="` + tc.transform + `" clip-path="url(#intersection)">
+						<rect width="10" height="10"/>
+					</clipPath>
+				</defs>
+				<rect width="20" height="10" fill="green" clip-path="url(#resource)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 20, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(transformed resource clip-path): %v", err)
+			}
+			for x := 0; x < 20; x++ {
+				pixel := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
+				inside := x >= tc.wantMinX && x < tc.wantMaxX
+				if inside && (pixel.G < 180 || pixel.A < 240) {
+					t.Errorf("x=%d pixel=%#v, want opaque green inside transformed intersection", x, pixel)
+				}
+				if !inside && pixel.A != 0 {
+					t.Errorf("x=%d pixel=%#v, want transparent outside transformed intersection", x, pixel)
+				}
+			}
+		})
+	}
+}
