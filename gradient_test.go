@@ -4413,3 +4413,52 @@ func TestCSSNestedSelectorEvaluationBudget(t *testing.T) {
 		})
 	}
 }
+
+
+// L1778: structural and sibling scans are charged to the shared selector budget.
+func TestCSSStructuralAndSiblingTraversalBudget(t *testing.T) {
+	parent := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	children := make([]*svgNode, 40)
+	for i := range children {
+		children[i] = &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{}, parent: parent}
+	}
+	parent.children = children
+	last := children[len(children)-1]
+
+	for _, selector := range []string{":first-child", ":nth-child(1)", ":last-child", ":nth-last-child(1)"} {
+		t.Run(selector, func(t *testing.T) {
+			budget := 8
+			if matchCSSSelectorWithinBudget(last, selector, nil, &budget) {
+				t.Fatalf("%s unexpectedly matched after structural scanning exhausted the budget", selector)
+			}
+			if budget != 0 {
+				t.Fatalf("%s should exhaust its structural scan budget, remaining=%d", selector, budget)
+			}
+		})
+	}
+
+	for _, direction := range []string{"next", "previous"} {
+		t.Run(direction+" sibling lookup", func(t *testing.T) {
+			budget := 5
+			var sibling *svgNode
+			var ok bool
+			if direction == "next" {
+				sibling, ok = nextCSSSiblingBudget(last, &budget)
+			} else {
+				sibling, ok = previousCSSSiblingBudget(last, &budget)
+			}
+			if ok || sibling != nil || budget != 0 {
+				t.Fatalf("%s sibling lookup should fail closed on budget exhaustion: sibling=%v ok=%v remaining=%d", direction, sibling, ok, budget)
+			}
+		})
+	}
+
+	anchor := children[0]
+	budget := 12
+	if cssHasMatchesWithinBudget(anchor, "+ .missing", nil, &budget) {
+		t.Fatal(":has() sibling candidate collection must fail closed when sibling scans exhaust the shared budget")
+	}
+	if budget != 0 {
+		t.Fatalf(":has() sibling collection should exhaust the budget, remaining=%d", budget)
+	}
+}
