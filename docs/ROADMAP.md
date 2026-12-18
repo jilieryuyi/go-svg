@@ -17984,3 +17984,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; runtime-unverified. CI remains non-blocking per project instruction.
 - **Next:** continue the CSS tokenization audit with invalid escaped code points and identifier boundary handling; only change production parsing when a normative mismatch is demonstrated.
+
+
+
+### Incremental protocol checkpoint — L1756 (2026-12-19)
+
+- Added TestCSSIdentifierEscapeCodePointBoundaries to gradient_test.go.
+- Covered six-digit escape consumption, CRLF/tab terminators, invalid scalar replacement, escaped newline rejection, and trailing-backslash rejection.
+- No new test file and no production-code change; the current decoder already contains the expected behavior.
+- **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; runtime-unverified.
+- **Next:** continue CSS tokenizer boundary audit and add production changes only for demonstrated conformance gaps.
