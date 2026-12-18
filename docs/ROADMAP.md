@@ -14143,3 +14143,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Clarified the shared validator's scope in code comments: it applies to feMergeNode, feFunc*, and lighting-source descendants.
 - Extended the feImage accepted-child regression to include a script element and verify it remains inert, matching the Filter Effects Level 1 content model while preserving the renderer's no-script-execution security rule.
 - Local execution attempt: unavailable because the environment cannot resolve github.com to obtain a checkout. No Go test result is claimed.
+
+
+## 2026-12-18 — SVG conformance L1299: remaining Filter primitive content models
+
+- Audited the per-element Filter Effects Level 1 content models for the remaining simple primitives. Ordinary primitives permit descriptive elements, animate, script, and set in any order; feImage additionally permits animateTransform.
+- Confirmed the existing preflight validator enforces this distinction before empty-region early returns. The specialized structured validators remain intentionally narrower: feMerge permits descriptive elements, feMergeNode, and script; feComponentTransfer and lighting parents permit their specific structured children plus descriptive/script content.
+- Added grouped regressions to the existing filter_test.go: pixel-equivalence for inert children across all supported simple primitives; rejection of animateMotion and non-permitted feMergeNode children; and rejection of direct animate/set on structured Filter parents.
+- No production change was required by this audit. Tests are authored but not executed; do not count them as verified conformance. GitHub Actions runner allocation remains waived as requested and is not a passing result.
+- Next L1300: audit expanded-name/namespace handling for ordinary simple-primitive children (including foreign title, script, animate, and set collisions), while preserving arbitrary foreign XML nested inside SVG metadata; add grouped tests to filter_test.go.
