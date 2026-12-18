@@ -1616,9 +1616,9 @@ func TestRectangleCornerRadiusNamedLayerRollbackAndImportantOrder(t *testing.T) 
 func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 	render := func(styles []string, inline string) image.Image {
 		t.Helper()
-		var sheet strings.Builder
-		for _, style := range styles { sheet.WriteString("<style>"); sheet.WriteString(style); sheet.WriteString("</style>") }
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + sheet.String() + `<rect x="4" y="4" width="24" height="24" rx="2" ry="2" style="` + inline + `" fill="red"/></svg>`)
+		sheet := ""
+		for _, style := range styles { sheet += "<style>" + style + "</style>" }
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + sheet + `<rect x="4" y="4" width="24" height="24" rx="2" ry="2" style="` + inline + `" fill="red"/></svg>`)
 		img, err := Render(src, Options{Width: 32, Height: 32})
 		if err != nil { t.Fatalf("Render(styles=%q, inline=%q): %v", styles, inline, err) }
 		return img
