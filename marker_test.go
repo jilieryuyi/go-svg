@@ -12669,3 +12669,27 @@ func TestMarkerChildClipPathBoundsFailsClosedForUnsupportedReference(t *testing.
 		t.Fatalf("missing clipPath should be rejected, supported=%v err=%v", supported, err)
 	}
 }
+
+func TestMarkerSubtreeHasNestedClipPathDetectsGroupDescendant(t *testing.T) {
+	group := &svgNode{name:"g", namespaceURI:svgNamespaceURI}
+	group.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clip-path":"url(#clip)"}}}
+	if !markerSubtreeHasNestedClipPath(group, nil, nil) {
+		t.Fatal("nested descendant clip-path must be detected")
+	}
+}
+
+func TestMarkerSubtreeHasNestedClipPathFollowsUseReference(t *testing.T) {
+	use := &svgNode{name:"use", namespaceURI:svgNamespaceURI, attrs:map[string]string{"href":"#shape"}}
+	target := &svgNode{name:"g", namespaceURI:svgNamespaceURI}
+	target.children = []*svgNode{{name:"circle", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clip-path":"url(#clip)"}}}
+	if !markerSubtreeHasNestedClipPath(use, map[string]*svgNode{"shape":target}, nil) {
+		t.Fatal("clip-path inside referenced use target must be detected")
+	}
+}
+
+func TestMarkerSubtreeHasNestedClipPathDetectsReferenceCycle(t *testing.T) {
+	use := &svgNode{name:"use", namespaceURI:svgNamespaceURI, attrs:map[string]string{"href":"#self"}}
+	if !markerSubtreeHasNestedClipPath(use, map[string]*svgNode{"self":use}, nil) {
+		t.Fatal("cyclic use reference must fail closed")
+	}
+}
