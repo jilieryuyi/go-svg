@@ -1992,3 +1992,10 @@ The closepath metadata now copies the first segment's outgoing tangent onto the 
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | PATH-MARKER-TANGENT-002 | SVG 1.1 §11.6.3 marker orientation; §8.3.6 cubic, §8.3.7 quadratic, §8.3.8 arc | Cubic/quadratic endpoint tangent selection falls through coincident control points to the next available derivative; zero-radius arcs use their endpoint chord; fully collapsed curves retain zero derivative vectors | `path_parser_test.go`: `TestParsePathDegenerateCurveAndArcEndpointTangents` | Authored — unverified | Determine consumer-level orientation for zero vectors and zero-length line segments, including neighboring non-zero segments |
+
+
+## L1476 — smooth cubic marker endpoint tangents
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-MARKER-TANGENT-003 | SVG 1.1 §8.3.5 smooth cubic command; §11.6.3 marker orientation | `S` contributes analytic start/end tangent vectors; coincident controls fall through to the next non-zero derivative vector, matching `C` behavior | `path_parser_test.go`: `TestParsePathSmoothCubicMarkerEndpointTangents` | Source fix + authored regression — unverified | Verify end-to-end marker raster orientation for S after zero-length/control-degenerate curves; compare an independent renderer |
