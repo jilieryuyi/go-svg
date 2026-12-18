@@ -6216,6 +6216,58 @@ func cssVarArguments(body string) (string, string, bool, bool) {
  return strings.TrimSpace(body), "", false, true
 }
 
+
+func cssVarFunctionTokenAt(raw string, start int) (int, bool) {
+	if start < 0 || start >= len(raw) {
+		return 0, false
+	}
+	i := start
+	for i < len(raw) {
+		ch := raw[i]
+		if ch == '\\' {
+			i++
+			if i >= len(raw) || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\f' {
+				return 0, false
+			}
+			digits := 0
+			for i < len(raw) && digits < 6 {
+				c := raw[i]
+				if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
+					break
+				}
+				i++
+				digits++
+			}
+			if digits > 0 {
+				if i < len(raw) && isCSSSpace(raw[i]) {
+					if raw[i] == '\r' && i+1 < len(raw) && raw[i+1] == '\n' {
+						i += 2
+					} else {
+						i++
+					}
+				}
+			} else {
+				i++
+			}
+			continue
+		}
+		if ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' ||
+			ch >= '0' && ch <= '9' || ch == '_' || ch == '-' || ch >= 0x80 {
+			i++
+			continue
+		}
+		break
+	}
+	if i == start || i >= len(raw) || raw[i] != '(' {
+		return 0, false
+	}
+	name, valid := decodeCSSPropertyName(raw[start:i])
+	if !valid || !strings.EqualFold(name, "var") {
+		return 0, false
+	}
+	return i, true
+}
+
 // resolveCSSVariables substitutes var() functions, including nested fallback
 // expressions. The stack detects cycles across custom-property references.
 func resolveCSSVariables(n *svgNode, raw string) (string, error) {
@@ -6243,10 +6295,10 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
    continue
   }
   if ch == '"' || ch == '\\'' { quote = ch; out.WriteByte(ch); i++; continue }
-  if i+4 <= len(raw) && strings.EqualFold(raw[i:i+4], "var(") {
-   close, ok := cssVarFunctionEnd(raw, i+3)
+  if open, isVar := cssVarFunctionTokenAt(raw, i); isVar {
+   close, ok := cssVarFunctionEnd(raw, open)
    if !ok { return "", fmt.Errorf("malformed CSS var() function") }
-   name, fallback, hasFallback, valid := cssVarArguments(raw[i+4:close])
+   name, fallback, hasFallback, valid := cssVarArguments(raw[open+1:close])
    if !valid { return "", fmt.Errorf("invalid CSS var() argument") }
    name, valid = decodeCSSPropertyName(name)
    if !valid || !strings.HasPrefix(name, "--") || len(name) <= 2 {
