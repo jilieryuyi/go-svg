@@ -15356,3 +15356,51 @@ func TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots(t *testing.T) {
 		})
 	}
 }
+
+
+// L1519: objectBoundingBox clip geometry for a use instance must map to the
+// referenced instance's local bounding box, including nested use x/y placement.
+func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
+	cases := []struct {
+		name string
+		defs string
+		target string
+		inside [2]int
+		outside [2]int
+	}{
+		{
+			name: "direct use instance",
+			defs: `<rect id="shape" width="20" height="10"/>`,
+			target: `<use href="#shape" x="10" y="5" clip-path="url(#half)"/>`,
+			inside: [2]int{15,8}, outside: [2]int{25,8},
+		},
+		{
+			name: "nested use instance",
+			defs: `<rect id="shape" width="20" height="10"/><use id="inner" href="#shape" x="4" y="3"/>`,
+			target: `<use href="#inner" x="10" y="5" clip-path="url(#half)"/>`,
+			inside: [2]int{19,11}, outside: [2]int{29,11},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
+				<defs>` + tc.defs + `
+					<clipPath id="half" clipPathUnits="objectBoundingBox"><rect x="0" y="0" width="0.5" height="1"/></clipPath>
+				</defs>
+				` + tc.target + `
+			</svg>`
+			img, err := Render([]byte(src), Options{Width:40, Height:24})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			for _, point := range [][2]int{tc.inside} {
+				if got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA); got.A == 0 {
+					t.Errorf("inside clip pixel %v is transparent, want painted", point)
+				}
+			}
+			for _, point := range [][2]int{tc.outside} {
+				if got := color.NRGBAModel.Convert(img.At(point[0],point[1])).(color.NRGBA); got.A != 0 {
+					t.Errorf("outside clip pixel %v = %#v, want transparent", point, got)
+				}
+			}
+		})
+	}
+}
