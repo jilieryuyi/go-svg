@@ -4096,6 +4096,37 @@ func TestSVGPathLengthStylesheetCascadePrecedence(t *testing.T) {
 
 
 
+
+
+func TestSVGPathLengthInvalidAtComputedValueDoesNotUseVarFallbackOrPresentationHint(t *testing.T) {
+	render := func(attributes, style string) *image.RGBA {
+		t.Helper()
+		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<path d="M2 6 H34" \` + attributes + \` style="\` + style + \`"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>\`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render invalid-at-computed-value fixture: %v", err) }
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 36; x++ {
+				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+					t.Fatalf("%s differs at (%d,%d): got %#v want %#v", name, x, y, a, b)
+				}
+			}
+		}
+	}
+	// The custom property exists, so var() fallback is not selected. Its
+	// substituted unitless value is invalid for path-length at computed-value
+	// time; the non-inherited property therefore computes to its initial none.
+	want := render("", "")
+	assertSame("invalid substituted value ignores var fallback and presentation hint",
+		render("pathLength=\"10\"", "--pl: 5; path-length: var(--pl, 3px)"), want)
+}
+
 func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 	render := func(parentStyle, childStyle string) *image.RGBA {
 		t.Helper()
