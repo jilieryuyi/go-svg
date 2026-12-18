@@ -11657,3 +11657,13 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Regression remains grouped in `engine_viewport_test.go`; no new test file or production change.
 - **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
 - Follow-up: add a two-level nested `<use>` chain with distinct slice/overflow policies, then complete the alignment × transform × clip interaction matrix.
+
+
+## L1609 — Nested `<use>` slice overflow and enclosing symbol viewport composition (2026-12-18)
+
+- Added a two-level instance case: an outer `<symbol>` contains a `<use>` of a referenced SVG using `preserveAspectRatio="xMidYMax slice"`.
+- The referenced SVG and outer symbol receive independent `overflow` policies; paired cases distinguish paint outside the inner viewport but inside the outer symbol viewport from paint beyond the outer viewport.
+- The matrix includes both-visible, inner-hidden/outer-visible, and inner-visible/outer-hidden combinations, plus a pixel inside both viewports.
+- Regression remains grouped in `engine_viewport_test.go`; no new test file or production change.
+- **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
+- Follow-up: add transformed outer `<use>` instances and clipPath intersection, then consolidate the nested slice/overflow matrix.
