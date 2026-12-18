@@ -10960,3 +10960,10 @@ Expanded the L1517 regression in-place (no new test file) to cover four computed
 Added `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` to the existing viewport test file. It exercises a direct `use` and a nested `use` whose referenced shape is translated by instance `x/y`; an objectBoundingBox clip covering half the local bounding box must paint a point in the first half and leave a point in the second half transparent. This targets the mapping chain in `renderNode`: target geometry bounds → normalized objectBoundingBox matrix → clipPath transform.
 
 **Status: regression authored and committed — runtime unverified.** The inspected implementation measures use-instance bounds including referenced instance offsets and applies the resulting box before the clipPath transform. No production change is made absent a failing runtime result. Still open: compare additional transformed/viewBox instances and degenerate bounds; Go tests/vet have not been run.
+
+
+## L1520 — transformed use instances with objectBoundingBox clips
+
+Extended `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` with a referenced group carrying its own transform and a host `use` carrying both x/y and a transform. Pixel assertions distinguish the expected clipped half from the unpainted half after the combined placement.
+
+**Status: regression authored and committed — runtime unverified.** The bounds path applies the referenced target transform and use offset while the clip pipeline separately applies the host use transform. The new case is intended to detect double application or omission. No production change is justified without executing the regression. Symbol/viewBox instances and degenerate bounds remain open; Go tests/vet have not been run.
