@@ -4393,11 +4393,55 @@ func cssHasRelativeParts(raw string) (byte, string, bool) {
 	return combinator, raw, true
 }
 
+func cssContainsHasPseudo(raw string) bool {
+	depth := 0
+	brackets := 0
+	quote := byte(0)
+	for i := 0; i < len(raw); {
+		ch := raw[i]
+		if quote != 0 {
+			if ch == '\\' {
+				next, valid := consumeCSSStringEscape(raw, i)
+				if !valid { return false }
+				i = next
+				continue
+			}
+			if ch == quote { quote = 0 }
+			i++
+			continue
+		}
+		if ch == '"' || ch == '\'' { quote = ch; i++; continue }
+		if ch == '\\' {
+			next, valid := consumeCSSIdentifierEscape(raw, i)
+			if !valid { return false }
+			i = next
+			continue
+		}
+		if ch == '[' { brackets++; i++; continue }
+		if ch == ']' && brackets > 0 { brackets--; i++; continue }
+		if brackets == 0 && ch == ':' {
+			name, argument, next, valid := parseCSSPseudoAt(raw, i)
+			if !valid { i++; continue }
+			if name == "has" { return true }
+			if argument != "" && depth < maxCSSNestingDepth {
+				depth++
+				nested := cssContainsHasPseudo(argument)
+				depth--
+				if nested { return true }
+			}
+			i = next
+			continue
+		}
+		i++
+	}
+	return false
+}
+
 func cssHasMaxSpecificity(argument string) (ids, classes, types int, ok bool) {
 	ok = false
 	for _, raw := range splitCSSSelectorList(argument) {
 		_, selector, valid := cssHasRelativeParts(raw)
-		if !valid || strings.Contains(raw, ":has(") { return 0, 0, 0, false }
+		if !valid || cssContainsHasPseudo(raw) { return 0, 0, 0, false }
 		a, b, c, valid := cssSpecificity(selector)
 		if !valid { return 0, 0, 0, false }
 		if !ok || a > ids || a == ids && (b > classes || b == classes && c > types) {
@@ -4591,7 +4635,7 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 	i:=start+1;begin:=i
 	for i<len(s)&&cssNameByte(s[i]){i++}
 	if i==begin{return "","",start,false}
-	name=s[begin:i]
+	name=strings.ToLower(s[begin:i])
 	if i<len(s)&&s[i]=='(' {
 		depth:=1;j:=i+1;quote:=byte(0)
 		for ;j<len(s);j++ {
