@@ -1428,3 +1428,9 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | CSS/SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-046 | CSS Cascade Level 5 §§6.1, 6.4.3, 7.3.5 applied to SVG `clip` | Inline `revert-layer`, presentation-hint fallback, important inline rollback, and reversed important layer order | `clip_test.go`: `TestNestedSVGClipInlineRevertLayerAndImportantLayerOrder` | Authored — unverified | Verify multiple declarations in a layer and CSS-wide keywords produced by `var()` |
+ 
+## L1355 — same-layer rollback and var() fallback keywords
+
+| ID | CSS/SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-047 | CSS Cascade Level 5 `revert-layer`; CSS Variables Level 1 §3 | Discard all declarations in the winning layer; CSS-wide keyword in a `var()` fallback behaves as if directly specified | `clip_test.go`: `TestNestedSVGClipRevertLayerSameLayerAndVarFallback` | Authored — unverified; likely var()-fallback cascade gap | Re-run cascade after substitution while preserving the winning declaration's layer and origin context |
