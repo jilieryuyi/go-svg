@@ -1459,3 +1459,11 @@ undefined
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | STROKE-CASCADE-DB-001 | SVG stroke-linecap, stroke-linejoin, stroke-miterlimit; CSS Cascade Level 5 rollback; CSS Variables Level 1 substitution | Invalid raw declarations are discarded before cascade; `var()`-produced `revert-layer` exposes lower author layers; invalid computed values inherit; presentation hints are reached after author-layer exhaustion; initial values remain butt, miter, and 4 | `engine.go`: `resolveSVGStrokeCascade`; `paint_test.go`: `TestSVGStrokeStylePropertiesUsePostSubstitutionCascadeResolver` | Implemented — runtime unverified | Execute focused/full tests and compare miter-limit edge behavior; continue audit for SVG 2-only join keywords versus renderer semantics |
+
+
+## L1387 — pathLength stroke-distance calibration and nested viewport stroke percentages
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-LENGTH-DB-001 | SVG path `pathLength` distance calibration; stroke dasharray / dashoffset | A positive finite `pathLength` calibrates dash distances using actual path length across all subpaths; invalid values do not produce non-finite geometry or dash state | `path.go`: `svgPathLengthScale`; `paint_test.go`: `TestSVGPathLengthScalesStrokeDashDistances`, `TestSVGPathLengthScaleValidationAndMultipleSubpaths` | Implemented — runtime unverified | Compare flattened curve-length estimate with tighter adaptive integration and independent renderer output |
+| STROKE-VIEWPORT-DB-001 | SVG stroke length-percentage in nested SVG user-space viewport | Stroke width and dash percentages use the nested viewport normalized diagonal during actual rendering | `paint_test.go`: `TestSVGStrokePercentagesUseNestedViewportAtRenderTime` | Implemented — runtime unverified | Execute pixel regression and verify nested viewBox scaling / non-zero origins |
