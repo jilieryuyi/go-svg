@@ -3313,6 +3313,25 @@ func TestSVGPresentationAttributeImportantIsInvalid(t *testing.T) {
 }
 
 
+// L1501: ex lengths use the selected font's x-height when the caller has it.
+func TestSVGExLengthUsesSelectedFontXHeightAndFallback(t *testing.T) {
+	const fontSize = 20.0
+	if got := svgExLengthScale(fontSize, []float64{12.4}); math.Abs(got-12.4) > 1e-9 { t.Fatalf("selected x-height scale=%v, want 12.4", got) }
+	if got := svgExLengthScale(fontSize, nil); got != 10 { t.Fatalf("missing x-height fallback=%v, want 10", got) }
+	if got := svgExLengthScale(fontSize, []float64{math.NaN()}); got != 10 { t.Fatalf("invalid x-height fallback=%v, want 10", got) }
+	if got, ok := svgCSSMathLength("calc(1ex + 2px)", 100, fontSize, fontSize, 12.4); !ok || math.Abs(got-14.4) > 1e-9 { t.Fatalf("CSS math ex result=%v valid=%v, want 14.4", got, ok) }
+	if got := nestedSVGLengthWithFont("2ex", math.NaN(), 100, fontSize, fontSize, 12.4); math.Abs(got-24.8) > 1e-9 { t.Fatalf("nested SVG ex result=%v, want 24.8", got) }
+	if got := svgViewportLength("2ex", math.NaN(), 100, fontSize, fontSize, 12.4); math.Abs(got-24.8) > 1e-9 { t.Fatalf("viewport ex result=%v, want 24.8", got) }
+}
+
+func TestSVG11ClipBoundsUsesSelectedFontXHeight(t *testing.T) {
+	node := &svgNode{attrs: map[string]string{"viewBox": "0 0 100 100"}}
+	got, applies := svg11ClipBounds("rect(1ex, 10ex, 10ex, 1ex)", node, 100, 100, 20, 12.4)
+	if !applies || !got.valid || math.Abs(got.minX-12.4) > 1e-9 || math.Abs(got.minY-12.4) > 1e-9 || math.Abs(got.maxX-124) > 1e-9 || math.Abs(got.maxY-124) > 1e-9 {
+		t.Fatalf("clip bounds=%#v applies=%v; expected x/y 12.4 and right/bottom 124", got, applies)
+	}
+}
+
 // L702: SVG geometry CSS lengths accept the CSS absolute-unit family using
 // the 96dpi CSS reference pixel.
 func TestSVGGeometryAbsoluteCSSLengthUnits(t *testing.T) {
