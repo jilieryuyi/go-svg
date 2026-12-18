@@ -1494,12 +1494,15 @@ These entries do not increase verified protocol coverage until the tests are exe
 Do not count this implementation as verified SVG protocol coverage until tests execute and reference behavior is confirmed.
 
 
-## L1279 — nested SVG viewport as ClipPath child
+## L1277–L1282 — SVG 1.1 ClipPath content-model audit
 
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
-| Nested SVG establishes x/y/width/height viewport inside ClipPath | Authored — unverified | `clip_test.go` — `TestClipPathNestedSVGViewportMapsAndClipsChildGeometry` | Execute focused test and compare with a browser/WPT reference |
-| Nested SVG viewBox mapping with preserveAspectRatio=none | Authored — unverified | Same grouped Render equivalence fixture | Add meet/slice alignment and transformed-ancestor cases only where not already covered |
-| Nested SVG overflow clips child geometry before ClipPath mask composition | Authored — unverified | Same fixture compares overflowed child geometry with the explicit viewport rectangle | Execute and verify all edge probes against a reference renderer |
+| Image child | Rejected by renderer — unverified | `clip_test.go` — `TestClipPathImageChildIsRejectedBySVG11ContentModel` | Keep out of SVG 1.1 child set; verify error handling |
+| Nested svg child | Rejected by renderer — unverified | `clip_test.go` — `TestClipPathNestedSVGChildIsRejectedBySVG11ContentModel` | Track any extension separately from SVG 1.1 |
+| switch child | Rejected by renderer — unverified | `clip_test.go` — `TestClipPathSwitchChildIsRejectedBySVG11ContentModel` | Conditional processing belongs on clipPath resource |
+| clipPath resource systemLanguage / requiredFeatures | Implemented — unverified | `engine.go`; `TestClipPathConditionalProcessingAppliesToResource` | Execute and compare matching and nonmatching resource behavior |
+| use directly references a basic shape | Implemented — unverified | `TestClipPathUseRequiresDirectGeometryReference` | Execute positive path/shape and negative indirect-reference cases |
+| use references group or another use | Rejected by renderer — unverified | Same grouped use-reference test | Verify error behavior against SVG 1.1 error processing |
 
-The existing `TestClipPathSwitchSelectsFirstEligibleChild` also covers conditional child selection in ClipPath resources, but remains runtime-unverified. Text and positive-size foreignObject children remain unsupported and are not counted as implemented SVG 1.1 ClipPath coverage.
+Text and positive-size foreignObject remain unsupported renderer capabilities. The SVG 1.1 content model is the denominator; do not count unsupported elements or invalid content as positive coverage.
