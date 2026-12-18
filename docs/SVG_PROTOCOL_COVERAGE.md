@@ -8768,3 +8768,14 @@ No production-code change was required by this audit.
 Status: Implemented — unverified; focused Go tests and independent browser/WPT comparison remain outstanding.
 
 Next L1293: audit script descendants and namespace-sensitive foreign content in Filter descriptive/animation positions.
+
+
+## L1293 — script content and namespace-sensitive Filter children (2026-12-18)
+
+Normative review found lighting primitives allow direct script children, while parseSVGFilterLighting previously rejected them. Updated filter_lighting_parse.go to accept direct script elements as inert content; no script is executed. Added TestSVGFilterPrimitiveDirectScriptChildrenAreInert for feMerge, feComponentTransfer, feDiffuseLighting, and feSpecularLighting.
+
+Added TestSVGFilterStructuredScriptChildrenAreInert for nested script children in feMergeNode, feFuncR, and light-source elements. Added TestSVGFilterForeignNamespaceChildrenDoNotAliasSVGElements to verify foreign elements with colliding local names are rejected in SVG instruction positions, and TestSVGFilterMetadataPreservesForeignFilterLikeDescendantsAsInertData to verify arbitrary foreign XML remains inert inside metadata.
+
+Status: Implemented — unverified. CI run currently fails at package import resolution (cmd/svg2image imports github.com/jilieryuyi/svg2image); focused tests have not been executed successfully.
+
+Next L1294: audit script/animation content models across all remaining supported Filter primitives, including feImage's animateTransform exception, and consolidate validation where safe.
