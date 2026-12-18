@@ -2491,3 +2491,8 @@ Audited `feColorMatrix` and `feComponentTransfer` input unassociation, channel c
 ## L1661 — VP-032: Arithmetic composite extended components across color spaces
 
 Existing coverage already exercises arithmetic per-channel clamping (including negative and above-one values), large finite coefficients, Porter-Duff alpha boundaries, and arithmetic named-result chains. Added `TestSVGCompositeArithmeticColorSpaceConversionPreservesExtendedComponents` in the existing `filter_test.go`. It verifies that a component greater than alpha and nonzero RGB at zero alpha are preserved by linearRGB conversion and round-tripping without changing alpha. No production change was justified; runtime validation remains pending.
+
+
+## L1662 — VP-033: Arithmetic named-result reuse through Blend and Merge
+
+Audited cross-primitive conversion boundaries for `feComposite`, `feBlend`, and `feMerge`. Added `TestSVGFilterArithmeticNamedResultFeedsBlendAndMergeAcrossColorSpaces` in the existing `filter_test.go`, exercising an arithmetic named result as a Blend input and then a Merge node. It asserts the omitted interpolation value matches `linearRGB` and that explicit `sRGB` differs. No production change was justified; runtime validation remains pending.
