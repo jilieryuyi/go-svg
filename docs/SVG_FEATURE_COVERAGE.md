@@ -1506,3 +1506,11 @@ Do not count this implementation as verified SVG protocol coverage until tests e
 | use references group or another use | Rejected by renderer — unverified | Same grouped use-reference test | Verify error behavior against SVG 1.1 error processing |
 
 Text and positive-size foreignObject remain unsupported renderer capabilities. The SVG 1.1 content model is the denominator; do not count unsupported elements or invalid content as positive coverage.
+
+
+## L1283 — non-geometry ClipPath children
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Descriptive children title/desc/metadata | Implemented — unverified | `engine.go`; `TestClipPathDescriptiveAndAnimationChildrenDoNotContributeGeometry` | Execute equivalence test; verify parser handles all metadata forms |
+| Animation children in static rendering | Ignored as non-geometry — unverified | Same grouped equivalence test | Audit full SVG 1.1 animation element set and static-profile behavior |
