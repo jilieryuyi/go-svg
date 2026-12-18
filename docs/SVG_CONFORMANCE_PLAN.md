@@ -12135,3 +12135,8 @@ Fix CSS stylesheet recovery after malformed at-rule preludes. Treat a top-level 
 - **Status:** implementation and regressions committed directly to main; runtime-unverified.
 - **Files:** engine.go, gradient_test.go.
 - **Next:** audit CSS escape consumption, unterminated comments/strings at EOF, and EOF declaration handling.
+
+
+## L1762 — CSS declaration component-value block correction (2026-12-19)
+
+The CSS declaration tokenizer must preserve nested simple blocks when parsing custom-property values. Curly-brace blocks now participate in matching-delimiter tracking alongside parentheses and square brackets in declaration splitting, property/value separation, and trailing priority detection. This is a targeted CSS Syntax correction; it does not establish full CSS Syntax or SVG conformance. Three grouped regressions are maintained in `gradient_test.go`. Runtime execution and reference-renderer validation remain acceptance gates.
