@@ -1638,3 +1638,6 @@ L1403 verification note: dashoffset calc() component metadata now has a direct p
 
 
 L1403 applicability note: the `path-length` CSS property and `pathLength` presentation mapping share one explicit applies-to predicate for the seven SVG geometry hosts.
+
+
+L1403 CSS grammar note: `validSVGPathLengthCSSValue` filters invalid CSS path-length candidates before the normal cascade; the unitless positive XML `pathLength` presentation value remains valid and distinct from CSS grammar.
