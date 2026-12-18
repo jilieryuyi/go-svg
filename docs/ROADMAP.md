@@ -14719,3 +14719,13 @@ Added grouped regressions to the existing `paint_test.go` for inherited element 
 **Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed.
 
 Next L1389: improve `pathLength` curve-length accuracy beyond the current renderer flattening tolerance. Add a high-curvature cubic and elliptical-arc fixture, verify cumulative length across subpaths and closed segments, and compare dash boundaries against an independent SVG implementation. Keep the implementation bounded and tests in existing `paint_test.go` / path test files.
+
+## 2026-12-18 — SVG conformance L1389 implementation checkpoint
+
+Improved `pathLength` calibration accuracy for curved paths. When a path has a non-empty `pathLength`, the renderer now performs a second bounded parse with a tighter output-scale-aware flattening tolerance for distance measurement, while retaining the normal display tessellation for rendering. If the tighter pass exceeds the existing path budget or cannot be completed, the renderer falls back to the already-parsed display geometry rather than rejecting the path. The measurement pass is guarded against invalid transform scales.
+
+Added grouped curve-length regressions in the existing `paint_test.go` for a cubic Bezier and an elliptical arc with known analytic lengths. No new test file was added.
+
+**Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed. Independent dash-boundary comparison remains outstanding.
+
+Next L1390: review pathLength closed-subpath and multiple-subpath semantics against the normative distance model, then validate non-scaling-stroke interactions and transformed paths. Keep all regressions grouped in existing path/paint test files.
