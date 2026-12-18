@@ -12322,3 +12322,10 @@ Added budget-aware namespace-name and identifier-token decoders, plus a budget-a
 Added attribute-selector regressions for CSS hexadecimal escapes, escaped quotes, escaped identifier characters, and malformed/incomplete escape rejection. Corrected the earlier identifier escape test fixture to contain one CSS escape introducer. The conservative repeated budget charging from L1785 remains open for a dedicated accounting refactor.
 
 **Progress:** regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1787 — attribute budget accounting
+
+The attribute parser now debits the caller's shared budget once for its complete source span. Nested decoding is bounded by a local allowance derived from that already-charged span, avoiding duplicate caller-budget deductions. Compound specificity no longer pre-debits the attribute span separately. Escape regression fixtures were repaired.
+
+**Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Runtime-unverified.
