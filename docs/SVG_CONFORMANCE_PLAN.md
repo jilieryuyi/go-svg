@@ -12297,3 +12297,12 @@ Specificity calculation now accounts for the full attribute-selector source span
 **Remaining:** legacy attribute and nth-clause helper internals are charged by their enclosing source spans, not individually instrumented byte by byte. Runtime tests and independent renderer comparison remain outstanding.
 
 **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Status: runtime-unverified.
+
+
+## L1784 — CSS decoding and pseudo validation
+
+Budget-aware identifier/string decoding now charges decoded source spans. Specificity paths use bounded identifier decoding, while `:lang()` and `:dir()` validation charges argument scanning. Regressions are grouped in `gradient_test.go`.
+
+**Remaining:** attribute token decoding remains covered by the enclosing attribute-span charge rather than a fully shared budget pointer through every helper. Runtime execution and renderer comparison are outstanding.
+
+**Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Status: runtime-unverified.
