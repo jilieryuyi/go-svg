@@ -10620,3 +10620,7 @@ Next, compare rounded rectangles, circles, and ellipses against a browser render
 ## L1415 — post-fix call-site and precision activation audit
 
 Re-check roundedRectPath/flattenCubic call sites and geometry-budget propagation after the L1414 error-contract fix. Add a regression proving valid pathLength selects fine sampling while missing/invalid values preserve the ordinary raster sampling path. Then run focused tests, full tests, vet, and browser renderer comparisons when source execution is available.
+
+## L1416 — shared sampling gate and call-site audit
+
+Audit all roundedRectPath/flattenCubic call sites and verify the shared maxSVGPathPoints budget is propagated. Keep 0.01-pixel geometry sampling restricted to a valid computed path-length value; add missing/valid/invalid/unresolved-var regression cases. Then execute focused tests, full tests, vet, and browser renderer comparisons.
