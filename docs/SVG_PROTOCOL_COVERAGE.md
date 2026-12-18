@@ -10542,3 +10542,8 @@ The consolidated Path parser tests now compare repeated absolute/relative moveto
 ### Path conformance L1470 — adjacent number grammar
 
 Added `TestParsePathAdjacentNumberGrammar` to the consolidated Path parser suite. It compares compact SVG number spellings with whitespace-separated equivalents and rejects malformed exponent, sign, and decimal forms without partial geometry. This is authored test coverage, not runtime-verified conformance; independent parser comparison remains outstanding.
+
+
+### Path conformance L1471 — parameter arity and moveto budget
+
+Added consolidated tests for truncated or command-interrupted parameter groups across M/L/H/V/C/S/Q/T/A. Added an aggregate-budget boundary fixture combining the established arc-point baseline with thousands of independent moveto subpaths: exact capacity must succeed; one additional moveto must return `ErrDocumentTooComplex` and no partial geometry. These tests are authored but not runtime-verified.
