@@ -9741,3 +9741,20 @@ Added to the existing `paint_test.go`:
 2. Verify odd-length dash arrays are duplicated per SVG rules and zero-valued entries advance safely.
 3. Check dash-offset normalization for positive and negative values under reflected paths.
 4. Add only focused regression cases that expose a concrete discrepancy or a currently untested rule.
+
+## Active SVG protocol coverage — L1396 dash-pattern edge cases (2026-12-18)
+
+Four tests were added to the existing `paint_test.go`:
+
+1. `TestSVGStrokeDashOddArrayRepeatsPattern` — odd-length dash arrays are repeated as a complete sequence, producing alternating dash/gap entries.
+2. `TestSVGStrokeDashZeroEntriesAdvanceSafely` — zero dash/gap and consecutive zero entries advance without an infinite loop.
+3. `TestSVGStrokeDashOffsetNormalizesAcrossPositiveAndNegativePeriods` — offsets separated by complete pattern periods yield identical run geometry.
+4. `TestSVGStrokeDashRepeatedVerticesDoNotConsumeDistance` — repeated vertices and zero-length segments do not consume dash distance.
+
+**Evidence status: authored / runtime-unverified.** Tests have not run. The zero-gap case currently yields adjacent dash runs sharing a point; the effect on line-cap rendering requires a dedicated follow-up and must not be treated as proven conformant.
+
+### Next L1397 plan
+
+1. Determine whether zero-length gaps require adjacent on-runs to be coalesced to preserve cap/join behavior.
+2. Cover all-zero dash patterns and tiny positive entries, including segment-budget fallback.
+3. Compare selected edge cases with an independent SVG renderer when runtime validation is available.
