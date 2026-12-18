@@ -1020,3 +1020,13 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Checks interior and exterior pixels on the same Pattern tile to distinguish the clipped and un-clipped right half.
 - Source path audit confirms the Pattern computed clip value is applied after child rendering in both contextual cached-tile and ordinary tile construction paths.
 - Runtime execution and independent SVG renderer comparison remain pending. Status: regression-authored / source-reviewed / unverified.
+
+
+#### Pattern clip CSS-wide cascade and viewBox coordinates (2026-12-18)
+
+- Extended TestPatternSVG11ClipCascade in the existing pattern_test.go.
+- initial, unset, and revert cases assert that Pattern clip returns to the un-clipped auto behavior rather than retaining the presentation attribute.
+- revert-layer with no lower author-layer value asserts fallback to the presentation attribute.
+- A viewBox case checks that clip bounds are evaluated in Pattern content user coordinates and transformed into tile pixels.
+- All cases use the existing raster pixel oracle and remain in the existing test file.
+- Go execution and independent renderer comparison remain pending. Status: regression-authored / unverified.
