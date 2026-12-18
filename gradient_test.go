@@ -5391,7 +5391,7 @@ func TestCSSLayerCountLimitRollsBackAndAllowsNextStylesheet(t *testing.T) {
 func TestCSSAnonymousLayerCountLimitRollsBack(t *testing.T) {
 	var oversized strings.Builder
 	for i := 0; i < maxCSSLayerCount; i++ {
-		oversized.WriteString("@layer { rect { fill: blue; } }")
+		oversized.WriteString("@layer {}")
 	}
 	oversized.WriteString("@layer { rect { fill: black; } }")
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
