@@ -16133,3 +16133,8 @@ Added xMidYMid meet and slice viewport mapping regressions to the existing viewp
 ## 2026-12-18 — L1547: nested SVG viewport overflow clipping
 
 Added a regression for descendant geometry crossing the right and bottom edges of an explicit overflow=hidden nested viewport. Next cover overflow defaults, transformed viewports, and clipping combined with meet/slice mapping.
+
+
+## 2026-12-18 — L1548: nested SVG min/max meet alignment
+
+Added opposite-corner xMinYMin and xMaxYMax meet regressions. Continue with intermediate alignment keywords, defer semantics, slice variants, and independent-renderer validation.
