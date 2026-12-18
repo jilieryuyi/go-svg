@@ -17690,3 +17690,5 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and regression changes committed; runtime validation pending.
 - **Next:** audit whitespace ownership across nested inline wrappers and line-wrap boundaries.
+
+- Follow-up hardening: when a collapsed separator is trimmed at a wrap boundary, its removed advance is now measured using the separator run's own font size, not the following character's font size. Regression coverage forces a 20px separator to be trimmed before a 10px glyph.

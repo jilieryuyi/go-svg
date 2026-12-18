@@ -11988,3 +11988,5 @@ Pending collapsed whitespace now retains the computed metrics of the text node t
 
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source committed; runtime and independent-renderer validation pending.
+
+Follow-up: wrap-boundary trimming now subtracts the collapsed separator's own computed advance, including mixed-font inline boundaries; the regression verifies the resulting line width.

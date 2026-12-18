@@ -11964,3 +11964,5 @@ Added CRLF/CR/form-feed normalization before whitespace processing, with collaps
 ### L1711 — foreignObject inline-boundary whitespace style
 
 Preserved the originating computed metrics for collapsed spaces emitted across inline boundaries. Added a regression for mixed 20px/10px inline runs. **Source authored; runtime-unverified.**
+
+Wrap-boundary follow-up: trimmed collapsed-space advance now comes from the originating run's font size; mixed 20px/10px regression added. **Runtime-unverified.**

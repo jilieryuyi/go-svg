@@ -3235,3 +3235,5 @@ Collapsed whitespace now carries the computed style of its originating text node
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Classification:** implementation and regression source committed; runtime-unverified.
 - **No new test file.**
+
+- Wrap-boundary follow-up: trimming uses the originating separator run's font metrics, with a regression for a 20px separator before a 10px following glyph.
