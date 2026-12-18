@@ -43115,7 +43115,7 @@ func TestNestedSVGClipRectComputedValuesMatchRasterBounds(t *testing.T) {
 func TestNestedSVGClipRectIsAppliedAfterFilterEffects(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
 		<defs>
-			<filter id="blur" filterUnits="userSpaceOnUse" x="-5" y="-2" width="6" height="4">
+			<filter id="blur" filterUnits="objectBoundingBox" x="-0.5" y="-0.5" width="3" height="3">
 				<feGaussianBlur stdDeviation="1"/>
 			</filter>
 		</defs>
