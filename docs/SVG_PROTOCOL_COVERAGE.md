@@ -8935,3 +8935,16 @@ No production change was made. The test records planner behavior; parser-level X
 Status: regression authored and committed — execution unverified. Focused Go tests, full `go test ./...`, `go vet ./...`, and independent browser/WPT comparison remain outstanding.
 
 Next L1311: inspect XML attribute normalization and CSS custom-ident constraints for result names; distinguish parser normalization from Filter Effects input-resolution semantics before changing production behavior.
+
+
+## L1311 — Unicode CSS custom-ident preservation (2026-12-18)
+
+Audited the XML-to-filter-name boundary against XML 1.0 attribute-value handling, Filter Effects Level 1 §9.2, and CSS Values and Units Level 4 §4.2. The parser already decodes numeric character references and preserves the resulting Unicode code points; CSS custom-ident matching is case-sensitive and does not apply Unicode normalization. Non-ASCII whitespace such as NBSP is not a valid CSS identifier code point, so it is not used as a positive conformance fixture.
+
+Added `TestSVGFilterDependencyPlanUnicodeCustomIdentNames` to the existing `filter_test.go`. It exercises non-ASCII Latin and Greek identifiers, leading underscore and hyphen forms, a dashed identifier, and composed versus decomposed accented names. Each input must resolve to the exact code-point-identical preceding result.
+
+No production change was made: the parser and dependency planner preserve the tested valid identifier values as-is. CSS escape decoding and rejection/fallback behavior for invalid custom-ident values remain a separate conformance item.
+
+Status: regression authored and committed — execution unverified. Focused Go tests, full `go test ./...`, `go vet ./...`, and independent browser/WPT comparison remain outstanding.
+
+Next L1312: specify and test CSS escape decoding for filter-primitive references and the invalid-value behavior for CSS-wide keywords, `default`, and malformed identifiers. Verify the required fallback semantics before modifying result registration or input lookup.
