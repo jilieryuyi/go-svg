@@ -16857,3 +16857,13 @@ Added a conservative bounds composition helper for Marker `clip:rect()`: both ch
 - [ ] Traverse clipPath geometry and nested use references.
 - [ ] Model mask/filter/opacity resource extents.
 - [ ] Integrate resource-aware Marker extents at actual host vertices and validate raster parity.
+
+## 2026-12-18 — L1644: Marker user-space clipPath geometry bounds
+
+Added `markerClipPathBoundsInContentSpace` for SVG `clipPathUnits="userSpaceOnUse"`. It measures direct clip geometry children, applies child and clipPath transforms, and returns a conservative axis-aligned clip extent. SVG 1.1's direct-geometry restriction for clipPath `<use>` is enforced. objectBoundingBox and indirect/unsupported child forms are explicitly rejected instead of approximated.
+
+**Progress: 2/4 tasks complete (50%); runtime validation pending.** The primitive is not yet wired to computed `clip-path:url(#...)` on Marker descendants; clip geometry AABBs are conservative only and do not represent exact non-rectangular clipping. Mask/filter/opacity and host vertex integration remain open.
+- [x] Map and intersect Marker content-space clip:rect bounds.
+- [x] Measure supported userSpaceOnUse clipPath geometry bounds.
+- [ ] Resolve and compose clip-path references on Marker child subtrees.
+- [ ] Model mask/filter/opacity and integrate actual host-vertex resource bounds.
