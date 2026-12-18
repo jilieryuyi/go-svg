@@ -10904,3 +10904,10 @@ Moved the `display:none` check ahead of computed-style and selected-font x-heigh
 The geometry-bounds traversal now resolves the computed `display` value through the existing CSS custom-property resolver before deciding whether a node contributes geometry. Both the style-aware and viewport-aware bounds paths share the same helper, and the viewport-aware path preserves its caller's inherited custom-property fallback context. The consolidated `engine_viewport_test.go` matrix now covers presentation attributes, inline `display:none`, and `display:var(--visibility)` with a closed font face.
 
 **Status: Implemented — runtime unverified.** Source and regression are committed on `main`. Focused/full Go tests and vet have not run; stylesheet-layer, invalid-substitution, and independent-renderer checks remain open. This is a targeted geometry/cascade correction, not a global coverage percentage.
+
+
+## L1512 — stylesheet and cascade-layer display resolution
+
+Added a consolidated regression in `engine_viewport_test.go` for stylesheet-selected `display:none`, normal declaration ordering across named/unlayered layers, later normal layers, and reversed ordering for important declarations. Hidden stylesheet-selected geometry is also checked with a closed font face to ensure the geometry path exits before selected-font metric access.
+
+**Status: Test authored and committed — runtime unverified.** No production-code change was required in this increment: the shared display helper delegates to the existing stylesheet/cascade resolver. Focused/full Go tests and vet remain unexecuted. Additional stylesheet edge cases and external-renderer comparison remain open.
