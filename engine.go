@@ -7819,7 +7819,7 @@ func markerObjectBoundingBoxClipChildLengthsSupported(child *svgNode) bool {
 	}
 	if child.name == "polygon" || child.name == "polyline" {
 		fields := strings.FieldsFunc(strings.TrimSpace(child.attrs["points"]), func(r rune) bool {
-			return r == ',' || r == ' ' || r == '\\n' || r == '\\t' || r == '\\r'
+			return r == ',' || r == ' ' || r == '\n' || r == '\t' || r == '\r'
 		})
 		minimum := 4
 		if child.name == "polygon" { minimum = 6 }
