@@ -6886,16 +6886,21 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  // SVG defines an all-zero dash pattern as an undashed (solid) stroke.
  if total<=0{return path}
  phase:=math.Mod(offset,total);if phase<0{phase+=total}
+ // Select the first dash entry whose cumulative end is at or beyond the
+ // offset. Equality is significant: ending exactly at an on-entry produces
+ // a zero-length dash at the subpath origin, which round/square caps can paint.
  idx:=0
- for {
-  if dash[idx]==0 {
-   if phase==0{break}
-   idx=(idx+1)%len(dash);continue
+ cumulative:=0.0
+ remain:=0.0
+ for i,value:=range dash {
+  cumulative+=value
+  if cumulative>=phase {
+   idx=i
+   remain=cumulative-phase
+   break
   }
-  if phase<dash[idx]{break}
-  phase-=dash[idx];idx=(idx+1)%len(dash)
  }
- remain:=dash[idx]-phase;on:=idx%2==0
+ on:=idx%2==0
  // A zero-length subpath still has a dash position at distance zero.
  // Preserve that zero-length dash when the initial phase is in an on entry;
  // affineStrokeSolid applies the appropriate round/square cap (butt paints none).
