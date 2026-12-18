@@ -4804,3 +4804,42 @@ func TestCSSHasAncestorBoundaryChecksShareBudget(t *testing.T) {
 		t.Fatalf("ancestor backtracking should exhaust shared budget, remaining=%d", budget)
 	}
 }
+
+// L1790: namespace-qualified selector scans must consume the active budget.
+func TestCSSQualifiedNameScanBudget(t *testing.T) {
+	raw := "{urn:example}rect"
+
+	budget := 5
+	if _, _, ok := cssQualifiedNameEndWithinBudget(raw, 0, &budget); ok {
+		t.Fatal("long namespace prefix unexpectedly bypassed the selector budget")
+	}
+	if budget != 0 {
+		t.Fatalf("namespace scan should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 128
+	name, end, ok := cssQualifiedNameEndWithinBudget(raw, 0, &budget)
+	if !ok || name != "urn:example\x00rect" || end != len(raw) {
+		t.Fatalf("qualified name parse name=%q end=%d ok=%v", name, end, ok)
+	}
+	if budget >= 128 {
+		t.Fatal("successful namespace scan did not debit the shared budget")
+	}
+
+	budget = 4
+	if _, _, _, ok := cssSpecificityWithinBudget(raw, &budget); ok {
+		t.Fatal("specificity scan unexpectedly accepted an over-budget namespace")
+	}
+	if budget != 0 {
+		t.Fatalf("specificity namespace scan should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 6
+	node := &svgNode{name: "{urn:example}rect", namespaceURI: "urn:example", attrs: map[string]string{}}
+	if matchCSSCompoundWithinBudget(node, raw, nil, &budget) {
+		t.Fatal("compound matching unexpectedly accepted an over-budget namespace")
+	}
+	if budget != 0 {
+		t.Fatalf("compound namespace scan should exhaust budget, remaining=%d", budget)
+	}
+}
