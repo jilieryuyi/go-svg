@@ -10149,6 +10149,30 @@ func TestPatternHrefMultiLevelAttributeResolutionPreservesLeafContent(t *testing
 	}
 }
 
+func TestPatternEmptySVG2HrefSuppressesXLinkTemplateFallback(t *testing.T) {
+	baseContent := &svgNode{name: "rect", attrs: map[string]string{"fill": "red"}}
+	base := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "base", "width": "8", "height": "8", "patternUnits": "userSpaceOnUse",
+	}, children: []*svgNode{baseContent}}
+	leafContent := &svgNode{name: "circle", attrs: map[string]string{"fill": "blue"}}
+	leaf := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "leaf", "href": "", "xlink:href": "#base",
+	}, children: []*svgNode{leafContent}}
+
+	resolved, ok := resolvePatternDefinition(leaf, map[string]*svgNode{
+		"base": base, "leaf": leaf,
+	}, make(map[string]bool))
+	if !ok || resolved == nil {
+		t.Fatal("empty SVG2 href should leave the local Pattern valid")
+	}
+	if _, exists := resolved.attrs["width"]; exists {
+		t.Fatal("empty SVG2 href must suppress xlink:href template inheritance")
+	}
+	if len(resolved.children) != 1 || resolved.children[0] != leafContent {
+		t.Fatalf("local drawable content was replaced by XLink template content: %#v", resolved.children)
+	}
+}
+
 func TestPatternInvalidOptionalHrefKeepsOwnContentWhenAttributesAreMissing(t *testing.T) {
 	content := &svgNode{name: "rect", attrs: map[string]string{"fill": "red"}}
 	node := &svgNode{name: "pattern", attrs: map[string]string{
