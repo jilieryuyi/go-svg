@@ -2354,3 +2354,8 @@ Source audit: `svgStrokeLength` uses `svgStyle.viewportDiagonal`; stroke width, 
 ## L1629 — VP-012: non-scaling stroke and transform separation
 
 Source audit: `resolveSVGVectorEffectCascade` resolves `vector-effect` and custom properties; `styleFor` resets this non-inherited property unless explicitly inherited or set. `svgStrokeLength` still resolves stroke percentages against the active `viewportDiagonal`. `affineStrokePaintPolygon` transforms geometry into host points and paints non-scaling stroke with identity transform, while ordinary stroke follows the element matrix. Added `TestSVGNonScalingStrokeUsesScopedViewportLengthAndTransform`. Evidence state: authored — unverified; no production fix claimed.
+
+
+## L1630 — VP-013: non-scaling stroke transform and painted bounds
+
+Source audit: `affineStrokePaintPolygon` maps geometry into host coordinates and invokes the stroke rasterizer with identity transform for `non-scaling-stroke`; ordinary stroke follows the affine matrix. `svgStrokeBoundsExpansion` and `svgSubtreeHasSupportedPaintBounds` intentionally reject non-scaling stroke and marker-bearing geometry, including relevant `<use>` bounds. Added `TestSVGNonScalingStrokeTransformAndPaintBoundsScope`. Evidence state: authored — unverified; no production fix claimed. Marker visual interaction remains an explicit follow-up.

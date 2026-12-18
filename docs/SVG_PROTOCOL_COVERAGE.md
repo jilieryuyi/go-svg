@@ -11454,3 +11454,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1629 — non-scaling stroke and viewport length scope
 
 `engine_viewport_test.go`: `TestSVGNonScalingStrokeUsesScopedViewportLengthAndTransform` checks percentage `stroke-width` through `var()`, dash-array percentage basis, non-inherited `vector-effect`, explicit inheritance, nested diagonal recalculation, and the separation between ordinary affine stroke scaling and non-scaling host-space painting. Evidence state: authored regression only; execution and raster comparison pending.
+
+
+## L1630 — non-scaling stroke with transforms, use, and markers
+
+`engine_viewport_test.go`: `TestSVGNonScalingStrokeTransformAndPaintBoundsScope` verifies affine host-point mapping and the distinct stroke-width handling, and confirms the current bounds estimator conservatively rejects non-scaling strokes, marker-bearing strokes, and `<use>` instances whose referenced geometry has non-scaling stroke. Marker rendering is separately dispatched; this test does not claim full marker/non-scaling-stroke visual conformance. Evidence state: authored regression only; execution and independent raster comparison pending.

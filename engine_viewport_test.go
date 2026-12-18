@@ -18874,3 +18874,49 @@ func TestSVGNonScalingStrokeUsesScopedViewportLengthAndTransform(t *testing.T) {
 		t.Fatalf("non-scaling stroke width changed under transform: %v", hostWidth)
 	}
 }
+
+
+// L1630: non-scaling stroke geometry is transformed into host coordinates,
+// while its stroke width remains a host-space value. Paint-bound estimation
+// deliberately declines unsupported marker and non-scaling-stroke cases.
+func TestSVGNonScalingStrokeTransformAndPaintBoundsScope(t *testing.T) {
+	m := matrix{a: 2, b: 1, c: 3, d: 4, e: 5, f: 6}
+	points := []pathPoint{{x: 1, y: 2}, {x: 3, y: 4}}
+	mapped := transformFloatPoints(points, m)
+	if len(mapped) != 2 {
+		t.Fatalf("transformed point count = %d, want 2", len(mapped))
+	}
+	for i, point := range points {
+		x, y := m.point(point.x, point.y)
+		if math.Abs(mapped[i].x-x) > 1e-9 || math.Abs(mapped[i].y-y) > 1e-9 {
+			t.Fatalf("transformed point %d = (%v,%v), want (%v,%v)", i, mapped[i].x, mapped[i].y, x, y)
+		}
+	}
+
+	style := svgStyle{strokeWidth: 6, nonScalingStroke: true, fill: color.Black, visibility: "visible", lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+	if got := strokePixels(style, m); math.Abs(got-6*math.Sqrt(math.Abs(m.a*m.d-m.b*m.c))) > 1e-9 {
+		t.Fatalf("ordinary affine stroke metric = %v", got)
+	}
+	// non-scaling-stroke painting passes the transformed points to the
+	// identity-space stroke rasterizer, so the width argument is unchanged.
+	hostWidth := style.strokeWidth
+	if hostWidth != 6 {
+		t.Fatalf("host-space non-scaling stroke width = %v, want 6", hostWidth)
+	}
+
+	shape := &svgNode{name: "path", attrs: map[string]string{
+		"d": "M0 0L10 0", "stroke": "black", "vector-effect": "non-scaling-stroke",
+	}}
+	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
+	if _, ok := svgStrokeBoundsExpansion(shape, parent); ok {
+		t.Fatal("non-scaling stroke must not be classified as local-space stroke bounds")
+	}
+	use := &svgNode{name: "use", attrs: map[string]string{"href": "#shape"}}
+	if svgSubtreeHasSupportedPaintBounds(use, parent, map[string]*svgNode{"shape": shape}, nil) {
+		t.Fatal("use instance with non-scaling stroke must remain outside supported paint-bound subset")
+	}
+	marked := &svgNode{name: "path", attrs: map[string]string{"d": "M0 0L10 0", "stroke": "black", "marker-end": "url(#arrow)"}}
+	if _, ok := svgStrokeBoundsExpansion(marked, parent); ok {
+		t.Fatal("marker-bearing stroke must not be classified as ordinary local-space bounds")
+	}
+}

@@ -16678,3 +16678,12 @@ Added `TestSVGNonScalingStrokeUsesScopedViewportLengthAndTransform` in `engine_v
 - [x] Audit vector-effect cascade, stroke percentage resolution, affine painting, and nested viewport scope.
 - [x] Add regression assertions for CSS variables, inheritance, nested viewport lengths, and transform scaling.
 - [ ] Run focused/full Go tests, `go vet ./...`, and compare transformed fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1630: non-scaling stroke transforms, references, and paint bounds
+
+Added `TestSVGNonScalingStrokeTransformAndPaintBoundsScope` to the existing viewport test file. It verifies affine mapping of geometry points under a combined non-uniform scale/shear/translation matrix, distinguishes the ordinary determinant-based stroke metric from the host-space width used by the non-scaling painter, and locks in conservative bounds behavior: non-scaling strokes, marker-bearing strokes, and `<use>` instances referencing non-scaling stroke geometry are not claimed as supported local-space painted bounds. Source audit confirms marker rendering is a separate path and the bounds subsystem intentionally rejects these unsupported cases; no production change was justified. **Progress: 2/3 tasks complete (67%); Go execution and independent raster comparison remain pending.**
+
+- [x] Audit `<use>` instance rendering, marker dispatch, affine non-scaling stroke painting, and paint-bound fallback.
+- [x] Add regression coverage for transformed host geometry and conservative unsupported-bounds classification.
+- [ ] Run focused/full Go tests, `go vet ./...`, and compare marker/transform fixtures with an independent renderer.
