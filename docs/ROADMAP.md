@@ -17088,3 +17088,13 @@ Audited the per-primitive sRGB/linearRGB conversion boundaries and the unassocia
 - [x] Audit matrix/transfer input normalization, output alpha, and consecutive primitive color-space boundaries.
 - [x] Add focused alpha-boundary regression cases beside existing Filter tests.
 - [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
+
+
+## 2026-12-19 — L1661: arithmetic composite extended-component audit
+
+Audited `feComposite operator="arithmetic"` component-wise clamping, large/negative finite coefficients, and its interaction with later linearRGB/sRGB conversion. Existing tests already cover independent RGBA clamping, negative and upper-bound values, large finite coefficients, zero-alpha named-result chains, and the distinction between arithmetic and Porter-Duff compositing. Added focused color-space conversion tests for an arithmetic-style RGB component greater than alpha and for nonzero RGB stored with zero alpha. Both cases verify alpha is unchanged and the RGB values survive a linearRGB round trip. No production defect was demonstrated.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit arithmetic and Porter-Duff formulas, component bounds, and coefficient extremes against existing coverage.
+- [x] Add regression tests for over-alpha and zero-alpha arithmetic samples crossing color-space boundaries.
+- [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
