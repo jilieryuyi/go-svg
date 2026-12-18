@@ -17586,3 +17586,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No new test file created.
 - **Status:** regression source committed; Go execution remains unverified.
 - **Next:** continue the SVG 1.1 static clause gap audit, and separate standalone rendering from embedded-SVG viewport semantics where the public API permits.
+
+
+### Incremental checkpoint — oblique affine nested viewport clipping (2026-12-19)
+
+- Added L1701 coverage in the existing `engine_viewport_test.go` for a 30-degree rotation and a two-axis skew.
+- The tests check a fully covered transformed interior sample, transparent exterior samples, and fractional edge coverage. Both transforms create viewport edges not aligned to device axes.
+- No new test file created; production rendering code unchanged.
+- **Status:** regression source committed; Go runtime execution and pixel expectations remain unverified.
+- **Next:** reconcile the SVG 1.1 static clause ledger against current implementation paths and actual test evidence, distinguishing superseded audit gaps from active gaps.

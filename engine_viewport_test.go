@@ -19279,3 +19279,29 @@ func TestRootSVGOverflowNeverEscapesOutputSurface(t *testing.T) {
 		})
 	}
 }
+
+
+// L1701: oblique affine transforms exercise viewport edges that are not
+// aligned to device axes. Check transformed interiors, exterior samples,
+// and fractional edge coverage for both rotation and skew.
+func TestNestedSVGViewportClippingUnderObliqueAffineTransforms(t *testing.T) {
+	newOpaqueLayer := func() *image.RGBA {
+		layer := image.NewRGBA(image.Rect(0, 0, 20, 12))
+		for y := 0; y < 12; y++ { for x := 0; x < 20; x++ { layer.SetRGBA(x, y, color.RGBA{R: 255, A: 255}) } }
+		return layer
+	}
+	for _, tc := range []struct { name string; transform matrix; inside image.Point; outside []image.Point }{
+		{name: "thirty degree rotation", transform: matrix{a: 0.8660254037844386, b: 0.5, c: -0.5, d: 0.8660254037844386, e: 8, f: 3}, inside: image.Pt(8, 5), outside: []image.Point{image.Pt(5, 5), image.Pt(13, 8)}},
+		{name: "two axis skew", transform: matrix{a: 1, b: 0.35, c: 0.6, d: 1, e: 4, f: 2}, inside: image.Pt(7, 4), outside: []image.Point{image.Pt(3, 4), image.Pt(12, 8)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 20, 12))
+			if err := compositeNestedSVGViewport(dst, newOpaqueLayer(), tc.transform, 0, 0, 4, 3, 1); err != nil { t.Fatalf("compositeNestedSVGViewport() error = %v", err) }
+			if got := dst.RGBAAt(tc.inside.X, tc.inside.Y); got != (color.RGBA{R: 255, A: 255}) { t.Errorf("interior pixel %v = %#v, want opaque red", tc.inside, got) }
+			for _, point := range tc.outside { if got := dst.RGBAAt(point.X, point.Y); got != (color.RGBA{}) { t.Errorf("outside pixel %v = %#v, want transparent", point, got) } }
+			partialEdges := 0
+			for y := 0; y < dst.Bounds().Dy(); y++ { for x := 0; x < dst.Bounds().Dx(); x++ { alpha := dst.RGBAAt(x, y).A; if alpha > 0 && alpha < 255 { partialEdges++ } } }
+			if partialEdges == 0 { t.Error("transformed viewport produced no fractional edge coverage") }
+		})
+	}
+}

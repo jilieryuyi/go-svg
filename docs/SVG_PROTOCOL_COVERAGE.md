@@ -11850,3 +11850,13 @@ Interpretation boundary: this proves the renderer's output-surface clipping, not
 
 - **Status: regression source committed; runtime-unverified.**
 - **Next:** audit SVG 1.1 static clauses and identify any host-embedding semantics that can be tested through existing adapters.
+
+
+### L1701 — Oblique affine nested SVG viewport clipping (2026-12-19)
+
+Added compositor regressions for a non-right-angle rotation and a two-axis skew. Both use the existing nested viewport compositor and verify transformed interior opacity, exterior transparency, and non-zero fractional edge coverage.
+
+This extends L1699's scale and quarter-turn rotation cases to non-axis-aligned viewport edges. It is a focused geometric regression, not a claim of complete transform or SVG viewport conformance.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Next:** reconcile the SVG 1.1 static clause ledger against current implementation paths and actual test evidence; distinguish superseded audit gaps from active gaps.

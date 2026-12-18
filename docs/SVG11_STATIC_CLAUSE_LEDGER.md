@@ -3081,3 +3081,10 @@ Evidence state: **Authored — unverified**. Exact pixel expectations require Go
 Added Render-level cases for omitted/default, visible, hidden, auto, scroll, and CSS root overflow declarations. Oversized geometry verifies that the requested raster dimensions remain the absolute device-space boundary.
 
 Evidence state: **Authored — unverified**. This is evidence for output-surface clipping only; it is not evidence for overflow outside an embedding host viewport, which is not separately represented by the current Render API.
+
+
+## L1701 — Oblique affine nested SVG viewport clipping (2026-12-19)
+
+Added `TestNestedSVGViewportClippingUnderObliqueAffineTransforms` in the existing `engine_viewport_test.go`. It covers a 30-degree rotation and a two-axis skew, asserting an opaque transformed interior, transparent exterior samples, and fractional edge coverage on non-axis-aligned boundaries.
+
+Evidence state: **Authored — unverified**. This extends the compositor's affine geometry matrix; it does not by itself establish full SVG transform conformance.
