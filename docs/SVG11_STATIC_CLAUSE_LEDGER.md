@@ -1476,3 +1476,10 @@ The PATH-LENGTH-DB-001 regression inventory also includes `TestSVGPathLengthScal
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | STROKE-LENGTH-DB-002 | SVG stroke length units; CSS font-relative units `em`, `ex`, and `rem` | Stroke lengths use computed element font size for `em`, half-size for `ex`, and computed root font size for `rem`, including custom-property substitution in the root font-size declaration | `engine.go`: `rootComputedFontSize`; `paint_test.go`: `TestSVGStrokeRelativeFontUnitsUseComputedFontBases` | Implemented — runtime unverified | Execute nested font-size inheritance tests and verify root CSS cascade / custom-property fallback edge cases |
+
+
+## L1389 — high-precision pathLength curve measurement
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-LENGTH-DB-002 | SVG path distance calculation for cubic Bezier and elliptical-arc segments | When `pathLength` is present, author-distance calibration uses a tighter bounded measurement tessellation than display rendering; budget failure safely falls back to the existing geometry | `path.go`: tight measurement parse in `renderPathElement`; `paint_test.go`: `TestSVGPathLengthCurveMeasurementUsesTightTolerance` | Implemented — runtime unverified | Verify closed/multiple subpath semantics, transformed paths, and non-scaling stroke before independent-renderer acceptance |
