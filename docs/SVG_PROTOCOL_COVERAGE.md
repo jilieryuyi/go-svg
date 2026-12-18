@@ -9934,3 +9934,8 @@ Note: a `calc()` entry containing both percentage and absolute components is cur
 
 
 L1403 follow-up: added a direct odd-length dash-list metadata regression. For `2 10% 3`, the repeated even-length list must retain the calibration flags as `absolute, percentage, absolute, absolute, percentage, absolute`. Also corrected the mixed-list rendering sample points so they distinguish the enlarged absolute dash from its unscaled percentage gap. Runtime verification remains pending.
+
+
+L1403 follow-up — transformed non-scaling-stroke path distance (2026-12-18)
+
+The non-scaling-stroke branch splits dash geometry after transforming the path into host coordinates. Its pathLength calibration must therefore use the same host-space path length; using the local untransformed path length yields dash intervals that are too short under scaling transforms. Updated `renderPathElement` to measure the already flattened/tightened path after applying the element CTM when `vector-effect: non-scaling-stroke` is active. Added `TestSVGPathLengthNonScalingStrokeUsesHostPathDistance` for a scale(2) path with pathLength calibration. Browser and full package verification remain pending.
