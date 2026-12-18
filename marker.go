@@ -60,14 +60,24 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 			inLen,outLen:=math.Hypot(inX,inY),math.Hypot(outX,outY)
 			if inLen>0 {inX/=inLen;inY/=inLen}
 			if outLen>0 {outX/=outLen;outY/=outLen}
-			dx,dy:=inX+outX,inY+outY
-			if dx == 0 && dy == 0 {dx,dy=inX,inY}
+			// At a closed subpath seam, marker-start follows the first
+			// segment and marker-end follows the closing segment. Only
+			// marker-mid uses the join bisector.
+			switch position {
+			case 0:
+				dx,dy=outX,outY
+			case 2:
+				dx,dy=inX,inY
+			default:
+				dx,dy=inX+outX,inY+outY
+				if dx == 0 && dy == 0 {dx,dy=inX,inY}
+			}
 			angle:=math.Atan2(dy,dx)*180/math.Pi
 			if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
 			return angle
 		}
 		dx,dy:=outX,outY
-		if !hasOut {dx,dy=inX,inY}
+		if position==2 || !hasOut {dx,dy=inX,inY}
 		angle:=math.Atan2(dy,dx)*180/math.Pi
 		if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
 		return angle
