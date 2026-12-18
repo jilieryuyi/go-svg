@@ -13763,13 +13763,13 @@ func TestMarkerUserSpaceEffectBoundsFollowTranslateAndNonUniformScale(t *testing
 // be reflected before the SVG auto join bisector is calculated.
 func TestMarkerAutoOrientationUsesTransformedHostTangents(t *testing.T) {
 	transform := matrix{a:2, b:1, c:3, d:4, e:100, f:-70}
-	incoming := transformMarkerVectors([]pathPoint{{x:1, y:0}}, transform)
-	outgoing := transformMarkerVectors([]pathPoint{{x:0, y:1}}, transform)
-	if len(incoming) != 1 || len(outgoing) != 1 {
-		t.Fatalf("transformed tangent lengths = %d/%d, want 1/1", len(incoming), len(outgoing))
+	incoming := transformMarkerVectors([]pathPoint{{}, {x:1, y:0}, {x:1, y:0}}, transform)
+	outgoing := transformMarkerVectors([]pathPoint{{x:0, y:1}, {x:0, y:1}, {}}, transform)
+	if len(incoming) != 3 || len(outgoing) != 3 {
+		t.Fatalf("transformed tangent lengths = %d/%d, want 3/3", len(incoming), len(outgoing))
 	}
-	if incoming[0] != (pathPoint{x:2, y:1}) || outgoing[0] != (pathPoint{x:3, y:4}) {
-		t.Fatalf("transformed tangents = %#v/%#v, want (2,1)/(3,4)", incoming[0], outgoing[0])
+	if incoming[1] != (pathPoint{x:2, y:1}) || outgoing[1] != (pathPoint{x:3, y:4}) {
+		t.Fatalf("transformed tangents = %#v/%#v, want (2,1)/(3,4)", incoming[1], outgoing[1])
 	}
 	points := []pathPoint{{x:0, y:0}, {x:1, y:0}, {x:1, y:1}}
 	got := markerOrientation("auto", points, incoming, outgoing, 0, false, 0)
