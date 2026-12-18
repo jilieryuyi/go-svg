@@ -10624,3 +10624,10 @@ Re-check roundedRectPath/flattenCubic call sites and geometry-budget propagation
 ## L1416 — shared sampling gate and call-site audit
 
 Audit all roundedRectPath/flattenCubic call sites and verify the shared maxSVGPathPoints budget is propagated. Keep 0.01-pixel geometry sampling restricted to a valid computed path-length value; add missing/valid/invalid/unresolved-var regression cases. Then execute focused tests, full tests, vet, and browser renderer comparisons.
+
+
+## L1416 — computed path-length sampling activation (2026-12-18)
+
+Continue the L1415 shared geometry-sampling gate audit by validating the computed SVG 2 path-length value. The sampling tolerance must switch to 0.01 output pixels only when the property resolves to a valid non-negative CSS length; otherwise ordinary 0.25-pixel sampling remains in force. Cover the XML pathLength presentation hint, inline CSS precedence, custom-property substitution, valid zero, and invalid negative/percentage values. Keep the tests in the existing paint_test.go module file.
+
+**Status: authored — runtime-unverified.** CSS-wide keyword rollback, stylesheet selector precedence, inherited custom-property resolution/cycles, and independent browser comparison remain open. Next L1417 audits CSS-wide keywords and full declaration-source precedence before extending geometry behavior.
