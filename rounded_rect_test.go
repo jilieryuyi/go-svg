@@ -221,6 +221,13 @@ func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
 				return pathPoint{x: 2 * (p.x*math.Cos(a) - p.y*math.Sin(a)), y: 0.75 * (p.x*math.Sin(a) + p.y*math.Cos(a))}
 			},
 		},
+		{
+			name: "nested shear",
+			wrappers: `<g transform="translate(8 6)"><g transform="matrix(1 0.25 0.5 1 0 0)">%s</g></g>`,
+			transform: func(p pathPoint) pathPoint {
+				return pathPoint{x: p.x + 0.5*p.y, y: 0.25*p.x + p.y}
+			},
+		},
 	}
 	for _, tc := range cases {
 		hostPoints := make([]pathPoint, len(points))
