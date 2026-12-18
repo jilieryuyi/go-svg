@@ -12392,3 +12392,10 @@ Verify that `revert-layer !important` in a nested child layer rolls back only th
 Check parser recovery after malformed dotted layer names and malformed layer-order statements. The regression verifies subsequent valid layer blocks are still parsed and collected.
 
 **Progress:** regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Directly committed to `main`; not runtime-verified.
+
+
+## L1807 — layer-count budget boundary
+
+Exercise the maximum supported cascade-layer count and one-over-limit case. Verify stylesheet-level rollback and that a later stylesheet starts with a clean layer registry/order.
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Directly committed to `main`; not runtime-verified.
