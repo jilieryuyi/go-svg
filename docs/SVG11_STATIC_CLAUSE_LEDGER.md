@@ -1734,3 +1734,10 @@ Implementation inspection confirms `svgPathLengthScale` sums all drawable subpat
 Added `TestSVGPathLengthDashOffsetRestartsAfterClosedSubpath` to `paint_test.go`. The fixture compares one path containing a closed 40-unit square followed by a 10-unit open subpath, calibrated with `pathLength="5"`, `stroke-dasharray="1 1"`, and nonzero offset `0.5`, against two separate path elements with explicitly scaled `10 10` dashes and offset 5. Pixel equality checks aggregate pathLength calibration and phase restart after the closed contour. Existing tests cover general per-subpath phase restart and closed-seam dash segmentation.
 
 **Status: authored / runtime-unverified.** No production change or conformance claim pending executable Go and browser-reference validation. Next: audit all pathLength geometry and stroke consumers.
+
+
+## L1442 — rounded rectangle pathLength perimeter (2026-12-18)
+
+The pathLength geometry audit identified a missing direct fixture for rounded `<rect>` elements. Added `TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter` to `rounded_rect_test.go`. The test computes a high-precision rounded-outline perimeter with `roundedRectPath`, then compares `pathLength="1"` plus `stroke-dasharray="0.25 0.25"` against explicit dash lengths derived from one quarter of that perimeter. It exercises the rounded corners and the shared closed-outline calibration path.
+
+Source review confirms rounded rectangles pass their flattened closed outline into `svgStrokeStyleWithPathLength`. No production change was justified. **Status: authored / runtime-unverified**; gofmt, Go execution, and browser comparison remain outstanding. Next: audit rounded-rectangle radius semantics and transform modes for pathLength.
