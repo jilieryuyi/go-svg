@@ -10871,3 +10871,9 @@ The consolidated objectBoundingBox/use-instance regression now includes a refere
 
 **Evidence: test source committed; runtime-unverified.** This is a narrow extension of the clipping/use coordinate-system matrix, not accepted conformance and not a global coverage percentage. Execute the focused test, full Go tests, and vet; then compare the referenced viewport mapping and degenerate cases against an independent renderer.
 
+### L1523 — preserveAspectRatio meet/slice object bounds
+
+The existing `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` table now includes symbol viewBox instances with `xMidYMid meet` and `xMidYMid slice`, complementing the prior `none` cases. Pixel assertions target the expected clipped half of the referenced geometry. Tests remain consolidated in `engine_viewport_test.go`.
+
+**Evidence: regression source committed; runtime-unverified.** Confirm viewport letterboxing/cropping and object bounds against an independent renderer before accepting this clause area.
+
