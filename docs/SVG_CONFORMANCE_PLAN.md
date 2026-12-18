@@ -10520,3 +10520,6 @@ Next L1403:
 2. Verify that dash distances are measured on the equivalent path in the correct coordinate space under transform, including non-scaling-stroke distinctions.
 3. Add grouped tests for positive, zero, odd-length, and negative-offset dash patterns with `pathLength`.
 4. Compare against browser rendering before changing path-distance calculations.
+
+
+L1402 follow-up: updated the pre-existing zero-entry matrix expectation for `[0, 0, 2, 2]`. SVG 2's dash-position algorithm emits a zero-length on interval at the start of each repeated pattern period, so the expected output contains two zero-length intervals (at distances 0 and 4) and two positive intervals. This fixes an under-specified old test expectation rather than weakening the protocol requirement.
