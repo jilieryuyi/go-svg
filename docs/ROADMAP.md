@@ -14489,4 +14489,6 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Tests remain unexecuted in this remote-edit pass; no Go test, gofmt, or independent-renderer pass is claimed.
 - Review correction: the inline unlayered-origin exclusion uses the same NUL-prefixed sentinel as the existing declaration resolver; the first edit's escaped-literal spelling was corrected in a follow-up commit.
 - Review note: literal rollback keywords continue through the existing cascade resolver; the new loop handles rollback keywords exposed only after custom-property substitution.
-- Next L1358: validate rollback chains mixing literal and var()-produced keywords, important declarations, unlayered stylesheet rules, and presentation-hint fallback.
+- Follow-up review found and fixed an inline fallback edge case: inline `var(..., revert-layer)` must exclude the empty-name unlayered stylesheet layer, not a private sentinel that stylesheet rules never use.
+- Added regression cases for inline and stylesheet var()-produced rollback of unlayered declarations.
+- Next L1358: validate rollback chains mixing literal and var()-produced keywords, important declarations, and presentation-hint fallback.
