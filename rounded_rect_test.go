@@ -206,14 +206,12 @@ func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
-	scale := svgPathLengthScale("4", []pathSubpath{{points: points, closed: true}})
-	if !finiteMatrixValue(scale) || scale <= 0 {
-		t.Fatalf("pathLength dash scale = %v, want finite positive", scale)
+	hostPoints := make([]pathPoint, len(points))
+	for i, point := range points {
+		hostPoints[i] = pathPoint{x: point.x * 2, y: point.y}
 	}
 	deepestDiagonal := normalizedSVGViewportDiagonal(10, 30)
 	percentageOffset := 0.1 * deepestDiagonal
-	scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
-	scaledOffset := strconv.FormatFloat(percentageOffset, 'g', 17, 64)
 	render := func(pathLengthAttr, dashArray, inheritedOffset, childOffset, vector string) *image.RGBA {
 		t.Helper()
 		offsetAttr := ""
@@ -225,12 +223,11 @@ func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T)
 				<svg x="5" y="5" width="20" height="30" viewBox="0 0 10 30" preserveAspectRatio="none">
 					<g fill="none" stroke="black" stroke-width="1.25" stroke-linecap="butt"
 						stroke-dasharray="` + dashArray + `" stroke-dashoffset="` + inheritedOffset + `">
-						<rect x="0" y="0" width="10" height="30" rx="3" ry="5" ` + pathLengthAttr + tcVectorPlaceholder + `/>
+						<rect x="0" y="0" width="10" height="30" rx="3" ry="5" ` + pathLengthAttr + vector + offsetAttr + `/>
 					</g>
 				</svg>
 			</svg>
 		</svg>`
-		svg = strings.Replace(svg, tcVectorPlaceholder, vector+offsetAttr, 1)
 		opts := DefaultOptions()
 		opts.Width, opts.Height = 60, 60
 		img, renderErr := Render([]byte(svg), opts)
@@ -247,18 +244,27 @@ func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T)
 			}
 		}
 	}
-	for _, vector := range []string{"", ` vector-effect="non-scaling-stroke"`} {
-		name := "ordinary stroke"
-		if vector != "" {
-			name = "non-scaling-stroke"
-		}
-		assertSame(name+" deepest percentage override",
-			render(`pathLength="4"`, "2 2", "1", "10%", vector),
-			render("", scaledDash+" "+scaledDash, "1", scaledOffset, vector))
+	for _, tc := range []struct {
+		name   string
+		vector string
+		path   []pathPoint
+	}{
+		{name: "ordinary stroke", path: points},
+		{name: "non-scaling-stroke", vector: ` vector-effect="non-scaling-stroke"`, path: hostPoints},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			scale := svgPathLengthScale("4", []pathSubpath{{points: tc.path, closed: true}})
+			if !finiteMatrixValue(scale) || scale <= 0 {
+				t.Fatalf("pathLength dash scale = %v, want finite positive", scale)
+			}
+			scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
+			scaledOffset := strconv.FormatFloat(percentageOffset, 'g', 17, 64)
+			assertSame("deepest percentage override",
+				render(`pathLength="4"`, "2 2", "1", "10%", tc.vector),
+				render("", scaledDash+" "+scaledDash, "1", scaledOffset, tc.vector))
+		})
 	}
 }
-
-const tcVectorPlaceholder = "SVG_VECTOR_EFFECT_PLACEHOLDER"
 
 func TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength(t *testing.T) {
 	points, err := roundedRectPath(0, 0, 20, 20, 6, 4, 0.01)
