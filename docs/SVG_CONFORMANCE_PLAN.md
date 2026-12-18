@@ -11999,3 +11999,10 @@ The variable substitution scanner now verifies that a candidate `var(` begins a 
 Regression: `gradient_test.go`, `TestCSSVarFunctionRequiresIdentifierBoundary`.
 
 Progress: source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed on `main`; Go execution remains pending. This is a targeted CSS parsing increment, not a claim of global SVG conformance or verified coverage.
+
+
+## L1746 — CSS component-value blocks in var() fallback (2026-12-19)
+
+Track nested (), [], and {} component-value blocks while locating the end of a var() function and while splitting its fallback at the first top-level comma. Mismatched closing tokens inside a nested block must not terminate the outer function. Regression tests: TestCSSVarBalancedComponentValueBlocks and TestCSSVarClosingParenInsideComponentBlockDoesNotEndFunction in gradient_test.go.
+
+Progress: source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: source and tests committed on main; Go execution remains pending.
