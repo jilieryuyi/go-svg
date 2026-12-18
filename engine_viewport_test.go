@@ -948,7 +948,7 @@ func TestForeignObjectViewportClipEmptyAndInvalidValues(t *testing.T) {
  } {
   t.Run(tc.name, func(t *testing.T) {
    got, err := foreignObjectViewportDeviceClip(node, 100, 100, 16, 16,
-    tc.clip, identity(), bounds)
+    tc.clip, matrix{a: 1, d: 1}, bounds)
    if err != nil {
     t.Fatalf("foreignObjectViewportDeviceClip() error = %v", err)
    }
