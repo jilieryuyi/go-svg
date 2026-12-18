@@ -4394,7 +4394,11 @@ func cssHasRelativeParts(raw string) (byte, string, bool) {
 }
 
 func cssContainsHasPseudo(raw string) bool {
-	depth := 0
+	return cssContainsHasPseudoDepth(raw, 0)
+}
+
+func cssContainsHasPseudoDepth(raw string, depth int) bool {
+	if depth > maxCSSNestingDepth { return true }
 	brackets := 0
 	quote := byte(0)
 	for i := 0; i < len(raw); {
@@ -4423,11 +4427,8 @@ func cssContainsHasPseudo(raw string) bool {
 			name, argument, next, valid := parseCSSPseudoAt(raw, i)
 			if !valid { i++; continue }
 			if name == "has" { return true }
-			if argument != "" && depth < maxCSSNestingDepth {
-				depth++
-				nested := cssContainsHasPseudo(argument)
-				depth--
-				if nested { return true }
+			if argument != "" && cssContainsHasPseudoDepth(argument, depth+1) {
+				return true
 			}
 			i = next
 			continue
