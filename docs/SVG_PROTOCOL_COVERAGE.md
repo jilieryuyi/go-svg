@@ -10735,3 +10735,12 @@ Added the source-compatible optional public interface `FontFaceXHeightAtSize` in
 The CSS math parser and length resolvers now accept an optional selected-font x-height: `svgCSSMathLength`, `nestedSVGLengthWithFont`, `svgViewportLength`, and `svg11ClipBounds`. All existing call sites remain compatible; omitted or invalid values use the standards fallback of 0.5em. A shared `svgExLengthScale` validates and selects the supplied metric.
 
 Focused source tests cover `calc(1ex + 2px)`, nested and viewport `ex` lengths, clip rectangles, and missing/invalid-metric fallback. These tests are authored but runtime-unverified. Crucially, the existing rendering call sites do not yet obtain the selected font's x-height from the provider, so this is resolver plumbing rather than end-to-end rendering integration.
+
+
+### Selected-font x-height in analytical SVG geometry bounds — L1503
+
+The geometry-only bounds traversal now passes the selected computed-font x-height through rectangle position/size and min/max constraints, circle center/radius, ellipse center/radii, and line endpoints. It also carries the same metric through nested SVG viewport sizing, origin, and viewBox mapping. This closes a source-level parity gap where rendering used a provider-selected x-height but geometry/reference-box measurement still used the 0.5em fallback.
+
+`TestSVGGeometryBoundsUseSelectedFontXHeight` is grouped in the existing `engine_viewport_test.go` and covers rect, circle, ellipse, and line bounds with a 0.62em provider metric. No separate test file was added.
+
+**Evidence: implementation and regression source committed; runtime-unverified.** Pattern/Marker and clip-resource consumers, remaining CSS math call sites, Render-level pixel validation, full Go execution, and independent-renderer comparison remain open. This does not establish complete `ex` support or a global SVG coverage percentage.
