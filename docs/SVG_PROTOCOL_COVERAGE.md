@@ -8354,3 +8354,11 @@ Added `TestNestedUseObjectBoundingBoxClipSeparatesDescendantAndGroupOpacity` to 
 Status: **Authored — unverified**. No local Go execution or independent renderer comparison is claimed.
 
 Next L1253: exercise a zero-opacity group containing overlapping visible siblings, separating one-time group compositing from per-descendant opacity while retaining geometric bounds. Keep the regression in `clip_test.go`.
+
+## L1253 — nested-use group opacity with overlapping descendants (2026-12-18)
+
+Added `TestNestedUseObjectBoundingBoxGroupOpacityCompositesOverlappingSiblingsOnce` to `clip_test.go`. It compares opacity on a containing group with opacity independently applied to two overlapping descendants. The overlap alpha distinguishes one-time group compositing from stacked descendant compositing; a non-painting purple descendant still extends the referenced subtree's objectBoundingBox and determines the half-clip boundary. A later independent clipped sibling checks isolation.
+
+Status: **Authored — unverified**. Focused Go execution and independent renderer comparison have not been performed.
+
+Next L1254: repeat group-opacity/objectBoundingBox behavior through differently transformed nested `<use>` instances, checking per-instance geometric bounds and compositing isolation. Keep tests grouped in `clip_test.go`.
