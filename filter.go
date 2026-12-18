@@ -2022,6 +2022,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if colorErr := resolveSVGFilterLightingColor(p, &parameters); colorErr != nil { return colorErr }
 			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if colorErr != nil { return colorErr }
+			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
 			snapshot, _, snapshotErr := allocateAuxiliarySurface()
@@ -2030,7 +2032,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return snapshotErr
 			}
 			copyFilterSurface(snapshot, in1)
-			if err = renderSVGFilterSpecularLightingInternal(out, snapshot, parameters, m, colorSpace, false); err != nil {
+			if err = renderSVGFilterSpecularLightingInternal(out, snapshot, parameters, primitiveUnitsTransform, colorSpace, false); err != nil {
 				release()
 				return err
 			}
@@ -2040,6 +2042,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if colorErr := resolveSVGFilterLightingColor(p, &parameters); colorErr != nil { return colorErr }
 			colorSpace, colorErr := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if colorErr != nil { return colorErr }
+			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
 			snapshot, _, snapshotErr := allocateAuxiliarySurface()
@@ -2048,7 +2052,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return snapshotErr
 			}
 			copyFilterSurface(snapshot, in1)
-			if err = renderSVGFilterDiffuseLightingInternal(out, snapshot, parameters, m, colorSpace, false); err != nil {
+			if err = renderSVGFilterDiffuseLightingInternal(out, snapshot, parameters, primitiveUnitsTransform, colorSpace, false); err != nil {
 				release()
 				return err
 			}
