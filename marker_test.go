@@ -7537,7 +7537,9 @@ func TestMarkerOverflowInvalidValues(t *testing.T) {
 		wantOutsideAlpha uint8
 	}{
 		{name: "invalid presentation attribute uses initial auto", markerOverflow: "sideways", wantOutsideAlpha: 128},
+		{name: "SVG overflow clip keyword is not in the SVG value set", markerOverflow: "clip", wantOutsideAlpha: 128},
 		{name: "invalid stylesheet declaration is ignored", stylesheet: "marker { overflow: sideways; }", markerOverflow: "visible", wantOutsideAlpha: 128},
+		{name: "higher-specificity overflow clip is filtered before cascade", stylesheet: "marker { overflow: visible; } #box { overflow: clip; }", wantOutsideAlpha: 128},
 		{name: "invalid inline declaration leaves stylesheet value", stylesheet: "marker { overflow: hidden; }", markerStyle: "overflow: sideways", wantOutsideAlpha: 0},
 		{name: "invalid inline declaration leaves presentation value", markerOverflow: "visible", markerStyle: "overflow: sideways", wantOutsideAlpha: 128},
 		{name: "invalid higher-specificity stylesheet declaration is filtered before cascade", stylesheet: "marker { overflow: visible; } #box { overflow: sideways; }", wantOutsideAlpha: 128},
@@ -11995,5 +11997,43 @@ func TestMarkerStrokeWidthScalingComposesWithViewBoxMeetAndClipping(t *testing.T
 	want := render("userSpaceOnUse", "8", "8")
 	if !bytes.Equal(got, want) {
 		t.Fatal("strokeWidth scaling differs from equivalent userSpaceOnUse viewport after viewBox meet and clipping")
+	}
+}
+
+// L1487 — SVG 1.1 clip:auto is independent of Marker overflow, while
+// clip:rect() is intersected with the viewport only when overflow clips it.
+func TestMarkerLegacyClipInteractsWithOverflowVisibility(t *testing.T) {
+	render := func(overflow, clip string) []byte {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+			<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+				refX="0" refY="0" orient="0" overflow="` + overflow + `" clip="` + clip + `">
+				<rect x="0" y="0" width="8" height="4" fill="red"/>
+			</marker></defs>
+			<path d="M2 3 L4 3" fill="none" stroke="none" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 16, Height: 8})
+		if err != nil { t.Fatalf("Render(overflow=%q clip=%q): %v", overflow, clip, err) }
+		rgba, ok := img.(*image.RGBA)
+		if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
+		return append([]byte(nil), rgba.Pix...)
+	}
+	autoVisible := render("visible", "auto")
+	autoHidden := render("hidden", "auto")
+	if !bytes.Equal(autoVisible, autoHidden) {
+		t.Fatal("clip:auto must constrain the Marker viewport regardless of overflow visibility")
+	}
+	rectVisible := render("visible", "rect(0, 8, 4, 0)")
+	rectHidden := render("hidden", "rect(0, 8, 4, 0)")
+	if bytes.Equal(rectVisible, rectHidden) {
+		t.Fatal("clip:rect() extending beyond the viewport must distinguish visible from hidden overflow")
+	}
+	// The Marker viewport begins at x=4 and ends at x=8. The legacy clip
+	// extends to x=12, so only overflow=visible may paint at x=9.
+	if got := rectVisible[(3*16+9)*4+3]; got == 0 {
+		t.Fatal("overflow=visible with clip:rect() did not paint beyond the Marker viewport")
+	}
+	if got := rectHidden[(3*16+9)*4+3]; got != 0 {
+		t.Fatal("overflow=hidden with clip:rect() painted beyond the Marker viewport")
 	}
 }
