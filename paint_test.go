@@ -3412,7 +3412,7 @@ func TestSVGPathLengthDashCalibrationMetadataPreservesOddList(t *testing.T) {
 	values, scaleEntries, unscaledParts := parseDashArrayWithViewportPathLength("2 10% 3", parent)
 	wantValues := []float64{2, 10, 3, 2, 10, 3}
 	wantScale := []bool{true, false, true, true, false, true}
-	if len(values) != len(wantValues) || len(scaleEntries) != len(wantScale) {
+	if len(values) != len(wantValues) || len(scaleEntries) != len(wantScale) || len(unscaledParts) != len(wantScale) {
 		t.Fatalf("parsed values/scale metadata lengths = %d/%d, want %d/%d", len(values), len(scaleEntries), len(wantValues), len(wantScale))
 	}
 	for i := range wantValues {
