@@ -15431,6 +15431,6 @@ Added grouped smooth-quadratic (T) marker-tangent regressions to the existing `p
 
 ## 2026-12-18 — L1478 progress update
 
-Completed source tracing of `arcEndpointTangents` through `parsePath` marker metadata and `markerOrientation`. Added grouped parser tests for both sweep directions, undersized-radii correction, rotation covariance, large-arc selection, and Marker start/end orientation. Added public `Render` regressions in the existing `marker_test.go` comparing automatic orientation against explicit analytic angles, checking a transformed arc, and checking zero-radius chord fallback.
+Completed source tracing of `arcEndpointTangents` through `parsePath` marker metadata and `markerOrientation`. Added grouped parser tests for both sweep directions, undersized-radii correction, rotation covariance, large-arc selection, and Marker start/end orientation. Added public `Render` regressions in the existing `marker_test.go` comparing automatic orientation against explicit analytic angles, checking a parent-group-transformed arc against the equivalent local-space angle, and checking zero-radius chord fallback. A follow-up source audit corrected the transformed test's explicit oracle: the parent transform rotates the Marker instance, so the explicit angle must remain the local 90-degree tangent rather than applying the group rotation twice.
 
 No production change was justified by the source audit. Tests have not been executed; independent renderer comparison is still outstanding. GitHub CI remains non-blocking per the development instruction.
