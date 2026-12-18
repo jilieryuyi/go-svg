@@ -14259,3 +14259,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - The planner's resolution order mirrors runtime lookup: built-in inputs are resolved before named results; named results match exact strings; forward/missing names fall back to the preceding primitive.
 - Status: regression authored; execution unverified. GitHub Actions remains non-blocking under the temporary infrastructure waiver.
 - Next L1311: inspect the XML attribute normalization boundary and CSS custom-ident constraints for result names; distinguish parser normalization from Filter Effects input-resolution semantics before changing production behavior.
+
+
+## 2026-12-18 — SVG conformance L1311: Unicode Filter custom-ident values
+
+- Audited XML attribute character-reference decoding and the Filter Effects custom-ident boundary.
+- Added a grouped planner regression for Unicode Latin/Greek identifiers, `_`/`-` prefixes, dashed identifiers, and composed/decomposed Unicode sequences.
+- Confirmed that the tested valid identifiers are matched by exact code-point sequence; no Unicode normalization is applied.
+- Explicitly excluded NBSP as a positive identifier fixture: CSS Syntax does not classify it as a non-ASCII identifier code point.
+- Status: regression authored; execution unverified. No production behavior changed.
+- Next L1312: test CSS escape decoding and invalid custom-ident values (CSS-wide keywords, `default`, malformed identifier forms), and establish normative fallback behavior before implementation changes.
