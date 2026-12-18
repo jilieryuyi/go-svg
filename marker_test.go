@@ -14511,3 +14511,41 @@ func TestMarkerShorthandCSSWideKeywordsExpandConsistently(t *testing.T) {
 		}
 	}
 }
+
+// L1828: nested var() fallback expressions are resolved recursively, and
+// cyclic custom-property references select the outer fallback without
+// exposing a lower cascade declaration.
+func TestMarkerNestedVarFallbackAndCycleResolution(t *testing.T) {
+	tests := []struct {
+		name, declarations, want string
+	}{
+		{
+			name: "nested custom property fallback",
+			declarations: ".shape { --outer: var(--missing, url(#fallback)); marker-start: var(--outer); }",
+			want: "url(#fallback)",
+		},
+		{
+			name: "nested fallback expression",
+			declarations: ".shape { marker-mid: var(--missing, var(--also-missing, none)); }",
+			want: "none",
+		},
+		{
+			name: "cyclic reference uses fallback",
+			declarations: ".shape { --first: var(--second); --second: var(--first); marker-end: var(--first, url(#safe)); }",
+			want: "url(#safe)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			root.children = []*svgNode{{name: "style", parent: root, text: tc.declarations}}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			property := "marker-start"
+			if tc.name == "nested fallback expression" { property = "marker-mid" }
+			if tc.name == "cyclic reference uses fallback" { property = "marker-end" }
+			if got := computedMarkerProperty(node, property, "inherited-marker", nil); got != tc.want {
+				t.Fatalf("%s = %q, want %q", property, got, tc.want)
+			}
+		})
+	}
+}
