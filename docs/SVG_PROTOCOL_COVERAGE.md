@@ -11157,3 +11157,10 @@ Added a grouped pixel regression in `engine_viewport_test.go` for `clipPathUnits
 Added a grouped pixel regression in `engine_viewport_test.go` for two `<use>` instances referencing a translated group with a rectangle at a non-zero local x coordinate. The assertions exercise the ordering of local geometry bounds, the referenced group's transform, and each instance's x placement while applying a normalized half-width objectBoundingBox ClipPath. No production code or new test file was needed.
 
 **Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. This targeted case does not establish complete transformed objectBoundingBox or SVG protocol coverage.
+
+
+## 2026-12-18 — nested use geometry bounds for objectBoundingBox clipping L1599
+
+Added a grouped pixel regression in `engine_viewport_test.go` for an outer `<use>` referencing a group that contains an inner `<use>` of a rectangle. The inner use contributes its own x offset, and two outer instances add separate offsets. Pixel assertions verify that the normalized half-width ClipPath follows the nested geometry's final bounds independently for both instances. No production code or new test file was needed.
+
+**Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. This targeted regression does not establish complete nested-use or SVG protocol coverage.
