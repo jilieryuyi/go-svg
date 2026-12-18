@@ -3875,3 +3875,36 @@ func TestCSSMalformedAtRuleRecoveryPreservesFollowingRules(t *testing.T) {
 		})
 	}
 }
+
+func TestCSSDeclarationComponentValueCurlyBlocks(t *testing.T) {
+	style := `--tokens: { color: red; opacity: .5 }; fill: blue`
+	declarations := cssDeclarations(style)
+	if got, want := declarations["--tokens"], "{ color: red; opacity: .5 }"; got != want {
+		t.Fatalf("custom property block = %q, want %q", got, want)
+	}
+	if got, want := declarations["fill"], "blue"; got != want {
+		t.Fatalf("following declaration = %q, want %q", got, want)
+	}
+}
+
+func TestCSSDeclarationColonAndImportantInsideCurlyBlock(t *testing.T) {
+	style := `--tokens: { color: red; priority: !important }; fill: blue !important; fill: green`
+	declarations := cssDeclarations(style)
+	if got, want := declarations["--tokens"], "{ color: red; priority: !important }"; got != want {
+		t.Fatalf("custom property block = %q, want %q", got, want)
+	}
+	if got, want := declarations["fill"], "blue"; got != want {
+		t.Fatalf("important declaration = %q, want %q", got, want)
+	}
+}
+
+func TestCSSDeclarationRejectsMismatchedCurlyBlock(t *testing.T) {
+	style := `--broken: { color: red ]; fill: green`
+	declarations := cssDeclarations(style)
+	if _, ok := declarations["--broken"]; ok {
+		t.Fatal("mismatched curly block must not produce a custom-property declaration")
+	}
+	if got, want := declarations["fill"], "green"; got != want {
+		t.Fatalf("declaration after malformed block = %q, want %q", got, want)
+	}
+}
