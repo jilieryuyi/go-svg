@@ -11654,3 +11654,8 @@ Fixed clipped reverse-input analysis to use the same effective primitiveUnits/ta
 
 
 VP-054 follow-up: Added href inheritance and local userSpaceOnUse override regression coverage for clipped feConvolveMatrix reverse dependencies. Implementation and regression-source scope is complete; runtime execution and independent-renderer comparison remain pending.
+
+
+### 2026-12-19 — VP-055 Lighting primitiveUnits geometry
+
+Fixed feDiffuseLighting and feSpecularLighting to use the effective Filter primitiveUnits/target affine matrix. This maps point/spot light XY coordinates and kernelUnitLength sampling consistently for objectBoundingBox filters. Added non-square-target equivalence tests for diffuse/specular point and spot lights in filter_test.go. Distant-light affine comparison and runtime verification remain open.
