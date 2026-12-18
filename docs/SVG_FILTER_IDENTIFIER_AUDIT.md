@@ -197,3 +197,12 @@ Added `TestSVGObjectBoundingBoxClipNestedSVGOverflowParity` in the existing `fil
 Static path review: geometry bounds intersect nested SVG descendants with the physical viewport for default/hidden overflow; raster rendering isolates the nested SVG surface and composites it through the corresponding viewport rectangle. The visible case intentionally omits that viewport intersection. No production-code defect was established in this pass. Runtime tests remain unexecuted.
 
 Next L1347: cover transformed nested viewport clips (rotation/skew), nested viewport clips intersecting explicit clip:rect(), and overflow declarations resolved through CSS variables and CSS-wide keywords.
+
+
+## L1347 — computed overflow values in nested clip viewports
+
+Added `TestSVGObjectBoundingBoxClipOverflowCSSComputedValues` to the existing `filter_test.go`. It covers `overflow` resolved through custom properties (`hidden` and `visible`) and explicit `inherit` from a parent group, while the nested SVG contributes objectBoundingBox clip geometry. Interior/exterior pixel samples distinguish clipping from visible overflow.
+
+The raster path also has a separate intersection for physical viewport clipping and legacy `clip:rect()` in the mapped user coordinate system. This pass records that behavior for follow-up transformed intersection coverage; it does not claim a new implementation fix. Runtime tests remain unexecuted.
+
+Next L1348: add pixel coverage for transformed nested viewport clipping intersected with `clip:rect()`, including non-zero viewBox origins and rotation/skew.

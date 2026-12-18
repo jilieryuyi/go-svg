@@ -42791,3 +42791,20 @@ func TestSVGObjectBoundingBoxClipNestedSVGOverflowParity(t *testing.T) {
 		if tt.wantOutside { if outside.A < 240 || farOutside.A < 240 { t.Fatalf("overflow=visible outside samples = %#v, %#v; want painted overflow", outside, farOutside) } } else if outside.A != 0 || farOutside.A != 0 { t.Fatalf("clipped overflow samples = %#v, %#v; want transparent", outside, farOutside) }
 	}) }
 }
+
+
+// L1347: nested SVG overflow must use computed CSS values inside clip geometry.
+func TestSVGObjectBoundingBoxClipOverflowCSSComputedValues(t *testing.T) {
+	tests := []struct { name, parentAttrs, childAttrs string; wantOutside bool }{
+		{name: "custom property hidden", childAttrs: `style="--clip-mode:hidden" overflow="var(--clip-mode)"`, wantOutside: false},
+		{name: "custom property visible", childAttrs: `style="--clip-mode:visible" overflow="var(--clip-mode)"`, wantOutside: true},
+		{name: "inherit visible from parent", parentAttrs: `overflow="visible"`, childAttrs: `overflow="inherit"`, wantOutside: true},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><defs><clipPath id="computed-overflow" clipPathUnits="objectBoundingBox"><g ` + tt.parentAttrs + `><svg x="0.25" y="0.25" width="0.5" height="0.5" viewBox="0 0 2 2" ` + tt.childAttrs + `><rect x="-2" y="-2" width="6" height="6"/></svg></g></clipPath></defs><rect x="10" y="5" width="20" height="10" fill="#20c040" clip-path="url(#computed-overflow)"/></svg>`
+		img, err := Render([]byte(svg), Options{Width: 40, Height: 20}); if err != nil { t.Fatalf("Render computed overflow clip: %v", err) }
+		outside, inside, farOutside := img.RGBAAt(12,10), img.RGBAAt(20,10), img.RGBAAt(28,10)
+		if inside.A < 240 || inside.G < 200 { t.Fatalf("inside sample = %#v; want opaque green", inside) }
+		if tt.wantOutside { if outside.A < 240 || farOutside.A < 240 { t.Fatalf("visible overflow samples = %#v, %#v; want painted", outside, farOutside) } } else if outside.A != 0 || farOutside.A != 0 { t.Fatalf("hidden overflow samples = %#v, %#v; want transparent", outside, farOutside) }
+	}) }
+}

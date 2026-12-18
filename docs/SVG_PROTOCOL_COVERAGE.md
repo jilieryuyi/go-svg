@@ -9238,3 +9238,12 @@ Added `TestSVGObjectBoundingBoxClipNestedSVGOverflowParity` for default, explici
 Static review found matching viewport clipping behavior in geometry measurement and raster surface composition. Runtime execution remains pending.
 
 Next L1347: test transformed viewport clipping, intersection with explicit `clip:rect()`, and overflow computed-value handling for CSS variables and CSS-wide keywords.
+
+
+## L1347 — CSS-computed overflow in nested objectBoundingBox clip geometry (2026-12-18)
+
+Added `TestSVGObjectBoundingBoxClipOverflowCSSComputedValues` for custom-property values `hidden`/`visible` and explicit `inherit` on nested SVG viewport overflow. Assertions compare pixels inside and outside the viewport while the nested SVG is used as clip geometry.
+
+Runtime execution remains pending. Existing raster composition intersects physical viewport and `clip:rect()` predicates in device space; transformed intersection remains the next coverage target.
+
+Next L1348: test transformed viewport plus `clip:rect()` intersection, including non-zero viewBox origins and rotation/skew.
