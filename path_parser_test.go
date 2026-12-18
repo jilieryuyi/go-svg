@@ -5625,6 +5625,14 @@ func TestMarkerOrientationUsesEllipticalArcEndpointTangents(t *testing.T) {
 	if math.Abs(start+90) > 1e-9 || math.Abs(end-90) > 1e-9 {
 		t.Fatalf("arc Marker orientations = %.12f / %.12f degrees, want -90 / 90", start, end)
 	}
+
+	// SVG 2 auto-start-reverse changes only the start Marker orientation;
+	// the same analytic arc tangent is retained at the end Marker.
+	reversedStart := markerOrientation("auto-start-reverse", p.vertices, p.incoming, p.outgoing, 0, false, 0)
+	reversedEnd := markerOrientation("auto-start-reverse", p.vertices, p.incoming, p.outgoing, 1, false, 2)
+	if math.Abs(reversedStart-90) > 1e-9 || math.Abs(reversedEnd-90) > 1e-9 {
+		t.Fatalf("arc auto-start-reverse orientations = %.12f / %.12f degrees, want 90 / 90", reversedStart, reversedEnd)
+	}
 }
 
 
