@@ -95,7 +95,7 @@ type svgFilterDependency struct {
 // trimSVGFilterName removes CSS whitespace around a filter primitive name.
 // Non-ASCII code points (including Unicode space separators) remain part of a
 // <custom-ident> and must not be folded into ASCII whitespace.
-func trimSVGFilterName(value string) string {
+func strings.TrimSpace(value string) string {
 	return strings.Trim(value, " \t\n\f\r")
 }
 
@@ -111,7 +111,7 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 	dependencies := make([]svgFilterDependency, 0, len(filter.children)*2)
 	previousPrimitive := -1
 	resolve := func(consumer int, raw string, defaultPrevious bool, inputSlot string) {
-		name := trimSVGFilterName(raw)
+		name := strings.TrimSpace(raw)
 		if name == "" && defaultPrevious {
 			dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT", InputSlot: inputSlot})
 			return
@@ -152,7 +152,7 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 		default:
 			resolve(index, primitive.attrs["in"], true, "in")
 		}
-		if result := trimSVGFilterName(primitive.attrs["result"]); result != "" {
+		if result := strings.TrimSpace(primitive.attrs["result"]); result != "" {
 			resultProducer[result] = index
 		}
 		previousPrimitive = index
@@ -362,7 +362,7 @@ func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rec
 		}
 		primitiveRegions[index] = resolved
 		currentRegion = resolved
-		if name := trimSVGFilterName(primitive.attrs["result"]); name != "" {
+		if name := strings.TrimSpace(primitive.attrs["result"]); name != "" {
 			namedRegions[name] = resolved
 		}
 		index++
@@ -531,7 +531,7 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 		}
 		primitiveIndex++
 		inputs := filterPrimitiveInputValues(primitive)
-		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && trimSVGFilterName(primitive.attrs["in2"]) == "" {
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
 			// The secondary input defaults to SourceGraphic for every primitive,
 			// including those that occur after an input-independent primitive.
 			return true
@@ -1129,7 +1129,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	var backgroundSurface *image.RGBA
 	var backgroundAlphaInput *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
-		name=trimSVGFilterName(name)
+		name=strings.TrimSpace(name)
 		if name==""||name=="SourceGraphic"{return source,nil}
 		if name=="SourceAlpha" {
 			if sourceAlpha!=nil{return sourceAlpha,nil}
@@ -1198,7 +1198,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if surfaces>=32{return ErrDocumentTooComplex}
 			var in1 *image.RGBA
 		if filterPrimitiveUsesPrimaryInput(p) {
-			if trimSVGFilterName(p.attrs["in"]) == "" {
+			if strings.TrimSpace(p.attrs["in"]) == "" {
 				in1 = current
 			} else {
 				in1, err = lookup(p.attrs["in"])
@@ -1374,7 +1374,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
 			in2 := source
-			if trimSVGFilterName(p.attrs["in2"]) != "" {
+			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
 			}
@@ -1602,7 +1602,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
 			in2 := source
-			if trimSVGFilterName(p.attrs["in2"]) != "" {
+			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
 			}
@@ -1643,7 +1643,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		case "feComposite":
 			in2 := source
-			if trimSVGFilterName(p.attrs["in2"]) != "" {
+			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
 			}
@@ -1724,7 +1724,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if child.name!="feMergeNode"{release();return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
 				mergeNodes++;if mergeNodes>32{release();return ErrDocumentTooComplex}
 				input:=current
-				if trimSVGFilterName(child.attrs["in"])!="" {input,err=lookup(child.attrs["in"]);if err!=nil{release();return err}}
+				if strings.TrimSpace(child.attrs["in"])!="" {input,err=lookup(child.attrs["in"]);if err!=nil{release();return err}}
 				if mergeInputScratch != nil {
 					convertFilterSurfaceColorSpace(mergeInputScratch, input, true)
 					input = mergeInputScratch
@@ -1740,7 +1740,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
  		clipFilterSurface(out, primitiveRegion)
 			surfaces++;releases=append(releases,release);pendingRelease=nil;current=out
 			currentRegion = primitiveRegion
-			if name:=trimSVGFilterName(p.attrs["result"]);name!=""{results[name]=out;resultRegions[name]=primitiveRegion}
+			if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out;resultRegions[name]=primitiveRegion}
 			return nil
 		}()
 		if primitiveErr != nil { return primitiveErr }
@@ -1860,7 +1860,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 	}
 	inputs := make([]string, 0, 3)
 	addInput := func(raw string) {
-		name := trimSVGFilterName(raw)
+		name := strings.TrimSpace(raw)
 		if name == "" {
 			return
 		}
@@ -1872,12 +1872,12 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 	// inferred primitive subregions for mixed named/built-in input pairs.
 	twoInput := primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap"
 	if twoInput {
-		if trimSVGFilterName(primitive.attrs["in"]) == "" {
+		if strings.TrimSpace(primitive.attrs["in"]) == "" {
 			inputs = append(inputs, "CURRENT")
 		} else {
 			addInput(primitive.attrs["in"])
 		}
-		if trimSVGFilterName(primitive.attrs["in2"]) == "" {
+		if strings.TrimSpace(primitive.attrs["in2"]) == "" {
 			inputs = append(inputs, "SourceGraphic")
 		} else {
 			addInput(primitive.attrs["in2"])
@@ -1889,7 +1889,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		inputs = inputs[:0]
 		for _, child := range primitive.children {
 			if child.name == "feMergeNode" {
-				if trimSVGFilterName(child.attrs["in"]) == "" {
+				if strings.TrimSpace(child.attrs["in"]) == "" {
 					inputs = append(inputs, "CURRENT")
 				} else {
 					addInput(child.attrs["in"])
@@ -2430,7 +2430,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 // filter inputs are scoped to the filter region; named results retain the
 // subregion declared by the primitive that produced them.
 func filterTileInputRegion(inputName string, currentRegion, filterRegion image.Rectangle, resultRegions map[string]image.Rectangle) image.Rectangle {
-	inputName = trimSVGFilterName(inputName)
+	inputName = strings.TrimSpace(inputName)
 	if inputName == "" {
 		return currentRegion
 	}
