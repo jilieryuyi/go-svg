@@ -16526,3 +16526,15 @@ Added a regression distributing transforms across the ancestor group, outer use,
 - [ ] Validate focused/full tests, vet, independent renderer output, and SVG coordinate-space/matrix-order semantics.
 
 Tests remain grouped in `engine_viewport_test.go`; no production code or new test file was added. No 100% conformance claim is made.
+
+## 2026-12-18 — L1616: nested viewport and ClipPath clipping order
+
+Added a regression separating three constraints: referenced SVG viewport overflow, symbol viewport overflow, and the outer use-instance ClipPath. Independent masks are compared with the combined render under a rotated/non-uniformly-scaled ancestor.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover each viewport/ClipPath boundary independently.
+- [x] Assert the combined result remains inside all individual clipping constraints.
+- [ ] Run focused/full tests, vet, and independent SVG renderer comparison; establish normative ordering before any implementation change.
+
+Tests remain grouped in `engine_viewport_test.go`; no new test file or production change. Full clipping-order conformance remains open.
