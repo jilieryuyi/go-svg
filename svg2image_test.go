@@ -1050,6 +1050,31 @@ func TestRenderPathLengthScalesPositiveAndNegativeDashOffset(t *testing.T) {
 }
 
 
+// Odd-length dash arrays repeat their complete sequence before pathLength
+// calibration. The rendered result must match the equivalent explicit even
+// sequence, including the calibrated dash phase.
+func TestRenderPathLengthOddDashArrayRepeatsBeforeCalibration(t *testing.T) {
+	render := func(dash string) *image.RGBA {
+		t.Helper()
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 16"><path d="M4 8 H44" fill="none" stroke="black" stroke-width="2" stroke-linecap="butt" pathLength="20" stroke-dasharray="%s" stroke-dashoffset="1"/></svg>`, dash)
+		img, err := Render([]byte(svg), Options{Width: 48, Height: 16})
+		if err != nil {
+			t.Fatalf("Render(dasharray=%q): %v", dash, err)
+		}
+		return img
+	}
+	odd := render("2 3 4")
+	explicitEven := render("2 3 4 2 3 4")
+	for y := 0; y < odd.Bounds().Dy(); y++ {
+		for x := 0; x < odd.Bounds().Dx(); x++ {
+			if got, want := odd.RGBAAt(x, y), explicitEven.RGBAAt(x, y); got != want {
+				t.Fatalf("odd dasharray differs from explicit repeated sequence at (%d,%d): %v != %v", x, y, got, want)
+			}
+		}
+	}
+}
+
+
 // Equivalent pathLength/dasharray ratios must produce identical rendered
 // dash geometry on curves and elliptical arcs, not just on straight segments.
 func TestRenderPathLengthCalibratesCurvedAndArcDashPatterns(t *testing.T) {
