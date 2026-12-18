@@ -42917,3 +42917,56 @@ func TestNestedSVGClipRectNonZeroViewBoxAndTransform(t *testing.T) {
 		})
 	}
 }
+
+
+// L1350: clip:rect() resolution must preserve the nested viewBox coordinate
+// origin, resolve em/ex against computed font size, and safely reject singular
+// compositor transforms without painting outside an undefined inverse map.
+func TestSVG11ClipRectResolutionAndSingularTransformEdges(t *testing.T) {
+	node := &svgNode{name: "svg", attrs: map[string]string{"viewBox": "-5 -7 20 30"}}
+	tests := []struct {
+		name, value string
+		fontSize float64
+		want floatBounds
+		wantPresent bool
+	}{
+		{name: "all auto uses viewBox bounds", value: "rect(auto, auto, auto, auto)", fontSize: 10,
+			want: floatBounds{minX: -5, minY: -7, maxX: 15, maxY: 23, valid: true}, wantPresent: true},
+		{name: "em and ex resolve from font size", value: "rect(1em, 2em, 3em, 4ex)", fontSize: 10,
+			want: floatBounds{minX: 0, minY: 10, maxX: 20, maxY: 10, valid: false}, wantPresent: true},
+		{name: "invalid percentage is rejected", value: "rect(10%, 20%, 30%, 40%)", fontSize: 10,
+			wantPresent: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, present := svg11ClipBounds(tt.value, node, 20, 30, tt.fontSize)
+			if present != tt.wantPresent { t.Fatalf("svg11ClipBounds() present = %v, want %v", present, tt.wantPresent) }
+			if present && got != tt.want { t.Fatalf("svg11ClipBounds() = %#v, want %#v", got, tt.want) }
+		})
+	}
+
+	for _, tt := range []struct {
+		name string
+		viewport, user matrix
+		applyViewport bool
+	}{
+		{name: "singular viewport transform", viewport: matrix{}, user: identity(), applyViewport: true},
+		{name: "singular user transform", viewport: identity(), user: matrix{}, applyViewport: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+			layer := image.NewRGBA(dst.Bounds())
+			for i := 0; i < len(layer.Pix); i += 4 { layer.Pix[i], layer.Pix[i+3] = 255, 255 }
+			clip := floatBounds{minX: 0, minY: 0, maxX: 4, maxY: 4, valid: true}
+			if err := compositeNestedSVGClip(dst, layer, tt.viewport, 0, 0, 4, 4,
+				tt.applyViewport, tt.user, clip, 1); err != nil {
+				t.Fatalf("compositeNestedSVGClip() error = %v, want safe no-op", err)
+			}
+			for y := 0; y < 4; y++ { for x := 0; x < 4; x++ {
+				if got := dst.RGBAAt(x, y); got.A != 0 {
+					t.Fatalf("singular transform painted pixel (%d,%d): %#v; want transparent", x, y, got)
+				}
+			} }
+		})
+	}
+}
