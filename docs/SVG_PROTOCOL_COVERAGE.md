@@ -11756,3 +11756,10 @@ Added a Render regression in svg2image_test.go for cubic Bézier and elliptical-
 Extended the Render-level pathLength dash equivalence regression with transformed cubic Bézier geometry and a transformed elliptical arc using vector-effect="non-scaling-stroke". The paired cases retain pixel-for-pixel equivalence for proportionally equivalent pathLength/dasharray values after translation and non-uniform scaling. This is an integration regression source only; runtime execution and independent SVG renderer comparison remain pending.
 
 - **Status: regression source committed; runtime-unverified.**
+
+
+### L1691 — Concrete pathLength dash phase and interval locations (2026-12-19)
+
+Added a Render-level assertion for a 30-unit straight path whose author pathLength is 10 and dasharray is "2 2". The regression checks explicit covered and gap sample positions after the expected 3:1 author-distance calibration. Unlike the paired-ratio tests, this test anchors the dash phase and interval boundaries to concrete geometry. Runtime execution and independent renderer comparison remain pending.
+
+- **Status: regression source committed; runtime-unverified.**
