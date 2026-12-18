@@ -9678,3 +9678,16 @@ Added `TestSVGPathLengthWithNonScalingStrokeUsesHostSpaceDashDistances` and `Tes
 2. Verify dash distances follow the transformed centerline while stroke width remains host-space constant.
 3. Cover non-zero dashoffset and a transform list containing translation plus rotation.
 4. Compare representative pixels/dash boundaries with an independent SVG renderer; keep evidence unverified until executable validation is available.
+
+## Active SVG protocol coverage — L1392 implementation (2026-12-18)
+
+Added two further `non-scaling-stroke` regressions in the existing `paint_test.go`: `TestSVGNonScalingStrokeWithNonUniformScale` checks a vertical centerline under non-uniform scaling, calibrated dash lengths, and fixed output-space stroke width; `TestSVGNonScalingStrokeWithRotationAndTranslation` checks a translated/rotated centerline, pathLength-adjusted dash phase, and stroke-width invariance. No new test file was added.
+
+**Evidence status: authored / runtime-unverified.** The pixel assertions have not been executed; do not treat their expected coordinates as confirmed. Formatting, focused/full Go tests, vet, race validation, and independent renderer comparison remain outstanding. Transform-list composition and raster edge coverage require validation.
+
+### Next L1393 plan
+
+1. Verify transform-list composition against the matrix implementation and existing transform tests.
+2. Run the two new pixel fixtures and correct expected coordinates/edge samples from observed output.
+3. Check rotated dash phase and non-uniformly scaled dash distances against an independent SVG renderer.
+4. Keep vector-effect coverage open until actual rendering evidence supports closure.
