@@ -10485,7 +10485,7 @@ Reviewed SVG 2 closepath and stroke-linecap requirements. A closepath joins the 
 
 Added three consolidated tests to the existing `paint_test.go`: closed zero-length cap behavior in ordinary/non-scaling modes, linecap independence at a non-degenerate closed seam, and dashed raster equivalence for an explicit zero-length closepath. No production change was made pending execution and renderer comparison.
 
-Status: Implemented — unverified. Next L1402 audits zero-valued dash entries and exact dashoffset phase at closed-path seams, including first/last run merge behavior. Keep tests grouped in `paint_test.go`; no new test files.
+Status: Implemented — unverified. Next L1402 audits zero-valued dash entries and exact dashoffset phase at closed-path seams, keeping first/last dash intervals separate per the SVG 2 dash-position algorithm. Keep tests grouped in `paint_test.go`; no new test files.
 
 
 ## Active SVG protocol coverage — L1402 closed dash seam correction (2026-12-18)
@@ -10496,3 +10496,6 @@ Status: implementation + authored regression — runtime unverified. This is a n
 
 
 L1402 follow-up: corrected exact-boundary dash-offset selection. The SVG 2 dash-position algorithm uses an inclusive cumulative-end comparison; an offset exactly at the end of an on-entry creates a zero-length dash interval at the subpath origin. Updated `splitDashRuns` and added normal-path plus zero-length-subpath regressions to `paint_test.go`. Both remain runtime-unverified. Continue with zero-valued first/last dash entries and seam offsets.
+
+
+L1402 follow-up: fixed the all-zero dash-array fallback to return the original path as a single run, preserving the declared `[][]pathPoint` return type and the solid-stroke behavior. The existing `TestSVGStrokeDashAllZeroPatternFallsBackToSolidPath` remains the regression; compilation and execution have not been verified locally.
