@@ -10652,3 +10652,10 @@ Add render-equivalence regressions for stylesheet declarations versus XML pathLe
 Add render-equivalence regressions for path-length var() values inherited from ancestor inline styles and ancestor stylesheet rules. Cover missing-variable fallback, cyclic references with fallback, and local custom-property override. Keep tests in paint_test.go and compare output with direct pathLength baselines.
 
 **Status: authored — runtime-unverified.** Next audit custom-property CSS-wide keywords (inherit, initial, unset, revert, revert-layer), stylesheet layer rollback, and variable substitution that becomes invalid at computed-value time. Browser rendering parity remains an independent acceptance gate.
+
+
+## L1420 — custom-property CSS-wide keywords and computed-value invalidation (2026-12-18)
+
+Add path-length render-equivalence tests for custom-property inherit/unset, initial, revert, and revert-layer. Also cover a custom property that exists but substitutes to a value invalid for path-length: var() fallback must not be selected, and the invalid-at-computed-value declaration must not revive the pathLength presentation attribute because path-length is non-inherited and its unset result is initial none. Keep tests in paint_test.go.
+
+**Status: authored — runtime-unverified.** Verify @layer parsing and rollback with execution. Remaining work includes user-origin behavior, nested cascade-layer/important interactions, invalid token streams, and browser reference comparison.
