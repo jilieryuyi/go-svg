@@ -1329,3 +1329,77 @@ func TestBasicShapeGeometryLengthResolutionMatrix(t *testing.T) {
 		})
 	}
 }
+
+
+// L1848: rectangle corner-radius used values and degenerate dimensions.
+func TestRectangleCornerRadiusAutoInvalidAndDegenerateCases(t *testing.T) {
+	closeTo := func(got, want float64) bool { return math.Abs(got-want) < 1e-9 }
+	cases := []struct {
+		name, rx, ry string
+		wantX, wantY float64
+	}{
+		{name: "both omitted", wantX: 0, wantY: 0},
+		{name: "rx copies to ry", rx: "6", wantX: 6, wantY: 6},
+		{name: "ry copies to rx", ry: "8", wantX: 8, wantY: 8},
+		{name: "rx auto copies ry", rx: "auto", ry: "7", wantX: 7, wantY: 7},
+		{name: "ry auto copies rx", rx: "9", ry: "auto", wantX: 9, wantY: 9},
+		{name: "both auto", rx: "auto", ry: "auto", wantX: 0, wantY: 0},
+		{name: "negative rx invalid", rx: "-3", ry: "5", wantX: 0, wantY: 5},
+		{name: "negative ry invalid", rx: "4", ry: "-2", wantX: 4, wantY: 0},
+		{name: "invalid rx", rx: "bogus", ry: "5", wantX: 0, wantY: 5},
+		{name: "percentage axes", rx: "10%", ry: "20%", wantX: 20, wantY: 20},
+		{name: "clamp each axis", rx: "90", ry: "90", wantX: 10, wantY: 10},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rx, ry := svgRectCornerRadii(tc.rx, tc.ry, 200, 100, 20, 20, 16, 16)
+			if !closeTo(rx, tc.wantX) || !closeTo(ry, tc.wantY) {
+				t.Fatalf("used radii=(%v,%v), want (%v,%v)", rx, ry, tc.wantX, tc.wantY)
+			}
+		})
+	}
+
+	render := func(elem string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">` + elem + `</svg>`)
+		img, err := Render(src, Options{Width: 24, Height: 24})
+		if err != nil { t.Fatalf("Render(%s): %v", elem, err) }
+		rgba, ok := img.(*image.RGBA)
+		if !ok { t.Fatalf("Render returned %T, want *image.RGBA", img) }
+		return rgba
+	}
+	corner := image.Pt(2, 2)
+	centerTop := image.Pt(12, 2)
+	for _, tc := range []struct {
+		name, elem string
+		cornerPainted bool
+	}{
+		{name: "rx alone copies to ry", elem: `<rect x="2" y="2" width="20" height="20" rx="8" fill="red"/>`, cornerPainted: false},
+		{name: "ry alone copies to rx", elem: `<rect x="2" y="2" width="20" height="20" ry="8" fill="red"/>`, cornerPainted: false},
+		{name: "negative rx is ignored", elem: `<rect x="2" y="2" width="20" height="20" rx="-8" fill="red"/>`, cornerPainted: true},
+		{name: "auto rx and ry are square", elem: `<rect x="2" y="2" width="20" height="20" rx="auto" ry="auto" fill="red"/>`, cornerPainted: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img := render(tc.elem)
+			gotCorner := img.RGBAAt(corner.X, corner.Y).A != 0
+			if gotCorner != tc.cornerPainted {
+				t.Fatalf("corner painted=%v, want %v", gotCorner, tc.cornerPainted)
+			}
+			if img.RGBAAt(centerTop.X, centerTop.Y).A == 0 {
+				t.Fatal("rectangle top edge center should remain painted")
+			}
+		})
+	}
+
+	for _, tc := range []struct{name, elem string}{
+		{name: "zero width", elem: `<rect x="2" y="2" width="0" height="18" fill="red" stroke="blue" stroke-width="4"/>`},
+		{name: "zero height", elem: `<rect x="2" y="2" width="18" height="0" fill="red" stroke="blue" stroke-width="4"/>`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img := render(tc.elem)
+			for y:=0;y<24;y++ { for x:=0;x<24;x++ {
+				if img.RGBAAt(x,y).A != 0 { t.Fatalf("degenerate rect painted at (%d,%d)",x,y) }
+			} }
+		})
+	}
+}
