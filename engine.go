@@ -1943,7 +1943,12 @@ type svgStyle struct {
 	lineJoin string
 	miterLimit float64
 	dashArray []float64
+	// dashArrayPathLengthScale marks entries expressed as numbers/lengths.
+	// Percentage-based entries are viewport-relative and are not calibrated
+	// by the pathLength attribute.
+	dashArrayPathLengthScale []bool
 	dashOffset float64
+	dashOffsetPathLengthScale bool
 	nonScalingStroke bool
 	markerStart string
 	markerMid string
@@ -6378,14 +6383,18 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		switch strings.ToLower(strings.TrimSpace(v)) {
 		case "initial", "none", "revert":
 			s.dashArray = nil
+			s.dashArrayPathLengthScale = nil
 		case "inherit", "unset":
 			s.dashArray = append([]float64(nil), parent.dashArray...)
+			s.dashArrayPathLengthScale = append([]bool(nil), parent.dashArrayPathLengthScale...)
 		default:
-			parsed := parseDashArrayWithViewport(v, parent)
+			parsed, scaleEntries := parseDashArrayWithViewportPathLength(v, parent)
 			if len(parsed) == 0 {
 				s.dashArray = append([]float64(nil), parent.dashArray...)
+				s.dashArrayPathLengthScale = append([]bool(nil), parent.dashArrayPathLengthScale...)
 			} else {
 				s.dashArray = parsed
+				s.dashArrayPathLengthScale = scaleEntries
 			}
 		}
 	}
@@ -6393,14 +6402,18 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		switch strings.ToLower(strings.TrimSpace(v)) {
 		case "initial", "revert":
 			s.dashOffset = 0
+			s.dashOffsetPathLengthScale = true
 		case "inherit", "unset":
 			s.dashOffset = parent.dashOffset
+			s.dashOffsetPathLengthScale = parent.dashOffsetPathLengthScale
 		default:
 			parsed := svgStrokeLength(v, math.NaN(), parent)
 			if finiteMatrixValue(parsed) {
 				s.dashOffset = parsed
+				s.dashOffsetPathLengthScale = !strings.Contains(v, "%")
 			} else {
 				s.dashOffset = parent.dashOffset
+				s.dashOffsetPathLengthScale = parent.dashOffsetPathLengthScale
 			}
 		}
 	}
@@ -6655,9 +6668,18 @@ func svgStrokeLength(raw string, fallback float64, parent svgStyle) float64 {
 // parseDashArrayWithViewport parses the SVG dash list while retaining CSS
 // length-percentage components (including whitespace inside calc()).
 func parseDashArrayWithViewport(raw string, parent svgStyle) []float64 {
+	values, _ := parseDashArrayWithViewportPathLength(raw, parent)
+	return values
+}
+
+// parseDashArrayWithViewportPathLength also records which entries are subject
+// to pathLength calibration. A percentage contribution is viewport-relative
+// and must remain unchanged by pathLength.
+func parseDashArrayWithViewportPathLength(raw string, parent svgStyle) ([]float64, []bool) {
 	raw = strings.TrimSpace(raw)
-	if raw == "" || strings.EqualFold(raw, "none") { return nil }
+	if raw == "" || strings.EqualFold(raw, "none") { return nil, nil }
 	values := make([]float64, 0, min(len(raw)/2+1, maxSVGDashArrayValues))
+	scaleEntries := make([]bool, 0, cap(values))
 	start, depth := 0, 0
 	flush := func(end int) bool {
 		component := strings.TrimSpace(raw[start:end])
@@ -6665,6 +6687,7 @@ func parseDashArrayWithViewport(raw string, parent svgStyle) []float64 {
 		value := svgStrokeLength(component, math.NaN(), parent)
 		if !finiteMatrixValue(value) || value < 0 { return false }
 		values = append(values, value)
+		scaleEntries = append(scaleEntries, !strings.Contains(component, "%"))
 		return true
 	}
 	for i := 0; i < len(raw); i++ {
@@ -6673,22 +6696,25 @@ func parseDashArrayWithViewport(raw string, parent svgStyle) []float64 {
 			depth++
 		case ')':
 			depth--
-			if depth < 0 { return nil }
+			if depth < 0 { return nil, nil }
 		case ',', ' ', '\t', '\n', '\r', '\f':
 			if depth == 0 {
-				if !flush(i) { return nil }
+				if !flush(i) { return nil, nil }
 				start = i + 1
 				for start < len(raw) && (raw[start] == ',' || raw[start] == ' ' || raw[start] == '\t' || raw[start] == '\n' || raw[start] == '\r' || raw[start] == '\f') { start++ }
 				i = start - 1
 			}
 		}
 	}
-	if depth != 0 || !flush(len(raw)) || len(values) == 0 { return nil }
+	if depth != 0 || !flush(len(raw)) || len(values) == 0 { return nil, nil }
 	sum := 0.0
-	for _, value := range values { sum += value; if !finiteMatrixValue(sum) { return nil } }
-	if sum <= 0 { return nil }
-	if len(values)%2 == 1 { values = append(values, values...) }
-	return values
+	for _, value := range values { sum += value; if !finiteMatrixValue(sum) { return nil, nil } }
+	if sum <= 0 { return nil, nil }
+	if len(values)%2 == 1 {
+		values = append(values, values...)
+		scaleEntries = append(scaleEntries, scaleEntries...)
+	}
+	return values, scaleEntries
 }
 
 func parseDashArray(raw string) []float64 {
