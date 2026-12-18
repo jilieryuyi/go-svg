@@ -13039,12 +13039,19 @@ func TestMarkerContentGeometryBoundsRejectsNegativeFilterRegionDimensions(t *tes
 	if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected unsupported negative filter region dimension error, got %v", err) }
 }
 
-func TestMarkerContentGeometryBoundsRejectsFilterHrefInheritance(t *testing.T) {
+func TestMarkerContentGeometryBoundsSupportsFilterHrefInheritance(t *testing.T) {
 	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
 	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{"width":"10", "height":"10", "filter":"url(#f)"}}}
+	base := &svgNode{name:"filter", attrs:map[string]string{
+		"filterUnits":"userSpaceOnUse", "x":"-20", "y":"-10", "width":"80", "height":"60",
+	}}
 	filter := &svgNode{name:"filter", attrs:map[string]string{"href":"#base"}}
-	_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter, "base":{name:"filter"}}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
-	if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected unsupported Filter href inheritance error, got %v", err) }
+	bounds, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter, "base":base}, nil,
+		100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if err != nil { t.Fatalf("inherited userSpaceOnUse Filter bounds: %v", err) }
+	if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 20 || bounds.maxY != 20 {
+		t.Fatalf("inherited Filter bounds = %+v, want Marker viewport [0,0]-[20,20]", bounds)
+	}
 }
 
 func TestMarkerContentGeometryBoundsRejectsMissingFilterReference(t *testing.T) {
@@ -13885,10 +13892,8 @@ func TestMarkerContentGeometryBoundsRejectsCyclicFilterHrefInheritance(t *testin
 }
 
 
-// VP-051: a valid xlink:href chain is still unsupported by the Marker
-// geometry estimator; it must not silently ignore inherited filterUnits,
-// region attributes, or primitive children from the referenced resource.
-func TestMarkerContentGeometryBoundsRejectsValidXLinkFilterInheritance(t *testing.T) {
+// VP-051: xlink:href inherits region attributes and primitive children.
+func TestMarkerContentGeometryBoundsSupportsValidXLinkFilterInheritance(t *testing.T) {
 	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
 	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
 		"x":"2", "y":"3", "width":"10", "height":"8", "filter":"url(#derived)",
@@ -13897,9 +13902,10 @@ func TestMarkerContentGeometryBoundsRejectsValidXLinkFilterInheritance(t *testin
 		"filterUnits":"userSpaceOnUse", "x":"-20", "y":"-10", "width":"80", "height":"60",
 	}, children:[]*svgNode{{name:"feGaussianBlur", attrs:map[string]string{"stdDeviation":"4"}}}}
 	derived := &svgNode{name:"filter", attrs:map[string]string{"xlink:href":"#base"}}
-	_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"derived":derived, "base":base},
+	bounds, err := markerContentGeometryBounds(marker, map[string]*svgNode{"derived":derived, "base":base},
 		nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
-	if !errors.Is(err, ErrUnsupportedTransform) {
-		t.Fatalf("valid xlink:href Filter inheritance error = %v, want ErrUnsupportedTransform", err)
+	if err != nil { t.Fatalf("valid xlink:href Filter inheritance: %v", err) }
+	if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 20 || bounds.maxY != 20 {
+		t.Fatalf("inherited xlink:href Filter bounds = %+v, want Marker viewport [0,0]-[20,20]", bounds)
 	}
 }
