@@ -16658,3 +16658,74 @@ func TestNestedUseClipPathsComposeAfterOuterTransform(t *testing.T) {
 		}
 	}
 }
+
+
+// L1567: nested use-instance clips are transformed together by an outer
+// quarter-turn rotation; the visible region is the intersection after rotation.
+func TestNestedUseClipPathsComposeAfterRotation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="25">
+		<defs>
+			<clipPath id="innerRotatedClip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="0" width="8" height="10"/>
+			</clipPath>
+			<clipPath id="outerRotatedClip" clipPathUnits="userSpaceOnUse">
+				<rect x="10" y="5" width="8" height="10"/>
+			</clipPath>
+			<symbol id="innerRotatedIcon" viewBox="0 0 10 10" overflow="visible">
+				<rect width="20" height="10" fill="maroon"/>
+			</symbol>
+			<symbol id="outerRotatedIcon" viewBox="0 0 10 10" overflow="visible">
+				<use href="#innerRotatedIcon" width="10" height="10" clip-path="url(#innerRotatedClip)"/>
+			</symbol>
+		</defs>
+		<use href="#outerRotatedIcon" x="10" y="5" width="10" height="10"
+			transform="translate(30 0) rotate(90)" clip-path="url(#outerRotatedClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 25})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(20, 14); got != (color.RGBA{R: 128, B: 0, A: 255}) {
+		t.Errorf("rotated clip intersection pixel = %#v, want opaque maroon", got)
+	}
+	for _, point := range [][2]int{{20, 11}, {20, 19}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("rotated pixel outside nested clip intersection at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
+
+// L1568: skewing the outer use instance transforms both nested clip regions;
+// the inner and outer boundaries must still intersect rather than replace.
+func TestNestedUseClipPathsComposeAfterSkew(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="45" height="25">
+		<defs>
+			<clipPath id="innerSkewedClip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="0" width="8" height="10"/>
+			</clipPath>
+			<clipPath id="outerSkewedClip" clipPathUnits="userSpaceOnUse">
+				<rect x="10" y="5" width="8" height="10"/>
+			</clipPath>
+			<symbol id="innerSkewedIcon" viewBox="0 0 10 10" overflow="visible">
+				<rect width="20" height="10" fill="olive"/>
+			</symbol>
+			<symbol id="outerSkewedIcon" viewBox="0 0 10 10" overflow="visible">
+				<use href="#innerSkewedIcon" width="10" height="10" clip-path="url(#innerSkewedClip)"/>
+			</symbol>
+		</defs>
+		<use href="#outerSkewedIcon" x="10" y="5" width="10" height="10"
+			transform="skewX(45)" clip-path="url(#outerSkewedClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 45, Height: 25})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(20, 10); got != (color.RGBA{R: 128, G: 128, A: 255}) {
+		t.Errorf("skewed clip intersection pixel = %#v, want opaque olive", got)
+	}
+	for _, x := range []int{16, 34} {
+		if got := img.RGBAAt(x, 10); got != (color.RGBA{}) {
+			t.Errorf("skewed pixel outside nested clip intersection at (%d,10) = %#v, want transparent", x, got)
+		}
+	}
+}
