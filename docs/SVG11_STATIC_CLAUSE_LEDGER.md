@@ -2120,3 +2120,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|---|
 | GEO-BOUNDS-DB-002 | CSS Display; CSS Custom Properties; SVG objectBoundingBox geometry | Resolve custom-property substitution in the winning `display` declaration before geometry traversal; `display:none` excludes the subtree and avoids font metric lookup | `engine.go`: `svgNodeDisplayNone`, `nodeGeometryBoundsWithStyle`, `nodeGeometryBoundsWithViewport` | `engine_viewport_test.go`: `TestHiddenGeometryDoesNotResolveUnavailableFont` | Authored — unverified | Verify stylesheet layers, invalid substitution and CSS-wide keywords; execute focused/full tests |
+
+
+## L1512 — stylesheet cascade in hidden geometry bounds
+
+| ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|---|
+| GEO-BOUNDS-DB-003 | CSS Cascade; Cascade Layers; CSS Display; SVG geometry bounds | Hidden-node exclusion follows winning stylesheet declaration, including normal layer order and reversed important layer order | `engine.go`: `svgNodeDisplayNone` → `styleProperty` → stylesheet cascade | `engine_viewport_test.go`: `TestHiddenGeometryUsesStylesheetDisplayCascade` | Authored — unverified | Execute test; add selector/specificity and nested-layer cases where supported; compare with independent browser renderer |
