@@ -9255,3 +9255,11 @@ Added `TestNestedSVGTransformedViewportIntersectsLegacyClipRect` to `clip_test.g
 The test remains **Authored — unverified**: no Go execution, pixel-equivalence result, or independent-renderer comparison is claimed. No production behavior was changed in this increment.
 
 Next L1349: audit the same transformed nested viewport clip intersection across presentation-attribute, inline-style, stylesheet, custom-property, and inherited computed-value sources. Reuse the existing clip regression module and avoid duplicating equivalent geometry fixtures.
+
+## L1349 — transformed nested viewport clip CSS declaration-source parity (2026-12-18)
+
+Added `TestNestedSVGTransformedViewportClipRectCSSCascadeParity` to `clip_test.go`. One transformed nested SVG viewport fixture is rendered with the same `clip:rect()` value supplied through the presentation attribute, inline style, stylesheet, and CSS custom-property substitution. Every output pixel is compared with the presentation-attribute baseline, covering cascade-source parity while retaining the non-zero viewBox origin and affine transform from L1348.
+
+Explicit `inherit` is deliberately reserved for a separate follow-up: the parent clipping operation itself also clips descendant output, so comparing it directly to a child-only clip would combine two distinct coordinate-space operations and create a misleading test oracle. Evidence state: **Authored — unverified**; Go execution and independent-renderer comparison remain pending. No production defect is asserted.
+
+Next L1350: isolate `clip:inherit` computed-value behavior with a coordinate-equivalent fixture, then cover CSS-wide `unset`/initial and malformed custom-property fallback.
