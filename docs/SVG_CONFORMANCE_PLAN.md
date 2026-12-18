@@ -10360,3 +10360,14 @@ The implementation currently leaves structural preflight and image-reference-cyc
 Status: implementation and tests committed — execution unverified. Local Go tests and independent browser/WPT comparison remain pending.
 
 Next L1305: audit Filter preflight, image-reference-cycle validation, and resource-budget behavior for disconnected non-primary trees; distinguish document/content-model validity from evaluation-only errors and ensure ignored trees cannot cause avoidable rendering failures.
+
+
+## Active SVG protocol coverage — L1305 update (2026-12-18)
+
+Continued the L1304 audit of disconnected Filter primitive trees. Semantic parameter preflight now runs only for the primary primitive tree, while the outer content-model/unsupported-element checks remain applied across the full active child list. This prevents evaluation-only parameter errors in disconnected primitives from rejecting an otherwise valid primary result. Structured-container validation remains conservative and is still performed for non-primary structured primitives.
+
+Same-document feImage reference-cycle validation now receives a shallow Filter view containing only primary-tree primitives. The empty-filter-region image decode path likewise decodes only primary-tree feImage resources. Added TestSVGFilterIgnoresDisconnectedFeImageReferenceCycle to the existing filter_test.go.
+
+Remaining boundary: structured-container nested content validation and some structural checks still inspect non-primary trees. The distinction between invalid source structure and evaluation-only failures needs further standards review; no claim is made that every non-primary resource path is now ignored.
+
+Status: implementation and regression committed — execution unverified. Next L1306: audit structured non-primary primitives (feMerge, feComponentTransfer, feDiffuseLighting, feSpecularLighting), nested child content models, and resource/decode validation boundaries; add focused tests without splitting filter_test.go.
