@@ -3,6 +3,7 @@ package svg2image
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"image/color"
 	"image"
 	"image/png"
@@ -999,6 +1000,40 @@ func TestRootSVGScaledProductRatioExtremeIntermediates(t *testing.T) {
 			got, ok := rootSVGScaledProductRatio(tt.value, tt.a, tt.b, tt.c, tt.d)
 			if ok != tt.ok || ok && (got != tt.want || !finiteMatrixValue(got) || got <= 0) {
 				t.Fatalf("rootSVGScaledProductRatio() = (%g,%v), want (%g,%v)", got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}
+
+
+// Equivalent pathLength/dasharray ratios must produce identical rendered
+// dash geometry on curves and elliptical arcs, not just on straight segments.
+func TestRenderPathLengthCalibratesCurvedAndArcDashPatterns(t *testing.T) {
+	paths := []struct {
+		name string
+		d string
+	}{
+		{name: "cubic curve", d: "M5 25 C5 5 35 5 35 25"},
+		{name: "elliptical arc", d: "M5 25 A15 10 25 0 1 35 25"},
+	}
+	for _, tc := range paths {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(pathLength, dash string) *image.RGBA {
+				svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 32"><path d="%s" fill="none" stroke="black" stroke-width="2" stroke-linecap="butt" pathLength="%s" stroke-dasharray="%s"/></svg>`, tc.d, pathLength, dash)
+				img, err := Render([]byte(svg), Options{Width: 80, Height: 64})
+				if err != nil {
+					t.Fatalf("Render(pathLength=%s, dash=%s): %v", pathLength, dash, err)
+				}
+				return img
+			}
+			first := render("20", "2 3")
+			second := render("40", "4 6")
+			for y := 0; y < first.Bounds().Dy(); y++ {
+				for x := 0; x < first.Bounds().Dx(); x++ {
+					if got, want := first.RGBAAt(x, y), second.RGBAAt(x, y); got != want {
+						t.Fatalf("equivalent pathLength ratios differ at (%d,%d): %v != %v", x, y, got, want)
+					}
+				}
 			}
 		})
 	}
