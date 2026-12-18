@@ -11240,3 +11240,14 @@ The regression is grouped in `engine_viewport_test.go`. This fixture is intended
 - [ ] Execute focused/full Go tests and vet; compare exact alignment and clipping behavior with an independent SVG renderer.
 
 The cases are grouped in `engine_viewport_test.go`. Viewport-boundary clipping and other x/y alignment modes remain separate coverage items.
+
+
+## 2026-12-18 — L1547: nested SVG viewport overflow clipping
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add a nested svg whose descendant geometry extends beyond the viewport on the right and bottom.
+- [x] Assert pixels inside the viewport and immediately outside its edges.
+- [ ] Execute focused/full Go tests and vet; compare default/hidden overflow clipping with an independent SVG renderer and verify the implementation's overflow policy.
+
+The regression stays in `engine_viewport_test.go`. This fixture sets overflow=hidden explicitly; default overflow behavior and clipping under transformed viewports remain open.
