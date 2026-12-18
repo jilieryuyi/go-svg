@@ -9969,3 +9969,18 @@ L1403 CSS variable correction: validate the substituted result of a `var()` path
 
 
 L1403 CSS variable test correction: the regression now reflects CSS invalid-at-computed-value semantics. A syntactically valid `var()` declaration wins the cascade; if its substituted value is an invalid positive unitless number, `path-length` computes to its initial value (`none`) and does not revive the lower-priority `pathLength` presentation hint. This is distinct from a syntactically invalid declaration, which is discarded before cascade and can leave the hint eligible.
+
+## Active SVG protocol coverage — L1404 path-length applicability boundary (2026-12-18)
+
+Audited the SVG 2 path-length applicability boundary against the implementation's centralized svgPathLengthPropertyAppliesTo predicate and the XML pathLength presentation-hint mapping. The property applies to the seven geometry elements: circle, ellipse, line, path, polygon, polyline, and rect. It must not be accepted on containers, references, text/foreignObject, paint servers, or foreign-namespace elements.
+
+Added TestSVGPathLengthPresentationHintApplicability to the existing paint_test.go. It checks all seven positive element cases through both the applicability predicate and the XML presentation-hint lookup, plus representative negative element and namespace cases. No new test file was created and no production change was needed by this source audit.
+
+**Evidence status: authored / runtime-unverified.** This regression has not been executed; no package test, vet, race, or independent-renderer result is claimed.
+
+### Next L1405 plan
+
+1. Audit pathLength calibration across every geometry element, not only path, and verify that each renderer dispatch measures the same canonical path distance used for stroke dashes.
+2. Add a compact rendered-output matrix for line, polyline, polygon, rect, circle, and ellipse in paint_test.go, using geometries with unambiguous path-distance expectations.
+3. Verify CSS path-length overrides and inheritance boundaries on each applicable element, and confirm non-applicable elements ignore the property.
+4. Compare representative fixtures with an independent SVG renderer before marking the applicability/calibration clauses accepted.
