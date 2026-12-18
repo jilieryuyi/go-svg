@@ -339,3 +339,16 @@ No production change was needed for this increment. The tests are committed but 
 2. Add nested and anonymous layer interactions for Marker shorthand and longhands.
 3. Audit invalid shorthand values and CSS-wide keywords against each longhand's computed value.
 4. Verify rendered Marker output and use-context/inheritance, then run focused and full Go test/vet suites.
+
+## Increment: important Marker shorthand/longhand interactions
+
+Added tests for mixed shorthand/longhand declarations where importance differs, where both declarations are important, and where named-layer order is reversed for important declarations. The suite also checks named-layer important declarations against unlayered inline important declarations.
+
+The expected ordering follows the important cascade: named layers reverse their declared order, and unlayered important declarations rank below important declarations in named layers. Existing cascade machinery already represents these rules, so no production code change was made. Tests are committed but not executed.
+
+## Updated next steps
+
+1. Cover nested and anonymous layer interactions for important Marker shorthand and longhands.
+2. Check important declaration ordering across multiple stylesheet blocks and inline declaration order.
+3. Audit invalid shorthand values and CSS-wide keywords across the three longhands.
+4. Verify rendered Marker output and use-context/inheritance, then run focused and full Go test/vet suites.
