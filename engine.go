@@ -6896,6 +6896,15 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
   phase-=dash[idx];idx=(idx+1)%len(dash)
  }
  remain:=dash[idx]-phase;on:=idx%2==0
+ // A zero-length subpath still has a dash position at distance zero.
+ // Preserve that zero-length dash when the initial phase is in an on entry;
+ // affineStrokeSolid applies the appropriate round/square cap (butt paints none).
+ allPathZero:=true
+ for i:=1;i<len(path);i++{if path[i]!=path[0]{allPathZero=false;break}}
+ if allPathZero{
+  if on{return [][]pathPoint{{path[0],path[0]}}}
+  return nil
+ }
  var runs [][]pathPoint;var current []pathPoint
  segments := 0
  // Advance exactly one entry at a time: zero-length dash entries are
