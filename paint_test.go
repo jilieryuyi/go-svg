@@ -3926,6 +3926,29 @@ func TestSVGPathLengthUsesAggregateSubpathDistance(t *testing.T) {
 	}
 }
 
+
+ 
+// L1440: the closing edge contributes to pathLength calibration. A square
+// has four ten-unit edges; pathLength=4 therefore makes each dash unit ten.
+func TestSVGPathLengthClosedSubpathIncludesClosingSegment(t *testing.T) {
+	render := func(calibration, dashArray string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36">
+			<path d="M8 8 H18 V18 H8 Z" ` + calibration + `
+				fill="none" stroke="black" stroke-width="2" stroke-linecap="butt"
+				stroke-linejoin="miter" stroke-dasharray="` + dashArray + `"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 36})
+		if err != nil { t.Fatalf("Render closed path calibration=%q dasharray=%q: %v", calibration, dashArray, err) }
+		return img
+	}
+	calibrated := render(`pathLength="4"`, "1 1")
+	explicit := render("", "10 10")
+	if !bytes.Equal(calibrated.Pix, explicit.Pix) {
+		t.Fatal("closed-path pathLength calibration differs from explicit perimeter-derived dash lengths")
+	}
+}
+
 func TestSVGPathLengthEllipseSamplingUsesTighterTolerance(t *testing.T) {
 	transform := matrix{a: 2, d: 1}
 	const tolerance = 0.01
@@ -5053,11 +5076,8 @@ func TestSVGPathLengthNestedTransformMatrixAcrossStrokeModes(t *testing.T) {
 }
 
 
-// L1438: independently verify transformed pathLength dash coordinates by
-// comparing calibrated dashes with their explicitly computed user/host-space
-// lengths. This avoids relying only on CSS-vs-presentation equivalence.
-// L1438: independently verify transformed pathLength dash coordinates by
-// comparing calibrated dashes with explicitly computed user/host-space lengths.
+// L1438-L1439: independently verify transformed pathLength dash coordinates
+// against explicit local/host-space dash lengths, including rotation.
 func TestSVGPathLengthNestedTransformDashCoordinates(t *testing.T) {
 	const width, height = 48, 32
 	const geometry = "d=\"M2 8 L14 20\" fill=\"none\" stroke=\"black\" stroke-width=\"1\""
