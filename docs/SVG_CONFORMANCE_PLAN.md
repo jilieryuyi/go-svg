@@ -10561,3 +10561,6 @@ Remaining:
 L1403 follow-up — calc() component calibration
 
 Implemented absolute/percentage component separation for linear `calc()` dasharray and dashoffset expressions. The absolute contribution is calibrated while the percentage contribution remains viewport-relative. Metadata survives odd-list duplication and CSS inheritance. Added parser and rendered regression coverage for a mixed `calc(10% + 2px)` dash. Remaining: validate nonlinear CSS math functions with percentages, CSS path-length grammar and inheritance, all geometry hosts, and browser/package tests.
+
+
+L1403 implementation correction: completed all parser return arities after extending dash-list metadata and synchronized dashoffset unscaled-component reset/inheritance. Added direct coverage for `calc(10% + 2px)` dashoffset decomposition.
