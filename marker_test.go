@@ -11695,6 +11695,10 @@ func TestRenderedTransformedArcMarkerAutoTransformsWithParentGroup(t *testing.T)
 	if !bytes.Equal(got, want) {
 		t.Fatal("transformed arc Marker orient=auto raster differs from explicit local 90-degree endpoint tangent")
 	}
+	untransformed := renderArcMarkerOrientationFixture(t, "auto", "", arc)
+	if bytes.Equal(got, untransformed) {
+		t.Fatal("parent group rotation did not change the rendered arc Marker instance")
+	}
 }
 
 func TestRenderedZeroRadiusArcMarkerAutoFallsBackToChord(t *testing.T) {
