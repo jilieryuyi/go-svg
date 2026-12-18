@@ -19346,3 +19346,29 @@ func TestNestedSVGViewportClippingUnderObliqueAffineTransforms(t *testing.T) {
 		})
 	}
 }
+
+// L1707: the bounded foreignObject layout must honor display:none rather than
+// accepting the declaration and painting/layouting the hidden XHTML subtree.
+func TestForeignObjectDisplayNoneSuppressesSubtree(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<foreignObject width="12" height="10">
+			<div xmlns="http://www.w3.org/1999/xhtml" style="display:none;background-color:#ff0000;width:8px;height:8px">
+				<span>hidden</span>
+			</div>
+			<div xmlns="http://www.w3.org/1999/xhtml" style="background-color:#00ff00;width:8px;height:8px"></div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(display:none): %v", err)
+	}
+	if got := img.RGBAAt(1, 1); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("visible sibling at origin = %#v, want opaque green (hidden block must consume no flow space)", got)
+	}
+	if got := img.RGBAAt(7, 7); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("visible sibling lower pixel = %#v, want opaque green", got)
+	}
+	if got := img.RGBAAt(9, 1); got != (color.RGBA{}) {
+		t.Fatalf("outside visible sibling = %#v, want transparent", got)
+	}
+}

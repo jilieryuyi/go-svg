@@ -11946,3 +11946,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No demonstrated cache collision or production defect; intentionally no speculative change or duplicate regression test.
 - **Validation:** source and existing test review only; gofmt, Go tests, vet and browser parity pending.
 - **Next:** audit Gradient href inheritance, final duplicate-ID target selection, and computed stop style when definitions are inside referenced/use shadow trees.
+
+
+## L1707 — foreignObject display semantics (2026-12-19)
+
+The bounded XHTML layout previously accepted `display` but classified flow solely from the XHTML tag, so `display:none` content still consumed layout and could paint. The tree builder now prunes `display:none` subtrees before layout, and `display:block` / `display:inline` override the default tag classification. Unsupported values fail explicitly. A grouped Render regression in the existing `engine_viewport_test.go` verifies that a hidden block contributes neither pixels nor flow height and that its following visible sibling remains at the origin.
+
+- **Status:** production implementation and regression source authored; Go runtime and independent renderer validation pending.
+- **Scope:** only the bounded block/inline display model is supported; this is not a complete CSS display implementation.
+- **Next:** continue the allowlisted XHTML style audit for accepted-but-ignored declarations.

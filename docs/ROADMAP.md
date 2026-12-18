@@ -17639,3 +17639,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Added grouped layout tests for default/left/center/right offsets and unsupported values in existing `engine_viewport_test.go`.
 - No new test file. Go tests not run; source and regression tests remain runtime-unverified.
 - **Next:** continue auditing allowlisted XHTML styles for accepted-but-ignored declarations; prioritize only behavior that can be implemented and tested without pretending to provide browser-equivalent CSS.
+
+
+### Incremental implementation checkpoint — L1707 (2026-12-19)
+
+- Audited the bounded foreignObject CSS allowlist and found that `display` was accepted but ignored: layout still used the XHTML tag's default block/inline classification.
+- Implemented `display:none` pruning before descendant layout/painting, plus explicit `display:block` / `display:inline` overrides for the supported flow model. Unsupported display values now fail closed.
+- Added a Render-level regression to the existing `engine_viewport_test.go`; it verifies a hidden block consumes no flow space and contributes no pixels, while the following visible sibling paints at the origin.
+- No new test file created.
+- **Status:** implementation and regression source committed; Go runtime execution, vet, and independent-renderer comparison remain unverified.
+- **Next:** continue the allowlisted XHTML style audit, prioritizing declarations that are accepted but have no observable layout/paint effect; keep tests grouped in `engine_viewport_test.go`.

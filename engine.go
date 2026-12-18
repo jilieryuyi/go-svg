@@ -452,6 +452,7 @@ const (
 	foreignLayoutInline
 	foreignLayoutText
 	foreignLayoutNestedSVG
+	foreignLayoutNone
 )
 
 type foreignLayoutNode struct {
@@ -1901,6 +1902,8 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					if err:=appendTextWithMetrics(part.text,inlineMetrics);err!=nil{return err}
 				case foreignLayoutInline:
 					if err:=appendInline(part,inlineMetrics);err!=nil{return err}
+				case foreignLayoutNone:
+					continue
 				case foreignLayoutNestedSVG:
 					return fmt.Errorf("%w: nested SVG foreignObject layout integration",ErrUnsupportedElement)
 				case foreignLayoutBlock:
@@ -1924,6 +1927,8 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				if paintItemCount>maxForeignObjectPaintItems{return nil,ErrDocumentTooComplex}
 				box.paintItems=append(box.paintItems,foreignLayoutPaintItem{kind:foreignPaintChild,box:childBox})
 				cursorY=childBox.flowEndY
+			case foreignLayoutNone:
+				continue
 			case foreignLayoutNestedSVG:
 				pendingCollapsedSpace=false
 				if line.text!="" { if err:=flush(false);err!=nil{return nil,err} }
@@ -2037,6 +2042,18 @@ func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 		if err != nil { return nil, err }
 		kind := foreignLayoutInline
 		if foreignBlockElements[tag] { kind = foreignLayoutBlock }
+		if raw, ok := style["display"]; ok {
+			switch strings.ToLower(strings.TrimSpace(raw)) {
+			case "none":
+				return &foreignLayoutNode{kind:foreignLayoutNone, source:node, tag:tag, style:style}, nil
+			case "block":
+				kind = foreignLayoutBlock
+			case "inline":
+				kind = foreignLayoutInline
+			default:
+				return nil, fmt.Errorf("unsupported foreignObject display value %q", raw)
+			}
+		}
 		out := &foreignLayoutNode{kind:kind, source:node, tag:tag, style:style}
 		for _, part := range node.content {
 			if part.child != nil {

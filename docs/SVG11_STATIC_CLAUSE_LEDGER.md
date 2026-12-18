@@ -3189,3 +3189,12 @@ Added a Render regression for a referenced use subtree whose context-fill and co
 ## L1386 — Pattern/Gradient cache audit evidence
 
 Pattern contextual cache keys retain definition identity, exact geometry, transform, viewport, scale and Background-scope identity/generation; the fast path checks the corresponding per-Pattern render context. Existing tests cover definition-ID separation and target-context input isolation. Gradient sampling uses resolved immutable definitions rather than an equivalent shared raster tile cache. No cache defect was established and no production change was justified. Evidence: code/test-source review only; runtime unverified.
+
+
+## L1707 — foreignObject display semantics
+
+The XHTML style allowlist already accepted `display`, but layout classification was previously determined only by the element tag. This made `display:none` ineffective and allowed hidden content to consume flow space. The builder now prunes `display:none` nodes before constructing their descendants, while `display:block` and `display:inline` override the tag default. Unsupported values fail explicitly. The grouped Render regression verifies no hidden pixels/flow contribution and checks the following visible sibling at the origin.
+
+- **Classification:** source implementation and regression source present; runtime-unverified.
+- **Validation:** Go tests, gofmt, vet, and independent browser parity remain pending.
+- **No new test file.
