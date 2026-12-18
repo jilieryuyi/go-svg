@@ -2099,3 +2099,7 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 
 
 | CSS-EX-USE-001 | CSS `ex` in SVG `<use>` x/y instance placement and clipPath mapping | Geometry bounds and rendered user-space clipPath must use the same selected-font x-height as the rendered use instance | `engine_viewport_test.go`: `TestUseGeometryBoundsUseSelectedFontXHeight`, `TestUseClipPathOffsetUsesSelectedFontXHeight` | Source and regression committed — runtime unverified | Execute focused/root tests and compare pixels with an independent renderer |
+
+
+| CSS-EX-BOUNDS-001 | Selected-font `ex` in legacy analytical geometry bounds | Bounds traversal must preserve inherited computed font context for foreignObject, basic shapes, and referenced use instances | `engine_viewport_test.go`: `TestLegacyForeignObjectGeometryBoundsUseSelectedFontXHeight`, `TestLegacyGeometryBoundsInheritSelectedFontXHeight` | Source and tests committed — runtime unverified | Execute focused/full tests and compare geometry against rendered pixels |
+| CSS-EX-STROKE-001 | Selected-font `ex` in stroke lengths and pathLength dash calibration | Direct stroke lengths and the absolute component of mixed CSS math must use the same selected x-height | `engine_viewport_test.go`: `TestSVGStrokeLengthUsesSelectedFontXHeight` | Source and test committed — runtime unverified | Execute test and compare dash/stroke output with independent SVG renderer |
