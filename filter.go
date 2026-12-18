@@ -2043,6 +2043,9 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  if len(budgets)>0 { budget=budgets[0] }
  if n == nil { return image.Rectangle{}, fmt.Errorf("SVG filter region requires a target node") }
  if filter == nil { return image.Rectangle{}, fmt.Errorf("SVG filter region requires a filter node") }
+ effectiveFilter, inheritErr := resolveSVGFilterInheritance(filter, ids)
+ if inheritErr != nil { return image.Rectangle{}, inheritErr }
+ filter = effectiveFilter
  units:=strings.TrimSpace(filter.attrs["filterUnits"]);if units==""{units="objectBoundingBox"};if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
  // Validate explicit values before geometry can short-circuit an empty target.
  for _, key := range []string{"x","y","width","height"} {
