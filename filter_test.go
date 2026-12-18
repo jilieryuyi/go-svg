@@ -42227,3 +42227,41 @@ func TestSVGFilterNestedContainerPublishesCompletedBackdropContribution(t *testi
 		t.Fatal("nested accumulate container changed descendant BackgroundImage visibility or parent BackgroundAlpha after container completion")
 	}
 }
+
+
+// L1334: when a filter is attached to the nested container itself, only the
+// filtered container result may be published to the parent's backdrop. The
+// container filter also reads the caller's BackgroundImage before replacing
+// its output with a transparent surface.
+func TestSVGFilterFilteredNestedContainerPublishesFilteredOutput(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+		<defs>
+			<filter id="container-filter" x="0" y="0" width="8" height="5">
+				<feBlend in="SourceGraphic" in2="BackgroundImage" mode="normal" result="reads-caller"/>
+				<feFlood flood-color="#ffffff" flood-opacity="0" result="transparent"/>
+				<feComposite in="transparent" in2="transparent" operator="in"/>
+			</filter>
+			<filter id="read-parent-alpha">
+				<feOffset in="BackgroundAlpha" dx="0"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="1" y="1" width="2" height="2" fill="#d02010" opacity="0.5"/>
+			<g filter="url(#container-filter)">
+				<rect x="1" y="1" width="2" height="2" fill="#20c040"/>
+			</g>
+			<rect x="1" y="1" width="2" height="2" fill="#2040e0" filter="url(#read-parent-alpha)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 8, Height: 5})
+	if err != nil {
+		t.Fatalf("Render filtered nested container backdrop fixture: %v", err)
+	}
+	for y := 1; y < 3; y++ {
+		for x := 1; x < 3; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent: filtered child output must not publish unfiltered SourceGraphic", x, y, got)
+			}
+		}
+	}
+}
