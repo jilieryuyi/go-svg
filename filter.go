@@ -1206,7 +1206,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err != nil { return err }
 			dy, err := parseFilterNumber(primitive.attrs["dy"], 0)
 			if err != nil { return err }
-			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 {
+			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
+			deviceDX := primitiveUnitsTransform.a*dx + primitiveUnitsTransform.c*dy
+			deviceDY := primitiveUnitsTransform.b*dx + primitiveUnitsTransform.d*dy
+			if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
+				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG filter offset exceeds viewport limit")
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
