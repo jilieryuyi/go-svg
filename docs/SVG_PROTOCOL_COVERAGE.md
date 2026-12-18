@@ -11829,3 +11829,14 @@ Cases are consolidated in the existing engine_viewport_test.go.
 
 - **Status: regression source committed; runtime-unverified.** Exact edge pixel expectations still require execution.
 - **Next:** scale/rotation and non-axis-aligned viewport edges; root SVG overflow.
+
+
+
+### L1699 — Nested SVG viewport clipping under affine transforms (2026-12-19)
+
+Added focused compositor tests for non-uniform scaling with fractional device-space coverage and a 90-degree rotation. These exercise the inverse affine mapping used to decide whether each destination supersample lies inside the nested SVG viewport. Assertions cover partial edge alpha, transformed interior, and outside transparency.
+
+Cases remain consolidated in engine_viewport_test.go.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Next:** non-right-angle rotation/skew coverage and root SVG overflow behavior.

@@ -19173,3 +19173,60 @@ func TestNestedSVGViewportFractionalEdgesAndTranslation(t *testing.T) {
 		})
 	}
 }
+
+
+// L1699: viewport clipping is evaluated in device space through the inverse
+// affine transform. Scale creates fractional horizontal/vertical boundaries;
+// rotation maps the local rectangle to a different device-space orientation.
+func TestNestedSVGViewportClippingUnderScaleAndRotation(t *testing.T) {
+	newOpaqueLayer := func() *image.RGBA {
+		layer := image.NewRGBA(image.Rect(0, 0, 20, 12))
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 20; x++ {
+				layer.SetRGBA(x, y, color.RGBA{R: 255, A: 255})
+			}
+		}
+		return layer
+	}
+	t.Run("non-uniform scale fractional edge", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 20, 12))
+		transform := matrix{a: 2, d: 1.5, e: 2, f: 0}
+		if err := compositeNestedSVGViewport(dst, newOpaqueLayer(), transform, 0, 0, 4, 3, 1); err != nil {
+			t.Fatalf("compositeNestedSVGViewport() error = %v", err)
+		}
+		for _, tc := range []struct {
+			x, y int
+			want uint8
+		}{
+			{x: 2, y: 0, want: 255},
+			{x: 9, y: 4, want: 128},
+			{x: 10, y: 2, want: 0},
+			{x: 5, y: 5, want: 0},
+		} {
+			got := dst.RGBAAt(tc.x, tc.y)
+			if got.A != tc.want || got.R != tc.want {
+				t.Errorf("pixel (%d,%d) = %#v, want premultiplied red alpha %d", tc.x, tc.y, got, tc.want)
+			}
+		}
+	})
+	t.Run("quarter turn rotation", func(t *testing.T) {
+		dst := image.NewRGBA(image.Rect(0, 0, 20, 12))
+		// Maps local [0,4]x[0,2] to device [8,10]x[2,6].
+		transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 10, f: 2}
+		if err := compositeNestedSVGViewport(dst, newOpaqueLayer(), transform, 0, 0, 4, 2, 1); err != nil {
+			t.Fatalf("compositeNestedSVGViewport() error = %v", err)
+		}
+		for y := 2; y < 6; y++ {
+			for x := 8; x < 10; x++ {
+				if got := dst.RGBAAt(x, y); got != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("interior pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			}
+		}
+		for _, point := range []image.Point{{X: 7, Y: 3}, {X: 10, Y: 3}, {X: 9, Y: 6}} {
+			if got := dst.RGBAAt(point.X, point.Y); got != (color.RGBA{}) {
+				t.Errorf("outside pixel %v = %#v, want transparent", point, got)
+			}
+		}
+	})
+}

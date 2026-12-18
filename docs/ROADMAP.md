@@ -17566,3 +17566,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No new test file created.
 - **Status:** regression source committed; runtime execution and expected pixel values remain unverified until Go tests run.
 - **Next:** extend transformed viewport coverage to scale/rotation and non-axis-aligned edges; then audit root SVG overflow against the root canvas boundary.
+
+
+
+### Incremental checkpoint — affine nested SVG viewport clipping (2026-12-19)
+
+- Added L1699 helper-level compositor tests in existing engine_viewport_test.go for non-uniform scale with fractional device-space edges and a quarter-turn rotation.
+- The cases assert partial alpha at the scaled edge, fully covered rotated interior pixels, and transparent pixels outside the transformed viewport.
+- No new test file created.
+- **Status:** regression source committed; Go execution remains unverified.
+- **Next:** add a non-right-angle rotation/skew case and audit root SVG overflow versus the output surface.

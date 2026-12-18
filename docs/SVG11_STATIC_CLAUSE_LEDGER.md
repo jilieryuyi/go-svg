@@ -3066,3 +3066,11 @@ Evidence state: **Authored — unverified**. Source committed in the existing en
 Added regression cases for fractional viewport origin/extent and fractional translation. The tests target partial edge coverage on both sides and transparency outside the clipped region, exercising the 4×4 supersampled viewport compositor.
 
 Evidence state: **Authored — unverified**. The exact expected edge alpha values require Go test execution; renderer comparison remains pending.
+
+
+
+## L1699 — Nested SVG viewport clipping under affine transforms (2026-12-19)
+
+Added compositor regression cases for non-uniform scale and quarter-turn rotation. The scale case targets fractional coverage at a transformed boundary; the rotation case checks the transformed viewport's interior and exterior.
+
+Evidence state: **Authored — unverified**. Exact pixel expectations require Go test execution; independent renderer comparison remains pending.
