@@ -13124,3 +13124,39 @@ func TestMarkerContentGeometryBoundsTreatsZeroObjectBoundingBoxFilterRegionAsEmp
 	if err != nil { t.Fatal(err) }
 	if bounds.valid { t.Fatalf("zero-width Filter region must produce empty bounds, got %#v", bounds) }
 }
+
+
+// L1663: affine content clip and placement-only viewport intersection must
+// remain independent under rotation; overflow-visible skips only viewport clipping.
+func TestMarkerResourcePaintBoundsAffineContentClipAndViewportIntersection(t *testing.T) {
+	content := floatBounds{minX: -5, minY: -5, maxX: 15, maxY: 15, valid: true}
+	contentClip := floatBounds{minX: -5, minY: 3, maxX: 6, maxY: 15, valid: true}
+	// A quarter-turn plus translation makes the content clip's mapped bounds
+	// differ from its local coordinates and from the placement-only viewport.
+	rotation := matrix{a: 0, b: 1, c: -1, d: 0, e: 10, f: 20}
+
+	visible, ok := markerResourcePaintBoundsWithClipInHostSpace(
+		content, rotation, rotation, 20, 20, contentClip, true, false,
+	)
+	if !ok {
+		t.Fatal("overflow-visible Marker resource bounds unexpectedly failed")
+	}
+	wantVisible := floatBounds{minX: -5, minY: 15, maxX: 7, maxY: 26, valid: true}
+	if visible != wantVisible {
+		t.Fatalf("overflow-visible affine clip bounds = %#v, want %#v", visible, wantVisible)
+	}
+
+	clipped, ok := markerResourcePaintBoundsWithClipInHostSpace(
+		content, rotation, rotation, 20, 20, contentClip, true, true,
+	)
+	if !ok {
+		t.Fatal("viewport-clipped Marker resource bounds unexpectedly failed")
+	}
+	wantClipped := floatBounds{minX: -5, minY: 20, maxX: 7, maxY: 26, valid: true}
+	if clipped != wantClipped {
+		t.Fatalf("viewport-clipped affine clip bounds = %#v, want %#v", clipped, wantClipped)
+	}
+	if clipped == visible {
+		t.Fatal("viewport clipping must intersect the already-mapped content clip")
+	}
+}
