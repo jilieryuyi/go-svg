@@ -14805,3 +14805,17 @@ Added four focused regressions to the existing `paint_test.go`:
 These tests encode the current `splitDashRuns` behavior and expected pattern arithmetic. **Status: authored / runtime-unverified**; no tests have executed and no independent renderer comparison is available. In particular, zero-length gaps currently produce adjacent runs rather than being geometrically coalesced; whether this creates observable cap artifacts under all line-cap modes remains an open conformance question rather than a claimed resolution.
 
 Next L1397: investigate zero-length dash/gap adjacency and cap behavior, especially whether adjacent on-runs separated by a zero-length gap must be coalesced for correct joins/caps; then test all-zero patterns, very small positive entries, and segment-budget handling.
+
+## 2026-12-18 — SVG conformance L1397 zero-length dash semantics
+
+Source audit of `splitDashRuns` found two concrete conformance gaps: zero-length dash entries were silently skipped, and an all-zero dash list returned no runs even though SVG specifies a solid stroke. Updated `engine.go` so an all-zero pattern returns the undashed path, while a zero-length on-entry is emitted as a two-point zero-length subpath. The existing affine stroke pipeline can then apply round/square caps to that subpath. Pattern traversal now advances one entry at a time so zero entries remain observable and cannot be skipped accidentally.
+
+Updated/added focused regressions in the existing `paint_test.go`:
+
+- `TestSVGStrokeDashZeroEntriesAdvanceSafely` now expects explicit zero-length dash subpaths, including consecutive zero entries.
+- `TestSVGStrokeDashAllZeroPatternFallsBackToSolidPath` checks one-, two-, and odd-length all-zero patterns.
+- `TestSVGStrokeZeroLengthDashUsesLineCap` checks round-cap circle and square-cap square output through `affineStrokeSolid`.
+
+**Validation: authored / runtime-unverified.** No Go tests or formatting commands have run. The zero-gap case deliberately remains two adjacent dash subpaths: SVG applies linecaps to each dash, so merging them without a renderer/spec audit could erase required cap behavior. Follow-up must verify exact raster behavior and cover zero dash entries at path-end boundaries, offsets, closed paths, and non-scaling strokes.
+
+Next L1398: audit zero-length dash events at exact segment/path boundaries and after dashoffset phase shifts; verify closed-path seam interaction and cap behavior through the full SVG rendering entry points. Then cover tiny positive entries and max-segment-budget fallback.
