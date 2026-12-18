@@ -11428,3 +11428,26 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Source committed; Go execution and independent renderer comparison remain outstanding. The computed object bounds and expected pixel coordinates must be confirmed by execution.
 - Next: run focused L1569–L1571 tests, correct any invalid assumptions, then run the full Go suite and independent renderer comparisons before promoting evidence status.
+
+
+## L1572 — rotated nested use with mixed clipPathUnits (2026-12-18)
+
+- Added a rotated outer `<use>` regression combining an inner `objectBoundingBox` clip with an outer `userSpaceOnUse` clip.
+- Pixel assertions cover the expected overlap and points outside the nested clip intersection.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. The mixed-unit object bounds and transformed pixel coordinates require Go execution and independent renderer comparison.
+
+## L1573 — symbol overflow modes with clip paths (2026-12-18)
+
+- Added paired `overflow="hidden"` and `overflow="visible"` symbol cases using identical out-of-viewBox geometry and a user-space clip on the use instance.
+- Assertions distinguish viewport-clipped paint from overflow-visible paint while checking the outer clip boundary.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Runtime pixel results and SVG renderer parity have not been checked.
+
+## L1574 — degenerate objectBoundingBox target bounds (2026-12-18)
+
+- Added zero-width and zero-height target geometry cases using an `objectBoundingBox` clipPath.
+- The tests require no visible pixels and no render error, guarding against invalid zero-area bbox mappings.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Go test execution and renderer comparison remain outstanding.
+- Next: run focused L1569–L1574 tests; fix any incorrect pixel expectations or implementation defects, then run the full Go suite and independent renderer comparisons. Continue the protocol audit after validation.
