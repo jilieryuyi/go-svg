@@ -14654,3 +14654,13 @@ The computed color remains resolved before fill/stroke, preserving the establish
 **Validation status: authored/runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison was performed; GitHub cannot be resolved for checkout from this environment.
 
 Next L1383: audit `vector-effect` and stroke-related properties for a concrete post-substitution rollback mismatch. Preserve inherited/non-inherited computed-value behavior and non-scaling stroke geometry; keep tests grouped in existing test files.
+
+## 2026-12-18 — SVG conformance L1383 implementation checkpoint
+
+Migrated `vector-effect` to `resolveSVGVectorEffectCascade`. The old style path substituted `var()` after selecting the winning declaration and treated a fallback-produced `revert-layer` as an unsupported token. The new resolver filters raw unsupported tokens, substitutes variables before rollback, and retains presentation attributes as lower-priority candidates.
+
+The computed property remains non-inherited: `inherit` copies the parent flag, while `none`, `initial`, `unset`, author `revert`, and invalid computed values resolve to the initial non-scaling behavior. Added grouped tests to the existing `clip_test.go` for lower-layer restoration, invalid computed values, and presentation-hint fallback. No new test file was created.
+
+**Validation status: authored/runtime-unverified.** No local gofmt, tests, vet, race run, or independent renderer comparison was executed.
+
+Next L1384: audit `stroke-width`, `stroke-dasharray`, and `stroke-dashoffset` for concrete post-substitution rollback mismatches. Preserve their distinct grammar, inheritance, and geometry effects; continue grouping tests in existing files.
