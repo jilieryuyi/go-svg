@@ -14687,3 +14687,13 @@ Next L1385: close the concrete SVG stroke-value grammar gaps exposed by the norm
 - Runtime validation is still outstanding: no gofmt, Go tests, vet, race run, or independent renderer comparison has been executed.
 
 Next L1385 continuation: add render-level nested viewport tests, audit pathLength scaling, and correct relative font-unit bases. After these are covered, move to the stroke-linecap/stroke-linejoin/stroke-miterlimit cascade audit.
+
+## 2026-12-18 — SVG conformance L1386 implementation checkpoint
+
+Extended the shared post-substitution stroke cascade resolver to `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit`. Each property now filters invalid raw declarations before cascade, resolves custom-property substitution before `revert` / `revert-layer`, and retains presentation attributes as the final lower-priority candidates. The existing computed-style consumers preserve inherited fallback and property-specific initial values (butt, miter, and 4 respectively).
+
+Added grouped regressions to the existing `paint_test.go` covering lower-layer restoration from `var()` fallbacks, invalid raw declarations, invalid computed values, and presentation-hint recovery. No new test file was created.
+
+**Validation status: authored / runtime-unverified.** GitHub CI remains non-blocking. No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed.
+
+Next L1387: resume the L1385 stroke-distance audit. Trace `pathLength` through path parsing and stroke dash placement; implement the SVG distance scaling only where the renderer currently ignores it, and add pixel-level regressions in existing path/paint test files. Also verify nested SVG viewport percentages at render time and correct `em` / `ex` / `rem` bases if the current computed-font context is wrong. Do not mark unsupported or unexecuted behavior as covered.
