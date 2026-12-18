@@ -339,6 +339,21 @@ func markerViewportBoundsInHostSpace(viewportWorld matrix, width, height float64
 	return mapped, true
 }
 
+// markerResourcePaintBoundsInHostSpace composes the two distinct Marker
+// coordinate mappings: child paint uses the viewBox/ref-adjusted content
+// matrix, while viewport clipping uses placement only. Requiring both
+// transforms here prevents callers from accidentally clipping content against
+// a viewBox-transformed rectangle or skipping viewport validation for visible
+// overflow.
+func markerResourcePaintBoundsInHostSpace(contentBounds floatBounds, viewWorld, viewportWorld matrix,
+	width, height float64, clipToViewport bool) (floatBounds, bool) {
+	viewportBounds, ok := markerViewportBoundsInHostSpace(viewportWorld, width, height)
+	if !ok {
+		return floatBounds{}, false
+	}
+	return markerPaintBoundsInHostSpace(contentBounds, viewWorld, viewportBounds, clipToViewport)
+}
+
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
