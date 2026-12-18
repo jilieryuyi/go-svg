@@ -8293,3 +8293,34 @@ func TestClipPathTextChildReportsUnsupportedElement(t *testing.T) {
 		t.Fatalf("Render(text child in ClipPath) error = %v, want ErrUnsupportedElement", err)
 	}
 }
+
+
+// L1277: embedded raster images are valid ClipPath child graphics in the
+// current renderer; their alpha channel must define the clipping mask.
+func TestClipPathEmbeddedImageUsesImageAlphaAsGeometry(t *testing.T) {
+	uri := embeddedPNG(t)
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"
+		viewBox="0 0 16 12">
+		<defs>
+			<clipPath id="image-clip">
+				<image x="3" y="2" width="6" height="6" href="` + uri + `"/>
+			</clipPath>
+		</defs>
+		<rect width="16" height="12" fill="green" clip-path="url(#image-clip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(embedded image as ClipPath geometry): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if inside.G < 100 || inside.A == 0 {
+		t.Errorf("inside embedded image clip = %#v, want painted green", inside)
+	}
+	for _, point := range [][2]int{{2, 5}, {9, 5}, {5, 1}, {5, 8}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside embedded image clip at (%d,%d) = %#v, want transparent",
+				point[0], point[1], got)
+		}
+	}
+}
