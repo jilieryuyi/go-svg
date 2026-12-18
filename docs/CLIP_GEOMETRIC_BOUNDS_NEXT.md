@@ -899,3 +899,25 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1265: review the accumulated L1258–L1264 cases for duplicated assertions and genuine SVG semantic gaps; avoid adding another permutation unless it exercises a distinct spec-defined behavior.
 2. Identify the next uncovered ClipPath/objectBoundingBox behavior from the protocol checklist and add focused cases to `clip_test.go`.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1265 — recent-case redundancy and semantic-gap review
+
+- Reviewed the L1258–L1264 additions against their fixture dimensions and assertions.
+- L1258 covers empty/degenerate descendants contained within a pre-existing geometric frame; L1260 covers wholly empty referenced frames. These are distinct bbox states and are retained.
+- L1261 covers shared empty/valid consumers using the same ClipPath; L1262 adds transform-list order and nested-use placement; L1263 adds separate ClipPath definitions; L1264 moves that resource-selection case through a nested referenced subtree. These overlap in their full-raster isolation assertion but exercise different state-entry paths, so they remain grouped in `clip_test.go` pending execution evidence.
+- Identified a genuine uncovered axis in this recent sequence: distinct `clipPathUnits` coordinate systems across consumers (`objectBoundingBox` versus `userSpaceOnUse`), rather than another transform permutation.
+- Review status: source/test inventory reviewed; no local Go execution or normative renderer comparison performed.
+
+## L1266 — distinct clipPathUnits across shared consumers
+
+- Added `TestSharedConsumersWithDifferentClipPathUnitsRemainIsolated` to `clip_test.go`.
+- The valid consumer uses an `objectBoundingBox` half-width ClipPath; the zero-scale empty consumer uses a separate `userSpaceOnUse` ClipPath.
+- Checks empty-first and empty-last traversal orders against the valid-only full-raster baseline and anchors the valid clip interior/exterior and opacity output.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1267: test a non-empty consumer using `userSpaceOnUse` alongside a non-empty `objectBoundingBox` consumer of the same referenced content, proving both coordinate systems map independently rather than only proving an empty consumer is inert.
+2. L1268: cover `clipPath` element transforms together with each units mode, after checking parser and renderer support for the SVG version targeted by this package.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available; keep all related cases in `clip_test.go`.
