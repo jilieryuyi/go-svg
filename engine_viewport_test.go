@@ -15517,6 +15517,18 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 			inside: [2]int{10,8}, outside: [2]int{20,8},
 		},
 		{
+			name: "nested referenced svg viewport use instance",
+			defs: `<svg id="shape" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10"/></svg><use id="inner" href="#shape" x="4" y="3" width="20" height="10"/>`,
+			target: `<use href="#inner" x="10" y="5" clip-path="url(#half)"/>`,
+			inside: [2]int{19, 9}, outside: [2]int{29, 9},
+		},
+		{
+			name: "nested referenced svg viewport use with outer transform",
+			defs: `<svg id="shape" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10"/></svg><use id="inner" href="#shape" x="4" y="3" width="20" height="10"/>`,
+			target: `<use href="#inner" x="10" y="5" transform="translate(2 1)" clip-path="url(#half)"/>`,
+			inside: [2]int{21, 10}, outside: [2]int{31, 10},
+		},
+		{
 			name: "nested use instance",
 			defs: `<rect id="shape" width="20" height="10"/><use id="inner" href="#shape" x="4" y="3"/>`,
 			target: `<use href="#inner" x="10" y="5" clip-path="url(#half)"/>`,
