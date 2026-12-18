@@ -16439,3 +16439,16 @@ Added paired hidden/visible overflow cases for a referenced SVG using `xMidYMax 
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Tests remain in `engine_viewport_test.go`. Two-level nested-use composition and broader clip interaction remain outstanding.
+
+
+## 2026-12-18 — L1609: nested slice mapping and independent viewport overflow
+
+Added a two-level `<use>` case in which an outer symbol contains a referenced SVG using `xMidYMax slice`. The inner SVG and outer symbol use independent overflow policies; assertions check paint beyond the inner viewport, beyond the outer symbol viewport, and inside both.
+
+**Progress: 2/3 tasks complete (67%).**
+
+- [x] Cover nested referenced-SVG slice mapping through an outer symbol instance.
+- [x] Check independent inner and outer viewport overflow policies.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Tests remain in `engine_viewport_test.go`. Transformed outer instances and clipPath intersection remain outstanding.
