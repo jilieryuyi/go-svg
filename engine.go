@@ -8778,6 +8778,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
+		// A display:none clipPath is absent from the rendering tree; it must
+		// not produce an empty clipping mask that suppresses its target.
+		if svgNodeDisplayNone(clip, inheritedSVGStyleForNode(clip.parent)) {
+			return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget)
+		}
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
