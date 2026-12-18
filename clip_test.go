@@ -8378,7 +8378,7 @@ func TestClipPathSwitchSelectsFirstEligibleChild(t *testing.T) {
 		},
 		{
 			name: "first matching language wins",
-			children: `<rect x="0" width="8" height="16" systemLanguage="en" />
+			children: `<rect x="0" width="8" height="16" systemLanguage="en-US" />
 				<rect x="8" width="8" height="16" />`,
 			languages: []string{"en-US"}, wantStart: 0, wantEnd: 8,
 		},
