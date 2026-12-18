@@ -344,12 +344,15 @@ if nonScalingMarker {
 					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
 					markerContext.contextStrokeBounds,markerContext.contextStrokeTransform,markerContext.contextStrokeUserTransform=style.strokePaintBounds,style.strokePaintTransform,style.strokePaintUserTransform
 					markerStyle:=styleFor(marker,markerContext)
+					markerXHeight,xHeightErr:=svgComputedFontXHeight(markerStyle,budget)
+					if xHeightErr!=nil { release();leaveMarkerReference();return xHeightErr }
+					markerStyle.xHeight=markerXHeight
 					markerOpacity:=markerStyle.opacity
 					markerStyle.opacity=1
 					for _,child:=range marker.children {
 						if err:=renderNode(layer,child,markerStyle,viewWorld,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{release();leaveMarkerReference();return err}
 					}
-					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize)
+					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
 					clipAuto := strings.EqualFold(strings.TrimSpace(markerStyle.clip), "auto")
 					if clipAuto {
 						// clip:auto is independent of overflow and always bounds
