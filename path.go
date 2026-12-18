@@ -796,18 +796,15 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
 }
 
 // svgPathLengthScale returns the author-to-user distance scale specified by
-// the computed path-length property. A zero author length is valid and maps
-// positive distances to +Infinity while preserving zero distances.
+// the computed path-length property. Invalid, non-positive, or unrepresentable
+// author lengths leave the path uncalibrated.
 func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
 	if strings.TrimSpace(raw) == "" {
 		return 1
 	}
 	authorLength, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
-	if err != nil || !finiteMatrixValue(authorLength) || authorLength < 0 {
+	if err != nil || !finiteMatrixValue(authorLength) || authorLength <= 0 {
 		return 1
-	}
-	if authorLength == 0 {
-		return math.Inf(1)
 	}
 	actualLength := 0.0
 	for _, subpath := range paths {
@@ -829,7 +826,7 @@ func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
 		return 0
 	}
 	scale := actualLength / authorLength
-	if math.IsNaN(scale) || scale < 0 {
+	if !finiteMatrixValue(scale) || scale < 0 {
 		return 1
 	}
 	return scale
