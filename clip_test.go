@@ -9247,3 +9247,45 @@ func TestSVGClipComputedImportantVarRevertLayer(t *testing.T) {
 		})
 	}
 }
+
+// L1364 regression: stylesheet revert-layer must re-enter the full author
+// cascade, including inline declarations in the unlayered layer.
+func TestSVGClipComputedRevertLayerExposesInlineDeclaration(t *testing.T) {
+	const hint = "rect(1px, 7px, 6px, 2px)"
+	const inlineValue = "rect(3px, 5px, 4px, 4px)"
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: `
+			@layer important-top, important-base;
+			@layer important-top {
+				#inline-normal-after-rollback { clip: var(--missing-clip, revert-layer) !important; }
+				#inline-important-after-rollback { clip: var(--missing-clip, revert-layer) !important; }
+				#inline-after-chain { clip: var(--missing-top, revert-layer) !important; }
+			}
+			@layer important-base {
+				#inline-after-chain { clip: var(--missing-base, revert-layer) !important; }
+			}
+		`},
+	}}
+	for _, child := range root.children {
+		child.parent = root
+	}
+	cases := []struct {
+		name, id, inline string
+	}{
+		{name: "inline normal declaration exposed after important layer rollback", id: "inline-normal-after-rollback", inline: "clip: " + inlineValue},
+		{name: "inline important declaration exposed after important layer rollback", id: "inline-important-after-rollback", inline: "clip: " + inlineValue + " !important"},
+		{name: "inline declaration exposed after multiple important layer rollbacks", id: "inline-after-chain", inline: "clip: " + inlineValue + " !important"},
+	}
+	parent := svgStyle{clip: "auto"}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			child := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+				"id": tc.id, "clip": hint, "style": tc.inline,
+			}, parent: root}
+			got := styleFor(child, parent).clip
+			if got != inlineValue {
+				t.Fatalf("computed clip = %q, want inline declaration %q", got, inlineValue)
+			}
+		})
+	}
+}
