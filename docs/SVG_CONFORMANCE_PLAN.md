@@ -11935,3 +11935,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No production change was needed based on the inspected code path.
 - **Validation:** source authored; gofmt, focused/full Go tests, vet and browser parity pending.
 - **Next:** review Pattern cache identity against use-host paint server references and per-instance geometry; add a targeted regression only if a missing observable case is found.
+
+
+## L1386 — paint-server cache identity audit
+
+- **Status:** Code-path audit completed; runtime unverified.
+- Pattern contextual cache identity includes definition ID, exact target bounds, all six CTM values, viewport origin/size, scale, and Background scope identity/generation. The Pattern-local fast path additionally verifies cache owner, bounds, transform, viewport, and Background snapshot/scope.
+- Existing `TestPatternContextKeyPreservesExactTargetContext` explicitly verifies that identical geometry with a different Pattern definition produces a distinct key. `TestPatternContextKeyIncludesEveryTargetInput` exercises geometry, transform, viewport and scale inputs; the broader cache suite covers Background scope/generation invalidation.
+- Pattern content style and its gradient/pattern dependency maps are fixed when the definition is built; no per-use host custom-property scope was found to be omitted from this tile key. Gradient definitions are sampled as resolved objects; no comparable shared raster-tile cache was found.
+- No demonstrated cache collision or production defect; intentionally no speculative change or duplicate regression test.
+- **Validation:** source and existing test review only; gofmt, Go tests, vet and browser parity pending.
+- **Next:** audit Gradient href inheritance, final duplicate-ID target selection, and computed stop style when definitions are inside referenced/use shadow trees.

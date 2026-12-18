@@ -3184,3 +3184,8 @@ Added exact Render pixel assertions for two sibling use instances whose host fil
 ## L1385 — invalid computed use-host paint values
 
 Added a Render regression for a referenced use subtree whose context-fill and context-stroke derive from host declarations using a successfully substituted but invalid paint token. Expected behavior is inherited parent paint; the `var()` fallback must not be used. Evidence: **test source authored — runtime unverified**. No browser parity claim.
+
+
+## L1386 — Pattern/Gradient cache audit evidence
+
+Pattern contextual cache keys retain definition identity, exact geometry, transform, viewport, scale and Background-scope identity/generation; the fast path checks the corresponding per-Pattern render context. Existing tests cover definition-ID separation and target-context input isolation. Gradient sampling uses resolved immutable definitions rather than an equivalent shared raster tile cache. No cache defect was established and no production change was justified. Evidence: code/test-source review only; runtime unverified.

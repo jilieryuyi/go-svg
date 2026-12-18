@@ -11930,3 +11930,12 @@ Added a grouped Render regression in existing `marker_test.go`. Two sibling use 
 ### L1385 — invalid computed host paints in use context
 
 Added a regression to existing `marker_test.go`: a use host inherits explicit parent fill/stroke, while its own declarations substitute a defined but invalid paint token through `var(--bad-paint, fallback)`. The referenced subtree consumes both context paint keywords. Exact RGBA assertions verify invalid-at-computed-value inheritance and ensure the var() fallback is not incorrectly selected. Source authored; runtime unverified.
+
+
+### L1386 — Pattern and Gradient paint-server cache isolation audit
+
+Reviewed the contextual Pattern cache key and its fast path. The key includes the pattern definition ID, exact floating-point target bounds, all six affine transform components, viewport origin/size, raster scales, and active/unavailable Background scope identity/generation. The fast path is owned by the resolved Pattern instance and additionally checks target bounds, transform, viewport and Background context. Existing focused tests already assert distinct definition IDs do not alias identical target geometry and that target/viewport/background inputs remain isolated. Pattern content style and referenced paint-server maps are fixed per built definition; no per-`use` host custom-property scope is consumed by the shared cache tile builder. No cache-key defect was established, so no speculative production change or duplicate test was added.
+
+Gradient review: gradients are resolved as immutable definition objects (including inherited coordinates/stops) and sampled from the paint reference; no analogous shared raster-tile cache keyed only by geometry was found. Existing href, duplicate-ID, stop-style and nested viewport tests cover the relevant definition-resolution boundaries.
+
+**Evidence:** source review plus existing test source; runtime unverified. Next: audit gradient href resolution and computed stop inheritance under shadow-tree/use boundaries.
