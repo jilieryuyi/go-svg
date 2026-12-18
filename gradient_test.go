@@ -4010,3 +4010,35 @@ func TestCSSVarNestedFallbackTokensAndEscapedCustomPropertyNames(t *testing.T) {
 	if err != nil { t.Fatalf("escaped custom-property reference: %v", err) }
 	if got != "blue" { t.Fatalf("escaped custom-property value = %q; want blue", got) }
 }
+
+// L1767: custom properties follow the normal important cascade and inherit
+// only after the child element's own declarations have been considered.
+func TestCSSCustomPropertyImportantCascadeAndInheritance(t *testing.T) {
+	t.Run("stylesheet important beats inline normal", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: `rect { --tone: #111111 !important; } rect { --tone: #222222; }`, parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{"style": "--tone: #333333"}, parent: root}
+		root.children = []*svgNode{style, target}
+		got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+		if err != nil { t.Fatalf("resolveCSSVariables(): %v", err) }
+		if got != "#111111" { t.Fatalf("winning custom property = %q; want stylesheet important #111111", got) }
+	})
+
+	t.Run("inline important wins same unlayered stylesheet important", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: `rect { --tone: #111111 !important; }`, parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{"style": "--tone: #222222 !important"}, parent: root}
+		root.children = []*svgNode{style, target}
+		got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+		if err != nil { t.Fatalf("resolveCSSVariables(): %v", err) }
+		if got != "#222222" { t.Fatalf("winning custom property = %q; want inline important #222222", got) }
+	})
+
+	t.Run("child declaration overrides inherited important value", func(t *testing.T) {
+		parent := &svgNode{name: "g", attrs: map[string]string{"style": "--tone: #111111 !important"}}
+		child := &svgNode{name: "rect", attrs: map[string]string{"style": "--tone: #333333"}, parent: parent}
+		got, err := resolveCSSVariables(child, "var(--tone, fallback)")
+		if err != nil { t.Fatalf("resolveCSSVariables(): %v", err) }
+		if got != "#333333" { t.Fatalf("child custom property = %q; want local value #333333", got) }
+	})
+}
