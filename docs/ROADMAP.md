@@ -16098,3 +16098,8 @@ The viewport regression inventory now includes a non-commuting translate/rotate/
 ## 2026-12-18 — L1540: skewY affine transform regression
 
 Added a skewY + rotation + translation + non-uniform scale fixture with objectBoundingBox clipping to `engine_viewport_test.go`. Kept the regression in the existing viewport test group. Local Go execution and independent-renderer comparison remain outstanding; skewX/skewY cross-combinations and transform-origin interactions remain open.
+
+
+## 2026-12-18 — L1541: combined skew and transform-origin regression
+
+Added a transform-list interaction case combining both skew axes, rotation, translation, and non-uniform scale around the fill-box center. The test remains in the existing viewport test file and includes objectBoundingBox clipping. Execution and independent-renderer comparison are outstanding.
