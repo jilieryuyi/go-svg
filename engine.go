@@ -5862,6 +5862,44 @@ func rootComputedFontSize(n *svgNode) float64 {
 // resolveSVGPaintCascade applies shared post-substitution cascade rollback
 // to inherited SVG fill/stroke paint values. Raw invalid paint declarations
 // are discarded before cascade; invalid substituted values compute as unset.
+// resolveSVGColorCascade applies post-substitution rollback to the
+// inherited SVG color property. Invalid raw colors are discarded before
+// cascade; invalid substituted colors compute as unset.
+func resolveSVGColorCascade(n *svgNode, parent svgStyle) (string, bool) {
+	if n == nil || !svg11PropertyAppliesTo(n, "color") {
+		return "", false
+	}
+	validColor := func(raw string) bool {
+		value := strings.TrimSpace(raw)
+		keyword := strings.ToLower(value)
+		if keyword == "inherit" || keyword == "initial" || keyword == "unset" ||
+			keyword == "revert" || keyword == "revert-layer" || keyword == "currentcolor" ||
+			strings.Contains(strings.ToLower(value), "var(") {
+			return true
+		}
+		return parseColor(value) != nil
+	}
+	candidates := cssCascadeCandidates(n, "color")
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		if validColor(candidate.value) {
+			kept = append(kept, candidate)
+		}
+	}
+	if hint, exists := n.attrs["color"]; exists && svgPresentationAttributeApplies(n, "color") && validColor(hint) {
+		kept = append(kept, cssCascadeCandidate{
+			value: hint, layer: "\x00presentation", layerRank: -1,
+		})
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(value string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0)
+	})
+	if !ok {
+		return "", false
+	}
+	return winner.value, true
+}
+
 func resolveSVGPaintCascade(n *svgNode, key string, parent svgStyle, currentColor color.Color) (string, bool) {
 	if n == nil || !svg11PropertyAppliesTo(n, key) {
 		return "", false
@@ -6047,19 +6085,18 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s.markerStart = computedMarkerProperty(n, "marker-start", parent.markerStart, parent.customPropertyFallback)
 	s.markerMid = computedMarkerProperty(n, "marker-mid", parent.markerMid, parent.customPropertyFallback)
 	s.markerEnd = computedMarkerProperty(n, "marker-end", parent.markerEnd, parent.customPropertyFallback)
-	if value, ok := property("color"); ok {
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0); valid {
-			value = resolved
-		} else {
-			// color is inherited. A winning declaration that becomes invalid
-			// after var() substitution computes as unset; do not expose a
-			// lower-priority presentation hint or inline declaration.
-			value = "unset"
-		}
-		if strings.EqualFold(strings.TrimSpace(value), "initial") {
+	if value, ok := resolveSVGColorCascade(n, parent); ok {
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "initial", "revert":
 			s.currentColor = color.Black
-		} else if !strings.EqualFold(strings.TrimSpace(value), "inherit") && !strings.EqualFold(strings.TrimSpace(value), "unset") {
-			if parsed := parseColor(value); parsed != nil { s.currentColor = parsed }
+		case "inherit", "unset", "currentcolor":
+			s.currentColor = parent.currentColor
+		default:
+			if parsed := parseColor(value); parsed != nil {
+				s.currentColor = parsed
+			} else {
+				s.currentColor = parent.currentColor
+			}
 		}
 	}
 	if v, ok := resolveSVGPaintCascade(n, "fill", parent, s.currentColor); ok {
