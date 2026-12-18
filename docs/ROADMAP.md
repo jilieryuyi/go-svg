@@ -13893,3 +13893,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Checks an interior point and transparent pixels beyond all four edges of the intersection.
 - Status: **Authored — unverified**; local Go execution remains outstanding.
 - Next L1275: audit `<use>` within ClipPath geometry for clip-rule inheritance and override semantics.
+
+
+## 2026-12-18 — clip-rule propagation through ClipPath use instances (L1275)
+
+- Added `TestClipPathUseInheritsAndOverridesClipRulePerInstance` to `clip_test.go`.
+- Two `<use>` instances reference the same compound path inside one ClipPath; one inherits evenodd and one overrides to nonzero.
+- Verifies inherited hole, overridden center, and transparent exterior.
+- Status: **Authored — unverified**; local Go execution remains outstanding.
+- Next L1276: audit remaining SVG 1.1 ClipPath child categories and their supported/unsupported status.
