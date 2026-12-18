@@ -117,3 +117,33 @@ func TestContextPaintWithoutContextElementResolvesToNone(t *testing.T) {
 		}
 	}
 }
+
+
+// L1374: custom-property substitution must preserve SVG paint-server fallback
+// tokens so unresolved references can fall back during painting.
+func TestContextFillCustomPropertyPreservesMissingPaintServerFallback(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3">
+		<defs><g id="shape"><rect width="3" height="3" fill="context-fill"/></g></defs>
+		<use href="#shape" style="--paint: url(#missing-gradient) #123456; fill: var(--paint)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 6, 3
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	assertContextFallbackColor(t, img, 1, 1, color.NRGBA{R: 0x12, G: 0x34, B: 0x56, A: 255})
+}
+
+func TestContextStrokeCustomPropertyPreservesWrongTypePaintServerFallback(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="5">
+		<defs>
+			<rect id="not-a-gradient" width="1" height="1"/>
+			<g id="shape"><rect x="1" y="1" width="3" height="3" fill="none" stroke="context-stroke" stroke-width="1"/></g>
+		</defs>
+		<use href="#shape" style="--paint: url(#not-a-gradient) #654321; stroke: var(--paint)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 6, 5
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	assertContextFallbackColor(t, img, 1, 2, color.NRGBA{R: 0x65, G: 0x43, B: 0x21, A: 255})
+}
