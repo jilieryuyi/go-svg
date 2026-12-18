@@ -13846,3 +13846,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - SVG 2-specific ClipPath transform coverage; excluded from the SVG 1.1 requirement denominator.
 - Status: **Authored — unverified**; local Go and independent renderer runs remain outstanding.
 - Next L1270: non-uniform objectBoundingBox ClipPath transform mapping against an equivalent userSpaceOnUse control.
+
+
+## 2026-12-18 — non-uniform objectBoundingBox ClipPath transform (L1270)
+
+- Added `TestClipPathObjectBoundingBoxNonUniformTransformMatchesUserSpace` to `clip_test.go`.
+- Exercises non-uniform `scale(0.5 0.75)` on normalized clip geometry over a non-square target.
+- Compares the complete raster with an equivalent explicit userSpaceOnUse rectangle and checks interior/exterior pixels.
+- SVG 2 ClipPath transform behavior; excluded from the SVG 1.1 requirement denominator.
+- Status: **Authored — unverified**; local Go and independent renderer runs remain outstanding.
+- Next L1271: malformed/unsupported ClipPath transform failure and cleanup behavior.
