@@ -13856,3 +13856,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - SVG 2 ClipPath transform behavior; excluded from the SVG 1.1 requirement denominator.
 - Status: **Authored — unverified**; local Go and independent renderer runs remain outstanding.
 - Next L1271: malformed/unsupported ClipPath transform failure and cleanup behavior.
+
+
+## 2026-12-18 — ClipPath transform validation (L1271)
+
+- Added `TestClipPathTransformRejectsMalformedAndUnsupportedValues` to `clip_test.go`.
+- Public `Render` calls reject malformed arguments, wrong transform arity, non-finite matrix values, and unsupported transform functions with `ErrUnsupportedTransform`.
+- Covers deterministic failure for the SVG 2 ClipPath transform implementation; not an SVG 1.1 normative transform requirement.
+- Status: **Authored — unverified**; local Go execution remains outstanding.
+- Next L1272: clause-linked audit of nested clip-path references and clip-rule inheritance under SVG 1.1 §14.3.2.
