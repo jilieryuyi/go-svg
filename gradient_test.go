@@ -4680,3 +4680,32 @@ func TestCSSDecodeAndPseudoValidationBudget(t *testing.T) {
 		t.Fatalf("dir pseudo validation should exhaust budget, remaining=%d", budget)
 	}
 }
+
+
+// L1785: attribute namespace and value decoding must consume the active budget.
+func TestCSSAttributeDecodeSharedBudget(t *testing.T) {
+	budget := 256
+	name, op, value, flag, ok := parseCSSAttributeFlagsWithinBudget(`[data-label="some value" i]`, &budget)
+	if !ok || name != "data-label" || op != "=" && op != "" || value != "some value" || flag != "i" {
+		t.Fatalf("unexpected attribute parse: name=%q op=%q value=%q flag=%q ok=%v", name, op, value, flag, ok)
+	}
+	if budget >= 256 {
+		t.Fatal("attribute parsing did not debit shared budget")
+	}
+
+	budget = 20
+	if _, _, _, _, ok := parseCSSAttributeFlagsWithinBudget(`[urn:example|data-label="long value"]`, &budget); ok {
+		t.Fatal("namespace/value decoding unexpectedly exceeded budget")
+	}
+	if budget != 0 {
+		t.Fatalf("attribute decoding should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 256
+	if _, _, _, _, ok := parseCSSAttributeFlagsWithinBudget(`[data-label="a\\000062"]`, &budget); !ok {
+		t.Fatal("valid escaped attribute value rejected")
+	}
+	if budget >= 256 {
+		t.Fatal("escaped attribute value did not debit budget")
+	}
+}
