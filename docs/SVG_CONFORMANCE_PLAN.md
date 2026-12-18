@@ -12343,3 +12343,10 @@ Attribute-selector boundary detection now has a budget-aware implementation. It 
 A style element that exhausts its cumulative stylesheet budget is rejected atomically: emitted rules, layer order entries, and parent links are restored to their pre-style-element state. Layer ordering remains global for accepted style elements only.
 
 **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1800 — CSS layer-order statement conformance
+
+Verify that comma-separated `@layer` order statements establish the order of named layers at both the top level and inside a parent layer, even when their blocks appear later in reverse order.
+
+**Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: test committed directly to `main`; runtime-unverified.
