@@ -154,7 +154,7 @@ func normalizeSVGFilterIdentifierAttributes(node *svgNode) {
 	switch node.name {
 	case "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix",
 		"feDiffuseLighting", "feDisplacementMap", "feDropShadow", "feFlood", "feGaussianBlur",
-		"feImage", "feMerge", "feMorphology", "feOffset", "feSpecularLighting", "feTile", "feTurbulence":
+		"feImage", "feMerge", "feMergeNode", "feMorphology", "feOffset", "feSpecularLighting", "feTile", "feTurbulence":
 	default:
 		return
 	}
