@@ -10897,3 +10897,10 @@ The Render regression samples a point that is outside the 0.5em fallback viewpor
 Moved the `display:none` check ahead of computed-style and selected-font x-height resolution in the analytical geometry traversal. Added a table-driven regression to the existing `engine_viewport_test.go` covering both the presentation attribute and inline-style cascade. Each fixture uses a closed provider face, making an unintended font-metric lookup observable as an error; hidden geometry must instead return empty bounds without touching the provider.
 
 **Status: Implemented — runtime unverified.** Source and focused regression are committed on `main`. Focused/full Go tests, `go vet`, and independent renderer comparison have not been run. This closes only the hidden-node geometry lookup regression; it does not establish global SVG coverage or acceptance.
+
+
+## L1511 — CSS custom-property substitution in hidden geometry checks
+
+The geometry-bounds traversal now resolves the computed `display` value through the existing CSS custom-property resolver before deciding whether a node contributes geometry. Both the style-aware and viewport-aware bounds paths share the same helper, and the viewport-aware path preserves its caller's inherited custom-property fallback context. The consolidated `engine_viewport_test.go` matrix now covers presentation attributes, inline `display:none`, and `display:var(--visibility)` with a closed font face.
+
+**Status: Implemented — runtime unverified.** Source and regression are committed on `main`. Focused/full Go tests and vet have not run; stylesheet-layer, invalid-substitution, and independent-renderer checks remain open. This is a targeted geometry/cascade correction, not a global coverage percentage.
