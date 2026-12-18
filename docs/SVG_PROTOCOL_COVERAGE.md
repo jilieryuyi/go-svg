@@ -12393,3 +12393,7 @@ Declaration scanning, rule-boundary scanning, layer registrations, and namespace
 CSS rule-boundary scanning and declaration splitting now use the same per-style-element cumulative budget as recursive @media/@layer parsing. Added budget-aware helper variants and wired them into stylesheet collection. CSS layer registration is capped at 4096 entries; exceeding the cap exhausts the stylesheet budget and rolls back rules from that style element. Grouped tests verify over-budget rejection and exact-budget success for declaration and rule-boundary scans.
 
 Selector-list splitting, namespace rewriting, and specificity still require integration with the shared stylesheet budget; namespace declaration count needs a direct cap. Runtime and browser validation remain pending.
+
+## L1795 — CSS selector and namespace resource limits (2026-12-19)
+
+Selector-list splitting, namespace rewriting (including nested logical and filtered positional selectors), and specificity now consume the active stylesheet budget. Namespace registration is capped at 256 entries and fails closed above the cap. Regression tests cover exact/over-budget selector splitting, namespace rewriting, specificity, and namespace count boundaries. Runtime tests and browser comparison remain pending; this is a parser resource-hardening increment, not a claim of complete SVG protocol coverage.
