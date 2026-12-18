@@ -1343,6 +1343,14 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, bu
 	if raw,ok:=node.style["white-space"];ok {
 		value := strings.ToLower(strings.TrimSpace(raw))
 		switch value {
+		case "inherit", "unset":
+			// white-space is inherited; inherit and unset retain the parent value.
+			m.whiteSpace = parent.whiteSpace
+			if m.whiteSpace == "" { m.whiteSpace = "normal" }
+			m.style["white-space"] = m.whiteSpace
+		case "initial":
+			m.whiteSpace = "normal"
+			m.style["white-space"] = "normal"
 		case "normal", "nowrap", "pre", "pre-wrap", "pre-line":
 			m.whiteSpace = value
 			m.style["white-space"] = value
@@ -1408,6 +1416,7 @@ func foreignObjectInheritedTextMetrics(root *svgNode, host svgStyle) (foreignLay
 			} else {
 				continue
 			}
+			raw = strings.TrimSpace(raw)
 			switch strings.ToLower(raw) {
 			case "inherit", "unset":
 				continue
