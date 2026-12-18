@@ -2216,3 +2216,9 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 |---|---|---|---|---|---|
 | CLIP-OBJECT-BBOX-013 | SVG 1.1 Coordinate Systems; Use Element; Clipping Paths | meet alignment changes the referenced symbol's painted local bounds before objectBoundingBox normalization; xMin and xMax placements must not be treated as xMid | `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regressions authored/committed — runtime unverified | Validate aligned meet and cross-axis alignment behavior with an independent renderer |
 
+## L1525 — vertical preserveAspectRatio alignment in use-instance bounds
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-OBJECT-BBOX-014 | SVG 1.1 Coordinate Systems; Use Element; Clipping Paths | yMin/yMid/yMax meet alignment in a portrait use viewport changes the referenced content's local bounds; objectBoundingBox normalization follows the actual aligned geometry | `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regressions authored/committed — runtime unverified | Verify vertical alignment and interaction with viewport clipping against an independent renderer |
+
