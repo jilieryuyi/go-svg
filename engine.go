@@ -1232,9 +1232,9 @@ func parseForeignCSSLength(raw string, allowAuto bool) (float64, bool) {
 }
 
 // parseForeignCSSLengthWithFont resolves font-relative units in the bounded
-// foreignObject layout context. Until the layout phase has a glyph-selected
-// face (font resolution currently occurs during painting), ex uses the CSS
-// 0.5em fallback. Callers with a known x-height may supply it explicitly.
+// foreignObject layout context. Render layout supplies the selected font's
+// x-height when its lowercase x glyph is available; other callers may retain
+// the CSS 0.5em fallback by supplying that value explicitly.
 func parseForeignCSSLengthWithFont(raw string, allowAuto bool, fontSize, xHeight, rootFontSize float64) (float64, bool) {
 	v := strings.TrimSpace(strings.ToLower(raw))
 	if allowAuto && v == "auto" { return 0, true }
