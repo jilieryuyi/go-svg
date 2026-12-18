@@ -41359,6 +41359,51 @@ func TestSVGFilterInvalidCustomIdentFallsBackToImplicitInput(t *testing.T) {
 }
 
 
+// L1318: duplicate result resolution is shared by secondary inputs and
+// feMergeNode fan-in, not only by the primary "in" attribute.
+func TestSVGFilterDuplicateResultUsesClosestPrecedingProducerAcrossInputSlots(t *testing.T) {
+	cases := []struct {
+		name string
+		consumer *svgNode
+		slot string
+	}{
+		{
+			name: "secondary in2",
+			consumer: &svgNode{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "shared"}},
+			slot: "in2",
+		},
+		{
+			name: "feMergeNode",
+			consumer: &svgNode{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "shared"}},
+			}},
+			slot: "merge",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"result": "shared"}},
+				{name: "feFlood", attrs: map[string]string{"result": "shared"}},
+				tc.consumer,
+			}}
+			plan, err := svgFilterDependencyPlan(filter)
+			if err != nil {
+				t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+			}
+			for _, edge := range plan {
+				if edge.PrimitiveIndex == 2 && edge.InputSlot == tc.slot {
+					if edge.SourceIndex != 1 {
+						t.Fatalf("%s duplicate-result source = %d, want closest preceding producer 1", tc.slot, edge.SourceIndex)
+					}
+					return
+				}
+			}
+			t.Fatalf("dependency plan omitted %s edge to duplicate result", tc.slot)
+		})
+	}
+}
+
 // L1317: duplicate result names must resolve to the closest preceding
 // producer in both dependency planning and primitive-region propagation.
 func TestSVGFilterDuplicateResultUsesClosestPrecedingProducerForRegions(t *testing.T) {
