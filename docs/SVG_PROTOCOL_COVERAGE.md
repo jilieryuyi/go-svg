@@ -11037,3 +11037,8 @@ Added a nested use fixture with non-uniform scale on the inner instance, rotatio
 ## 2026-12-18 — Nested SVG meet/slice increment L1546
 
 Added paired nested viewport fixtures for xMidYMid meet and xMidYMid slice. Assertions sample mapped content, meet letterboxing, and slice-cropped content. Source/test is committed but unexecuted; alignment and viewport clipping still require independent-renderer comparison.
+
+
+## 2026-12-18 — Nested SVG viewport clipping increment L1547
+
+Added an explicit overflow=hidden nested viewport with descendant geometry crossing right and bottom edges. Assertions check visible pixels within the viewport and transparent samples beyond it. The source is committed but runtime-unverified; default overflow and transformed viewport clipping are not covered here.
