@@ -14801,3 +14801,64 @@ func TestNestedUseMarkerViewportClipsTransformedOverflow(t *testing.T) {
 		}
 	}
 }
+
+
+// L1843 — non-uniform transforms on nested Use instances must preserve Marker viewport clipping.
+func TestNestedUseMarkerViewportClipsNonUniformScale(t *testing.T) {
+	defs := `<defs>
+		<marker id="nested-scale-marker" markerUnits="userSpaceOnUse"
+			markerWidth="4" markerHeight="4" viewBox="0 0 4 4"
+			refX="0" refY="0" orient="0">
+			<rect x="-2" y="-2" width="8" height="8" fill="red"/>
+		</marker>
+		<path id="nested-scale-path" d="M2 2 L8 2" fill="none" stroke="none"
+			marker-end="url(#nested-scale-marker)"/>
+		<g id="nested-scale-inner">
+			<use href="#nested-scale-path" transform="translate(2 1)"/>
+		</g>
+	</defs>`
+	throughNestedUse := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
+		` + defs + `
+		<use href="#nested-scale-inner" transform="translate(7 4) scale(1.5 1.25)"/>
+	</svg>`
+	expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="24">
+		<defs>
+			<marker id="nested-scale-marker" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="4" viewBox="0 0 4 4"
+				refX="0" refY="0" orient="0">
+				<rect x="-2" y="-2" width="8" height="8" fill="red"/>
+			</marker>
+		</defs>
+		<g transform="translate(7 4) scale(1.5 1.25)">
+			<g transform="translate(2 1)">
+				<path d="M2 2 L8 2" fill="none" stroke="none" marker-end="url(#nested-scale-marker)"/>
+			</g>
+		</g>
+	</svg>`
+	got, err := Render([]byte(throughNestedUse), Options{Width: 40, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(non-uniformly scaled nested Use Marker): %v", err)
+	}
+	want, err := Render([]byte(expanded), Options{Width: 40, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(expanded non-uniformly scaled Marker): %v", err)
+	}
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 40; x++ {
+			if gotPixel, wantPixel := got.RGBAAt(x, y), want.RGBAAt(x, y); gotPixel != wantPixel {
+				t.Fatalf("non-uniform nested Use Marker raster differs from expanded geometry at (%d,%d): got %#v, want %#v",
+					x, y, gotPixel, wantPixel)
+			}
+		}
+	}
+	inside := got.RGBAAt(24, 9)
+	if inside.R < 240 || inside.G > 10 || inside.B > 10 || inside.A < 240 {
+		t.Fatalf("pixel inside non-uniformly transformed Marker viewport = %#v, want opaque red", inside)
+	}
+	for _, point := range [][2]int{{21, 9}, {29, 9}, {24, 6}, {24, 14}} {
+		outside := got.RGBAAt(point[0], point[1])
+		if outside.A != 0 {
+			t.Errorf("pixel outside non-uniformly transformed Marker viewport at %v = %#v, want transparent", point, outside)
+		}
+	}
+}
