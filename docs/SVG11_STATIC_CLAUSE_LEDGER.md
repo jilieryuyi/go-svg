@@ -2077,3 +2077,12 @@ The L1498 unit tests validate the current fallback arithmetic only. They must no
 | FONT-DB-001 | CSS font-relative `ex` length support | Add optional public `FontFaceXHeightAtSize` and internal adapter lookup; validate finite positive x-height not exceeding requested font size; leave existing interfaces and `FontMetrics` layout unchanged | `font.go`, `engine.go`, `engine_viewport_test.go`: `TestPublicFontProviderBridgeExposesSelectedFontXHeight`, `TestValidateForeignFontXHeight` | Source committed; runtime-unverified | Thread x-height into all relevant SVG length resolvers and CSS math; implement 0.5em fallback where determination is unavailable; add end-to-end SVG tests. |
 
 CSS Values Level 3/4 defines `ex` using the used x-height of the first available font and specifies 0.5em when determining x-height is impossible or impractical. This entry records an optional provider capability only; it does not establish end-to-end `ex` conformance.
+
+
+## L1501 — selected-font x-height resolver plumbing (2026-12-18)
+
+| ID | Scope | Change | Regression location | Evidence state | Remaining work |
+|---|---|---|---|---|---|
+| FONT-DB-002 | CSS `ex` unit conversion | Add optional x-height input to CSS math, nested SVG length, viewport length, and SVG 1.1 clip-bound resolvers; centralize validation and 0.5em fallback | `engine.go`, `engine_viewport_test.go`: `TestSVGExLengthUsesSelectedFontXHeightAndFallback`, `TestSVG11ClipBoundsUsesSelectedFontXHeight` | Source committed; runtime-unverified | Thread actual selected/fallback font metrics from rendering context into all relevant resolvers; add Render integration tests. |
+
+Compatibility: all previous resolver call sites remain valid and retain the 0.5em fallback when no x-height is passed. This entry does not claim automatic font discovery or complete `ex` conformance.
