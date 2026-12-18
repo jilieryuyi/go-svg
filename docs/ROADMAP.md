@@ -17869,3 +17869,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Added SVG 2 `font-kerning` to the presentation-attribute whitelist, so the XML presentation attribute is accepted as well as CSS declarations.
 - Updated the existing SVG host-chain regression to use the actual `font-kerning="none"` presentation attribute rather than relying only on a `style` declaration.
 - **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+
+
+### Incremental protocol checkpoint — L1735 (2026-12-19)
+
+- Added a table-driven SVG 1.1 Appendix M.2 presentation-attribute applicability matrix to the existing engine_viewport_test.go; no new test file.
+- Covered namespace gating, allowed/disallowed SVG element classes, SVG 1.1 kerning versus SVG 2 font-kerning, and property-specific applies-to rules for clip, filter color interpolation, lighting, stop/flood colors, and markers.
+- No production change was required by this audit; the increment makes the existing conformance boundaries executable regression checks.
+- **Progress:** audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** tests and documentation committed directly to main; runtime-unverified. GitHub Actions failures remain waived as requested.
+- **Next:** continue protocol-first review of SVG 1.1/SVG 2 presentation-property mapping and computed-value boundaries; distinguish accepted syntax from observable rendering support, and keep test cases grouped by module.
