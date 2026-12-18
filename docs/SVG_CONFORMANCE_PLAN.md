@@ -11323,3 +11323,9 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Added hidden/visible overflow cases with a child clipPath wider than the nested viewport, plus a narrow clipPath under visible overflow.
 - Expected behavior: viewport clipping and descendant clipPath both apply; visible overflow does not disable clipPath.
 - Evidence: **Implemented — unverified**. Go execution and external renderer comparison remain outstanding.
+
+## L1559 — use/symbol viewport overflow propagation
+
+- Added rendered-pixel cases for symbol overflow hidden and visible after symbol-to-SVG instance promotion by use.
+- Added an outer nested-SVG hidden-overflow case to ensure ancestor viewport clipping still constrains a symbol instance whose own overflow is visible.
+- Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
