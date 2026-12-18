@@ -142,3 +142,50 @@ func TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter(t *testing.T) 
 		}
 	}
 }
+
+
+// L1443: radius inheritance, percentage resolution, and box clamping must
+// determine the same rounded outline before pathLength dash calibration.
+func TestRoundedRectPathLengthRadiusResolutionEquivalence(t *testing.T) {
+	const style = `x="0" y="0" width="20" height="20" fill="none"
+		stroke="black" stroke-width="2" stroke-linecap="round"
+		stroke-dasharray="0.125 0.125" pathLength="1"`
+	cases := []struct {
+		name, actual, equivalent string
+	}{
+		{
+			name: "rx inherits ry",
+			actual: `<rect ` + style + ` ry="8"/>`,
+			equivalent: `<rect ` + style + ` rx="8" ry="8"/>`,
+		},
+		{
+			name: "ry inherits rx",
+			actual: `<rect ` + style + ` rx="8"/>`,
+			equivalent: `<rect ` + style + ` rx="8" ry="8"/>`,
+		},
+		{
+			name: "percentage radii resolve against viewport axes",
+			actual: `<rect ` + style + ` rx="50%" ry="50%"/>`,
+			equivalent: `<rect ` + style + ` rx="10" ry="10"/>`,
+		},
+		{
+			name: "oversized radii clamp to half the box",
+			actual: `<rect ` + style + ` rx="99" ry="99"/>`,
+			equivalent: `<rect ` + style + ` rx="10" ry="10"/>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := renderRectFixture(t, tc.actual)
+			want := renderRectFixture(t, tc.equivalent)
+			for y := 0; y < 20; y++ {
+				for x := 0; x < 20; x++ {
+					if got.RGBAAt(x, y) != want.RGBAAt(x, y) {
+						t.Fatalf("pathLength calibrated rounded rectangle differs from equivalent used radii at (%d,%d): got %#v want %#v",
+							x, y, got.RGBAAt(x, y), want.RGBAAt(x, y))
+					}
+				}
+			}
+		})
+	}
+}
