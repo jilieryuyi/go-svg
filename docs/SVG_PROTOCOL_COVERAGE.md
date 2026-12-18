@@ -9386,3 +9386,14 @@ Added `TestSVGOpacityPropertiesResolveCustomPropertiesAtComputedValueTime` to th
 Evidence state: **Implementation and regression authored — runtime unverified**. No Go formatting, focused/full tests, vet, or independent browser comparison has been run in this environment. Keep L1370 out of verified coverage until runtime validation.
 
 Next L1371: audit remaining SVG presentation properties for unresolved `var()` and correct inherited/non-inherited unset semantics; separately review rollback keywords produced by substitution.
+
+
+## Active SVG protocol coverage — L1371 update (2026-12-18)
+
+Updated `styleFor` to substitute custom properties before interpreting inherited SVG presentation properties: `fill-rule`, `clip-rule`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `stroke-dashoffset`, and `visibility`. Invalid computed values now follow unset/inherit behavior for these inherited properties. Dash-offset retains the existing SVG/CSS length parser.
+
+Added `TestSVGInheritedPresentationPropertiesResolveCustomProperties` to the existing `clip_test.go`; cases cover direct custom-property values, consumer fallbacks, and invalid computed values.
+
+Evidence state: **Implementation and regression authored — runtime unverified**. No Go formatting, tests, vet, or browser comparison has been executed. Related cases remain grouped in `clip_test.go`.
+
+Next L1372: audit remaining SVG style fields (`font-size`, `stroke-width`, `vector-effect`, `color-interpolation-filters`, paint properties) and distinguish substituted CSS-wide rollback keywords from invalid-at-computed-value behavior.
