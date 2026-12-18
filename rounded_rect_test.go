@@ -2,8 +2,8 @@ package svg2image
 
 import (
 	"image"
-	"math"
 	"image/color"
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -122,7 +122,9 @@ func TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter(t *testing.T) 
 		element := `<rect x="5" y="6" width="24" height="16" rx="6" ry="4" fill="none"
 			stroke="black" stroke-width="2" stroke-linejoin="round" stroke-dasharray="` + dashArray + `"` + calibration + `/>`
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">` + element + `</svg>`
-		img, err := Render([]byte(svg), DefaultOptions())
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 36, 28
+		img, err := Render([]byte(svg), opts)
 		if err != nil {
 			t.Fatalf("Render rounded rectangle calibration=%q dasharray=%q: %v", calibration, dashArray, err)
 		}
