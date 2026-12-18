@@ -8684,3 +8684,18 @@ Next L1287: audit conditional-processing applicability for the remaining referen
 
 
 L1286 addendum: the shared gradient-root applicability check is now exercised for both gradient kinds. Added `TestRadialGradientConditionalAttributesDoNotDisableReference` to the existing `gradient_test.go` suite, checking the radial center and outer edge with all three conditional attributes on the referenced root. This remains **Authored — unverified** pending local execution and reference comparison.
+
+
+## L1287 — conditional attributes on Marker and Filter resource roots (2026-12-18)
+
+Extended the referenced-resource-root audit to the remaining rendered resources named in the L1286 follow-up.
+
+- Added `TestMarkerConditionalAttributesDoNotDisableReference` to `marker_test.go`. The Marker root carries all three conditional-processing attributes; its marker instance still paints, while an ineligible child path is skipped and an eligible child rectangle remains visible. The marker child traversal calls `renderNode`, preserving descendant conditional processing.
+- Added `TestFilterConditionalAttributesDoNotDisableReference` to `filter_test.go`. A Filter root carrying all three attributes still applies its `feOffset` effect to the referencing graphics element.
+- Source audit: `renderMarkers` treats the Marker as a resource root and dispatches rendered children through `renderNode`. `applySVGFilter` consumes Filter primitives directly; the Filter root itself is not passed through ordinary render-tree conditional processing.
+
+Important remaining gap: Filter primitive descendants are currently preflighted and executed from `filter.children` without an explicit `conditionalProcessingMatches` selection step. The root test above does not establish primitive-level conditional processing. This must be handled separately rather than inferred from the Filter root exception.
+
+Status: **Authored — unverified**; local Go execution and independent browser/WPT comparison remain pending.
+
+Next L1288: determine the normative conditional-processing behavior for individual Filter primitives and structured descendants (`feMergeNode`, lighting children, and component-transfer functions); implement only the supported static semantics and add grouped regressions in `filter_test.go`.
