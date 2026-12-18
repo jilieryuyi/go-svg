@@ -14086,3 +14086,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added foreign-namespace collision tests and metadata foreign-XML inertness tests.
 - Status: implemented, unverified; CI package tests remain blocked by unresolved github.com/jilieryuyi/svg2image import in cmd/svg2image.
 - Next: L1294 audit script/animation content models across remaining Filter primitives, including feImage animateTransform.
+
+
+## 2026-12-18 — SVG conformance L1294: structured animation child coverage
+
+- Completed the animation-child audit for structured Filter descendants: the static renderer now accepts the SVG animation child family (animate, animateMotion, animateTransform, and set) in the shared structured-child content model.
+- Animation remains inert; no timing, motion, transform animation, or script execution is introduced.
+- Added grouped pixel-equivalence regressions to the existing filter_test.go for animateTransform under feMergeNode and a light source, plus animateMotion under a transfer function. No new test file was created.
+- feImage remains on the next audit item because its referenced-resource behavior and child content model require a separate check; do not infer support merely from acceptance elsewhere.
+- Status: implemented, unverified; GitHub CI remains non-blocking per project direction. Focused Filter tests and the full Go suite still need execution in a local Go environment.
+- Next L1295: audit feImage descriptive/animation descendants and SVG 1.1/2 content-model differences, then verify namespace handling and preserve-aspect-ratio behavior.
