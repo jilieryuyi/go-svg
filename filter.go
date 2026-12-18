@@ -857,6 +857,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	clipX, clipY, clipWidth, clipHeight := 0.0, 0.0, 0.0, 0.0
 	legacyClipBounds := floatBounds{}
 	legacyClipInverse := affineInverse{}
+	legacyClipTransform := identity()
 	legacyClipInverseOK := false
 	if n.name == "svg" {
 		parentWidth, parentHeight := viewportWidth, viewportHeight
@@ -884,6 +885,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, physicalWidth, physicalHeight,
 				parentWidth, parentHeight, groupStyle.fontSize, rootComputedFontSize(n))
 			if mapErr != nil { return mapErr }
+			legacyClipTransform = userTransform
 			legacyClipInverse, legacyClipInverseOK = newAffineInverse(userTransform)
 		}
 		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
@@ -1240,11 +1242,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if raw,ok:=clone.attrs["style"];ok {
 		decls:=cssDeclarations(raw)
 		delete(decls,"filter");delete(decls,"opacity")
-		if n.name=="svg" { decls["clip"]="auto"; decls["overflow"]="visible" }
+		if n.name=="svg" { decls["clip"]="none"; decls["overflow"]="visible" }
 		var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)}
 		clone.attrs["style"]=strings.Join(kept,";")
 	} else if n.name=="svg" {
-		clone.attrs["style"]="clip:auto;overflow:visible"
+		clone.attrs["style"]="clip:none;overflow:visible"
 	}
 	if needsSource {
 		if err := renderNode(source, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
@@ -1944,7 +1946,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		if legacyClipBounds.valid {
 			if !legacyClipInverseOK { continue }
-			ux, uy, ok := legacyClipInverse.point(clipTransform, float64(x)+0.5, float64(y)+0.5)
+			ux, uy, ok := legacyClipInverse.point(legacyClipTransform, float64(x)+0.5, float64(y)+0.5)
 			if !ok || ux < legacyClipBounds.minX || ux >= legacyClipBounds.maxX ||
 				uy < legacyClipBounds.minY || uy >= legacyClipBounds.maxY { continue }
 		}
