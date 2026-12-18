@@ -9768,7 +9768,7 @@ func TestUseViewportDimensionOverrideCSSMath(t *testing.T) {
 
 // L1281: SVG 2 use shadow-tree processing does not reject a referenced target
 // solely because its root carries conditional-processing attributes.
-func TestUseReferenceIgnoresTargetRootRequiredFeatures(t *testing.T) {
+func TestUseReferenceIgnoresTargetRootConditionalAttributes(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
 		<defs>
 			<rect id="conditional-target" width="10" height="12" fill="red"
