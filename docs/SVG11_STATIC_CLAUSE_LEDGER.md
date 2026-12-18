@@ -2574,3 +2574,12 @@ Added `TestMarkerRootFilterUserSpacePercentagesUseMarkerViewBox`: a 50%-wide use
 - Status: **Implementation and regression test committed; runtime-unverified**. No Go build or test execution was performed.
 - Scope: this addresses the Marker root Filter region's active viewport percentage basis. It does not establish complete Filter Effects conformance or resolve percentage behavior for every nested resource and primitive.
 - Follow-up: test Markers without viewBox, non-zero viewBox origins, transformed Marker content, nested `<svg>` inside Marker, and Filter primitive subregions; verify viewport state is restored after nested errors and references.
+
+
+## L1671 — VP-042: Marker Filter percentage basis without viewBox
+
+Added `TestMarkerRootFilterUserSpacePercentagesUseMarkerViewportWithoutViewBox`. The Marker viewport is 4×2 while the outer SVG viewport is 10×6; a 50%-wide `userSpaceOnUse` Filter region must therefore cover 2 Marker user units, not 5 outer-SVG units. The test checks an opaque grayscale pixel inside the region and transparency outside it.
+
+- Status: **Authored / committed / runtime-unverified**. The test has not been compiled or executed.
+- CI observation (non-blocking per current development priority): the Go workflow for the preceding commit failed before reaching tests because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which is not provided by the module declared in `go.mod`. This is an existing module/import-path configuration issue, not evidence of a failure in the new Marker tests; CI configuration is intentionally left untouched for now.
+- Follow-up: validate non-zero viewBox origins, nested SVG viewport transitions, transformed Marker content, and Filter primitive subregions against the same viewport basis.
