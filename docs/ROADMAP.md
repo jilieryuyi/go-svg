@@ -13739,3 +13739,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Pixel probes check each instance's half-frame mapping, one-time group-opacity compositing, clipped exterior, and isolation from a later independent sibling.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1258: exercise empty and degenerate descendant geometry, plus supported non-finite input handling, as controls around valid consumer bounds. Avoid assuming malformed SVG must render successfully; assert the documented parser/render behavior.
+
+## 2026-12-18 — empty and contained degenerate clip geometry (L1258)
+
+- Added `TestNestedUseObjectBoundsIgnoreEmptyAndContainedDegenerateDescendants` to `clip_test.go`.
+- Compares a baseline nested-use objectBoundingBox render with one containing an empty group, empty path, zero-area rectangle, and zero-length path.
+- Degenerate geometry is deliberately contained within the established non-zero frame, avoiding assumptions that an outlying zero-area shape must be excluded from geometric bounds.
+- Compares every output pixel and anchors the valid half-clip and group-opacity behavior.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1259: put an empty/degenerate instance beside a valid instance of shared content and verify the empty instance cannot contaminate the valid instance's bounds or compositing.
