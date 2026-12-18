@@ -2456,7 +2456,8 @@ func TestSVGStrokeRelativeFontUnitsUseComputedFontBases(t *testing.T) {
 		path := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 			"stroke-width": "1em", "stroke-dasharray": "1ex 1rem",
 		}, parent: group}
-		rootStyle := styleFor(root, svgStyle{fontSize: 16, rootFontSize: 16, strokeWidth: 1})
+		rootSize := rootComputedFontSize(root)
+		rootStyle := styleFor(root, svgStyle{fontSize: 16, rootFontSize: rootSize, strokeWidth: 1})
 		groupStyle := styleFor(group, rootStyle)
 		got := styleFor(path, groupStyle)
 		if got.strokeWidth != 10 {
@@ -2474,7 +2475,11 @@ func TestSVGStrokeRelativeFontUnitsUseComputedFontBases(t *testing.T) {
 		path := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 			"stroke-width": "1rem",
 		}, parent: root}
-		rootStyle := styleFor(root, svgStyle{fontSize: 16, rootFontSize: 16, strokeWidth: 1})
+		rootSize := rootComputedFontSize(root)
+		if rootSize != 24 {
+			t.Fatalf("root computed font size = %v, want 24", rootSize)
+		}
+		rootStyle := styleFor(root, svgStyle{fontSize: 16, rootFontSize: rootSize, strokeWidth: 1})
 		got := styleFor(path, rootStyle)
 		if got.strokeWidth != 24 {
 			t.Fatalf("stroke-width 1rem with root var() font-size = %v, want 24", got.strokeWidth)
