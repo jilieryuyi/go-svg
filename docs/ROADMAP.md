@@ -17221,4 +17221,6 @@ Tests added to the existing `filter_test.go`:
 - The X/Y channel offsets are transformed together through the complete affine linear matrix, preserving non-uniform scale and axis coupling.
 - Applied the same primitive-unit matrix to clipped reverse primary-input dependency analysis; the secondary map input remains pointwise.
 - Added non-uniform and axis-coupling regressions to the existing filter test file.
-- Status: implementation and regression source committed; runtime verification pending. Remaining: inherited/local unit override integration, transformed non-square targets, extreme finite inputs, and independent-renderer comparison.
+- Status: implementation and regression source committed; runtime verification pending.
+- Progress: **3/5 tasks complete (60%)** — effective primitive-unit transform in execution, projected displacement resource bound, and clipped primary-input dependency mapping are implemented. Inherited/local unit override integration and runtime/reference acceptance remain open.
+- Remaining: inherited/local unit override integration, transformed non-square targets, extreme finite inputs, and independent-renderer comparison.
