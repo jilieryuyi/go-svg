@@ -15704,3 +15704,13 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [ ] Compare href-composed transform and viewBox rendering against an independent SVG implementation.
 
 **Progress:** href resolver source coverage extended; runtime and external conformance remain pending. This is a Pattern-specific workstream, not an overall SVG protocol percentage.
+
+
+## 2026-12-18 — Pattern href namespace precedence edge case
+
+**Status: resolver regression authored; runtime-unverified.**
+
+- [x] Add coverage for an explicitly present empty SVG 2 `href` alongside a valid legacy `xlink:href`.
+- [x] Assert the empty SVG 2 attribute suppresses XLink template fallback, while the local Pattern remains valid and retains its own drawable children.
+- [x] Keep the regression with existing Pattern href resolver tests in `pattern_test.go`.
+- [ ] Execute focused href tests and full Go tests; validate against an independent SVG implementation.
