@@ -8138,7 +8138,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 
 
 func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNode) bool {
-	if n == nil || n.name != "use" {
+	if n == nil || n.namespaceURI != svgNamespaceURI || n.name != "use" {
 		return false
 	}
 	href, ok := n.attrs["href"]
@@ -8162,7 +8162,7 @@ func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNod
 }
 
 func svgClipPathChildIsGeometry(n *svgNode) bool {
-	if n == nil {
+	if n == nil || n.namespaceURI != svgNamespaceURI {
 		return false
 	}
 	switch n.name {
@@ -8608,7 +8608,14 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Carry clipping context through descendants so each geometry node's
 		// own clip-rule declaration is honored without affecting normal paints.
 		clipStyle.clipGeometry=true
+		if !conditionalProcessingMatches(clip, budget.preferredLanguages) {
+			return nil
+		}
 		for _,child:=range clip.children {
+			switch child.name {
+			case "desc", "title", "metadata":
+				continue
+			}
 			if !svgClipPathChildIsGeometry(child) {
 				return fmt.Errorf("%w: <%s> is not permitted as SVG 1.1 clipPath geometry", ErrUnsupportedElement, child.name)
 			}
