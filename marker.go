@@ -499,11 +499,20 @@ if nonScalingMarker {
 						name: "g", namespaceURI: marker.namespaceURI,
 						attrs: effectAttrs, children: marker.children,
 					}
-					if err := renderNode(layer, effectGroup, markerStyle, viewWorld,
-						gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+					// Filter userSpaceOnUse percentages are relative to the
+					// active Marker content viewport. The synthetic group is not
+					// an <svg> node, so temporarily expose the Marker viewBox
+					// extents (or viewport dimensions when no viewBox exists)
+					// through the render-scoped viewport context.
+					previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
+					budget.viewportWidth, budget.viewportHeight = refWidth, refHeight
+					renderErr := renderNode(layer, effectGroup, markerStyle, viewWorld,
+						gradients, patterns, ids, useStack, clipStack, budget)
+					budget.viewportWidth, budget.viewportHeight = previousViewportWidth, previousViewportHeight
+					if renderErr != nil {
 						release()
 						leaveMarkerReference()
-						return err
+						return renderErr
 					}
 					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
 					clipAuto := strings.EqualFold(strings.TrimSpace(markerStyle.clip), "auto")
