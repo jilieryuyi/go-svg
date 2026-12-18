@@ -10020,3 +10020,5 @@ Added TestSVGPathLengthUsesUseHostCustomPropertyFallback to the existing paint_t
 2. Verify nested use hosts resolve custom properties nearest-host-first for path-length, including invalid/cyclic var() values and fallback arguments.
 3. Check pathLength calibration for use instances under transforms and non-scaling-stroke.
 4. Keep the path-length feature marked unverified until the focused tests and full package suite execute.
+
+L1407 implementation follow-up (2026-12-18): added TestSVGPathLengthUseHostVariableMatchesDirectGeometry to paint_test.go. The fixture renders a line directly with pathLength and through a local use reference whose path-length declaration resolves --pl from the use host; the test requires pixel-for-pixel equality. This closes the authored end-to-end fixture requested by L1407, but execution and nested-use precedence cases remain pending. No new test file was added.
