@@ -3845,3 +3845,33 @@ func TestCSSDeclarationValuesPreserveNonCSSWhitespace(t *testing.T) {
 		t.Fatalf("stripCSSImportantDeclaration() = (%q,%v); want unchanged NBSP-delimited value", value, important)
 	}
 }
+
+func TestCSSMalformedAtRuleRecoveryPreservesFollowingRules(t *testing.T) {
+	cases := []struct {
+		name string
+		css  string
+	}{
+		{
+			name: "mismatched prelude delimiter",
+			css:  `@unknown bad(]; rect { fill: red } circle { fill: blue }`,
+		},
+		{
+			name: "newline terminates bad string",
+			css:  "@unknown \"unterminated\n; rect { fill: red } circle { fill: blue }",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			style := &svgNode{name: "style", text: tc.css, parent: root}
+			root.children = []*svgNode{style}
+			rules := collectCSSRules(root)
+			if len(rules) != 2 {
+				t.Fatalf("collectCSSRules() returned %d rules (%#v); want both following qualified rules", len(rules), rules)
+			}
+			if rules[0].declarations["fill"] != "red" || rules[1].declarations["fill"] != "blue" {
+				t.Fatalf("following rule declarations = %#v, %#v; want red then blue", rules[0].declarations, rules[1].declarations)
+			}
+		})
+	}
+}
