@@ -3245,3 +3245,27 @@ func TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope(t *testing.
 		})
 	}
 }
+
+
+// L1743: CSS function identifiers may use escapes; an escaped spelling of
+// var() must still substitute the custom property at computed-value time.
+func TestGradientStopRecognizesEscapedVarFunctionIdentifier(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8">
+		<defs>
+			<linearGradient id="escaped-var">
+				<stop offset="0" stop-color="v\\61 r(--paint)"/>
+				<stop offset="1" stop-color="v\\61 r(--paint)"/>
+			</linearGradient>
+		</defs>
+		<rect width="8" height="8" fill="url(#escaped-var)" style="--paint: #ff0000"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(escaped var() function identifier): %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	want := color.NRGBA{R: 255, A: 255}
+	if got != want {
+		t.Fatalf("escaped var() gradient stop color = %#v, want %#v", got, want)
+	}
+}
