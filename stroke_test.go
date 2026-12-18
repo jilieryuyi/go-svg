@@ -675,7 +675,7 @@ func TestStrokeDashOffsetPathLengthComponents(t *testing.T) {
 		{name: "percentage only", raw: "10%", wantValue: 2, wantUnscaled: 2},
 		{name: "absolute length", raw: "2px", wantValue: 2, wantUnscaled: 0},
 		{name: "mixed calc", raw: "calc(10% + 2px)", wantValue: 4, wantUnscaled: 2},
-		{name: "mixed calc subtraction", raw: "calc(10% - 2px)", wantValue: 0, wantUnscaled: -2},
+		{name: "mixed calc subtraction", raw: "calc(10% - 2px)", wantValue: 0, wantUnscaled: 2},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
