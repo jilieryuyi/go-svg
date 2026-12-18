@@ -15049,3 +15049,14 @@ The existing suite already has lower-level tests for zero entries at a closed se
 **Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
 
 Next L1435: inspect `pathLength=0` scaling with closed paths whose total actual length is nonzero and mixed percentage/absolute dash lists; verify only positive absolute components become infinite while percentage and zero components retain their semantics. Also inspect numeric overflow/saturation at the point where infinite calibrated distances reach dash segmentation.
+
+
+## 2026-12-18 — SVG conformance L1435 checkpoint
+
+Added `TestSVGPathLengthZeroMixedDashComponents` to `paint_test.go` with three public-render cases. It verifies (1) percentage-only dash components are unchanged by `pathLength="0"`, including the zero-length round-cap event; (2) a mixed `calc(10% + 2px)` gap preserves its percentage contribution but calibrates the positive absolute contribution to infinity, without losing the zero dash cap; and (3) an infinite calibrated on-entry covers the finite contour.
+
+The production path-length scaler already separates each dash component's unscaled percentage contribution from its absolute contribution and preserves zero entries. This checkpoint adds integration evidence rather than changing production behavior without a demonstrated defect.
+
+**Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
+
+Next L1436: exercise the same mixed-component rules under transformed geometry and `vector-effect="non-scaling-stroke"`; confirm the calibration length is measured in the correct coordinate space and percentage contributions remain untouched. Include mixed absolute/percentage dashoffset cases only where the expected phase can be stated unambiguously.
