@@ -16977,13 +16977,20 @@ Marker paint-bound traversal now detects mask and filter declarations throughout
 The Marker bounds path now supports a direct child Mask whose region uses objectBoundingBox coordinates (including percentage coordinates). The computed region is mapped through the child's local geometry bounds and intersected before the child's transform is applied. Complex userSpaceOnUse, nested Mask, and Filter bounds remain fail-closed.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**
-- [x] Detect unsupported descendant Mask/Filter effects, including referenced use subtrees.
-- [x] Intersect direct objectBoundingBox Mask regions with local Marker child geometry bounds.
-- [ ] Support userSpaceOnUse Mask regions and Filter expansion with transformed host-vertex integration.
+- [x] Detect unsupported nested Mask/Filter effects, including referenced use subtrees.
+- [x] Compute direct objectBoundingBox and userSpaceOnUse Mask region bounds and map them through child transforms.
+- [ ] Complete Filter primitive expansion and transformed host-vertex integration.
 
  
 ## 2026-12-18 — L1652 follow-up: userSpaceOnUse Mask region
 
 Marker bounds now map direct userSpaceOnUse Mask region rectangles through the child transform and intersect them with the transformed child bounds. Numeric coordinates, viewport-relative percentages, and the SVG default region are accounted for. Unsupported coordinate syntax and malformed values remain fail-closed. This measures the Mask region clip only; Mask content coverage is not inferred.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+
+## 2026-12-19 — L1652 follow-up: objectBoundingBox Filter output region
+
+Direct Marker child Filters with default or explicit objectBoundingBox filterUnits now contribute their declared/default filter region as a conservative output bound. The region replaces the source geometry extent (rather than intersecting it), since filter primitives may generate pixels outside the input geometry. userSpaceOnUse filters and combined direct Mask+Filter effects remain fail-closed. Primitive-specific expansion and host-vertex parity are still outstanding.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**

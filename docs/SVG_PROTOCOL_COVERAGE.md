@@ -11617,3 +11617,10 @@ Direct Marker child Masks with objectBoundingBox maskUnits now clip their local 
 Direct Marker child Mask regions using userSpaceOnUse are now transformed with their target child and intersected with transformed geometry bounds. Percentage coordinates use the active Marker content viewport. Unsupported or malformed region values fail closed. This is region-bound support, not full Mask alpha/luminance content analysis.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+
+## 2026-12-19 — L1652 follow-up: objectBoundingBox Filter output region
+
+Direct Marker child Filters with objectBoundingBox filterUnits now use their declared or default filter region as a conservative upper bound on filter output. This does not claim primitive-level filter implementation or pixel parity. userSpaceOnUse filters and combined Mask+Filter effects remain unsupported in Marker bounds and fail closed.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
