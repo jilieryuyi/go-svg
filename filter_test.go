@@ -40809,3 +40809,65 @@ func TestSVGFilterStructuredParentsRejectDirectAnimationChildren(t *testing.T) {
 		}
 	}
 }
+
+
+// L1300: ordinary primitive child positions use expanded XML names. Foreign
+// elements must not inherit SVG descriptive, script, or animation exceptions.
+func TestSVGFilterSimplePrimitiveChildrenRejectForeignNamespaces(t *testing.T) {
+	cases := []struct {
+		name, child string
+	}{
+		{name: "foreign title", child: `<f:title xmlns:f="urn:foreign">not SVG descriptive content</f:title>`},
+		{name: "foreign script", child: `<f:script xmlns:f="urn:foreign">not an SVG script child</f:script>`},
+		{name: "foreign animate", child: `<f:animate xmlns:f="urn:foreign" attributeName="x"/>`},
+		{name: "foreign set", child: `<f:set xmlns:f="urn:foreign" attributeName="x"/>`},
+		{name: "default foreign animate", child: `<animate xmlns="urn:foreign" attributeName="x"/>`},
+	}
+	primitives := []string{
+		`<feFlood/>`,
+		`<feGaussianBlur stdDeviation="0"/>`,
+		`<feOffset/>`,
+		`<feImage href="#filter-image-source"/>`,
+	}
+	for _, primitive := range primitives {
+		nameEnd := strings.IndexAny(primitive, " />")
+		primitiveName := primitive[1:nameEnd]
+		for _, tc := range cases {
+			t.Run(primitiveName+"/"+tc.name, func(t *testing.T) {
+				primitiveWithChild := strings.TrimSuffix(primitive, "/>") + ">" + tc.child + "</" + primitiveName + ">"
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+					<rect id="filter-image-source" width="2" height="2" fill="green"/>
+					<filter id="f">` + primitiveWithChild + `</filter>
+				</defs><rect width="6" height="6" fill="red" filter="url(#f)"/></svg>`)
+				if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+					t.Fatalf("%s child unexpectedly treated as an SVG Filter child", tc.name)
+				}
+			})
+		}
+	}
+}
+
+// Foreign XML nested inside an SVG metadata element is opaque descriptive
+// payload, not Filter instructions, and must remain inert.
+func TestSVGFilterSimplePrimitiveMetadataKeepsForeignXMLInert(t *testing.T) {
+	build := func(metadata string) []byte {
+		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8"><defs>
+			<filter id="f"><feFlood flood-color="#336699">` + metadata + `</feFlood></filter>
+		</defs><rect width="8" height="6" fill="red" filter="url(#f)"/></svg>`)
+	}
+	metadata := `<metadata><f:animate xmlns:f="urn:foreign" attributeName="x"/>
+		<f:script xmlns:f="urn:foreign">not executable</f:script>
+		<f:title xmlns:f="urn:foreign">foreign descriptive collision</f:title>
+		<arbitrary xmlns="urn:metadata"><nested/></arbitrary></metadata>`
+	got, err := Render(build(metadata), Options{Width: 10, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(Filter primitive with opaque metadata): %v", err)
+	}
+	want, err := Render(build(""), Options{Width: 10, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(Filter primitive reference): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("foreign XML nested in primitive metadata changed static output")
+	}
+}
