@@ -24,6 +24,14 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
+### L1714 — foreignObject white-space CSS-wide keywords
+
+- `inherit` and `unset` retain the parent computed white-space mode; `initial` resets it to `normal`.
+- CSS-wide keyword matching trims surrounding whitespace and ignores ASCII case.
+- The SVG-host inherited-property walk now trims values before recognizing CSS-wide keywords.
+- Grouped tests cover padded and mixed-case values in `engine_viewport_test.go`.
+- Implementation: 100%; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
 ### L1713 — foreignObject white-space keyword normalization
 
 - Normalize case and surrounding whitespace for supported CSS white-space keywords in both XHTML descendant styles and inherited SVG host styles.
@@ -50,7 +58,7 @@ Progress for L1712:
 
 ## Next actions
 
-1. Audit whitespace ownership and line-breaking opportunities across nested inline wrappers and transitions among `normal`, `nowrap`, `pre`, `pre-wrap`, and `pre-line`.
+1. Audit host inheritance through intermediate ancestors, then whitespace ownership and line-breaking opportunities across nested inline wrappers and transitions among `normal`, `nowrap`, `pre`, `pre-wrap`, and `pre-line`.
 2. Reconcile the next apparent SVG 1.1 static-clause gaps against current source and later ledger entries before implementing anything.
 3. Prefer end-to-end Render oracles for observable semantics; retain helper tests for parser/math/geometry boundaries.
 4. Keep all related foreignObject layout tests in `engine_viewport_test.go`, and keep stroke/path tests in `stroke_test.go`.
