@@ -4005,8 +4005,8 @@ func TestCSSVarNestedFallbackTokensAndEscapedCustomPropertyNames(t *testing.T) {
 		})
 	}
 
-	n := &svgNode{attrs: map[string]string{"style": `--paint\\21 : blue`}}
-	got, err := resolveCSSVariables(n, `var(--paint\\21 )`)
+	n := &svgNode{attrs: map[string]string{"style": `--paint\21 : blue`}}
+	got, err := resolveCSSVariables(n, `var(--paint\21 )`)
 	if err != nil { t.Fatalf("escaped custom-property reference: %v", err) }
 	if got != "blue" { t.Fatalf("escaped custom-property value = %q; want blue", got) }
 }
