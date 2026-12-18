@@ -3257,3 +3257,13 @@ Collapsed whitespace now carries the computed style of its originating text node
 - Added a case where `<br>` has its own `font-size` and unitless `line-height`, verifying its computed metrics affect the line it terminates.
 - Tests remain in `engine_viewport_test.go`; no additional test file.
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+
+
+## L1713 — foreignObject white-space keyword normalization
+
+CSS keyword values are ASCII case-insensitive and surrounding whitespace is insignificant. The foreignObject computed-style path now trims and ASCII-lowercases supported white-space values both for XHTML inline declarations and inherited SVG host values, and stores the normalized computed value for layout dispatch.
+
+- Added grouped coverage in engine_viewport_test.go for normal, nowrap, pre, pre-wrap, and pre-line using mixed-case and padded authored values.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Classification:** source and tests committed to main; runtime-unverified.
+- **Next:** audit white-space mode transitions and line-breaking opportunities; do not claim full CSS Text conformance for the bounded foreignObject formatter.
