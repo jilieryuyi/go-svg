@@ -43097,9 +43097,12 @@ func TestNestedSVGClipRectComputedValuesMatchRasterBounds(t *testing.T) {
 			prepass, err := nodeGeometryBoundsWithViewport(nestedNode, nil, nil, 32, 24, 16, 16, nil,
 				svgBoundsOptions{parentStyle: parentStyle})
 			if err != nil { t.Fatalf("nested SVG geometry prepass: %v", err) }
-			if !prepass.valid || math.Abs(prepass.minX-12.8) > 0.01 || math.Abs(prepass.minY-6.4) > 0.01 ||
-				math.Abs(prepass.maxX-19.2) > 0.01 || math.Abs(prepass.maxY-9.6) > 0.01 {
-				t.Fatalf("geometry-prepass bounds = %#v, want mapped clip rectangle (12.8,6.4)-(19.2,9.6)", prepass)
+			// Object geometry bounds deliberately exclude clip effects. The
+			// nested viewBox maps the full source rectangle to (8,4)-(24,12);
+			// the raster output above must separately remain inside clip bounds.
+			if !prepass.valid || math.Abs(prepass.minX-8) > 0.01 || math.Abs(prepass.minY-4) > 0.01 ||
+				math.Abs(prepass.maxX-24) > 0.01 || math.Abs(prepass.maxY-12) > 0.01 {
+				t.Fatalf("geometry-prepass bounds = %#v, want unclipped object bounds (8,4)-(24,12)", prepass)
 			}
 		})
 	}
