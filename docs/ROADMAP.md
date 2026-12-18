@@ -16103,3 +16103,8 @@ Added a skewY + rotation + translation + non-uniform scale fixture with objectBo
 ## 2026-12-18 — L1541: combined skew and transform-origin regression
 
 Added a transform-list interaction case combining both skew axes, rotation, translation, and non-uniform scale around the fill-box center. The test remains in the existing viewport test file and includes objectBoundingBox clipping. Execution and independent-renderer comparison are outstanding.
+
+
+## 2026-12-18 — L1542: nested use instance transform composition
+
+Added a two-level use chain with per-instance x/y and translate transforms to the existing viewport regression file. Pixel checks cover the composed placement and several wrong intermediate positions. Next extend the matrix to non-commuting rotation/scale and clip interactions after runtime validation.
