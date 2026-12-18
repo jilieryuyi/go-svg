@@ -5179,6 +5179,19 @@ func svgGeometryPresentationAttributeApplies(n *svgNode, key string) bool {
 // presentation-attribute whitelist. It deliberately does not decide whether
 // a CSS declaration is valid: stylesheet and style-attribute declarations
 // continue through the normal CSS cascade independently.
+
+// svgPathLengthPropertyAppliesTo implements SVG 2's path-length property
+// applicability list. The property is non-inherited but supports explicit
+// CSS-wide keywords through the ordinary cascade.
+func svgPathLengthPropertyAppliesTo(n *svgNode) bool {
+	if n == nil || n.namespaceURI != svgNamespaceURI { return false }
+	switch n.name {
+	case "circle", "ellipse", "line", "path", "polygon", "polyline", "rect":
+		return true
+	}
+	return false
+}
+
 func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
 		return false
@@ -5199,10 +5212,7 @@ func svgPresentationAttributeApplies(n *svgNode, key string) bool {
 	}
 	switch key {
 	case "path-length":
-		switch n.name {
-		case "circle", "ellipse", "line", "path", "polygon", "polyline", "rect":
-			return true
-		}
+		return svgPathLengthPropertyAppliesTo(n)
 	case "rx", "ry":
 		return n.name == "rect" || n.name == "ellipse"
 	case "d":
@@ -5357,6 +5367,9 @@ func svgGraphicsElement(name string) bool {
 
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
+ if key == "path-length" && !svgPathLengthPropertyAppliesTo(n) {
+  return "", false
+ }
  if !svg11PropertyAppliesTo(n, key) {
 	return "", false
  }
