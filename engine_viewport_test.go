@@ -17148,3 +17148,34 @@ func TestClipPathNonzeroAndEvenOddRulesContrast(t *testing.T) {
 		})
 	}
 }
+
+
+// L1583: a clip-path applied to geometry inside another clipPath further
+// restricts that geometry before it clips the painted target.
+func TestClipPathChildCanReferenceAnotherClipPath(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<clipPath id="innerGeometryClip" clipPathUnits="userSpaceOnUse">
+				<rect x="6" y="0" width="8" height="12"/>
+			</clipPath>
+			<clipPath id="outerGeometryClip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="0" width="12" height="12" clip-path="url(#innerGeometryClip)"/>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" fill="teal" clip-path="url(#outerGeometryClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{7, 5}, {12, 5}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 128, B: 128, A: 255}) {
+			t.Errorf("nested clip interior at (%d,%d) = %#v, want opaque teal", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{3, 5}, {15, 5}, {7, 11}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("nested clip exterior at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
