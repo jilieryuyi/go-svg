@@ -245,8 +245,8 @@ Progress for L1712:
 
 ## 2026-12-19 — L1747 CSS custom-property dependency cycles
 
-- Added a dependency-graph preflight for custom properties before substitution. It traverses references in both primary values and fallback branches, and detects cycles independent of which fallback would be selected during substitution.
+- Added a bounded dependency-graph preflight for custom properties before substitution; chains beyond the resolver's supported depth are treated as invalid rather than assumed acyclic. It traverses references in both primary values and fallback branches, and detects cycles independent of which fallback would be selected during substitution.
 - A cyclic custom property now becomes invalid at computed-value time; fallback is selected at the consuming var() reference rather than allowing an internal fallback to make a cyclic property appear valid.
-- Added TestCSSVarCycleFallbackDoesNotBreakDependencyCycle, TestCSSVarCycleInFallbackDependencyInvalidatesProperty, and TestCSSVarAcyclicFallbackDependencyRemainsValid to existing gradient_test.go.
+- Added TestCSSVarCycleFallbackDoesNotBreakDependencyCycle, TestCSSVarCycleInFallbackDependencyInvalidatesProperty, TestCSSVarAcyclicFallbackDependencyRemainsValid, and TestCSSVarDependencyCycleBeyondGraphDepthLimitIsInvalid to existing gradient_test.go.
 - **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; Go tests not executed.
