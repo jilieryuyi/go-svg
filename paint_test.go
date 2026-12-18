@@ -3240,3 +3240,35 @@ func TestSVGManualClosureRemainsOpenAtStrokeSeam(t *testing.T) {
 		t.Fatal("manually closed open subpath ignored its endpoint linecaps")
 	}
 }
+
+
+// An offset exactly at the end of an on-entry selects a zero-length dash at
+// the subpath origin before the following gap begins.
+func TestSVGStrokeDashOffsetAtDashEndRetainsZeroLengthStartDash(t *testing.T) {
+	path := []pathPoint{{x: 0, y: 0}, {x: 8, y: 0}}
+	runs := splitDashRuns(path, false, []float64{3, 2}, 3)
+	if len(runs) != 3 {
+		t.Fatalf("dash-end offset produced %d runs, want zero dash plus two visible dashes: %#v", len(runs), runs)
+	}
+	if runs[0][0] != path[0] || runs[0][1] != path[0] {
+		t.Fatalf("initial boundary dash = %#v, want zero-length dash at origin", runs[0])
+	}
+	want := [][2]float64{{2, 5}, {7, 8}}
+	for i, pair := range want {
+		got := runs[i+1]
+		if math.Abs(got[0].x-pair[0]) > 1e-9 || math.Abs(got[len(got)-1].x-pair[1]) > 1e-9 {
+			t.Errorf("visible dash %d = %.3f..%.3f, want %.3f..%.3f",
+				i, got[0].x, got[len(got)-1].x, pair[0], pair[1])
+		}
+	}
+}
+
+// The same exact-boundary offset still yields a round/square-cap event when
+// the complete subpath has zero geometric length.
+func TestSVGStrokeDashOffsetAtDashEndOnZeroLengthSubpath(t *testing.T) {
+	path := []pathPoint{{x: 4, y: 5}, {x: 4, y: 5}}
+	runs := splitDashRuns(path, false, []float64{3, 2}, 3)
+	if len(runs) != 1 || runs[0][0] != path[0] || runs[0][1] != path[0] {
+		t.Fatalf("zero-length subpath dash-end offset = %#v, want one zero-length origin dash", runs)
+	}
+}
