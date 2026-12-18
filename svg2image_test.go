@@ -1538,3 +1538,73 @@ func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
 		})
 	}
 }
+
+
+// L1852: named cascade layers reverse their precedence for !important
+// declarations. revert-layer removes only the winning layer's declarations.
+func TestRectangleCornerRadiusNamedLayerRollbackAndImportantOrder(t *testing.T) {
+	render := func(styleSheet, inlineStyle string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><style>` + styleSheet + `</style><rect x="4" y="4" width="24" height="24" rx="2" ry="2" style="` + inlineStyle + `" fill="red"/></svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(stylesheet=%q, inline=%q): %v", styleSheet, inlineStyle, err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 32; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d): got (%d,%d,%d,%d), want (%d,%d,%d,%d)", name, x, y, gr, gg, gb, ga, wr, wg, wb, wa)
+				}
+			}
+		}
+	}
+
+	rounded2 := render("", "")
+	rounded4 := render("", "rx: 4px; ry: 4px")
+	rounded8 := render("", "rx: 8px; ry: 8px")
+	_ = rounded2
+	for _, tc := range []struct {
+		name, sheet, inline string
+		want image.Image
+	}{
+		{
+			name: "named layer rollback exposes previous layer",
+			sheet: `@layer base, theme;
+				@layer base { rect { rx: 4px; ry: 4px; } }
+				@layer theme {
+					rect { rx: 8px; ry: 8px; }
+					rect { rx: revert-layer; ry: revert-layer; }
+				}`,
+			want: rounded4,
+		},
+		{
+			name: "important layer order is reversed",
+			sheet: `@layer base, theme;
+				@layer base { rect { rx: 4px !important; ry: 4px !important; } }
+				@layer theme { rect { rx: 8px !important; ry: 8px !important; } }`,
+			want: rounded4,
+		},
+		{
+			name: "layered important beats unlayered inline important",
+			sheet: `@layer base { rect { rx: 4px !important; ry: 4px !important; } }`,
+			inline: "rx: 8px !important; ry: 8px !important",
+			want: rounded4,
+		},
+		{
+			name: "normal inline declaration beats named layers",
+			sheet: `@layer base { rect { rx: 4px; ry: 4px; } }`,
+			inline: "rx: 8px; ry: 8px",
+			want: rounded8,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assertSame(tc.name, render(tc.sheet, tc.inline), tc.want)
+		})
+	}
+}
