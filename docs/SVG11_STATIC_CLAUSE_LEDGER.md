@@ -2674,3 +2674,16 @@ Existing coverage also includes `TestMarkerContentGeometryBoundsRejectsFilterCom
 - Scope: direct child effect-region bounds and conservative unsupported-combination behavior; no production change and no new test file.
 - Status: **Audit and regression source committed; runtime-unverified**. Focused tests, full Go tests, vet, race checks, and independent-renderer comparison remain outstanding.
 - Next: inspect Filter primitive graph and inherited Filter/Mask resource handling, then determine whether the bounds estimator can safely compose post-filter ClipPath/Mask regions.
+
+
+## L1679 — VP-050: Marker Filter primitive-chain bounds
+
+Audited the relationship between the Filter region and individual Filter primitive subregions in Marker child bounds. The final filtered output is conservatively bounded by the Filter region; a narrower intermediate primitive subregion must not replace that outer output bound. The Marker bounds path still rejects Filter href inheritance because it does not yet resolve inherited region attributes and the effective primitive graph.
+
+Added two tests to the existing `marker_test.go`:
+- `TestMarkerContentGeometryBoundsUsesFilterRegionAcrossPrimitiveChain`: covers a named-result GaussianBlur → Offset chain with narrower primitive subregion attributes and asserts the final conservative bound remains the Filter region.
+- `TestMarkerContentGeometryBoundsRejectsCyclicFilterHrefInheritance`: covers a cycle spanning `href` and `xlink:href`, requiring fail-closed behavior.
+
+- Scope: Filter output-region accounting and inherited-resource safety; no production change and no new test file.
+- Status: **Audit and regression source committed; runtime-unverified**. Focused tests, full Go tests, vet, race checks, and independent-renderer comparison remain outstanding.
+- Next: inspect valid Filter inheritance resolution and the primitive graph's effective inherited order before considering implementation changes.
