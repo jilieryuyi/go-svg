@@ -771,3 +771,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1256: exercise distinct objectBoundingBox frames for target-level and referenced-content clips under transformed nested-use instances, including non-zero geometry origins.
 2. L1257: cover multiple nested consumers sharing the same referenced content while maintaining independent target/content clip bounds and compositing surfaces.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
+
+## L1256 — distinct target/content objectBoundingBox frames
+
+- Added `TestNestedUseTargetAndContentObjectBoundsUseDistinctFrames` to `clip_test.go`.
+- The inner group has non-zero-origin bounds [10,20]; an outer sibling expands the target subtree to [10,40], yielding distinct objectBoundingBox mappings.
+- Compares target-only, content-only, and combined clipping through unscaled and translated/scaled nested-use instances.
+- Pixel probes cover the common region and the target-only remainder; group opacity is checked in the surviving overlap.
+- Corrected the L1255 dynamic fixture tag assembly so the optional clip-path attribute is inside the opening group tag.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1257: reuse the same referenced subtree through multiple nested consumers with distinct transforms and clip combinations; verify per-consumer bounds and compositing-surface isolation.
+2. L1258: add empty/degenerate and non-finite descendant geometry controls to the distinct-frame cases, ensuring they do not corrupt valid consumer bounds.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
