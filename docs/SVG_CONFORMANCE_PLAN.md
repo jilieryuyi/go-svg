@@ -12232,3 +12232,12 @@ Extended the `:has()` traversal budget so right-to-left relative-selector relati
 **Known limits:** nested selector evaluation performed inside `:is()`, `:not()`, and `:where()` still uses the ordinary selector matcher and does not yet debit the enclosing `:has()` budget for every internal relationship step. A complete shared evaluation context across all nested selector operations remains outstanding. Runtime execution, full SVG protocol conformance, and independent browser comparison have not been performed.
 
 **Progress:** source audit 100% for this increment; implementation 100% for shared budget accounting in relative candidate/backtracking traversal; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1777 — shared CSS selector-evaluation budget (2026-12-19)
+
+Introduced budget-aware selector evaluation helpers and threaded a single mutable budget through nested `:is()`, `:not()`, and `:where()` branches, filtered `:nth-child(An+B of S)` selector matching, and nested `:has()` evaluation. The `:has()` candidate-root collection, candidate traversal, and right-to-left relationship backtracking now debit the same budget. Filtered nth-child matching no longer calls the unbounded public selector matcher for each sibling; it uses the budget-aware matcher and respects the current tree boundary. Added grouped tests in `gradient_test.go` covering low-budget fail-closed behavior and successful matching with sufficient budget across all four nested selector forms. No new test file was created.
+
+**Known limits:** this is a bounded evaluation budget for the covered selector-matching paths, not a proof that every parser/scanner operation or every linear helper (for example sibling-index lookup and selector syntax validation) is charged per inspected byte/node. More adversarial deep-tree, wide-sibling, large-selector-list, and malformed-input tests remain necessary. Runtime execution, independent browser comparison, and full SVG protocol acceptance have not been performed.
+
+**Progress:** source audit 100% for this increment; implementation 100% for shared budget propagation through the listed nested selector paths; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
