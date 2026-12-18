@@ -69,25 +69,41 @@ func parseSVGFilterCustomIdent(raw string) (string, bool) {
 		strings.EqualFold(value, "revert-layer") || strings.EqualFold(value, "default") {
 		return "", false
 	}
-	// CSS identifiers may start with an ident-start code point, two hyphens,
-	// or a hyphen followed by an ident-start code point. Escaped code points
-	// have already been decoded before this check.
-	first, firstSize := utf8.DecodeRuneInString(value)
-	if first == '-' {
-		if len(value) == 1 {
-			return "", false
-		}
-		second, _ := utf8.DecodeRuneInString(value[firstSize:])
-		if second >= '0' && second <= '9' {
-			return "", false
-		}
-		if second != '-' && !isCSSIdentStart(second) {
-			return "", false
-		}
-	} else if !isCSSIdentStart(first) {
+	// CSS Syntax validates the start sequence before consuming escapes.
+	// A leading escape is valid even when it decodes to a digit or punctuation.
+	if !cssStartsIdent(raw) {
 		return "", false
 	}
 	return value, true
+}
+
+func cssStartsIdent(raw string) bool {
+	if raw == "" {
+		return false
+	}
+	first, firstSize := utf8.DecodeRuneInString(raw)
+	if first == '\\\\' {
+		return len(raw) > 1 && raw[1] != '\\n' && raw[1] != '\\r' && raw[1] != '\\f'
+	}
+	if first == '-' {
+		if len(raw) == firstSize {
+			return false
+		}
+		rest := raw[firstSize:]
+		second, secondSize := utf8.DecodeRuneInString(rest)
+		if second == '-' {
+			return true
+		}
+		if second == '\\\\' {
+			return len(rest) > 1 && rest[1] != '\\n' && rest[1] != '\\r' && rest[1] != '\\f'
+		}
+		return isCSSIdentStart(second)
+	}
+	return isCSSIdentStart(first)
+}
+
+func trimCSSWhitespace(value string) string {
+	return strings.Trim(value, " \\t\\n\\f\\r")
 }
 
 func isCSSHexDigit(b byte) bool {
@@ -118,10 +134,10 @@ func normalizeSVGFilterIdentifierAttributes(node *svgNode) {
 	}
 	for _, key := range []string{"result", "in", "in2"} {
 		raw, ok := node.attrs[key]
-		if !ok || strings.TrimSpace(raw) == "" {
+		if !ok || trimCSSWhitespace(raw) == "" {
 			continue
 		}
-		value, valid := parseSVGFilterCustomIdent(strings.TrimSpace(raw))
+		value, valid := parseSVGFilterCustomIdent(trimCSSWhitespace(raw))
 		if !valid {
 			delete(node.attrs, key)
 			continue
