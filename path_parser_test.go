@@ -5632,3 +5632,22 @@ func TestMarkerOrientationUsesEllipticalArcEndpointTangents(t *testing.T) {
 		t.Fatalf("arc Marker orientations = %.12f / %.12f degrees, want -90 / 90", start, end)
 	}
 }
+
+
+func TestArcEndpointTangentsDistinguishLargeArcSelection(t *testing.T) {
+	start, end := pathPoint{0, 0}, pathPoint{10, 0}
+	smallStart, smallEnd := arcEndpointTangents(start, end, 8, 5, 30, false, true)
+	largeStart, largeEnd := arcEndpointTangents(start, end, 8, 5, 30, true, true)
+	for name, tangent := range map[string]pathPoint{
+		"small-arc start": smallStart, "small-arc end": smallEnd,
+		"large-arc start": largeStart, "large-arc end": largeEnd,
+	} {
+		if !finitePathPoint(tangent) || tangent == (pathPoint{}) {
+			t.Fatalf("%s tangent = %#v, want finite non-zero direction", name, tangent)
+		}
+	}
+	if smallStart == largeStart || smallEnd == largeEnd {
+		t.Fatalf("large-arc selection did not change endpoint tangents: small=%#v/%#v large=%#v/%#v",
+			smallStart, smallEnd, largeStart, largeEnd)
+	}
+}
