@@ -42870,3 +42870,50 @@ func TestNestedSVGViewportClipIntersectsLegacyClipRectUnderTransforms(t *testing
 		})
 	}
 }
+
+
+// L1349: exercise the complete SVG parser/style/viewport/raster path for
+// legacy clip:rect() on a nested SVG with a non-zero viewBox origin. Rotating
+// the nested viewport also verifies that the user-space clip follows the
+// element transform instead of being applied as an untransformed device rect.
+func TestNestedSVGClipRectNonZeroViewBoxAndTransform(t *testing.T) {
+	tests := []struct {
+		name, transform string
+		minX, minY, maxX, maxY int
+	}{
+		{name: "non-zero viewBox origin", minX: 11, minY: 5, maxX: 21, maxY: 11},
+		{name: "rotated nested viewport", transform: "rotate(90 16 8)", minX: 13, minY: 3, maxX: 19, maxY: 13},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+				<svg x="8" y="4" width="16" height="8" viewBox="-5 -5 10 10"
+					preserveAspectRatio="none" overflow="visible"
+					transform="` + tt.transform + `"
+					style="clip:rect(-3px, 3px, 3px, -3px)">
+					<rect x="-5" y="-5" width="10" height="10" fill="#20c040"/>
+				</svg>
+			</svg>`
+			img, err := Render([]byte(svg), Options{Width: 32, Height: 24})
+			if err != nil { t.Fatalf("Render nested SVG clip:rect(): %v", err) }
+			minX, minY, maxX, maxY := 32, 24, -1, -1
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					p := img.RGBAAt(x, y)
+					if p.A == 0 { continue }
+					if p.G < 180 { t.Fatalf("unexpected painted color at (%d,%d): %#v", x, y, p) }
+					if x < minX { minX = x }; if y < minY { minY = y }
+					if x > maxX { maxX = x }; if y > maxY { maxY = y }
+				}
+			}
+			if minX < tt.minX-1 || minY < tt.minY-1 || maxX > tt.maxX || maxY > tt.maxY {
+				t.Fatalf("painted bounds = (%d,%d)-(%d,%d), want within expected clip bounds (%d,%d)-(%d,%d)",
+					minX, minY, maxX, maxY, tt.minX, tt.minY, tt.maxX, tt.maxY)
+			}
+			if minX > tt.minX+1 || minY > tt.minY+1 || maxX < tt.maxX-1 || maxY < tt.maxY-1 {
+				t.Fatalf("painted bounds = (%d,%d)-(%d,%d), want to substantially cover expected clip bounds (%d,%d)-(%d,%d)",
+					minX, minY, maxX, maxY, tt.minX, tt.minY, tt.maxX, tt.maxY)
+			}
+		})
+	}
+}
