@@ -182,6 +182,74 @@ func filterIdentStorageValue(value string) string {
 	return "\x00" + fmt.Sprintf("%x", value)
 }
 
+// resolveSVGFilterInheritance builds the effective Filter resource described by
+// SVG 1.1 §15. filter attributes are inherited individually (the referencing
+// Filter wins), while the first Filter in the href chain that defines filter
+// primitive nodes supplies the complete primitive list. Primitive lists are
+// never concatenated. The returned node is a shallow resource view; source
+// nodes and their child nodes remain immutable.
+func resolveSVGFilterInheritance(filter *svgNode, ids map[string]*svgNode) (*svgNode, error) {
+	if filter == nil || filter.name != "filter" {
+		return nil, fmt.Errorf("%w: invalid SVG Filter resource", ErrUnsupportedElement)
+	}
+	chain := make([]*svgNode, 0, 4)
+	seen := make(map[string]bool)
+	current := filter
+	for depth := 0; ; depth++ {
+		if depth >= maxSVGReferenceDepth {
+			return nil, ErrDocumentTooComplex
+		}
+		chain = append(chain, current)
+		href := filterImageHref(current.attrs)
+		if href == "" {
+			break
+		}
+		id := parseSVGLocalFragmentReference(href)
+		if id == "" {
+			return nil, fmt.Errorf("%w: invalid SVG Filter href %q", ErrUnsupportedElement, href)
+		}
+		if seen[id] {
+			return nil, fmt.Errorf("cyclic SVG Filter href reference %q", href)
+		}
+		seen[id] = true
+		target := ids[id]
+		if target == nil || target.name != "filter" {
+			return nil, fmt.Errorf("%w: unresolved SVG Filter href %q", ErrUnsupportedElement, href)
+		}
+		current = target
+	}
+
+	attrs := make(map[string]string)
+	var primitives []*svgNode
+	for i := len(chain) - 1; i >= 0; i-- {
+		for key, value := range chain[i].attrs {
+			if key == "href" || key == "xlink:href" {
+				continue
+			}
+			if _, exists := attrs[key]; !exists {
+				attrs[key] = value
+			}
+		}
+	}
+	for _, candidate := range chain {
+		hasPrimitives := false
+		for _, child := range candidate.children {
+			if child != nil && svgFilterPrimitiveElement(child.name) {
+				hasPrimitives = true
+				break
+			}
+		}
+		if hasPrimitives {
+			primitives = candidate.children
+			break
+		}
+	}
+	effective := *filter
+	effective.attrs = attrs
+	effective.children = primitives
+	return &effective, nil
+}
+
 // filterImageHref applies SVG's href-over-xlink:href precedence. Attribute
 // presence, not non-empty content, determines precedence: an explicitly
 // empty href must not silently fall back to the deprecated XLink attribute.
