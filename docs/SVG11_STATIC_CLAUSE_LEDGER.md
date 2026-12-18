@@ -2471,3 +2471,8 @@ Audited reverse dependency propagation for `feMerge`, `feBlend`, and `feDisplace
 ## L1657 — VP-028: Tile and ConvolveMatrix input-domain propagation
 
 Reverse dependency propagation was audited for `feTile` and `feConvolveMatrix`. Tile and convolution `edgeMode=wrap` use the complete resolved producer region; `duplicate`, `mirror`, and `none` use transformed kernel support, subsequently intersected with the producer's resolved subregion. Added `TestSVGFilterRequiredPrimitiveInputRegionsTileAndConvolveEdgeModes` to the existing `filter_test.go` as a consolidated five-case regression. No production change was required. Runtime test execution remains pending.
+
+
+## L1658 — VP-029: nested Filter lifecycle and reference reuse
+
+Audited nested Filter execution through embedded SVG `feImage`, same-document cycles, shared reference-depth accounting, and temporary-surface cleanup. Existing coverage includes nested failure/retry, named-result and backdrop isolation, mixed reference-kind depth boundaries, and structural validation of over-depth references even for empty `feImage` regions. Added `TestSVGFilterSameReferenceCanBeReusedSequentially` to `filter_test.go`; it invokes one Filter resource repeatedly under a shared budget and checks rendered pixels, recursion-stack unwind, and temporary-pixel release after every invocation. No production change was justified. Runtime execution remains pending.
