@@ -11714,3 +11714,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Tests remain grouped in `engine_viewport_test.go`; no production code or additional test file.
 - **Status: Implemented — unverified.** Focused/full Go tests, vet, and independent SVG renderer comparison remain outstanding.
 - Follow-up: execute and correct expectations, then audit the complete 3×3 x/y alignment matrix and nested viewport/ClipPath transform order.
+
+## L1615 — Per-instance transform composition in nested use clipping (2026-12-18)
+
+- Added a nested-symbol/use regression with transforms at the outer group, outer use, inner use, and referenced SVG content levels.
+- Independent `userSpaceOnUse` ClipPaths remain attached to the inner and outer use instances; the referenced SVG uses `xMidYMax slice` with visible overflow.
+- Four alpha masks are compared to ensure combined clipping cannot escape either individual clip and that both clips exclude otherwise-painted content.
+- Regression remains in `engine_viewport_test.go`; no new test file or production code.
+- **Status: Implemented — unverified.** Runtime tests, vet, and independent renderer comparison remain outstanding.
+- Follow-up: validate matrix multiplication/order and clip coordinate-space expectations against SVG 1.1/SVG 2; add targeted implementation fixes only when a reproducible mismatch is established.
