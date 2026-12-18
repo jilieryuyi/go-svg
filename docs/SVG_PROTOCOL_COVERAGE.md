@@ -8819,3 +8819,12 @@ Added grouped tests in filter_test.go:
 - TestSVGFilterRootRejectsUnsupportedDirectChildren ensures nested-only feMergeNode cannot appear directly under filter.
 
 Status: implementation and tests committed, execution unverified. Next L1302: audit conditional processing and resource/dependency behavior for Filter root non-primitive children and child ordering.
+
+
+## L1302 — conditional Filter graph and root-child ordering (2026-12-18)
+
+Reviewed SVG 2 conditional processing and Filter Effects Level 1 §9.3 primitive-tree semantics against applySVGFilter. The Filter resource root remains referenceable regardless of its own conditional-processing attributes (existing regression: TestFilterConditionalAttributesDoNotDisableReference). Primitive children are filtered independently before dependency planning/execution, and structured descendants are filtered in their allowed positions. Root descriptive/animate/script/set children are removed from the static primitive graph without changing the relative order of eligible primitives.
+
+Added TestSVGFilterRootInertChildrenPreservePrimitiveGraph to filter_test.go. It verifies pixel equivalence when root-level animate/script/set elements are interleaved between named-result primitives, and when a conditionally excluded primitive's result name is later referenced (the excluded primitive does not enter the active graph).
+
+No production change required. Status: authored and committed, test execution unverified. Next L1303: audit disconnected primitive trees, primary-tree selection, and empty/no-tree behavior against Filter Effects Level 1 §9.3.
