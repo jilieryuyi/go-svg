@@ -3179,3 +3179,8 @@ Existing coverage includes solid context paints, sibling instance isolation, nes
 ## L1384 — custom-property use context paint evidence
 
 Added exact Render pixel assertions for two sibling use instances whose host fill/stroke are resolved from distinct custom properties. One instance uses direct values; the other exercises nested `var()` fallback. Referenced geometry consumes context-fill and context-stroke, verifying computed paints remain isolated per instance. Evidence: **test source authored — runtime unverified**; no browser parity claim.
+
+
+## L1385 — invalid computed use-host paint values
+
+Added a Render regression for a referenced use subtree whose context-fill and context-stroke derive from host declarations using a successfully substituted but invalid paint token. Expected behavior is inherited parent paint; the `var()` fallback must not be used. Evidence: **test source authored — runtime unverified**. No browser parity claim.

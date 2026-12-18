@@ -13963,3 +13963,34 @@ func TestUseContextPaintResolvesHostCustomPropertiesPerInstance(t *testing.T) {
 	assert(1, 5, color.NRGBA{R: 32, G: 160, B: 80, A: 255}, "first var-backed context-stroke")
 	assert(9, 5, color.NRGBA{R: 208, G: 128, B: 32, A: 255}, "fallback var-backed context-stroke")
 }
+
+
+// L1385 — successful var() substitution with an invalid paint token does
+// not select var()'s fallback; inherited fill and stroke remain the context paints.
+func TestUseContextPaintInvalidComputedHostValuesInherit(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<g id="invalid-host-paint-shape">
+				<rect width="4" height="3" fill="context-fill"/>
+				<path d="M0 5 L4 5" fill="none" stroke="context-stroke" stroke-width="2"/>
+			</g>
+		</defs>
+		<g fill="#20a050" stroke="#2040d0">
+			<use href="#invalid-host-paint-shape"
+				style="--bad-paint: not-a-paint; fill: var(--bad-paint, red); stroke: var(--bad-paint, yellow)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 8})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	for _, tc := range []struct {
+		x, y int
+		want color.NRGBA
+		name string
+	}{
+		{1, 1, color.NRGBA{R: 32, G: 160, B: 80, A: 255}, "context-fill inherits host parent, not var fallback"},
+		{1, 5, color.NRGBA{R: 32, G: 64, B: 208, A: 255}, "context-stroke inherits host parent, not var fallback"},
+	} {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		if got != tc.want { t.Errorf("%s pixel (%d,%d) = %#v, want %#v", tc.name, tc.x, tc.y, got, tc.want) }
+	}
+}

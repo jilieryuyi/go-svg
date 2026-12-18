@@ -11925,3 +11925,8 @@ Added a grouped Render regression in existing `marker_test.go`. Two instances of
 ### L1384 — use-host custom properties in context paints
 
 Added a grouped Render regression in existing `marker_test.go`. Two sibling use hosts provide independent custom properties for fill and stroke; the second instance exercises nested `var()` fallbacks. Referenced geometry consumes `context-fill` and `context-stroke`, with exact RGBA assertions for all four pixels. Source authored; runtime and browser parity pending.
+
+
+### L1385 — invalid computed host paints in use context
+
+Added a regression to existing `marker_test.go`: a use host inherits explicit parent fill/stroke, while its own declarations substitute a defined but invalid paint token through `var(--bad-paint, fallback)`. The referenced subtree consumes both context paint keywords. Exact RGBA assertions verify invalid-at-computed-value inheritance and ensure the var() fallback is not incorrectly selected. Source authored; runtime unverified.
