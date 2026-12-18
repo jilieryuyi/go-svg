@@ -5414,7 +5414,7 @@ func TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap(t *testing.T
 // L1451: when the optional tight arc measurement exceeds its cap, dashed
 // output must use the retained display geometry for pathLength calibration.
 func TestSVGPathLengthDashFallbackUsesRetainedGeometry(t *testing.T) {
-	const data = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0 L2 32 H30"
+	const data = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0 L2 12 H30"
 	const scale = 2.0
 	paths, err := parsePathWithTolerance(data, 0.25/scale)
 	if err != nil { t.Fatalf("display-tolerance parse: %v", err) }
@@ -5455,6 +5455,9 @@ func TestSVGPathLengthDashFallbackUsesRetainedGeometry(t *testing.T) {
 			want := render(false, vectorEffect, explicitDash, explicitOffset)
 			if !bytes.Equal(got.Pix, want.Pix) {
 				t.Fatal("pathLength dash output differs from explicit distances derived from retained geometry")
+			}
+			if pixel := color.NRGBAModel.Convert(got.At(20, 24)).(color.NRGBA); pixel.A == 0 {
+				t.Fatalf("fallback-calibrated dash did not paint the visible tail segment: %#v", pixel)
 			}
 		})
 	}
