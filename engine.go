@@ -6079,8 +6079,8 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case "initial": s.dashOffset = 0
 		case "inherit", "unset": s.dashOffset = parent.dashOffset
 		default:
-			parsed, err := strconv.ParseFloat(strings.TrimSpace(resolved), 64)
-			if err == nil && finiteMatrixValue(parsed) { s.dashOffset = parsed } else { s.dashOffset = parent.dashOffset }
+			parsed := number(resolved, math.NaN())
+			if finiteMatrixValue(parsed) { s.dashOffset = parsed } else { s.dashOffset = parent.dashOffset }
 		}
 	}
 	if v, ok := property("visibility"); ok {
