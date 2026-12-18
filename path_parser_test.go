@@ -4905,3 +4905,63 @@ func TestParsePathRestartsImplicitSubpathAfterClosepath(t *testing.T) {
 		})
 	}
 }
+
+
+// L1467: a zero-radius arc after closepath is a straight-line segment. Its
+// implicit subpath start and endpoint consume two aggregate geometry points;
+// exact capacity succeeds and one point less fails without partial geometry.
+func TestParsePathZeroRadiusArcAfterClosepathRespectsAggregatePointBudget(t *testing.T) {
+	const radius = 1e6
+	boundaryTolerance := 2 * radius * math.Pow(math.Sin(math.Pi/(4*4096)), 2) * 1.000001
+
+	buildPath := func(lineCount int) string {
+		var data strings.Builder
+		fmt.Fprintf(&data, "M-%g 0", radius)
+		for i := 0; i < 255; i++ {
+			end := radius
+			if i%2 == 1 {
+				end = -radius
+			}
+			fmt.Fprintf(&data, " A%g %g 0 0 1 %g 0", radius, radius, end)
+		}
+		for i := 0; i < lineCount; i++ {
+			data.WriteString(" L1 1")
+		}
+		// After Z, rx=0 makes this a line from the closed subpath's
+		// start point to a distinct endpoint, not an omitted arc.
+		data.WriteString(" Z A0 5 0 0 1 -999999 0")
+		return data.String()
+	}
+
+	t.Run("exact aggregate budget", func(t *testing.T) {
+		paths, err := parsePathWithTolerance(buildPath(4091), boundaryTolerance)
+		if err != nil {
+			t.Fatalf("zero-radius arc at exact aggregate budget: %v", err)
+		}
+		totalPoints := 0
+		for _, path := range paths {
+			totalPoints += len(path.points)
+		}
+		if len(paths) != 2 || !paths[0].closed || paths[1].closed ||
+			len(paths[1].points) != 2 || totalPoints != maxSVGPathPoints {
+			t.Fatalf("exact-budget geometry: subpaths=%d points=%d paths=%#v; want closed path plus two-point open line subpath totaling %d",
+				len(paths), totalPoints, paths, maxSVGPathPoints)
+		}
+		if got, want := paths[1].points[0], (pathPoint{-radius, 0}); got != want {
+			t.Fatalf("implicit line start = %#v, want %#v", got, want)
+		}
+		if got, want := paths[1].points[1], (pathPoint{-999999, 0}); got != want {
+			t.Fatalf("zero-radius arc endpoint = %#v, want %#v", got, want)
+		}
+	})
+
+	t.Run("one point beyond aggregate budget", func(t *testing.T) {
+		paths, err := parsePathWithTolerance(buildPath(4092), boundaryTolerance)
+		if !errors.Is(err, ErrDocumentTooComplex) {
+			t.Fatalf("zero-radius arc over aggregate budget error = %v, want ErrDocumentTooComplex", err)
+		}
+		if paths != nil {
+			t.Fatalf("over-budget zero-radius arc returned partial geometry: %d subpaths", len(paths))
+		}
+	})
+}
