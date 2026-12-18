@@ -17303,3 +17303,38 @@ func TestClipPathUseChildAppliesInstanceOffset(t *testing.T) {
 		}
 	}
 }
+
+
+// L1587: unresolved clip-path URLs and URLs that resolve to a non-clipPath
+// element are ignored as non-applicable clipping resources; they must not
+// suppress otherwise visible target geometry or fail the render.
+func TestClipPathMissingAndWrongTypeReferencesDoNotSuppressTarget(t *testing.T) {
+	cases := []struct {
+		name, defs, reference string
+	}{
+		{name: "missing resource", reference: "url(#missingClip)"},
+		{
+			name: "wrong resource type",
+			defs: `<rect id="notAClipPath" width="2" height="2"/>`,
+			reference: "url(#notAClipPath)",
+		},
+		{name: "none", reference: "none"},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<defs>` + tt.defs + `</defs>
+				<rect width="16" height="12" fill="teal" clip-path="` + tt.reference + `"/>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 16, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v, want unresolved/non-clipPath reference to be ignored", err)
+			}
+			for _, point := range [][2]int{{1, 1}, {8, 6}, {14, 10}} {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 128, B: 128, A: 255}) {
+					t.Errorf("unclipped target pixel at (%d,%d) = %#v, want opaque teal", point[0], point[1], got)
+				}
+			}
+		})
+	}
+}
