@@ -14125,3 +14125,14 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - No production change was required: the XML parser preserves namespace identity and the structured validators reject foreign expanded names.
 - Status: tests added, not executed in this environment.
 - Next L1298: audit SVG Filter primitive child content models against the SVG 1.1 and SVG 2 specifications, focusing on descriptive elements, script inertness, and animation element placement. Distinguish normative requirements from renderer-specific security restrictions.
+
+
+## 2026-12-18 — SVG conformance L1298: precise nested Filter animation content models
+
+- Compared the nested content models against W3C Filter Effects Level 1 (sections 9.7.1–9.7.4, 9.16.1, and 11.2–11.4) and the SVG 1.1 filter content definitions.
+- Found a real over-acceptance: the shared helper accepted animateMotion and animateTransform inside feMergeNode, feFunc*, and feDistantLight/fePointLight/feSpotLight. Those positions permit animate and set (plus descriptive/script children in Filter Effects Level 1), not those two animation types.
+- Narrowed the shared nested-content helper to animate and set while preserving descriptive/script acceptance. feImage retains its distinct animateTransform allowance, as specified by Filter Effects Level 1 section 9.15.
+- Replaced the earlier over-permissive positive regressions with valid animate/set static-inert cases and negative cases for animateMotion and animateTransform across merge nodes, transfer functions, and lighting sources.
+- This is a production behavior correction, not just additional test coverage.
+- Status: changes committed; test execution remains pending in a local Go environment.
+- Next L1299: audit all remaining Filter primitive child models against the per-element W3C tables and identify any other shared-helper over-acceptance, especially feImage versus ordinary filter primitives and feMerge parent content.
