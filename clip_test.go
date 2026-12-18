@@ -7329,3 +7329,73 @@ func TestSharedNestedUseConsumersKeepClipAndOpacityStateInstanceLocal(t *testing
 		}
 	}
 }
+
+
+// L1258: empty and zero-area descendants inside an established geometric
+// frame must not perturb nested-use objectBoundingBox clip mapping.
+func TestNestedUseObjectBoundsIgnoreEmptyAndContainedDegenerateDescendants(t *testing.T) {
+	render := func(includeDegenerate bool) *image.RGBA {
+		t.Helper()
+		extra := ""
+		if includeDegenerate {
+			extra = `
+				<g/>
+				<path d=""/>
+				<rect x="15" y="7" width="0" height="0"/>
+				<path d="M15 8 L15 8"/>`
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"
+			viewBox="0 0 32 20" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<g id="bounded-content">
+					<g opacity="0.5">
+						<rect x="10" y="3" width="10" height="10" fill="yellow"/>
+						<rect x="10" y="3" width="10" height="10" fill="blue"/>
+					</g>` + extra + `
+				</g>
+				<g id="nested-bounded-content">
+					<use href="#bounded-content"/>
+				</g>
+			</defs>
+			<use href="#nested-bounded-content" transform="translate(2 1)"
+				clip-path="url(#half)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 32, Height: 20})
+		if err != nil {
+			t.Fatalf("Render() includeDegenerate=%v: %v", includeDegenerate, err)
+		}
+		return img
+	}
+
+	baseline := render(false)
+	withDegenerate := render(true)
+
+	// All degenerate geometry is either empty or located inside the existing
+	// [10,20] x [3,13] frame. It must not enlarge or shift that frame, nor
+	// create paint. Compare every pixel so the test catches subtle clip-map
+	// changes as well as visible artifacts.
+	for y := 0; y < baseline.Bounds().Dy(); y++ {
+		for x := 0; x < baseline.Bounds().Dx(); x++ {
+			want := color.NRGBAModel.Convert(baseline.At(x, y)).(color.NRGBA)
+			got := color.NRGBAModel.Convert(withDegenerate.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Errorf("degenerate descendants changed pixel (%d,%d): got %#v, baseline %#v", x, y, got, want)
+				return
+			}
+		}
+	}
+
+	// Explicitly anchor the expected half-frame behavior and the one-time
+	// group-opacity result, rather than relying only on image equivalence.
+	inside := color.NRGBAModel.Convert(withDegenerate.At(14, 7)).(color.NRGBA)
+	if inside.A < 110 || inside.A > 145 || inside.B <= inside.G {
+		t.Errorf("valid clipped overlap at (14,7) = %#v, want top blue at approximately 50%% alpha", inside)
+	}
+	outside := color.NRGBAModel.Convert(withDegenerate.At(18, 7)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Errorf("outside objectBoundingBox half at (18,7) = %#v, want transparent", outside)
+	}
+}
