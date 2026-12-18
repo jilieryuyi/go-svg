@@ -15456,3 +15456,17 @@ A follow-up audit of the Marker consumer found that markerOrientation bisected i
 **Progress:** 2/5 tasks complete (40%). This is task progress, not an SVG protocol coverage percentage. The fixture extension is committed, but no independent-renderer result or Go test pass is claimed.
 
 Next L1481: continue the Marker conformance audit with zero-length segments and marker-mid orientation fallback, keeping SVG 1.1 normative behavior separate from SVG 2 extensions and implementation-specific fallback policy.
+
+
+## 2026-12-18 — SVG Marker conformance L1481: rendered zero-length marker-mid orientation
+
+**Status: focused render regression authored and committed; runtime-unverified.**
+
+- [x] Audit existing L419–L423 coverage: parser-level nearest-nonzero tangent selection, consecutive zero-length runs, all-zero paths, marker-mid placement at zero-length vertices, and zero-length closepath marker placement are already represented. Avoid duplicating those cases.
+- [x] Add an end-to-end Render regression in the existing `marker_test.go`: a zero-length segment between perpendicular non-zero segments must render marker-mid identically to an explicit 45-degree orientation.
+- [ ] Execute the focused test and compare the fixture with an independent SVG renderer; confirm both repeated coincident marker-mid instances and their paint order.
+- [ ] Run focused Path/Marker tests, `go test ./...`, and `go vet ./...`; record exact results when a working Go environment is available.
+
+**Progress:** 2/4 tasks complete (50%). The regression is committed as source only; no Go execution or renderer parity is claimed.
+
+Next L1482: audit Marker orientation at consecutive zero-length closing segments and closed-subpath seams, especially whether marker-start, marker-mid, and marker-end consume the intended adjacent non-zero tangents without cross-subpath leakage.
