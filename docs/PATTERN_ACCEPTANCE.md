@@ -1030,3 +1030,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - A viewBox case checks that clip bounds are evaluated in Pattern content user coordinates and transformed into tile pixels.
 - All cases use the existing raster pixel oracle and remain in the existing test file.
 - Go execution and independent renderer comparison remain pending. Status: regression-authored / unverified.
+
+
+#### Pattern clip preserveAspectRatio and patternTransform regressions (2026-12-18)
+
+- Added a non-square viewBox plus xMinYMin meet case to TestPatternSVG11ClipCascade, checking clip mapping after viewBox alignment.
+- Added a translated patternTransform case to check tile placement separately from content-coordinate clipping.
+- Both cases remain grouped in the existing pattern_test.go file and use the existing raster pixel oracle.
+- The transformed tile phase expectation is authored but not runtime-verified; do not treat it as a passing conformance result until executed. Independent renderer comparison remains pending.
