@@ -42305,3 +42305,42 @@ func TestSVGFilterGroupOpacityIsAppliedBeforeBackdropPublication(t *testing.T) {
 		}
 	}
 }
+
+
+// L1336: a nested SVG with an active viewport clip publishes only the clipped
+// contribution to its enclosing enable-background snapshot. A later sibling
+// probes that snapshot through BackgroundAlpha on both sides of the viewport.
+func TestSVGFilterNestedSVGViewportClipLimitsBackdropPublication(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="read-current-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="probe-parent-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="1" width="8" height="2" fill="#d02010" opacity="0.5"/>
+			<svg x="2" y="1" width="2" height="2" viewBox="0 0 2 2" overflow="hidden">
+				<rect x="-2" y="0" width="6" height="2" fill="#20c040" filter="url(#read-current-alpha)"/>
+			</svg>
+			<rect x="0" y="1" width="8" height="2" fill="#2040e0" filter="url(#probe-parent-alpha)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render nested SVG viewport backdrop fixture: %v", err)
+	}
+	for y := 1; y < 3; y++ {
+		left := img.RGBAAt(1, y)
+		inside := img.RGBAAt(2, y)
+		right := img.RGBAAt(4, y)
+		if left.A < 190 || left.A > 193 || right.A < 190 || right.A > 193 {
+			t.Fatalf("outside viewport backdrop probes = left %#v, right %#v; want only the half-alpha red contribution", left, right)
+		}
+		if inside.A < 235 || inside.A > 241 || inside.G == 0 {
+			t.Fatalf("inside viewport backdrop probe = %#v; want the clipped half-alpha green contribution as well", inside)
+		}
+	}
+}
