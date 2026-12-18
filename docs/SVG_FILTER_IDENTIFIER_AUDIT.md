@@ -216,3 +216,12 @@ Added `TestNestedSVGViewportClipIntersectsLegacyClipRectUnderTransforms` to the 
 This is a focused compositor contract test, not a complete end-to-end SVG conformance claim. It adds no production-code change: static review found the compositor already inverts the viewport and user transforms independently before applying both predicates. Runtime execution and independent-renderer comparison remain outstanding.
 
 Next L1349: add end-to-end SVG fixtures combining nested SVG `viewBox` with a non-zero origin, `preserveAspectRatio`, `transform-origin`/rotation or skew, and CSS-computed `clip:rect()`; verify geometry-prepass bounds and raster output agree. Then audit invalid/singular transforms and `auto` edges in `clip:rect()`.
+
+
+## L1349 — end-to-end nested SVG clip:rect() with non-zero viewBox and transform (2026-12-18)
+
+Added `TestNestedSVGClipRectNonZeroViewBoxAndTransform` to the existing `filter_test.go`. This is an end-to-end render test (SVG input through parsing, computed style, nested viewport mapping, and raster output) with two cases: a non-zero viewBox origin under `preserveAspectRatio="none"`, and a rotated nested viewport. Both use `overflow="visible"` to isolate the legacy CSS `clip:rect()` behavior and scan the full output for the painted bounds.
+
+The expected bounds are intentionally tolerant by approximately one pixel to avoid asserting antialiasing implementation details. Runtime execution is still pending; if the test exposes a renderer defect, fix the implementation before marking this item verified.
+
+Next L1350: run focused Go tests where execution is available; add computed CSS custom-property/inherit cases for `clip:rect()`, plus singular-transform and all-`auto` edge coverage. Compare the resulting raster bounds against the geometry prepass and record actual test outcomes.
