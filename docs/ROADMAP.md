@@ -16994,3 +16994,10 @@ Marker bounds now map direct userSpaceOnUse Mask region rectangles through the c
 Direct Marker child Filters with default or explicit objectBoundingBox filterUnits now contribute their declared/default filter region as a conservative output bound. The region replaces the source geometry extent (rather than intersecting it), since filter primitives may generate pixels outside the input geometry. userSpaceOnUse filters and combined direct Mask+Filter effects remain fail-closed. Primitive-specific expansion and host-vertex parity are still outstanding.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+
+## 2026-12-19 — L1652 follow-up: objectBoundingBox Filter output region
+
+Direct Marker child Filters with default or explicit objectBoundingBox filterUnits now contribute their filter region as a conservative output bound. The region replaces source geometry bounds because Filter primitives may create pixels outside the input geometry. userSpaceOnUse filters and combined Mask/Filter or Filter/clip-path cases remain fail-closed; primitive-level expansion and host-vertex parity are still outstanding.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**

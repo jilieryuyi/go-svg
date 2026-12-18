@@ -11624,3 +11624,10 @@ Direct Marker child Mask regions using userSpaceOnUse are now transformed with t
 Direct Marker child Filters with objectBoundingBox filterUnits now use their declared or default filter region as a conservative upper bound on filter output. This does not claim primitive-level filter implementation or pixel parity. userSpaceOnUse filters and combined Mask+Filter effects remain unsupported in Marker bounds and fail closed.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+
+## 2026-12-19 — L1652 follow-up: objectBoundingBox Filter output region
+
+Direct Marker child Filters with objectBoundingBox filterUnits now use their declared or default filter region as a conservative upper bound on Filter output. This does not claim primitive-level expansion or pixel parity. userSpaceOnUse filters and combined Mask/Filter or Filter/clip-path effects remain unsupported and fail closed.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**

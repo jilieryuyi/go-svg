@@ -7727,7 +7727,7 @@ type svgBoundsOptions struct {
 func markerSubtreeHasUnsupportedPaintRegion(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, allowRootMask bool) bool {
 	if n == nil { return false }
 	for _, property := range []string{"mask", "filter"} {
-		if allowRootMask && property == "mask" { continue }
+		if allowRootMask && (property == "mask" || property == "filter") { continue }
 		raw := strings.TrimSpace(nodeProperty(n, property))
 		if raw != "" && !strings.EqualFold(raw, "none") && !strings.EqualFold(raw, "initial") && !strings.EqualFold(raw, "unset") { return true }
 	}
@@ -7833,6 +7833,36 @@ func markerUserSpaceMaskRegionBounds(n *svgNode, ids map[string]*svgNode, viewpo
 	return mapped, true, nil
 }
 
+// markerObjectBoundingBoxFilterBounds returns the filter region as a conservative
+// output bound. Filter primitives can create pixels outside the source geometry,
+// so the filter region replaces rather than intersects the source bounds.
+func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map[string]*svgNode) (floatBounds, bool, error) {
+	raw := strings.TrimSpace(nodeProperty(n, "filter"))
+	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") { return bounds, true, nil }
+	id := parseGradientReference(raw)
+	filter := ids[id]
+	if id == "" || filter == nil || filter.name != "filter" { return floatBounds{}, false, fmt.Errorf("%w: invalid Marker filter reference", ErrUnsupportedTransform) }
+	if !bounds.valid { return bounds, true, nil }
+	units := strings.TrimSpace(filter.attrs["filterUnits"])
+	if units != "" && units != "objectBoundingBox" { return floatBounds{}, false, nil }
+	coord := func(key string, fallback float64) (float64, bool) {
+		value := strings.TrimSpace(filter.attrs[key])
+		if value == "" { return fallback, true }
+		if strings.HasSuffix(value, "%") {
+			v := number(strings.TrimSpace(strings.TrimSuffix(value, "%")), math.NaN())
+			if !finiteMatrixValue(v) { return 0, false }
+			return v / 100, true
+		}
+		v := number(value, math.NaN())
+		return v, finiteMatrixValue(v)
+	}
+	x, okX := coord("x", -0.1); y, okY := coord("y", -0.1)
+	w, okW := coord("width", 1.2); h, okH := coord("height", 1.2)
+	if !okX || !okY || !okW || !okH { return floatBounds{}, false, nil }
+	if w <= 0 || h <= 0 { return floatBounds{}, true, nil }
+	return floatBounds{minX:bounds.minX+x*bounds.width(), minY:bounds.minY+y*bounds.height(), maxX:bounds.minX+(x+w)*bounds.width(), maxY:bounds.minY+(y+h)*bounds.height(), valid:true}, true, nil
+}
+
 func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
 	budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds, error) {
@@ -7886,6 +7916,17 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		childBounds, maskSupported, childErr = markerObjectBoundingBoxMaskBounds(child, childBounds, ids)
 		if childErr != nil { return floatBounds{}, childErr }
 		if !maskSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker mask coordinate system", ErrUnsupportedTransform) }
+		maskRaw := strings.TrimSpace(nodeProperty(child, "mask"))
+		filterRaw := strings.TrimSpace(nodeProperty(child, "filter"))
+		if filterRaw != "" && !strings.EqualFold(filterRaw, "none") && filterRaw != "initial" && filterRaw != "unset" {
+			if maskRaw != "" && !strings.EqualFold(maskRaw, "none") && maskRaw != "initial" && maskRaw != "unset" {
+				return floatBounds{}, fmt.Errorf("%w: combined Marker mask and filter bounds are not supported", ErrUnsupportedTransform)
+			}
+			clipRaw := strings.TrimSpace(nodeProperty(child, "clip-path"))
+			if clipRaw != "" && !strings.EqualFold(clipRaw, "none") && clipRaw != "initial" && clipRaw != "unset" {
+				return floatBounds{}, fmt.Errorf("%w: combined Marker filter and clip-path bounds are not supported", ErrUnsupportedTransform)
+			}
+		}
 		childBounds, clipSupported, clipErr := markerChildClipPathBounds(child, childBounds, ids, useStack,
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget, markerStyle)
 		if clipErr != nil { return floatBounds{}, clipErr }
@@ -7912,6 +7953,13 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		if userMaskErr != nil { return floatBounds{}, userMaskErr }
 		if !userMaskSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker userSpaceOnUse mask region", ErrUnsupportedTransform) }
 		if maskRegion.valid { transformedChildBounds = intersectFloatBounds(transformedChildBounds, maskRegion) }
+		filterBounds, filterSupported, filterErr := markerObjectBoundingBoxFilterBounds(child, childBounds, ids)
+		if filterErr != nil { return floatBounds{}, filterErr }
+		if !filterSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker filter coordinate system", ErrUnsupportedTransform) }
+		if filterBounds != childBounds {
+			transformedChildBounds = floatBounds{}
+			if addErr := transformedChildBounds.addBoundsChecked(filterBounds, childTransform); addErr != nil { return floatBounds{}, addErr }
+		}
 		if addErr := bounds.addBoundsChecked(transformedChildBounds, identity()); addErr != nil {
 			return floatBounds{}, addErr
 		}
