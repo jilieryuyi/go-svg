@@ -16669,3 +16669,12 @@ Added `TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal` in `engine_vie
 - [x] Audit stroke cascade, custom-property resolution, dash parsing, and nested viewport diagonal assignment.
 - [x] Add focused stroke length-percentage regression assertions.
 - [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1629: non-scaling stroke and scoped length computation
+
+Added `TestSVGNonScalingStrokeUsesScopedViewportLengthAndTransform` in `engine_viewport_test.go`. It checks CSS custom-property resolution for percentage `stroke-width`, percentage dash-array entries, the non-inherited `vector-effect` behavior and explicit `inherit`, a distinct nested viewport diagonal, and ordinary affine stroke scaling versus the host-space width retained by non-scaling stroke. Source audit found the existing renderer already separates host-space painting from viewport-relative length computation; no production change was justified. **Progress: 2/3 tasks complete (67%); Go execution and raster comparison remain pending.**
+
+- [x] Audit vector-effect cascade, stroke percentage resolution, affine painting, and nested viewport scope.
+- [x] Add regression assertions for CSS variables, inheritance, nested viewport lengths, and transform scaling.
+- [ ] Run focused/full Go tests, `go vet ./...`, and compare transformed fixtures with an independent renderer.

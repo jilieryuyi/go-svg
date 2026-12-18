@@ -18811,3 +18811,66 @@ func TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal(t *testing.T) {
 		t.Fatal("nested and parent viewports must have distinct normalized diagonals")
 	}
 }
+
+
+// L1629: vector-effect changes how the resolved stroke is painted, but does
+// not change the viewport basis used to compute percentage stroke lengths.
+func TestSVGNonScalingStrokeUsesScopedViewportLengthAndTransform(t *testing.T) {
+	diagonal := normalizedSVGViewportDiagonal(120, 60)
+	parent := svgStyle{
+		fill: color.Black, visibility: "visible", strokeWidth: 1,
+		viewportDiagonal: diagonal, fontSize: 16, rootFontSize: 16,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	node := &svgNode{name: "path", attrs: map[string]string{
+		"d": "M0 0L20 0", "stroke": "black",
+		"style": "--sw: 10%; stroke-width: var(--sw); stroke-dasharray: 5% 2px; vector-effect: non-scaling-stroke",
+	}}
+	style := styleFor(node, parent)
+	wantWidth := diagonal * 0.1
+	if !style.nonScalingStroke {
+		t.Fatal("vector-effect custom style did not enable non-scaling stroke")
+	}
+	if math.Abs(style.strokeWidth-wantWidth) > 1e-9 {
+		t.Fatalf("computed stroke width = %v, want %v", style.strokeWidth, wantWidth)
+	}
+	if len(style.dashArray) != 2 || math.Abs(style.dashArray[0]-diagonal*0.05) > 1e-9 || math.Abs(style.dashArray[1]-2) > 1e-9 {
+		t.Fatalf("computed dash array = %v, want [%v 2]", style.dashArray, diagonal*0.05)
+	}
+
+	// vector-effect is non-inherited: a child returns to ordinary stroke
+	// unless it explicitly opts in (or requests inherit).
+	child := &svgNode{name: "path", attrs: map[string]string{"d": "M0 0L1 0"}}
+	childStyle := styleFor(child, style)
+	if childStyle.nonScalingStroke {
+		t.Fatal("non-scaling-stroke leaked to a child without an explicit value")
+	}
+	inheritedChild := &svgNode{name: "path", attrs: map[string]string{"d": "M0 0L1 0", "vector-effect": "inherit"}}
+	if !styleFor(inheritedChild, style).nonScalingStroke {
+		t.Fatal("explicit vector-effect: inherit did not preserve parent value")
+	}
+
+	nested := parent
+	nested.viewportDiagonal = normalizedSVGViewportDiagonal(40, 20)
+	nestedStyle := styleFor(node, nested)
+	if math.Abs(nestedStyle.strokeWidth-nested.viewportDiagonal*0.1) > 1e-9 {
+		t.Fatalf("nested computed stroke width = %v, want %v", nestedStyle.strokeWidth, nested.viewportDiagonal*0.1)
+	}
+	if math.Abs(style.strokeWidth-wantWidth) > 1e-9 {
+		t.Fatalf("parent computed stroke width changed after nested style: %v, want %v", style.strokeWidth, wantWidth)
+	}
+
+	// Ordinary strokes scale with the affine area scale; non-scaling strokes
+	// retain their CSS-pixel width after the geometry is transformed.
+	transform := matrix{a: 3, d: 2}
+	ordinary := style
+	ordinary.nonScalingStroke = false
+	scaledWidth := strokePixels(ordinary, transform)
+	hostWidth := style.strokeWidth
+	if math.Abs(scaledWidth-hostWidth*math.Sqrt6) > 1e-9 {
+		t.Fatalf("ordinary stroke width under transform = %v, want %v", scaledWidth, hostWidth*math.Sqrt6)
+	}
+	if math.Abs(hostWidth-style.strokeWidth) > 1e-9 {
+		t.Fatalf("non-scaling stroke width changed under transform: %v", hostWidth)
+	}
+}

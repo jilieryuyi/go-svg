@@ -11449,3 +11449,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1628 — stroke length-percentage references
 
 `engine_viewport_test.go`: `TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal` covers stroke width, dash offset, dash array entries, `calc()` expressions, and distinct parent/nested normalized diagonals. CSS custom properties are resolved by the cascade before these helpers. Evidence state: authored regression only; execution and independent renderer comparison pending.
+
+
+## L1629 — non-scaling stroke and viewport length scope
+
+`engine_viewport_test.go`: `TestSVGNonScalingStrokeUsesScopedViewportLengthAndTransform` checks percentage `stroke-width` through `var()`, dash-array percentage basis, non-inherited `vector-effect`, explicit inheritance, nested diagonal recalculation, and the separation between ordinary affine stroke scaling and non-scaling host-space painting. Evidence state: authored regression only; execution and raster comparison pending.

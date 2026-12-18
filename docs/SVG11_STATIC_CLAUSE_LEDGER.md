@@ -2349,3 +2349,8 @@ Source audit: `svgCircleRadius` resolves `r` against `svgViewportNormalizedDiago
 ## L1628 — VP-011: stroke length-percentage normalized diagonal
 
 Source audit: `svgStrokeLength` uses `svgStyle.viewportDiagonal`; stroke width, dash array, and dash offset route through that resolver. `parseDashArrayWithViewportPathLength` resolves each dash component through the same basis. `resolveSVGStrokeCascade` / `styleFor` resolve custom properties before parsing. Nested SVG setup recomputes `containerStyle.viewportDiagonal` from the nested user-space viewport and scopes it with the viewport context. Added `TestSVGStrokeLengthPercentagesUseScopedNormalizedDiagonal`. Evidence state: authored — unverified; no production fix claimed.
+
+
+## L1629 — VP-012: non-scaling stroke and transform separation
+
+Source audit: `resolveSVGVectorEffectCascade` resolves `vector-effect` and custom properties; `styleFor` resets this non-inherited property unless explicitly inherited or set. `svgStrokeLength` still resolves stroke percentages against the active `viewportDiagonal`. `affineStrokePaintPolygon` transforms geometry into host points and paints non-scaling stroke with identity transform, while ordinary stroke follows the element matrix. Added `TestSVGNonScalingStrokeUsesScopedViewportLengthAndTransform`. Evidence state: authored — unverified; no production fix claimed.
