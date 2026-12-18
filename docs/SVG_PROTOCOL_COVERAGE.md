@@ -8378,3 +8378,13 @@ Added `TestNestedUseGroupOpacityIntersectsTargetAndReferencedContentClips` to `c
 Status: **Authored — unverified**. Focused Go execution and independent renderer comparison have not been performed.
 
 Next L1256: use distinct objectBoundingBox frames for target-level and referenced-content clips through transformed nested-use instances with non-zero geometry origins. Keep related tests in `clip_test.go`.
+
+## L1256 — distinct target/content objectBoundingBox frames (2026-12-18)
+
+Added `TestNestedUseTargetAndContentObjectBoundsUseDistinctFrames` to `clip_test.go`. The inner clipped group has a non-zero-origin geometric frame [10,20], while a sibling in the outer referenced subtree expands the target frame to [10,40]. Both use objectBoundingBox half-clips, so the test distinguishes the resulting intervals. It exercises an unscaled instance and a translated/scaled instance, with target-only, content-only, and combined controls plus pixel assertions for the intersection and excluded remainder.
+
+The L1255 fixture's generated group start tag was also corrected so its optional clip-path attribute is emitted inside the opening tag.
+
+Status: **Authored — unverified**. Local Go tests and independent renderer comparison remain outstanding.
+
+Next L1257: reuse the same referenced subtree through multiple nested consumers with distinct transforms and clip combinations, checking per-consumer geometry and compositing-surface isolation. Keep related cases grouped in `clip_test.go`.
