@@ -18125,3 +18125,12 @@ Extended the SVG stylesheet selector subset with the Selectors Level 4 `:scope` 
 **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified. This is one selector feature, not a claim of complete CSS Selectors or SVG conformance.
 
 - **Next:** continue selector conformance audit with relational `:has()` and pseudo-class argument grammar; implement only after defining relative-selector scope and cycle/complexity bounds. Keep all selector tests grouped in `gradient_test.go`.
+
+
+## L1772 — CSS filtered An+B sibling matching (2026-12-19)
+
+Audited Selectors Level 4 filtered sibling positions for `:nth-child(An+B of S)` and `:nth-last-child(An+B of S)`. Added a grouped regression matrix in the existing `gradient_test.go` covering filtered forward/reverse positions, exclusion of non-matching siblings, selector-list membership, strict rejection of an empty trailing member, and specificity contribution from the maximum selector-list member. Source inspection found the existing filtered-position implementation and specificity path already provide the required behavior for these audited cases; no engine change was warranted. No new test file was created.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests and plan committed directly to `main`; runtime-unverified.
+
+- **Next:** audit and implement relational `:has()` only with explicit relative-selector scope, strict argument grammar, and bounded traversal/nesting; preserve grouped selector tests.
