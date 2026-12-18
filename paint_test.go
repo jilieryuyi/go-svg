@@ -3409,7 +3409,7 @@ func TestSVGPathLengthDoesNotScalePercentageDashComponents(t *testing.T) {
 
 func TestSVGPathLengthDashCalibrationMetadataPreservesOddList(t *testing.T) {
 	parent := svgStyle{viewportDiagonal: 100, fontSize: 16, rootFontSize: 16}
-	values, scaleEntries := parseDashArrayWithViewportPathLength("2 10% 3", parent)
+	values, scaleEntries, unscaledParts := parseDashArrayWithViewportPathLength("2 10% 3", parent)
 	wantValues := []float64{2, 10, 3, 2, 10, 3}
 	wantScale := []bool{true, false, true, true, false, true}
 	if len(values) != len(wantValues) || len(scaleEntries) != len(wantScale) {
@@ -3421,6 +3421,10 @@ func TestSVGPathLengthDashCalibrationMetadataPreservesOddList(t *testing.T) {
 		}
 		if scaleEntries[i] != wantScale[i] {
 			t.Errorf("dash[%d] pathLength scale flag = %v, want %v", i, scaleEntries[i], wantScale[i])
+		}
+		wantUnscaled := []float64{0, 10, 0, 0, 10, 0}
+		if math.Abs(unscaledParts[i]-wantUnscaled[i]) > 1e-9 {
+			t.Errorf("dash[%d] unscaled percentage part = %v, want %v", i, unscaledParts[i], wantUnscaled[i])
 		}
 	}
 }
@@ -3461,8 +3465,10 @@ func TestSVGPathLengthCalibrationMetadataInheritsWithDashStyle(t *testing.T) {
  parent := svgStyle{
   dashArray: []float64{10, 5},
   dashArrayPathLengthScale: []bool{false, true},
+  dashArrayPathLengthUnscaled: []float64{10, 0},
   dashOffset: 3,
   dashOffsetPathLengthScale: false,
+  dashOffsetPathLengthUnscaled: 3,
  }
  node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
   "stroke-dasharray": "inherit",
@@ -3475,6 +3481,9 @@ func TestSVGPathLengthCalibrationMetadataInheritsWithDashStyle(t *testing.T) {
  }
  if computed.dashOffsetPathLengthScale {
   t.Fatalf("inherited percentage dashoffset was marked for pathLength scaling")
+ }
+ if len(computed.dashArrayPathLengthUnscaled) != 2 || computed.dashArrayPathLengthUnscaled[0] != 10 || computed.dashArrayPathLengthUnscaled[1] != 0 || computed.dashOffsetPathLengthUnscaled != 3 {
+  t.Fatalf("inherited unscaled dash portions = %v offset %v", computed.dashArrayPathLengthUnscaled, computed.dashOffsetPathLengthUnscaled)
  }
  if len(computed.dashArray) != 2 || computed.dashArray[0] != 10 || computed.dashArray[1] != 5 || computed.dashOffset != 3 {
   t.Fatalf("inherited dash values = %v offset %v, want [10 5] offset 3", computed.dashArray, computed.dashOffset)
@@ -3535,4 +3544,28 @@ func TestSVGPathLengthCSSPropertyOverridesPresentationAttribute(t *testing.T) {
  alpha := func(x int) uint8 { return color.NRGBAModel.Convert(img.At(x,5)).(color.NRGBA).A }
  if alpha(10)==0 { t.Fatal("CSS path-length did not override the pathLength presentation attribute") }
  if alpha(14)!=0 { t.Fatal("CSS path-length override did not end the first calibrated dash") }
+}
+
+
+func TestSVGPathLengthCalcScalesOnlyAbsoluteDashContribution(t *testing.T) {
+ parent := svgStyle{viewportDiagonal: 100, fontSize: 16, rootFontSize: 16}
+ values, scaleEntries, unscaled := parseDashArrayWithViewportPathLength("calc(10% + 2px) 10%", parent)
+ if len(values)!=2 || len(scaleEntries)!=2 || len(unscaled)!=2 {
+  t.Fatalf("calc dash parse lengths = %d/%d/%d, want 2/2/2",len(values),len(scaleEntries),len(unscaled))
+ }
+ if math.Abs(values[0]-12)>1e-9 || math.Abs(unscaled[0]-10)>1e-9 || !scaleEntries[0] {
+  t.Fatalf("mixed calc parts = value %v unscaled %v scale=%v, want 12, 10, true",values[0],unscaled[0],scaleEntries[0])
+ }
+ if math.Abs(values[1]-10)>1e-9 || math.Abs(unscaled[1]-10)>1e-9 || scaleEntries[1] {
+  t.Fatalf("percentage-only parts = value %v unscaled %v scale=%v, want 10, 10, false",values[1],unscaled[1],scaleEntries[1])
+ }
+ source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+  <path d="M1 10 H39" pathLength="19" fill="none" stroke="black" stroke-width="2"
+   stroke-dasharray="calc(10% + 2px) 10%"/>
+ </svg>`)
+ img, err := Render(source, Options{Width:40,Height:20})
+ if err != nil { t.Fatalf("Render mixed calc dash: %v",err) }
+ alpha := func(x int) uint8 { return color.NRGBAModel.Convert(img.At(x,10)).(color.NRGBA).A }
+ if alpha(7)==0 { t.Fatal("absolute component of calc() was not calibrated") }
+ if alpha(9)!=0 { t.Fatal("mixed calc() percentage gap/dash boundary was incorrectly scaled") }
 }
