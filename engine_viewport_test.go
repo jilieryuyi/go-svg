@@ -20273,3 +20273,31 @@ func TestMarkerPercentEncodedUnicodeIDResolvesForAllPositions(t *testing.T) {
 		})
 	}
 }
+
+// L1832: Marker content inherits Marker-tree style while context paint crosses
+// from the referencing graphics element as a separate inherited channel.
+func TestSVGMarkerContextPaintAndResourceInheritanceStaySeparate(t *testing.T) {
+	marker := &svgNode{name: "marker", attrs: map[string]string{"fill": "green", "stroke": "none"}}
+	contextFill := color.NRGBA{R: 20, G: 80, B: 220, A: 255}
+	contextStroke := color.NRGBA{R: 220, G: 30, B: 20, A: 255}
+	markerContext := inheritedSVGStyleForNode(nil)
+	markerContext.fill = color.NRGBA{R: 0, G: 180, B: 0, A: 255}
+	markerContext.stroke = color.Black
+	markerContext.contextFill = contextFill
+	markerContext.contextStroke = contextStroke
+	markerStyle := styleFor(marker, markerContext)
+	if got := color.NRGBAModel.Convert(markerStyle.fill).(color.NRGBA); got != (color.NRGBA{R: 0, G: 128, B: 0, A: 255}) && got != (color.NRGBA{R: 0, G: 180, B: 0, A: 255}) {
+		t.Fatalf("Marker own fill = %#v, want its own green fill", got)
+	}
+	child := &svgNode{name: "path", attrs: map[string]string{"fill": "context-fill", "stroke": "context-stroke"}}
+	childStyle := styleFor(child, markerStyle)
+	if got := color.NRGBAModel.Convert(childStyle.fill).(color.NRGBA); got != contextFill {
+		t.Fatalf("Marker child context-fill = %#v, want referencing element fill %#v", got, contextFill)
+	}
+	if got := color.NRGBAModel.Convert(childStyle.stroke).(color.NRGBA); got != contextStroke {
+		t.Fatalf("Marker child context-stroke = %#v, want referencing element stroke %#v", got, contextStroke)
+	}
+	if !childStyle.fillPaintContext || !childStyle.strokePaintContext {
+		t.Fatalf("Marker child context paint flags = fill:%v stroke:%v, want both true", childStyle.fillPaintContext, childStyle.strokePaintContext)
+	}
+}
