@@ -13,7 +13,7 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - `font.go` exposes the backward-compatible optional `FontFaceXHeightAtSize` interface.
 - `engine.go` adapts and validates provider-supplied x-height, and `lookupForeignFontXHeightAtSize` can query a resolved foreignObject face.
 - `svgCSSMathLength`, `nestedSVGLengthWithFont`, `svgViewportLength`, and `svg11ClipBounds` accept an optional x-height and use 0.5em when it is absent or invalid.
-- The current production call sites found in the source still omit that argument. The optional lookup helper currently has no production caller. Therefore ordinary rendering still uses the fallback.
+- ForeignObject layout now resolves the lowercase `x` glyph through the render-scoped font fallback chain before evaluating node `ex` lengths. The x-height of the face that actually supplies `x` is used for that node; unsupported optional metrics retain the 0.5em fallback, while provider errors propagate. Other SVG geometry/math call sites still need separate render-context integration.
 - The renderer's explicit font-provider/fallback-chain path is presently in foreignObject text layout. It resolves faces per text run and tracks the actual face index used by glyph placements; that is the right place to derive the selected/fallback face metrics, rather than assuming the first declared family is always selected.
 - The repository's known `cmd/svg2image/main.go` import path mismatch prevents Go package compilation in CI. Per user instruction, do not block feature work on that issue and do not describe unexecuted tests as passing.
 
@@ -23,9 +23,9 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 |---|---|---|---:|
 | L1502-A | Trace all SVG/CSS `ex` consumers and classify which render paths have a selected font available (ordinary SVG text, foreignObject text, nested SVG, Pattern, Marker, clip, CSS math). | Complete | 100% |
 | L1502-B | Define selected-font semantics for fallback chains: use the actual face selected for the glyph/property; distinguish unsupported x-height from provider errors; use 0.5em only when measurement is unavailable/impractical. | Complete | 100% |
-| L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | In progress | 40% |
+| L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | In progress | 65% |
 | L1502-D | Thread x-height into SVG geometry, nested viewport, Pattern/Marker clip, and other SVG length call sites only where the rendering context can identify the selected font; retain fallback elsewhere. | Pending | 0% |
-| L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | In progress | 30% |
+| L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | In progress | 45% |
 | L1502-F | Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when a usable Go environment is available; compare representative output with an independent SVG renderer. Record exact commands and outcomes. | Pending | 0% |
 
 ## 2026-12-18 implementation update (commit `c586c9c`)
@@ -64,6 +64,16 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - Corrected fixed-height parsing to use `metrics.rootFontSize`. A descendant that increases its font size no longer changes the meaning of `rem` for its own height.
 - Added `TestForeignObjectLayoutHeightRemUsesRootFontSize` to the existing `engine_viewport_test.go`, using a 20px root size and a 30px descendant size; `2rem` must resolve to 40px.
 - This is a correctness fix for the existing relative-length subset, not selected-font x-height integration. Runtime tests have not been executed.
+
+## 2026-12-18 foreignObject selected-x-height layout integration (commit `23b04ad`)
+
+- Added an x-height field to the internal foreignObject layout metrics context. The inherited root context starts with the standards fallback of 0.5em.
+- Before resolving each block/inline node's line-height and box lengths, layout resolves the declared font-family chain through the existing render-scoped font cache and measures the lowercase `x` glyph at that node's computed font size.
+- The fallback face that actually supplies `x` determines the node's `ex` metric. This avoids incorrectly taking x-height from the first declared family when that family lacks the metric glyph.
+- Applied the selected x-height to `font-size` inherited-unit evaluation (using the parent metric), `line-height`, margin, padding, width, and fixed height. The Render path passes its existing budget/cache into layout; no second font ownership path was introduced.
+- Added grouped tests for a fallback face with a 0.62em x-height, unsupported optional x-height fallback, and provider-error propagation. Existing tests continue to cover generic 0.5em behavior and root `rem` handling.
+- This completes a meaningful part of L1502-C, but it does not complete all foreignObject semantics or provide end-to-end pixel evidence. L1502-E remains open until Render-level tests execute and cover distinct ratios, invalid metrics, and fallback selection.
+- Tests have not been executed; code and test changes are committed but not runtime-verified.
 
 ## Guardrails
 
