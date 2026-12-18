@@ -63,6 +63,7 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 			// At a closed subpath seam, marker-start follows the first
 			// segment and marker-end follows the closing segment. Only
 			// marker-mid uses the join bisector.
+			var dx,dy float64
 			switch position {
 			case 0:
 				dx,dy=outX,outY
