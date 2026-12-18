@@ -1595,6 +1595,12 @@ func TestRectangleCornerRadiusNamedLayerRollbackAndImportantOrder(t *testing.T) 
 			want: rounded8,
 		},
 		{
+			name: "normal inline declaration does not beat stylesheet important",
+			sheet: `@layer base { rect { rx: 4px !important; ry: 4px !important; } }`,
+			inline: "rx: 8px; ry: 8px",
+			want: rounded4,
+		},
+		{
 			name: "normal inline declaration beats named layers",
 			sheet: `@layer base { rect { rx: 4px; ry: 4px; } }`,
 			inline: "rx: 8px; ry: 8px",
