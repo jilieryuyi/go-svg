@@ -3022,3 +3022,10 @@ Evidence state: **Authored — unverified**. Source is committed in svg2image_te
 The high-precision path-length measurement pass now obtains its tolerance from `svgGeometrySamplingTolerance`, so the helper is part of the active rendering path. Added paired Render tests for positive and negative dashoffset values to verify that offset scaling remains consistent with pathLength and dasharray scaling.
 
 Evidence state: **Authored — unverified**. Source committed in path.go and svg2image_test.go; Go execution and independent renderer comparison remain pending. Measurement-budget fallback behavior is not yet independently verified.
+
+
+## L1693 — Odd dasharray repetition with pathLength (2026-12-19)
+
+Render-level coverage now compares an odd-length dash sequence with its explicitly repeated even-length sequence while `pathLength` calibration and `stroke-dashoffset` are active. Exact pixel equality verifies that repetition is preserved through the integrated rendering pipeline.
+
+Evidence state: **Authored — unverified**. Parser-level repetition/limit tests already exist in `stroke_test.go`; this entry adds integrated rendering evidence, not a new protocol implementation claim.
