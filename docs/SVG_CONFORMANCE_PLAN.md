@@ -11627,3 +11627,13 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - The test also checks a pixel inside both clipping regions. Regression remains grouped in `engine_viewport_test.go`; no new test file or production change.
 - **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
 - Follow-up: add `xMidYMax slice` / horizontal xMid cases, nested viewport transform combinations, and compare clipping order with SVG 1.1/SVG 2 behavior.
+
+
+## L1606 — Vertical slice alignment before referenced viewport overflow clipping (2026-12-18)
+
+- Added paired referenced-SVG `<use>` instances using `xMidYMin slice` and `xMidYMax slice` with a wide instance viewport.
+- A deliberately short source rectangle distinguishes the vertical alignment offsets: top-aligned content intersects the viewport while bottom-aligned content is translated outside it.
+- Both referenced SVGs use `overflow="hidden"`; pixel assertions check the mapped content and the clipped region for each instance.
+- Regression remains in `engine_viewport_test.go`; no new test file or production change.
+- **Status: Implemented — unverified.** Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
+- Follow-up: cover `xMidYMax slice` together with visible overflow and transformed nested `<use>` composition; then consolidate the full slice/overflow matrix.
