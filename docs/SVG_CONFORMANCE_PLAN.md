@@ -10534,3 +10534,6 @@ Remaining L1403:
 2. Verify pathLength distance measurement under transforms and non-scaling-stroke.
 3. Audit zero and invalid pathLength semantics against SVG 2.
 4. Compare against browser rendering; repository test execution remains outstanding.
+
+
+L1403 follow-up: added a parser-level odd-list metadata test for `2 10% 3`, ensuring the duplicated list preserves the per-entry pathLength scaling flags. Corrected mixed-list pixel probes to sample inside the calibrated absolute dash and inside the unscaled percentage gap.
