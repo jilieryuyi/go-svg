@@ -10597,4 +10597,7 @@ The current T parser branch passed source inspection; no production change was j
 
 Source tracing confirms that `parsePath` obtains analytic start/end directions from `arcEndpointTangents`, stores them as Marker metadata, and `markerOrientation` consumes those vectors. Added grouped tests in the existing `path_parser_test.go` for clockwise/counterclockwise semicircles, undersized-radius correction, rotation-covariant endpoint tangents, large-arc selection, and Marker start/end orientation. Existing zero-radius chord and coincident-endpoint omission coverage was retained.
 
-**Progress: 2/5 (40%) — source trace and regression authoring complete.** Public rendered Marker tests for degenerate/transformed arcs, independent renderer comparison, and Go test execution remain outstanding. All new tests are authored but runtime-unverified.
+**Progress: 3/5 (60%) — source trace, grouped path matrix, and public Render regressions complete as authored source.** `marker_test.go` now compares auto orientation with explicit analytic angles, covers a transformed arc, and checks zero-radius chord fallback. Independent renderer comparison and Go test execution remain outstanding. All new tests are authored but runtime-unverified.
+
+
+Rendered arc Marker regressions were added to the existing `marker_test.go`: `orient=auto` is raster-compared with the explicit analytic endpoint angle; a group-rotated arc checks that the Marker orientation follows the transformed tangent; and a zero-radius arc checks the endpoint-chord fallback at the public `Render` boundary. These are authored regressions only until executed.
