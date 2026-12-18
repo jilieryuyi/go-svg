@@ -2416,3 +2416,7 @@ The renderer's Marker extents depend on flattened path placement vertices, tange
 ## L1642 — VP-021: Marker nested use-instance bounds
 
 Focused regressions exercise Marker child `<use>` geometry with target transform and instance x/y placement, plus a cyclic reference that safely contributes no geometry. The traversal delegates to the shared viewport-aware use-instance resolver and composes the instance once. Evidence state: code and test authoring complete; runtime execution pending. Nested paint resources, clipping, opacity and host placement remain outside this clause's completed scope.
+
+## L1643 — VP-021: Marker content clip-rectangle bounds
+
+Marker child bounds and CSS `clip:rect()` bounds now share the viewBox/ref-adjusted content mapping before host-space intersection; viewport clipping remains placement-only. Tests cover a nonzero mapped clip rectangle and an empty clip. Evidence state: implementation and regression authoring complete; runtime execution pending. SVG clipPath, mask, filter, opacity and actual host-vertex integration remain open.
