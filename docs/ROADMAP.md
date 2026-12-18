@@ -15546,3 +15546,20 @@ Next L1486: audit marker viewport dimensions and overflow/clipping interactions 
 **Progress:** 4/7 tasks complete (about 57%). This is L1486 task progress, not SVG protocol coverage. Existing code composes `unitScale` into the marker placement transform before applying the marker viewport mapping; the new pixel-equivalence test is intended to lock down that interaction, but has not been executed.
 
 Next L1487: audit Marker overflow defaults and CSS cascade interactions for `overflow:auto`, `hidden`, `clip`, and invalid declarations when combined with `clip:auto`/`clip:rect()`; add only gaps not already covered by the existing Marker overflow cascade and viewport clipping suites.
+
+## 2026-12-18 — SVG Marker conformance L1487: overflow cascade and legacy clip interaction
+
+**Status: grouped regressions committed; runtime-unverified.**
+
+- [x] Audit existing Marker overflow tests for `auto`/`hidden`/`scroll`/`visible`, invalid declaration filtering, cascade layers, `revert-layer`, and inline/presentation/stylesheet precedence.
+- [x] Audit existing SVG 1.1 `clip:auto` and `clip:rect()` coverage; preserve the existing content-coordinate tests and add only the missing cross-property interaction.
+- [x] Confirm the SVG 2 overflow value set and marker UA default: the SVG rendering model specifies `visible`, `hidden`, `scroll`, and `auto`, with the UA stylesheet setting Marker overflow to hidden. The CSS `clip` keyword is not part of this SVG-specific value set; retain it as an invalid declaration rather than treating it as hidden.
+- [x] Extend `TestMarkerOverflowInvalidValues` with `overflow:clip` presentation-attribute and higher-specificity stylesheet cases, ensuring invalid values do not mask a lower valid declaration.
+- [x] Add `TestMarkerLegacyClipInteractsWithOverflowVisibility`: `clip:auto` must clip regardless of overflow; an extended `clip:rect()` may paint outside the viewport with overflow visible, but must be intersected with the viewport when overflow is hidden.
+- [ ] Execute the focused Marker overflow/clip tests and inspect the pixel samples.
+- [ ] Run `go test ./...`, `go vet ./...`, and the independent Marker renderer harness; record exact outcomes/tool versions.
+- [ ] If execution or renderer comparison reveals a mismatch, fix production behavior and retain the smallest regression.
+
+**Progress:** 5/9 tasks complete (about 56%). This is L1487 task progress, not SVG protocol coverage. No production code change was made because the current value validation and composition path already appear consistent with the audited SVG 2 rules; the new tests have not been executed.
+
+Next L1488: audit marker `clip` presentation attribute parsing and clipping geometry for `rect()` edge cases (auto, negative coordinates, inverted/zero-area rectangles, unit-bearing values, and malformed declarations), ensuring CSS cascade invalidation and overflow intersection remain consistent.
