@@ -10499,3 +10499,10 @@ L1402 follow-up: corrected exact-boundary dash-offset selection. The SVG 2 dash-
 
 
 L1402 follow-up: fixed the all-zero dash-array fallback to return the original path as a single run, preserving the declared `[][]pathPoint` return type and the solid-stroke behavior. The existing `TestSVGStrokeDashAllZeroPatternFallsBackToSolidPath` remains the regression; compilation and execution have not been verified locally.
+
+
+## Active SVG protocol coverage — L1402 closed-seam zero-entry audit (2026-12-18)
+
+Added focused coverage for zero-length dash entries at closed path seams. The test matrix covers a leading zero dash, a trailing zero dash entry, and offsets shifted by positive and negative full dash periods. The implementation's interval loop stops at the path length, so a zero-length dash at the terminal distance is not emitted as a duplicate of the start position. The existing tests already cover zero entries at interior segment boundaries and terminal path boundaries on open paths.
+
+Status: regression tests authored; runtime-unverified. Next L1403 audits pathLength scaling and dash distances for transformed paths, while retaining independent-renderer comparison as an open verification item for L1402.
