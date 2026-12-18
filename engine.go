@@ -6881,21 +6881,35 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
   total+=v
   if math.IsInf(total,0)||math.IsNaN(total){return nil}
  }
- if total<=0{return nil}
+ path:=append([]pathPoint(nil),pts...)
+ if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
+ // SVG defines an all-zero dash pattern as an undashed (solid) stroke.
+ if total<=0{return path}
  phase:=math.Mod(offset,total);if phase<0{phase+=total}
  idx:=0
  for phase>=dash[idx]&&dash[idx]>0{phase-=dash[idx];idx=(idx+1)%len(dash)}
  remain:=dash[idx]-phase;on:=idx%2==0
- path:=append([]pathPoint(nil),pts...)
- if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  var runs [][]pathPoint;var current []pathPoint
  segments := 0
- advance:=func(){for tries:=0;tries<len(dash)*2;tries++{idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0;if remain>0{return}};remain=math.Inf(1)}
+ // Advance exactly one entry at a time: zero-length dash entries are
+ // observable with round/square caps and must not be silently discarded.
+ advance:=func(){idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0}
  for i:=0;i+1<len(path);i++{
   a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y
   if math.IsInf(dx,0)||math.IsInf(dy,0)||math.IsNaN(dx)||math.IsNaN(dy){return nil}  length:=math.Hypot(dx,dy);if math.IsNaN(length)||math.IsInf(length,0){return nil};if length==0{continue};pos:=0.0
   for pos<length{
-   if remain<=0{if on&&len(current)>1{runs=append(runs,current);current=nil};advance();continue}
+   if remain<=0{
+    if len(current)>1{runs=append(runs,current);current=nil}
+    if on&&remain==0&&len(current)==0{
+     at:=a
+     if pos>0{t:=pos/length;at=pathPoint{a.x+dx*t,a.y+dy*t}}
+     // A zero-length dash is represented as a two-point zero-length
+     // subpath so the normal stroke pipeline can paint its linecaps.
+     runs=append(runs,[]pathPoint{at,at})
+    }
+    advance()
+    continue
+   }
    segments++
    if segments>maxSVGDashSegments{return nil}
    step:=math.Min(remain,length-pos)   nextPos:=pos+step
