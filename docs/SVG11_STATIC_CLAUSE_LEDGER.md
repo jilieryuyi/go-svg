@@ -1973,3 +1973,10 @@ SVG 1.1 §8.3 treats an elliptical arc with either radius equal to zero as a str
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | PATH-ARC-FLAG-001 | SVG 1.1 §8.3.8 elliptical arc grammar | Large-arc and sweep flags are single-character 0/1 tokens; flags may touch each other and the following coordinate, including repeated arc groups; invalid flag spellings fail without partial geometry | `path_parser_test.go`: `TestParsePathCompactArcFlagBoundaries` | Authored — unverified | Execute matrix; validate arc endpoint/tangent and marker behavior against an independent renderer |
+
+
+## L1474 — marker vertices and subpath tangent boundaries
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-MARKER-VERTEX-001 | SVG 1.1 §11. marker placement and orientation; §8.3 path subpaths | Marker vertex/tangent metadata aligns per subpath; open endpoints and midpoints retain incoming/outgoing directions; closepath records closing direction; explicit moveto isolates subpaths; implicit post-close continuation uses its first direction at the closed boundary | `path_parser_test.go`: `TestParsePathMarkerVertexAndTangentMetadata` | Authored — unverified | Confirm whether closepath's repeated start vertex representation matches marker-start/mid/end placement semantics; run renderer comparison |
