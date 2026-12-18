@@ -9211,3 +9211,12 @@ Added `TestSVGObjectBoundingBoxClipUseGeometryPrepass` to cover use-cycle termin
 Static review: objectBoundingBox geometry is measured before the current clipPath enters `clipStack`; raster traversal subsequently counts the clipPath and use references together. The new over-limit case verifies that the final operation still rejects the excessive combined chain. Runtime execution remains pending.
 
 Next L1344: verify nested SVG/symbol viewport and transform parity between use-instance objectBoundingBox geometry prepasses and raster traversal.
+
+ 
+## L1344 — objectBoundingBox clip use viewport instances (2026-12-18)
+
+Added `TestSVGObjectBoundingBoxClipUseViewportInstances` to cover two independently sized/positioned instances of the same referenced definition for both `symbol` and nested `svg`. The objectBoundingBox clip must track each instance's own viewport bounds and leave pixels outside both instances transparent.
+
+Static review found matching use-level width/height override and x/y placement handling in geometry measurement and raster traversal. This pass records the parity contract without claiming a proven implementation defect. Runtime execution remains pending.
+
+Next L1345: cover non-zero viewBox origins, preserveAspectRatio modes, nested viewport overflow clipping, and transformed use instances.

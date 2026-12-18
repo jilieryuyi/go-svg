@@ -42670,3 +42670,46 @@ func TestSVGObjectBoundingBoxClipUseGeometryPrepass(t *testing.T) {
 		if !errors.Is(err, ErrDocumentTooComplex) { t.Fatalf("Render beyond combined objectBoundingBox clip/use limit = %v; want ErrDocumentTooComplex", err) }
 	})
 }
+
+ 
+// L1344: objectBoundingBox clip geometry must use each referenced SVG
+// viewport instance, including use-level dimensions and per-instance offsets.
+func TestSVGObjectBoundingBoxClipUseViewportInstances(t *testing.T) {
+	tests := []struct {
+		name, definition string
+	}{
+		{
+			name: "symbol instances",
+			definition: `<symbol id="shape" viewBox="0 0 10 10"><rect width="10" height="10" fill="#20c040"/></symbol>`,
+		},
+		{
+			name: "referenced svg instances",
+			definition: `<svg id="shape" viewBox="0 0 10 10" overflow="hidden"><rect width="10" height="10" fill="#20c040"/></svg>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50"><defs>` + tt.definition + `
+				<clipPath id="bbox-clip" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath>
+				</defs>
+				<use href="#shape" x="5" y="5" width="20" height="10" clip-path="url(#bbox-clip)"/>
+				<use href="#shape" x="40" y="10" width="40" height="20" clip-path="url(#bbox-clip)"/>
+				</svg>`
+			img, err := Render([]byte(svg), Options{Width: 100, Height: 50})
+			if err != nil { t.Fatalf("Render independent objectBoundingBox viewport instances: %v", err) }
+			for y := 0; y < 50; y++ {
+				for x := 0; x < 100; x++ {
+					want := (x >= 5 && x < 25 && y >= 5 && y < 15) ||
+						(x >= 40 && x < 80 && y >= 10 && y < 30)
+					got := img.RGBAAt(x, y)
+					if want && (got.G < 200 || got.A < 240) {
+						t.Fatalf("pixel (%d,%d) = %#v; want visible green inside its own viewport", x, y, got)
+					}
+					if !want && got.A != 0 {
+						t.Fatalf("pixel (%d,%d) = %#v; want transparent outside both viewport instances", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}

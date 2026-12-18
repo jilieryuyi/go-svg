@@ -170,3 +170,12 @@ Added `TestSVGObjectBoundingBoxClipUseGeometryPrepass` in the existing `filter_t
 Code-path finding: the objectBoundingBox branch calls `nodeGeometryBoundsWithViewport` before entering the clipPath into `clipStack`. Consequently, the geometry prepass counts the target's use references without the not-yet-active clipPath; the subsequent `renderNode` traversal checks the combined use/clip stacks and rejects the over-limit case. The regression test makes this sequencing explicit and guards the final render contract. Cycle handling in `nodeGeometryBoundsForUseInstance` returns empty geometry for an already-active use ID, which causes the objectBoundingBox target to contribute no paint.
 
 Runtime tests remain unexecuted in this pass. Next L1344: inspect transform and viewport-dependent geometry used by objectBoundingBox clip prepasses for `<use>` instances, especially nested SVG/symbol viewport overrides and transform parity with raster traversal.
+
+ 
+## L1344 — objectBoundingBox clip and independent use viewports
+
+Added `TestSVGObjectBoundingBoxClipUseViewportInstances` in the existing `filter_test.go`. The same definition is instantiated twice with different x/y and width/height values; the test runs for both `symbol` and a referenced nested `svg`. A full-unit objectBoundingBox clip must follow each instance's own measured bounds: both expected viewport rectangles are painted and all pixels outside them remain transparent.
+
+Static path review: the geometry prepass clones referenced `symbol`/`svg` definitions, applies use-level width/height overrides, enters the target reference scope, measures the nested viewport/viewBox subtree, and then applies the target transform plus use x/y. Raster traversal independently applies the same viewport overrides and use offset before entering the referenced subtree. No concrete transform-order defect was established in this review; this regression locks the per-instance viewport isolation contract. Runtime tests remain unexecuted.
+
+Next L1345: extend viewport parity coverage to non-zero viewBox origins, preserveAspectRatio meet/slice/none, nested viewport overflow clipping, and transformed use instances.
