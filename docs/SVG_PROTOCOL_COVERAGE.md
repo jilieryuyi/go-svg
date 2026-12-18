@@ -8956,7 +8956,7 @@ Normative references: [Filter Effects Level 1 §9.2](https://www.w3.org/TR/filte
 
 - Added `parseSVGFilterCustomIdent` in `filter.go`: decodes simple and 1–6 digit hexadecimal escapes, consumes the optional terminating CSS whitespace, maps zero/surrogate/out-of-range escapes to U+FFFD, preserves exact Unicode code points, and validates the CSS identifier start sequence (including escaped leading digits/punctuation).
 - CSS-wide keywords (`initial`, `inherit`, `unset`, `revert`, `revert-layer`) and reserved `default` are rejected as custom identifiers. Invalid `result` is treated as absent; invalid `in`/`in2` is treated as omitted, allowing the existing normative default-input behavior.
-- XML parsing normalizes `result`, `in`, and `in2` on SVG Filter primitives once, so dependency planning, rendering, and region tracking share the decoded spelling.
+- XML parsing normalizes `result`, `in`, and `in2` on SVG Filter primitives once, so dependency planning, rendering, and region tracking share the decoded spelling. The `in` attribute on `feMergeNode` is included as well. Reserved CSS keywords are matched ASCII-case-insensitively, not with Unicode case folding.
 - Added grouped tests to the existing `filter_test.go`: CSS escape forms, escaped leading characters, malformed/forbidden values, NBSP as a valid non-ASCII name code point, decoded result/input dependency matching, and invalid-value fallback.
 - Correction to L1311: CSS Syntax defines non-ASCII code points as name code points; NBSP is therefore valid within a CSS identifier (it is not one of CSS's five whitespace code points). It should not have been excluded from positive identifier fixtures.
 
