@@ -9322,3 +9322,18 @@ CSS Variables Level 1 §3 permits a fallback containing a CSS-wide keyword and s
 Evidence state: **Authored — unverified; suspected implementation gap recorded**. Go tests, gofmt, and independent-renderer comparison remain pending.
 
 Next L1356: implement computed-value cascade rollback for CSS-wide keywords produced by `var()` in `clip`, preserving winning-layer identity and inline-vs-stylesheet precedence; then add a regression for a fallback-produced `revert-layer` and re-run the complete clip test group.
+## L1356 — computed-value rollback after clip var() substitution (2026-12-18)
+
+Production changes in engine.go:
+- Added stylesheetWinningLayer to retain the winning stylesheet declaration's layer context after var() substitution.
+- In styleFor, a substituted revert now computes clip to its initial value (auto) in this renderer's modeled origins.
+- A substituted revert-layer now excludes the winning stylesheet layer, or the unlayered inline declaration context, and re-evaluates the remaining stylesheet cascade. If no author declaration remains, an applicable SVG presentation hint is retained.
+- The behavior is scoped to clip; other properties are not implicitly changed.
+
+Regression coverage is the existing TestNestedSVGClipRevertLayerSameLayerAndVarFallback in clip_test.go, including stylesheet and inline fallback cases.
+
+Review limitation: the implementation re-resolves a lower winning declaration's variables but does not recursively re-run rollback if that lower declaration itself substitutes to another rollback keyword. This nested cascade chain remains an explicit follow-up audit item.
+
+Evidence state: Implementation and regression authored — runtime unverified. Go tests, gofmt, and independent-renderer comparison have not been run in this environment.
+
+Next L1357: audit nested rollback chains, custom-property invalid-at-computed-value semantics, and presentation-hint fallback; then validate the complete clip test group.
