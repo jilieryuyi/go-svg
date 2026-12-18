@@ -14018,7 +14018,7 @@ func TestMarkerCascadeVarSubstitutionPreservesRollbackLayer(t *testing.T) {
 		"class": "shape",
 		"style": "--marker-value: revert-layer",
 	}}
-	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)", nil); got != "url(#low)" {
+	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)"); got != "url(#low)" {
 		t.Fatalf("var()-substituted revert-layer Marker value = %q, want lower-layer url(#low)", got)
 	}
 }
@@ -14030,5 +14030,34 @@ func TestMarkerCascadeInvalidVarSubstitutionDoesNotRevealLowerLayer(t *testing.T
 	node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
 	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)", nil); got != "url(#inherited)" {
 		t.Fatalf("invalid computed Marker value = %q, want inherited url(#inherited) (not lower-layer url(#low))", got)
+	}
+}
+
+// L1821: the Marker shorthand participates in each longhand's cascade, and
+// var()-substituted rollback must retain the shorthand declaration's layer.
+func TestMarkerShorthandVarSubstitutionPreservesRollbackLayer(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", parent: root, text: "@layer high, low; @layer high { .shape { marker: var(--marker-value); } } @layer low { .shape { marker: url(#low); } }"}
+	root.children = []*svgNode{style}
+	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+		"class": "shape",
+		"style": "--marker-value: revert-layer",
+	}}
+	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+		if got := computedMarkerProperty(node, property, "url(#inherited)"); got != "url(#low)" {
+			t.Errorf("%s after shorthand var()-substituted revert-layer = %q, want url(#low)", property, got)
+		}
+	}
+}
+
+func TestMarkerShorthandInvalidVarSubstitutionUsesInheritedValue(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", parent: root, text: "@layer high, low; @layer high { .shape { marker: var(--missing); } } @layer low { .shape { marker: url(#low); } }"}
+	root.children = []*svgNode{style}
+	node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+		if got := computedMarkerProperty(node, property, "url(#inherited)"); got != "url(#inherited)" {
+			t.Errorf("%s after invalid shorthand var() = %q, want inherited url(#inherited)", property, got)
+		}
 	}
 }
