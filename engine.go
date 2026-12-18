@@ -6100,23 +6100,47 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 	return out
 }
 
+// validMarkerPropertyValue validates the specified-value grammar shared by
+// marker-start, marker-mid, marker-end, and the marker shorthand. var() is
+// deferred to computed-value time; CSS-wide keywords are valid independently.
+func validMarkerPropertyValue(raw string) bool {
+	value := strings.TrimSpace(raw)
+	switch strings.ToLower(value) {
+	case "none", "inherit", "initial", "unset", "revert", "revert-layer":
+		return true
+	}
+	if strings.Contains(strings.ToLower(value), "var(") {
+		return true
+	}
+	_, rest, ok := parseCSSURLFunction(value)
+	return ok && strings.TrimSpace(rest) == ""
+}
+
 func markerCascadeCandidates(n *svgNode, key string) []cssCascadeCandidate {
 	if n == nil {
 		return nil
 	}
 	// The SVG marker shorthand contributes to each longhand's candidate
-	// stream. Both streams retain their original source order and layer data.
+	// stream. Invalid specified values are discarded before the cascade;
+	// var() remains deferred until computed-value time.
 	candidates := append(cssCascadeCandidates(n, key), cssCascadeCandidates(n, "marker")...)
+	valid := candidates[:0]
+	for _, candidate := range candidates {
+		if validMarkerPropertyValue(candidate.value) {
+			valid = append(valid, candidate)
+		}
+	}
+	candidates = valid
 	// Presentation attributes are lower-priority hints, not members of the
 	// unlayered author layer. Keep the historical shorthand-after-longhand
 	// tie-break when both XML attributes are present.
-	if value, ok := n.attrs[key]; ok {
+	if value, ok := n.attrs[key]; ok && validMarkerPropertyValue(value) {
 		candidates = append(candidates, cssCascadeCandidate{
 			value: value, layer: "\x00presentation", layerRank: -1,
 			declarationOrder: 0,
 		})
 	}
-	if value, ok := n.attrs["marker"]; ok {
+	if value, ok := n.attrs["marker"]; ok && validMarkerPropertyValue(value) {
 		candidates = append(candidates, cssCascadeCandidate{
 			value: value, layer: "\x00presentation", layerRank: -1,
 			declarationOrder: 1,
