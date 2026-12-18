@@ -829,6 +829,9 @@ func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
   if err != nil { return 0, false }
   resolved = strings.TrimSpace(resolved)
   if strings.Contains(resolved, "%") { return 0, false }
+  if strings.Contains(strings.ToLower(raw), "var(") && !validSVGPathLengthCSSValue(resolved) {
+   return 0, false
+  }
   value := svgStrokeLength(resolved, math.NaN(), style)
   if !finiteMatrixValue(value) || value < 0 { return 0, false }
   return value, true
