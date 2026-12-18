@@ -5451,3 +5451,26 @@ func TestCSSLayerOrderStatementRegistrationIsAtomicAtLayerLimit(t *testing.T) {
 		t.Fatalf("recovered layer order = %d, want %d; partial registration from rejected list may have leaked", rules[0].layerOrder, maxCSSLayerCount-1)
 	}
 }
+
+
+// L1810: a malformed later member invalidates the complete layer-order list;
+// valid prefixes must not be registered before parsing the full list.
+func TestCSSMalformedLayerOrderListDoesNotRegisterPrefix(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{
+		name: "style",
+		text: "@layer should-not-register, invalid..member; @layer recovered { rect { fill: red; } }",
+		parent: root,
+	}
+	root.children = []*svgNode{style}
+	rules := collectCSSRules(root)
+	if len(rules) != 1 {
+		t.Fatalf("collectCSSRules() returned %d rules, want the rule after malformed layer-order list: %#v", len(rules), rules)
+	}
+	if rules[0].selector != "rect" || rules[0].layer == "" || !strings.Contains(rules[0].layer, "recovered") {
+		t.Fatalf("recovered rule = %#v, want rect in recovered layer", rules[0])
+	}
+	if rules[0].layerOrder != 0 {
+		t.Fatalf("recovered layer order = %d, want 0; malformed list prefix may have been registered", rules[0].layerOrder)
+	}
+}

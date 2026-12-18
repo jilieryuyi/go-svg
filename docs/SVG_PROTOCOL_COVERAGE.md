@@ -12466,3 +12466,10 @@ Added a boundary regression registering the maximum number of empty anonymous la
 Added a grouped boundary regression for @layer first, second; at the document-wide layer-count ceiling. The first member temporarily consumes the final available slot; the second exceeds the cap. The current style element must be rejected atomically: its earlier rule and the first member's partial layer registration cannot leak. A following style element must register its layer at the unconsumed order. Also corrected L1807/L1808 fixtures to distribute registrations across bounded style elements, so they test the global layer-count limit rather than accidentally exhausting the independent per-style scan budget first. Tests remain in gradient_test.go; no new test file.
 
 **Progress:** source audit 100%; implementation change not required after rollback-path inspection; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+
+## L1810 — malformed layer-order list prefix rejection (2026-12-19)
+
+Added a grouped regression proving that a syntactically invalid later member invalidates the complete CSS layer-order list. The earlier valid-looking member must not be registered; parsing must recover at the next valid layer block, which receives the first global layer order. No implementation change was indicated by source inspection. Test remains in gradient_test.go.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified.

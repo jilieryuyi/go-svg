@@ -3459,3 +3459,10 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 The SVG stylesheet layer-order parser validates all comma-separated names before registration, then relies on the enclosing style-element transaction to roll back rules and layer maps if a later registration exceeds the global layer cap. Added a regression where the first list member reaches the last available layer slot and the second member exceeds the cap; a subsequent stylesheet must receive the unconsumed order. The L1807/L1808 count fixtures were also changed to span multiple style elements, isolating the global layer-count cap from the per-style parsing budget.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1810 — CSS layer-order list syntax atomicity
+
+Layer-order list parsing validates all names before creating any layer path. A malformed later member therefore invalidates the entire statement rather than publishing a valid prefix. Added a regression that follows the invalid list with a valid layer block and checks that the recovered layer receives order zero.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.

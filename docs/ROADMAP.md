@@ -18314,3 +18314,10 @@ Added grouped tests for exact/over-budget path construction and for repeated nam
 - L1809: add a comma-separated layer-order boundary regression in which the first member temporarily reaches the cap and the second member exceeds it. Verify that the current stylesheet's previously emitted rule and the first member's partial registration are both rolled back, and that a following stylesheet takes the unconsumed layer order. **Implementation audit: 100%; regression authoring: 100%; runtime: 0%; independent-browser comparison: 0%; formal acceptance: 0%.**
 
 **Validation note:** the Go runtime has not been available in this workflow. GitHub CI remains explicitly non-blocking under the user's temporary waiver; no runtime pass is inferred. Tests remain grouped in gradient_test.go.
+
+
+## L1810 — malformed CSS layer-order list atomicity (2026-12-19)
+
+Audited the layer-order statement path for syntax failure after a valid prefix. The parser validates every comma-separated name before registering any layer; added a grouped regression for a valid first member followed by an invalid dotted member, then a valid layer block. The invalid list must register nothing, and the following valid layer must receive order zero.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified. Tests remain in gradient_test.go.
