@@ -1084,3 +1084,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 2. L1279: audit nested `svg` and `switch` children for viewport clipping and conditional processing in ClipPath resources.
 3. Revisit text clipping as an implementation task only if text layout is prioritized; do not treat explicit unsupported behavior as conformance coverage.
 4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1278 — foreignObject child category remains unsupported
+
+- Audited the foreign-content pipeline: bounded XHTML parsing and layout-tree construction exist, but positive-size `foreignObject` painting is explicitly rejected with `ErrUnsupportedElement`.
+- Added `TestClipPathForeignObjectChildReportsUnsupportedElement` to `clip_test.go` so ClipPath use cannot silently accept an unpainted foreign subtree as clipping geometry.
+- This is an explicit capability-gap record, not positive SVG 1.1 conformance evidence.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1279: audit nested `svg` children inside ClipPath for viewport establishment, viewBox mapping, and overflow clipping; compare against an equivalent explicit geometry control.
+2. L1280: audit `switch` children for conditional-processing selection in a ClipPath resource; test supported requiredFeatures/requiredExtensions/systemLanguage cases.
+3. Keep text and foreignObject marked unsupported until their rendering pipelines can produce actual clip alpha; do not count error tests as feature coverage.
+4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
