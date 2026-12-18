@@ -14569,3 +14569,15 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - This is a production behavior fix backed by targeted computed-value regression cases, not merely additional coverage.
 - Remote source files and commits were re-read after editing. Local `go test`, `gofmt`, and browser interoperability checks have not been run; no test-pass claim is made.
 - Next L1365: extend the same rollback audit to the interaction between inline `revert-layer` and lower-priority named layers, including the case where an inline custom-property substitution itself produces another rollback keyword; verify that the whole unlayered layer is excluded exactly once and that presentation hints are reached only after all author declarations are exhausted.
+
+
+## 2026-12-18 — SVG conformance L1365: inline revert-layer rollback chain
+
+- Added `TestSVGClipComputedInlineVarRevertLayerChain` to `clip_test.go`.
+- Exercises an inline custom property whose value is `revert-layer`, consumed by the inline `clip` declaration. The rollback must exclude the whole unlayered author layer before selecting a named normal layer.
+- Adds a chain where the next named layer itself resolves `var()` to `revert-layer`; rollback must continue to the lower named layer.
+- Adds the no-author-declaration case to verify that the valid SVG presentation hint is reached only after the inline layer is excluded and no stylesheet declaration remains.
+- Production code from L1364 is retained: after each rollback, the cascade compares remaining stylesheet and inline candidates; an inline rollback excludes the unlayered layer and continues.
+- The test fixtures use SVG namespace-qualified synthetic nodes and direct computed-style assertions. Remote test and production files were re-read after the edits.
+- Local Go tests, gofmt, and browser comparison remain unexecuted in this remote-edit pass. No test-pass claim is made.
+- Next L1366: inspect whether the rollback loop correctly distinguishes a custom-property value that is itself a CSS-wide keyword from a fallback keyword, and whether invalid-at-computed-value inline declarations correctly become `unset` without revealing an unintended author declaration. Add focused regression tests and fix any confirmed gap.
