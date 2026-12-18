@@ -5384,3 +5384,25 @@ func TestCSSLayerCountLimitRollsBackAndAllowsNextStylesheet(t *testing.T) {
 		t.Fatalf("following stylesheet layer = %q order %d, want survivor at order 0", rules[0].layer, rules[0].layerOrder)
 	}
 }
+
+
+// L1808: anonymous layers consume the same global layer-count budget as
+// named layers and must not leak identities when their stylesheet overflows.
+func TestCSSAnonymousLayerCountLimitRollsBack(t *testing.T) {
+	var oversized strings.Builder
+	for i := 0; i < maxCSSLayerCount; i++ {
+		oversized.WriteString("@layer { rect { fill: blue; } }")
+	}
+	oversized.WriteString("@layer { rect { fill: black; } }")
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	first := &svgNode{name: "style", text: oversized.String(), parent: root}
+	second := &svgNode{name: "style", text: "@layer recovered { rect { fill: red; } }", parent: root}
+	root.children = []*svgNode{first, second}
+	rules := collectCSSRules(root)
+	if len(rules) != 1 {
+		t.Fatalf("collectCSSRules() returned %d rules, want only recovered stylesheet rule", len(rules))
+	}
+	if rules[0].layer == "" || !strings.Contains(rules[0].layer, "recovered") || rules[0].layerOrder != 0 {
+		t.Fatalf("recovered layer = %q order %d, want recovered at order 0", rules[0].layer, rules[0].layerOrder)
+	}
+}
