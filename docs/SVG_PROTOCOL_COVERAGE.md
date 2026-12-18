@@ -8370,3 +8370,11 @@ Added `TestNestedUseGroupOpacityObjectBoundsAreInstanceLocal` to `clip_test.go`.
 Status: **Authored — unverified**. Focused Go execution and independent renderer comparison have not been performed.
 
 Next L1255: compare clipPath on the outer use target with clipPath inside the referenced content beneath nested group opacity; assert ordering through overlap and boundary pixels. Keep tests grouped in `clip_test.go`.
+
+## L1255 — target clip versus referenced-content clip ordering (2026-12-18)
+
+Added `TestNestedUseGroupOpacityIntersectsTargetAndReferencedContentClips` to `clip_test.go`. The test renders target-only, referenced-content-only, and combined clip cases. It checks that the combined output is limited to the intersection of the two user-space clip windows, that neither clip alone can explain the combined boundary, and that overlapping descendants under nested 50% group opacity produce a single group composite in the surviving region.
+
+Status: **Authored — unverified**. Focused Go execution and independent renderer comparison have not been performed.
+
+Next L1256: use distinct objectBoundingBox frames for target-level and referenced-content clips through transformed nested-use instances with non-zero geometry origins. Keep related tests in `clip_test.go`.
