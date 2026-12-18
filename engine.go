@@ -5528,8 +5528,10 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
    candidates = kept
    continue
   case "revert":
-   // Reverting the local author declaration exposes inherited computed value.
-   return cssCustomPropertyValue(n.parent, name)
+   // No user-origin custom-property declarations are modeled. Reverting the
+   // author origin therefore reaches the guaranteed-invalid initial value;
+   // unlike unset, revert does not inherit this inherited property.
+   return "", false
   case "inherit", "unset":
    return cssCustomPropertyValue(n.parent, name)
   case "initial":
