@@ -1619,6 +1619,30 @@ func TestRectangleCornerRadiusNamedLayerRollbackAndImportantOrder(t *testing.T) 
 	}
 }
 
+func TestCollectCSSRulesMalformedLayerRegistrationIsAtomic(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		bad  string
+	}{
+		{name: "malformed dotted block name", bad: "@layer parent..broken { rect { rx: 2px; } }"},
+		{name: "malformed dotted statement list", bad: "@layer parent.valid, parent..broken;"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", children: []*svgNode{
+				{name: "style", text: tc.bad},
+				{name: "style", text: "@layer recovered { rect { rx: 7px; } }"},
+			}}
+			rules := collectCSSRules(root)
+			if len(rules) != 1 {
+				t.Fatalf("got %d rules after malformed layer syntax; want only the recovery rule", len(rules))
+			}
+			if rules[0].layer == "" || rules[0].layerOrder != 0 || rules[0].declarations["rx"] != "7px" {
+				t.Fatalf("malformed layer syntax leaked registration state: %#v", rules[0])
+			}
+		})
+	}
+}
+
 func TestCollectCSSRulesLayerBudgetRollback(t *testing.T) {
 	root := &svgNode{name: "svg"}
 	style := &svgNode{name: "style", text: ""}
