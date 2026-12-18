@@ -14895,3 +14895,12 @@ Added render-equivalence tests in paint_test.go for SVG path-length stylesheet p
 **Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or browser-reference comparison has been executed. CSS cascade layers, important-layer reversal, and custom-property inheritance remain open.
 
 Next L1419: verify computed custom-property inheritance through real ancestor/descendant SVG nodes and stylesheet declarations, including cycles, var() fallbacks, and invalid-at-computed-value handling.
+
+
+## 2026-12-18 — SVG conformance L1419 checkpoint
+
+Added grouped render-equivalence cases to paint_test.go for inherited custom properties used by SVG path-length: ancestor inline style, ancestor stylesheet rule, missing var() fallback, cyclic reference fallback, and a local custom-property override. Test fixtures use direct pathLength renders as their baselines. No new test file was added.
+
+**Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or browser-reference comparison has been executed. CSS-wide custom-property keywords, cascade-layer rollback, and browser parity remain open.
+
+Next L1420: cover custom-property CSS-wide keyword semantics and cascade-layer interactions, then validate computed-value invalidation and var() fallback behavior against browser output.
