@@ -3444,3 +3444,14 @@ func TestCSSCustomPropertyUnsetWithoutInheritedValueUsesFallback(t *testing.T) {
 	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
 	if got != "fallback" { t.Fatalf("resolved value = %q, want fallback", got) }
 }
+
+
+func TestCSSCustomPropertyRevertLayerUsesPreviousLayer(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer base { rect { --tone: #123456; } } @layer override { rect { --tone: revert-layer; } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#123456" { t.Fatalf("resolved value = %q, want previous layer #123456", got) }
+}
