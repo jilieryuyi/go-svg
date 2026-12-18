@@ -13974,3 +13974,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Added `TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing` to `use_test.go`: an unsupported `requiredFeatures` child is skipped, the next eligible switch child paints, and the referenced target root's x translation remains isolated.
 - This verifies the intended code path at the test-authoring level only; execution remains unverified.
 - Next L1283: audit nested switch-in-switch selection and systemLanguage preference ordering across nested `use` instances; keep tests in existing `use_test.go` and `clip_test.go`.
+
+
+## 2026-12-18 — systemLanguage prefix semantics and nested switch (L1283)
+
+- Corrected `systemLanguage` matching to follow SVG 1.1 §5.8.5 / SVG 2: a user-preferred language tag must equal or be a hyphen-delimited prefix of a tag in the element's `systemLanguage` list. Example: preference `en-US` matches `systemLanguage="en"`; the reverse is not inferred.
+- Added that prefix-direction case to `TestClipPathSwitchSelectsFirstEligibleChild`.
+- Added nested switch-in-switch selection coverage in the same grouped ClipPath test.
+- The W3C SVG 1.1 clause is the conformance reference; execution remains unverified.
+- Next L1284: audit empty and malformed conditional-test attributes, language-list token handling, and switch selection with inherited styles/transforms; preserve one grouped regression suite.
