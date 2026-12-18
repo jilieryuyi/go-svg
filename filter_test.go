@@ -42138,3 +42138,56 @@ func TestSVGFilterBackdropAndNonePaintInputsAreTransparentWhenUnavailable(t *tes
 		})
 	}
 }
+
+
+// L1332: an omitted declaration computes to accumulate, explicit inherit
+// copies the parent's new value, and a nested new scope starts from the
+// already-published ancestor backdrop. Both backdrop channels must agree.
+func TestSVGFilterNestedEnableBackgroundScopesPreserveBackdropInputs(t *testing.T) {
+	render := func(childDeclaration string) []byte {
+		t.Helper()
+		childAttribute := ""
+		if childDeclaration != "" {
+			childAttribute = ` enable-background="` + childDeclaration + `"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6">
+			<defs>
+				<filter id="background-image"><feOffset in="BackgroundImage" dx="0"/></filter>
+				<filter id="background-alpha"><feOffset in="BackgroundAlpha" dx="0"/></filter>
+			</defs>
+			<g enable-background="new">
+				<rect x="1" y="1" width="3" height="3" fill="#d02010"/>
+				<g` + childAttribute + `>
+					<rect x="1" y="1" width="3" height="3" fill="#20c040"/>
+					<rect x="1" y="1" width="3" height="3" fill="#2040e0" filter="url(#background-image)"/>
+					<rect x="6" y="1" width="3" height="3" fill="#2040e0" filter="url(#background-alpha)"/>
+				</g>
+			</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 10, Height: 6})
+		if err != nil {
+			t.Fatalf("Render child enable-background %q: %v", childDeclaration, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	omitted := render("")
+	inherited := render("inherit")
+	nestedNew := render("new")
+	if !bytes.Equal(omitted, inherited) {
+		t.Fatal("omitted child enable-background and explicit inherit produced different BackgroundImage/BackgroundAlpha snapshots")
+	}
+	if !bytes.Equal(inherited, nestedNew) {
+		t.Fatal("nested new scope did not begin with the same already-published ancestor backdrop")
+	}
+	nonTransparent := false
+	for i := 3; i < len(omitted); i += 4 {
+		if omitted[i] != 0 {
+			nonTransparent = true
+			break
+		}
+	}
+	if !nonTransparent {
+		t.Fatal("nested backdrop fixture produced only transparent pixels")
+	}
+}
