@@ -3507,3 +3507,26 @@ func TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers(t *testing.T) {
 	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
 	if got != "#456789" { t.Fatalf("resolved value = %q, want prior anonymous layer #456789", got) }
 }
+
+
+func TestCSSVarFallbackDependencyCreatesCycleEvenWhenPrimaryExists(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"style": "--primary: #123456; --self: var(--primary, var(--self))",
+	}}
+	got, err := resolveCSSVariables(n, "var(--self, #abcdef)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#abcdef" {
+		t.Fatalf("resolved value = %q, want use-site fallback #abcdef because fallback reference participates in dependency cycle", got)
+	}
+}
+
+func TestCSSVarUnusedAcyclicFallbackDependencyDoesNotInvalidateProperty(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"style": "--primary: #123456; --backup: #abcdef; --paint: var(--primary, var(--backup))",
+	}}
+	got, err := resolveCSSVariables(n, "var(--paint, #000000)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#123456" {
+		t.Fatalf("resolved value = %q, want primary value #123456 while retaining an acyclic fallback dependency", got)
+	}
+}
