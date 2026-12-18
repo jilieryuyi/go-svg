@@ -2522,3 +2522,16 @@ Code-path audit found that `renderMarkers` currently renders each Marker child d
 - Status: **Confirmed implementation gap / not implemented**. Do not count Marker root-level Mask, Filter, or ClipPath as covered by child-level tests.
 - Risk: applying the ordinary container path naively can double-apply viewBox transforms or group opacity, and can resolve percentage geometry against the host viewport instead of the Marker viewBox. The fix must preserve the Marker content and placement coordinate spaces and reference-budget/cycle handling.
 - Next: add a dedicated Marker-root rendering path that retains the original `marker` selector/style context, establishes the Marker content viewport for descendants, applies root ClipPath/Mask/Filter once to the complete child layer, then performs placement-only overflow clipping and one group-opacity composite. Add integrated raster tests in the existing `marker_test.go` for root Mask, Filter, and ClipPath, including a combined case.
+
+
+## L1666 — VP-037: Marker root paint effects use one composited content group
+
+Implemented a dedicated synthetic content group in `renderMarkers`. It retains the computed Marker root `clip-path`, `mask`, and `filter` declarations, inherits the Marker-computed style/custom-property context, and sends the complete child list through the normal `renderNode` effect pipeline exactly once. Marker opacity remains outside this group and is composited once by the existing Marker layer path; viewBox/ref placement and overflow clipping remain separate.
+
+Added raster regression tests to the existing `marker_test.go`:
+- `TestMarkerRootClipPathAppliesToCompositedContent`
+- `TestMarkerRootMaskAppliesToCompositedContent`
+- `TestMarkerRootFilterAppliesToCompositedContent`
+
+- Status: **Implemented / committed / runtime-unverified**. This commit has not yet been compiled or tested in this environment. Pixel expectations and interaction with CSS selectors, nested resource references, background capture, and marker overflow still require execution.
+- Follow-up: add combined root ClipPath+Mask+Filter coverage and check marker opacity is applied exactly once; run focused and full Go tests when runtime access is available.
