@@ -18920,3 +18920,41 @@ func TestSVGNonScalingStrokeTransformAndPaintBoundsScope(t *testing.T) {
 		t.Fatal("marker-bearing stroke must not be classified as ordinary local-space bounds")
 	}
 }
+
+
+// L1631: marker properties participate in the inherited SVG style cascade.
+// Rendering marker resources remains a separate conformance gap; this test
+// only locks down the computed values consumed by a future marker painter.
+func TestSVGMarkerPropertiesResolveThroughPresentationAndCSSCascade(t *testing.T) {
+	root := &svgNode{name: "path", attrs: map[string]string{
+		"marker-start": "url(#root-start)",
+		"style": "--marker-mid: url(#css-mid); marker-mid: var(--marker-mid); marker-end: url(#root-end)",
+	}}
+	rootStyle := styleFor(root, svgStyle{
+		fill: color.Black, visibility: "visible", strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
+	})
+	if rootStyle.markerStart != "url(#root-start)" {
+		t.Fatalf("presentation marker-start = %q, want url(#root-start)", rootStyle.markerStart)
+	}
+	if rootStyle.markerMid != "url(#css-mid)" {
+		t.Fatalf("CSS marker-mid with custom property = %q, want url(#css-mid)", rootStyle.markerMid)
+	}
+	if rootStyle.markerEnd != "url(#root-end)" {
+		t.Fatalf("CSS marker-end = %q, want url(#root-end)", rootStyle.markerEnd)
+	}
+
+	child := &svgNode{name: "path", attrs: map[string]string{
+		"style": "marker-start: inherit; marker-mid: none",
+	}}
+	childStyle := styleFor(child, rootStyle)
+	if childStyle.markerStart != rootStyle.markerStart {
+		t.Fatalf("inherited marker-start = %q, want %q", childStyle.markerStart, rootStyle.markerStart)
+	}
+	if childStyle.markerMid != "none" {
+		t.Fatalf("explicit marker-mid none = %q, want none", childStyle.markerMid)
+	}
+	if childStyle.markerEnd != rootStyle.markerEnd {
+		t.Fatalf("inherited marker-end = %q, want %q", childStyle.markerEnd, rootStyle.markerEnd)
+	}
+}
