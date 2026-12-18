@@ -81,6 +81,15 @@ Added `TestSVGFilterNestedContainerPublishesCompletedBackdropContribution` to `f
 
 Status: test committed at `835b3bc2725815af3b72a42fc84509644a26b4cb`. Go execution and pixel-equivalence remain unverified; no production code was changed.
 
-## Next slice — L1334
 
-Add a distinct case where the nested container itself has a filter that reads backdrop inputs, then verify whether the filtered container result—not its unfiltered child layer—is what becomes visible to later parent siblings. Keep this separate from the descendant-filter case in L1333, and inspect the container filter rendering path before deciding expected pixels.
+## L1334 — filtered nested-container publication
+
+Reviewed the filter dispatch in `renderNode` and the enclosing capture wrapper. A filter on the container itself is applied before the node returns to `renderNodeWithBackgroundCapture`; therefore the parent snapshot should receive the filtered result layer, not the container's unfiltered child content.
+
+Added `TestSVGFilterFilteredNestedContainerPublishesFilteredOutput` to `filter_test.go`. The nested container's filter first consumes caller `BackgroundImage`, then deliberately produces a fully transparent final result. A later sibling consumes parent `BackgroundAlpha`; the test asserts the corresponding pixels remain transparent, detecting accidental publication of the unfiltered child `SourceGraphic`.
+
+Status: test committed at `6fce8bb42c88fb999ec71541daa6498961da042b`. Go execution and the expected transparent-pixel assertion remain unverified. No production change was made.
+
+## Next slice — L1335
+
+Review whether the same filtered-output publication guarantee holds when the nested container is subject to group opacity and viewport/clip isolation. Add a small matrix only for combinations not already covered by existing group-opacity and nested-SVG clipping tests, and ensure the parent backdrop sees the post-filter, post-group-compositing contribution.
