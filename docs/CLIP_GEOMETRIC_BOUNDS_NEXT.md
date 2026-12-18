@@ -921,3 +921,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1267: test a non-empty consumer using `userSpaceOnUse` alongside a non-empty `objectBoundingBox` consumer of the same referenced content, proving both coordinate systems map independently rather than only proving an empty consumer is inert.
 2. L1268: cover `clipPath` element transforms together with each units mode, after checking parser and renderer support for the SVG version targeted by this package.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available; keep all related cases in `clip_test.go`.
+
+
+## L1267 — non-empty consumers with independent clipPathUnits mappings
+
+- Added `TestNonEmptySharedConsumersMapDifferentClipPathUnitsIndependently` to `clip_test.go`.
+- Two non-empty instances reuse the same painted subtree at separate translations; one uses an `objectBoundingBox` half-width clip and the other a `userSpaceOnUse` rectangle covering the corresponding half in user coordinates.
+- Checks interior and excluded-half pixels for both instances, so both coordinate-system mappings must actively produce the expected geometry.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1268: audit and test the SVG `clipPath` element transform attribute only if it is part of the package's declared target specification and is actually parsed/supported; do not assume SVG 1.1 support for later-version syntax.
+2. L1269: verify interactions between the supported ClipPath transform mechanism and both units modes, including nested references where applicable.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
