@@ -9075,3 +9075,6 @@ Added `TestSVGFilterInvalidCustomIdentFallbackRendering` to the existing `filter
 The current parser discards invalid custom-ident attributes before filter planning and execution; no production change was indicated. Test execution remains **unverified**.
 
 Next L1325: review CSS escape edge cases (including escaped reserved keywords, escaped leading characters, malformed escapes, and UTF-8 handling) and ensure only unqualified SVG filter attributes participate in normalization.
+
+
+L1324 clarification: invalid `in2` syntax is discarded and therefore follows the omitted secondary-input default (SourceGraphic). This differs from a syntactically valid but unresolved named `in2` reference, which follows the renderer's unresolved-reference fallback. The test expectation explicitly preserves this distinction.
