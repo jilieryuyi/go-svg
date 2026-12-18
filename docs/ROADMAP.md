@@ -14479,3 +14479,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Scope is intentionally limited to SVG clip; nested rollback chains remain a follow-up.
 - Go tests, gofmt, and independent renderer comparison remain unverified.
 - Next L1357: audit nested rollback chains, invalid-at-computed-value behavior, and presentation-hint fallback; then validate the complete clip test group.
+
+## 2026-12-18 — SVG conformance L1357: chained var()-produced revert-layer
+
+- Fixed computed-value rollback so each lower stylesheet layer is re-evaluated after a `var()` substitution produces `revert-layer`; successive fallback-produced rollback keywords no longer collapse prematurely to `auto`.
+- The rollback walk tracks excluded layers, retains the inline unlayered rollback context, and reaches the presentation attribute when no author declaration remains.
+- Added `TestNestedSVGClipVarFallbackRevertLayerChain` to the existing `clip_test.go`, covering two successive stylesheet-layer rollbacks and an inline rollback followed by two stylesheet-layer rollbacks.
+- Tests remain unexecuted in this remote-edit pass; no Go test, gofmt, or independent-renderer pass is claimed.
+- Review note: literal rollback keywords continue through the existing cascade resolver; the new loop handles rollback keywords exposed only after custom-property substitution.
+- Next L1358: validate rollback chains mixing literal and var()-produced keywords, important declarations, unlayered stylesheet rules, and presentation-hint fallback.
