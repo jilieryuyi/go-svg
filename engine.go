@@ -4497,7 +4497,7 @@ func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNod
 				candidate := stack[len(stack)-1]
 				stack = stack[:len(stack)-1]
 				remaining--
-				if matchCSSRelativeCandidate(anchor, leading, candidate, parts, outerBoundary) { return true }
+				if matchCSSRelativeCandidate(anchor, leading, candidate, parts, outerBoundary, &remaining) { return true }
 				for i := len(candidate.children)-1; i >= 0; i-- {
 					stack = append(stack, candidate.children[i])
 				}
@@ -4512,7 +4512,7 @@ func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNod
 // left. The leftmost compound is anchored by the leading relative combinator;
 // intermediate sibling/ancestor relationships may therefore cross the
 // candidate subtree, but may not cross the :has() anchor.
-func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode, parts []cssSelectorPart, outerBoundary *svgNode) bool {
+func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode, parts []cssSelectorPart, outerBoundary *svgNode, budget *int) bool {
 	if anchor == nil || candidate == nil || len(parts) == 0 { return false }
 	withinOuter := func(node *svgNode) bool {
 		if outerBoundary == nil { return true }
@@ -4523,6 +4523,8 @@ func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode
 	}
 	var match func(*svgNode, int) bool
 	match = func(node *svgNode, index int) bool {
+		if budget == nil || *budget <= 0 { return false }
+		*budget--
 		if node == nil || !withinOuter(node) || !matchCSSCompoundWithin(node, parts[index].compound, outerBoundary) { return false }
 		if index == 0 {
 			switch leading {
