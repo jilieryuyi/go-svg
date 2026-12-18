@@ -1580,3 +1580,12 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | Omitted clipPathUnits defaults to userSpaceOnUse | Covered — unverified | `clip_test.go`: `TestClipPathUnitsDefaultAndInvalidValue` | Execute full-pixel equivalence |
 | Invalid clipPathUnits enumeration | Rejected by renderer — unverified | Same grouped test | Confirm exact SVG 1.1 error recovery |
 | Degenerate objectBoundingBox target | Existing targeted coverage | `TestClipPathObjectBoundingBoxDegenerateTargetBoundsFailClosed` | Re-run with nested resource-level intersection |
+
+
+## L1292 — transformed resource objectBoundingBox intersection
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Resource-level objectBoundingBox clip with rotated ClipPath | Added — unverified | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew` | Execute inside/outside probes; compare reference render |
+| Resource-level objectBoundingBox clip with skewed ClipPath | Added — unverified | Same grouped test | Execute; add skewY and compound transform |
+| Target translation composed with resource transform | Added — unverified | Same grouped test | Execute exact pixel assertions |
