@@ -1249,13 +1249,13 @@ func parseForeignCSSLengthWithFont(raw string, allowAuto bool, fontSize, xHeight
 	return n,true
 }
 
-func foreignBoxEdges(style map[string]string, prefix string) ([4]float64, error) {
+func foreignBoxEdges(style map[string]string, prefix string, fontSize float64) ([4]float64, error) {
 	var edges [4]float64
 	if raw, ok := style[prefix]; ok {
 		parts := strings.Fields(raw)
 		if len(parts)<1 || len(parts)>4 { return edges, fmt.Errorf("invalid foreignObject %s shorthand",prefix) }
 		values:=make([]float64,len(parts))
-		for i,p:=range parts { v,ok:=parseForeignCSSLength(p,false);if !ok{return edges,fmt.Errorf("invalid foreignObject %s value %q",prefix,p)};values[i]=v }
+		for i,p:=range parts { v,ok:=parseForeignCSSLengthWithFont(p,false,fontSize,fontSize*0.5,fontSize);if !ok{return edges,fmt.Errorf("invalid foreignObject %s value %q",prefix,p)};values[i]=v }
 		switch len(values) {
 		case 1: edges=[4]float64{values[0],values[0],values[0],values[0]}
 		case 2: edges=[4]float64{values[0],values[1],values[0],values[1]}
@@ -1264,7 +1264,7 @@ func foreignBoxEdges(style map[string]string, prefix string) ([4]float64, error)
 		}
 	}
 	keys:=[]string{prefix+"-top",prefix+"-right",prefix+"-bottom",prefix+"-left"}
-	for i,key:=range keys { if raw,ok:=style[key];ok { v,valid:=parseForeignCSSLength(raw,false);if !valid{return edges,fmt.Errorf("invalid foreignObject %s value %q",key,raw)};edges[i]=v } }
+	for i,key:=range keys { if raw,ok:=style[key];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,fontSize,fontSize*0.5,fontSize);if !valid{return edges,fmt.Errorf("invalid foreignObject %s value %q",key,raw)};edges[i]=v } }
 	return edges,nil
 }
 
@@ -1757,10 +1757,10 @@ func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float
 			return box, nil
 		}
 		metrics,err:=foreignNodeMetrics(node,parent);if err!=nil{return nil,err}
-		margin,err:=foreignBoxEdges(node.style,"margin");if err!=nil{return nil,err}
-		padding,err:=foreignBoxEdges(node.style,"padding");if err!=nil{return nil,err}
+		margin,err:=foreignBoxEdges(node.style,"margin",metrics.fontSize);if err!=nil{return nil,err}
+		padding,err:=foreignBoxEdges(node.style,"padding",metrics.fontSize);if err!=nil{return nil,err}
 		contentWidth:=available-margin[1]-margin[3]-padding[1]-padding[3]
-		if raw,ok:=node.style["width"];ok {v,valid:=parseForeignCSSLength(raw,true);if !valid{return nil,fmt.Errorf("unsupported foreignObject width %q",raw)};if raw!="auto" {contentWidth=v}}
+		if raw,ok:=node.style["width"];ok {v,valid:=parseForeignCSSLengthWithFont(raw,true,metrics.fontSize,metrics.fontSize*0.5,metrics.fontSize);if !valid{return nil,fmt.Errorf("unsupported foreignObject width %q",raw)};if raw!="auto" {contentWidth=v}}
 		if contentWidth<0||contentWidth>maxForeignObjectLayoutExtent{return nil,ErrDocumentTooComplex}
 		box:=&foreignLayoutBox{tag:node.tag,source:node.source,style:node.style,x:x+margin[3],y:y+margin[0],width:contentWidth+padding[1]+padding[3]}
 		paintItemCount++
@@ -1873,7 +1873,7 @@ func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float
 		contentHeight:=cursorY-(box.y+padding[0])
 		if contentHeight<0 {contentHeight=0}
 		if raw,ok:=node.style["height"];ok {
-			fixedHeight,valid:=parseForeignCSSLength(raw,true)
+			fixedHeight,valid:=parseForeignCSSLengthWithFont(raw,true,metrics.fontSize,metrics.fontSize*0.5,metrics.fontSize)
 			if !valid {return nil,fmt.Errorf("unsupported foreignObject height %q",raw)}
 			if raw!="auto" {contentHeight=fixedHeight}
 		}
