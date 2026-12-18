@@ -2141,3 +2141,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|---|
 | GEO-BOUNDS-DB-005 | CSS Cascade; CSS Custom Properties; SVG paint/geometry bounds | Subtree paint-bound eligibility must ignore computed-hidden descendants using the same display resolution as analytical geometry bounds | `engine.go`: `svgSubtreeHasGeometryOnlyPaintBounds` and `svgSubtreeHasSupportedPaintBounds` → `svgNodeDisplayNone` | `engine_viewport_test.go`: `TestHiddenSubtreePaintBoundsUseComputedDisplay` | Implemented/test authored — unverified | Audit objectBoundingBox callers and verify cascade/var behavior under executed tests |
+
+
+## L1515 — computed display at raster traversal entry
+
+| ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|---|
+| GEO-BOUNDS-DB-006 | CSS Display; CSS Cascade; CSS Custom Properties; SVG rendering tree | Raster traversal skips computed-hidden nodes before clip-path/resource processing and descendant rendering | `engine.go`: `renderNode` → `svgNodeDisplayNone` | `engine_viewport_test.go`: `TestRenderNodeSkipsComputedHiddenSubtree` | Implemented/test authored — unverified | Audit objectBoundingBox reference geometry and clip resource traversal; execute tests |
