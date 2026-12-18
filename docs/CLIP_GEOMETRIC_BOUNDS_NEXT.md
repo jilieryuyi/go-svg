@@ -1134,3 +1134,19 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. L1286: test clip-path on the ClipPath resource and on an individual child; confirm intersections occur before sibling silhouettes are OR-combined.
 3. Keep external document references and partial-document error presentation explicitly classified as renderer limitations until implemented.
 4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available; do not mark authored tests as verified before execution.
+
+
+## L1285 — child visibility and silhouette union
+
+- Added `TestClipPathVisibleChildrenAreUnionedAndInvisibleChildrenSkipped` to the existing `clip_test.go`.
+- Two separated visible rectangles must both contribute to the clip, while a `display="none"` child and a `visibility="hidden"` child must contribute no pixels.
+- A full-image comparison against the two visible rectangles alone verifies that invisible children do not alter the union.
+- Source audit confirms the shared renderer computes `drawVisible` from the inherited visibility style and checks it in shape drawing; `display:none` is short-circuited before rendering.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1286: implement and test clip-path intersection on the ClipPath resource itself and on an individual child before sibling OR composition.
+2. L1287: audit clipPath transform, clipPathUnits defaults, and inherited properties against the full SVG 1.1 property table.
+3. Keep text clipping and external use references as explicit gaps; do not count unsupported error tests as positive coverage.
+4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available.
