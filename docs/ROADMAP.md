@@ -15594,3 +15594,18 @@ Next L1489: verify Marker `clip` declaration cascade semantics across presentati
 **Progress:** 3/7 tasks complete (about 43%). This is L1489 task progress, not SVG protocol coverage. No production code change was made; the new test locks the existing cascade path but has not been executed.
 
 Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback (`initial`, `unset`, `inherit`, `revert`, `revert-layer`) on Marker, including stylesheet layers and presentation-attribute fallback, with explicit assertions for its non-inherited default.
+
+
+## 2026-12-18 — SVG Marker conformance L1490: CSS-wide clip keywords and layer rollback
+
+**Status: planned; implementation/test work in progress.**
+
+- [ ] Add grouped computed-style regressions for `clip: inherit`, `initial`, `unset`, and `revert`, confirming the SVG 1.1 initial value is `auto` and author `revert` does not expose a presentation hint.
+- [ ] Verify `clip` remains non-inherited when a Marker has no declaration, while explicit `inherit` uses the parent's computed clip.
+- [ ] Cover `revert-layer` exposing a lower named layer and, when no lower author declaration exists, the SVG presentation-attribute hint.
+- [ ] Keep all cases in the existing `marker_test.go`; do not add a dedicated test file.
+- [ ] Update Marker cascade and protocol coverage ledgers with evidence classification.
+- [ ] Run focused Marker tests and full Go test/vet suites when a local Go runtime is available; compare raster behavior independently where applicable.
+
+**Progress:** 0/6 tasks complete (0%). This is L1490 task progress, not total SVG protocol coverage. Tests will be classified as authored/source-reviewed/runtime-unverified until actually executed.
+
