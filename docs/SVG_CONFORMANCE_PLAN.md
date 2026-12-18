@@ -11299,3 +11299,15 @@ The implementation uses deterministic 4×4 supersampling. This is an approximati
 ## 2026-12-18 — L1554: nested SVG overflow stylesheet cascade
 
 Added rendered-pixel regressions for author stylesheet declarations overriding presentation attributes and inline declarations overriding normal author stylesheet declarations. Tests remain in the existing viewport test module. Status: source committed; CSS cascade execution and independent-renderer comparison pending. The cases cover normal declarations only; important-layer ordering remains a separate conformance item.
+
+## L1555 — overflow important cascade
+
+- Added rendered-pixel cases for stylesheet important versus presentation attributes, stylesheet important versus inline normal, and inline important versus stylesheet important.
+- Evidence: **Implemented — unverified**. Test source is committed; execution and external renderer comparison are outstanding.
+- Important cascade layer-order interactions beyond these author-origin cases remain open.
+
+## L1556 — overflow with preserveAspectRatio
+
+- Added meet and slice cases with a 2:1 viewBox in a square nested viewport, each paired with hidden and visible overflow.
+- Samples are taken beyond the nested viewport but within the transformed child geometry.
+- Evidence: **Implemented — unverified**. Test source is committed; execution and external renderer comparison are outstanding.
