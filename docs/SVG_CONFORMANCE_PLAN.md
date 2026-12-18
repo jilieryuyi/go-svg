@@ -11557,3 +11557,13 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Strengthened the adjacent-boundary test to assert visible opaque output at the deepest accepted depth, both before and after the immediately-over-limit chain is rejected.
 - Kept the test in `engine_viewport_test.go`; no new file.
 - **Status: Implemented — unverified.** Go execution and independent renderer checks remain pending.
+
+
+## L1589 — Malformed ClipPath IRI and CSS-wide fallback (2026-12-18)
+
+- Added target-element cases for unterminated URL syntax, external IRI, and empty fragment.
+- Added stylesheet `clip-path: initial` and `clip-path: unset` cases.
+- All cases assert successful render and visible target pixels; tests remain grouped in `engine_viewport_test.go`.
+- Existing resource-level malformed IRI coverage was audited and retained; this entry specifically closes target-element coverage.
+- **Status: Implemented — unverified.** Go execution and independent renderer checks remain pending.
+- Follow-up: cover explicit `inherit` with a parent computed clip value, `revert`/`revert-layer` origin and layer behavior, and CSS declaration precedence with malformed presentation attributes.
