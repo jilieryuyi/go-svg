@@ -42808,3 +42808,65 @@ func TestSVGObjectBoundingBoxClipOverflowCSSComputedValues(t *testing.T) {
 		if tt.wantOutside { if outside.A < 240 || farOutside.A < 240 { t.Fatalf("visible overflow samples = %#v, %#v; want painted", outside, farOutside) } } else if outside.A != 0 || farOutside.A != 0 { t.Fatalf("hidden overflow samples = %#v, %#v; want transparent", outside, farOutside) }
 	}) }
 }
+
+
+// L1348: physical nested-SVG viewport clipping and legacy clip:rect() must
+// intersect after independent transforms. The first case rotates the viewport;
+// the second adds skew and non-uniform scale. The clip rectangle is expressed
+// in the nested SVG user space (as it would be after a non-zero viewBox map).
+func TestNestedSVGViewportClipIntersectsLegacyClipRectUnderTransforms(t *testing.T) {
+	tests := []struct {
+		name string
+		viewportTransform matrix
+		userTransform matrix
+	}{
+		{
+			name: "rotated viewport with mapped user-space clip",
+			viewportTransform: matrix{a: 0, b: 1, c: -1, d: 0, e: 24, f: 0},
+			userTransform: matrix{a: 0, b: 1.2, c: -1.2, d: 0, e: 19.2, f: 4},
+		},
+		{
+			name: "skewed viewport with non-uniform viewBox mapping",
+			viewportTransform: matrix{a: 1, b: 0.25, c: 0.5, d: 1, e: 8, f: 8},
+			userTransform: matrix{a: 1.5, b: 0.375, c: 0.6, d: 1.2, e: 8, f: 8},
+		},
+	}
+	inversePoint := func(m matrix, x, y float64) (float64, float64, bool) {
+		det := m.a*m.d - m.b*m.c
+		if !finiteMatrixValue(det) || math.Abs(det) < 1e-12 { return 0, 0, false }
+		dx, dy := x-m.e, y-m.f
+		return (m.d*dx-m.c*dy)/det, (m.a*dy-m.b*dx)/det, true
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 32, 32))
+			layer := image.NewRGBA(dst.Bounds())
+			for i := 0; i < len(layer.Pix); i += 4 {
+				layer.Pix[i+1], layer.Pix[i+3] = 255, 255
+			}
+			clip := floatBounds{minX: 2, minY: 2, maxX: 8, maxY: 8, valid: true}
+			if err := compositeNestedSVGClip(dst, layer, tt.viewportTransform,
+				4, 4, 12, 12, true, tt.userTransform, clip, 1); err != nil {
+				t.Fatalf("compositeNestedSVGClip(): %v", err)
+			}
+			for py := 0; py < 32; py++ {
+				for px := 0; px < 32; px++ {
+					sx, sy := float64(px)+0.5, float64(py)+0.5
+					vx, vy, viewportOK := inversePoint(tt.viewportTransform, sx, sy)
+					ux, uy, userOK := inversePoint(tt.userTransform, sx, sy)
+					want := viewportOK && userOK &&
+						vx >= 4 && vx < 16 && vy >= 4 && vy < 16 &&
+						ux >= clip.minX && ux < clip.maxX &&
+						uy >= clip.minY && uy < clip.maxY
+					got := dst.RGBAAt(px, py)
+					if want && (got.G < 240 || got.A < 240) {
+						t.Fatalf("pixel (%d,%d) = %#v; want painted intersection", px, py, got)
+					}
+					if !want && got.A != 0 {
+						t.Fatalf("pixel (%d,%d) = %#v; want transparent outside intersection", px, py, got)
+					}
+				}
+			}
+		})
+	}
+}
