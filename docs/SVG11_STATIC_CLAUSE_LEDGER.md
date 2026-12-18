@@ -2155,3 +2155,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|---|
 | CLIP-RESOURCE-DB-007 | SVG 1.1 Clipping Paths; CSS Display; CSS Cascade; CSS Custom Properties | A referenced clipPath with computed display:none is absent and must not suppress its target with an empty clip | `engine.go`: `renderNode` clip resource resolution → `svgNodeDisplayNone` | `engine_viewport_test.go`: `TestDisplayNoneClipPathDoesNotSuppressTarget` | Implemented/test authored — unverified | Audit objectBoundingBox with hidden and nested `use` targets; execute tests |
+
+
+## L1517 — hidden referenced use geometry
+
+| ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|---|
+| USE-INSTANCE-DB-008 | SVG 2 Use Element; CSS Display; CSS Cascade | Referenced roots computing to display:none contribute empty geometry and no rendered instance pixels, including nested use references | `engine.go`: `nodeGeometryBoundsForUseInstance` → `nodeGeometryBoundsWithViewport`; `renderNode` use-instance traversal | `engine_viewport_test.go`: `TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots` | Test authored/committed — unverified | Add stylesheet/custom-property variants and validate objectBoundingBox clip mapping; execute tests |
