@@ -9107,3 +9107,12 @@ Combined with L1326 (`SourceGraphic`) and L1329 (`SourceAlpha`), all six built-i
 Status: committed at `5f645172ee1c56e975df7d38534b28a024e3d3d2`; Go execution and independent-renderer comparison remain unverified. This is targeted regression coverage, not a claim of 100% SVG conformance.
 
 Next L1331: audit built-in input availability and scope transitions (backdrop enable-background inheritance/reset, none-valued fill/stroke, and nested filter/feImage scope restoration).
+
+
+## L1331 — unavailable backdrop and none paint inputs (2026-12-18)
+
+Added `TestSVGFilterBackdropAndNonePaintInputsAreTransparentWhenUnavailable` to `filter_test.go`. It verifies `BackgroundImage` and `BackgroundAlpha` produce transparent surfaces when no backdrop is enabled, and `FillPaint`/`StrokePaint` produce transparent surfaces when the corresponding paint is `none`.
+
+Existing coverage already exercises explicit enable-background regions, transformed/nested backdrop scope, nested feImage snapshot pinning/restoration, and inherited/currentColor/gradient/pattern paints. This entry adds the missing unavailable-input cases without duplicating those fixtures.
+
+Status: committed at `3ad3e04b7d99f252e5e955b17d35d0bf5a819b73`; Go tests and independent-renderer comparison have not been run. Next L1332 audits parent/child enable-background scope and snapshot timing for both backdrop channels.
