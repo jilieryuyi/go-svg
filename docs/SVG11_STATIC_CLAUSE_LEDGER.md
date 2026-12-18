@@ -2695,7 +2695,7 @@ Implemented `resolveSVGFilterInheritance` as a shared effective-resource view an
 
 The resolver follows same-document fragment references through arbitrary supported depth, applies `href`-over-`xlink:href` presence precedence, rejects malformed/missing/non-Filter/cyclic/over-depth references, merges attributes from base to derived Filter with local values taking precedence, and inherits the first primitive-bearing child list in the chain without merging primitive lists. This matches SVG 1.1's stated rule that unspecified attributes are inherited and filter nodes are inherited only when the referencing Filter defines no filter nodes. <Cite ref="turn278543search25"/> <Cite ref="turn278543search1"/>
 
-Added/updated tests in existing `filter_test.go` and `marker_test.go` for attribute precedence, primitive-list inheritance versus local selection, href precedence (including explicitly empty href), invalid targets, cycles, and inherited userSpaceOnUse Marker regions.
+Added/updated tests in existing `filter_test.go` and `marker_test.go` for attribute precedence, primitive-list inheritance versus local selection, href precedence (including explicitly empty href), invalid targets, cycles, inherited userSpaceOnUse Marker regions, and end-to-end rendering of a base Filter's inherited `feFlood` primitive.
 
 - Scope: shared resource resolution used by renderer, region calculation, and Marker bounds; no new test files.
 - Status: **Implementation committed; runtime-unverified**. Focused Go tests, full test suite, vet, race checks, and independent-renderer comparisons remain outstanding.
