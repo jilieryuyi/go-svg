@@ -18524,3 +18524,13 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Kept tests in the existing `svg2image_test.go`; no production parser changes were needed because layer-name lists are validated completely before registration.
 - Focused Go execution and browser comparison remain pending.
 - Next: test malformed @layer blocks with unmatched delimiters, repeated order statements mixed with nested anonymous layers, and custom-property rollback across inherited/initial/unset values.
+
+
+## SVG protocol progress — top-level CSS recovery and anonymous Layer ordering (L1857)
+
+- Fixed stylesheet parser recovery for a stray top-level closing brace: the invalid token is discarded and parsing continues, allowing a following valid `@layer` block to be collected.
+- Added a direct parser regression asserting that a valid named layer after a stray `}` is retained with a clean first layer-order index.
+- Added direct coverage for repeated, conflicting layer-order statements across style elements combined with repeated named child layers under distinct anonymous parents. The anonymous parent identities remain separate and preserve first-declaration order.
+- Kept regressions in `svg2image_test.go`; no additional test file created.
+- Focused Go tests and browser comparison remain pending.
+- Next: exercise CSS-wide custom-property values (`inherit`, `initial`, `unset`) through nested `var()` substitution and verify malformed block recovery boundaries.
