@@ -13966,3 +13966,11 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Kept the SVG 2 `use` shadow-tree exception consistent with the new predicate by removing `requiredFeatures` from the cloned referenced root alongside `requiredExtensions` and `systemLanguage`. Descendants still undergo their own checks.
 - Added `TestUseReferenceIgnoresTargetRootRequiredFeatures` to the existing `use_test.go` suite.
 - This is authored but unverified; local Go tests remain outstanding.
+
+
+## 2026-12-18 — conditional processing in referenced use shadow trees (L1282)
+
+- Audited the root-target exception against descendant traversal.
+- Added `TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing` to `use_test.go`: an unsupported `requiredFeatures` child is skipped, the next eligible switch child paints, and the referenced target root's x translation remains isolated.
+- This verifies the intended code path at the test-authoring level only; execution remains unverified.
+- Next L1283: audit nested switch-in-switch selection and systemLanguage preference ordering across nested `use` instances; keep tests in existing `use_test.go` and `clip_test.go`.
