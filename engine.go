@@ -9996,10 +9996,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if w == 0 || h == 0 { break }
 		radiusX, radiusY := svgRectCornerRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"),
 			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize)
-		pathTolerance := 0.25 / matrixMaxScale(m)
-		if _, hasPathLength := svgComputedPathLength(n, s); hasPathLength {
-			pathTolerance = 0.01 / matrixMaxScale(m)
-		}
+		pathTolerance := svgGeometrySamplingTolerance(n, s) / matrixMaxScale(m)
 		local, pathErr := roundedRectPath(x,y,w,h,radiusX,radiusY,pathTolerance)
 		if pathErr != nil { return fmt.Errorf("rounded rectangle path: %w", pathErr) }
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true})
@@ -10028,10 +10025,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// A circle/ellipse with a zero used radius is disabled by SVG and
 		// must not emit marker artwork at its degenerate centerline.
 		if rx == 0 || ry == 0 { break }
-		ellipseSegments := adaptiveEllipseSegments(rx, ry, m)
-		if _, hasPathLength := svgComputedPathLength(n, s); hasPathLength {
-			ellipseSegments = adaptiveEllipseSegmentsWithTolerance(rx, ry, m, 0.01)
-		}
+		ellipseSegments := adaptiveEllipseSegmentsWithTolerance(rx, ry, m, svgGeometrySamplingTolerance(n, s))
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),ellipseSegments)
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:cx-rx,minY:cy-ry,maxX:cx+rx,maxY:cy+ry,valid:true})
 		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
