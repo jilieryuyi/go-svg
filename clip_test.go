@@ -9824,3 +9824,64 @@ func TestCSSCascadeCandidateResolverInvalidSubstitutionComputesUnset(t *testing.
 		t.Fatalf("invalid substitution = %#v, ok=%v; want winning declaration computed as unset", resolved, ok)
 	}
 }
+
+// L1378: SVG clip uses the shared post-substitution cascade resolver. These
+// cases protect layer rollback, computed-value invalidation, and the
+// presentation-attribute fallback boundary during the consumer migration.
+func TestSVGClipUsesSharedPostSubstitutionCascadeResolver(t *testing.T) {
+	const baseClip = "rect(1px, 14px, 10px, 2px)"
+	const hintClip = "rect(2px, 12px, 9px, 3px)"
+	cases := []struct {
+		name, stylesheet, inlineStyle, hint, want string
+	}{
+		{
+			name: "stylesheet var rollback removes the winning layer",
+			stylesheet: "@layer base, override; @layer base { #target { clip: " + baseClip + "; } } @layer override { #target { --rollback: revert-layer; clip: var(--rollback); } }",
+			want: baseClip,
+		},
+		{
+			name: "inline var rollback removes the unlayered author layer",
+			stylesheet: "@layer base { #target { clip: " + baseClip + "; } }",
+			inlineStyle: "--rollback: revert-layer; clip: var(--rollback)",
+			want: baseClip,
+		},
+		{
+			name: "invalid computed value does not reveal lower author declaration",
+			stylesheet: "@layer base, override; @layer base { #target { clip: " + baseClip + "; } } @layer override { #target { clip: var(--missing); } }",
+			want: "auto",
+		},
+		{
+			name: "revert-layer exhaustion falls back to presentation hint",
+			stylesheet: "@layer only { #target { clip: revert-layer; } }",
+			hint: hintClip,
+			want: hintClip,
+		},
+		{
+			name: "revert reaches initial value rather than presentation hint",
+			stylesheet: "#target { clip: revert; }",
+			hint: hintClip,
+			want: "auto",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI}
+			if tc.stylesheet != "" {
+				style := &svgNode{name: "style", namespaceURI: svgNamespaceURI, text: tc.stylesheet, parent: root}
+				root.children = []*svgNode{style}
+			}
+			attrs := map[string]string{"id": "target"}
+			if tc.inlineStyle != "" {
+				attrs["style"] = tc.inlineStyle
+			}
+			if tc.hint != "" {
+				attrs["clip"] = tc.hint
+			}
+			target := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: attrs, parent: root}
+			got := styleFor(target, svgStyle{clip: "auto"}).clip
+			if got != tc.want {
+				t.Fatalf("computed clip = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
