@@ -16957,3 +16957,37 @@ func TestObjectBoundingBoxClipPathWithDegenerateTargetBounds(t *testing.T) {
 		})
 		}
 }
+
+
+// L1575: omitted clipPathUnits defaults to userSpaceOnUse and must render
+// identically to an explicitly declared userSpaceOnUse clip under transforms.
+func TestClipPathUnitsDefaultMatchesUserSpaceOnUse(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+		<defs>
+			<clipPath id="defaultUnitsClip">
+				<rect x="0" y="0" width="5" height="10"/>
+			</clipPath>
+			<clipPath id="explicitUserSpaceClip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="5" height="10"/>
+			</clipPath>
+		</defs>
+		<rect x="3" y="2" width="5" height="5" fill="maroon" clip-path="url(#defaultUnitsClip)"/>
+		<g transform="translate(10 0)">
+			<rect x="3" y="2" width="5" height="5" fill="maroon" clip-path="url(#explicitUserSpaceClip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{4, 4}, {14, 4}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 128, A: 255}) {
+			t.Errorf("default/explicit user-space clip interior at (%d,%d) = %#v, want opaque maroon", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{6, 4}, {16, 4}, {2, 4}, {12, 4}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("default/explicit user-space clip exterior at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
