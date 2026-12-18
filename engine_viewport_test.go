@@ -11530,7 +11530,7 @@ func TestForeignObjectRendersXHTMLThroughSVGTraversal(t *testing.T) {
 	</svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 24, 20
-	opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
+	opts.FontProvider = selectedXHeightRenderTestFontProvider{face: &selectedXHeightRenderTestFontFace{}}
 	img, err := Render(src, opts)
 	if err != nil {
 		t.Fatalf("Render foreignObject: %v", err)
@@ -14762,6 +14762,35 @@ func TestForeignObjectClipUsesSelectedFontXHeight(t *testing.T) {
 	}
 }
 
+
+// selectedXHeightRenderTestFontFace explicitly exposes the lowercase x glyph
+// so svgComputedFontXHeight must use the provider's non-half-em metric.
+type selectedXHeightRenderTestFontFace struct {
+	testPublicFontFace
+}
+
+func (f *selectedXHeightRenderTestFontFace) GlyphAtSize(value rune, fontSize float64) (Glyph, bool, error) {
+	if f.closed {
+		return Glyph{}, false, errors.New("closed")
+	}
+	if value == 'x' {
+		mask := image.NewAlpha(image.Rect(0, 0, 1, 1))
+		mask.SetAlpha(0, 0, color.Alpha{A: 255})
+		return Glyph{Mask: mask, Bounds: mask.Bounds(), Advance: 0}, true, nil
+	}
+	return f.testPublicFontFace.GlyphAtSize(value, fontSize)
+}
+
+type selectedXHeightRenderTestFontProvider struct {
+	face *selectedXHeightRenderTestFontFace
+}
+
+func (p selectedXHeightRenderTestFontProvider) Resolve(family, weight, style string) (FontFace, bool, error) {
+	if family != "Example Sans" {
+		return nil, false, nil
+	}
+	return p.face, true, nil
+}
 
 // L1505: selected-font x-height is preserved through the public nested-SVG Render path.
 func TestNestedSVGRenderClipUsesSelectedFontXHeight(t *testing.T) {
