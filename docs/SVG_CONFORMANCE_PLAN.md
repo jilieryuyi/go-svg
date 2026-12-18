@@ -10616,3 +10616,7 @@ Fixed adaptive ellipse sampling to saturate at the 4096-point cap before convert
 ## L1414 — shape path-length renderer conformance and cap behavior
 
 Next, compare rounded rectangles, circles, and ellipses against a browser renderer; test the 4096-point cap and report approximation limits explicitly; audit singular/reflected/sheared transforms; and confirm that fine tessellation is only enabled for valid path-length values. Run focused tests and the full package verification suite when a local source checkout is available.
+
+## L1415 — post-fix call-site and precision activation audit
+
+Re-check roundedRectPath/flattenCubic call sites and geometry-budget propagation after the L1414 error-contract fix. Add a regression proving valid pathLength selects fine sampling while missing/invalid values preserve the ordinary raster sampling path. Then run focused tests, full tests, vet, and browser renderer comparisons when source execution is available.
