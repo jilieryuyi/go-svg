@@ -44124,3 +44124,49 @@ func TestSVGFilterConvolveRequiredInputRegionsUseObjectBoundingBoxPrimitiveUnits
 		t.Fatalf("SourceGraphic dependency = %v; want transformed kernel support %v", got[-1], want)
 	}
 }
+
+
+// L1684: convolution dependency planning must honor primitiveUnits inherited
+// through Filter href and a derived Filter's explicit local override.
+func TestSVGFilterConvolveRequiredInputRegionsRespectHrefPrimitiveUnits(t *testing.T) {
+	viewport := image.Rect(0, 0, 40, 40)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "5", "y": "7", "width": "10", "height": "6",
+	}}
+	base := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+		"x": "-100%", "y": "-100%", "width": "300%", "height": "300%",
+	}, children: []*svgNode{
+		{name: "feConvolveMatrix", attrs: map[string]string{
+			"order": "3", "kernelMatrix": "0 0 0 0 1 0 0 0 0",
+			"kernelUnitLength": "0.5", "targetX": "1", "targetY": "1",
+			"edgeMode": "mirror",
+		}},
+	}}
+	tests := []struct {
+		name string
+		override string
+		want image.Rectangle
+	}{
+		{name: "inherits objectBoundingBox", want: image.Rect(4, 6, 17, 15)},
+		{name: "local userSpaceOnUse override", override: "userSpaceOnUse", want: image.Rect(8, 8, 13, 13)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"href": "#base"}
+			if tc.override != "" { attrs["primitiveUnits"] = tc.override }
+			derived := &svgNode{name: "filter", attrs: attrs}
+			effective, err := resolveSVGFilterInheritance(derived, map[string]*svgNode{"base": base})
+			if err != nil { t.Fatalf("resolve Filter href inheritance: %v", err) }
+			got, ok, err := svgFilterRequiredPrimitiveInputRegionsClipped(
+				viewport, image.Rect(10, 10, 11, 11), target, effective, 0,
+				identity(), nil, 40, 40,
+			)
+			if err != nil { t.Fatalf("clipped convolution dependency: %v", err) }
+			if !ok { t.Fatal("finite inherited convolution dependency should be analyzable") }
+			if got[-1] != tc.want {
+				t.Fatalf("SourceGraphic dependency = %v; want %v", got[-1], tc.want)
+			}
+		})
+	}
+}
