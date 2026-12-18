@@ -17156,3 +17156,15 @@ Audited direct child paint-bound composition for ClipPath, Mask, and Filter. The
 - [ ] Run focused Marker tests, full Go tests, vet, race checks, and compare effect ordering against SVG 1.1 / independent renderers.
 
 **Validation note:** No production behavior was changed. The new tests are committed but not compiled or executed. Filter + Mask and Filter + ClipPath remain intentionally unsupported by the Marker bounds estimator until correct post-filter clipping/masking semantics can be implemented and verified.
+
+
+## 2026-12-19 — L1679: Marker Filter primitive-chain bounds audit
+
+Reviewed how Marker child bounds consume Filter output regions. The Marker estimator intentionally uses the Filter region as a conservative bound for the final filtered output; primitive subregions constrain intermediate results but must not be mistaken for the final Filter region. Filter href inheritance remains fail-closed because inherited attributes and primitive graphs are not resolved by this bounds path. Added regressions for a named-result GaussianBlur → Offset chain with narrower primitive subregion attributes, and for cyclic href/xlink:href inheritance.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit Filter region versus per-primitive subregion semantics in Marker child bounds.
+- [x] Add tests for chained primitives, named intermediate results, and cyclic Filter inheritance rejection.
+- [ ] Run focused Marker tests, full Go tests, vet, race checks, and compare Filter region behavior against SVG 1.1 / independent renderers.
+
+**Validation note:** No production behavior was changed. Tests are committed but have not been compiled or executed. Filter href inheritance, including valid non-cyclic inheritance, remains unsupported in Marker bounds until the effective inherited Filter graph can be resolved correctly.
