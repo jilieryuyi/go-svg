@@ -1674,3 +1674,8 @@ Grouped tests cover normal precedence of a parent's implicit sublayer over its n
 ### Dotted nested-layer identity and innermost revert-layer (L1803)
 
 Grouped regressions cover canonical identity/order shared by dotted and block-nested declarations, plus three-level `revert-layer` rollback that exposes the parent layer's value. Runtime and independent-renderer validation remain pending.
+
+
+### Anonymous nested-layer isolation and cross-stylesheet ordering (L1804)
+
+Grouped regressions cover independent anonymous nested-layer identity, rollback isolation, and document-wide layer ordering across multiple style elements. Runtime and independent-browser validation remain pending.
