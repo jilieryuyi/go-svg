@@ -43655,3 +43655,58 @@ func TestSVGFilterDropShadowColorInterpolation(t *testing.T) {
 		t.Fatal("primitive-level sRGB should override filter-level linearRGB for feDropShadow")
 	}
 }
+
+
+// L1660: Color Matrix and Component Transfer consume unassociated channel
+// values, then store the result premultiplied by the transformed alpha.
+func TestSVGFilterColorMatrixAndComponentTransferAlphaBoundaries(t *testing.T) {
+	t.Run("color matrix clamps over-alpha input and applies output alpha", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		src.Pix = []uint8{
+			192, 32, 16, 128, // red is deliberately greater than alpha
+			90, 70, 50, 0,   // hidden RGB under zero alpha
+		}
+		dst := image.NewRGBA(src.Bounds())
+		matrix := []float64{
+			1, 0, 0, 0, 0,
+			0, 1, 0, 0, 0,
+			0, 0, 1, 0, 0,
+			0, 0, 0, 0, 0.5,
+		}
+		applyColorMatrix(dst, src, "matrix", matrix)
+		if got, want := dst.RGBAAt(0, 0), (color.RGBA{R:128, G:21, B:11, A:128}); got != want {
+			t.Fatalf("matrix output with over-alpha input = %#v, want %#v", got, want)
+		}
+		if got := dst.RGBAAt(1, 0); got != (color.RGBA{}) {
+			t.Fatalf("matrix output for zero-alpha hidden RGB = %#v, want transparent black", got)
+		}
+		if got := src.RGBAAt(0, 0); got != (color.RGBA{R:192,G:32,B:16,A:128}) {
+			t.Fatalf("out-of-place matrix modified source = %#v", got)
+		}
+	})
+
+	t.Run("component transfer applies alpha curve before premultiplication", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		src.Pix = []uint8{128, 64, 32, 128}
+		dst := image.NewRGBA(src.Bounds())
+		functions := [4]componentTransferFunction{
+			{kind:"identity"}, {kind:"identity"}, {kind:"identity"},
+			{kind:"linear", slope:0.5},
+		}
+		applyComponentTransfer(dst, src, functions)
+		if got, want := dst.RGBAAt(0, 0), (color.RGBA{R:64,G:32,B:16,A:64}); got != want {
+			t.Fatalf("component-transfer alpha output = %#v, want %#v", got, want)
+		}
+	})
+
+	t.Run("component transfer clears hidden RGB when alpha remains zero", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		src.Pix = []uint8{90, 70, 50, 0}
+		dst := image.NewRGBA(src.Bounds())
+		functions := [4]componentTransferFunction{{kind:"identity"},{kind:"identity"},{kind:"identity"},{kind:"identity"}}
+		applyComponentTransfer(dst, src, functions)
+		if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+			t.Fatalf("zero-alpha component-transfer output = %#v, want transparent black", got)
+		}
+	})
+}
