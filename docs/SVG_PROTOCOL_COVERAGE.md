@@ -12071,3 +12071,10 @@ Added an end-to-end regression in the existing `gradient_test.go`: a referenced 
 Added `TestGradientCustomPropertyFlowsThroughNestedUseInstances` to the existing gradient test suite. A top-level `<use>` references a wrapper group that contains a second `<use>`; the leaf subtree owns a gradient whose stops consume `var(--instance-paint)`. Two outer hosts provide different values, and the nested instances must retain their respective outer-host values. This tests scope propagation across two instance boundaries rather than only isolation between sibling hosts.
 
 **Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
+
+
+## L1740 — Gradient href inherited-stop scope in nested Use
+
+Added `TestGradientHrefInheritedStopsUseConsumingNestedUseScope` to `gradient_test.go`. A derived gradient inherits its stops through SVG 2 `href`; those template stops use `var(--instance-paint, #00ff00)`. The paint is consumed from a leaf group rendered through two `<use>` levels, with sibling outer hosts providing different custom-property values. Expected red/blue samples distinguish correct consuming-instance scope from fallback to the template's green fallback or cross-instance leakage.
+
+**Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
