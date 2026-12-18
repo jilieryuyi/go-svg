@@ -11270,14 +11270,14 @@ func TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally(t *testing.T)
 }
 
 func TestForeignObjectInheritedTextMetricsResolveSVGHostChain(t *testing.T) {
- root:=&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","white-space":"pre-wrap"}}
+ root:=&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","white-space":"pre-wrap","letter-spacing":"1.5px","word-spacing":"2px"}}
  group:=&svgNode{name:"g",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-style":"italic"},parent:root}
  foreign:=&svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{"color":"#123456"},parent:group}
  host:=styleFor(foreign,styleFor(group,styleFor(root,svgStyle{fontSize:16,currentColor:color.Black})))
  got,err:=foreignObjectInheritedTextMetrics(foreign,host)
  if err!=nil {t.Fatalf("inherited text context: %v",err)}
  if got.fontSize!=16 || got.lineHeight!=19.2 || got.whiteSpace!="pre-wrap" {t.Fatalf("metrics=%#v",got)}
- want:=map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","font-style":"italic","white-space":"pre-wrap","color":"#123456","font-size":"16px"}
+ want:=map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","font-style":"italic","white-space":"pre-wrap","letter-spacing":"1.5px","word-spacing":"2px","color":"#123456","font-size":"16px"}
  for key,value:=range want {if got.style[key]!=value {t.Errorf("%s=%q, want %q",key,got.style[key],value)}}
  if _,ok:=got.style["fill"];ok {t.Fatal("SVG fill paint property leaked into XHTML text style")}
 }

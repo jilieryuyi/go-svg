@@ -17828,3 +17828,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Added grouped regressions for normal, positive/negative lengths, percentages, and collapsed whitespace in engine_viewport_test.go.
 - **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Next:** verify nested-inline inheritance and mixed letter/word spacing at wrapping boundaries; audit SVG kerning presentation-attribute behavior separately.
+
+
+### Incremental implementation checkpoint — L1730 (2026-12-19)
+
+- Fixed SVG host-to-foreignObject text-style transfer to include inherited `letter-spacing` and `word-spacing` alongside font and whitespace properties.
+- Extended the existing `TestForeignObjectInheritedTextMetricsResolveSVGHostChain` fixture and expected computed style map; kept the regression in the existing test file.
+- CSS-wide `inherit`/`unset` continue to retain inherited values, while `initial` clears the inherited override and falls back to normal spacing.
+- **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next:** audit SVG 1.1 `kerning` attribute applicability and determine whether the current text renderer has a conforming consumer.

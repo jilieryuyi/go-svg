@@ -1507,7 +1507,7 @@ func foreignObjectInheritedTextMetrics(root *svgNode, host svgStyle) (foreignLay
 	}
 	chain := make([]*svgNode, 0, 8)
 	for node := root; node != nil; node = node.parent { chain = append(chain, node) }
-	properties := []string{"font-family", "font-style", "font-weight", "white-space", "color"}
+	properties := []string{"font-family", "font-style", "font-weight", "white-space", "letter-spacing", "word-spacing", "color"}
 	for i := len(chain)-1; i >= 0; i-- {
 		node := chain[i]
 		for _, property := range properties {

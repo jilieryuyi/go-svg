@@ -12001,3 +12001,10 @@ Separated character-spacing continuity from kerning-pair continuity. Letter spac
 ForeignObject layout now applies word-spacing to space advances in both preserved and collapsed whitespace modes. It accepts normal, signed CSS lengths, and percentages resolved against the selected font's space advance. Unsupported values fail closed.
 
 **Evidence:** implementation and grouped regression source authored; runtime execution and independent-renderer comparison pending.
+
+
+## L1730 — inherited spacing at the SVG foreignObject boundary
+
+The inherited text-style bridge from SVG ancestors into the XHTML `foreignObject` layout now transfers `letter-spacing` and `word-spacing`. Existing CSS-wide keyword handling remains in place. The host-chain regression verifies both values alongside font family, style, weight, whitespace, and color.
+
+**Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.
