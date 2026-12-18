@@ -994,3 +994,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1272: review SVG 1.1 §14.3.2 ClipPath child geometry behavior, especially nested clip-path references and clip-rule inheritance, against the existing clause ledger and tests.
 2. Add only a clause-specific missing regression; avoid another transform permutation.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1272 — clip-rule inheritance through nested ClipPath containers
+
+- Audited the current test inventory and renderer path: nested clip-path intersection, self-reference fail-closed behavior, direct evenodd geometry, and inheritance from an ancestor `defs` are already represented.
+- Identified a narrower SVG 1.1 §14.3.2 inheritance gap: `clip-rule` declared directly on the `clipPath` resource and inherited through multiple nested `g` containers to the actual path geometry.
+- Added `TestClipPathClipRuleInheritsThroughNestedGroups` to `clip_test.go`; the evenodd compound path must preserve its hole, paint its ring, and remain transparent outside.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1273: verify a descendant graphics element can override the inherited `clip-rule` from its ClipPath/group ancestors without changing a sibling's inherited rule.
+2. L1274: cover nested clip-path intersection when the inner clip is attached to a nested group rather than directly to a leaf geometry node, if current fixtures do not already exercise that route.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
