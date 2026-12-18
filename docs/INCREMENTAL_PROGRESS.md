@@ -138,3 +138,12 @@ Progress for L1712:
 - No production behavior change was needed; the audit converts the current mapping contract into regression coverage.
 - **Progress:** audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed to main; tests have not been executed in this environment.
+
+
+## 2026-12-19 — L1736 SVG gradient href/XLink precedence
+
+- Added a grouped regression in `gradient_test.go` for SVG 2 gradient `href` precedence over legacy `xlink:href`.
+- Verifies modern href wins over conflicting XLink, XLink is used only when modern href is absent, and an empty-but-present modern href suppresses legacy fallback.
+- Existing production resolver already branches on attribute presence; this increment adds protocol regression coverage without changing runtime behavior.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed to `main`; tests have not been executed in this environment.
