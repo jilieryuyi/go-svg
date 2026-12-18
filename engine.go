@@ -5318,12 +5318,19 @@ func parseCSSNamespacePreludeWithinBudget(raw string, budget *int) (map[string]s
 			raw = trimmed[end+1:]
 			continue
 		}
+		if _, exists := namespaces[prefix]; !exists && len(namespaces) >= maxCSSNamespaceCount { return nil, "", false }
 		namespaces[prefix] = uri
 		raw = trimmed[end+1:]
 	}
 }
 func resolveCSSNamespaceSelectorList(raw string, namespaces map[string]string, forgiving bool) (string, bool) {
-	items := splitCSSSelectorList(raw)
+	budget := maxCSSHasTraversalNodes
+	return resolveCSSNamespaceSelectorListWithinBudget(raw, namespaces, forgiving, &budget)
+}
+
+func resolveCSSNamespaceSelectorListWithinBudget(raw string, namespaces map[string]string, forgiving bool, budget *int) (string, bool) {
+	items, splitOK := splitCSSSelectorListWithinBudget(raw, budget)
+	if !splitOK { return "", false }
 	if len(items) == 0 {
 		return "", false
 	}
@@ -5390,7 +5397,7 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 			if !ok { return "", false }
 			switch name {
 			case "is", "where", "not":
-				list, valid := resolveCSSNamespaceSelectorList(argument, namespaces, name != "not")
+				list, valid := resolveCSSNamespaceSelectorListWithinBudget(argument, namespaces, name != "not", budget)
 				if !valid { return "", false }
 				out.WriteByte(':')
 				if strings.HasPrefix(selector[i+1:next], ":") { out.WriteByte(':') }
@@ -5404,7 +5411,7 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 				formula, filter, hasOf, valid := splitCSSNthOfClause(argument)
 				if !valid { return "", false }
 				if hasOf {
-					list, valid := resolveCSSNamespaceSelectorList(filter, namespaces, false)
+					list, valid := resolveCSSNamespaceSelectorListWithinBudget(filter, namespaces, false, budget)
 					if !valid { return "", false }
 					out.WriteByte(':')
 					out.WriteString(name)
@@ -5795,6 +5802,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 	return false
 }
 \nconst maxCSSLayerCount = 4096
+const maxCSSNamespaceCount = 256
 
 func collectCSSRules(root *svgNode) []cssStyleRule {
 	var out []cssStyleRule
@@ -5930,12 +5938,12 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 				value string
 				ids, classes, types int
 			}
-			parts := splitCSSSelectorList(selector)
+			selectorBudget := budget
+			parts, partsOK := splitCSSSelectorListWithinBudget(selector, selectorBudget)
 			parsedSelectors := make([]selectorEntry, 0, len(parts))
-			validRule := len(parts) > 0
+			validRule := partsOK && len(parts) > 0
 			for _, part := range parts {
-				namespaceBudget := maxCSSHasTraversalNodes
-				resolved, valid := resolveCSSNamespaceSelectorsWithinBudget(part, namespaces, &namespaceBudget)
+				resolved, valid := resolveCSSNamespaceSelectorsWithinBudget(part, namespaces, selectorBudget)
 				if !valid {
 					validRule = false
 					break
@@ -5947,7 +5955,7 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 						break
 					}
 				}
-				ids, classes, types, ok := cssSpecificity(resolved)
+				ids, classes, types, ok := cssSpecificityWithinBudget(resolved, selectorBudget)
 				if !ok {
 					validRule = false
 					break
