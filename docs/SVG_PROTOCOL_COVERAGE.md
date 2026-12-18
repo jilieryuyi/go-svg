@@ -10367,3 +10367,15 @@ Added TestSVGPathLengthTransformedNonPathGeometryDashCoordinates to paint_test.g
 - explicit dash rendering compared pixel-for-pixel with pathLength calibration.
 
 No production change. The three geometry consumers were already routed through the shared pathLength stroke helper. Evidence is authored/source-reviewed but runtime-unverified; no 100% verified-coverage claim is warranted. Next: transformed circle/ellipse and broader use-instance equivalence, followed by executable Go and browser-reference validation.
+
+
+### SVG 2 path-length focused audit (L1447)
+
+| Sub-area | Evidence | Remaining qualification |
+|---|---|---|
+| Referenced geometry | Direct-vs-use pixel equivalence for circle, ellipse, rect and path under composed transforms | Authored only; runtime-unverified |
+| Custom-property scope | Host fallback supplies referenced `path-length`; referenced local value takes precedence | Authored only; runtime-unverified |
+| Cascade priority | Referenced CSS declaration overrides its `pathLength` presentation hint | Authored only; runtime-unverified |
+| Independent geometry oracle | Path and non-path polygonal/line cases have explicit coordinate oracles in prior entries | Circle/ellipse independent transformed-distance oracle remains open |
+
+L1447 adds instance-level coverage but does not close the independent circle/ellipse distance-oracle or runtime-validation gaps. Do not treat this as 100% verified coverage.
