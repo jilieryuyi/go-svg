@@ -12251,3 +12251,35 @@ func TestMarkerSVG11ClipBoundsUseSelectedFontXHeight(t *testing.T) {
 		t.Fatalf("Marker clip bounds=%#v applies=%v, want max=(49.6,49.6)", bounds, applies)
 	}
 }
+
+
+// L1505: selected-font x-height is exercised through actual Marker placement and Render.
+func TestMarkerRenderClipUsesSelectedFontXHeight(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 100, 80
+	opts.FontProvider = testPublicFontProvider{face: &testPublicFontFace{}}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<marker id="m" markerUnits="userSpaceOnUse"
+				markerWidth="64" markerHeight="64" refX="0" refY="0"
+				viewBox="0 0 64 64"
+				style="clip:rect(0,4ex,4ex,0);font-family:Example Sans;font-size:20px">
+				<rect width="64" height="64" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M 10 10 L 20 10" fill="none" stroke="none"
+			marker-end="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(Marker selected-font clip): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(45, 35)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("inside Marker clip pixel = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(75, 65)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("outside Marker clip pixel = %#v, want transparent", outside)
+	}
+}
