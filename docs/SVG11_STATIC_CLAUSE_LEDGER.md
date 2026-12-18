@@ -1601,3 +1601,6 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 
 
 L1402 follow-up note: the all-zero dash-pattern fallback returns a single solid path run; existing regression `TestSVGStrokeDashAllZeroPatternFallsBackToSolidPath` covers the expected contract. Runtime verification remains outstanding.
+
+
+| STROKE-DASH-DB-028 | SVG 2 dash positions at closed-path start/end with zero entries | Leading/trailing zero-length on entries are retained only at positions inside the finite subpath interval; terminal seam is not duplicated; full-period positive/negative offsets are equivalent | `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGStrokeDashZeroEntriesAtClosedPathSeam`, `TestSVGStrokeDashTrailingZeroEntryDoesNotDuplicateClosedSeam` | Implemented — runtime unverified | Execute and compare cap output at the closed seam with a browser/reference renderer |
