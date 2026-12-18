@@ -9914,3 +9914,10 @@ No additional test file was created. Evidence remains **authored / runtime-unver
 
 
 L1402 follow-up: fixed a zero-entry ordering defect in `splitDashRuns`. When a positive dash ended immediately before a zero-length gap and a zero-length on-entry, the previous implementation evaluated the zero-dash event before flushing the positive run, causing the event to be lost. The implementation now flushes the preceding run first and then emits the independent zero-length dash. Added `TestSVGStrokeZeroDashAfterZeroGapRetainsIndependentCapEvent` to the existing `paint_test.go` group. Runtime verification remains outstanding.
+
+
+L1402 follow-up — positive-entry exhaustion versus zero-length dash events (2026-12-18)
+
+A focused algorithm harness exposed an additional defect: when a positive on-entry ended exactly at a path-segment boundary, the next segment's `remain == 0` handling could misclassify the exhausted positive entry as a new zero-length dash. This created spurious round/square cap events. Corrected `splitDashRuns` so positive entries are flushed and advanced immediately when consumed; the zero-entry branch now handles only actual zero-length entries and the initial exact-offset boundary. This also preserves the independent zero dash after a zero-length gap.
+
+The existing closed-seam and zero-gap regressions now exercise the false-event cases. A standalone Go harness using the updated dash-splitting logic passed the focused cases for leading/trailing zero entries, full-period offsets, zero dash after zero gap, and suppression of false zero events at positive dash boundaries. This is **not** a full repository test run; package compilation, `paint_test.go` execution, and browser comparison remain outstanding.
