@@ -3889,7 +3889,6 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	for i := 0; i < len(raw); {
 		ch := raw[i]
 		if ch == '\\' {
-			escapeStart := i
 			i++
 			if i >= len(raw) || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\f' {
 				return "", false
@@ -6907,9 +6906,21 @@ func cssVarFunctionTokenAt(raw string, start int) (int, bool) {
 		return 0, false
 	}
 	i := start
+	var name strings.Builder
 	for i < len(raw) {
 		ch := raw[i]
+		// CSS comments are removed before tokenization, including comments
+		// embedded in an identifier or between its name and opening paren.
+		if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
+			end := strings.Index(raw[i+2:], "*/")
+			if end < 0 {
+				return 0, false
+			}
+			i += end + 4
+			continue
+		}
 		if ch == '\\' {
+			escapeStart := i
 			i++
 			if i >= len(raw) || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\f' {
 				return 0, false
@@ -6934,10 +6945,12 @@ func cssVarFunctionTokenAt(raw string, start int) (int, bool) {
 			} else {
 				i++
 			}
+			name.WriteString(raw[escapeStart:i])
 			continue
 		}
 		if ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' ||
 			ch >= '0' && ch <= '9' || ch == '_' || ch == '-' || ch >= 0x80 {
+			name.WriteByte(ch)
 			i++
 			continue
 		}
@@ -6946,8 +6959,8 @@ func cssVarFunctionTokenAt(raw string, start int) (int, bool) {
 	if i == start || i >= len(raw) || raw[i] != '(' {
 		return 0, false
 	}
-	name, valid := decodeCSSPropertyName(raw[start:i])
-	if !valid || !strings.EqualFold(name, "var") {
+	nameValue, valid := decodeCSSPropertyName(name.String())
+	if !valid || !strings.EqualFold(nameValue, "var") {
 		return 0, false
 	}
 	return i, true
