@@ -857,6 +857,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	clipX, clipY, clipWidth, clipHeight := 0.0, 0.0, 0.0, 0.0
 	legacyClipBounds := floatBounds{}
 	legacyClipPresent := false
+	legacyClipFontSize := 16.0
 	legacyClipInverse := affineInverse{}
 	legacyClipTransform := identity()
 	legacyClipInverseOK := false
@@ -876,19 +877,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// ordinary rendering's computed overflow semantics: initial, unset,
 		// auto, and invalid values resolve to visible rather than clipping.
 		groupStyle := styleFor(n, parent)
+		legacyClipFontSize = groupStyle.fontSize
 		legacyClipBounds, legacyClipPresent = svg11ClipBounds(groupStyle.clip, n, physicalWidth, physicalHeight, groupStyle.fontSize)
 		// The nested SVG's legacy clip and viewport overflow are post-filter
 		// clipping effects. Keep the complete SourceGraphic while evaluating
 		// primitives, then apply these clips to the final filter result.
 		nestedViewportClip = physicalWidth > 0 && physicalHeight > 0 &&
 			(nestedSVGViewportClipsOverflow(n) || strings.EqualFold(strings.TrimSpace(groupStyle.clip), "auto"))
-		if legacyClipPresent && legacyClipBounds.valid {
-			userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, physicalWidth, physicalHeight,
-				parentWidth, parentHeight, groupStyle.fontSize, rootComputedFontSize(n))
-			if mapErr != nil { return mapErr }
-			legacyClipTransform = userTransform
-			legacyClipInverse, legacyClipInverseOK = newAffineInverse(userTransform)
-		}
 		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		if hasViewBox {
@@ -906,6 +901,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
 			clipTransform, transformErr = multiplyFiniteMatrices(clipTransform, local)
 			if transformErr != nil { return fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		}
+		if legacyClipPresent && legacyClipBounds.valid {
+			userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, physicalWidth, physicalHeight,
+				parentWidth, parentHeight, legacyClipFontSize, rootComputedFontSize(n))
+			if mapErr != nil { return mapErr }
+			legacyClipTransform = userTransform
+			legacyClipInverse, legacyClipInverseOK = newAffineInverse(userTransform)
 		}
 		var visible bool
 		var transformErr error
