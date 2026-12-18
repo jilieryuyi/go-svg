@@ -16113,3 +16113,8 @@ Added a two-level use chain with per-instance x/y and translate transforms to th
 ## 2026-12-18 — L1543: transformed clip boundary regression
 
 Added pixel inclusion/exclusion assertions for a translated userSpaceOnUse clip rectangle. Integer-aligned edge-adjacent pixels are covered; fractional-edge antialiasing and independent-renderer comparison remain outstanding.
+
+
+## 2026-12-18 — L1544: nested SVG viewport and transform regression
+
+Added nested svg viewport/viewBox mapping with preserveAspectRatio=none and an element-level translation to the existing viewport test file. Next cover meet/slice alignment, nested viewport clipping, and rotate/scale combinations after runtime verification.
