@@ -2583,3 +2583,12 @@ Added `TestMarkerRootFilterUserSpacePercentagesUseMarkerViewportWithoutViewBox`.
 - Status: **Authored / committed / runtime-unverified**. The test has not been compiled or executed.
 - CI observation (non-blocking per current development priority): the Go workflow for the preceding commit failed before reaching tests because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which is not provided by the module declared in `go.mod`. This is an existing module/import-path configuration issue, not evidence of a failure in the new Marker tests; CI configuration is intentionally left untouched for now.
 - Follow-up: validate non-zero viewBox origins, nested SVG viewport transitions, transformed Marker content, and Filter primitive subregions against the same viewport basis.
+
+
+## L1672 — VP-043: Marker Filter primitive subregion percentages
+
+Added `TestMarkerRootFilterPrimitivePercentagesUseMarkerViewport`. The root Filter region is fixed to the 4×2 Marker content viewport, while an `feColorMatrix` primitive subregion uses `primitiveUnits="userSpaceOnUse"` and a 50%-wide region. The test verifies that the primitive output is clipped to the first half of the Marker content viewport.
+
+- Status: **Authored / committed / runtime-unverified**. The test has not been compiled or executed.
+- Implementation review: `svgFilterPrimitiveRegion` resolves userSpaceOnUse percentages from the supplied `viewportWidth` and `viewportHeight`, so the Marker viewport context introduced for VP-041 is also consumed by primitive subregion resolution.
+- Follow-up: exercise transformed content, nested `<svg>` viewport changes, non-zero viewBox origins, and error-path restoration; do not infer full Filter Effects conformance from these targeted cases.
