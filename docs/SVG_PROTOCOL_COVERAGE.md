@@ -8535,3 +8535,14 @@ Specification area: SVG 1.1 §14.3.2 ClipPath child geometry and inherited clipp
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1273: verify per-descendant clip-rule override versus inherited rule on a sibling geometry.
+
+
+## L1273 — descendant clip-rule override and sibling isolation (2026-12-18)
+
+Added `TestClipPathDescendantClipRuleOverrideIsIsolatedFromSibling` to `clip_test.go`. The ClipPath resource supplies inherited `evenodd`; one compound path retains the hole while a translated sibling explicitly overrides to `nonzero` and fills its center. Pixel probes verify the override is local and does not mutate the sibling's inherited rule.
+
+Specification area: SVG 1.1 §14.3.2 clipping geometry and inherited `clip-rule`.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1274: test a nested group-level clip-path intersecting the outer ClipPath geometry across its descendants.
