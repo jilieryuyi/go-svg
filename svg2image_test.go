@@ -1441,3 +1441,52 @@ func TestRectangleCornerRadiusCSSGeometryCascade(t *testing.T) {
 	presentationAttribute := render(`<rect x="4" y="4" width="24" height="24" rx="8" ry="8" fill="red"/>`)
 	assertSame("invalid CSS declarations preserve presentation attributes", invalidDeclaration, presentationAttribute)
 }
+
+
+// L1850: CSS geometry values are finalized after cascade, including custom
+// property substitution and CSS-wide keywords. A failed var() substitution
+// computes to the property's initial value rather than exposing an XML hint.
+func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
+	render := func(rect string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + rect + `</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", rect, err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 32; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d): got (%d,%d,%d,%d), want (%d,%d,%d,%d)", name, x, y, gr, gg, gb, ga, wr, wg, wb, wa)
+				}
+			}
+		}
+	}
+
+	square := render(`<rect x="4" y="4" width="24" height="24" fill="red"/>`)
+	rounded6 := render(`<rect x="4" y="4" width="24" height="24" rx="6" ry="6" fill="red"/>`)
+	rounded4 := render(`<rect x="4" y="4" width="24" height="24" rx="4" ry="4" fill="red"/>`)
+
+	for _, tc := range []struct {
+		name, style string
+		want image.Image
+	}{
+		{name: "var custom property", style: `--corner: 6px; rx: var(--corner)`, want: rounded6},
+		{name: "var fallback", style: `rx: var(--missing, 4px)`, want: rounded4},
+		{name: "initial keyword", style: `rx: initial`, want: square},
+		{name: "unset keyword", style: `rx: unset`, want: square},
+		{name: "unresolved var computes to initial", style: `rx: var(--missing)`, want: square},
+		{name: "cyclic var computes to initial", style: `--a: var(--b); --b: var(--a); rx: var(--a)`, want: square},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(`<rect x="4" y="4" width="24" height="24" rx="8" ry="8" style="` + tc.style + `" fill="red"/>`)
+			assertSame(tc.name, got, tc.want)
+		})
+	}
+}
