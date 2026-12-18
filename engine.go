@@ -1272,9 +1272,9 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics) (f
 	m:=parent
 	m.style=cloneForeignTextStyle(parent.style)
 	for key,value:=range node.style { if m.style==nil { m.style=make(map[string]string) };m.style[key]=value }
-	if raw,ok:=node.style["font-size"];ok { v,valid:=parseForeignCSSLength(raw,false);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject font-size %q",raw)};m.fontSize=v }
+	if raw,ok:=node.style["font-size"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,parent.fontSize,parent.fontSize*0.5,parent.fontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject font-size %q",raw)};m.fontSize=v }
 	m.lineHeight=m.fontSize*1.2
-	if raw,ok:=node.style["line-height"];ok { v,valid:=parseForeignCSSLength(raw,false);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject line-height %q",raw)};m.lineHeight=v }
+	if raw,ok:=node.style["line-height"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,m.fontSize,m.fontSize*0.5,parent.fontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject line-height %q",raw)};m.lineHeight=v }
 	if raw,ok:=node.style["white-space"];ok { if raw!="normal"&&raw!="nowrap"&&raw!="pre"&&raw!="pre-wrap" {return m,fmt.Errorf("unsupported foreignObject white-space %q",raw)};m.whiteSpace=raw }
 	return m,nil
 }
