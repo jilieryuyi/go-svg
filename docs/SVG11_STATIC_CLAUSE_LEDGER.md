@@ -2973,3 +2973,10 @@ A full-source audit corrected the previous engine.go-only false negative. The im
 The path-length resolver previously accepted zero, although SVG 1.1 requires a positive pathLength value. Zero reached the calibration helper, whose infinite scale could turn finite dash values into infinite intervals. The resolver now rejects zero as well as negative and non-finite values, leaving the stroke's uncalibrated dash pattern intact. Added a Render-level pixel-equivalence matrix in the existing stroke_test.go for zero, negative, NaN, and Infinity against the no-pathLength baseline.
 
 - **Status: production fix and regression source committed; Go runtime and independent-renderer validation pending.**
+
+
+## L1686 — Defensive pathLength scale validation (2026-12-19)
+
+The computed-style resolver rejects non-positive pathLength values, and the lower-level svgPathLengthScale helper now independently rejects zero, negative, non-finite, and positive-but-unrepresentable author lengths. This prevents helper callers from producing infinite dash intervals. A focused helper regression was added to the existing stroke_test.go.
+
+Evidence state: **Authored — unverified**. Source and regression are committed, but local Go execution and independent renderer comparison remain pending. Related pathLength/dash behavior is not Accepted until the multi-subpath, closed-path, transformed/non-scaling, mixed percentage/absolute, and CSS invalid-value matrix is reviewed and executed.
