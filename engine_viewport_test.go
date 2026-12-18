@@ -15803,7 +15803,7 @@ func TestNestedSVGViewportWithViewBoxAndElementTransform(t *testing.T) {
 			t.Errorf("nested viewport interior pixel %v = %#v, want opaque red", point, got)
 		}
 	}
-	for _, point := range [][2]int{{11, 11}, {15, 11}, {26, 19}, {16, 21}} {
+	for _, point := range [][2]int{{11, 11}, {14, 11}, {26, 19}, {16, 21}} {
 		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
 			t.Errorf("outside nested viewport geometry at %v = %#v, want transparent", point, got)
 		}
