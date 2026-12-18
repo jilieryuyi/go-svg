@@ -18039,13 +18039,14 @@ func TestRotatedScaledNestedUseSliceClipPathsRemainIntersected(t *testing.T) {
  innerOnly := render(true, false)
  outerOnly := render(false, true)
  combined := render(true, true)
+ alphaAt := func(img image.Image, x, y int) uint8 { _, _, _, a := img.At(x,y).RGBA(); return uint8(a >> 8) }
  var retained, innerExcluded, outerExcluded int
  for y := combined.Bounds().Min.Y; y < combined.Bounds().Max.Y; y++ {
   for x := combined.Bounds().Min.X; x < combined.Bounds().Max.X; x++ {
-   base := unrestricted.RGBAAt(x,y).A
-   in := innerOnly.RGBAAt(x,y).A
-   out := outerOnly.RGBAAt(x,y).A
-   both := combined.RGBAAt(x,y).A
+   base := alphaAt(unrestricted,x,y)
+   in := alphaAt(innerOnly,x,y)
+   out := alphaAt(outerOnly,x,y)
+   both := alphaAt(combined,x,y)
    if both > in || both > out {
     t.Fatalf("combined nested clips escaped an individual clip at (%d,%d): both=%d inner=%d outer=%d", x,y,both,in,out)
    }
