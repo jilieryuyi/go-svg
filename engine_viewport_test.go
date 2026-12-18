@@ -16871,3 +16871,56 @@ func TestNestedUseMixedClipUnitsComposeAfterRotation(t *testing.T) {
 		}
 	}
 }
+
+
+// L1573: symbol overflow hidden clips paint to the symbol viewport, while
+// overflow visible preserves the same out-of-viewBox geometry when instantiated.
+func TestNestedUseSymbolOverflowHiddenAndVisibleWithClipPaths(t *testing.T) {
+	tests := []struct {
+		name, overflow string
+		visible, transparent [][2]int
+	}{
+		{
+			name: "hidden overflow",
+			overflow: "hidden",
+			visible: [][2]int{{18, 9}},
+			transparent: [][2]int{{21, 9}},
+		},
+		{
+			name: "visible overflow",
+			overflow: "visible",
+			visible: [][2]int{{18, 9}, {21, 9}},
+			transparent: [][2]int{{25, 9}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20">
+				<defs>
+					<clipPath id="symbolOverflowClip" clipPathUnits="userSpaceOnUse">
+						<rect x="10" y="5" width="15" height="10"/>
+					</clipPath>
+					<symbol id="symbolOverflowTarget" viewBox="0 0 10 10" overflow="%s">
+						<rect x="8" y="2" width="5" height="5" fill="lime"/>
+					</symbol>
+				</defs>
+				<use href="#symbolOverflowTarget" x="10" y="5" width="10" height="10"
+					clip-path="url(#symbolOverflowClip)"/>
+			</svg>`, tt.overflow))
+			img, err := Render(src, Options{Width: 30, Height: 20})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for _, point := range tt.visible {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 255, A: 255}) {
+					t.Errorf("%s visible pixel (%d,%d) = %#v, want opaque lime", tt.overflow, point[0], point[1], got)
+				}
+			}
+			for _, point := range tt.transparent {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+					t.Errorf("%s clipped pixel (%d,%d) = %#v, want transparent", tt.overflow, point[0], point[1], got)
+				}
+			}
+		})
+	}
+}
