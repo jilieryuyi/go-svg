@@ -14512,3 +14512,14 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - The fixture includes a non-auto SVG presentation hint and compares against an explicit CSS `clip: auto` baseline. This checks that a winning declaration invalidated at computed-value time becomes `unset` rather than exposing the lower-priority presentation hint.
 - The current implementation resolves custom properties before interpreting CSS-wide keywords and maps failed substitution to `unset`; for non-inherited clip this computes to its initial `auto` value. Runtime tests and gofmt have not been executed in this remote-edit pass.
 - Next L1360: add focused computed-style assertions for inherited versus non-inherited clip behavior where raster output cannot distinguish the computed value because ancestor clipping remains in effect; then validate malformed literal values and CSS-wide keywords in both stylesheet and inline declarations.
+
+
+## 2026-12-18 — SVG conformance L1360: clip computed-value inheritance
+
+- Added `TestSVGClipComputedInheritanceAndInvalidValues` to the existing `clip_test.go` module test file.
+- Uses a direct computed-style assertion (`styleFor`) with a parent whose clip value is non-default. This avoids raster tests masking inheritance errors because an ancestor's own clip still constrains descendants.
+- Covers no declaration, explicit `inherit`, `unset`, `initial`, and invalid literal values through both stylesheet and inline declaration paths.
+- Confirms the legacy SVG 1.1 `clip` property is non-inherited: explicit `inherit` takes the parent's computed value; `unset`, `initial`, absent declarations, and invalid values resolve to `auto`.
+- No production change was required by this focused audit; the existing `styleFor` reset and keyword handling match these expected computed values.
+- Runtime tests, gofmt, and independent browser comparison have not been run in this remote-edit pass; no test-pass claim is made.
+- Next L1361: test CSS-wide `revert` and `revert-layer` computed values for both stylesheet and inline declarations, including important declarations and invalid-at-computed-value interaction; then run the consolidated clip test group.
