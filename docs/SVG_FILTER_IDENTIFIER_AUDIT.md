@@ -113,3 +113,13 @@ This targets the distinction between visible nested-viewport clipping and the co
 ## Next slice — L1337
 
 Add a complementary explicit `clip-path` case around a backdrop-reading descendant, checking that clipped-out pixels do not enter the enclosing snapshot while in-clip pixels do. Keep the fixture independent from nested SVG viewport clipping so failures identify the responsible clipping boundary.
+
+## L1337 — container clip-path and backdrop publication
+
+Added `TestSVGFilterGroupClipPathLimitsBackdropPublication` to `filter_test.go`. An oversized filtered child is placed inside a group with an explicit clipPath. A later sibling probes the enclosing `BackgroundAlpha` both inside and outside the clip. The expected outside alpha remains that of the earlier half-alpha red contribution; the inside region additionally reflects the clipped green contribution.
+
+This isolates group clip-path publication from nested SVG viewport clipping (L1336). Status: test committed in `fb7a6c5ad88c9956897c02e919e416bd1e5c5056`; Go execution and pixel expectations remain unverified.
+
+## Next slice — L1338
+
+Audit clip-path application on nested containers that themselves contain backdrop-reading descendants. Verify whether the clip is applied before any descendant contribution becomes visible to the enclosing background owner; add a regression test only if a distinct boundary/ordering case is not already covered by L1337.
