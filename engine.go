@@ -9973,7 +9973,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			viewportWidth, viewportHeight, w, h, s.fontSize, rootFontSize)
 		local:=roundedRectPath(x,y,w,h,radiusX,radiusY,0.25/matrixMaxScale(m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true})
-		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
+		renderStrokePaint(dst, local, true, strokeStyle, m, gradients, patterns)
 		// Marker placement follows the rectangle's semantic path vertices,
 		// not the flattened samples used to rasterize its rounded corners.
 		markerPoints := roundedRectMarkerVertices(x, y, w, h, radiusX, radiusY)
@@ -10013,13 +10014,15 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 		rootFontSize := rootComputedFontSize(n)
 		local := svgLineEndpoints(n, viewportWidth, viewportHeight, s.fontSize, rootFontSize)
-		renderStrokePaint(dst,local,false,s,m,gradients,patterns)
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local}}, m)
+		renderStrokePaint(dst, local, false, strokeStyle, m, gradients, patterns)
 		if err:=renderMarkers(dst,n,[][]pathPoint{local},[]bool{false},nil,nil,s,m,gradients,patterns,ids,useStack,clipStack,budget);err!=nil{return err}
 	case "polygon","polyline":
 		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
 		if n.name=="polygon" { if bounds, ok := geometryFloatBounds([][]pathPoint{local}); ok { fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,bounds) } }
-		renderStrokePaint(dst,local,n.name=="polygon",s,m,gradients,patterns)
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: n.name == "polygon"}}, m)
+		renderStrokePaint(dst, local, n.name == "polygon", strokeStyle, m, gradients, patterns)
 		markerPoints:=local
 		if n.name=="polygon" && len(local)>0 {
 			// The equivalent path for a polygon closes back to its first vertex.
