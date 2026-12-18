@@ -10627,3 +10627,10 @@ Source tracing confirmed that Marker clip is applied after Marker subtree render
 Added TestPatternSVG11ClipCascade to the existing pattern_test.go. It verifies raster output for presentation-attribute clipping, stylesheet override, inline-style precedence, and custom-property substitution. The cases distinguish the clipped right half of a tile from a fully painted tile.
 
 **Evidence: render path source-reviewed / regression authored / runtime-unverified.** Focused tests, full Go test/vet, and independent renderer comparison remain outstanding. This does not establish complete SVG protocol coverage.
+
+
+### SVG 1.1 clip conformance — Pattern CSS-wide and viewBox follow-up
+
+Extended the existing TestPatternSVG11ClipCascade raster matrix with initial, unset, and revert reset behavior; revert-layer fallback to the presentation attribute; and a Pattern viewBox case checking clip coordinates through the content transform. The tests remain grouped in pattern_test.go.
+
+**Evidence: regression authored / source-reviewed / runtime-unverified.** Focused and full Go tests, vet, and independent renderer comparison remain outstanding.
