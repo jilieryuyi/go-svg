@@ -14985,3 +14985,12 @@ Found and corrected a concrete cascade defect: raw invalid `path-length` CSS dec
 **Validation status: source edit and regression tests committed; runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or independent browser comparison have been executed.
 
 Next L1429: audit `path-length` declaration grammar boundaries and CSS-wide keyword handling across presentation hints, stylesheet rules, inline declarations, and `var()` substitution. In particular, verify negative zero, exponent notation, unitless nonzero values, unsupported units, and math functions; retain the distinction between raw-invalid declarations (discard before cascade) and computed-invalid substitutions (unset without cascade restart).
+
+
+## 2026-12-18 — SVG conformance L1429 checkpoint
+
+Audited the SVG 2 `path-length` property grammar against the current SVG 2 Paths definition (`none | <length [0,∞]>`) and the rule that the legacy `pathLength` presentation attribute's unitless number is interpreted as CSS px. Added `TestSVGPathLengthCSSValueGrammarBoundaries` to the existing `paint_test.go`, covering unitless zero versus nonzero, signed zero, exponent notation, absolute/font-relative lengths, negative values, percentages, unsupported dimensions, non-finite numbers, CSS math functions, and deferred `var()` values. Added `TestSVGPathLengthCSSWideKeywordsOverridePresentationAttribute` to check `none`, `initial`, `unset`, `revert`, and inline `revert-layer` relative to the presentation attribute. No production change was made because this audit did not yet establish a mismatch in the inspected validation/keyword paths.
+
+**Validation status: tests authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
+
+Next L1430: investigate the actual computed/used-value pipeline for `path-length`, especially CSS math resolution with font-relative units, `var()` substitution invalidation, and the zero-value path scaling rule. Trace all consumers (stroke dasharray/dashoffset, textPath, motion paths) and determine whether `none`, zero, and positive lengths are consistently represented; add grouped regression cases before changing production behavior.
