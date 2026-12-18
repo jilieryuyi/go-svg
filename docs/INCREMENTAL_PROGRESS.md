@@ -485,3 +485,12 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - Added `TestCSSAttributeSelectorScanBudget` in `gradient_test.go` for budget exhaustion and valid escaped-boundary handling.
 
 **Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+## L1820 — Marker cascade with CSS-wide keywords after var() substitution
+
+- Added two grouped regressions to the existing `marker_test.go`.
+- A stylesheet `marker-start: var(--marker-value)` declaration in a named layer resolves an inline custom property to `revert-layer`; rollback must use the Marker declaration's original stylesheet layer and reveal the lower layer.
+- An invalid `var()` substitution computes to the inherited value for this inherited Marker property; it must not incorrectly expose a lower-priority stylesheet layer.
+- No new test file was created.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
