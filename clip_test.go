@@ -6957,3 +6957,87 @@ func TestNestedUseObjectBoundingBoxGroupOpacityCompositesOverlappingSiblingsOnce
 		}
 	}
 }
+
+
+// L1254: each transformed nested-use instance gets its own objectBoundingBox
+// clip mapping and group-opacity compositing surface.
+func TestNestedUseGroupOpacityObjectBoundsAreInstanceLocal(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="32"
+		viewBox="0 0 96 32" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="sibling-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<g id="instance-content">
+				<rect x="2" y="2" width="4" height="8" fill="red"/>
+				<g opacity="0.5">
+					<rect x="6" y="2" width="8" height="8" fill="yellow"/>
+					<rect x="10" y="2" width="8" height="8" fill="blue"/>
+				</g>
+				<rect x="22" y="2" width="4" height="8" fill="purple"/>
+			</g>
+			<g id="instance-nested"><use href="#instance-content"/></g>
+		</defs>
+		<use href="#instance-nested" transform="translate(2 2)"
+			clip-path="url(#half)"/>
+		<use href="#instance-nested" transform="translate(42 2) scale(1.5 1)"
+			clip-path="url(#half)"/>
+		<rect x="2" y="25" width="8" height="4" fill="orange"
+			clip-path="url(#sibling-half)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 96, Height: 32})
+	if err != nil {
+		t.Fatalf("Render() transformed nested-use group opacity: %v", err)
+	}
+
+	// Both instance-local overlap samples are inside their own normalized
+	// half-bounds. The overlapping opaque children are first composited as a
+	// group and then receive the group's 50% opacity exactly once.
+	for _, p := range []struct {
+		name string
+		x, y int
+	}{
+		{name: "unscaled nested-use overlap", x: 12, y: 6},
+		{name: "scaled nested-use overlap", x: 60, y: 6},
+	} {
+		got := color.NRGBAModel.Convert(img.At(p.x, p.y)).(color.NRGBA)
+		if got.A < 110 || got.A > 145 {
+			t.Errorf("%s at (%d,%d) = %#v, want approximately 50%% alpha", p.name, p.x, p.y, got)
+		}
+		if got.B <= got.G {
+			t.Errorf("%s at (%d,%d) = %#v, want top blue child", p.name, p.x, p.y, got)
+		}
+	}
+
+	for _, p := range []struct {
+		name string
+		x, y int
+		want string
+	}{
+		{name: "unscaled instance beyond its own half-bound", x: 17, y: 6, want: "transparent"},
+		{name: "scaled instance beyond its own half-bound", x: 65, y: 6, want: "transparent"},
+		{name: "unscaled instance painted interior", x: 5, y: 6, want: "red"},
+		{name: "scaled instance painted interior", x: 47, y: 6, want: "red"},
+		{name: "later independent sibling interior", x: 4, y: 27, want: "orange"},
+		{name: "later independent sibling exterior", x: 8, y: 27, want: "transparent"},
+	} {
+		got := color.NRGBAModel.Convert(img.At(p.x, p.y)).(color.NRGBA)
+		switch p.want {
+		case "transparent":
+			if got.A != 0 {
+				t.Errorf("%s at (%d,%d) = %#v, want transparent", p.name, p.x, p.y, got)
+			}
+		case "red":
+			if got.R < 180 || got.G > 80 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque red", p.name, p.x, p.y, got)
+			}
+		case "orange":
+			if got.R < 180 || got.G < 70 || got.B > 80 || got.A < 240 {
+				t.Errorf("%s at (%d,%d) = %#v, want opaque orange", p.name, p.x, p.y, got)
+			}
+		}
+	}
+}
