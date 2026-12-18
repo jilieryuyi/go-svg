@@ -17910,3 +17910,65 @@ func TestPatternConditionalAttributesDoNotDisableReference(t *testing.T) {
 		}
 	}
 }
+
+
+// L1491 — Pattern clip participates in the same presentation-hint,
+// stylesheet, and inline-style cascade before the Pattern content tile is
+// masked in its user coordinate system.
+func TestPatternSVG11ClipCascade(t *testing.T) {
+	tests := []struct {
+		name, patternAttrs, stylesheet, inlineStyle string
+		wantRightHalf bool
+	}{
+		{
+			name: "presentation attribute clips tile",
+			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
+		},
+		{
+			name: "stylesheet overrides presentation attribute",
+			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
+			stylesheet: `pattern { clip: rect(0, 8, 8, 0); }`,
+			wantRightHalf: true,
+		},
+		{
+			name: "inline style overrides normal stylesheet",
+			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
+			stylesheet: `pattern { clip: rect(0, 4, 8, 0); }`,
+			inlineStyle: `clip: rect(0, 8, 8, 0)`,
+			wantRightHalf: true,
+		},
+		{
+			name: "custom property substitution feeds Pattern clip",
+			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
+			stylesheet: `:root { --pattern-clip: rect(0, 8, 8, 0); } pattern { clip: var(--pattern-clip); }`,
+			wantRightHalf: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">`
+			if tc.stylesheet != "" {
+				src += `<style>` + tc.stylesheet + `</style>`
+			}
+			src += `<defs><pattern id="p" x="0" y="0" width="8" height="8"
+				patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" ` +
+				tc.patternAttrs + ` style="` + tc.inlineStyle + `">
+				<rect x="0" y="0" width="8" height="8" fill="red"/>
+			</pattern></defs><rect width="8" height="8" fill="url(#p)"/></svg>`
+			img, err := Render([]byte(src), Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(Pattern clip cascade): %v", err)
+			}
+			for _, point := range [][2]int{{1, 3}, {6, 3}} {
+				got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+				wantPainted := point[0] < 4 || tc.wantRightHalf
+				if wantPainted && (got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240) {
+					t.Errorf("Pattern clip pixel %v = %#v, want opaque red", point, got)
+				}
+				if !wantPainted && got.A != 0 {
+					t.Errorf("Pattern clip pixel %v = %#v, want transparent", point, got)
+				}
+			}
+		})
+	}
+}
