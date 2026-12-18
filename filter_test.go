@@ -40231,4 +40231,29 @@ func TestSVGFilterStructuredChildrenConditionalProcessing(t *testing.T) {
 	if err != nil { t.Fatalf("Render(conditional feMergeNode): %v", err) }
 	p := img.RGBAAt(4,4)
 	if p.B < 240 || p.R > 10 || p.A < 240 { t.Fatalf("pixel = %#v, want blue SourceGraphic only", p) }
+	t.Run("ineligible component transfer function is identity", func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>
+			<filter id="f"><feComponentTransfer><feFuncB type="table" tableValues="0 0"
+				requiredFeatures="urn:unsupported" requiredExtensions="urn:unsupported" systemLanguage="fr"/>
+			</feComponentTransfer></filter></defs><rect x="2" y="2" width="5" height="5" fill="blue" filter="url(#f)"/></svg>`)
+		img, err := Render(src, Options{Width:16, Height:12, Languages:[]string{"en"}})
+		if err != nil { t.Fatalf("Render(conditional feFuncB): %v", err) }
+		p := img.RGBAAt(4,4)
+		if p.B < 240 || p.R > 10 || p.G > 10 || p.A < 240 { t.Fatalf("pixel = %#v, want unchanged blue", p) }
+	})
+	t.Run("ineligible lighting source falls through to eligible source", func(t *testing.T) {
+		prefix := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>`
+		filtered := []byte(prefix + `<filter id="f"><feDiffuseLighting>
+			<feDistantLight azimuth="0" elevation="90" requiredFeatures="urn:unsupported" requiredExtensions="urn:unsupported" systemLanguage="fr"/>
+			<fePointLight x="4" y="4" z="8"/></feDiffuseLighting></filter></defs>
+			<rect x="2" y="2" width="8" height="6" fill="white" filter="url(#f)"/></svg>`)
+		reference := []byte(prefix + `<filter id="f"><feDiffuseLighting><fePointLight x="4" y="4" z="8"/></feDiffuseLighting></filter></defs>
+			<rect x="2" y="2" width="8" height="6" fill="white" filter="url(#f)"/></svg>`)
+		got, err := Render(filtered, Options{Width:16, Height:12, Languages:[]string{"en"}})
+		if err != nil { t.Fatalf("Render(conditional lighting source): %v", err) }
+		want, err := Render(reference, Options{Width:16, Height:12, Languages:[]string{"en"}})
+		if err != nil { t.Fatalf("Render(lighting reference): %v", err) }
+		if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("conditional lighting source differs from explicit eligible point light") }
+	})
+
 }
