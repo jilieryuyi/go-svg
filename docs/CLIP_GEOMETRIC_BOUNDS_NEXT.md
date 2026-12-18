@@ -826,3 +826,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1260: characterize objectBoundingBox clipping when the referenced instance's complete geometry is empty. Establish observed/documented behavior before asserting a fallback or error.
 2. L1261: add a contrasting valid-geometry consumer beside the wholly empty instance and verify the valid instance remains unaffected.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
+
+## L1260 — objectBoundingBox clipping for empty references
+
+- Added `TestObjectBoundsClipOnCompletelyEmptyReferencedInstances` to `clip_test.go`.
+- Covers empty group/path content, zero-area rectangle and zero-length path content, and a nested reference to empty content.
+- Each referenced instance receives an `objectBoundingBox` clip. The test asserts successful rendering and zero painted pixels, without inventing a fallback bbox mapping.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1261: put wholly empty and valid-geometry consumers of shared referenced content side by side; ensure empty geometry does not alter valid instance clipping or compositing.
+2. L1262: add complementary ordering/transform coverage if L1261 reveals any untested instance-local bounds interaction.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
