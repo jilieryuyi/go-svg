@@ -2094,6 +2094,7 @@ type svgStyle struct {
 	lineJoin string
 	miterLimit float64
 	dashArray []float64
+	dashArrayRaw string
 	// dashArrayPathLengthScale marks entries expressed as numbers/lengths.
 	// Percentage-based entries are viewport-relative and are not calibrated
 	// by the pathLength attribute.
@@ -6658,20 +6659,24 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		switch strings.ToLower(strings.TrimSpace(v)) {
 		case "initial", "none", "revert":
 			s.dashArray = nil
+			s.dashArrayRaw = "none"
 			s.dashArrayPathLengthScale = nil
 			s.dashArrayPathLengthUnscaled = nil
 		case "inherit", "unset":
 			s.dashArray = append([]float64(nil), parent.dashArray...)
+			s.dashArrayRaw = parent.dashArrayRaw
 			s.dashArrayPathLengthScale = append([]bool(nil), parent.dashArrayPathLengthScale...)
 			s.dashArrayPathLengthUnscaled = append([]float64(nil), parent.dashArrayPathLengthUnscaled...)
 		default:
 			parsed, scaleEntries, unscaledParts := parseDashArrayWithViewportPathLength(v, parent)
 			if len(parsed) == 0 {
 				s.dashArray = append([]float64(nil), parent.dashArray...)
+				s.dashArrayRaw = parent.dashArrayRaw
 				s.dashArrayPathLengthScale = append([]bool(nil), parent.dashArrayPathLengthScale...)
 				s.dashArrayPathLengthUnscaled = append([]float64(nil), parent.dashArrayPathLengthUnscaled...)
 			} else {
 				s.dashArray = parsed
+				s.dashArrayRaw = v
 				s.dashArrayPathLengthScale = scaleEntries
 				s.dashArrayPathLengthUnscaled = unscaledParts
 			}
@@ -6958,6 +6963,22 @@ func svgStrokeLength(raw string, fallback float64, parent svgStyle) float64 {
 	return svgViewportLength(raw, fallback, parent.viewportDiagonal, parent.fontSize, rootFontSize, parent.xHeight)
 }
 
+
+
+// svgReResolveInheritedDashArray recalculates retained percentage-bearing dash
+// components after an SVG element establishes a new descendant viewport.
+func svgReResolveInheritedDashArray(style *svgStyle) {
+	if style == nil || style.dashArrayRaw == "" || !strings.Contains(style.dashArrayRaw, "%") {
+		return
+	}
+	values, scaleEntries, unscaledParts := parseDashArrayWithViewportPathLength(style.dashArrayRaw, *style)
+	if len(values) == 0 {
+		return
+	}
+	style.dashArray = values
+	style.dashArrayPathLengthScale = scaleEntries
+	style.dashArrayPathLengthUnscaled = unscaledParts
+}
 
 // svgReResolveInheritedDashOffset recalculates a retained percentage-bearing
 // computed value when an SVG element establishes a new descendant viewport.
@@ -10936,6 +10957,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		}
 		containerStyle.viewportDiagonal = normalizedSVGViewportDiagonal(contextWidth, contextHeight)
 		containerStyle.rootFontSize = rootFontSize
+		svgReResolveInheritedDashArray(&containerStyle)
 		svgReResolveInheritedDashOffset(&containerStyle)
 		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreViewport()
