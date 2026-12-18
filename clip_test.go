@@ -10527,3 +10527,41 @@ func TestClipPathMixedChildAndResourceCyclesTerminate(t *testing.T) {
 		})
 	}
 }
+
+
+// L1294: the combined SVG reference-depth limit is enforced at the exact
+// ClipPath boundary, including resource-level nested references.
+func TestClipPathResourceReferenceDepthBoundary(t *testing.T) {
+	buildDocument := func(resourceCount int) []byte {
+		var src strings.Builder
+		src.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>`)
+		for i := 0; i < resourceCount; i++ {
+			src.WriteString(`<clipPath id="c`)
+			src.WriteString(strconv.Itoa(i))
+			src.WriteString(`"`)
+			if i+1 < resourceCount {
+				src.WriteString(` clip-path="url(#c`)
+				src.WriteString(strconv.Itoa(i + 1))
+				src.WriteString(`)">`)
+			} else {
+				src.WriteString(`>`)
+			}
+			src.WriteString(`<rect width="8" height="8"/></clipPath>`)
+		}
+		src.WriteString(`</defs><rect width="8" height="8" fill="green" clip-path="url(#c0)"/></svg>`)
+		return []byte(src.String())
+	}
+
+	t.Run("exact limit accepted", func(t *testing.T) {
+		_, err := Render(buildDocument(maxSVGReferenceDepth), Options{Width: 8, Height: 8})
+		if err != nil {
+			t.Fatalf("Render(%d nested ClipPaths): unexpected error at exact depth limit: %v", maxSVGReferenceDepth, err)
+		}
+	})
+	t.Run("one beyond limit rejected", func(t *testing.T) {
+		_, err := Render(buildDocument(maxSVGReferenceDepth+1), Options{Width: 8, Height: 8})
+		if !errors.Is(err, ErrDocumentTooComplex) {
+			t.Fatalf("Render(%d nested ClipPaths) error = %v, want ErrDocumentTooComplex", maxSVGReferenceDepth+1, err)
+		}
+	})
+}
