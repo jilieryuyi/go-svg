@@ -10597,3 +10597,10 @@ Source tracing confirms that `parsePath` obtains analytic start/end directions f
 Public `Render` regressions in the existing `marker_test.go` compare `orient="auto"` against explicit analytic endpoint angles, check a parent-group-transformed arc against its local-space explicit tangent (90 degrees), and check zero-radius chord fallback. Source inspection corrected the transform oracle to avoid applying the group rotation twice. Existing coincident-endpoint parser behavior was reviewed and retained.
 
 No production correction was justified by source inspection. The regression tests are authored but runtime-unverified. Independent SVG renderer comparison and focused/full Go test execution remain outstanding. Added `testdata/marker-reference/elliptical-arc-orientation.svg` and `scripts/compare-marker-arc-reference.sh` to compare automatic versus explicit orientations (including parent transform and zero-radius fallback) against librsvg, recording versions and PNG metrics. The harness has not been run, so this does not count as independent-renderer verification. Do not count source review or unexecuted tests as accepted protocol conformance.
+
+
+### Path/Marker conformance L1479 — closed-subpath endpoint tangents
+
+A closed subpath's first and final Marker vertices share coordinates but have distinct endpoint roles. Corrected markerOrientation so marker-start uses the outgoing first-segment tangent and marker-end uses the incoming closing-segment tangent; marker-mid continues to use the join bisector. Added a grouped closed-triangle regression covering start/end/mid and auto-start-reverse (expected 0°, -135°, 45°, and 180° respectively).
+
+**Evidence: implementation committed / regression authored / source-reviewed / runtime-unverified.** Independent renderer comparison and Go test execution are still required. This follow-up is separate from L1478, whose status remains 3/5 (60%).
