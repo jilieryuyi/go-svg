@@ -1589,3 +1589,11 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | Resource-level objectBoundingBox clip with rotated ClipPath | Added — unverified | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew` | Execute inside/outside probes; compare reference render |
 | Resource-level objectBoundingBox clip with skewed ClipPath | Added — unverified | Same grouped test | Execute; add skewY and compound transform |
 | Target translation composed with resource transform | Added — unverified | Same grouped test | Execute exact pixel assertions |
+
+
+## L1293 — mixed ClipPath cycles
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Child references containing ClipPath | Added — unverified | `clip_test.go`: `TestClipPathMixedChildAndResourceCyclesTerminate` | Execute; confirm error recovery |
+| Child-level reference reaches resource-level cycle | Added — unverified | Same grouped test | Execute; test reference-depth boundary |
