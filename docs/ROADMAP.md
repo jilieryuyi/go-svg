@@ -17457,3 +17457,11 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Committed this checkpoint:** production guard in path.go; consolidated regression in stroke_test.go; protocol inventory entry in docs/SVG_PROTOCOL_COVERAGE.md.
 - **Evidence state:** source and tests committed; local Go execution, go vet, race/fuzz checks, and independent-renderer comparison have not been performed. Do not mark this slice accepted or infer a global coverage percentage.
 - **Next planned audit:** complete the pathLength/dash matrix for multi-subpath and closed-path geometry, transformed and non-scaling-stroke measurement, percentage/absolute dash mixtures, and invalid CSS/custom-property resolution. Extend stroke_test.go rather than creating a separate test file. Then move to the next open normative SVG 1.1 clause group in docs/SVG11_STATIC_CLAUSE_LEDGER.md.
+
+
+### Incremental checkpoint — pathLength subpath geometry (2026-12-19)
+
+- Added consolidated helper cases in stroke_test.go for multiple open subpaths, closed-path implicit closure, explicit closing-point de-duplication, and mixed open/closed subpaths.
+- Updated docs/SVG_PROTOCOL_COVERAGE.md (L1687) and docs/SVG11_STATIC_CLAUSE_LEDGER.md with explicit authored/unverified status.
+- **Progress:** geometry-accounting regression source committed; runtime execution and independent renderer validation remain pending. Do not mark pathLength complete.
+- **Next:** audit curve/arc length error bounds and whether flattened sampling tolerance meets SVG path-distance expectations; then extend end-to-end Render oracles for subpaths and closure, keeping tests in stroke_test.go.
