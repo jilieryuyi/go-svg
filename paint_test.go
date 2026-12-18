@@ -3765,3 +3765,45 @@ func TestSVGPathLengthUseHostVariableMatchesDirectGeometry(t *testing.T) {
 		}
 	}
 }
+
+// L1408: nested use-instance custom properties resolve nearest host first,
+// then outer shadow-tree ancestry and outer use hosts. Cycles use var() fallback.
+func TestSVGPathLengthNestedUseHostCustomPropertyResolution(t *testing.T) {
+	document := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{"style": "--pl: 9px"}}
+	outerUse := &svgNode{name: "use", namespaceURI: svgNamespaceURI, parent: document, attrs: map[string]string{"style": "--pl: 4px"}}
+	outerRoot := &svgNode{name: "g", namespaceURI: svgNamespaceURI, parent: document}
+	innerUse := &svgNode{name: "use", namespaceURI: svgNamespaceURI, parent: outerRoot, attrs: map[string]string{"style": "--pl: 2px"}}
+	innerRoot := &svgNode{name: "g", namespaceURI: svgNamespaceURI, parent: outerRoot}
+	path := &svgNode{name: "path", namespaceURI: svgNamespaceURI, parent: innerRoot, attrs: map[string]string{"style": "path-length: var(--pl)"}}
+	fallbacks := []cssCustomPropertyScope{
+		{host: innerUse, hostBoundary: outerRoot, targetRoot: innerRoot, instanceRoot: innerRoot},
+		{host: outerUse, hostBoundary: document, targetRoot: outerRoot, instanceRoot: outerRoot},
+	}
+	style := svgStyle{
+		fontSize: 16, rootFontSize: 16, viewportDiagonal: 100,
+		customPropertyFallback: fallbacks,
+	}
+	assertLength := func(label string, want float64) {
+		t.Helper()
+		got, ok := svgComputedPathLength(path, style)
+		if !ok || math.Abs(got-want) > 1e-9 {
+			t.Fatalf("%s path-length = (%v, %v), want (%v, true)", label, got, ok, want)
+		}
+	}
+
+	assertLength("nearest inner use host", 2)
+	delete(innerUse.attrs, "style")
+	assertLength("outer use host", 4)
+	delete(outerUse.attrs, "style")
+	assertLength("document ancestor", 9)
+
+	// A declaration in the referenced instance wins over every host scope.
+	innerRoot.attrs = map[string]string{"style": "--pl: 1px"}
+	assertLength("instance-local declaration", 1)
+
+	// A cyclic host variable is invalid; the var() fallback is used.
+	innerRoot.attrs = nil
+	innerUse.attrs = map[string]string{"style": "--pl: var(--cycle); --cycle: var(--pl)"}
+	path.attrs["style"] = "path-length: var(--pl, 3px)"
+	assertLength("cyclic variable fallback", 3)
+}
