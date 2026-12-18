@@ -12050,3 +12050,10 @@ Added grouped table-driven regressions for the SVG 1.1 Appendix M.2 presentation
 Added one grouped regression for SVG 2 gradient `href` precedence over legacy `xlink:href`: a valid modern href wins over a conflicting legacy reference; legacy XLink is used only when modern href is absent; a present-but-empty modern href does not fall back. The production resolver already distinguishes attribute presence from value emptiness, so this increment locks down that behavior without changing rendering code.
 
 **Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
+
+
+## L1737 — Gradient currentColor in nested use instances
+
+Added an end-to-end rendering regression in the existing `gradient_test.go` for a gradient defined inside a referenced `<g>` subtree. Two `<use>` instances supply different inherited `color` values; the gradient stops use `stop-color="currentColor"` and must resolve independently against each instance host rather than leaking the original definition context or the other instance's style.
+
+**Evidence:** end-to-end regression source committed; runtime execution and independent-renderer comparison pending.
