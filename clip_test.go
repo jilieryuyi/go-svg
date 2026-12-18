@@ -7528,15 +7528,17 @@ func TestObjectBoundsClipOnCompletelyEmptyReferencedInstances(t *testing.T) {
 // order. The same source subtree is instantiated once with zero scale and
 // once with ordinary geometry; the valid consumer must match its baseline.
 func TestEmptyAndValidSharedReferenceConsumersRemainIsolated(t *testing.T) {
-	render := func(emptyFirst bool) *image.RGBA {
+	render := func(mode int) *image.RGBA {
 		t.Helper()
 		emptyUse := `<use href="#shared-content" transform="translate(30 1) scale(0)"
 			clip-path="url(#object-half)"/>`
 		validUse := `<use href="#shared-content" transform="translate(2 1)"
 			clip-path="url(#object-half)"/>`
-		consumers := validUse + emptyUse
-		if emptyFirst {
+		consumers := validUse
+		if mode == 1 {
 			consumers = emptyUse + validUse
+		} else if mode == 2 {
+			consumers = validUse + emptyUse
 		}
 		src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"
 			viewBox="0 0 40 20" preserveAspectRatio="none">
@@ -7554,14 +7556,14 @@ func TestEmptyAndValidSharedReferenceConsumersRemainIsolated(t *testing.T) {
 		</svg>`
 		img, err := Render([]byte(src), Options{Width: 40, Height: 20})
 		if err != nil {
-			t.Fatalf("Render() emptyFirst=%v: %v", emptyFirst, err)
+			t.Fatalf("Render() mode=%d: %v", mode, err)
 		}
 		return img
 	}
 
-	baseline := render(false)
-	emptyFirst := render(true)
-	emptyLast := render(false)
+	baseline := render(0)
+	emptyFirst := render(1)
+	emptyLast := render(2)
 	for _, tc := range []struct {
 		name string
 		img  *image.RGBA
