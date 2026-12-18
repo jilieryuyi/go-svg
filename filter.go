@@ -1173,10 +1173,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err != nil { return err }
 			dy, err := parseFilterNumber(primitive.attrs["dy"], 2)
 			if err != nil { return err }
-			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 {
+			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
+			deviceDX := primitiveUnitsTransform.a*dx + primitiveUnitsTransform.c*dy
+			deviceDY := primitiveUnitsTransform.b*dx + primitiveUnitsTransform.d*dy
+			if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
+				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
 			}
 			sx, sy, err := parseFilterDeviation(primitive.attrs["stdDeviation"])
+			if err != nil { return err }
+			sx, sy, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
 			if err != nil { return err }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
 			floodColor := nodeProperty(primitive, "flood-color")
@@ -1691,10 +1698,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			dy, e := parseFilterNumber(p.attrs["dy"], 2)
 			if e != nil { return e }
-			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 {
+			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
+			deviceDX := primitiveUnitsTransform.a*dx + primitiveUnitsTransform.c*dy
+			deviceDY := primitiveUnitsTransform.b*dx + primitiveUnitsTransform.d*dy
+			if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
+				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
 			}
+			dx, dy = deviceDX, deviceDY
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
+			if e != nil { return e }
+			sx, sy, e = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
 			floodColor := nodeProperty(p, "flood-color")
