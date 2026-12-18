@@ -16742,3 +16742,16 @@ The L1634 regression was strengthened to check inherited marker-start, marker-mi
 - [x] Trace Marker placement, orientation, units, viewBox/ref coordinate mapping, and isolated viewport compositing.
 - [x] Extend inherited-marker bounds tests across all three marker properties and explicit overrides.
 - [ ] Extract shared Marker placement/viewport geometry so renderer and bounds estimator cannot diverge; then add resource-aware extents and raster-bound validation.
+
+
+## 2026-12-18 — L1635: shared Marker bounds guard
+
+Refactored the repeated marker-start/mid/end rejection checks into `svgStyleHasMarkerPaint`, used by both `svgStrokeBoundsExpansion` and the `<use>` branch of `svgSubtreeHasSupportedPaintBounds`. The helper trims computed values consistently with Marker rendering and treats empty/none as non-painting. Extended the consolidated bounds test to cover all three inherited Marker properties on groups and all three Marker properties directly on `<use>` elements.
+
+This is a consistency refactor and coverage expansion, not resource-aware Marker extent support. The bounds estimator remains fail-closed for Marker paint. Next: factor the renderer's placement transform and viewport mapping into reusable pure geometry helpers, then derive conservative transformed child extents from the same operations.
+
+**Progress: 2/3 tasks complete (67%); runtime tests and independent renderer comparison pending.**
+
+- [x] Trace Marker placement and viewport mapping dependencies.
+- [x] Centralize the Marker paint guard shared by stroke and `<use>` bounds classification; expand group/`<use>` tests.
+- [ ] Extract and validate shared placement/viewport geometry, then implement resource-aware Marker extents.
