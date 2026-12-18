@@ -10694,3 +10694,9 @@ Cover nested @layer order statements, nested named layers whose rules are distri
 Add coverage for dotted nested layer paths versus nested blocks resolving to the same layer, layer precedence taking priority over selector specificity, and specificity taking priority over source order within one layer. Continue auditing revert-layer filtering for interactions between importance buckets; do not change the resolver until behavior is established against the cascade specification.
 
 **Status: authored — runtime-unverified.** Follow-up: test repeated nested named layers and inspect candidate filtering semantics with normal and important declarations in the same layer.
+
+## L1448 — transformed circle and ellipse path-length distance oracle (2026-12-18)
+
+Add a grouped regression to the existing `paint_test.go` that compares calibrated `pathLength` dash rendering with explicit dash distances derived independently from circle/ellipse arc length. Cover circles and non-circular ellipses under rotation followed by non-uniform scaling, for ordinary strokes (local-space perimeter) and `vector-effect="non-scaling-stroke"` (composed host-space perimeter). Use numerical integration for the transformed ellipse metric; do not rely only on CSS-vs-presentation equivalence.
+
+**Status: authored / runtime-unverified.** Next audit transformed circle/ellipse sampling and pathLength tolerance at the geometry segment cap, then run focused/full Go tests and compare the same fixtures with an independent browser renderer.
