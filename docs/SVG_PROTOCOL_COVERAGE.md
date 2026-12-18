@@ -9195,3 +9195,11 @@ Added `TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings` in `filter_test.
 Static path review indicates that repeated active references are skipped and deferred scope cleanup restores availability for later siblings. Runtime test results remain unverified.
 
 Next L1342: cycles reached through `<use>` within clip geometry and reference-depth budget boundary behavior.
+
+## L1342 — clipPath/use cycles and combined reference-depth boundary (2026-12-18)
+
+Added `TestSVGClipPathUseReferenceCycleAndDepthBoundary` in `filter_test.go`: a clipPath-to-use-to-clipPath cycle must fail closed without affecting unrelated sibling paint; a chain at the inclusive shared clip/use reference limit must render; one reference beyond that limit must return `ErrDocumentTooComplex`.
+
+Implementation review confirms clipPath and use references share the active reference-depth calculation. Tests are committed but have not been run; pixel and boundary expectations remain pending runtime verification.
+
+Next L1343: verify objectBoundingBox clip geometry prepasses for use cycles and excessive reference depth, before raster traversal begins.

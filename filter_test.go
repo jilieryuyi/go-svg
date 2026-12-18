@@ -42575,3 +42575,53 @@ func TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings(t *testing.T) {
 		})
 	}
 }
+
+// L1342: clip geometry may enter a use-reference chain. A cycle that returns
+// from the referenced element to the active clipPath must fail closed; the
+// shared reference budget must also accept its exact limit and reject the
+// first reference beyond it.
+func TestSVGClipPathUseReferenceCycleAndDepthBoundary(t *testing.T) {
+	t.Run("cycle through use", func(t *testing.T) {
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3"><defs>
+			<clipPath id="cycle-clip"><use href="#cycle-shape"/></clipPath>
+			</defs>
+			<rect id="cycle-shape" x="0" y="0" width="3" height="3" fill="#d02010" clip-path="url(#cycle-clip)"/>
+			<rect x="0" y="0" width="3" height="3" fill="#d02010" clip-path="url(#cycle-clip)"/>
+			<rect x="3" y="0" width="3" height="3" fill="#20c040"/>
+			</svg>`
+		img, err := Render([]byte(svg), Options{Width: 6, Height: 3})
+		if err != nil { t.Fatalf("Render clipPath/use cycle: %v", err) }
+		for y := 0; y < 3; y++ {
+			for x := 0; x < 3; x++ {
+				if got := img.RGBAAt(x, y); got.A != 0 { t.Fatalf("cyclic use-clipped pixel (%d,%d) = %#v; want transparent", x, y, got) }
+			}
+			for x := 3; x < 6; x++ {
+				if got := img.RGBAAt(x, y); got.G < 200 || got.A < 240 { t.Fatalf("unrelated sibling pixel (%d,%d) = %#v; cycle contaminated later paint", x, y, got) }
+			}
+		}
+	})
+
+	buildUseChain := func(referenceCount int) string {
+		var b strings.Builder
+		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs><clipPath id="depth-clip"><use href="#u0"/></clipPath>`)
+		for i := 0; i < referenceCount-1; i++ {
+			fmt.Fprintf(&b, `<g id="u%d"><use href="#u%d"/></g>`, i, i+1)
+		}
+		fmt.Fprintf(&b, `<rect id="u%d" width="2" height="2" fill="white"/></defs><rect width="2" height="2" fill="red" clip-path="url(#depth-clip)"/></svg>`, referenceCount-1)
+		return b.String()
+	}
+	t.Run("exact shared reference limit", func(t *testing.T) {
+		// One active clipPath reference plus max-1 use references reaches the
+		// inclusive shared limit without attempting another reference.
+		svg := buildUseChain(maxSVGReferenceDepth - 1)
+		img, err := Render([]byte(svg), Options{Width: 2, Height: 2})
+		if err != nil { t.Fatalf("Render at exact clip/use reference limit: %v", err) }
+		if got := img.RGBAAt(0, 0); got.A == 0 { t.Fatalf("exact-limit clip pixel = %#v; want visible output", got) }
+	})
+	t.Run("one beyond shared reference limit", func(t *testing.T) {
+		// The clipPath plus max use references exceeds the shared budget.
+		svg := buildUseChain(maxSVGReferenceDepth)
+		_, err := Render([]byte(svg), Options{Width: 2, Height: 2})
+		if !errors.Is(err, ErrDocumentTooComplex) { t.Fatalf("Render beyond clip/use reference limit = %v; want ErrDocumentTooComplex", err) }
+	})
+}

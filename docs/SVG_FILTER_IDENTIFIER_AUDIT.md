@@ -154,3 +154,11 @@ Added `TestSVGClipPathCyclesFailClosedWithoutPoisoningSiblings` to the existing 
 Code-path review: `renderNode` checks the active clip reference before descending into the referenced clipPath; a repeated active reference returns without painting that cyclic geometry. The caller's deferred reference-scope cleanup then allows later siblings to proceed. Test execution and pixel expectations remain unverified in this pass.
 
 Next L1342: extend cycle coverage to cycles reached through `<use>` inside clip geometry and validate reference-depth budget behavior at the boundary, ensuring deterministic complexity errors rather than unbounded recursion.
+
+## L1342 — clipPath references through `<use>` and shared depth boundary
+
+Added `TestSVGClipPathUseReferenceCycleAndDepthBoundary` to `filter_test.go`. The first subtest creates a cycle from an active clipPath through a `<use>` instance back to an element carrying the same clipPath; the cyclic area must remain transparent and unrelated later paint must remain visible. Two further subtests build generated `<use>` chains inside clip geometry: the exact shared reference limit (one clipPath plus `maxSVGReferenceDepth-1` use references) must render, while one additional use reference must return `ErrDocumentTooComplex`.
+
+Static path review: clipPath references and `<use>` instances both contribute to `activeSVGReferenceDepth`; use traversal checks the combined depth before entering the next instance. The test therefore exercises the cross-kind budget, not only a use-only chain. Runtime execution and pixel expectations remain unverified.
+
+Next L1343: inspect whether clipPath geometry traversal and use-instance geometry-bound prepasses account for the same reference depth and cycle state; add regression coverage where objectBoundingBox clip evaluation encounters a use cycle or an over-depth chain before raster traversal.
