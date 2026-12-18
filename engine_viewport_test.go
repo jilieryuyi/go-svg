@@ -18327,7 +18327,6 @@ func TestNestedSVGViewportPreserveAspectRatioAllNineAlignments(t *testing.T) {
       t.Fatalf("alignment %s %s painted outside viewport: bounds=(%d,%d)-(%d,%d)",align,mode,minX,minY,maxX,maxY)
      }
      if scenario.axis=="x" {
-      if strings.Contains(align,"Y") && !strings.Contains(align,"x") {t.Fatalf("invalid alignment fixture %q",align)}
       if mode=="meet" {
        want:=0
        if strings.Contains(align,"xMid") {want=2} else if strings.Contains(align,"xMax") {want=4}
