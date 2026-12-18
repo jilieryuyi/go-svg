@@ -15835,10 +15835,10 @@ This stage exposes a backward-compatible parameter path only. Existing render ca
 
 **Status: source changes and focused regressions committed; runtime-unverified.**
 
-- Nested SVG `clip:rect()` now receives the computed group x-height.
+- Nested SVG clipping and viewport mapping now reuse the render-computed container style and its selected-font x-height.
 - `foreignObjectViewportDeviceClip` accepts an optional x-height and its render call supplies the computed element metric.
 - Marker rendering resolves the Marker element's selected-font x-height and uses it for Marker `clip:rect()`.
-- Pattern clip masking accepts the Pattern content style x-height; Pattern tile construction now resolves the metric from the Pattern's computed font family and fails closed if metric resolution errors.
+- Pattern clip masking accepts the Pattern content style x-height; Pattern tile construction resolves the metric from the Pattern's computed font family and fails closed if metric resolution errors.
 - Added `TestPatternSVG11ClipUsesSelectedFontXHeight` in `pattern_test.go` and `TestForeignObjectClipUsesSelectedFontXHeight` in `engine_viewport_test.go`. Existing `TestSVG11ClipBoundsUsesSelectedFontXHeight` continues to cover the shared resolver.
 
 **Progress:** source propagation and focused helper regressions are authored. Runtime execution and independent-renderer comparison remain pending. This is L1504 task progress only; no global SVG coverage percentage is claimed. Next add provider-backed nested-SVG/Marker Render pixel checks.
