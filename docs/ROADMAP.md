@@ -17604,3 +17604,11 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Kept Marker paint-bounds estimation separate from actual Marker rendering effects. Bounds support still has explicit fail-closed combinations and is not covered by the root-effect rendering tests.
 - No production code change; no new test file.
 - **Next:** continue the clause-by-clause audit, checking every apparent open gap against later source changes before treating it as active.
+
+
+### Incremental audit checkpoint — L1703 (2026-12-19)
+
+- Reconciled CLIP-DB-044/L1286 with later resource-level ClipPath implementation and tests at L1287–L1297.
+- Removed the stale claim that resource-level `clip-path` remains unsupported; classified it as source-implemented with runtime validation pending.
+- Confirmed the existing `clip_test.go` already groups the relevant regressions; no test file split or production edit was needed.
+- **Next:** continue reconciling the remaining active-looking ledger rows against later code and tests; prioritize genuine SVG 1.1 semantic gaps over duplicated historical findings.

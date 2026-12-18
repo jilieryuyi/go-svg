@@ -11865,3 +11865,8 @@ This extends L1699's scale and quarter-turn rotation cases to non-axis-aligned v
 ### L1702 — Marker root paint-effect audit reconciliation (2026-12-19)
 
 The earlier L1665 statement that Marker root ClipPath/Mask/Filter were unimplemented is superseded by L1666–L1669. Current source routes the Marker child list through one synthetic effect group carrying root-level ClipPath, Mask, and Filter; the existing Marker tests cover individual effects, combined effects with single opacity compositing, stylesheet/custom-property cascade, CSS-wide keywords, and percentage viewport context. Classify this as **implemented in source / runtime-unverified**, not as an active missing renderer feature. Marker paint-bounds estimation remains a separate capability and must not inherit this coverage claim.
+
+
+### L1703 — ClipPath resource-level clipping audit reconciliation (2026-12-19)
+
+The resource-level ClipPath `clip-path` limitation recorded in CLIP-DB-044/L1286 is superseded by the implementation and regression suite in CLIP-DB-045–052/L1287–L1297. The renderer aggregates child silhouettes, then applies the resource-level clip through a synthetic group. Existing tests cover single/multiple child union, CSS declaration, transform ordering, cycles, objectBoundingBox transforms, reference-depth boundaries, budget restoration, and invalid IRIs. Reclassify as **implemented in source / runtime-unverified**, not an active rendering gap. This does not imply that every ClipPath geometry child category or geometry-bounds optimization is supported.

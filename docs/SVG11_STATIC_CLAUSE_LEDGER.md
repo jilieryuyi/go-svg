@@ -1824,7 +1824,7 @@ No production change; shared source dispatch was already present. Evidence statu
 
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-044 | §14.3.5 nested clipping semantics | A clip-path on an individual child intersects that child's silhouette before sibling OR composition; resource-level clip-path intersection remains a known gap | `engine.go`; `clip_test.go`: `TestClipPathChildClipPathIntersectsBeforeSiblingUnion` | Authored — unverified (child-level); resource-level unsupported gap | Implement and test clip-path on the ClipPath resource itself, then compare both forms against a reference renderer |
+| CLIP-DB-044 | §14.3.5 nested clipping semantics | A clip-path on an individual child intersects that child's silhouette before sibling OR composition; resource-level clip-path is implemented by the later aggregate-silhouette intersection path (CLIP-DB-045 onward) | `engine.go`; `clip_test.go`: `TestClipPathChildClipPathIntersectsBeforeSiblingUnion`, plus resource-level cases CLIP-DB-045–052 | Source implementation and regression cases present — runtime-unverified | Execute child- and resource-level cases together; compare multi-child OR, transforms, objectBoundingBox mapping, cycles, and fractional edge coverage with an independent renderer |
 
 
 ## L1287 — clip-path on the ClipPath resource
@@ -3097,3 +3097,13 @@ Reconciled the historical L1665 gap against current `marker.go` and the follow-u
 - **Audit correction:** L1665 is historical and superseded; it is not an active implementation gap.
 - **Evidence classification:** source and regression cases present; Go runtime execution and independent renderer parity remain unverified. The existence of test functions is not proof that their assertions pass.
 - **Remaining validation:** execute focused Marker tests, full package tests, and compare root effects/opacity/percentage behavior with an independent SVG renderer. Keep any unsupported Marker *paint-bounds estimator* combinations tracked separately; renderer paint support does not imply bounds-estimator support.
+
+
+## L1703 — SVG 1.1 ledger reconciliation: ClipPath resource-level clipping (2026-12-19)
+
+Reconciled the stale resource-level gap in CLIP-DB-044 (L1286) against the later implementation and tests. Current `engine.go` first renders the ClipPath child silhouettes into an aggregate mask, then, when the ClipPath resource itself has a computed `clip-path`, renders the same resource children through a synthetic group carrying that resource-level clip. The resulting mask is used for the final intersection. The existing `clip_test.go` includes resource-level intersection, multi-child union, CSS style declaration, transform ordering, cycle handling, objectBoundingBox behavior under rotation/skew, mixed child/resource cycles, reference-depth boundaries, budget restoration, and invalid-IRI behavior (L1287–L1297).
+
+- **Audit correction:** the resource-level unsupported-gap wording in CLIP-DB-044 is superseded by CLIP-DB-045–052; it is not an active renderer implementation gap.
+- **Current classification:** implementation and regression source present; runtime-unverified. Test names and source inspection do not establish passing pixel assertions.
+- **Remaining validation:** execute the consolidated ClipPath tests and compare fractional edge coverage and error/recovery behavior with an independent SVG renderer. Keep any geometry-bounds estimator limitations separate from raster ClipPath support.
+- No production code change and no new test file.
