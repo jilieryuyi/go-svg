@@ -3001,3 +3001,10 @@ Evidence state: **Authored — unverified**. Source is committed in stroke_test.
 Added pixel-equivalence checks through Render for cubic Bézier and elliptical-arc strokes using proportionally equivalent pathLength/dasharray pairs. Evidence covers integration of geometry measurement with dash rendering, not full external-renderer conformance.
 
 Evidence state: **Authored — unverified**. Source is committed in svg2image_test.go; Go execution and independent renderer comparison remain pending.
+
+
+## L1690 — Transformed pathLength calibration (2026-12-19)
+
+Extended Render pixel-equivalence coverage to a translated/non-uniformly scaled cubic curve and a transformed elliptical arc with vector-effect="non-scaling-stroke". The cases check consistency of equivalent author-distance/dasharray ratios through the transformed rendering path.
+
+Evidence state: **Authored — unverified**. Source is committed in svg2image_test.go; Go execution and independent renderer comparison remain pending.
