@@ -17854,3 +17854,11 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Added a grouped layout regression where the first glyph is under `font-kerning:none` and the next glyph switches to `auto`; verifies the cross-run pair adjustment is not applied.
 - `auto` and `normal` remain equivalent in this bounded renderer's current font-table kerning behavior; invalid values continue to fail closed.
 - **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+
+
+### Incremental implementation checkpoint — L1733 (2026-12-19)
+
+- Added computed-value handling for CSS-wide `inherit`, `unset`, and `initial` on foreignObject `font-kerning`, `letter-spacing`, and `word-spacing` declarations.
+- `inherit`/`unset` restore the parent computed value (or the property default when absent); `initial` maps to `auto` for font-kerning and `normal` for both spacing properties.
+- Added one table-driven regression in the existing viewport test file.
+- **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.

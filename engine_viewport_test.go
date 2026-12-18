@@ -20101,3 +20101,32 @@ func TestForeignObjectKerningDoesNotCrossFontKerningStyleBoundary(t *testing.T) 
 	}
 	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
 }
+
+ 
+// L1733: CSS-wide keywords resolve inherited foreignObject spacing and kerning values.
+func TestForeignObjectInheritedSpacingAndKerningCSSWideKeywords(t *testing.T) {
+	parent := foreignLayoutMetrics{
+		fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2,
+		style: map[string]string{"font-kerning": "none", "letter-spacing": "2px", "word-spacing": "3px"},
+	}
+	for _, tc := range []struct {
+		name string
+		value string
+		want map[string]string
+	}{
+		{name: "inherit", value: "inherit", want: map[string]string{"font-kerning": "none", "letter-spacing": "2px", "word-spacing": "3px"}},
+		{name: "unset", value: "unset", want: map[string]string{"font-kerning": "none", "letter-spacing": "2px", "word-spacing": "3px"}},
+		{name: "initial", value: "initial", want: map[string]string{"font-kerning": "auto", "letter-spacing": "normal", "word-spacing": "normal"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &foreignLayoutNode{kind: foreignLayoutInline, tag: "span", style: map[string]string{
+				"font-kerning": tc.value, "letter-spacing": tc.value, "word-spacing": tc.value,
+			}}
+			got, err := foreignNodeMetrics(node, parent, nil)
+			if err != nil { t.Fatalf("foreignNodeMetrics: %v", err) }
+			for property, want := range tc.want {
+				if got.style[property] != want { t.Errorf("%s=%q, want %q", property, got.style[property], want) }
+			}
+		})
+	}
+}

@@ -12022,3 +12022,10 @@ The foreignObject layout path now honors inherited CSS `font-kerning`: `auto`/`n
 Adjacent foreignObject inline text runs now require matching effective `font-kerning` enablement before pair kerning can bridge the boundary. A regression covers a transition from `none` to `auto` and expects unkerned advance across the run boundary.
 
 **Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.
+
+
+## L1733 — CSS-wide values for inherited text spacing and kerning
+
+The foreignObject XHTML inline metrics resolver now computes `inherit`, `unset`, and `initial` for `font-kerning`, `letter-spacing`, and `word-spacing` before the layout consumers parse the values. Regression coverage groups the three properties and all three keywords in one table-driven test.
+
+**Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.

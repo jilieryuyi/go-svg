@@ -1307,6 +1307,27 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, bu
 	m:=parent
 	m.style=cloneForeignTextStyle(parent.style)
 	for key,value:=range node.style { if m.style==nil { m.style=make(map[string]string) };m.style[key]=value }
+	// These text properties are inherited. Resolve CSS-wide keywords before
+	// spacing and kerning consumers parse their computed values.
+	for _, property := range []string{"font-kerning", "letter-spacing", "word-spacing"} {
+		raw, ok := node.style[property]
+		if !ok { continue }
+		switch strings.ToLower(strings.TrimSpace(raw)) {
+		case "inherit", "unset":
+			if inherited, exists := parent.style[property]; exists {
+				m.style[property] = inherited
+			} else {
+				delete(m.style, property)
+			}
+		case "initial":
+			switch property {
+			case "font-kerning":
+				m.style[property] = "auto"
+			default:
+				m.style[property] = "normal"
+			}
+		}
+	}
 	parentXHeight:=parent.xHeight
 	if !finiteMatrixValue(parentXHeight)||parentXHeight<=0 { parentXHeight=parent.fontSize*0.5 }
 	if raw,ok:=node.style["font-size"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,parent.fontSize,parentXHeight,parent.rootFontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject font-size %q",raw)};m.fontSize=v }
