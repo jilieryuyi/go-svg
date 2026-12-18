@@ -11068,3 +11068,15 @@ This increment connects the previously separate referenced-SVG viewport and nest
 - [ ] Execute focused/full Go tests and vet; compare the nested symbol instance and clip geometry with an independent SVG renderer.
 
 The case stays in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the existing `engine_viewport_test.go`. It adds percentage geometry to L1530's nested referenced-viewport composition; it is not a general claim about all percentage, symbol, or use behavior.
+
+
+
+## L1532 — nested symbol nonzero viewBox origin and meet alignment (2026-12-18)
+
+**Progress: 2/3 tasks complete (about 67%); runtime execution and independent-renderer comparison remain pending.**
+
+- [x] Add nested symbol/use cases with a non-zero viewBox origin and geometry expressed in that same user coordinate system.
+- [x] Exercise `xMinYMin meet` and `xMaxYMax meet` in a non-square instance viewport, with percentage inner-use offsets and outer objectBoundingBox clipping; assert inside/outside pixels for both alignments.
+- [ ] Execute focused/full Go tests and vet; compare the instance mapping and clip bounds against an independent SVG renderer.
+
+Both cases remain in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the existing `engine_viewport_test.go`. This is targeted coverage of non-zero viewBox origins plus meet alignment in nested symbol instances, not a claim of complete viewBox or symbol conformance.
