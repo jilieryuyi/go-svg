@@ -1361,6 +1361,35 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, bu
 	return m,nil
 }
 
+// foreignLayoutGlyphAdvance uses the same selected-font fallback chain as
+// text painting. The half-em estimate remains only for layouts without an
+// explicitly configured font provider/family; a configured face with no glyph
+// contributes zero advance, matching the painter's missing-glyph behavior.
+func foreignLayoutGlyphAdvance(value rune, metrics foreignLayoutMetrics, budget *temporarySurfaceBudget) (float64, error) {
+	fallback := metrics.fontSize * 0.5
+	if budget == nil || budget.fontProvider == nil || strings.TrimSpace(metrics.style["font-family"]) == "" {
+		return fallback, nil
+	}
+	families, err := parseForeignFontFamilyList(metrics.style["font-family"])
+	if err != nil { return 0, err }
+	weight, style, err := normalizeForeignFontDescriptor(metrics.style["font-weight"], metrics.style["font-style"])
+	if err != nil { return 0, err }
+	faces := make([]foreignFontFace, 0, len(families))
+	for _, family := range families {
+		face, found, resolveErr := budget.fontProvider.Resolve(family, weight, style)
+		if resolveErr != nil { return 0, fmt.Errorf("resolve foreignObject layout font family %q: %w", family, resolveErr) }
+		if found {
+			if face == nil { return 0, errors.New("foreignObject font provider returned a nil layout face") }
+			faces = append(faces, face)
+		}
+	}
+	if len(faces) == 0 { return fallback, nil }
+	glyph, _, found, err := lookupForeignGlyphWithFallbackAtSize(faces, value, metrics.fontSize)
+	if err != nil { return 0, err }
+	if !found { return 0, nil }
+	return glyph.advance, nil
+}
+
 // foreignLayoutSelectedXHeight resolves the lowercase x glyph through the
 // render-scoped fallback chain. The face that supplies that glyph defines the
 // CSS ex metric for this layout context; absent optional metrics use 0.5em.
@@ -1933,15 +1962,15 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					}
 				if pendingCollapsedSpace!=nil {
 					spaceMetrics:=*pendingCollapsedSpace
-					spaceAdvance:=spaceMetrics.fontSize*0.5
+					spaceAdvance,advanceErr:=foreignLayoutGlyphAdvance(' ',spaceMetrics,budget);if advanceErr!=nil{return advanceErr}
 					if spaceMetrics.whiteSpace!="nowrap"&&line.width>0&&line.width+spaceAdvance>contentWidth { if err:=flush(false);err!=nil{return err} } else {
 						if err:=appendForeignTextRun(&line," ",spaceMetrics,&runCount);err!=nil{return err}
 						line.width+=spaceAdvance
 					}
 					pendingCollapsedSpace=nil
 				}
-				advance:=textMetrics.fontSize*0.5
-				if r=='\t' { advance*=4 }
+				advance,advanceErr:=foreignLayoutGlyphAdvance(r,textMetrics,budget);if advanceErr!=nil{return advanceErr}
+				if r=='\t' { advance=textMetrics.fontSize*2 }
 				if line.width>0&&line.width+advance>contentWidth {
 					if textMetrics.whiteSpace=="pre-wrap" {
 						// pre-wrap preserves spaces and only takes a soft wrap at an
