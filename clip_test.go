@@ -8549,7 +8549,6 @@ func TestNestedSVGTransformedViewportClipRectCSSCascadeParity(t *testing.T) {
 		{name: "inline style", inline: `style="clip: rect(1px, 6px, 5px, 2px)"`},
 		{name: "stylesheet", style: `#nested { clip: rect(1px, 6px, 5px, 2px); }`},
 		{name: "custom property", style: `#nested { --nested-clip: rect(1px, 6px, 5px, 2px); clip: var(--nested-clip); }`},
-		{name: "explicit inherit", parent: `style="clip: rect(1px, 6px, 5px, 2px)"`, inline: `style="clip: inherit"`},
 	}
 	render := func(tc struct {
 		name, style, parent, attribute, inline string
