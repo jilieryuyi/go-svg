@@ -15578,3 +15578,19 @@ Next L1488: audit marker `clip` presentation attribute parsing and clipping geom
 **Progress:** 3/6 tasks complete (50%). This is L1488 task progress, not SVG protocol coverage. No production code was changed; current implementation already contains the expected empty-region guard and edge resolution, but the new Marker render tests have not been executed.
 
 Next L1489: verify Marker `clip` declaration cascade semantics across presentation attributes, stylesheet rules, inline style, `!important`, CSS-wide keywords, custom-property substitution, and invalid higher-priority declarations; compare computed values and rendered pixels without duplicating nested-SVG-only coverage.
+
+## 2026-12-18 — SVG Marker conformance L1489: clip cascade and custom-property substitution
+
+**Status: grouped render regressions committed; runtime-unverified.**
+
+- [x] Audit `resolveSVGClipCascade`: raw invalid declarations are filtered before cascade; valid `var()` tokens are retained until computed-value substitution; a substitution failure computes to `auto` and does not reveal a lower-priority author declaration or presentation hint.
+- [x] Verify SVG 1.1 §14.3.3: `clip` applies to viewport-establishing elements, `pattern`, and `marker`; it is non-inherited, initial `auto`, while explicit `inherit` remains a supported value.
+- [x] Add `TestMarkerClipCascadeAndCustomPropertySubstitution` in the existing `marker_test.go` for stylesheet-over-presentation precedence, selector specificity, inline style, `!important`, invalid higher-specificity declarations, valid `var()` substitution, and invalid-at-computed-value fallback to `auto`.
+- [ ] Execute focused Marker clip cascade tests and inspect viewport-edge pixels.
+- [ ] Add/verify explicit `inherit` and non-inheritance cases at computed-style level if the current helper surface can assert the Marker definition tree without conflating the host viewport's own clip.
+- [ ] Run `go test ./...`, `go vet ./...`, and independent renderer comparison; record exact outcomes/tool versions.
+- [ ] Fix production behavior only if runtime or computed-style assertions reveal a mismatch.
+
+**Progress:** 3/7 tasks complete (about 43%). This is L1489 task progress, not SVG protocol coverage. No production code change was made; the new test locks the existing cascade path but has not been executed.
+
+Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback (`initial`, `unset`, `inherit`, `revert`, `revert-layer`) on Marker, including stylesheet layers and presentation-attribute fallback, with explicit assertions for its non-inherited default.
