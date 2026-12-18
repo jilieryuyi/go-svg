@@ -9946,24 +9946,44 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
  }
 
 
- // foreignObjectViewportDeviceClip transforms the SVG viewport rectangle into
- // device space and intersects it with the destination surface bounds. Any
- // inherited SVG clip remains enforced by the surrounding renderNode layer.
- func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, transform matrix, bounds image.Rectangle) ([]foreignLayoutPoint, error) {
-  geometry, err := foreignObjectViewportGeometry(n, viewportWidth, viewportHeight, fontSize, rootFontSize)
-  if err != nil { return nil, err }
-  if geometry.width == 0 || geometry.height == 0 || bounds.Empty() { return nil, nil }
-  transformed, err := transformForeignLayoutClip(geometry, transform)
-  if err != nil { return nil, err }
-  device := append([]foreignLayoutPoint(nil), transformed[:]...)
-  surface := []foreignLayoutPoint{
-   {x:float64(bounds.Min.X),y:float64(bounds.Min.Y)},
-   {x:float64(bounds.Max.X),y:float64(bounds.Min.Y)},
-   {x:float64(bounds.Max.X),y:float64(bounds.Max.Y)},
-   {x:float64(bounds.Min.X),y:float64(bounds.Max.Y)},
+ // foreignObjectViewportDeviceClip transforms the foreignObject viewport into
+// device space, intersects its SVG 1.1 clip rectangle when present, and then
+// bounds the result to the destination surface. Ancestor clips remain enforced
+// by the surrounding renderNode layer.
+func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, clipValue string, transform matrix, bounds image.Rectangle) ([]foreignLayoutPoint, error) {
+ geometry, err := foreignObjectViewportGeometry(n, viewportWidth, viewportHeight, fontSize, rootFontSize)
+ if err != nil { return nil, err }
+ if geometry.width == 0 || geometry.height == 0 || bounds.Empty() { return nil, nil }
+ transformed, err := transformForeignLayoutClip(geometry, transform)
+ if err != nil { return nil, err }
+ device := append([]foreignLayoutPoint(nil), transformed[:]...)
+
+ // The legacy clip rectangle is expressed in the foreignObject's newly
+ // established viewport, whose local origin is the element's x/y position.
+ // Resolve against the viewport's own width and height, then map the
+ // resulting rectangle through the same element transform as its content.
+ if clipBounds, applies := svg11ClipBounds(clipValue, nil, geometry.width, geometry.height, fontSize); applies {
+  if !clipBounds.valid { return nil, nil }
+  localClip := foreignLayoutClip{
+   x: geometry.x + clipBounds.minX,
+   y: geometry.y + clipBounds.minY,
+   width: clipBounds.maxX - clipBounds.minX,
+   height: clipBounds.maxY - clipBounds.minY,
   }
-  return intersectForeignLayoutPolygons(device, surface)
+  clipDevice, clipErr := transformForeignLayoutClip(localClip, transform)
+  if clipErr != nil { return nil, clipErr }
+  device, err = intersectForeignLayoutPolygons(device, clipDevice[:])
+  if err != nil || len(device) == 0 { return device, err }
  }
+
+ surface := []foreignLayoutPoint{
+  {x:float64(bounds.Min.X),y:float64(bounds.Min.Y)},
+  {x:float64(bounds.Max.X),y:float64(bounds.Min.Y)},
+  {x:float64(bounds.Max.X),y:float64(bounds.Max.Y)},
+  {x:float64(bounds.Min.X),y:float64(bounds.Max.Y)},
+ }
+ return intersectForeignLayoutPolygons(device, surface)
+}
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
 	// Enter scopes at the content boundary rather than the outer renderNode
@@ -10290,7 +10310,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if err != nil { return err }
 		layout, err := layoutForeignObjectWithMetrics(tree,geometry.width,geometry.height,inherited)
 		if err != nil { return err }
-		viewportClip, err := foreignObjectViewportDeviceClip(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize,m,dst.Bounds())
+		viewportClip, err := foreignObjectViewportDeviceClip(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize,s.clip,m,dst.Bounds())
 		if err != nil { return err }
 		if len(viewportClip)==0 { return nil }
 		offset, err := multiplyFiniteMatrices(m,matrix{a:1,d:1,e:geometry.x,f:geometry.y})
