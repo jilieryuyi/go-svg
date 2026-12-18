@@ -14535,3 +14535,14 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Follow-up fixture review: the direct `styleFor` tests now explicitly set the SVG namespace on synthetic root/target nodes. Without it, the renderer correctly rejects SVG 1.1 `clip` applicability, making computed-style assertions invalid; the test fixture now models parsed SVG nodes faithfully. Important-layer ordering was also corrected to reflect reversed cascade priority, with a separate unlayered-important inline rollback case.
 - Runtime tests and gofmt have not been run in this remote-edit pass. GitHub Actions status will be checked against the resulting main commit; no test-pass claim is made.
 - Next L1362: inspect whether invalid-at-computed-value declarations inside rollback chains correctly become `unset` without exposing an unintended lower declaration; cover custom-property substitution that produces `revert`/ `revert-layer` across normal and important declarations, then run the consolidated clip test group.
+
+
+## 2026-12-18 — SVG conformance L1362: var()-substituted clip rollback
+
+- Added `TestSVGClipComputedVarRollbackKeywords` to the consolidated `clip_test.go` suite.
+- Covers `var()` fallback producing `revert` in stylesheet and inline declarations, and producing `revert-layer` in stylesheet and inline declarations.
+- Verifies a lower-layer declaration exposed by rollback is itself computed; when that exposed declaration is invalid at computed-value time, it computes as `unset` (the non-inherited initial value `auto`) rather than exposing the SVG presentation hint.
+- All synthetic root, style, and target nodes carry the SVG namespace so the assertions exercise the actual SVG 1.1 property applicability path.
+- No production change was made in this increment; tests target the existing post-cascade custom-property substitution and rollback implementation.
+- Runtime tests, gofmt, and independent browser comparison have not been run in this remote-edit pass. No test-pass claim is made.
+- Next L1363: review rollback selection for important declarations when `var()` reveals `revert-layer`, especially inline-important versus named/unlayered stylesheet-important ordering; add computed-value tests only after validating the implementation's cascade ordering, then run the consolidated clip tests.
