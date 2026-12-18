@@ -5905,10 +5905,10 @@ func resolveSVGVectorEffectCascade(n *svgNode, parent svgStyle) (string, bool) {
 	return winner.value, true
 }
 
-// resolveSVGStrokeCascade applies post-substitution rollback to the three
-// inherited stroke geometry properties. Their value grammars remain distinct;
-// invalid raw declarations are discarded before cascade, while invalid values
-// produced by var() compute as unset after the winning declaration is selected.
+// resolveSVGStrokeCascade applies post-substitution rollback to inherited
+// stroke geometry and stroke-style properties. Each property retains its own
+// grammar; invalid raw declarations are filtered before cascade, while
+// invalid values produced by var() compute as unset after selection.
 func resolveSVGStrokeCascade(n *svgNode, key string, parent svgStyle) (string, bool) {
 	if n == nil || !svg11PropertyAppliesTo(n, key) {
 		return "", false
@@ -5931,6 +5931,14 @@ func resolveSVGStrokeCascade(n *svgNode, key string, parent svgStyle) (string, b
 			return keyword == "none" || len(parseDashArrayWithViewport(value, parent)) > 0
 		case "stroke-dashoffset":
 			return finiteMatrixValue(svgStrokeLength(value, math.NaN(), parent))
+		case "stroke-linecap":
+			return keyword == "butt" || keyword == "round" || keyword == "square"
+		case "stroke-linejoin":
+			return keyword == "miter" || keyword == "round" || keyword == "bevel" ||
+				keyword == "miter-clip" || keyword == "arcs"
+		case "stroke-miterlimit":
+			parsed, err := strconv.ParseFloat(value, 64)
+			return err == nil && finiteMatrixValue(parsed) && parsed >= 1
 		default:
 			return false
 		}
@@ -6334,7 +6342,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	// In a clipping context, clip-rule controls the fill algorithm for this
 	// geometry node. Keep it separate for ordinary SVG painting.
 	if s.clipGeometry && s.clipRule != "" { s.fillRule = s.clipRule }
-	if v, ok := property("stroke-linecap"); ok {
+	if v, ok := resolveSVGStrokeCascade(n, "stroke-linecap", parent); ok {
 		resolved := resolveProperty(v)
 		switch strings.ToLower(resolved) {
 		case "initial": s.lineCap = "butt"
@@ -6343,7 +6351,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		default: s.lineCap = parent.lineCap
 		}
 	}
-	if v, ok := property("stroke-linejoin"); ok {
+	if v, ok := resolveSVGStrokeCascade(n, "stroke-linejoin", parent); ok {
 		resolved := resolveProperty(v)
 		switch strings.ToLower(resolved) {
 		case "initial": s.lineJoin = "miter"
@@ -6352,7 +6360,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		default: s.lineJoin = parent.lineJoin
 		}
 	}
-	if v, ok := property("stroke-miterlimit"); ok {
+	if v, ok := resolveSVGStrokeCascade(n, "stroke-miterlimit", parent); ok {
 		resolved := resolveProperty(v)
 		switch strings.ToLower(resolved) {
 		case "initial": s.miterLimit = 4
