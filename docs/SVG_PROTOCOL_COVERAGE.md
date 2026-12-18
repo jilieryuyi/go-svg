@@ -12361,3 +12361,11 @@ The relative :has() matcher now charges the shared traversal budget for each anc
 **Known limits:** a complete audit of namespace rewriting, selector parsing, all tree-boundary helpers, and stylesheet-wide evaluation remains outstanding. Runtime execution and independent browser comparison remain pending.
 
 **Progress:** targeted source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Committed directly to main; runtime-unverified.
+
+## L1790 — bound CSS namespace-qualified selector scans (2026-12-19)
+
+Namespace-qualified selector parsing and specificity calculation now share a budget-aware qualified-name scanner. Namespace-prefix bytes, the closing brace, wildcard local names, and decoded local identifiers consume the caller's active budget. Compound matching and specificity use this helper. Grouped tests cover exhaustion, valid decoding, and budget enforcement in both paths; no new test file.
+
+**Known limits:** stylesheet preprocessing, namespace rewriting, attribute-map iteration, and all nested pseudo evaluation paths still require complete budget auditing. Runtime execution and independent renderer comparison remain pending.
+
+**Progress:** targeted audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Committed directly to main; runtime-unverified.
