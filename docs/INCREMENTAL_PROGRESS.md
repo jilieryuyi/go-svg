@@ -24,6 +24,14 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
+### L1723 — selected-font pair kerning in layout
+
+- Added same-face pair kerning for adjacent characters within one text node, using the configured font fallback chain.
+- Kerning participates in both soft-wrap candidate width and accumulated line width; tabs and line starts reset pair application.
+- Added a custom-font regression: `A` + `V` advances 10px each with -4px kerning and must fit a 16px line.
+- Scope excludes cross-inline shaping, ligatures, and complex-script shaping.
+- Implementation: 100% for scoped path; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
 ### L1722 — selected-font glyph advances in layout
 
 - Replaced fixed half-em advances for normal text and whitespace with explicit-size glyph advances from the render-scoped font fallback chain when configured.
