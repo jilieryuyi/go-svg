@@ -10718,7 +10718,7 @@ func TestForeignObjectViewportDeviceClipTransformsAndIntersectsSurface(t *testin
  // Rotate the local viewport around the origin, then translate it into the
  // destination surface. The resulting polygon must remain clipped, not AABB-expanded.
  transform:=matrix{a:0,b:1,c:-1,d:0,e:15,f:0}
- got,err:=foreignObjectViewportDeviceClip(node,100,100,16,16,transform,image.Rect(0,0,20,20))
+ got,err:=foreignObjectViewportDeviceClip(node,100,100,16,16,"auto",transform,image.Rect(0,0,20,20))
  if err!=nil {t.Fatal(err)}
  if len(got)<3 {t.Fatalf("device clip has too few vertices: %#v",got)}
  for _,p:=range got {
@@ -10732,12 +10732,12 @@ func TestForeignObjectViewportDeviceClipHandlesEmptyAndOffSurface(t *testing.T) 
  node:=&svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{
   "width":"0","height":"10",
  }}
- got,err:=foreignObjectViewportDeviceClip(node,100,100,16,16,identity(),image.Rect(0,0,10,10))
+ got,err:=foreignObjectViewportDeviceClip(node,100,100,16,16,"auto",identity(),image.Rect(0,0,10,10))
  if err!=nil {t.Fatal(err)}
  if len(got)!=0 {t.Fatalf("zero-width viewport clip=%#v, want empty",got)}
  node.attrs["x"]="1000"
  node.attrs["width"]="10"
- got,err=foreignObjectViewportDeviceClip(node,100,100,16,16,identity(),image.Rect(0,0,10,10))
+ got,err=foreignObjectViewportDeviceClip(node,100,100,16,16,"auto",identity(),image.Rect(0,0,10,10))
  if err!=nil {t.Fatal(err)}
  if len(got)!=0 {t.Fatalf("off-surface viewport clip=%#v, want empty",got)}
 }
@@ -12190,6 +12190,45 @@ func TestForeignNamespaceElementsAndAttributesAreIgnoredForSVGRendering(t *testi
 	assert(18, 4, color.NRGBA{R: 255, G: 255, B: 0, A: 255})
 }
 
+
+// L1495: the computed SVG 1.1 clip value must reach the foreignObject
+// device-space viewport clip through presentation attributes and CSS cascade.
+func TestForeignObjectLegacyClipRectRenderCascade(t *testing.T) {
+	cases := []struct {
+		name  string
+		style string
+		attr  string
+	}{
+		{name: "presentation attribute", attr: `clip="rect(0, 5, 8, 0)"`},
+		{name: "inline style", attr: `style="clip: rect(0, 5, 8, 0)"`},
+		{name: "stylesheet", style: `<style>.fo { clip: rect(0, 5, 8, 0); }</style>`, attr: `class="fo"`},
+		{name: "stylesheet custom property", style: `<style>.fo { --fo-clip: rect(0, 5, 8, 0); clip: var(--fo-clip); }</style>`, attr: `class="fo"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">` + tc.style + `
+				<foreignObject x="2" y="2" width="10" height="8" ` + tc.attr + `>
+					<div xmlns="http://www.w3.org/1999/xhtml"
+						style="display:block;width:10px;height:8px;background-color:#00ff00"/>
+				</foreignObject>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(foreignObject %s): %v", tc.name, err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(4, 5)).(color.NRGBA)
+			if inside.G < 240 || inside.R > 10 || inside.A < 240 {
+				t.Fatalf("clip interior pixel = %#v, want opaque green", inside)
+			}
+			for _, point := range [][2]int{{8, 5}, {4, 1}, {4, 10}} {
+				got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+				if got.A != 0 {
+					t.Errorf("clip exterior at %v = %#v, want transparent", point, got)
+				}
+			}
+		})
+	}
+}
 
 // L997: foreign-namespaced XHTML attributes must not enter the XHTML inline
 // style map. Only the unqualified style attribute participates in this bounded
