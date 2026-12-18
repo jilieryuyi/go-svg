@@ -14076,3 +14076,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added grouped pixel-equivalence and invalid-nesting regressions to filter_test.go; no production change was needed.
 - Status: implemented, unverified; Go tests and browser/WPT comparison remain pending.
 - Next: L1293 audit script descendants and namespace-sensitive foreign content.
+
+
+## 2026-12-18 — SVG conformance L1293: script and namespace boundaries
+
+- W3C Filter Effects Level 1 review identified that lighting primitives allow direct script children; parser previously rejected them.
+- Updated filter_lighting_parse.go to accept direct script nodes as inert content. No script execution was introduced.
+- Added grouped direct/nested script pixel-equivalence tests across merge, transfer, and lighting structures.
+- Added foreign-namespace collision tests and metadata foreign-XML inertness tests.
+- Status: implemented, unverified; CI package tests remain blocked by unresolved github.com/jilieryuyi/svg2image import in cmd/svg2image.
+- Next: L1294 audit script/animation content models across remaining Filter primitives, including feImage animateTransform.
