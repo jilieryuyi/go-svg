@@ -2787,3 +2787,16 @@ Added TestSVGFilterLightingUsesPrimitiveUnitsForLightGeometry in the existing fi
 - Status: **Implementation and regression source committed; runtime-unverified**.
 - Progress: **4/4 implementation and regression-source tasks complete**; executed validation and independent-renderer comparison remain.
 - No new test file.
+
+
+## L1686 — VP-056: Lighting reverse input dependency parity
+
+The clipped reverse dependency planner previously had no dedicated feDiffuseLighting/feSpecularLighting branch. These primitives therefore used the raw filter transform in filterPrimitiveRequiredInputBounds, even though forward execution had been corrected to use convolvePrimitiveUnitMatrix. A cropped SourceGraphic tile could consequently omit samples used by the Lighting Sobel normal estimator when primitiveUnits was objectBoundingBox.
+
+The required-input analyzer now parses Lighting kernelUnitLength and expands the requested device-space output rectangle by the transformed one-unit Sobel support along each kernel axis, plus one device pixel for bilinear sampling. The reverse planner supplies the same effective target/primitiveUnits affine transform as forward Lighting rendering. The bound is conservative for all edge-specific Sobel kernels and affine rotations/shears.
+
+Added TestSVGFilterLightingRequiredInputRegionsUsePrimitiveUnits for diffuse and specular Lighting on a non-square target, and TestSVGFilterLightingRequiredInputRegionsRespectHrefPrimitiveUnits for inherited objectBoundingBox plus a local userSpaceOnUse override. Both remain grouped in filter_test.go.
+
+- Status: **Implementation and regression source committed; runtime-unverified**.
+- Progress: **4/4 implementation and regression-source tasks complete**; Go execution and independent-renderer comparison remain outstanding.
+- No new test file.
