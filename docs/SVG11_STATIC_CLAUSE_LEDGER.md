@@ -3351,3 +3351,14 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** existing implementation path 100% for the focused case; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** test committed to `main`; runtime-unverified.
 - **Next:** audit the width model against actual selected-font glyph advances and kerning, then determine which SVG/CSS requirements are implementable without breaking deterministic fallback behavior.
+
+
+## L1722 — selected-font glyph advances in foreignObject layout
+
+- Replaced the unconditional half-em width estimate for ordinary text and collapsed/preserved spaces with a bounded lookup through the same render-scoped font-family fallback chain used by text painting.
+- Layout now uses the selected glyph's explicit-size advance; when no glyph is supplied by the configured fallback sequence, it contributes zero advance, consistent with the painter's missing-glyph omission behavior. The half-em estimate remains only when no explicit font provider/family is configured.
+- Tab handling remains a separate deterministic approximation (2em in the current model); this checkpoint does not claim CSS `tab-size` conformance or full shaping/kerning integration.
+- Added a grouped regression with deliberately non-half-em advances for `a`, space, and `b`, checking that layout wraps at the measured width.
+- **Progress:** implementation 100% for the scoped glyph-advance path; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and regression committed to `main`; runtime-unverified.
+- **Next:** inspect kerning across adjacent glyphs and fallback-face transitions; then reconcile line-break candidate widths with shaped run advances without introducing unbounded repeated font lookups.
