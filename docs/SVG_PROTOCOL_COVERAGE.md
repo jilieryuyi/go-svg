@@ -12799,3 +12799,15 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Rotated, non-uniform nested Use Marker viewport (L1844)
+
+- [x] Overflowing Marker child with explicit viewBox viewport.
+- [x] Nested Use references and inner translation.
+- [x] Outer translation, rotation, and non-uniform scaling.
+- [x] Full-raster comparison against explicit expansion.
+- [x] Assert non-empty paint and transparency outside the instance.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
