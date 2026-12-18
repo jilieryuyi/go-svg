@@ -12168,3 +12168,10 @@ Audited comment removal in CSS declaration preprocessing. Added regression cases
 Extended the CSS custom-property boundary audit with grouped regressions for commas inside quoted fallback tokens, commas nested in functions, nested fallback functions, and matching CSS-escaped custom-property names between declarations and var() references. The cases are kept in the existing `gradient_test.go`. No implementation change was justified by this focused source audit.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1767 — custom-property important cascade and inheritance (2026-12-19)
+
+Audited the author cascade path for custom properties, including declaration-level `!important`, stylesheet-versus-inline precedence, and inheritance after local declarations are considered. Added grouped regression coverage for stylesheet-important over inline-normal, inline-important over same unlayered stylesheet-important, and a child's normal local declaration overriding an inherited important ancestor value. Existing inheritance-scope and CSS-wide keyword tests remain complementary. Tests stay in `gradient_test.go`; this audit found no confirmed implementation defect requiring a parser change.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
