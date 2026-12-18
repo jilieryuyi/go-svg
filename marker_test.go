@@ -13160,3 +13160,34 @@ func TestMarkerResourcePaintBoundsAffineContentClipAndViewportIntersection(t *te
 		t.Fatal("viewport clipping must intersect the already-mapped content clip")
 	}
 }
+
+
+// L1664: content clipping follows the viewBox/ref-adjusted content transform,
+// while viewport clipping follows the independent Marker placement transform.
+func TestMarkerResourcePaintBoundsUseIndependentContentAndViewportTransforms(t *testing.T) {
+	content := floatBounds{minX: -5, minY: 3, maxX: 15, maxY: 18, valid: true}
+	contentTransform := matrix{a: 2, d: 2, e: 10, f: 20}
+	placementTransform := matrix{a: 1, d: 1, e: 10, f: 20}
+
+	visible, ok := markerResourcePaintBoundsWithClipInHostSpace(
+		content, contentTransform, placementTransform, 20, 20, content, true, false,
+	)
+	if !ok {
+		t.Fatal("overflow-visible Marker bounds unexpectedly failed")
+	}
+	wantVisible := floatBounds{minX: 0, minY: 26, maxX: 40, maxY: 56, valid: true}
+	if visible != wantVisible {
+		t.Fatalf("content-mapped Marker bounds = %#v, want %#v", visible, wantVisible)
+	}
+
+	clipped, ok := markerResourcePaintBoundsWithClipInHostSpace(
+		content, contentTransform, placementTransform, 20, 20, content, true, true,
+	)
+	if !ok {
+		t.Fatal("viewport-clipped Marker bounds unexpectedly failed")
+	}
+	wantClipped := floatBounds{minX: 10, minY: 26, maxX: 30, maxY: 40, valid: true}
+	if clipped != wantClipped {
+		t.Fatalf("independently viewport-clipped Marker bounds = %#v, want %#v", clipped, wantClipped)
+	}
+}
