@@ -1068,3 +1068,19 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 2. L1278: inspect nested `svg` viewport and `switch` conditional-processing children inside ClipPath, distinguishing actual support from traversal-only behavior.
 3. Prioritize implementing SVG text clipping if text layout is already on the roadmap; otherwise mark the exact limitation in the conformance matrix rather than claiming full §14.3.2 coverage.
 4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1277 — embedded image as ClipPath child geometry
+
+- Audited the image dispatch: `image` is rendered through `drawSVGImage`, and the existing image test helpers provide a deterministic embedded PNG fixture without network access.
+- Added `TestClipPathEmbeddedImageUsesImageAlphaAsGeometry` to `clip_test.go`.
+- The test clips a green target with an embedded opaque PNG positioned inside the viewport; it checks an interior pixel and all four exterior edges.
+- This is positive support evidence for embedded raster image geometry. It does not imply support for external image URLs, which remain explicitly rejected by the image subsystem.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1278: audit `foreignObject` inside ClipPath. Confirm whether its HTML content is supported by the renderer and whether its rendered alpha is composited into the clip mask; add a positive or explicit unsupported test.
+2. L1279: audit nested `svg` and `switch` children for viewport clipping and conditional processing in ClipPath resources.
+3. Revisit text clipping as an implementation task only if text layout is prioritized; do not treat explicit unsupported behavior as conformance coverage.
+4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
