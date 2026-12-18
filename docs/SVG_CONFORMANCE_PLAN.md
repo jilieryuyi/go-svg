@@ -10612,3 +10612,7 @@ Refined rounded-rectangle and ellipse/circle centerline tessellation when path-l
 Fixed adaptive ellipse sampling to saturate at the 4096-point cap before converting a potentially enormous floating-point segment requirement to int. Added regression cases for large finite radii and ordinary geometry in paint_test.go.
 
 **Status: implementation + authored test / runtime-unverified.** Next L1414 verifies rounded-rectangle flattening and ellipse path-length accuracy around the cap, including degenerate and extreme affine transforms.
+
+## L1414 — shape path-length renderer conformance and cap behavior
+
+Next, compare rounded rectangles, circles, and ellipses against a browser renderer; test the 4096-point cap and report approximation limits explicitly; audit singular/reflected/sheared transforms; and confirm that fine tessellation is only enabled for valid path-length values. Run focused tests and the full package verification suite when a local source checkout is available.
