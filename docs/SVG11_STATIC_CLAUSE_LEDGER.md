@@ -3616,3 +3616,12 @@ No production change was made in this step: the reviewed cases are encoded as ex
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
 
 - **Next:** L1848 — audit rectangle `rx/ry` invalid/negative/percentage interactions and the SVG 1.1 treatment of zero/negative dimensions; then add cross-shape valid percentage render comparisons.
+
+
+## L1848 — rectangle rx/ry used-value and degenerate geometry audit
+
+Added a single regression group to the existing test file for the rectangle radius rules implemented by the shared helper: omitted-axis copying, SVG 2 `auto` copying, both-auto zero radii, negative/invalid radius fallback, percentage resolution, and per-axis half-box clamping. Render assertions exercise the one-radius shorthand behavior, negative radius fallback to square corners, and non-rendering zero-width/zero-height rectangles even when stroke is present.
+
+**Specification boundary:** the `auto` geometry-property behavior is an SVG 2/CSS geometry extension, not an SVG 1.1 feature. The ledger records it as a compatibility extension rather than claiming it as SVG 1.1 conformance. Negative `rx/ry` values are invalid and resolve through the existing geometry-value validation/cascade path; this test directly verifies the used-value helper and rendering outcome.
+
+No production code changed. Runtime test execution and browser comparison remain pending.
