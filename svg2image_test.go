@@ -1201,3 +1201,73 @@ func TestSVGPointListGrammarAndMalformedInput(t *testing.T) {
 		})
 	}
 }
+
+
+// L1846: malformed polygon/polyline point lists must not leave partial paint
+// or produce Marker instances; valid lists retain their normal fill/stroke.
+func TestPolygonPolylinePointListRenderingRejectsMalformedGeometry(t *testing.T) {
+	validCases := []struct {
+		name string
+		svg  string
+		pixel image.Point
+		want color.RGBA
+	}{
+		{
+			name: "polygon fill",
+			svg:  `<polygon points="2,2 18,2 18,18 2,18" fill="red"/>`,
+			pixel: image.Pt(10, 10),
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "polyline stroke",
+			svg:  `<polyline points="2,10 10,2 18,10" fill="none" stroke="blue" stroke-width="2"/>`,
+			pixel: image.Pt(10, 2),
+			want: color.RGBA{B: 255, A: 255},
+		},
+	}
+	for _, tc := range validCases {
+		t.Run("valid/"+tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">` + tc.svg + `</svg>`)
+			img, err := Render(src, Options{Width: 20, Height: 20})
+			if err != nil {
+				t.Fatalf("Render(valid %s): %v", tc.name, err)
+			}
+			if got := img.At(tc.pixel.X, tc.pixel.Y).(color.RGBA); got != tc.want {
+				t.Fatalf("valid %s pixel at %v = %#v, want %#v", tc.name, tc.pixel, got, tc.want)
+			}
+		})
+	}
+
+	invalidCases := []struct {
+		name string
+		elem string
+		attr string
+	}{
+		{name: "polygon odd coordinate", elem: "polygon", attr: "2,2 18,2 18"},
+		{name: "polyline odd coordinate", elem: "polyline", attr: "2,2 18,2 18"},
+		{name: "polygon malformed trailing pair", elem: "polygon", attr: "2,2 18,2 18,18 2,"},
+		{name: "polyline malformed middle pair", elem: "polyline", attr: "2,2 18,2 nope,18 2,18"},
+	}
+	for _, tc := range invalidCases {
+		t.Run("invalid/"+tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">
+				<defs><marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0">
+					<circle cx="2" cy="2" r="2" fill="red"/>
+				</marker></defs>
+				<` + tc.elem + ` points="` + tc.attr + `" fill="red" stroke="blue" stroke-width="2" marker-start="url(#m)" marker-mid="url(#m)" marker-end="url(#m)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 24, Height: 24})
+			if err != nil {
+				t.Fatalf("Render(invalid %s): %v", tc.elem, err)
+			}
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 24; x++ {
+					if got := img.At(x, y).(color.RGBA); got.A != 0 {
+						t.Fatalf("invalid %s point list %q painted pixel (%d,%d): %#v; want no geometry or Marker paint",
+							tc.elem, tc.attr, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
