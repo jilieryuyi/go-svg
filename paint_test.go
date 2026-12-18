@@ -5050,3 +5050,44 @@ func TestSVGPathLengthNestedTransformMatrixAcrossStrokeModes(t *testing.T) {
 		})
 	}
 }
+
+
+// L1438: independently verify transformed pathLength dash coordinates by
+// comparing calibrated dashes with their explicitly computed user/host-space
+// lengths. This avoids relying only on CSS-vs-presentation equivalence.
+func TestSVGPathLengthNestedTransformDashCoordinates(t *testing.T) {
+	const width, height = 48, 32
+	const wrappers = \`<g transform="translate(4 3)"><g transform="scale(2 0.75)">%s</g></g>\`
+	const geometry = \`d="M2 8 L14 20" fill="none" stroke="black" stroke-width="1" stroke-dasharray="1 1"\`
+	render := func(t *testing.T, path string, vectorEffect string) *image.RGBA {
+		t.Helper()
+		element := \`<path \` + path + \` vector-effect="\` + vectorEffect + \`"/>\`
+		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">\` +
+			strings.Replace(wrappers, "%s", element, 1) + \`</svg>\`)
+		img, err := Render(source, Options{Width: width, Height: height})
+		if err != nil {
+			t.Fatalf("Render vector-effect=%q path=%q: %v", vectorEffect, path, err)
+		}
+		return img
+	}
+	// Local path length is 12*sqrt(2); after scale(2, .75), host
+	// path length is sqrt(24^2+9^2). pathLength=6 therefore scales
+	// each unit dash by these exact factors in the respective spaces.
+	localDash := 2 * math.Sqrt2
+	hostDash := math.Sqrt(24*24+9*9) / 6
+	for _, tc := range []struct {
+		name, vectorEffect string
+		expectedDash float64
+	}{
+		{name: "ordinary stroke local distance", vectorEffect: "none", expectedDash: localDash},
+		{name: "non-scaling stroke host distance", vectorEffect: "non-scaling-stroke", expectedDash: hostDash},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			calibrated := render(t, geometry+\` pathLength="6"\`, tc.vectorEffect)
+			explicit := render(t, geometry+\` stroke-dasharray="\`+strconv.FormatFloat(tc.expectedDash, 'g', -1, 64)+\` \`+strconv.FormatFloat(tc.expectedDash, 'g', -1, 64)+\`"\`, tc.vectorEffect)
+			if !bytes.Equal(calibrated.Pix, explicit.Pix) {
+				t.Fatalf("pathLength-calibrated dash coordinates differ from explicit %.12g-unit dashes", tc.expectedDash)
+			}
+		})
+	}
+}
