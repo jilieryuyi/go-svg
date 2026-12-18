@@ -3295,3 +3295,13 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - Regression remains in `engine_viewport_test.go`; no new test file.
 - **Progress:** behavior implementation 100% (existing formatter path); regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** test committed to `main`; runtime-unverified.
+
+
+## L1716 — foreignObject pre-wrap soft wrap opportunities
+
+- Corrected bounded `pre-wrap` layout so it no longer splits an unbreakable word at arbitrary character boundaries merely to fit the containing width.
+- A preserved space or tab creates the soft-wrap opportunity; when following content exceeds the width, the line is flushed after that preserved whitespace, retaining the trailing whitespace as required by this bounded model.
+- Added grouped regressions in `engine_viewport_test.go`: an unbreakable word remains on one overflowing line, while `ab cd` wraps after and preserves the separator space.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and regression committed directly to `main`; runtime-unverified.
+- **Next:** verify whitespace opportunities across adjacent inline nodes and mixed `pre-wrap`/`normal` modes; check tabs and multiple preserved spaces at constrained widths.
