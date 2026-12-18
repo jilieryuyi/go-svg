@@ -3424,3 +3424,34 @@ func TestSVGPathLengthDashCalibrationMetadataPreservesOddList(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGPathLengthNonScalingStrokeUsesHostPathDistance(t *testing.T) {
+ render := func(vectorEffect string) *image.RGBA {
+  t.Helper()
+  source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="20">
+   <path d="M1 10 H21" transform="scale(2)" pathLength="10"
+    fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"
+    vector-effect="` + vectorEffect + `"/>
+  </svg>`)
+  img, err := Render(source, Options{Width: 50, Height: 20})
+  if err != nil { t.Fatalf("Render(vector-effect=%q): %v", vectorEffect, err) }
+  return img
+ }
+ normal := render("none")
+ nonScaling := render("non-scaling-stroke")
+ alpha := func(img *image.RGBA, x int) uint8 {
+  return color.NRGBAModel.Convert(img.At(x, 10)).(color.NRGBA).A
+ }
+ // In host coordinates the transformed path is 40 units long. With
+ // pathLength=10, a dash of 2 author units therefore occupies 8 host units.
+ if alpha(nonScaling, 7) == 0 {
+  t.Fatalf("non-scaling-stroke dash at x=7 is transparent; pathLength must calibrate host-space distance")
+ }
+ if alpha(nonScaling, 11) != 0 {
+  t.Fatalf("non-scaling-stroke gap at x=11 = %d, want transparent", alpha(nonScaling, 11))
+ }
+ if alpha(normal, 7) == 0 {
+  t.Fatalf("normal transformed stroke dash at x=7 is transparent")
+ }
+}
