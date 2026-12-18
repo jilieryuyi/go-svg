@@ -4695,7 +4695,6 @@ func skipCSSAtRule(raw string) (string, bool) {
 	quote := byte(0)
 	var delimiters []byte
 	overDepth := 0
-	invalid := false
 	for i := 1; i < len(raw); i++ {
 		ch := raw[i]
 		if quote != 0 {
@@ -4706,7 +4705,6 @@ func skipCSSAtRule(raw string) (string, bool) {
 				// A raw newline ends a bad-string token. Keep scanning so the
 				// malformed at-rule can recover at its next top-level boundary.
 				quote = 0
-				invalid = true
 			}
 			continue
 		}
@@ -4718,7 +4716,6 @@ func skipCSSAtRule(raw string) (string, bool) {
 				overDepth++
 			} else if len(delimiters) >= maxCSSNestingDepth {
 				overDepth = 1
-				invalid = true
 			} else {
 				delimiters = append(delimiters, ch)
 			}
