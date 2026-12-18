@@ -3942,3 +3942,15 @@ func TestSVGPathLengthEllipseSamplingUsesTighterTolerance(t *testing.T) {
 		t.Fatalf("default ellipse sampling = %d, want existing raster count %d", got, coarse)
 	}
 }
+
+func TestSVGPathLengthEllipseSamplingHonorsSegmentBudget(t *testing.T) {
+	for _, radius := range []float64{1e6, 1e100, 1e300} {
+		got := adaptiveEllipseSegmentsWithTolerance(radius, radius, identity(), 0.01)
+		if got != 4096 {
+			t.Fatalf("ellipse radius %g produced %d segments, want bounded maximum 4096", radius, got)
+		}
+	}
+	if got := adaptiveEllipseSegmentsWithTolerance(100, 80, identity(), 0.01); got > 4096 || got < 12 {
+		t.Fatalf("ordinary ellipse segment count = %d, want [12,4096]", got)
+	}
+}
