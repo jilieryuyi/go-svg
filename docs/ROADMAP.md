@@ -17780,3 +17780,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Added regression coverage ensuring fallback face changes prevent pair kerning across faces.
 - Implementation and regression authoring are complete for this scoped invariant; runtime execution, independent renderer comparison, and acceptance remain pending.
 - Next: audit pair continuity across text-node/inline boundaries and font-resolution cost.
+
+
+### Incremental protocol checkpoint — L1725 (2026-12-19)
+
+- Audited SVG image source selection at the SVG 2 / SVG 1.1 XLink compatibility boundary.
+- Added grouped Render regressions in the existing image_element_test.go: a non-empty SVG 2 href wins over xlink:href; an explicitly empty or whitespace-only href does not fall back to the legacy XLink value; absence of href continues to use the existing XLink fallback test.
+- No production change was needed: drawSVGImage already distinguishes attribute absence from a present empty value and only falls back when href is absent.
+- **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** regression and documentation committed directly to main; runtime-unverified. GitHub Actions failures remain waived as requested.
+- **Next:** continue the image-resource protocol matrix with data-URI MIME parameters, percent-encoding and Base64 edge cases; keep unsupported external resources fail-closed.

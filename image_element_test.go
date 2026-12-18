@@ -9919,3 +9919,43 @@ func TestDrawSVGImageAlignmentGridObjectClipUsesBezierGeometricBounds(t *testing
 		t.Fatalf("Bezier object-bounds clip leaked into following sibling: %#v", sibling)
 	}
 }
+
+ 
+// L1725: SVG 2 href takes precedence over the legacy XLink href, including
+// when the SVG 2 attribute is present but empty.
+func TestSVGImageHrefPrecedenceOverXLinkHref(t *testing.T) {
+	blue := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			blue.Set(x, y, color.RGBA{B: 255, A: 255})
+		}
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, blue); err != nil {
+		t.Fatalf("encode blue PNG: %v", err)
+	}
+	blueURI := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	redURI := embeddedPNG(t)
+
+	tests := []struct {
+		name, href, xlinkHref string
+		want                  color.NRGBA
+	}{
+		{name: "non-empty href wins", href: blueURI, xlinkHref: redURI, want: color.NRGBA{B: 255, A: 255}},
+		{name: "empty href blocks XLink fallback", href: "", xlinkHref: redURI, want: color.NRGBA{}},
+		{name: "whitespace href blocks XLink fallback", href: "   ", xlinkHref: redURI, want: color.NRGBA{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			markup := "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"2\" height=\"2\" viewBox=\"0 0 2 2\"><image href=\"" + tt.href + "\" xlink:href=\"" + tt.xlinkHref + "\" width=\"2\" height=\"2\"/></svg>"
+			img, err := Render([]byte(markup), Options{Width: 2, Height: 2})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA)
+			if got != tt.want {
+				t.Fatalf("image pixel = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}

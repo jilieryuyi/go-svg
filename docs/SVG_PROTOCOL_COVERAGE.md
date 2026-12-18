@@ -11966,3 +11966,10 @@ Added CRLF/CR/form-feed normalization before whitespace processing, with collaps
 Preserved the originating computed metrics for collapsed spaces emitted across inline boundaries. Added a regression for mixed 20px/10px inline runs. **Source authored; runtime-unverified.**
 
 Wrap-boundary follow-up: trimmed collapsed-space advance now comes from the originating run's font size; mixed 20px/10px regression added. **Runtime-unverified.**
+
+
+## SVG 2 compatibility boundary — image source selection (L1725)
+
+The SVG image source resolver prefers the unqualified SVG 2 href attribute whenever it is present. The legacy XLink xlink:href value is consulted only when the SVG 2 attribute is absent; a present-but-empty or whitespace-only href does not activate legacy fallback. The existing alternate-prefix test covers namespace-URI based XLink recognition. Grouped regressions for both precedence branches are in image_element_test.go.
+
+**Evidence:** source audit and regression source authored; local execution, independent-renderer comparison, and acceptance remain pending. This SVG 2 compatibility note is tracked separately from the SVG 1.1 clause denominator.
