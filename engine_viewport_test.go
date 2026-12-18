@@ -12552,13 +12552,29 @@ func TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary(t *testing
 			lastAccepted, firstRejected)
 	}
 
+	// The deepest accepted chain must still paint its terminal geometry; a nil
+	// error with a transparent result would be a false-positive boundary pass.
+	accepted, err := Render(buildAlternatingSVGReferenceChain(lastAccepted), opts)
+	if err != nil {
+		t.Fatalf("boundary-adjacent accepted render: %v", err)
+	}
+	got := color.NRGBAModel.Convert(accepted.At(1, 1)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("last accepted reference-chain pixel = %#v, want opaque red", got)
+	}
+
 	// Re-run the exact boundary pair to ensure rejection does not leave shared
 	// state behind or make the immediately valid document fail on a fresh render.
 	if _, err := Render(buildAlternatingSVGReferenceChain(firstRejected), opts); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("boundary rejection error = %v, want ErrDocumentTooComplex", err)
 	}
-	if _, err := Render(buildAlternatingSVGReferenceChain(lastAccepted), opts); err != nil {
+	again, err := Render(buildAlternatingSVGReferenceChain(lastAccepted), opts)
+	if err != nil {
 		t.Fatalf("boundary-adjacent accepted render after rejection: %v", err)
+	}
+	got = color.NRGBAModel.Convert(again.At(1, 1)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("accepted reference-chain pixel after rejection = %#v, want opaque red", got)
 	}
 }
 
