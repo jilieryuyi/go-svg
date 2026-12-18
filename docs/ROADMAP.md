@@ -17879,3 +17879,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** tests and documentation committed directly to main; runtime-unverified. GitHub Actions failures remain waived as requested.
 - **Next:** continue protocol-first review of SVG 1.1/SVG 2 presentation-property mapping and computed-value boundaries; distinguish accepted syntax from observable rendering support, and keep test cases grouped by module.
+
+
+### Incremental protocol checkpoint — L1736 (2026-12-19)
+
+- Added `TestGradientHrefPrecedenceOverXLinkHref` in the existing `gradient_test.go`; no new test file.
+- Covered SVG 2 `href` winning over conflicting `xlink:href`, legacy fallback when `href` is absent, and no fallback for present-but-empty `href`.
+- Source audit confirms the resolver branches on attribute presence (`hasHref`), not non-empty content; no production change was necessary.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** regression committed directly to `main`; runtime-unverified. GitHub Actions failures remain waived as requested.
+- **Next:** continue gradient href shadow-tree review, especially inherited stop styles and custom-property/currentColor resolution across nested `<use>` hosts; distinguish actual CSS inheritance from resource-template inheritance.
