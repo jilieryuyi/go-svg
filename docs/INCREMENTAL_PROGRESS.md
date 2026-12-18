@@ -22,7 +22,16 @@ Last updated: 2026-12-19
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` when a working Go environment is available. |
 | GitHub Actions | Temporarily waived | Infrastructure/package-loading failures are not treated as successful validation. |
 
-## Latest increment — L1712: XHTML line breaks in foreignObject
+## Latest increments
+
+### L1713 — foreignObject white-space keyword normalization
+
+- Normalize case and surrounding whitespace for supported CSS white-space keywords in both XHTML descendant styles and inherited SVG host styles.
+- Store the normalized computed value for downstream layout.
+- Grouped regression coverage in engine_viewport_test.go exercises all five supported values.
+- Implementation: 100%; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+### L1712 — XHTML line breaks in foreignObject
 
 - Added a dedicated internal line-break node for XHTML `<br>`.
 - Forced breaks work in nested inline wrappers and preserve leading, consecutive, and trailing empty lines.
@@ -41,7 +50,7 @@ Progress for L1712:
 
 ## Next actions
 
-1. Audit whitespace ownership and line breaking across nested inline wrappers, including transitions among `normal`, `nowrap`, `pre`, `pre-wrap`, and `pre-line`.
+1. Audit whitespace ownership and line-breaking opportunities across nested inline wrappers and transitions among `normal`, `nowrap`, `pre`, `pre-wrap`, and `pre-line`.
 2. Reconcile the next apparent SVG 1.1 static-clause gaps against current source and later ledger entries before implementing anything.
 3. Prefer end-to-end Render oracles for observable semantics; retain helper tests for parser/math/geometry boundaries.
 4. Keep all related foreignObject layout tests in `engine_viewport_test.go`, and keep stroke/path tests in `stroke_test.go`.
