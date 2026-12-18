@@ -18580,3 +18580,52 @@ func TestNestedSVGViewBoxComposesWithAncestorAndDescendantTransforms(t *testing.
 		})
 	}
 }
+
+
+// L1624: nested SVG viewport overflow defaults to clipping, while explicit
+// visible/auto/initial values allow paint beyond that viewport. Hidden, clip,
+// and scroll retain clipping; the outer SVG canvas remains the final boundary.
+func TestNestedSVGViewportOverflowDefaultsAndOverrides(t *testing.T) {
+	tests := []struct {
+		name, overflowAttr, style string
+		wantOutside bool
+	}{
+		{name: "unspecified defaults to clip", wantOutside: false},
+		{name: "visible attribute", overflowAttr: "visible", wantOutside: true},
+		{name: "visible CSS declaration", style: "overflow: visible", wantOutside: true},
+		{name: "auto behaves as visible", overflowAttr: "auto", wantOutside: true},
+		{name: "initial resets to visible", overflowAttr: "initial", wantOutside: true},
+		{name: "unset resets to initial", overflowAttr: "unset", wantOutside: true},
+		{name: "hidden clips", overflowAttr: "hidden", wantOutside: false},
+		{name: "clip clips", overflowAttr: "clip", wantOutside: false},
+		{name: "scroll clips without scrolling surface", overflowAttr: "scroll", wantOutside: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			styleAttr := ""
+			if tt.style != "" {
+				styleAttr = fmt.Sprintf(" style=%q", tt.style)
+			}
+			overflowAttr := ""
+			if tt.overflowAttr != "" {
+				overflowAttr = fmt.Sprintf(" overflow=%q", tt.overflowAttr)
+			}
+			src := fmt.Sprintf(
+				`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><svg x="5" y="5" width="10" height="10"%s%s><rect x="8" y="2" width="4" height="4" fill="red"/></svg></svg>`,
+				overflowAttr, styleAttr,
+			)
+			img, err := Render([]byte(src), Options{Width: 30, Height: 20})
+			if err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			inside := img.RGBAAt(14, 8).A == 255
+			outside := img.RGBAAt(16, 8).A == 255
+			if !inside {
+				t.Fatal("paint inside nested viewport is missing")
+			}
+			if outside != tt.wantOutside {
+				t.Fatalf("paint outside nested viewport visible=%v, want %v", outside, tt.wantOutside)
+			}
+		})
+	}
+}

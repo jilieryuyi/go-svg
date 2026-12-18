@@ -16616,3 +16616,14 @@ Added two raster-bound regressions in `engine_viewport_test.go`: an ancestor gro
 - [x] Derive expected device-space bounds for ancestor and descendant transform composition.
 - [x] Add root-to-nested and nested-to-descendant transform regression cases.
 - [ ] Run focused/full Go tests and compare fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1624: nested SVG overflow defaults and overrides
+
+Added a table-driven raster regression for nested SVG viewport overflow. It checks the unspecified nested-viewport default, presentation-attribute and CSS `visible`, `auto`, CSS-wide `initial`/`unset`, and the clipping behavior of `hidden`, `clip`, and `scroll`. Each case samples both an interior pixel and paint extending beyond the nested viewport while remaining inside the root canvas.
+
+**Progress: 2/3 tasks complete (67%); execution and independent SVG renderer comparison remain pending.**
+
+- [x] Audit computed overflow handling for nested SVG viewport defaults and explicit values.
+- [x] Add pixel checks for visible and clipping values, including CSS declaration handling.
+- [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.

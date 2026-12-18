@@ -2324,3 +2324,8 @@ Targeted source audit: `parsePreserveAspectRatio` accepts `none` with the option
 ## L1623 — VP-004 / VP-005: nested viewport transform composition
 
 Added `TestNestedSVGViewBoxComposesWithAncestorAndDescendantTransforms` to assert exact device-space bounds for (1) an ancestor group applying translation and non-uniform scale to a nested SVG viewport and (2) a descendant translated group inside the nested viewBox. The cases explicitly exercise a non-zero viewBox origin. Evidence state: authored — unverified; no production behavior change is claimed.
+
+
+## L1624 — VP-006: nested SVG overflow default and explicit values
+
+Source audit: `nestedSVGViewportClipsOverflow` applies the nested SVG default clip when overflow is unspecified, resolves CSS variables, treats `visible`/`initial`/`unset` as non-clipping, and treats `hidden`/`clip`/`scroll` as clipping. Added `TestNestedSVGViewportOverflowDefaultsAndOverrides` to exercise these branches with raster samples. Evidence state: authored — unverified; no production fix is claimed.

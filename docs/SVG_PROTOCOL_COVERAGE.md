@@ -11424,3 +11424,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1623 — nested viewBox transform composition
 
 `engine_viewport_test.go`: `TestNestedSVGViewBoxComposesWithAncestorAndDescendantTransforms` checks ancestor `translate + scale` and descendant `translate` around a nested SVG viewport with non-zero viewBox origin and `preserveAspectRatio="none"`. Evidence state: authored regression only; runtime execution and independent-renderer comparison remain pending. This does not close the broader transform or `<use>` conformance inventory.
+
+
+## L1624 — nested SVG viewport overflow defaults and values
+
+`engine_viewport_test.go`: `TestNestedSVGViewportOverflowDefaultsAndOverrides` covers unspecified nested viewport clipping, `visible` via attribute/CSS, `auto`, CSS-wide `initial`/`unset`, and clipping values `hidden`, `clip`, and `scroll`. It samples inside and outside the nested viewport while remaining inside the root canvas. Evidence state: authored regression only; execution and independent-renderer comparison pending. This is not a claim that the complete overflow model is conformant.
