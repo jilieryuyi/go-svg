@@ -574,3 +574,4 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Production validation and grouped regression tests are committed. Runtime execution and independent-renderer comparison remain pending.
 
 **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+- Additional boundary check: empty custom-property names such as `var(--)` are rejected; regression coverage includes this malformed reference.
