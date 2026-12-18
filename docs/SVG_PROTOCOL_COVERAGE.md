@@ -10744,3 +10744,12 @@ The geometry-only bounds traversal now passes the selected computed-font x-heigh
 `TestSVGGeometryBoundsUseSelectedFontXHeight` is grouped in the existing `engine_viewport_test.go` and covers rect, circle, ellipse, and line bounds with a 0.62em provider metric. No separate test file was added.
 
 **Evidence: implementation and regression source committed; runtime-unverified.** Pattern/Marker and clip-resource consumers, remaining CSS math call sites, Render-level pixel validation, full Go execution, and independent-renderer comparison remain open. This does not establish complete `ex` support or a global SVG coverage percentage.
+
+
+## 2026-12-18 — L1504 selected-font x-height clip propagation
+
+**Evidence state: Implemented — runtime unverified.**
+
+The selected-font x-height is now threaded through the nested SVG and foreignObject SVG 1.1 `clip:rect()` consumers. Marker rendering resolves the Marker style's x-height before evaluating its clip rectangle. Pattern clip masking accepts an explicit x-height from its content style. Focused regressions were grouped in the existing `pattern_test.go` and `engine_viewport_test.go` files.
+
+Remaining gaps: Pattern-local font-family selection can still inherit a stale x-height; provider-backed Render pixel coverage for nested SVG and Marker remains open; focused/full Go execution and independent renderer comparisons have not run. Do not count this slice as accepted or use it to infer a global percentage.
