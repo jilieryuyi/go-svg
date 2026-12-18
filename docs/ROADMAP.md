@@ -17270,3 +17270,12 @@ Tests added to the existing `filter_test.go`:
 - Extended the existing `rounded_rect_test.go` transformed pathLength regression with a nested affine shear matrix; no new test file was created.
 - The oracle independently transforms the rounded outline points and checks calibrated dash output against explicit local-distance (ordinary stroke) and host-distance (non-scaling stroke) dash lengths.
 - Source-level regression only: gofmt, focused/full Go tests, and independent renderer comparison remain outstanding. SVG protocol coverage is not declared accepted from authored tests alone.
+
+
+### Rounded-rectangle pathLength percentage dash components (2026-12-19)
+
+- [x] Add percentage-only dash regression proving `pathLength` does not alter viewport-relative dash components.
+- [x] Add mixed percentage/absolute dash regression with an explicit perimeter-derived numeric oracle.
+- [x] Keep the new cases in the existing `rounded_rect_test.go` and record the result in the SVG 1.1 clause ledger.
+- [ ] Run focused/full Go validation and compare pixels with an independent SVG renderer.
+- **Progress: 3/4 tasks complete (75%); runtime validation remains outstanding.**
