@@ -16201,3 +16201,8 @@ Added a failure-path regression for a referenced clipPath whose descendant is an
 ## 2026-12-18 — L1586: `<use>` inside clipPath geometry
 
 Added a regression for a clipPath child `<use>` referencing a basic rectangle, asserting the instance x/y offset in the resulting clip mask. Test remains grouped in `engine_viewport_test.go`. Status: committed on `main`, pending Go execution and independent renderer comparison.
+
+
+## 2026-12-18 — L1587: Missing and wrong-type ClipPath references
+
+Added a grouped regression for missing clipPath IDs, IDs resolving to non-clipPath elements, and `clip-path: none`. It asserts the target remains visible and rendering succeeds. Status: committed on `main`, pending Go execution and independent renderer comparison.
