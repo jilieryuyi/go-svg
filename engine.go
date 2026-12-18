@@ -7787,24 +7787,11 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 // are conservative: they may include gaps between disjoint clip children.
 // It supports userSpaceOnUse and a constrained objectBoundingBox mapping for
 // direct geometry children; unsupported resource forms fail closed.
-func markerClipPathResourceHasNestedClipPath(clip *svgNode, ids map[string]*svgNode) bool {
+func markerClipPathResourceHasNestedClipPath(clip *svgNode, _ map[string]*svgNode) bool {
 	if clip == nil { return false }
 	rootValue := strings.TrimSpace(nodeProperty(clip, "clip-path"))
-	if rootValue != "" && !strings.EqualFold(rootValue, "none") &&
-		!strings.EqualFold(rootValue, "initial") && !strings.EqualFold(rootValue, "unset") {
-		return true
-	}
-	for _, child := range clip.children {
-		value := strings.TrimSpace(nodeProperty(child, "clip-path"))
-		if value != "" && !strings.EqualFold(value, "none") &&
-			!strings.EqualFold(value, "initial") && !strings.EqualFold(value, "unset") {
-			return true
-		}
-		if markerSubtreeHasNestedClipPath(child, ids, nil) {
-			return true
-		}
-	}
-	return false
+	return rootValue != "" && !strings.EqualFold(rootValue, "none") &&
+		!strings.EqualFold(rootValue, "initial") && !strings.EqualFold(rootValue, "unset")
 }
 
 func markerObjectBoundingBoxClipChildLengthsSupported(child *svgNode) bool {
@@ -7835,53 +7822,57 @@ func markerObjectBoundingBoxClipChildLengthsSupported(child *svgNode) bool {
 func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget,
 	parentStyle svgStyle, objectBounds ...floatBounds) (floatBounds, bool, error) {
+	return markerClipPathBoundsInContentSpaceRecursive(clip, ids, useStack,
+		viewportWidth, viewportHeight, fontSize, rootFontSize, budget, parentStyle,
+		objectBounds, make(map[*svgNode]bool))
+}
+
+func markerClipPathBoundsInContentSpaceRecursive(clip *svgNode, ids map[string]*svgNode, useStack map[string]bool,
+	viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget,
+	parentStyle svgStyle, objectBounds []floatBounds, clipStack map[*svgNode]bool) (floatBounds, bool, error) {
 	var bounds floatBounds
-	if markerClipPathResourceHasNestedClipPath(clip, ids) {
+	if clip == nil || clip.name != "clipPath" || clip.namespaceURI != svgNamespaceURI || clipStack[clip] {
 		return bounds, false, nil
 	}
-	if clip == nil || clip.name != "clipPath" || clip.namespaceURI != svgNamespaceURI {
-		return bounds, false, nil
-	}
+	// A clipPath resource's own clip-path would require defining and mapping
+	// the resource element's object box. Keep that case fail-closed; nested
+	// clip-paths on its direct geometry children are composed recursively below.
+	if markerClipPathResourceHasNestedClipPath(clip, ids) { return bounds, false, nil }
+	clipStack[clip] = true
+	defer delete(clipStack, clip)
+
 	units := strings.TrimSpace(clip.attrs["clipPathUnits"])
 	objectBoundingBox := units == "objectBoundingBox"
 	if objectBoundingBox {
-		if len(objectBounds) != 1 || !objectBounds[0].usable() {
-			return bounds, false, nil
-		}
+		if len(objectBounds) != 1 || !objectBounds[0].usable() { return bounds, false, nil }
 		viewportWidth, viewportHeight = 1, 1
 	}
-	if units == "" {
-		units = "userSpaceOnUse"
-	}
-	if units != "userSpaceOnUse" && !objectBoundingBox {
-		return bounds, false, nil
-	}
+	if units == "" { units = "userSpaceOnUse" }
+	if units != "userSpaceOnUse" && !objectBoundingBox { return bounds, false, nil }
 	if objectBoundingBox {
 		for _, child := range clip.children {
 			switch child.name {
 			case "path", "rect", "circle", "ellipse", "line", "polygon", "polyline":
-			default:
-				return bounds, false, nil
+			default: return bounds, false, nil
 			}
-			if !markerObjectBoundingBoxClipChildLengthsSupported(child) {
-				return bounds, false, nil
-			}
+			if !markerObjectBoundingBoxClipChildLengthsSupported(child) { return bounds, false, nil }
 		}
 	}
 	clipStyle := styleFor(clip, parentStyle)
 	for _, child := range clip.children {
-		if !svgClipPathChildIsGeometry(child) {
-			return floatBounds{}, false, nil
-		}
+		if !svgClipPathChildIsGeometry(child) { return floatBounds{}, false, nil }
 		if child.name == "use" && !svgClipPathUseHasDirectGeometryReference(child, ids) {
 			return floatBounds{}, false, nil
 		}
 		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack,
 			viewportWidth, viewportHeight, clipStyle.fontSize, rootFontSize, budget,
 			svgBoundsOptions{parentStyle: clipStyle})
-		if err != nil {
-			return floatBounds{}, false, err
-		}
+		if err != nil { return floatBounds{}, false, err }
+		childBounds, childClipSupported, childClipErr := markerChildClipPathBoundsRecursive(child,
+			childBounds, ids, useStack, viewportWidth, viewportHeight, clipStyle.fontSize,
+			rootFontSize, budget, clipStyle, clipStack)
+		if childClipErr != nil { return floatBounds{}, false, childClipErr }
+		if !childClipSupported { return floatBounds{}, false, nil }
 		childStyle := styleFor(child, clipStyle)
 		var childViewBox floatBounds
 		childHasViewBox := false
@@ -7913,9 +7904,7 @@ func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, 
 		box := objectBounds[0]
 		mapping := matrix{a: box.width(), d: box.height(), e: box.minX, f: box.minY}
 		var mapped floatBounds
-		if err := mapped.addBoundsChecked(transformed, mapping); err != nil {
-			return floatBounds{}, false, err
-		}
+		if err := mapped.addBoundsChecked(transformed, mapping); err != nil { return floatBounds{}, false, err }
 		transformed = mapped
 	}
 	return transformed, true, nil
@@ -7965,6 +7954,13 @@ func markerSubtreeHasNestedClipPath(root *svgNode, ids map[string]*svgNode, refe
 func markerChildClipPathBounds(child *svgNode, childBounds floatBounds, ids map[string]*svgNode,
 	useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64,
 	budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds, bool, error) {
+	return markerChildClipPathBoundsRecursive(child, childBounds, ids, useStack,
+		viewportWidth, viewportHeight, fontSize, rootFontSize, budget, parentStyle, make(map[*svgNode]bool))
+}
+
+func markerChildClipPathBoundsRecursive(child *svgNode, childBounds floatBounds, ids map[string]*svgNode,
+	useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64,
+	budget *temporarySurfaceBudget, parentStyle svgStyle, clipStack map[*svgNode]bool) (floatBounds, bool, error) {
 	raw := strings.TrimSpace(nodeProperty(child, "clip-path"))
 	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
 		return childBounds, true, nil
@@ -8003,8 +7999,8 @@ func markerChildClipPathBounds(child *svgNode, childBounds floatBounds, ids map[
 		if boundsErr != nil { return floatBounds{}, false, boundsErr }
 		objectBounds = []floatBounds{fillBounds}
 	}
-	clipBounds, supported, err := markerClipPathBoundsInContentSpace(clip, ids, useStack,
-		viewportWidth, viewportHeight, fontSize, rootFontSize, budget, parentStyle, objectBounds...)
+	clipBounds, supported, err := markerClipPathBoundsInContentSpaceRecursive(clip, ids, useStack,
+		viewportWidth, viewportHeight, fontSize, rootFontSize, budget, parentStyle, objectBounds, clipStack)
 	if err != nil || !supported {
 		return floatBounds{}, supported, err
 	}

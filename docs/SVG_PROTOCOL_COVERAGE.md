@@ -11565,3 +11565,10 @@ L1648 constraint: objectBoundingBox geometry rejects absolute-unit scalar length
 L1648 follow-up: transform-order regression coverage asserts that the clipPath transform is applied in normalized objectBoundingBox space before mapping to the target local bounding box. This does not broaden support for nested resources or exact clip regions.
 
 L1648 follow-up: objectBoundingBox clip children now include polygon/polyline when their points attribute is a finite, even-length numeric coordinate list (at least three pairs for polygon, two for polyline). Invalid point lists remain unsupported; this is bounded AABB support, not exact polygon clipping.
+
+
+## 2026-12-18 — L1649: recursive Marker child clipPath composition
+
+engine.go now composes clip-path references attached to direct geometry children of Marker clipPath resources recursively. Each nested clip is intersected in child-local coordinates before the child's transform is applied. The recursive resource stack rejects cycles; resource-level clip-path on the clipPath element itself remains unsupported. marker_test.go covers a two-level nested clip intersection and cyclic resource rejection.
+
+**Progress: 3/4 tasks complete (75%); runtime execution and independent-renderer comparison pending.**

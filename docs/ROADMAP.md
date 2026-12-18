@@ -16914,3 +16914,14 @@ L1648 follow-up: constrained objectBoundingBox support now rejects absolute-unit
 L1648 follow-up: added a transform-order regression case. The clipPath's own transform is evaluated in normalized objectBoundingBox coordinates before the normalized clip bounds are mapped into the target element's local object box. The implementation comment now documents both supported unit modes and the constrained nature of the latter.
 
 L1648 follow-up: expanded constrained objectBoundingBox clip geometry to polygon/polyline point lists. Point coordinates are validated as finite numeric pairs before the existing geometry-bounds path is used; malformed or incomplete lists fail closed. Added positive polygon and malformed-points regression tests.
+
+
+## 2026-12-18 — L1649: Recursive Marker child clipPath composition
+
+Implemented recursive composition for clip-path references attached to direct geometry children inside Marker clipPath resources. A child's own clip region is intersected in that child's local coordinate space before its transform is applied, and nested clipPath resources are measured through the same bounded geometry path. A per-evaluation resource stack detects cyclic clipPath chains and fails closed. A clipPath resource's own clip-path remains explicitly unsupported because its resource-element object-box mapping is a separate semantic case.
+
+**Progress: 3/4 tasks complete (75%); runtime validation pending.**
+- [x] Compose a direct clipPath child's nested clip-path before applying its transform.
+- [x] Preserve userSpaceOnUse and constrained objectBoundingBox mapping for each nested resource.
+- [x] Reject cyclic clipPath resource chains without recursion.
+- [ ] Add raster/reference-renderer parity and integrate nested clip extents with Marker mask/filter/opacity and host-vertex bounds.

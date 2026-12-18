@@ -12799,3 +12799,44 @@ func TestMarkerObjectBoundingBoxClipPathRejectsMalformedPolygonPoints(t *testing
 		t.Fatalf("malformed polygon points must be rejected, supported=%v err=%v", supported, err)
 	}
 }
+
+
+func TestMarkerClipPathComposesNestedChildClipPaths(t *testing.T) {
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"x":"0", "y":"0", "width":"20", "height":"20", "clip-path":"url(#outer)",
+	}}
+	outer := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"userSpaceOnUse"}}
+	outer.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"x":"2", "y":"2", "width":"16", "height":"16", "clip-path":"url(#inner)",
+	}}}
+	inner := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"userSpaceOnUse"}}
+	inner.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"x":"5", "y":"4", "width":"8", "height":"10",
+	}}}
+	ids := map[string]*svgNode{"outer":outer, "inner":inner}
+	paint := floatBounds{minX:0,minY:0,maxX:20,maxY:20,valid:true}
+	got, supported, err := markerChildClipPathBounds(child, paint, ids, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16})
+	if err != nil { t.Fatal(err) }
+	if !supported { t.Fatal("nested direct-child clipPath should be supported") }
+	want := floatBounds{minX:5,minY:4,maxX:13,maxY:14,valid:true}
+	if got != want { t.Fatalf("nested clipped bounds = %#v, want %#v", got, want) }
+}
+
+func TestMarkerClipPathNestedChildCycleFailsClosed(t *testing.T) {
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"width":"20", "height":"20", "clip-path":"url(#a)",
+	}}
+	a := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"userSpaceOnUse"}}
+	b := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"userSpaceOnUse"}}
+	a.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"width":"20", "height":"20", "clip-path":"url(#b)",
+	}}}
+	b.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"width":"20", "height":"20", "clip-path":"url(#a)",
+	}}}
+	ids := map[string]*svgNode{"a":a, "b":b}
+	paint := floatBounds{minX:0,minY:0,maxX:20,maxY:20,valid:true}
+	if _, supported, err := markerChildClipPathBounds(child, paint, ids, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err != nil || supported {
+		t.Fatalf("cyclic nested clipPath must fail closed, supported=%v err=%v", supported, err)
+	}
+}
