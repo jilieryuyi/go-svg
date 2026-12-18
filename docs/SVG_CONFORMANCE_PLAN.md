@@ -10659,3 +10659,10 @@ Add render-equivalence regressions for path-length var() values inherited from a
 Add path-length render-equivalence tests for custom-property inherit/unset, initial, revert, and revert-layer. Also cover a custom property that exists but substitutes to a value invalid for path-length: var() fallback must not be selected, and the invalid-at-computed-value declaration must not revive the pathLength presentation attribute because path-length is non-inherited and its unset result is initial none. Keep tests in paint_test.go.
 
 **Status: authored — runtime-unverified.** Verify @layer parsing and rollback with execution. Remaining work includes user-origin behavior, nested cascade-layer/important interactions, invalid token streams, and browser reference comparison.
+
+
+## L1421 — important-layer rollback and collector audit (2026-12-18)
+
+Corrected the layer collector to use the layer's previously registered index rather than calling the two-argument registration helper with one argument. Added a rendering regression for !important custom-property declarations: important layer order reverses, and revert-layer removes the winning layer to reveal the next important layer. Keep all path-length protocol tests grouped in paint_test.go.
+
+**Status: authored — runtime-unverified.** Local execution was attempted but the environment could not resolve github.com to clone the repository. Next validate gofmt and focused/full tests in an environment with the Go toolchain and repository checkout. Then test nested and anonymous layer rollback and browser-reference parity.
