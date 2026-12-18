@@ -19747,3 +19747,32 @@ func TestForeignObjectPreWrapSpaceSurvivesFollowingNormalInline(t *testing.T) {
 		t.Errorf("preserved separator lost pre-wrap run ownership: %#v", box.lines[0].runs)
 	}
 }
+
+
+// L1718: pre-wrap break opportunities remain effective when the preserved
+// separator is emitted by a different adjacent inline element.
+func TestForeignObjectPreWrapBreakOpportunityAcrossInlineNodes(t *testing.T) {
+	makeRoot := func(parts ...*foreignLayoutNode) *foreignLayoutNode {
+		return &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: parts}
+	}
+	inline := func(value string) *foreignLayoutNode {
+		return &foreignLayoutNode{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: value},
+		}}
+	}
+	t.Run("space in adjacent inline", func(t *testing.T) {
+		box, err := layoutForeignObject(makeRoot(inline("ab"), inline(" "), inline("cd")), 24, 100)
+		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+		if len(box.lines)!=2 || box.lines[0].text!="ab " || box.lines[1].text!="cd" {
+			t.Fatalf("lines=%#v, want preserved separator across inline nodes", box.lines)
+		}
+	})
+	t.Run("tab in adjacent inline", func(t *testing.T) {
+		box, err := layoutForeignObject(makeRoot(inline("a"), inline("\t"), inline("b")), 40, 100)
+		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+		if len(box.lines)!=2 || box.lines[0].text!="a\t" || box.lines[1].text!="b" {
+			t.Fatalf("lines=%#v, want preserved tab break across inline nodes", box.lines)
+		}
+		if box.lines[0].width!=40 { t.Errorf("first line width=%v, want 40", box.lines[0].width) }
+	})
+}
