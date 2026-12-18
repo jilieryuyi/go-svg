@@ -10978,6 +10978,8 @@ Extended `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` with a `symbol` ca
 
 ## L1522 — referenced SVG viewport and degenerate objectBoundingBox targets
 
+**Progress: 3/4 tasks complete (75%); execution and reference-renderer acceptance remain pending.**
+
 Extended the existing `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` table with a referenced nested `svg` element carrying a `viewBox` and `preserveAspectRatio="none"`, instantiated through a sized `use`. Expanded its degenerate-geometry subtest into a compact table covering both zero-width and zero-height referenced rectangles. All cases remain in `engine_viewport_test.go`; no new test file was added.
 
 **Status: regression source authored and committed on `main`; runtime-unverified.** This adds evidence for the referenced-SVG viewport and second degenerate axis only. It does not claim the implementation is conformant or that SVG coverage is 100%. Next: run focused tests and the full Go suite/vet when a working local Go environment is available, then compare viewport and degenerate cases with an independent SVG renderer.
