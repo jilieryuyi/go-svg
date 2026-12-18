@@ -1439,3 +1439,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | CSS/SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-048 | CSS Cascade Level 5 revert / revert-layer; CSS Variables Level 1 §3 | Preserve winning stylesheet layer or inline context after var() substitution, then apply clip rollback and retain presentation-hint fallback | engine.go: stylesheetWinningLayer, styleFor; clip_test.go: TestNestedSVGClipRevertLayerSameLayerAndVarFallback | Implemented — runtime unverified | Nested rollback chains, post-rollback inline-vs-stylesheet precedence, and invalid-at-computed-value semantics |
+
+## L1377 — shared post-substitution cascade rollback
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CSS-CASCADE-DB-049 | CSS Cascade Level 5 §§6.1, 6.4.3, 7.3.5; CSS Variables Level 1 §3; SVG 1.1 legacy `clip` | Apply `revert` / `revert-layer` after custom-property substitution using a shared candidate stream; preserve declaration metadata; remove complete layers; honor inline-vs-stylesheet and reversed important-layer order; reach presentation hints only after author rollback; apply property-specific invalid-at-computed-value semantics | `engine.go`: `cssCascadeCandidates`, shared resolver (planned), `styleFor`; `clip_test.go` | Planned — not implemented | Confirm exact computed-value fallback and preserve clip parsing/inheritance; do not imply non-author origins are modeled |
+undefined
