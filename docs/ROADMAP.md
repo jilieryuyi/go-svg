@@ -15322,3 +15322,17 @@ Corrected aggregate budget handling for an omitted coincident-endpoint arc after
 
 
 L1466 follow-up: tightened the fixture assertion to reject any phantom subpath from the omitted arc.
+
+
+## Active SVG Path conformance increment — L1467 (2026-12-18)
+
+**Status: planned and regression authored; implementation source-reviewed; runtime-unverified.**
+
+- [x] Preserve the existing exact aggregate-point boundary fixture for omitted coincident-endpoint arcs after `closepath`.
+- [x] Add zero-radius arc coverage after `closepath`: because SVG defines a zero-radius arc as a straight line, the parser must create the implicit subpath start and endpoint.
+- [x] Keep both exact-capacity and one-point-over cases in the existing `path_parser_test.go`; do not create another test file.
+- [ ] Execute focused Path parser tests and `go test ./...` in a working Go environment.
+- [ ] Run `go vet ./...` and compare relevant arc/path fixtures with an independent SVG renderer.
+- [ ] Continue the next Path budget audit: repeated `closepath`, moveto accounting, and aggregate point-limit transitions.
+
+**Progress:** 3/6 source/planning items complete (50%); 3 validation/next-audit items remain. This is task progress, not an SVG protocol coverage percentage.
