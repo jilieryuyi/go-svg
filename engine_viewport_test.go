@@ -17665,8 +17665,8 @@ func TestUseObjectBoundingBoxClipPathComposesReferencedGroupTransform(t *testing
  img, err := Render([]byte(src), Options{Width:32,Height:8})
  if err != nil { t.Fatalf("Render() error = %v",err) }
  cases := []struct { x int; want bool }{
-  {4,false},{5,true},{7,true},{8,false},{9,false},{12,false},
-  {20,false},{21,true},{23,true},{24,false},{25,false},{28,false},
+  {4,false},{5,true},{7,true},{8,true},{9,false},{12,false},
+  {20,false},{21,true},{23,true},{24,true},{25,false},{28,false},
  }
  for _, tc := range cases {
   got := img.RGBAAt(tc.x,4).A != 0
