@@ -10967,3 +10967,10 @@ Added `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` to the existing viewp
 Extended `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` with a referenced group carrying its own transform and a host `use` carrying both x/y and a transform. Pixel assertions distinguish the expected clipped half from the unpainted half after the combined placement.
 
 **Status: regression authored and committed — runtime unverified.** The bounds path applies the referenced target transform and use offset while the clip pipeline separately applies the host use transform. The new case is intended to detect double application or omission. No production change is justified without executing the regression. Symbol/viewBox instances and degenerate bounds remain open; Go tests/vet have not been run.
+
+
+## L1521 — symbol viewBox and degenerate objectBoundingBox targets
+
+Extended `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` with a `symbol` carrying a `viewBox`, explicit `preserveAspectRatio="none"`, and a sized `use` instance. The half-width clip asserts painted and transparent pixels on opposite halves after viewBox scaling and instance placement. Added a zero-width referenced rectangle case asserting the complete output remains transparent because no valid object bounding box exists.
+
+**Status: regression authored and committed — runtime unverified.** No production change is made pending execution. Additional referenced-`svg` viewport variants and nonzero degenerate-height cases remain candidates; Go tests/vet have not been run.
