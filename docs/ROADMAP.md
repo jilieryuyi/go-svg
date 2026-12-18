@@ -14435,3 +14435,11 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Fixture design avoids applying a second parent viewport clip, isolating computed-value inheritance.
 - Status: authored and committed; tests and independent-renderer comparison remain unverified.
 - Next L1352: cover inherited `auto` and custom-property substitution to `inherit`, then validate invalid-at-computed-value fallback.
+ 
+## 2026-12-18 — SVG conformance L1352: clip inherit and var() matrix
+
+- Added `TestNestedSVGClipCSSInheritAutoAndVarSubstitution` to the existing `clip_test.go`.
+- Cases cover parent computed `auto`, inherited custom property token `inherit`, var fallback to `inherit`, and invalid var substitution to initial `auto`.
+- Every case compares pixels with an explicit computed-value baseline and checks that output is non-empty.
+- Status: authored and committed; Go tests, gofmt, and independent renderer comparison remain unverified.
+- Next L1353: audit `revert` / `revert-layer` behavior against the parser's actual cascade-layer capabilities before adding expectations.
