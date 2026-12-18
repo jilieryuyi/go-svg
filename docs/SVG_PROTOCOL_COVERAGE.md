@@ -12743,3 +12743,12 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+ 
+### Marker viewport clipping after descendant filter expansion (L1839)
+
+- [x] Apply a descendant `feOffset` that expands painted output beyond the Marker viewport.
+- [x] Assert filtered pixels inside the viewport remain visible.
+- [x] Assert expanded pixels outside the viewport are clipped.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
