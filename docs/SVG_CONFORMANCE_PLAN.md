@@ -11401,3 +11401,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`; no new test file was added.
 - Evidence: **Implemented — unverified**. Source committed; focused/full Go tests and independent SVG renderer comparison remain outstanding.
 - Next: audit fractional/pixel-center clip boundaries under composed transforms, then validate L1562–L1568 together.
+
+
+## L1569 — fractional clipPath edge pixel coverage (2026-12-18)
+
+- Added a rendered-pixel regression for a `userSpaceOnUse` clip rectangle with fractional x/y origin and fractional width/height.
+- The test checks partial alpha at all four fractional boundaries, fully opaque coverage in the interior, and transparency outside the clip.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Test source committed; actual Go execution and independent SVG renderer comparison remain outstanding. In particular, partial-alpha expectations must be confirmed against the renderer's antialiasing model.
+- Next: test fractional clip boundaries after a composed transform, then examine mixed `clipPathUnits` in nested use instances; validate L1562–L1569 as a group.
