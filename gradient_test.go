@@ -5067,3 +5067,40 @@ func TestCSSLayerFlatteningDeepNesting(t *testing.T) {
 		t.Fatalf("deep layer was not assigned a flattened order: %#v", rules[0])
 	}
 }
+
+func TestCSSLayerPathConstructionBudget(t *testing.T) {
+	parent, segment := "3:one", "two"
+	cost := len(parent) + len(strconv.Itoa(len(segment))) + 1 + len(segment)
+	budget := cost - 1
+	if _, ok := appendCSSLayerPathWithinBudget(parent, segment, &budget); ok || budget != 0 {
+		t.Fatalf("over-budget path construction = ok %v, remaining %d", ok, budget)
+	}
+	budget = cost
+	got, ok := appendCSSLayerPathWithinBudget(parent, segment, &budget)
+	want := appendCSSLayerPath(parent, segment)
+	if !ok || got != want || budget != 0 {
+		t.Fatalf("exact-budget path = %q, ok %v, remaining %d; want %q", got, ok, budget, want)
+	}
+}
+
+func TestCSSLayerDuplicateAndAnonymousIdentity(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer named; @layer named { rect { fill: red; } } @layer named { circle { fill: blue; } } @layer { path { fill: green; } } @layer { ellipse { fill: black; } }", parent: root}
+	root.children = []*svgNode{style}
+	rules := collectCSSRules(root)
+	if len(rules) != 4 {
+		t.Fatalf("collectCSSRules() returned %d rules, want 4", len(rules))
+	}
+	if rules[0].layer != rules[1].layer {
+		t.Fatalf("repeated named layer paths differ: %q != %q", rules[0].layer, rules[1].layer)
+	}
+	if rules[2].layer == "" || rules[3].layer == "" || rules[2].layer == rules[3].layer {
+		t.Fatalf("anonymous layers must have distinct non-empty identities: %q, %q", rules[2].layer, rules[3].layer)
+	}
+	if rules[0].layerOrder != rules[1].layerOrder {
+		t.Fatalf("repeated named layer order differs: %d != %d", rules[0].layerOrder, rules[1].layerOrder)
+	}
+	if rules[2].layerOrder == rules[3].layerOrder {
+		t.Fatalf("anonymous layer order unexpectedly shared: %d", rules[2].layerOrder)
+	}
+}
