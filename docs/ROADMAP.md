@@ -14314,3 +14314,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Reused existing disconnected-tree and foreign-child namespace coverage instead of creating additional test files.
 - Status: committed; runtime verification still outstanding.
 - Next L1317: verify duplicate/forward/unresolved result reference semantics against Filter Effects and cross-check region propagation for duplicate result producers.
+
+
+## 2026-12-18 — SVG conformance L1317/L1318: duplicate result resolution
+
+- Confirmed against Filter Effects Level 1 that repeated result names resolve to the closest preceding primitive, while forward/nonexistent references behave as unspecified inputs.
+- Added dependency/region regression for duplicate result producers: the closest preceding producer alone receives the downstream requested region.
+- Added cross-slot dependency checks for `in2` and `feMergeNode` so all supported input forms share the same closest-preceding rule.
+- Existing render-level duplicate primary-input test remains the pixel-level check.
+- Status: committed; test execution not verified.
+- Next L1319: check fallback semantics for secondary and merge inputs against the specification, then add render tests for duplicate names in those slots.
