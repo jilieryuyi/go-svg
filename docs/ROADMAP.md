@@ -16908,3 +16908,5 @@ Added bounded support for Marker child `clipPathUnits="objectBoundingBox"`. The 
 - [x] Map normalized objectBoundingBox clip geometry into target-local coordinates.
 - [ ] Expand SVG 1.1 objectBoundingBox semantics and resource recursion edge cases.
 - [ ] Integrate mask/filter/opacity and host-vertex paint extents.
+
+L1648 follow-up: constrained objectBoundingBox support now rejects absolute-unit geometry lengths and polygon/polyline point lists rather than interpreting them as normalized coordinates. Only path and basic rectangle/ellipse/line geometry with unitless or percentage scalar attributes is accepted in this initial slice.
