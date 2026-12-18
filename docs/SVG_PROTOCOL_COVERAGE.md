@@ -8947,4 +8947,19 @@ No production change was made: the parser and dependency planner preserve the te
 
 Status: regression authored and committed — execution unverified. Focused Go tests, full `go test ./...`, `go vet ./...`, and independent browser/WPT comparison remain outstanding.
 
-Next L1312: specify and test CSS escape decoding for filter-primitive references and the invalid-value behavior for CSS-wide keywords, `default`, and malformed identifiers. Verify the required fallback semantics before modifying result registration or input lookup.
+Next L1313: verify escaped identifiers and invalid-value fallback through actual rendered pixel comparisons, including escaped built-in input keywords and both primary/secondary input slots.
+
+
+## L1312 — CSS custom-ident escape decoding and invalid-value fallback (2026-12-18)
+
+Normative references: [Filter Effects Level 1 §9.2](https://www.w3.org/TR/filter-effects-1/#CommonAttributes) defines `result` as `<custom-ident>` and `in` as the six reserved input keywords or a filter-primitive reference. [CSS Values and Units Level 4 §4.2](https://www.w3.org/TR/css-values-4/#custom-idents) excludes CSS-wide keywords and `default` from `<custom-ident>`; [CSS Syntax Level 3 §§4.3.7–4.3.12](https://www.w3.org/TR/css-syntax-3/#consume-an-escaped-code-point) defines identifier escape decoding.
+
+- Added `parseSVGFilterCustomIdent` in `filter.go`: decodes simple and 1–6 digit hexadecimal escapes, consumes the optional terminating CSS whitespace, maps zero/surrogate/out-of-range escapes to U+FFFD, preserves exact Unicode code points, and validates the CSS identifier start sequence (including escaped leading digits/punctuation).
+- CSS-wide keywords (`initial`, `inherit`, `unset`, `revert`, `revert-layer`) and reserved `default` are rejected as custom identifiers. Invalid `result` is treated as absent; invalid `in`/`in2` is treated as omitted, allowing the existing normative default-input behavior.
+- XML parsing normalizes `result`, `in`, and `in2` on SVG Filter primitives once, so dependency planning, rendering, and region tracking share the decoded spelling.
+- Added grouped tests to the existing `filter_test.go`: CSS escape forms, escaped leading characters, malformed/forbidden values, NBSP as a valid non-ASCII name code point, decoded result/input dependency matching, and invalid-value fallback.
+- Correction to L1311: CSS Syntax defines non-ASCII code points as name code points; NBSP is therefore valid within a CSS identifier (it is not one of CSS's five whitespace code points). It should not have been excluded from positive identifier fixtures.
+
+Status: implementation and regression tests committed; execution is **unverified**. Do not claim runtime conformance until focused tests, `go test ./...`, `go vet ./...`, race checks, and independent browser/WPT comparisons run.
+
+Next L1313: add rendered-output equivalence for escaped named results and escaped references, including an escaped spelling of a reserved built-in input keyword; verify invalid `in`, `in2`, and `result` behavior at both first and later primitive positions.
