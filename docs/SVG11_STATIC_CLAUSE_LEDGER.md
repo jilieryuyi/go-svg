@@ -2378,3 +2378,8 @@ Source audit: `svgStrokeBoundsExpansion` rejects non-scaling strokes and any non
 ## L1635 — VP-017: Marker bounds implementation dependency audit
 
 The renderer's Marker extents depend on flattened path placement vertices, tangent-derived orientation, markerUnits, host-space non-scaling-stroke handling, nested viewport/viewBox mapping, refX/refY translation, Marker child geometry, and viewport clipping/compositing. A viewport rectangle alone is not a valid bound when overflow can be visible; a stroke expansion omits Marker child paint. Resource-aware bounds must share placement/mapping logic with `renderMarkers`. No production bounds expansion is enabled by this audit. Evidence state: source trace and regression authoring complete; runtime execution and independent-renderer comparison pending.
+
+
+## L1635 — VP-018: shared Marker bounds guard
+
+`svgStyleHasMarkerPaint` now centralizes the computed-style Marker check used by ordinary stroke expansion and referenced `<use>` subtree classification. The consolidated regression covers start/mid/end on direct geometry, inherited child style, group inheritance, and `<use>` nodes. This removes duplicated policy checks without claiming resource-aware extents; Marker-bearing geometry remains conservatively excluded from embedded-SVG paint bounds. Evidence state: source changes and tests authored; runtime test execution pending.
