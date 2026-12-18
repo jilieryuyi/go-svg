@@ -15343,3 +15343,10 @@ L1466 follow-up: tightened the fixture assertion to reject any phantom subpath f
 Audited repeated `closepath` and a relative `moveto` following closepath. Added a grouped regression proving repeated Z commands do not create phantom subpaths or geometry, and that relative moveto uses the restored current point at the prior subpath start. Corrected L1467's synthetic exact-budget fixture to use 4,093 preceding line endpoints (plus the post-Z implicit start and endpoint) to reach exactly `maxSVGPathPoints`; the over-budget case uses 4,094.
 
 **Status:** source/test and plan updated; runtime-unverified. Next: audit consecutive moveto parameter groups, implicit lineto behavior, and aggregate-budget rejection across moveto-created subpaths.
+
+
+## 2026-12-18 — SVG Path conformance L1469
+
+Added grouped tests in `path_parser_test.go` for repeated moveto coordinate pairs (implicit lineto), including relative coordinates and a relative moveto after closepath. Added a comma-wsp acceptance/rejection matrix covering legal numeric separators and malformed leading/trailing/doubled/command-adjacent commas. Geometry is compared against explicitly expanded command forms, including exact bounds for the moveto cases.
+
+**Status:** test and plan authored; runtime-unverified. Source audit did not identify a confirmed implementation defect in these cases. Next: audit sign-adjacent numbers, decimal adjacency, exponent syntax, and arc-flag compact forms against SVG 1.1 §8.3. 
