@@ -13912,3 +13912,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - This records unsupported behavior and is not counted as implemented SVG 1.1 coverage.
 - Status: **Authored — unverified**; local Go execution remains outstanding.
 - Next L1277: audit image and foreignObject child geometry in ClipPath masks; L1278: nested svg viewport and switch traversal.
+
+
+## 2026-12-18 — embedded image as ClipPath geometry (L1277)
+
+- Added `TestClipPathEmbeddedImageUsesImageAlphaAsGeometry` to `clip_test.go`.
+- Uses the existing embedded PNG helper and checks an interior point plus four exterior edges of the image-defined clip.
+- Positive coverage is limited to embedded raster images; external image references remain unsupported.
+- Status: **Authored — unverified**; local Go execution remains outstanding.
+- Next L1278: audit foreignObject child rendering in ClipPath masks.
