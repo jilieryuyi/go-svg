@@ -10903,3 +10903,11 @@ The existing objectBoundingBox/use-instance test table now covers the three slic
 
 **Evidence: source regressions committed; runtime-unverified.** Verify slice viewport overflow and transform composition with focused execution and an independent SVG renderer.
 
+### L1527 — preserveAspectRatio inheritance and none-mode fallback
+
+The regression matrix now covers explicit CSS-wide inheritance, initial/unset fallback, and invalid-parent inheritance. A pixel-equivalence test covers `none meet` versus `none slice`; these modes must not diverge when alignment is `none`.
+
+The `defer` token remains rejected by nested-SVG viewport parsing in this increment. Its semantics must be handled in the relevant referencing-element context rather than accepted indiscriminately by the generic viewport parser.
+
+**Evidence: source tests committed; runtime-unverified.**
+
