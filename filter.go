@@ -54,10 +54,12 @@ func isSVGFilterInertChildElement(name string) bool {
 // inside transfer-function and merge-node elements. A static renderer keeps
 // these nodes inert rather than evaluating time-dependent animation.
 func isSVGFilterAnimationChildElement(name string) bool {
-	// SVG animation elements are accepted in these child positions, but this
-	// renderer is intentionally static: none of them are evaluated.
+	// SVG Filter Effects defines these nested positions for animate and set,
+	// plus descriptive/script children. animateMotion and animateTransform
+	// are not in the content models for feMergeNode, feFunc*, or light sources.
+	// Accepted animation elements remain inert in this static renderer.
 	switch name {
-	case "animate", "animateMotion", "animateTransform", "set":
+	case "animate", "set":
 		return true
 	default:
 		return isSVGFilterInertChildElement(name)
