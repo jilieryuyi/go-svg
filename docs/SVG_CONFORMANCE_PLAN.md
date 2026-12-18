@@ -12006,3 +12006,10 @@ Progress: source audit 100%; implementation 100%; regression authoring 100%; run
 Track nested (), [], and {} component-value blocks while locating the end of a var() function and while splitting its fallback at the first top-level comma. Mismatched closing tokens inside a nested block must not terminate the outer function. Regression tests: TestCSSVarBalancedComponentValueBlocks and TestCSSVarClosingParenInsideComponentBlockDoesNotEndFunction in gradient_test.go.
 
 Progress: source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: source and tests committed on main; Go execution remains pending.
+
+
+## L1747 — CSS custom-property dependency-cycle graph (2026-12-19)
+
+Build a dependency graph from every var() reference in each custom-property value, including references nested in fallback branches. Reject a custom property participating in a cycle before substitution, so a fallback inside the cycle cannot make the property valid. Preserve fallback handling at the consuming reference. Regression tests: TestCSSVarCycleFallbackDoesNotBreakDependencyCycle, TestCSSVarCycleInFallbackDependencyInvalidatesProperty, and TestCSSVarAcyclicFallbackDependencyRemainsValid in gradient_test.go.
+
+Progress: source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: source and tests committed on main; Go execution remains pending.
