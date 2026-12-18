@@ -8667,3 +8667,57 @@ func TestNestedSVGClipRectExplicitInheritUsesParentComputedValue(t *testing.T) {
 	}
 	if painted == 0 { t.Fatal("inherited clip produced no visible pixels; parity would be vacuous") }
 }
+
+ 
+// L1352: explicit clip:inherit also handles an auto parent computed value;
+// var() substitution may produce inherit, while an invalid substitution on
+// this non-inherited property resolves to the initial value (auto).
+func TestNestedSVGClipCSSInheritAutoAndVarSubstitution(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<g style="clip: ${PARENT_CLIP}; --inherited-clip: inherit">
+			<svg x="8" y="5" width="16" height="12" viewBox="-4 -2 8 6"
+				preserveAspectRatio="none" transform="translate(1 0) rotate(7 0 0)"
+				style="clip: ${CHILD_CLIP}">
+				<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
+			</svg>
+		</g>
+	</svg>`
+	render := func(parentClip, childClip string) *image.RGBA {
+		t.Helper()
+		src := strings.NewReplacer("${PARENT_CLIP}", parentClip,
+			"${CHILD_CLIP}", childClip).Replace(document)
+		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(parent clip=%q, child clip=%q): %v", parentClip, childClip, err)
+		}
+		return img
+	}
+	cases := []struct {
+		name, parentClip, childClip, expectedChildClip string
+	}{
+		{name: "inherit parent auto", parentClip: "auto", childClip: "inherit", expectedChildClip: "auto"},
+		{name: "var resolves to inherit", parentClip: "rect(1px, 6px, 5px, 2px)", childClip: "var(--inherited-clip)", expectedChildClip: "rect(1px, 6px, 5px, 2px)"},
+		{name: "var fallback resolves to inherit", parentClip: "rect(1px, 6px, 5px, 2px)", childClip: "var(--missing-clip, inherit)", expectedChildClip: "rect(1px, 6px, 5px, 2px)"},
+		{name: "invalid var uses initial auto", parentClip: "rect(1px, 6px, 5px, 2px)", childClip: "var(--missing-clip)", expectedChildClip: "auto"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.parentClip, tc.childClip)
+			want := render(tc.parentClip, tc.expectedChildClip)
+			painted := 0
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					actual, expected := got.RGBAAt(x, y), want.RGBAAt(x, y)
+					if actual != expected {
+						t.Fatalf("computed clip differs from %q baseline at (%d,%d): got %#v, want %#v",
+							tc.expectedChildClip, x, y, actual, expected)
+					}
+					if actual.A != 0 { painted++ }
+				}
+			}
+			if painted == 0 {
+				t.Fatal("clip result has no visible pixels; parity would be vacuous")
+			}
+		})
+	}
+}
