@@ -3392,7 +3392,7 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 		ch := raw[i]
 		if ch == '\\' {
 			i++
-			if i >= len(raw) || raw[i] == '\\n' || raw[i] == '\\r' || raw[i] == '\\f' {
+			if i >= len(raw) || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\f' {
 				return "", false
 			}
 			start := i
@@ -6657,11 +6657,11 @@ func parseDashArrayWithViewport(raw string, parent svgStyle) []float64 {
 		case ')':
 			depth--
 			if depth < 0 { return nil }
-		case ',', ' ', '\\t', '\\n', '\\r', '\\f':
+		case ',', ' ', '\t', '\n', '\r', '\f':
 			if depth == 0 {
 				if !flush(i) { return nil }
 				start = i + 1
-				for start < len(raw) && (raw[start] == ',' || raw[start] == ' ' || raw[start] == '\\t' || raw[start] == '\\n' || raw[start] == '\\r' || raw[start] == '\\f') { start++ }
+				for start < len(raw) && (raw[start] == ',' || raw[start] == ' ' || raw[start] == '\t' || raw[start] == '\n' || raw[start] == '\r' || raw[start] == '\f') { start++ }
 				i = start - 1
 			}
 		}
@@ -8607,7 +8607,7 @@ func (v svgCSSMathValue) resolved(reference float64) float64 {
 }
 
 func isSVGMathWhitespace(ch byte) bool {
-	return ch == ' ' || ch == '\\t' || ch == '\\n' || ch == '\\r' || ch == '\\f'
+	return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f'
 }
 
 // CSS comments are removed before tokenization. Math expressions contain
@@ -8636,7 +8636,7 @@ type svgCSSMathParser struct {
 }
 
 func (p *svgCSSMathParser) spaces() {
-	for p.pos < len(p.raw) && (p.raw[p.pos] == ' ' || p.raw[p.pos] == '\\t' || p.raw[p.pos] == '\\n' || p.raw[p.pos] == '\\r' || p.raw[p.pos] == '\\f') { p.pos++ }
+	for p.pos < len(p.raw) && (p.raw[p.pos] == ' ' || p.raw[p.pos] == '\t' || p.raw[p.pos] == '\n' || p.raw[p.pos] == '\r' || p.raw[p.pos] == '\f') { p.pos++ }
 }
 
 func (p *svgCSSMathParser) consume(ch byte) bool {
