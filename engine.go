@@ -4407,43 +4407,49 @@ func cssHasMaxSpecificity(argument string) (ids, classes, types int, ok bool) {
 	return
 }
 
+const maxCSSHasTraversalNodes = 10000
+
 func cssHasMatches(anchor *svgNode, argument string) bool {
 	if anchor == nil { return false }
 	if _, _, _, valid := cssHasMaxSpecificity(argument); !valid { return false }
+	remaining := maxCSSHasTraversalNodes
+	searchSubtree := func(root *svgNode, selector string) bool {
+		stack := []*svgNode{root}
+		for len(stack) > 0 {
+			if remaining <= 0 { return false }
+			node := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			remaining--
+			if matchCSSSelectorWithin(node, selector, root) { return true }
+			for i := len(node.children)-1; i >= 0; i-- {
+				stack = append(stack, node.children[i])
+			}
+		}
+		return false
+	}
 	for _, raw := range splitCSSSelectorList(argument) {
 		combinator, selector, valid := cssHasRelativeParts(raw)
-		if !valid || strings.Contains(raw, ":has(") { continue }
-		var roots []*svgNode
+		if !valid { return false }
 		switch combinator {
 		case '>':
-			roots = append(roots, anchor.children...)
+			for _, child := range anchor.children {
+				if searchSubtree(child, selector) { return true }
+				if remaining <= 0 { return false }
+			}
 		case '+':
-			if sibling := nextCSSSibling(anchor); sibling != nil { roots = append(roots, sibling) }
+			if sibling := nextCSSSibling(anchor); sibling != nil && searchSubtree(sibling, selector) { return true }
 		case '~':
 			for sibling := nextCSSSibling(anchor); sibling != nil; sibling = nextCSSSibling(sibling) {
-				roots = append(roots, sibling)
+				if searchSubtree(sibling, selector) { return true }
+				if remaining <= 0 { return false }
 			}
 		default:
-			var visit func(*svgNode)
-			visit = func(parent *svgNode) {
-				for _, child := range parent.children {
-					roots = append(roots, child)
-					visit(child)
-				}
+			for _, child := range anchor.children {
+				if searchSubtree(child, selector) { return true }
+				if remaining <= 0 { return false }
 			}
-			visit(anchor)
 		}
-		for _, root := range roots {
-			if matchCSSSelectorWithin(root, selector, root) { return true }
-			var visit func(*svgNode) bool
-			visit = func(parent *svgNode) bool {
-				for _, child := range parent.children {
-					if matchCSSSelectorWithin(child, selector, root) || visit(child) { return true }
-				}
-				return false
-			}
-			if visit(root) { return true }
-		}
+		if remaining <= 0 { return false }
 	}
 	return false
 }
