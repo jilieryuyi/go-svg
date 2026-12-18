@@ -11398,3 +11398,14 @@ Audited the ClipPath transform composition path and added a focused mixed-unit r
 - [ ] Run focused/full Go tests, vet, and independent renderer comparisons; investigate any pixel-level discrepancy before changing production code.
 
 No production implementation change is claimed by this audit.
+
+## 2026-12-18 — L1620: test inventory and duplicate test-name correction
+
+Inventory of engine_viewport_test.go found 594 test declarations (overlapping topic counts: viewport 151, ClipPath 143, use 181, preserveAspectRatio/alignment 83). A duplicate TestNestedSVGViewportOverflowStylesheetCascade declaration was discovered and the later test was renamed to TestNestedSVGViewportOverflowStylesheetCascadeAdditionalCases, preserving both independent test groups and removing the Go package-level name collision.
+
+The audit also records an outstanding assertion gap: L1618 checks slice output is bounded and non-empty but does not yet assert exact crop placement for each alignment.
+
+**Progress: 2/3 tasks complete (67%); compile/runtime validation pending.**
+- [x] Inventory viewport/use/ClipPath/preserveAspectRatio test coverage.
+- [x] Resolve duplicate top-level test declaration without deleting either case group.
+- [ ] Run go test, go vet, and renderer comparisons; strengthen exact slice crop-edge assertions.
