@@ -43399,3 +43399,35 @@ func TestNestedSVGTransformedNonZeroViewBoxInheritedVarClip(t *testing.T) {
 		t.Fatalf("painted bounds = (%d,%d)-(%d,%d), want substantial coverage of transformed clip", minX, minY, maxX, maxY)
 	}
 }
+
+
+// L1654: anisotropic filter kernels must be projected through the complete
+// affine linear transform before reverse input-region propagation.
+func TestSVGFilterPrimitiveRequiredInputBoundsProjectsAnisotropicKernelsThroughAffineTransform(t *testing.T) {
+	output := image.Rect(20, 14, 21, 15)
+	transform := matrix{a:2, b:1, c:-1, d:3}
+	tests := []struct {
+		name string
+		primitive *svgNode
+		want image.Rectangle
+	}{
+		{
+			name: "anisotropic Gaussian blur under skew and nonuniform scale",
+			primitive: &svgNode{name:"feGaussianBlur", attrs:map[string]string{"stdDeviation":"1 2"}},
+			want: image.Rect(8, -7, 33, 36),
+		},
+		{
+			name: "fractional morphology radii under skew and nonuniform scale",
+			primitive: &svgNode{name:"feMorphology", attrs:map[string]string{"radius":"1.1 2.1", "operator":"dilate"}},
+			want: image.Rect(13, 3, 28, 26),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok, err := filterPrimitiveRequiredInputBounds(tt.primitive, output, transform)
+			if err != nil || !ok || got != tt.want {
+				t.Fatalf("required input bounds = %v, supported=%v, err=%v; want %v", got, ok, err, tt.want)
+			}
+		})
+	}
+}
