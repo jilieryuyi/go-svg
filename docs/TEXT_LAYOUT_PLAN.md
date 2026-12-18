@@ -447,3 +447,8 @@ Evidence is **Authored — unverified**; no gofmt, compile, focused/full tests, 
 ### Next increment L1004
 
 Review nested SVG viewport sizing across font-relative units (`em`, `rem`, `ex`) and CSS custom-property inheritance. Confirm which font-size and root-font-size values are passed into nested viewport geometry after XHTML layout and ancestor CSS cascade. Add public Render coverage for relative-unit width/height and x/y, including nested inheritance and a following sibling to detect scope leakage. If the foreignObject-specific viewport path intentionally does not support a unit, document and test its defined fallback rather than silently broadening support.
+
+
+## 2026-12-18 — SVG path-distance dependency note (L1431)
+
+The renderer's current element dispatch returns `ErrUnsupportedElement` for `text`. Consequently, `textPath` cannot yet be rendered, and SVG 2 path-distance behavior for text-on-path is not implemented. This is a dependency, not a narrow `path-length` dash-calibration defect: a correct implementation first requires text shaping/layout, glyph placement, text-anchor/direction handling, path traversal and startOffset semantics, and a stable text paint pipeline. Do not add `textPath` to the supported feature matrix until those prerequisites and the relevant SVG text clauses have tests. The existing text-layout roadmap remains the prerequisite workstream.
