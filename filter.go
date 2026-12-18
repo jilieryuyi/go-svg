@@ -2002,14 +2002,20 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
   if strings.HasSuffix(raw, "%") {
    v, err := parseFilterNumber(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 0)
    if err != nil { return 0, err }
-   return v / 100 * axis, nil
+   resolved := v / 100 * axis
+   if units == "userSpaceOnUse" && (key == "x" || key == "y") {
+    if key == "x" { resolved += originX } else { resolved += originY }
+   }
+   return resolved, nil
   }
   return parseFilterNumber(raw, 0)
  }
  xFallback, yFallback := -0.1*width, -0.1*height
  wFallback, hFallback := 1.2*width, 1.2*height
+ originX, originY := 0.0, 0.0
  if units == "userSpaceOnUse" {
-  xFallback, yFallback = -0.1*viewportWidth, -0.1*viewportHeight
+  if budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
+  xFallback, yFallback = originX-0.1*viewportWidth, originY-0.1*viewportHeight
   wFallback, hFallback = 1.2*viewportWidth, 1.2*viewportHeight
  }
  x, err := value("x", xFallback, percentWidth)
@@ -2232,6 +2238,8 @@ func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectan
 	if units == "userSpaceOnUse" {
 		percentWidth, percentHeight = viewportWidth, viewportHeight
 	}
+	originX, originY := 0.0, 0.0
+	if budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
 	value := func(key string, fallback, axis float64) (float64, error) {
 		raw := strings.TrimSpace(primitive.attrs[key])
 		if raw == "" { return fallback, nil }
@@ -2239,10 +2247,13 @@ func svgFilterPrimitiveRegion(viewport, filterRegion, defaultRegion image.Rectan
 			v, e := parseFilterNumber(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 0)
 			if e != nil { return 0, e }
 			if units == "objectBoundingBox" { return v / 100, nil }
-			// userSpaceOnUse percentages are resolved from the active
-			// viewport extent. The viewBox transform handles its origin;
-			// do not add the target bounds minimum to x/y.
-			return v * axis / 100, nil
+			// Percentage coordinates start at the active viewport origin;
+			// percentage lengths use only its extent.
+			resolved := v * axis / 100
+			if units == "userSpaceOnUse" && (key == "x" || key == "y") {
+				if key == "x" { resolved += originX } else { resolved += originY }
+			}
+			return resolved, nil
 		}
 		return parseFilterNumber(raw, 0)
 	}
