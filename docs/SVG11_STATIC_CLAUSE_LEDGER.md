@@ -3315,3 +3315,13 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and test committed to `main`; runtime-unverified.
 - **Next:** verify whitespace opportunities split across adjacent inline elements, including nested inheritance, multiple spaces, and tabs; then audit mixed `pre-wrap`/`normal` line ownership in the opposite direction.
+
+
+## L1718 — pre-wrap break opportunities across inline nodes
+
+- Added adjacent-inline regression coverage proving that a preserved separator emitted by its own inline span still forms the wrapping opportunity for following content.
+- Covers both a regular space and a tab; checks the retained separator, resulting two-line content, and tab-expanded line width.
+- Tests remain grouped in `engine_viewport_test.go`.
+- **Progress:** implementation path 100% for these cases; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** regression committed to `main`; runtime-unverified.
+- **Next:** audit multiple consecutive preserved spaces and mode changes in the opposite direction (`normal` to `pre-wrap`), including whitespace at the start/end of inline boundaries.
