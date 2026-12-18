@@ -7721,6 +7721,33 @@ type svgBoundsOptions struct {
 // markerContentGeometryBounds measures the Marker child subtree in its
 // content coordinate system. The caller applies markerViewportContentMatrix
 // afterwards, keeping viewBox/refX/refY mapping shared with raster painting.
+// markerSubtreeHasUnsupportedPaintRegion detects mask/filter effects in a
+// Marker descendant tree, including referenced use instances. Marker bounds
+// do not yet compose these resource regions, so callers must fail closed.
+func markerSubtreeHasUnsupportedPaintRegion(n *svgNode, ids map[string]*svgNode, useStack map[string]bool) bool {
+	if n == nil { return false }
+	for _, property := range []string{"mask", "filter"} {
+		raw := strings.TrimSpace(nodeProperty(n, property))
+		if raw != "" && !strings.EqualFold(raw, "none") && !strings.EqualFold(raw, "initial") && !strings.EqualFold(raw, "unset") { return true }
+	}
+	if n.name == "use" {
+		href, ok := n.attrs["href"]
+		if !ok { href = n.attrs["xlink:href"] }
+		id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+		if id == "" || ids[id] == nil { return true }
+		if useStack == nil { useStack = make(map[string]bool) }
+		if useStack[id] { return true }
+		useStack[id] = true
+		unsupported := markerSubtreeHasUnsupportedPaintRegion(ids[id], ids, useStack)
+		delete(useStack, id)
+		if unsupported { return true }
+	}
+	for _, child := range n.children {
+		if markerSubtreeHasUnsupportedPaintRegion(child, ids, useStack) { return true }
+	}
+	return false
+}
+
 func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
 	budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds, error) {
@@ -7762,6 +7789,9 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		if styleFor(child, markerStyle).opacity <= 0 { continue }
 		if markerSubtreeHasNestedClipPath(child, ids, nil) {
 			return floatBounds{}, fmt.Errorf("%w: nested Marker child clip-path bounds are not supported", ErrUnsupportedTransform)
+		}
+		if markerSubtreeHasUnsupportedPaintRegion(child, ids, nil) {
+			return floatBounds{}, fmt.Errorf("%w: Marker descendant mask/filter bounds are not supported", ErrUnsupportedTransform)
 		}
 		childBounds, childErr := nodeGeometryBoundsWithViewport(child, ids, useStack,
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget,

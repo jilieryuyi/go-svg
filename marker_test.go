@@ -12925,3 +12925,24 @@ func TestMarkerContentGeometryBoundsVisibleOverflowIsNotClipped(t *testing.T) {
 	want := floatBounds{minX:5, minY:18, maxX:25, maxY:32, valid:true}
 	if bounds != want { t.Fatalf("visible Marker overflow bounds = %#v, want %#v", bounds, want) }
 }
+
+
+func TestMarkerContentGeometryBoundsRejectsMaskAndFilterRegions(t *testing.T) {
+	for _, property := range []string{"mask", "filter"} {
+		t.Run(property, func(t *testing.T) {
+			marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+			child := &svgNode{name:"rect", attrs:map[string]string{"width":"10", "height":"10", property:"url(#effect)"}}
+			marker.children = []*svgNode{child}
+			_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"effect":{name:property}}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+			if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected fail-closed unsupported bounds error, got %v", err) }
+		})
+	}
+}
+
+func TestMarkerContentGeometryBoundsRejectsMaskInsideUseTarget(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	marker.children = []*svgNode{{name:"use", attrs:map[string]string{"href":"#shape"}}}
+	target := &svgNode{name:"rect", attrs:map[string]string{"width":"10", "height":"10", "mask":"url(#m)"}}
+	_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"shape":target,"m":{name:"mask"}}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected fail-closed referenced mask error, got %v", err) }
+}

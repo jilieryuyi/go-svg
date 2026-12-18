@@ -11596,3 +11596,10 @@ Marker paint-bound traversal now optionally omits zero-opacity nodes at every ne
 Marker content geometry bounds are now clipped to the Marker viewport when computed overflow is hidden, scroll, or clip. The clip is applied in Marker content coordinates, using the viewBox rectangle (including nonzero origin) or the markerWidth/markerHeight viewport at (0,0). Visible overflow remains unclipped. Raster parity and transformed Marker placement integration remain to be verified.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+
+## 2026-12-18 — L1652: Marker mask/filter bounds safety gate
+
+The Marker bounds estimator now rejects descendants carrying mask or filter effects, including effects reached through referenced <use> targets. This prevents silently treating unmasked/unfiltered geometry as the actual paint extent. Resource-region composition and filter expansion remain unsupported in this bounds path; renderer support elsewhere does not imply Marker-bound support.
+
+**Progress: 1/3 tasks complete (33%); runtime validation pending.**

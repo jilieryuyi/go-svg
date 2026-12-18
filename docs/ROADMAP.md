@@ -16960,3 +16960,13 @@ Marker content bounds now intersect with the Marker viewport when computed overf
 - [x] Clip Marker content bounds to the viewport for computed hidden/scroll/clip overflow.
 - [x] Use the viewBox rectangle, including nonzero viewBox origins, as the content-space clip.
 - [ ] Verify bounds against actual raster Marker viewport clipping and add transform/refX/refY integration cases.
+
+
+## 2026-12-18 — L1652: Marker mask/filter bounds safety gate
+
+Marker paint-bound traversal now detects mask and filter declarations throughout descendant trees and referenced <use> targets. Because the Marker bounds estimator does not yet compose resource-defined mask regions or filter expansion, affected subtrees fail closed instead of returning unmodified geometry extents. Added regressions for direct mask/filter declarations and mask effects behind <use>.
+
+**Progress: 1/3 tasks complete (33%); runtime validation pending.**
+- [x] Detect mask/filter effects in Marker descendants, including referenced use subtrees.
+- [ ] Measure supported mask region extents and intersect Marker paint bounds.
+- [ ] Measure filter expansion and integrate transformed host-vertex extents with raster parity.
