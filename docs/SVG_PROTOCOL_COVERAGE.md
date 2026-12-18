@@ -12734,3 +12734,12 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+### Marker descendant clip, mask, and filter effects (L1838)
+
+- [x] Cover descendant `clip-path` with user-space clip geometry.
+- [x] Cover descendant `mask` with an explicit excluded region.
+- [x] Cover descendant Gaussian blur filter.
+- [x] Compare each effect against plain Marker output and require remaining paint.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
