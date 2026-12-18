@@ -12669,3 +12669,12 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+### Unicode Marker ID resolution across marker positions (L1831)
+
+- [x] Compare literal UTF-8 and percent-encoded UTF-8 IDs for `marker-start`.
+- [x] Compare literal UTF-8 and percent-encoded UTF-8 IDs for `marker-mid`.
+- [x] Compare literal UTF-8 and percent-encoded UTF-8 IDs for `marker-end`.
+- [x] Compare complete rendered pixel output for each position.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
