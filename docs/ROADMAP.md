@@ -18412,3 +18412,6 @@ Added a Marker cascade regression where important revert-layer declarations succ
 
 
 - L1842 adds a full-raster equivalence and boundary-pixel regression for an oversized Marker child inside a translated nested-Use instance. It checks clipping at all four transformed viewport edges against explicit group expansion. Source/test authoring complete; runtime and independent browser verification remain pending.
+
+
+- L1843 extends nested-Use Marker viewport coverage to a non-uniform outer transform (`translate + scale(1.5, 1.25)`) while retaining an inner translation. The regression checks full-raster equivalence with explicit expansion and samples all four transformed viewport edges. Runtime and browser verification remain pending.
