@@ -2041,3 +2041,12 @@ The render path now passes the already-computed `s.clip` value into `foreignObje
 | CLIP-DB-062 | SVG 1.1 §14.3.3 and §6.17 | Transform the foreignObject viewport and legacy `clip:rect()` with independent x/y scale factors and translation; assert the resulting device-space polygon remains within the expected transformed clip rectangle | `engine_viewport_test.go`: `TestForeignObjectViewportClipScalesLegacyClipRect` | Test source committed; runtime-unverified | Execute alongside translation, rotation, cascade, empty-rect, and invalid-value tests; run gofmt, full Go tests, vet, and independent renderer comparison after the deferred module-path issue is addressed. |
 
 **Evidence boundary:** the assertion is authored from the affine transform geometry; no runtime pass is claimed. This extends geometric source coverage only.
+
+
+## L1497 — duplicate SVG 1.1 clip parser test declaration cleanup (2026-12-18)
+
+| ID | Scope | Change | Location | Evidence state | Remaining verification |
+|---|---|---|---|---|---|
+| TEST-DB-001 | Go test source integrity for SVG 1.1 clip parser | Remove a second identical `TestSVG11ClipValueParser` declaration while preserving the complete parser input table and assertions | `clip_test.go`: duplicate declaration removed; source scan reports 212 test functions and no duplicate names | Source-level duplicate scan complete; runtime-unverified | Run gofmt, focused clip tests, full Go tests, and vet after resolving the deferred module-path issue. |
+
+**Evidence boundary:** a source scan confirms one declaration remains and no duplicate test function names remain in `clip_test.go`; this is not a substitute for Go compilation or test execution.
