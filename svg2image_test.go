@@ -1364,9 +1364,7 @@ func TestRectangleCornerRadiusAutoInvalidAndDegenerateCases(t *testing.T) {
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">` + elem + `</svg>`)
 		img, err := Render(src, Options{Width: 24, Height: 24})
 		if err != nil { t.Fatalf("Render(%s): %v", elem, err) }
-		rgba, ok := img.(*image.RGBA)
-		if !ok { t.Fatalf("Render returned %T, want *image.RGBA", img) }
-		return rgba
+		return img
 	}
 	corner := image.Pt(2, 2)
 	centerTop := image.Pt(12, 2)
