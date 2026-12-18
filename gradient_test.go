@@ -3476,3 +3476,34 @@ func TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder(t *testing.T
 	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
 	if got != "#345678" { t.Fatalf("resolved value = %q, want earlier important layer #345678", got) }
 }
+
+
+func TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer base { rect { --tone: #123456; } } @layer theme { rect { --tone: #234567; } } rect { --tone: #345678; }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{"style": "--tone: revert-layer"}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#234567" { t.Fatalf("resolved value = %q, want last named layer #234567", got) }
+}
+
+func TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer base { rect { --tone: #123456; } } rect { --tone: revert; }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "fallback" { t.Fatalf("resolved value = %q, want fallback because author revert does not reveal a lower author layer", got) }
+}
+
+func TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer { rect { --tone: #456789; } } @layer { rect { --tone: revert-layer; } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#456789" { t.Fatalf("resolved value = %q, want prior anonymous layer #456789", got) }
+}
