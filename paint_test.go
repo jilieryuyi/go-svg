@@ -4976,3 +4976,34 @@ func TestSVGPathLengthZeroMixedDashComponents(t *testing.T) {
 		}
 	})
 }
+
+
+// L1436: mixed dasharray and dashoffset values must use the same pathLength
+// coordinate space as the stroke geometry, for both ordinary and
+// non-scaling strokes under an element transform.
+func TestSVGPathLengthMixedDashValuesAcrossTransformModes(t *testing.T) {
+	render := func(t *testing.T, calibration, vectorEffect string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16">
+			<path transform="translate(1 0) scale(2)" d="M1 4 H13" ` + calibration + `
+				fill="none" stroke="black" stroke-width="2"
+				stroke-dasharray="calc(10% + 2px) 10%"
+				stroke-dashoffset="calc(5% + 1px)"
+				vector-effect="` + vectorEffect + `"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 32, Height: 16})
+		if err != nil {
+			t.Fatalf("Render calibration=%q vector-effect=%q: %v", calibration, vectorEffect, err)
+		}
+		return img
+	}
+	for _, vectorEffect := range []string{"none", "non-scaling-stroke"} {
+		t.Run(vectorEffect, func(t *testing.T) {
+			fromAttribute := render(t, `pathLength="6"`, vectorEffect)
+			fromCSS := render(t, `style="path-length: 6px"`, vectorEffect)
+			if !bytes.Equal(fromCSS.Pix, fromAttribute.Pix) {
+				t.Fatal("CSS path-length and pathLength attribute disagree for transformed mixed dasharray/dashoffset")
+			}
+		})
+	}
+}
