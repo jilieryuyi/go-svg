@@ -8858,3 +8858,14 @@ Scope limitation: structural preflight and image-reference-cycle validation stil
 Status: implementation and tests committed — execution unverified. Focused Go tests and independent browser/WPT comparison remain outstanding.
 
 Next L1305: audit non-primary tree behavior in structural preflight, feImage cycle validation, region/resource accounting, and error propagation; preserve document content-model validation while avoiding evaluation-only failures from trees that do not contribute to the primary output.
+
+
+## L1305 — Non-primary Filter preflight and feImage cycle isolation (2026-12-18)
+
+Semantic parameter preflight is now gated by primary-tree reachability. The outer pass still rejects unsupported direct filter children and invalid direct child content for simple primitives. Structured containers retain conservative nested validation even when disconnected. This is deliberate: content-model validation must not be silently dropped merely because a tree does not contribute pixels.
+
+feImage cycle validation now scans a shallow Filter view containing only primary-tree primitives. The empty-region decode path also limits full feImage payload decoding to primary-tree feImage nodes. Added TestSVGFilterIgnoresDisconnectedFeImageReferenceCycle to filter_test.go; the existing disconnected invalid-blur render regression now also exercises semantic preflight isolation.
+
+Known remaining edge: nested structure validation for non-primary structured primitives is still performed and may expose errors from a disconnected tree. This requires a separate content-model versus evaluation-semantics audit before changing behavior.
+
+Status: implementation and tests committed; execution unverified. Next L1306: review structured primitive child validation and resource handling, especially feMerge, feComponentTransfer, feDiffuseLighting, and feSpecularLighting, then add compact grouped regression cases.
