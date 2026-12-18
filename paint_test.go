@@ -4099,22 +4099,22 @@ func TestSVGPathLengthStylesheetCascadePrecedence(t *testing.T) {
 func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 	render := func(parentStyle, childStyle string) *image.RGBA {
 		t.Helper()
-		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
-			<g style="\` + parentStyle + \`">
-				<path d="M2 6 H34" pathLength="10" style="\` + childStyle + \`"
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<g style="` + parentStyle + `">
+				<path d="M2 6 H34" pathLength="10" style="` + childStyle + `"
 				 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
 			</g>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(source, Options{Width: 36, Height: 12})
 		if err != nil { t.Fatalf("Render custom-property keyword fixture: %v", err) }
 		return img
 	}
 	direct := func(pathLength string) *image.RGBA {
 		t.Helper()
-		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
-			<path d="M2 6 H34" pathLength="\` + pathLength + \`"
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<path d="M2 6 H34" pathLength="` + pathLength + `"
 			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(source, Options{Width: 36, Height: 12})
 		if err != nil { t.Fatalf("Render direct keyword baseline: %v", err) }
 		return img
@@ -4143,7 +4143,7 @@ func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 		assertSame("revert", render("--pl: 5px", "--pl: revert; path-length: var(--pl, 3px)"), direct("3"))
 	})
 	t.Run("revert-layer reveals lower unlayered declaration", func(t *testing.T) {
-		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
 			<style>
 				--dummy: 0;
 				@layer base { g { --pl: 5px; } }
@@ -4151,7 +4151,7 @@ func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 			</style>
 			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
 			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
-		</svg>\`)
+		</svg>`)
 		got, err := Render(source, Options{Width: 36, Height: 12})
 		if err != nil { t.Fatalf("Render revert-layer fixture: %v", err) }
 		want := direct("5")
