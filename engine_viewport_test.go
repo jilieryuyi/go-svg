@@ -19989,7 +19989,7 @@ func TestForeignObjectKerningStopsAtFallbackFaceBoundary(t *testing.T) {
 // L1726: pair kerning may continue across adjacent inline fragments only when font descriptors and sizes match.
 func TestForeignObjectKerningAcrossAdjacentInlineTextRuns(t *testing.T) {
 	face := &fallbackMetricsTestFontFace{supported: map[rune]bool{'A': true, 'V': true}, advanceRatios: map[rune]float64{'A': 0.625, 'V': 0.625}, kernAdjustments: map[[2]rune]float64{{'A','V'}: -4}}
-	for _, tc := range []struct{name string; secondStyle map[string]string; want float64}{{name:"same font", want:16}, {name:"font-size change", secondStyle:map[string]string{"font-size":"20px"}, want:30}} {
+	for _, tc := range []struct{name string; secondStyle map[string]string; want float64}{{name:"same font", want:16}, {name:"font-size change", secondStyle:map[string]string{"font-size":"20px"}, want:22.5}} {
 		t.Run(tc.name, func(t *testing.T) {
 			budget:=&temporarySurfaceBudget{}
 			budget.fontProvider=foreignFontProviderAdapter{provider:mappedForeignLayoutFontProvider{"Kerned Sans":face},budget:budget}
