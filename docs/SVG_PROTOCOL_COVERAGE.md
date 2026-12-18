@@ -10173,3 +10173,10 @@ Added render-equivalence subtests to the existing grouped path-length custom-pro
 Added three render-equivalence subtests to the existing grouped custom-property/path-length test: repeated named layers across separate style elements merge into one layer; a prior @layer order statement controls precedence even when the layer's rules appear in later style elements; and important declarations in the earlier layer beat later-layer important declarations while also beating an unlayered normal declaration.
 
 **Evidence status: authored / runtime-unverified.** Source was re-read and raw-string delimiters checked. No Go tests or browser parity checks have been executed.
+
+
+## Active SVG protocol coverage — L1424 nested layer ordering and rollback (2026-12-18)
+
+Added two render-equivalence regressions to the existing grouped custom-property/path-length test: nested layer-order statements declared inside a parent layer govern nested rules introduced by later style elements; and an important revert-layer in a nested layer exposes the next important sublayer according to reversed important-layer order.
+
+**Evidence status: authored / runtime-unverified.** Source re-read and raw-string delimiters checked. No Go tests or browser parity checks have been executed.
