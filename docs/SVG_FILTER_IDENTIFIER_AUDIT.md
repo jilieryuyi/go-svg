@@ -291,3 +291,6 @@ Next L1355:
 
 
 L1354 follow-up review: retained the distinction between an absent/invalid clip value and a syntactically present but empty `clip:rect()`. The latter must suppress all filter output; it is not equivalent to having no clip. The filter compositor now tracks clip presence separately from rectangle validity and fails closed for an empty rectangle.
+
+
+L1354 regression expansion: the same consolidated test now also exercises a translated nested SVG, verifying that the post-filter clip inverse includes the element transform as well as the nested viewport/viewBox mapping. It also covers a syntactically present empty `clip:rect()`; the compositor distinguishes this from an absent/invalid clip and suppresses all output. The filter fixture uses `filterUnits="objectBoundingBox"`, with an explicit region extending beyond the visible clip so the Gaussian tail can be observed after final clipping.
