@@ -378,3 +378,14 @@ Audited the `<use>` instance rendering path, including per-instance custom-prope
 Audited selector matching used by SVG style rules, focusing on document-root detection, descendant/child/adjacent/general-sibling combinators, and structural/logical pseudo-classes (`:root`, `:first-child`, `:last-child`, `:nth-child()`, `:is()`, `:where()`, and `:not()`). The `<use>` render path clones the referenced root while retaining source-tree parent/child links; descendants are evaluated against their source-tree relationships. This pass did not establish a sufficiently certain conformance defect in the shadow-tree selector boundary to justify changing that behavior. Added a concentrated selector-matching regression matrix in `gradient_test.go` covering root, ancestry, sibling order, and logical pseudo-classes. No implementation change.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1779 — CSS selector parser and boundary traversal budget (2026-12-19)
+
+- Added `parseCSSSelectorWithinBudget`; selector source bytes are debited while scanning, including bytes consumed by CSS escapes and quoted strings. The public/internal convenience parser retains a bounded default budget.
+- Routed `matchCSSSelectorWithinBudget` through the budget-aware parser so nested selector matching cannot obtain a fresh parser budget.
+- Shadow-boundary ancestor checks now debit the same mutable selector-evaluation budget and fail closed when it is exhausted.
+- Added grouped regressions to the existing `gradient_test.go` for long selector input, escaped-identifier scanning, boundary-walk exhaustion, and successful matching with sufficient budget. No new test file.
+- Scope is deliberately limited: this increment does not yet meter every helper used by specificity parsing, `:nth-child(An+B of S)` selector-list splitting, or every CSS pseudo-argument pre-scan. Those remain explicit follow-up audit targets.
+
+**Progress:** source audit 100% for the identified parser and boundary paths; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
