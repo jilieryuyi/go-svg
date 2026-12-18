@@ -43620,3 +43620,38 @@ func TestSVGFilterSameReferenceCanBeReusedSequentially(t *testing.T) {
 		}
 	}
 }
+
+
+// L1659: feDropShadow must composite in the selected filter interpolation
+// space, and the default must remain linearRGB independently of sRGB override.
+func TestSVGFilterDropShadowColorInterpolation(t *testing.T) {
+	render := func(filterValue, primitiveValue string) []byte {
+		t.Helper()
+		filterAttr := ""
+		if filterValue != "" { filterAttr = ` color-interpolation-filters="`+filterValue+`"` }
+		primitiveAttr := ""
+		if primitiveValue != "" { primitiveAttr = ` color-interpolation-filters="`+primitiveValue+`"` }
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+			<defs><filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="5"`+filterAttr+`>
+				<feDropShadow dx="1" dy="0" stdDeviation="0" flood-color="#204080" flood-opacity="0.75"`+primitiveAttr+`/>
+			</filter></defs>
+			<rect x="1" y="1" width="4" height="3" fill="#d08040" fill-opacity="0.55" filter="url(#shadow)"/>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width:8,Height:5})
+		if err != nil { t.Fatalf("Render(feDropShadow color space %q/%q): %v",filterValue,primitiveValue,err) }
+		return append([]byte(nil),img.Pix...)
+	}
+	defaultLinear := render("","")
+	explicitLinear := render("linearRGB","")
+	explicitSRGB := render("sRGB","")
+	primitiveOverride := render("linearRGB","sRGB")
+	if !bytes.Equal(defaultLinear,explicitLinear) {
+		t.Fatal("feDropShadow default interpolation should match explicit linearRGB")
+	}
+	if bytes.Equal(defaultLinear,explicitSRGB) {
+		t.Fatal("feDropShadow should produce distinct overlap compositing in sRGB and linearRGB")
+	}
+	if !bytes.Equal(explicitSRGB,primitiveOverride) {
+		t.Fatal("primitive-level sRGB should override filter-level linearRGB for feDropShadow")
+	}
+}
