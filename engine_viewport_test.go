@@ -17179,3 +17179,48 @@ func TestClipPathChildCanReferenceAnotherClipPath(t *testing.T) {
 		}
 	}
 }
+
+
+// L1584: clipPath resource-level references must terminate when resources
+// reference themselves or form a mutual cycle. The cycle is not limited to
+// clip-path declarations on individual geometry children.
+func TestClipPathResourceReferencesRejectSelfAndMutualCycles(t *testing.T) {
+	tests := []struct {
+		name, definitions, reference string
+	}{
+		{
+			name: "self reference",
+			definitions: `<clipPath id="a" clipPathUnits="userSpaceOnUse" clip-path="url(#a)">
+				<rect width="20" height="12"/>
+			</clipPath>`,
+			reference: "a",
+		},
+		{
+			name: "mutual reference",
+			definitions: `<clipPath id="a" clipPathUnits="userSpaceOnUse" clip-path="url(#b)">
+				<rect width="20" height="12"/>
+			</clipPath>
+			<clipPath id="b" clipPathUnits="userSpaceOnUse" clip-path="url(#a)">
+				<rect width="16" height="10"/>
+			</clipPath>`,
+			reference: "a",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+				<defs>` + tt.definitions + `</defs>
+				<rect width="20" height="12" fill="red" clip-path="url(#` + tt.reference + `)"/>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 20, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v, want cyclic references to terminate safely", err)
+			}
+			for _, point := range [][2]int{{2, 2}, {10, 6}, {18, 10}} {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+					t.Errorf("cyclic clip resource pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+				}
+			}
+		})
+	}
+}
