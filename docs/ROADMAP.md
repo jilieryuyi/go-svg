@@ -13703,3 +13703,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Retains a later independent clipped sibling as a state-isolation sentinel; no new test file was created.
 - Status: **Authored — unverified**; focused Go execution, gofmt, vet, race, and independent renderer comparison remain outstanding.
 - Next L1254: repeat the group-opacity/objectBoundingBox case through differently transformed nested `<use>` instances and verify each instance receives its own geometric bounds and compositing surface.
+
+## 2026-12-18 — transformed nested-use instance-local opacity bounds (L1254)
+
+- Added `TestNestedUseGroupOpacityObjectBoundsAreInstanceLocal` to the existing `clip_test.go`.
+- Reuses one nested referenced subtree from an unscaled instance and a translated/non-uniformly scaled instance.
+- Each instance applies the same objectBoundingBox half-clip in its own transformed geometry frame; inside/outside pixel probes verify the boundaries independently.
+- Overlapping descendants inside a 50%-opacity group are checked at both instance locations for one-time group compositing.
+- A later independent clipped sibling remains as a state-isolation sentinel.
+- Status: **Authored — unverified**; focused Go execution and independent renderer comparison remain outstanding.
+- Next L1255: combine nested group opacity with clipPath on the outer use target versus clipPath inside the referenced content, checking operation ordering and overlapping pixel results.
