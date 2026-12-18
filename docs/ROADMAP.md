@@ -16052,3 +16052,15 @@ No new test file was created. This extends the meet/slice alignment matrix with 
 - [ ] Execute focused/full Go tests and vet; compare transformed bounds with an independent renderer.
 
 This increment adds a scale-transform checkpoint after L1534's translation and negative-offset cases. Rotation and general affine transforms remain open; global SVG conformance is not claimed.
+
+
+
+## 2026-12-18 — L1536: nested symbol objectBoundingBox clipping under quarter-turn
+
+**Status: regression source authored/committed; runtime-unverified (2/3 tasks complete).**
+
+- [x] Cover a nested symbol with non-zero viewBox origin and non-uniform viewport mapping.
+- [x] Cover outer translation plus 90-degree rotation, with pixel assertions on both sides of the rotated clip.
+- [ ] Execute focused/full Go tests and vet; compare rotated bounds with an independent renderer.
+
+This increment adds an axis-exchange checkpoint after L1535's scale-transform case. Arbitrary rotation angles and general affine transforms remain open; global SVG conformance is not claimed.
