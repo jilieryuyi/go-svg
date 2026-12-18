@@ -16502,3 +16502,15 @@ Added table-driven `xMinYMid slice` and `xMidYMid slice` cases under rotation an
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile mismatches.
 
 Tests remain grouped in `engine_viewport_test.go`; no production code or new test file was added. No 100% conformance claim is made.
+
+## 2026-12-18 — L1614: vertical slice alignment matrix under transformed nested clipping
+
+Added `xMidYMin slice` and `xMidYMax slice` regression cases under rotation and non-uniform scaling. Each case compares unrestricted, inner-only, outer-only, and combined masks for nested `<use>` instances with independent ClipPaths.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover YMin and YMax vertical slice alignment.
+- [x] Verify independent ClipPath intersection under transformed ancestors.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison; correct mismatches.
+
+Tests remain grouped in `engine_viewport_test.go`; no production code or new test file was added. The full 3×3 alignment matrix and runtime validation remain open; no 100% conformance claim is made.
