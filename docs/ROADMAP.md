@@ -16898,3 +16898,13 @@ Closed a resource-level gap: the userSpaceOnUse clipPath AABB helper previously 
 - [x] Fail closed instead of treating unclipped clip geometry as the effective clip.
 - [ ] Compose nested clip resources and objectBoundingBox mappings.
 - [ ] Integrate mask/filter/opacity and host-vertex paint extents.
+
+## 2026-12-18 — L1648: Marker objectBoundingBox clipPath mapping
+
+Added bounded support for Marker child `clipPathUnits="objectBoundingBox"`. The target fill geometry bounds define the object box; supported basic-shape/path children are measured in normalized unit coordinates, transformed by the clipPath, then mapped into the target's local object box before intersection. Unsupported child kinds and degenerate/unavailable object boxes fail closed. This remains an AABB approximation, not exact clip-region evaluation.
+
+**Progress: 2/4 tasks complete (50%); runtime validation pending.**
+- [x] Resolve a supported target fill object bounding box.
+- [x] Map normalized objectBoundingBox clip geometry into target-local coordinates.
+- [ ] Expand SVG 1.1 objectBoundingBox semantics and resource recursion edge cases.
+- [ ] Integrate mask/filter/opacity and host-vertex paint extents.
