@@ -12213,3 +12213,12 @@ Audited declaration parsing and corrected the stale comment-removal contract: CS
 Corrected skipCSSAtRule so a malformed prelude does not abort parsing of the rest of the stylesheet once a top-level semicolon or a complete rule block provides a recovery boundary. A raw newline now terminates a bad-string token while scanning an at-rule prelude, allowing recovery at the next top-level boundary. Added focused collectCSSRules regressions for mismatched delimiters and newline-terminated bad strings, asserting that both subsequent qualified rules remain available.
 
 **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+
+## CSS Syntax protocol increment — curly-brace component-value blocks (2026-12-19)
+
+The declaration scanner previously tracked parentheses and square-bracket blocks but not curly-brace simple blocks. This caused semicolons and colons inside a balanced curly block in a custom-property value to be misread as declaration boundaries. The declaration splitter, property/value separator scanner, and trailing !important scanner now track matching `{}` blocks under the existing nesting budget. Mismatched closing delimiters invalidate only the current declaration and recover at the next top-level semicolon.
+
+Regressions are grouped in the existing `gradient_test.go`: `TestCSSDeclarationComponentValueCurlyBlocks`, `TestCSSDeclarationColonAndImportantInsideCurlyBlock`, and `TestCSSDeclarationRejectsMismatchedCurlyBlock`. No new test file was added.
+
+**Progress:** source audit 100%; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified. GitHub Actions failures remain non-blocking per project instruction.
