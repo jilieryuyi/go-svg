@@ -17335,3 +17335,13 @@ Tests added to the existing `filter_test.go`:
 - [x] Record clause-ledger entry L1452 and keep related regressions in `rounded_rect_test.go`.
 - [ ] Audit inherited percentage `stroke-dasharray` list components; run focused/full Go validation and independent-renderer comparison.
 - **Progress: 4/5 tasks complete (80%); dasharray inheritance and runtime/reference validation remain outstanding.**
+
+
+### Inherited percentage stroke-dasharray across nested SVG viewports (2026-12-19)
+
+- [x] Retain the raw percentage-bearing dash list alongside computed values and pathLength metadata.
+- [x] Reparse inherited percentage components after each nested SVG establishes its user-space viewport.
+- [x] Refresh per-entry pathLength metadata and preserve odd-list duplication.
+- [x] Add ordinary and `non-scaling-stroke` Render equivalence coverage for an inherited odd percentage list; keep it in `rounded_rect_test.go` and record L1453.
+- [ ] Cover mixed `calc()` percentage/absolute dash-list components across nested viewport inheritance; run focused/full Go validation and independent-renderer comparison.
+- **Progress: 4/5 tasks complete (80%); mixed-expression follow-up and runtime/reference validation remain outstanding.**
