@@ -1951,6 +1951,9 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 		cursorY:=box.y+padding[0]
 		line:=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,top:cursorY,width:0,height:metrics.lineHeight}
 		lineAfterExplicitBreak := false
+		var previousRune rune
+		var previousRuneMetrics foreignLayoutMetrics
+		previousRuneValid := false
 		flush:=func(force bool) error {
 			previousRuneValid = false
 			if force || line.text!="" || len(box.lines)==0 {
@@ -1979,9 +1982,6 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			return nil
 		}
 		var pendingCollapsedSpace *foreignLayoutMetrics
-		var previousRune rune
-		var previousRuneMetrics foreignLayoutMetrics
-		previousRuneValid := false
 		var appendTextWithMetrics func(string, foreignLayoutMetrics) error
 		appendTextWithMetrics=func(raw string, textMetrics foreignLayoutMetrics)error{
 			raw = strings.ReplaceAll(raw, "\r\n", "\n")
