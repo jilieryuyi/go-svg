@@ -7739,7 +7739,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	if useStack == nil {
 		useStack = make(map[string]bool)
 	}
-	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
+	parentStyle := svgStyle{fontSize: fontSize}
+	if len(options) > 0 {
+		parentStyle = options[0].parentStyle
+	}
+	if svgNodeDisplayNone(n, parentStyle) {
 		return floatBounds{}, nil
 	}
 	// Geometry callers may omit a render budget. Keep a lightweight viewport
@@ -7748,16 +7752,14 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		budget = &temporarySurfaceBudget{viewportWidth: viewportWidth, viewportHeight: viewportHeight}
 	}
 	if n.name == "use" {
-		boundsOptions := svgBoundsOptions{parentStyle: svgStyle{fontSize: fontSize}}
+		boundsOptions := svgBoundsOptions{parentStyle: parentStyle}
 		if len(options) > 0 {
 			boundsOptions = options[0]
 		}
 		return nodeGeometryBoundsForUseInstance(n, ids, useStack, viewportWidth, viewportHeight, fontSize, rootFontSize, budget, boundsOptions)
 	}
-	parentStyle := svgStyle{fontSize: fontSize}
 	includeStroke := false
 	if len(options) > 0 {
-		parentStyle = options[0].parentStyle
 		includeStroke = options[0].includeStroke
 	}
 	shapeStyle := styleFor(n, parentStyle)
@@ -8227,9 +8229,27 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	return nodeGeometryBoundsWithStyle(n, ids, useStack, budget, svgStyle{fontSize: 16})
 }
 
+func svgNodeDisplayNone(n *svgNode, parentStyle svgStyle) bool {
+	if n == nil {
+		return true
+	}
+	value, ok := styleProperty(n, "display")
+	if !ok {
+		return false
+	}
+	if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parentStyle.customPropertyFallback, value, 0); valid {
+		value = resolved
+	} else {
+		// An invalid-at-computed-value display declaration behaves as unset;
+		// display is non-inherited, so it cannot hide this subtree.
+		value = "unset"
+	}
+	return strings.EqualFold(strings.TrimSpace(value), "none")
+}
+
 func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds,error) {
 	var b floatBounds
-	if n == nil || strings.EqualFold(nodeProperty(n, "display"), "none") {
+	if svgNodeDisplayNone(n, parentStyle) {
 		return b, nil
 	}
 	computedStyle := styleFor(n, parentStyle)
