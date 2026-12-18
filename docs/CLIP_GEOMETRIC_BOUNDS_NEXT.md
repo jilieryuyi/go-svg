@@ -839,3 +839,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1261: put wholly empty and valid-geometry consumers of shared referenced content side by side; ensure empty geometry does not alter valid instance clipping or compositing.
 2. L1262: add complementary ordering/transform coverage if L1261 reveals any untested instance-local bounds interaction.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
+
+
+## L1261 — empty and valid shared-reference consumers
+
+- Added `TestEmptyAndValidSharedReferenceConsumersRemainIsolated` to `clip_test.go`.
+- Uses the same referenced subtree for a valid nested consumer and a zero-scale empty consumer, both carrying an `objectBoundingBox` clip.
+- Compares the valid-only baseline against scenes with the empty consumer before and after the valid consumer; every pixel must remain identical.
+- Anchors the valid consumer's half-clip boundary and one-time group-opacity result.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1262: vary the empty instance's transform composition (zero scale before/after translation and nested-use placement) while preserving a valid sibling; only add cases that distinguish a new state/bounds path.
+2. L1263: cover shared referenced content with an empty consumer and a valid consumer using different ClipPath definitions, ensuring per-consumer clip state is isolated.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
