@@ -3771,7 +3771,7 @@ func TestCSSAtRulePreludesUseOnlyCSSWhitespace(t *testing.T) {
 
 	namespaces, remaining, ok := parseCSSNamespacePrelude("@namespace" + nbsp + "svg \"urn:example:svg\"; rect{}")
 	if !ok {
-		t.Fatal("parseCSSNamespacePrelude should recover after an invalid NBSP-separated namespace rule")
+		t.Fatal("parseCSSNamespacePrelude should preserve the NBSP-prefixed namespace identifier and continue")
 	}
 	if _, exists := namespaces[nbsp+"svg"]; !exists {
 		t.Fatal("NBSP must remain part of the namespace prefix identifier")
