@@ -14931,3 +14931,12 @@ Added two more rendering regressions to the existing path-length custom-property
 **Validation status: authored / runtime-unverified.** No Go toolchain execution or browser reference comparison has occurred.
 
 Next L1423: test repeated named layers across style elements, named layer ordering statements, and mixed normal/important candidates; execute all focused regressions when a working Go checkout is available.
+
+
+## 2026-12-18 — SVG conformance L1423 checkpoint
+
+Added three rendering regressions to paint_test.go for repeated named layers across separate style elements, a layer-order statement preceding rules in later style elements, and mixed normal/important declarations across layers. The cases assert computed path-length behavior via pixel comparison against direct pathLength baselines. Source was re-read after commit and checked for raw-string delimiter mistakes.
+
+**Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race tests, or browser comparison were executed.
+
+Next L1424: validate nested layer-order statements, repeated nested names across style elements, and important revert-layer within nested layers; then run the focused test suite where a Go checkout and toolchain are available.
