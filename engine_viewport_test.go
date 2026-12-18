@@ -16478,3 +16478,54 @@ func TestNestedSVGViewportOverflowAcrossNestedUseSymbols(t *testing.T) {
 		})
 	}
 }
+
+// L1562: clipPath on a use instance intersects the referenced symbol's
+// viewport overflow. A wider clip region must not defeat hidden overflow,
+// while a narrower clip region must still constrain visible overflow.
+func TestUseSymbolClipPathIntersectsViewportOverflow(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		symbolOverflow  string
+		clipWidth       string
+		overflowX       int
+		wantOverflow    bool
+		clipEdgeX       int
+		wantClipEdge    bool
+	}{
+		{name: "visible-overflow-with-wide-clip", symbolOverflow: "visible", clipWidth: "15", overflowX: 22, wantOverflow: true, clipEdgeX: 27, wantClipEdge: true},
+		{name: "hidden-overflow-intersects-wide-clip", symbolOverflow: "hidden", clipWidth: "15", overflowX: 22, wantOverflow: false, clipEdgeX: 17, wantClipEdge: false},
+		{name: "narrow-clip-restricts-visible-overflow", symbolOverflow: "visible", clipWidth: "5", overflowX: 17, wantOverflow: false, clipEdgeX: 12, wantClipEdge: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="25">
+				<defs>
+					<clipPath id="instanceClip" clipPathUnits="userSpaceOnUse">
+						<rect x="0" y="0" width="` + tc.clipWidth + `" height="10"/>
+					</clipPath>
+					<symbol id="icon" viewBox="0 0 10 10" overflow="` + tc.symbolOverflow + `">
+						<rect x="0" y="0" width="20" height="10" fill="purple"/>
+					</symbol>
+				</defs>
+				<use href="#icon" x="10" y="5" width="10" height="10" clip-path="url(#instanceClip)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 25})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			check := func(x int, want bool, label string) {
+				t.Helper()
+				got := img.RGBAAt(x, 10)
+				if want {
+					if got != (color.RGBA{R: 128, B: 128, A: 255}) {
+						t.Errorf("%s pixel (%d,10) = %#v, want opaque purple", label, x, got)
+					}
+				} else if got != (color.RGBA{}) {
+					t.Errorf("%s pixel (%d,10) = %#v, want transparent", label, x, got)
+				}
+			}
+			check(tc.overflowX, tc.wantOverflow, "overflow")
+			check(tc.clipEdgeX, tc.wantClipEdge, "clip edge")
+			if inside := img.RGBAAt(12, 10); inside.A != 255 {
+				t.Errorf("inside clipped use pixel = %#v, want opaque", inside)
+			}
+		})
+	}
+}
