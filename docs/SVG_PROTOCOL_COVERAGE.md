@@ -11059,3 +11059,10 @@ Implementation inspection found `compositeNestedSVGViewport` used one inverse-ma
 Added a regression to the existing `engine_viewport_test.go` covering both a clipPath whose own `clip-path` references itself and a pair of clipPath resources that reference each other. Each case asserts safe termination without a render error and transparent output at representative interior points. No new test file was added.
 
 **Status:** Test authored and committed on `main` (**implemented — unverified**). Go execution, `go vet ./...`, and independent-renderer comparison remain outstanding. This increment covers resource-level self/mutual cycles; it does not establish complete clipPath conformance or increase the global SVG coverage percentage.
+
+
+## 2026-12-18 — ClipPath failure-unwind increment L1585
+
+Added a regression in the existing `engine_viewport_test.go` for a failure while traversing an unsupported descendant under a referenced clipPath. The test asserts the error is reported, both use/clip reference stacks are restored, temporary surface pixel accounting returns to zero, and the destination remains byte-for-byte unchanged. No new test file was added.
+
+**Status:** Test authored and committed on `main` (**implemented — unverified**). Go execution and independent-renderer comparison remain outstanding. This verifies transactional cleanup on a descendant-error path only; it does not complete the broader clipPath reference/depth conformance matrix.
