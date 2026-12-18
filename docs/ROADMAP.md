@@ -14222,3 +14222,14 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added grouped tests in filter_test.go covering ignored invalid gamma/lighting parameters and still-rejected malformed nested structures.
 - Status: implementation and tests committed; execution unverified. GitHub CI remains non-blocking.
 - Next L1307: audit dependency planning, primitive-region parsing, computed styles, and resource-budget accounting for residual observable work from disconnected Filter trees.
+
+
+## 2026-12-18 — SVG conformance L1307: disconnected Filter region/resource isolation
+
+- Audited dependency planning: graph construction resolves input/result names but does not evaluate primitive-specific parameters or allocate surfaces.
+- Confirmed primitive-region resolution occurs in the primary execution loop; disconnected primitives do not trigger region parsing or target geometry work.
+- Confirmed feImage decoding/rendering is restricted to the primary tree, including the empty-filter-region decode path.
+- Added TestSVGFilterSkipsRegionAndResourceWorkForDisconnectedTrees for invalid primitive region values, invalid feTurbulence parameters, and malformed embedded raster payloads in disconnected trees.
+- Required input/result graph discovery and active/display state checks remain in place.
+- Status: audit and test committed; execution unverified. GitHub CI remains non-blocking.
+- Next L1308: test graph index stability with display:none and conditional-processing removals, disconnected components, forward/unresolved result names, and feMerge input slots.
