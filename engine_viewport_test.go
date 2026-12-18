@@ -19827,3 +19827,31 @@ func TestForeignObjectNormalToPreWrapInlineTransition(t *testing.T) {
 		t.Fatalf("lines=%#v, want collapsed normal separator retained as transition break opportunity", box.lines)
 	}
 }
+
+
+// L1721: a preserved separator uses the font metrics of the inline run
+// that produced it, even when the following run changes font size.
+func TestForeignObjectPreWrapWhitespaceAcrossFontSizeBoundary(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap", "font-size": "16px"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "a "},
+		}},
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap", "font-size": "24px"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "b"},
+		}},
+	}}
+	box, err := layoutForeignObject(root, 24, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.lines)!=2 || box.lines[0].text!="a " || box.lines[1].text!="b" {
+		t.Fatalf("lines=%#v, want separator-owned wrap across font-size boundary", box.lines)
+	}
+	if box.lines[0].width!=16 || box.lines[1].width!=12 {
+		t.Errorf("line widths=(%v,%v), want (16,12)", box.lines[0].width, box.lines[1].width)
+	}
+	if len(box.lines[0].runs)!=1 || box.lines[0].runs[0].fontSize!=16 {
+		t.Errorf("first line runs=%#v, want one 16px run", box.lines[0].runs)
+	}
+	if len(box.lines[1].runs)!=1 || box.lines[1].runs[0].fontSize!=24 {
+		t.Errorf("second line runs=%#v, want one 24px run", box.lines[1].runs)
+	}
+}
