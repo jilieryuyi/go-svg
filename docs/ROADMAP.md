@@ -14994,3 +14994,14 @@ Audited the SVG 2 `path-length` property grammar against the current SVG 2 Paths
 **Validation status: tests authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
 
 Next L1430: investigate the actual computed/used-value pipeline for `path-length`, especially CSS math resolution with font-relative units, `var()` substitution invalidation, and the zero-value path scaling rule. Trace all consumers (stroke dasharray/dashoffset, textPath, motion paths) and determine whether `none`, zero, and positive lengths are consistently represented; add grouped regression cases before changing production behavior.
+
+
+## 2026-12-18 — SVG conformance L1430 checkpoint
+
+Audited the `path-length` computed/used-value path in `path.go` and geometry dispatch in `engine.go`. Confirmed the implementation resolves CSS `path-length` to an absolute length, computes the author-to-user path-distance ratio, handles zero author length as positive-infinity scaling while preserving zero and percentage portions, and calibrates non-scaling strokes in host coordinates. Confirmed all seven applicable geometry renderers (`path`, `rect`, `circle`, `ellipse`, `line`, `polygon`, `polyline`) call the shared calibration path. Added `TestSVGPathLengthCSSZeroCalibrationAcrossGeometry` to `paint_test.go`, comparing CSS `path-length: 0px` with the `pathLength="0"` presentation mapping for all seven geometries.
+
+No production change was justified by this audit. The SVG 2 specification also lists textPath positioning and motion animation as path-distance consumers; these are tracked as distinct scope gaps and must not be counted as covered merely because stroke calibration is present.
+
+**Validation status: regression tests authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
+
+Next L1431: inventory text rendering and animation support, then decide whether to implement textPath path-distance positioning or document it as unsupported. For existing stroke coverage, add cross-geometry mixed percentage/absolute dash and dashoffset cases, including CSS property zero, before advancing to the next SVG protocol family.
