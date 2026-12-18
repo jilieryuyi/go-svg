@@ -4119,7 +4119,14 @@ func parseCSSSelectorWithinBudget(s string,budget *int)([]cssSelectorPart,bool){
 	return parts,true
 }
 func matchCSSAttribute(n *svgNode, selector string) bool {
-	if n == nil { return false }
+	budget := maxCSSHasTraversalNodes
+	return matchCSSAttributeWithinBudget(n, selector, &budget)
+}
+
+// matchCSSAttributeWithinBudget charges namespace-wildcard attribute-map scans
+// to the active selector evaluation. Exact-name lookups remain constant-time.
+func matchCSSAttributeWithinBudget(n *svgNode, selector string, budget *int) bool {
+	if n == nil || budget == nil { return false }
 	name, op, want, flag, ok := parseCSSAttributeFlags(selector)
 	if !ok { return false }
 	matchesValue := func(got string) bool {
@@ -4138,36 +4145,29 @@ func matchCSSAttribute(n *svgNode, selector string) bool {
 		default: return false
 		}
 	}
-	if name == "{*}*" {
-		for _, value := range n.attrs {
-			if matchesValue(value) { return true }
-		}
-		return false
+	if name != "{*}*" && name != "*" && !strings.HasSuffix(name, "}*") && !strings.HasPrefix(name, "{*}") {
+		got, present := n.attrs[name]
+		return present && matchesValue(got)
 	}
-	if name == "*" {
-		for key, value := range n.attrs {
-			if !strings.HasPrefix(key, "{") && matchesValue(value) { return true }
+	for key, value := range n.attrs {
+		cost := 1 + len(key) + len(value)
+		if cost > *budget { *budget = 0; return false }
+		*budget -= cost
+		matchedName := false
+		switch {
+		case name == "{*}*":
+			matchedName = true
+		case name == "*":
+			matchedName = !strings.HasPrefix(key, "{")
+		case strings.HasSuffix(name, "}*"):
+			matchedName = strings.HasPrefix(key, strings.TrimSuffix(name, "*"))
+		case strings.HasPrefix(name, "{*}"):
+			local := strings.TrimPrefix(name, "{*}")
+			matchedName = key == local || strings.HasSuffix(key, "}"+local)
 		}
-		return false
+		if matchedName && matchesValue(value) { return true }
 	}
-	if strings.HasSuffix(name, "}*") {
-		namespace := strings.TrimSuffix(name, "*")
-		for key, value := range n.attrs {
-			if strings.HasPrefix(key, namespace) && matchesValue(value) { return true }
-		}
-		return false
-	}
-	if strings.HasPrefix(name, "{*}") {
-		local := strings.TrimPrefix(name, "{*}")
-		for key, value := range n.attrs {
-			if key == local || strings.HasSuffix(key, "}"+local) {
-				if matchesValue(value) { return true }
-			}
-		}
-		return false
-	}
-	got, present := n.attrs[name]
-	return present && matchesValue(got)
+	return false
 }
 func consumeCSSStringEscape(s string,i int)(int,bool){
 	if i+1>=len(s)||s[i]!='\\'{return i,false}
@@ -4976,13 +4976,16 @@ func matchCSSCompoundWithin(n *svgNode, s string, boundary *svgNode) bool {
 }
 
 func matchCSSCompoundWithinBudget(n *svgNode, s string, boundary *svgNode, budget *int) bool {
+	if n == nil || budget == nil { return false }
 	for i:=0;i<len(s);{
+		if *budget <= 0 { return false }
+		*budget--
 		switch s[i] {
 		case '#','.' :
-			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};i=end;v,valid:=decodeCSSIdentifier(s[st:i]);if !valid{return false}
-			if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range cssWhitespaceFields(n.attrs["class"]){if cl==v{found=true;break}};if !found{return false}}
+			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};extra:=end-i;if extra>*budget{*budget=0;return false};*budget-=extra;i=end;v,valid:=decodeCSSIdentifierWithinBudget(s[st:i],budget);if !valid{return false}
+			if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range cssWhitespaceFields(n.attrs["class"]){if len(cl)>*budget{*budget=0;return false};*budget-=len(cl);if cl==v{found=true;break}};if !found{return false}}
 		case '[':
-			j,valid:=cssAttributeSelectorEnd(s,i);if !valid||!matchCSSAttribute(n,s[i:j]){return false};i=j
+			j,valid:=cssAttributeSelectorEndWithinBudget(s,i,budget);if !valid||!matchCSSAttributeWithinBudget(n,s[i:j],budget){return false};i=j
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAtWithinBudget(s,i,budget);if !valid{return false}
 			switch name {
@@ -5015,7 +5018,7 @@ func matchCSSCompoundWithinBudget(n *svgNode, s string, boundary *svgNode, budge
 			} else if n.namespaceURI != parts[0] || parts[1] != "*" && strings.TrimPrefix(n.name, "{"+parts[0]+"}") != parts[1] && n.name != parts[1] {
 				return false
 			}
-		default:st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};i=end;name,valid:=decodeCSSIdentifier(s[st:i]);if !valid||n.name!=name{return false}
+		default:st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};extra:=end-i-1;if extra>*budget{*budget=0;return false};*budget-=extra;i=end;name,valid:=decodeCSSIdentifierWithinBudget(s[st:i],budget);if !valid||n.name!=name{return false}
 		}
 	}
 	return true
