@@ -92,9 +92,6 @@ type svgFilterDependency struct {
 	InputSlot string
 }
 
-// trimSVGFilterName removes CSS whitespace around a filter primitive name.
-// Non-ASCII code points (including Unicode space separators) remain part of a
-// <custom-ident> and must not be folded into ASCII whitespace.
 func strings.TrimSpace(value string) string {
 	return strings.Trim(value, " \t\n\f\r")
 }
