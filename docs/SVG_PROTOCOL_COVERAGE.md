@@ -11094,3 +11094,10 @@ Audited the existing real-renderer alternating reference chain (`use → clipPat
 Added `TestClipPathMalformedIRIsAndCSSWideInitialValuesDoNotSuppressTarget` in the existing `engine_viewport_test.go`. It covers an unterminated `url()`, an external IRI, an empty fragment, and stylesheet declarations `clip-path: initial` / `clip-path: unset`. Each case asserts successful rendering and opaque target pixels at multiple points, ensuring invalid/non-local references do not manufacture an empty clipping mask and CSS-wide initial values do not suppress geometry. Resource-level malformed IRI coverage already exists separately. No new test file.
 
 **Status:** Implemented — unverified. Go execution and independent renderer comparison remain pending.
+
+
+## 2026-12-18 — ClipPath inheritance and cascade rollback L1590
+
+Updated `styleProperty` so a winning CSS-wide `inherit` value resolves through the parent node's computed property value. Added tests in the existing `engine_viewport_test.go` for explicit `clip-path: inherit`, stylesheet-over-presentation-hint precedence, inline-over-stylesheet precedence, `revert` returning to the initial/no-clip behavior, and `revert-layer` exposing the presentation hint after the only author layer is rolled back. Pixel assertions distinguish the left/right clip regions. No new test files.
+
+**Status:** Implemented — unverified. Go tests, formatting, vet, and independent renderer comparison remain pending.
