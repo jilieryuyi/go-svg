@@ -3556,3 +3556,12 @@ Added a grouped raster-equivalence regression in `marker_test.go`. The reference
 **Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1842 — isolate Marker viewport clipping through nested Use instances, including pixels that cross the viewport edge after the nested transforms. Then continue the remaining SVG 1.1 feature-family audit.
+
+
+## L1842 — Marker viewport clipping through nested Use transforms
+
+Added a regression in `marker_test.go` for an oversized Marker child rendered through two nested Use levels. The inner and outer Use instances translate the Marker-bearing path; the test compares the nested shadow-tree raster against equivalent explicit group expansion, checks a pixel inside the transformed Marker viewport, and checks pixels beyond each viewport edge for transparency.
+
+**Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1843 — test Marker viewport clipping when the outer Use transform includes non-uniform scaling, and compare against explicit expansion while checking transformed viewport boundaries. Then continue the remaining SVG 1.1 feature-family audit.
