@@ -2700,3 +2700,19 @@ Added/updated tests in existing `filter_test.go` and `marker_test.go` for attrib
 - Scope: shared resource resolution used by renderer, region calculation, and Marker bounds; no new test files.
 - Status: **Implementation committed; runtime-unverified**. Focused Go tests, full test suite, vet, race checks, and independent-renderer comparisons remain outstanding.
 - Next: run focused Filter and Marker tests, repair any failures, then expand conformance around inherited primitiveUnits and primitive subregions.
+
+
+## L1681 — VP-052: inherited primitiveUnits and geometric primitive lengths
+
+SVG 1.1 defines `primitiveUnits` as the coordinate system for lengths in filter primitives and their subregions; absent values behave as `userSpaceOnUse`. The effective Filter resource already merges this inherited attribute. Added tests proving that inherited `objectBoundingBox` is applied to a base Filter's primitive subregion, and that a local derived Filter value overrides the inherited value.
+
+Corrected `feOffset`: execution previously passed raw `dx`/`dy` directly to device-space sampling, ignoring the effective Filter's primitive coordinate system. It now composes the target/filter matrix with the object-bounding-box mapping when required, transforms the offset vector into device space, and uses the same transformed matrix in reverse input-region analysis. This means inherited `primitiveUnits` affects both rendered output and the upstream pixels requested for evaluation.
+
+Tests added to the existing `filter_test.go`:
+- `TestSVGFilterHrefInheritanceAppliesPrimitiveUnitsToSubregion`
+- `TestSVGFilterHrefInheritanceLocalPrimitiveUnitsOverrideBase`
+- `TestSVGFilterHrefInheritanceTransformsOffsetWithObjectBoundingBoxUnits`
+
+- Scope: inherited primitive subregions and feOffset geometry; no new test files.
+- Status: **Source committed; runtime-unverified**.
+- Remaining: audit geometric length parameters for Gaussian blur, morphology, drop shadow, displacement/convolve and lighting primitives, including affine transforms. Unsupported transforms must not silently produce device-space approximations.
