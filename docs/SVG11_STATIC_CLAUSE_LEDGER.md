@@ -2393,3 +2393,8 @@ The renderer's Marker extents depend on flattened path placement vertices, tange
 ## L1637 — VP-018: shared Marker viewport content mapping
 
 `markerViewportContentMatrix` now routes Marker content through the common nested-SVG viewport/viewBox mapper and applies refX/refY after that mapping. The renderer passes computed Marker and root font sizes. Consolidated tests cover viewBox origin/scale plus reference translation, zero extents, and malformed viewBox input. Marker child paint extents and overflow clipping are still not part of the bounds estimator. Runtime validation pending.
+
+
+## L1638 — VP-018: Marker child paint bounds mapping primitive
+
+`markerPaintBoundsInHostSpace` maps a child paint AABB through the renderer's shared Marker content matrix and optionally intersects it with a finite host-space viewport clip. The caller selects clipping based on computed Marker overflow behavior; invalid inputs fail closed. Tests cover rotated mapping, overflow-visible versus clipped results, and invalid/empty inputs. This does not yet traverse Marker child styles/resources or implement clip-path extents, so host bounds remain conservative. Runtime validation pending.
