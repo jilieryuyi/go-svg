@@ -16088,3 +16088,8 @@ This increment checks one explicit rotation/scale composition after L1536's quar
 - [ ] Execute focused/full Go tests and vet; compare rotated bounds with an independent renderer.
 
 This increment expands L1536/L1537 quarter-turn coverage to one non-right-angle rotation. Additional angles, transform-origin variants, and general affine conformance remain open; global SVG conformance is not claimed.
+
+
+## 2026-12-18 — L1539: composed affine transform and clipping regression
+
+The viewport regression inventory now includes a non-commuting translate/rotate/skewX/scale transform list applied to objectBoundingBox-clipped geometry. The case is kept in `engine_viewport_test.go` to avoid test-file proliferation. Source-level status only: local Go execution and independent-renderer comparison are still required. Next affine slices: skewY, transform-origin/transform-box, nested use transforms, and clip-edge inclusion/exclusion.
