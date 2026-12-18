@@ -14463,7 +14463,7 @@ func TestMarkerInvalidSpecifiedValuesAreDiscardedBeforeCascade(t *testing.T) {
 func TestMarkerValueGrammarAndDeferredVarSubstitution(t *testing.T) {
 	for _, value := range []string{
 		"none", "inherit", "initial", "unset", "revert", "revert-layer",
-		"url(#tip)", "url('#tip')", "var(--marker)", "var(--marker, none)",
+		"url(#tip)", "url('#tip')", "url( '#tip' )", "var(--marker)", "var(--marker, none)", "var(--marker, url(#fallback))",
 	} {
 		if !validMarkerPropertyValue(value) {
 			t.Errorf("validMarkerPropertyValue(%q) = false, want true", value)
@@ -14471,7 +14471,7 @@ func TestMarkerValueGrammarAndDeferredVarSubstitution(t *testing.T) {
 	}
 	for _, value := range []string{
 		"", "red", "url()", "url(#tip) red", "url(#tip) garbage",
-		"url(#tip", "url(#tip))", "none extra",
+		"url(#tip", "url(#tip))", "none extra", "red var(--marker)", "myvar(--marker)", "var()", "var(--marker) red", "var(--marker",
 	} {
 		if validMarkerPropertyValue(value) {
 			t.Errorf("validMarkerPropertyValue(%q) = true, want false", value)
