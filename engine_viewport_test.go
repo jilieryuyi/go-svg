@@ -17816,3 +17816,37 @@ func TestUseObjectBoundingBoxClipPathRespectsReferencedSVGSliceAlignment(t *test
   if got != tc.want { t.Errorf("slice alignment pixel (%d,%d) visible=%v, want %v",tc.x,tc.y,got,tc.want) }
  }
 }
+
+
+// L1605: a referenced SVG's slice-mapped paint must be intersected with both
+// its own overflow viewport policy and the clipPath on the outer use instance.
+func TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath(t *testing.T) {
+ for _, tc := range []struct {
+  name string
+  overflow string
+  insideViewport bool
+ }{
+  {name:"hidden-overflow",overflow:"hidden",insideViewport:false},
+  {name:"visible-overflow",overflow:"visible",insideViewport:true},
+ } {
+  t.Run(tc.name,func(t *testing.T) {
+   src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32"><defs>` +
+    `<clipPath id="instanceClip"><rect x="10" y="5" width="20" height="15"/></clipPath>` +
+    `<svg id="referenced" viewBox="0 0 10 10" width="10" height="10" preserveAspectRatio="xMidYMin slice" overflow="`+tc.overflow+`">` +
+    `<rect width="10" height="15" fill="teal"/></svg></defs>` +
+    `<use href="#referenced" x="10" y="5" width="20" height="10" clip-path="url(#instanceClip)"/></svg>`
+   img,err:=Render([]byte(src),Options{Width:40,Height:32})
+   if err!=nil { t.Fatalf("Render() error = %v",err) }
+   overflowPixel:=img.RGBAAt(15,18).A==255
+   if overflowPixel!=tc.insideViewport {
+    t.Errorf("slice overflow pixel (15,18) visible=%v, want %v",overflowPixel,tc.insideViewport)
+   }
+   if got:=img.RGBAAt(15,22).A; got!=0 {
+    t.Errorf("instance clip must exclude pixel beyond clip region, alpha=%d",got)
+   }
+   if got:=img.RGBAAt(15,8).A; got!=255 {
+    t.Errorf("pixel inside referenced viewport and instance clip alpha=%d, want 255",got)
+   }
+  })
+ }
+}
