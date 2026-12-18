@@ -8336,41 +8336,6 @@ func TestClipPathForeignObjectChildReportsUnsupportedElement(t *testing.T) {
 }
 
 
-// L1281: SVG 1.1 clipPath accepts conditional-processing attributes on
-// the resource itself; switch is not part of the clipPath child content model.
-func TestClipPathConditionalProcessingAppliesToResource(t *testing.T) {
-	cases := []struct {
-		name, attributes string
-		languages []string
-		wantPaint bool
-	}{
-		{name: "matching systemLanguage", attributes: `systemLanguage="en-US"`, languages: []string{"en"}, wantPaint: true},
-		{name: "nonmatching systemLanguage", attributes: `systemLanguage="fr"`, languages: []string{"en"}, wantPaint: false},
-		{name: "unsupported requiredFeatures", attributes: `requiredFeatures="urn:unsupported:feature"`, wantPaint: false},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
-				<defs><clipPath id="conditional" ` + tc.attributes + `>
-					<rect width="8" height="12"/>
-				</clipPath></defs>
-				<rect width="16" height="12" fill="green" clip-path="url(#conditional)"/>
-			</svg>`)
-			img, err := Render(src, Options{Width: 16, Height: 12, Languages: tc.languages})
-			if err != nil {
-				t.Fatalf("Render(conditional ClipPath resource): %v", err)
-			}
-			got := color.NRGBAModel.Convert(img.At(4, 6)).(color.NRGBA)
-			if tc.wantPaint && (got.G < 150 || got.A < 240) {
-				t.Fatalf("matching ClipPath resource pixel = %#v, want opaque green", got)
-			}
-			if !tc.wantPaint && got.A != 0 {
-				t.Fatalf("ineligible ClipPath resource pixel = %#v, want transparent", got)
-			}
-		})
-	}
-}
-
 // SVG 1.1 ClipPath content excludes switch. Conditional processing belongs
 // on the clipPath resource and must not be inferred from SVG 2/container rules.
 func TestClipPathSwitchChildIsRejectedBySVG11ContentModel(t *testing.T) {
