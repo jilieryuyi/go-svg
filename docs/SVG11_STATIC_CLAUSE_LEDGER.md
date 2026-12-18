@@ -3043,3 +3043,10 @@ Evidence state: **Authored — unverified**. This validates renderer behavior fo
 The renderer now isolates the high-precision path-length parse from its ordinary display geometry. If the measurement parse fails, including due to the bounded path point budget, it falls back to the successfully parsed render geometry instead of failing the render. Tests in `stroke_test.go` cover both the precise path and the fallback branch.
 
 Evidence state: **Authored — unverified**. This is an implementation robustness checkpoint supporting pathLength measurement, not a standalone SVG syntax clause. The failure branch is tested through an injected parser error; no full-scale budget stress test is claimed.
+
+
+## L1696 — Nested SVG clip:rect() and overflow intersection (2026-12-19)
+
+Added Render-level regression cases for the interaction between nested SVG `clip: rect()`, `overflow: visible/hidden`, and `preserveAspectRatio: none/meet/slice`. The intended invariant is that the CSS clip is resolved in the nested SVG's mapped user coordinate system and, when overflow is hidden, intersects the physical viewport clip. Visible overflow must not be clipped to the viewport unless the CSS clip itself excludes the region.
+
+Evidence state: **Authored — unverified**. Regression source is committed in `engine_viewport_test.go`; Go execution and independent renderer comparison remain pending.

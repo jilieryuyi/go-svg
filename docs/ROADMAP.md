@@ -17537,3 +17537,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Updated protocol coverage and clause ledger as L1695.
 - **Status:** implementation and regression sources committed; Go test execution remains unverified.
 - **Next:** inspect whether any further pathLength behavior needs real-render assertions, then broaden the SVG 1.1 clause audit beyond the current stroke/path cluster.
+
+
+
+### Incremental checkpoint — nested SVG clip/overflow intersection (2026-12-19)
+
+- Added L1696 regression matrix in the existing `engine_viewport_test.go` for nested SVG `clip: rect()` combined with `overflow: visible/hidden` and `preserveAspectRatio: none/meet/slice`.
+- The matrix distinguishes the CSS clip region from the physical nested viewport: visible overflow may paint within the clip outside the viewport, while hidden overflow must intersect both constraints.
+- No new test file created.
+- **Status:** regression source committed; Go runtime execution and independent-renderer comparison remain unverified.
+- **Next:** audit root SVG overflow and nested SVG clip edge behavior (fractional boundaries, transformed viewports, and all four rect() sides), then continue the SVG 1.1 static-clause gap audit.

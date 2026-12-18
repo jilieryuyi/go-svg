@@ -19028,3 +19028,47 @@ func TestSVGMarkerPropertiesResolveThroughPresentationAndCSSCascade(t *testing.T
 		t.Fatalf("inherited marker-end = %q, want %q", childStyle.markerEnd, rootStyle.markerEnd)
 	}
 }
+
+
+// L1696: nested SVG overflow and clip:rect() are independent clipping
+// constraints. With overflow:visible, clip:rect() may extend beyond the
+// nested viewport; with overflow:hidden, the two regions are intersected.
+// preserveAspectRatio changes the user-to-viewport mapping used by the clip.
+func TestNestedSVGClipRectIntersectsOverflowViewport(t *testing.T) {
+	for _, tc := range []struct {
+		name, preserve, overflow string
+		outsideViewport bool
+	}{
+		{name: "none visible", preserve: "none", overflow: "visible", outsideViewport: true},
+		{name: "none hidden", preserve: "none", overflow: "hidden"},
+		{name: "meet visible", preserve: "xMidYMid meet", overflow: "visible"},
+		{name: "meet hidden", preserve: "xMidYMid meet", overflow: "hidden"},
+		{name: "slice visible", preserve: "xMidYMid slice", overflow: "visible", outsideViewport: true},
+		{name: "slice hidden", preserve: "xMidYMid slice", overflow: "hidden"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+				<svg x="2" y="1" width="20" height="10" viewBox="0 0 10 10"
+					preserveAspectRatio="` + tc.preserve + `" overflow="` + tc.overflow + `"
+					style="clip: rect(0px, 11px, 10px, -1px)">
+					<rect x="-1" y="0" width="12" height="10" fill="red"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 24, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.RGBAAt(10, 5); got != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("interior pixel = %#v, want opaque red", got)
+			}
+			gotOutside := img.RGBAAt(23, 5)
+			if tc.outsideViewport {
+				if gotOutside != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("overflow-visible outside pixel = %#v, want opaque red", gotOutside)
+				}
+			} else if gotOutside != (color.RGBA{}) {
+				t.Errorf("overflow-hidden outside pixel = %#v, want transparent", gotOutside)
+			}
+		})
+	}
+}

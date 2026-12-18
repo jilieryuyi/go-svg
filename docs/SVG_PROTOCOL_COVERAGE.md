@@ -11797,3 +11797,13 @@ Added focused tests in the existing `stroke_test.go` for both precise success an
 
 - **Status: implementation and regression sources committed; runtime-unverified.**
 - The fallback test exercises the failure seam deterministically; an end-to-end million-point budget stress fixture remains optional follow-up work.
+
+
+### L1696 — Nested SVG clip:rect() and overflow intersection (2026-12-19)
+
+Added a six-case Render regression matrix covering `preserveAspectRatio: none/meet/slice` with `overflow: visible/hidden`. The test checks that a nested SVG's CSS `clip: rect()` is evaluated in the mapped user coordinate system and remains independent of the physical viewport clip: visible overflow can extend beyond the viewport where the CSS clip allows it, while hidden overflow intersects the two regions.
+
+Tests are consolidated in the existing `engine_viewport_test.go`; no new test file was added.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Next:** validate fractional clip boundaries and transformed nested viewports, then continue the SVG 1.1 static-clause audit.
