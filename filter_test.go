@@ -40979,3 +40979,54 @@ func TestSVGFilterWithoutEffectivePrimitiveTreeDoesNotRenderTarget(t *testing.T)
 		})
 	}
 }
+
+
+// L1304: disconnected non-primary Filter trees are not evaluated. The final
+// effective primitive selects the primary tree, including all of its named
+// and implicit input dependencies.
+func TestSVGFilterPrimaryPrimitiveTreeSelectsOnlyReachableDependencies(t *testing.T) {
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "2", "result": "orphan"}},
+		{name: "feFlood", attrs: map[string]string{"flood-color": "red", "result": "base"}},
+		{name: "feOffset", attrs: map[string]string{"in": "base", "dx": "1"}},
+	}}
+	got, err := svgFilterPrimaryPrimitiveIndices(filter)
+	if err != nil {
+		t.Fatalf("svgFilterPrimaryPrimitiveIndices: %v", err)
+	}
+	want := map[int]bool{1: true, 2: true}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("primary primitive indices = %#v; want %#v", got, want)
+	}
+
+	// A multi-input consumer makes both producer trees part of the primary tree.
+	filter.children = append(filter.children, &svgNode{name: "feBlend", attrs: map[string]string{
+		"in": "base", "in2": "orphan",
+	}})
+	got, err = svgFilterPrimaryPrimitiveIndices(filter)
+	if err != nil {
+		t.Fatalf("svgFilterPrimaryPrimitiveIndices with second dependency: %v", err)
+	}
+	want = map[int]bool{0: true, 1: true, 2: true, 3: true}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("multi-input primary primitive indices = %#v; want %#v", got, want)
+	}
+}
+
+func TestSVGFilterDoesNotEvaluateDisconnectedNonPrimaryTree(t *testing.T) {
+	prefix := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f">`
+	suffix := `</filter></defs><rect x="2" y="2" width="6" height="5" fill="blue" filter="url(#f)"/></svg>`
+	actual := prefix + `<feGaussianBlur stdDeviation="not-a-number" result="orphan"/><feFlood flood-color="#20c040" result="primary"/><feOffset in="primary" dx="0" dy="0"/>` + suffix
+	reference := prefix + `<feFlood flood-color="#20c040" result="primary"/><feOffset in="primary" dx="0" dy="0"/>` + suffix
+	got, err := Render([]byte(actual), Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(Filter with an invalid non-primary tree): %v", err)
+	}
+	want, err := Render([]byte(reference), Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(primary-tree reference): %v", err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("disconnected non-primary tree changed the rendered primary tree")
+	}
+}
