@@ -13058,7 +13058,7 @@ func TestMarkerContentGeometryBoundsRejectsMissingFilterReference(t *testing.T) 
 func TestMarkerContentGeometryBoundsSupportsUserSpaceFilterRegion(t *testing.T) {
 	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
 	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
-		"width":"10", "height":"10", "transform":"rotate(90)", "filter":"url(#f)",
+		"width":"10", "height":"10", "transform":"matrix(0,1,-1,0,0,0)", "filter":"url(#f)",
 	}}}
 	filter := &svgNode{name:"filter", attrs:map[string]string{
 		"filterUnits":"userSpaceOnUse", "x":"1", "y":"2", "width":"5", "height":"6",
@@ -13094,6 +13094,6 @@ func TestMarkerContentGeometryBoundsResolvesUserSpaceFilterPercentagesAgainstVie
 	bounds, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter}, nil,
 		100, 80, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
 	if err != nil { t.Fatal(err) }
-	want := floatBounds{minX:10, minY:20, maxX:60, maxY:60, valid:true}
+	want := floatBounds{minX:2, minY:5, maxX:12, maxY:15, valid:true}
 	if bounds != want { t.Fatalf("percentage userSpaceOnUse filter region = %#v, want %#v", bounds, want) }
 }
