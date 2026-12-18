@@ -9171,3 +9171,11 @@ Status: test committed; not executed, so pixel expectations remain unverified. L
 Added `TestSVGFilterNestedGroupClipPathsLimitBackdropPublication` to `filter_test.go`. Two nested clipped groups contain a descendant filtered against the enclosing `BackgroundAlpha`; a later sibling probes the published backdrop. The regression distinguishes the nested clip intersection from all clipped-out pixels and verifies that only the intersection contributes the descendant's green content.
 
 Status: committed test; not executed, so pixel expectations remain unverified. Next L1339 audits clip-path resource reuse across multiple backdrop-reading descendants and sibling isolation.
+
+## L1339 — shared clipPath sibling reuse (2026-12-18)
+
+Added `TestSVGFilterClipPathReuseAcrossBackdropReadingSiblings` to `filter_test.go`. Two sibling groups at different transforms reuse the same clipPath resource; each contains a backdrop-reading descendant, and a later sibling probes the parent `BackgroundAlpha`. The expected contributing regions are the union of the two translated clip rectangles only.
+
+Corrected the invalid escaped raw-string delimiters in the L1338 test. The Go source now uses raw-string delimiters without the accidental escape characters. Go execution and pixel expectations remain unverified.
+
+Next L1340 checks nested clip references and confirms that active-reference stack cleanup does not suppress a later independent sibling using the same resource.

@@ -42392,7 +42392,7 @@ func TestSVGFilterGroupClipPathLimitsBackdropPublication(t *testing.T) {
 // L1338: nested container clips intersect before descendant backdrop
 // contributions are published to the enclosing background owner.
 func TestSVGFilterNestedGroupClipPathsLimitBackdropPublication(t *testing.T) {
-	svg := \`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
 		<defs>
 			<clipPath id="outer-clip">
 				<rect x="1" y="0" width="6" height="4"/>
@@ -42416,7 +42416,7 @@ func TestSVGFilterNestedGroupClipPathsLimitBackdropPublication(t *testing.T) {
 			</g>
 			<rect x="0" y="1" width="8" height="2" fill="#2040e0" filter="url(#probe-parent-alpha)"/>
 		</g>
-	</svg>\`
+	</svg>`
 	img, err := Render([]byte(svg), Options{Width: 8, Height: 4})
 	if err != nil {
 		t.Fatalf("Render nested group clip-path backdrop fixture: %v", err)
@@ -42430,6 +42430,52 @@ func TestSVGFilterNestedGroupClipPathsLimitBackdropPublication(t *testing.T) {
 				}
 			} else if got.A < 190 || got.A > 193 {
 				t.Fatalf("outside nested clip intersection at (%d,%d) = %#v; nested clipped-out green content leaked into parent backdrop", x, y, got)
+			}
+		}
+	}
+}
+
+// L1339: the same clipPath resource is reused by sibling targets at distinct
+// transforms. Each target must receive a fresh clip evaluation, and its
+// backdrop contribution must be published only within its own clipped area.
+func TestSVGFilterClipPathReuseAcrossBackdropReadingSiblings(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<clipPath id="shared-clip">
+				<rect x="0" y="1" width="2" height="2"/>
+			</clipPath>
+			<filter id="read-parent-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="probe-parent-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="1" width="8" height="2" fill="#d02010" opacity="0.5"/>
+			<g transform="translate(1 0)" clip-path="url(#shared-clip)">
+				<rect x="0" y="1" width="8" height="2" fill="#20c040" filter="url(#read-parent-alpha)"/>
+			</g>
+			<g transform="translate(5 0)" clip-path="url(#shared-clip)">
+				<rect x="0" y="1" width="8" height="2" fill="#20c040" filter="url(#read-parent-alpha)"/>
+			</g>
+			<rect x="0" y="1" width="8" height="2" fill="#2040e0" filter="url(#probe-parent-alpha)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render shared clipPath sibling backdrop fixture: %v", err)
+	}
+	for y := 1; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			insideEitherClip := (x >= 1 && x < 3) || (x >= 5 && x < 7)
+			if insideEitherClip {
+				if got.A < 238 || got.A > 242 || got.B == 0 {
+					t.Fatalf("inside reused clip at (%d,%d) = %#v; want both sibling contributions", x, y, got)
+				}
+			} else if got.A < 190 || got.A > 193 {
+				t.Fatalf("outside reused clips at (%d,%d) = %#v; sibling clip contribution leaked outside its target clip", x, y, got)
 			}
 		}
 	}

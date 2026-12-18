@@ -130,3 +130,11 @@ Audit clip-path application on nested containers that themselves contain backdro
 Added `TestSVGFilterNestedGroupClipPathsLimitBackdropPublication` to the existing `filter_test.go`. The fixture nests two independently clipped containers around a backdrop-reading descendant and probes the enclosing `BackgroundAlpha` from a later sibling. Only the intersection of both clip regions may include the green descendant contribution; pixels outside that intersection must retain the earlier half-alpha red backdrop. This extends L1337 from one group clip to nested clip composition without adding another test file.
 
 Status: test committed; Go execution and pixel expectations remain unverified. No production change was made in this audit. Next L1339: audit clip-path resource reuse across multiple backdrop-reading descendants and verify that clip evaluation does not leak cached geometry or publication state between sibling targets.
+
+## L1339 — shared clipPath reuse across backdrop-reading siblings
+
+Code audit: clip-path evaluation allocates a per-target layer and mask, enters the referenced clip ID in the active reference stack only while rendering that target, and releases the stack entry with deferred cleanup. No persistent clip geometry cache is used in this path. Added `TestSVGFilterClipPathReuseAcrossBackdropReadingSiblings` to the existing `filter_test.go`: two translated sibling groups reuse one user-space clipPath while each descendant reads the enclosing `BackgroundAlpha`; a later sibling probes the accumulated parent snapshot. Both translated clip regions must receive their own contribution, and pixels outside both regions must remain unaffected.
+
+Also corrected the L1338 raw-string delimiters in that test: the previous commit accidentally retained escape characters before Go raw-string backticks, making that test's source invalid.
+
+Status: source and docs committed; Go test execution remains unavailable in this pass, so pixel expectations are not yet verified. Next L1340: extend sibling reuse to a nested clip reference and ensure active-reference cleanup permits a later independent sibling to render.
