@@ -11750,3 +11750,11 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - For `meet`, exact leading-edge offsets are asserted on the axis with spare space (minimum, midpoint, maximum alignment).
 - Tests remain grouped in `engine_viewport_test.go`; no production code or new test file.
 - **Status: Implemented — unverified.** Run focused/full Go tests and independent renderer comparisons. Slice alignment currently has viewport-containment/non-empty checks; add exact crop-boundary comparisons after confirming raster edge conventions.
+
+## L1619 — mixed clip-unit and nested viewport transform audit (2026-12-18)
+
+- Audited the renderNode ClipPath pipeline: target transform is composed with the host matrix; objectBoundingBox maps through target geometry bounds; userSpaceOnUse applies the use-instance x/y offset; the ClipPath resource transform is then composed before rendering its geometry.
+- Added a raster-mask intersection regression combining an inner objectBoundingBox ClipPath, an outer userSpaceOnUse ClipPath, a nested use chain, a referenced SVG using xMaxYMin slice with visible overflow, and a rotated/non-uniformly-scaled host.
+- The combined alpha mask must remain within both independently rendered masks, while retaining paint and demonstrating that each clip excludes some pixels.
+- Tests remain in engine_viewport_test.go; no production change.
+- **Status: Implemented — unverified.** Runtime tests and independent renderer comparison are still required before confirming transform order and mixed-unit behavior.
