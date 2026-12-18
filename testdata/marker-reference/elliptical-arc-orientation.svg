@@ -9,6 +9,25 @@
     <marker id="chord" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="0deg">
       <path d="M0 0 L6 3 L0 6 Z" fill="#2563eb"/>
     </marker>
+
+    <marker id="closed-start-auto" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="auto">
+      <path d="M0 0 L5 2.5 L0 5 Z" fill="#d22"/>
+    </marker>
+    <marker id="closed-mid-auto" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="auto">
+      <path d="M0 0 L5 2.5 L0 5 Z" fill="#16a34a"/>
+    </marker>
+    <marker id="closed-end-auto" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="auto">
+      <path d="M0 0 L5 2.5 L0 5 Z" fill="#2563eb"/>
+    </marker>
+    <marker id="closed-start-explicit" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="0deg">
+      <path d="M0 0 L5 2.5 L0 5 Z" fill="#d22"/>
+    </marker>
+    <marker id="closed-mid-explicit" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="45deg">
+      <path d="M0 0 L5 2.5 L0 5 Z" fill="#16a34a"/>
+    </marker>
+    <marker id="closed-end-explicit" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5" refX="0" refY="2.5" orient="-135deg">
+      <path d="M0 0 L5 2.5 L0 5 Z" fill="#2563eb"/>
+    </marker>
   </defs>
   <path d="M8 10 A5 5 0 0 1 18 10" fill="none" stroke="none" marker-end="url(#auto)"/>
   <path d="M8 24 A5 5 0 0 1 18 24" fill="none" stroke="none" marker-end="url(#explicit)"/>
@@ -18,4 +37,10 @@
   </g>
   <path d="M8 38 A0 5 0 0 1 18 38" fill="none" stroke="none" marker-end="url(#auto)"/>
   <path d="M8 38 A0 5 0 0 1 18 38" fill="none" stroke="none" marker-end="url(#chord)"/>
+
+  <!-- Closed-path endpoint and join orientation: auto row versus explicit oracle row. -->
+  <path d="M24 16 L36 16 L36 28 Z" fill="none" stroke="none"
+    marker-start="url(#closed-start-auto)" marker-mid="url(#closed-mid-auto)" marker-end="url(#closed-end-auto)"/>
+  <path d="M24 30 L36 30 L36 42 Z" fill="none" stroke="none"
+    marker-start="url(#closed-start-explicit)" marker-mid="url(#closed-mid-explicit)" marker-end="url(#closed-end-explicit)"/>
 </svg>
