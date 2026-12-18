@@ -40281,3 +40281,32 @@ func TestSVGFilterMergeAllowsNoMergeNodes(t *testing.T) {
 		})
 	}
 }
+
+
+// L1291: component-transfer functions are optional per channel, and the
+// last eligible function of a channel wins after conditional selection.
+func TestSVGFilterComponentTransferOptionalAndDuplicateFunctions(t *testing.T) {
+	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs>`
+	const suffix = `</defs><rect x="2" y="2" width="5" height="5" fill="#804020" filter="url(#f)"/></svg>`
+	cases := []struct {
+		name string
+		functions string
+		wantR, wantG, wantB uint8
+	}{
+		{name: "no functions is identity", wantR: 128, wantG: 64, wantB: 32},
+		{name: "unspecified channels are identity", functions: `<feFuncR type="linear" slope="0" intercept="1"/>`, wantR: 255, wantG: 64, wantB: 32},
+		{name: "last duplicate function wins", functions: `<feFuncR type="linear" slope="0" intercept="1"/><feFuncR type="linear" slope="0" intercept="0"/>`, wantR: 0, wantG: 64, wantB: 32},
+		{name: "last ineligible duplicate is ignored", functions: `<feFuncR type="linear" slope="0" intercept="1"/><feFuncR type="linear" slope="0" intercept="0" requiredFeatures="urn:unsupported" requiredExtensions="urn:unsupported" systemLanguage="fr"/>`, wantR: 255, wantG: 64, wantB: 32},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(prefix + `<filter id="f"><feComponentTransfer>` + tc.functions + `</feComponentTransfer></filter>` + suffix)
+			img, err := Render(src, Options{Width: 12, Height: 10, Languages: []string{"en"}})
+			if err != nil { t.Fatalf("Render(component transfer): %v", err) }
+			got := img.RGBAAt(4, 4)
+			if got.R != tc.wantR || got.G != tc.wantG || got.B != tc.wantB || got.A != 255 {
+				t.Fatalf("pixel = %#v, want rgba(%d,%d,%d,255)", got, tc.wantR, tc.wantG, tc.wantB)
+			}
+		})
+	}
+}
