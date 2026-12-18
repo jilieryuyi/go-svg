@@ -40951,3 +40951,31 @@ func TestSVGFilterRootInertChildrenPreservePrimitiveGraph(t *testing.T) {
 		})
 	}
 }
+
+
+// L1303: a Filter without an effective primitive tree does not render its
+// target. This includes empty/descriptive-only filters and filters whose
+// primitives are all removed by conditional processing or display:none.
+func TestSVGFilterWithoutEffectivePrimitiveTreeDoesNotRenderTarget(t *testing.T) {
+	cases := []struct {
+		name, children string
+	}{
+		{name: "empty filter"},
+		{name: "descriptive and inert root children only", children: `<title>empty</title><desc>no primitives</desc><metadata><x:data xmlns:x="urn:test"/></metadata><animate attributeName="x" values="0;1" dur="1s"/><script>throw new Error("must remain inert");</script><set attributeName="x" to="1"/>`},
+		{name: "all primitives excluded by conditional processing", children: `<feFlood flood-color="red" requiredFeatures="urn:unsupported" requiredExtensions="urn:unsupported" systemLanguage="fr"/>`},
+		{name: "all primitives display none", children: `<feFlood flood-color="red" display="none"/><feOffset dx="3" dy="2" style="display:none"/>`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f">` +
+				tc.children + `</filter></defs><rect x="2" y="2" width="6" height="5" fill="red" filter="url(#f)"/></svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 10, Languages: []string{"en"}})
+			if err != nil {
+				t.Fatalf("Render(Filter without effective primitive tree): %v", err)
+			}
+			if got := img.RGBAAt(4, 4); got.A != 0 {
+				t.Fatalf("filtered target pixel = %#v, want transparent because Filter has no effective primitive tree", got)
+			}
+		})
+	}
+}
