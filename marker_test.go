@@ -11701,6 +11701,32 @@ func TestRenderedTransformedArcMarkerAutoTransformsWithParentGroup(t *testing.T)
 	}
 }
 
+func renderClosedPathMarkerOrientationFixture(t *testing.T, startOrient, midOrient, endOrient string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+		<defs>
+			<marker id="start" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="` + startOrient + `"><path d="M0 0 L6 3 L0 6 Z" fill="red"/></marker>
+			<marker id="mid" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="` + midOrient + `"><path d="M0 0 L6 3 L0 6 Z" fill="green"/></marker>
+			<marker id="end" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="` + endOrient + `"><path d="M0 0 L6 3 L0 6 Z" fill="blue"/></marker>
+		</defs>
+		<path d="M4 4 L12 4 L12 12 Z" fill="none" stroke="none"
+			marker-start="url(#start)" marker-mid="url(#mid)" marker-end="url(#end)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(closed-path Marker start=%q mid=%q end=%q): %v", startOrient, midOrient, endOrient, err)
+	}
+	return append([]byte(nil), img.Pix...)
+}
+
+func TestRenderedClosedPathMarkerAutoMatchesEndpointTangents(t *testing.T) {
+	got := renderClosedPathMarkerOrientationFixture(t, "auto", "auto", "auto")
+	want := renderClosedPathMarkerOrientationFixture(t, "0deg", "45deg", "-135deg")
+	if !bytes.Equal(got, want) {
+		t.Fatal("closed-path Marker auto raster differs from explicit start, middle-join, and closing-end tangents")
+	}
+}
+
 func TestRenderedZeroRadiusArcMarkerAutoFallsBackToChord(t *testing.T) {
 	const arc = "M5 10 A0 5 0 0 1 15 10"
 	got := renderArcMarkerOrientationFixture(t, "auto", "", arc)
