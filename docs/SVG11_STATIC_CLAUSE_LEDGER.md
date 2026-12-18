@@ -3605,3 +3605,14 @@ Added render-level coverage in the existing `svg2image_test.go`. Valid polygon c
 This task exercises the strict parser through the renderer; it does not establish all basic-shape or Marker conformance. **Progress:** regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
 
 - **Next:** L1847 — inspect basic-shape coordinate attribute parsing (rect/circle/ellipse/line) for malformed, negative, non-finite, and percentage values; add a consolidated attribute grammar matrix in the existing basic rendering tests.
+
+
+## L1847 — basic-shape geometry length and dimension matrix
+
+Audited the shared geometry-length resolver and used-value helpers for `rect`, `circle`, `ellipse`, and `line`. Added a consolidated regression to the existing `svg2image_test.go` covering viewport-percentage resolution, non-finite/overflow fallback, circle negative-radius suppression, normalized-diagonal circle percentages, axis-based ellipse percentages, rect corner-radius auto-copy and clamping, and percentage line endpoints. Render-level cases assert that negative rectangle dimensions, negative circle radius, and non-finite rectangle width produce no paint, including stroke where applicable.
+
+No production change was made in this step: the reviewed cases are encoded as executable regressions first. This is a focused geometry-value audit, not complete basic-shape grammar or conformance acceptance.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
+
+- **Next:** L1848 — audit rectangle `rx/ry` invalid/negative/percentage interactions and the SVG 1.1 treatment of zero/negative dimensions; then add cross-shape valid percentage render comparisons.
