@@ -18515,3 +18515,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Production parser already snapshots and restores rules, layer-order, and layer-parent maps when the shared budget is exhausted; this round adds a targeted regression rather than duplicating that logic.
 - Focused Go tests and browser comparison remain pending.
 - Next: verify invalid/malformed layer syntax does not leak partial nested layer registrations, and test custom-property rollback with inheritance and invalid-at-computed-value fallback.
+
+
+## SVG protocol progress — malformed layer atomicity and custom-property computed values (L1856)
+
+- Added direct `collectCSSRules` regressions for malformed dotted layer block names and malformed multi-name layer-order statements. Both cases verify that a subsequent valid stylesheet starts at the first layer order and receives no leaked rules or parent registrations.
+- Added rendering regressions for inherited custom-property values after inline important `revert-layer`, and for a custom property that substitutes successfully but produces an invalid geometry-property computed value (the `var()` fallback must not be used for this post-substitution invalidity).
+- Kept tests in the existing `svg2image_test.go`; no production parser changes were needed because layer-name lists are validated completely before registration.
+- Focused Go execution and browser comparison remain pending.
+- Next: test malformed @layer blocks with unmatched delimiters, repeated order statements mixed with nested anonymous layers, and custom-property rollback across inherited/initial/unset values.
