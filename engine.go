@@ -6899,15 +6899,26 @@ func adaptiveEllipseSegmentsWithTolerance(rx, ry float64, m matrix, tolerance fl
 		tolerance = 0.25
 	}
 	radius := math.Max(math.Abs(rx), math.Abs(ry)) * matrixMaxScale(m)
-	if radius <= tolerance || math.IsNaN(radius) || math.IsInf(radius, 0) {
+	if math.IsNaN(radius) {
+		return 12
+	}
+	if math.IsInf(radius, 0) {
+		return 4096
+	}
+	if radius <= tolerance {
 		return 12
 	}
 	angle := math.Acos(math.Max(-1, math.Min(1, 1-tolerance/radius)))
 	if angle <= 0 || math.IsNaN(angle) {
 		return 4096
 	}
-	n := int(math.Ceil(math.Pi / angle))
-	return min(4096, max(12, n))
+	required := math.Ceil(math.Pi / angle)
+	// Compare in floating-point space before converting to int: extreme but
+	// finite radii can require more segments than the platform int can hold.
+	if math.IsInf(required, 0) || required >= 4096 {
+		return 4096
+	}
+	return max(12, int(required))
 }
 
 func ellipseFloatPolygon(cx,cy,rx,ry float64,m matrix,segments int) []pathPoint {
