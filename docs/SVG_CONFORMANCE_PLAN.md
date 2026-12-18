@@ -11723,3 +11723,13 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Regression remains in `engine_viewport_test.go`; no new test file or production code.
 - **Status: Implemented — unverified.** Runtime tests, vet, and independent renderer comparison remain outstanding.
 - Follow-up: validate matrix multiplication/order and clip coordinate-space expectations against SVG 1.1/SVG 2; add targeted implementation fixes only when a reproducible mismatch is established.
+
+## L1616 — Nested viewport overflow and instance ClipPath intersection (2026-12-18)
+
+- Added a three-boundary regression: referenced SVG viewport overflow, instantiated symbol viewport overflow, and an outer `<use>` instance ClipPath.
+- Each boundary is rendered independently with the other constraints disabled; a combined render enables both hidden-overflow boundaries and the outer ClipPath.
+- The combined alpha mask must remain a subset of each independently constrained mask. Assertions also require retained paint and content excluded by each individual boundary.
+- The scenario includes `preserveAspectRatio="xMidYMid slice"` beneath a rotated, non-uniformly scaled ancestor.
+- Test remains grouped in `engine_viewport_test.go`; no production code or new test file.
+- **Status: Implemented — unverified.** Execute focused/full Go tests, vet, and independent renderer comparison before treating the regression as validated.
+- Follow-up: inspect any mismatch at the viewport mapping, symbol viewport, or instance clip boundary separately; document the normative clipping order before changing production behavior.
