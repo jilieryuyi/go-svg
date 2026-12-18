@@ -3682,16 +3682,16 @@ func TestCSSIdentifierEscapeCodePointBoundaries(t *testing.T) {
 		want string
 		ok   bool
 	}{
-		{name: "six hex digits", raw: `--x\000041B`, want: "--xAB", ok: true},
-		{name: "CRLF terminator", raw: `--x\41\r\nB`, want: "--xAB", ok: true},
-		{name: "tab terminator", raw: `--x\41\tB`, want: "--xAB", ok: true},
-		{name: "null scalar replacement", raw: `--x\0y`, want: "--x\uFFFDy", ok: true},
-		{name: "surrogate replacement", raw: `--x\d800y`, want: "--x\uFFFDy", ok: true},
-		{name: "out of range replacement", raw: `--x\110000y`, want: "--x\uFFFDy", ok: true},
-		{name: "escaped newline is invalid", raw: "--x\\ny", ok: false},
-		{name: "escaped carriage return is invalid", raw: "--x\\ry", ok: false},
-		{name: "escaped form feed is invalid", raw: "--x\\fy", ok: false},
-		{name: "trailing backslash is invalid", raw: "--x\", ok: false},
+		{name: "six hex digits", raw: \`--x\000041B\`, want: "--xAB", ok: true},
+		{name: "CRLF terminator", raw: "--x\\41\r\nB", want: "--xAB", ok: true},
+		{name: "tab terminator", raw: "--x\\41\tB", want: "--xAB", ok: true},
+		{name: "null scalar replacement", raw: \`--x\0y\`, want: "--x\uFFFDy", ok: true},
+		{name: "surrogate replacement", raw: \`--x\d800y\`, want: "--x\uFFFDy", ok: true},
+		{name: "out of range replacement", raw: \`--x\110000y\`, want: "--x\uFFFDy", ok: true},
+		{name: "escaped newline is invalid", raw: "--x\\\ny", ok: false},
+		{name: "escaped carriage return is invalid", raw: "--x\\\ry", ok: false},
+		{name: "escaped form feed is invalid", raw: "--x\\\fy", ok: false},
+		{name: "trailing backslash is invalid", raw: "--x\\", ok: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, ok := decodeCSSPropertyName(tc.raw)
