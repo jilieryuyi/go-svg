@@ -9028,3 +9028,12 @@ Added `TestSVGFilterDuplicateResultsResolveForSecondaryAndMergeInputs` to the ex
 No production change was indicated by this cross-check. The regression remains **unverified** until focused Go tests and the full test suite execute; no CI pass is claimed.
 
 Next L1320: audit omitted, empty, invalid, forward, and unresolved fallback behavior independently for `in2` and `feMergeNode`, distinguishing their normative defaults from ordinary primary `in` behavior before changing implementation.
+
+
+## L1320 — secondary filter input fallback (2026-12-18)
+
+Added `TestSVGFilterSecondaryInputFallbackMatchesUnspecifiedInput` to the existing `filter_test.go`. It checks rendered pixels for unresolved and forward `in2` result references, plus an omitted `in2`. The first two must behave as unspecified inputs and fall back to the current preceding primitive output; the omitted attribute uses the built-in source input. Existing dependency-plan tests provide structural coverage for the corresponding slots.
+
+The audit found the current renderer and dependency plan consistent with the tested behavior, so no production code change was made. The test is committed but **not executed**; no passing test or CI status is claimed. Normative reference: [Filter Effects Level 1 — input attribute](https://drafts.csswg.org/filter-effects-1/#element-attrdef-filter-primitive-in).
+
+Next L1321: complete the fallback matrix for primary `in` and `feMergeNode in`, including omitted, empty, invalid, forward, and unresolved values, and cross-check input-region propagation against actual rendering.
