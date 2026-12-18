@@ -17010,9 +17010,11 @@ Filter bounds now reject Filter href inheritance until inherited filter resource
 
 ## 2026-12-19 — L1653: Marker userSpaceOnUse Filter output region
 
-Marker child bounds now accept a direct Filter whose `filterUnits` is `userSpaceOnUse`. Explicit numeric region coordinates are measured in Marker content user space; percentage coordinates are resolved against the active Marker viewport; omitted coordinates use the SVG Filter defaults in the Marker user coordinate system (-10% offsets and 120% viewport extents). The region replaces source geometry bounds because Filter primitives may generate output beyond the input geometry, and the child transform is applied exactly once after region resolution. Existing fail-closed behavior remains for Filter href inheritance, malformed/negative regions, combined Mask+Filter or Filter+clip-path effects, nested descendant resources, and unsupported coordinate systems. Added three regressions to the existing `marker_test.go`; no new test file was created.
+Marker child bounds now accept a direct Filter whose `filterUnits` is `userSpaceOnUse`. Explicit numeric region coordinates are measured in Marker content user space; percentage coordinates are resolved against the active Marker viewport; omitted coordinates use the SVG Filter defaults in the Marker user coordinate system (-10% offsets and 120% viewport extents). The region replaces source geometry bounds because Filter primitives may generate output beyond the input geometry, and the child transform is applied exactly once after region resolution. Existing fail-closed behavior remains for Filter href inheritance, malformed/negative regions, combined Mask+Filter or Filter+clip-path effects, nested descendant resources, and unsupported coordinate systems. Added five regressions to the existing `marker_test.go`, including zero-width empty-region behavior for both coordinate systems; no new test file was created.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**
 - [x] Resolve direct userSpaceOnUse Filter regions in Marker content coordinates, including viewport percentages and default expansion.
-- [x] Apply the region through the child transform and add focused tests in the existing Marker test module.
+- [x] Apply the region through the child transform, treat zero-area regions as empty output, and add focused tests in the existing Marker test module.
 - [ ] Run focused Marker tests, full Go tests, vet, race checks, and compare rendered output with an independent SVG renderer.
+
+**Validation note:** A local clone/test attempt could not start because this execution environment could not resolve `github.com`; no Go test or vet result is claimed.
