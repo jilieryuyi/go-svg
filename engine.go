@@ -5947,6 +5947,12 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 				s.fillRef, s.fill = reference, nil
 			} else if parsed := parsePaintColor(v, s.currentColor); parsed != nil || strings.EqualFold(strings.TrimSpace(v), "none") {
 				s.fillRef, s.fill = "", parsed
+			} else {
+				// fill is inherited. A winning declaration that becomes invalid
+				// after substitution computes as unset; restore the complete
+				// inherited paint state, including context-paint metadata.
+				s.fill, s.fillRef = parent.fill, parent.fillRef
+				s.fillPaintContext, s.fillPaintBounds, s.fillPaintTransform, s.fillPaintUserTransform = parent.fillPaintContext, parent.fillPaintBounds, parent.fillPaintTransform, parent.fillPaintUserTransform
 			}
 		}
 	}
@@ -5973,6 +5979,10 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 				s.strokeRef, s.stroke = reference, nil
 			} else if parsed := parsePaintColor(v, s.currentColor); parsed != nil || strings.EqualFold(strings.TrimSpace(v), "none") {
 				s.strokeRef, s.stroke = "", parsed
+			} else {
+				// stroke is inherited; invalid-at-computed-value behaves as unset.
+				s.stroke, s.strokeRef = parent.stroke, parent.strokeRef
+				s.strokePaintContext, s.strokePaintBounds, s.strokePaintTransform, s.strokePaintUserTransform = parent.strokePaintContext, parent.strokePaintBounds, parent.strokePaintTransform, parent.strokePaintUserTransform
 			}
 		}
 	}
