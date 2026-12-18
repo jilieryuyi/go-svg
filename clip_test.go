@@ -10236,3 +10236,49 @@ func TestClipPathChildClipPathIntersectsBeforeSiblingUnion(t *testing.T) {
 		t.Fatal("child clip-path was not intersected before sibling silhouette union")
 	}
 }
+
+
+// L1287: clip-path on the ClipPath resource intersects the aggregate child
+// silhouette. Both user-space and object-bounding-box references are covered.
+func TestClipPathResourceClipPathIntersectsAggregateSilhouette(t *testing.T) {
+	tests := []struct {
+		name, intersectionUnits, intersectionGeometry string
+	}{
+		{
+			name: "userSpaceOnUse",
+			intersectionUnits: "userSpaceOnUse",
+			intersectionGeometry: `<rect width="5" height="10"/>`,
+		},
+		{
+			name: "objectBoundingBox",
+			intersectionUnits: "objectBoundingBox",
+			intersectionGeometry: `<rect width=".5" height="1"/>`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(definitions, clipID string) *image.RGBA {
+				t.Helper()
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+					<defs>` + definitions + `</defs>
+					<rect width="20" height="10" fill="green" clip-path="url(#` + clipID + `)"/>
+				</svg>`)
+				img, err := Render(src, Options{Width: 20, Height: 10})
+				if err != nil {
+					t.Fatalf("Render(resource clip-path intersection): %v", err)
+				}
+				return img
+			}
+			got := render(`
+				<clipPath id="intersection" clipPathUnits="`+tc.intersectionUnits+`">`+tc.intersectionGeometry+`</clipPath>
+				<clipPath id="resource" clip-path="url(#intersection)">
+					<rect width="10" height="10"/>
+				</clipPath>`, "resource")
+			want := render(`
+				<clipPath id="expected"><rect width="5" height="10"/></clipPath>`, "expected")
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatal("resource-level clip-path did not intersect the aggregate ClipPath silhouette")
+			}
+		})
+	}
+}
