@@ -15049,12 +15049,38 @@ func TestHiddenGeometryUsesStylesheetDisplayCascade(t *testing.T) {
 	cases := []struct {
 		name string
 		style string
+		inline string
 		wantHidden bool
 	}{
 		{
 			name: "stylesheet display none",
 			style: "#target { display: none }",
 			wantHidden: true,
+		},
+		{
+			name: "var fallback computes to none",
+			inline: "display:var(--missing, none)",
+			wantHidden: true,
+		},
+		{
+			name: "nested var fallback computes to none",
+			inline: "--visibility:none; display:var(--missing, var(--visibility))",
+			wantHidden: true,
+		},
+		{
+			name: "missing var without fallback is invalid at computed value",
+			inline: "display:var(--missing)",
+			wantHidden: false,
+		},
+		{
+			name: "initial display is not none",
+			inline: "display:initial",
+			wantHidden: false,
+		},
+		{
+			name: "unset display is not none",
+			inline: "display:unset",
+			wantHidden: false,
 		},
 		{
 			name: "unlayered normal declaration overrides named layer",
@@ -15074,8 +15100,12 @@ func TestHiddenGeometryUsesStylesheetDisplayCascade(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			inline := ""
+			if tc.inline != "" {
+				inline = " style=\"" + tc.inline + "\""
+			}
 			markup := "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" + tc.style + "</style>" +
-				"<g id=\"target\" font-family=\"Example Sans\" font-size=\"20px\">" +
+				"<g id=\"target\" font-family=\"Example Sans\" font-size=\"20px\"" + inline + ">" +
 				"<rect width=\"10\" height=\"10\"/></g></svg>"
 			root, err := parseSVG(strings.NewReader(markup))
 			if err != nil {
