@@ -5548,6 +5548,13 @@ func validSVGPathLengthCSSValue(raw string) bool {
 
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
+ resolveCSSWideInheritance := func(value string, found bool) (string, bool) {
+  if found && strings.EqualFold(strings.TrimSpace(value), "inherit") {
+   if n.parent == nil { return "", false }
+   return styleProperty(n.parent, key)
+  }
+  return value, found
+ }
  if key == "path-length" && !svgPathLengthPropertyAppliesTo(n) {
   return "", false
  }
@@ -5629,20 +5636,20 @@ case "path-length":
    layered,ok,_,_,_,_,_,_:=stylesheetPropertyExcludingLayers(n,key,map[string]bool{"":true})
    if ok {
     if strings.EqualFold(strings.TrimSpace(layered),"revert") { return "",false }
-    return layered,true
+    return resolveCSSWideInheritance(layered,true)
    }
    // With no remaining author stylesheet declaration, presentation hints
    // remain the lower-priority fallback.
    return value,found
   default:
-   return inlineValue,true
+   return resolveCSSWideInheritance(inlineValue,true)
   }
  }
  if sheetOK {
   if strings.EqualFold(strings.TrimSpace(sheet),"revert") { return "",false }
   value,found=sheet,true
  }
- return value,found
+ return resolveCSSWideInheritance(value,found)
 }
 
 // cssDeclarationValue returns the winning declaration in a style attribute,
