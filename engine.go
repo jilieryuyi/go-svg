@@ -5796,6 +5796,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 		if budget == nil || len(raw) > *budget { if budget != nil { *budget = 0 }; return }
 		*budget -= len(raw)
 		for len(raw) > 0 {
+			if *budget <= 0 { return }
 			raw = strings.TrimLeft(raw, " \t\r\n\f")
 			if raw == "" { return }
 			if raw[0] == '@' {
