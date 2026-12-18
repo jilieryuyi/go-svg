@@ -10173,6 +10173,38 @@ func TestPatternEmptySVG2HrefSuppressesXLinkTemplateFallback(t *testing.T) {
 	}
 }
 
+func TestPatternSelfContainedDefinitionIgnoresCyclicOptionalHref(t *testing.T) {
+	content := &svgNode{name: "rect", attrs: map[string]string{"fill": "red"}}
+	node := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "self-contained", "href": "#other",
+		"patternUnits": "userSpaceOnUse", "patternContentUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "4", "height": "4",
+	}, children: []*svgNode{content}}
+	other := &svgNode{name: "pattern", attrs: map[string]string{
+		"id": "other", "href": "#self-contained",
+		"patternUnits": "userSpaceOnUse", "patternContentUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "8", "height": "8",
+	}}
+
+	resolved, ok := resolvePatternDefinition(node, map[string]*svgNode{
+		"self-contained": node, "other": other,
+	}, make(map[string]bool))
+	if !ok || resolved == nil {
+		t.Fatal("self-contained Pattern should not depend on its optional cyclic href")
+	}
+	for key, want := range map[string]string{
+		"patternUnits": "userSpaceOnUse", "patternContentUnits": "userSpaceOnUse",
+		"x": "0", "y": "0", "width": "4", "height": "4",
+	} {
+		if got := resolved.attrs[key]; got != want {
+			t.Errorf("local %s = %q, want %q", key, got, want)
+		}
+	}
+	if len(resolved.children) != 1 || resolved.children[0] != content {
+		t.Fatalf("self-contained Pattern lost local drawable content: %#v", resolved.children)
+	}
+}
+
 func TestPatternInvalidOptionalHrefKeepsOwnContentWhenAttributesAreMissing(t *testing.T) {
 	content := &svgNode{name: "rect", attrs: map[string]string{"fill": "red"}}
 	node := &svgNode{name: "pattern", attrs: map[string]string{
