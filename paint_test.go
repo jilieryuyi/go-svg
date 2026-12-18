@@ -4046,11 +4046,11 @@ func TestSVGGeometrySamplingToleranceUsesComputedPathLengthCascade(t *testing.T)
 func TestSVGPathLengthStylesheetCascadePrecedence(t *testing.T) {
 	render := func(css, pathLength, inline string) *image.RGBA {
 		t.Helper()
-		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
-			<style>\` + css + \`</style>
-			<path id="target" d="M2 6 H34" pathLength="\` + pathLength + \`" style="\` + inline + \`"
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>` + css + `</style>
+			<path id="target" d="M2 6 H34" pathLength="` + pathLength + `" style="` + inline + `"
 			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(source, Options{Width: 36, Height: 12})
 		if err != nil { t.Fatalf("Render path-length fixture: %v", err) }
 		return img
@@ -4067,26 +4067,26 @@ func TestSVGPathLengthStylesheetCascadePrecedence(t *testing.T) {
 	}
 
 	t.Run("stylesheet overrides presentation hint", func(t *testing.T) {
-		assertSame("stylesheet over presentation hint", render(\`path { path-length: 5px; }\`, "10", ""),
+		assertSame("stylesheet over presentation hint", render(`path { path-length: 5px; }`, "10", ""),
 			render("", "5", ""))
 	})
 	t.Run("higher specificity stylesheet wins", func(t *testing.T) {
-		got := render(\`path { path-length: 5px; } #target { path-length: 3px; }\`, "10", "")
+		got := render(`path { path-length: 5px; } #target { path-length: 3px; }`, "10", "")
 		want := render("", "3", "")
 		assertSame("ID selector over type selector", got, want)
 	})
 	t.Run("inline declaration wins over normal stylesheet", func(t *testing.T) {
-		got := render(\`path { path-length: 5px; }\`, "10", "path-length: 3px")
+		got := render(`path { path-length: 5px; }`, "10", "path-length: 3px")
 		want := render("", "3", "")
 		assertSame("inline over stylesheet", got, want)
 	})
 	t.Run("invalid stylesheet declaration is discarded before cascade", func(t *testing.T) {
-		got := render(\`path { path-length: 5; }\`, "10", "")
+		got := render(`path { path-length: 5; }`, "10", "")
 		want := render("", "10", "")
 		assertSame("invalid unitless stylesheet value", got, want)
 	})
 	t.Run("invalid inline declaration leaves stylesheet candidate eligible", func(t *testing.T) {
-		got := render(\`path { path-length: 5px; }\`, "10", "path-length: 5")
+		got := render(`path { path-length: 5px; }`, "10", "path-length: 5")
 		want := render("", "5", "")
 		assertSame("invalid inline falls back to stylesheet", got, want)
 	})
