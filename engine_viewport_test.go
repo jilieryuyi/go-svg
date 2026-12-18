@@ -16205,14 +16205,14 @@ func TestNestedSVGViewportOverflowWithPreserveAspectRatio(t *testing.T) {
 	}{
 		{name: "slice-hidden", preserve: "xMidYMid slice", overflow: "hidden", outsideX: 22, outsideY: 10, wantOutside: false},
 		{name: "slice-visible", preserve: "xMidYMid slice", overflow: "visible", outsideX: 22, outsideY: 10, wantOutside: true},
-		{name: "meet-hidden", preserve: "xMidYMid meet", overflow: "hidden", outsideX: 29, outsideY: 7, wantOutside: false},
+		{name: "meet-hidden", preserve: "xMidYMid meet", overflow: "hidden", outsideX: 22, outsideY: 10, wantOutside: false},
 		{name: "meet-visible", preserve: "xMidYMid meet", overflow: "visible", outsideX: 29, outsideY: 7, wantOutside: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="30">
 				<svg x="10" y="5" width="10" height="10" viewBox="0 0 10 10"
 					preserveAspectRatio="` + tc.preserve + `" overflow="` + tc.overflow + `">
-					<rect x="0" y="0" width="20" height="10" fill="orange"/>
+					<rect x="0" y="0" width="40" height="10" fill="orange"/>
 				</svg>
 			</svg>`)
 			img, err := Render(src, Options{Width: 50, Height: 30})
