@@ -1483,3 +1483,10 @@ The PATH-LENGTH-DB-001 regression inventory also includes `TestSVGPathLengthScal
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | PATH-LENGTH-DB-002 | SVG path distance calculation for cubic Bezier and elliptical-arc segments | When `pathLength` is present, author-distance calibration uses a tighter bounded measurement tessellation than display rendering; budget failure safely falls back to the existing geometry | `path.go`: tight measurement parse in `renderPathElement`; `paint_test.go`: `TestSVGPathLengthCurveMeasurementUsesTightTolerance` | Implemented — runtime unverified | Verify closed/multiple subpath semantics, transformed paths, and non-scaling stroke before independent-renderer acceptance |
+
+
+## L1390 — pathLength closed/multiple subpaths and transform ordering
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-LENGTH-DB-003 | SVG pathLength total path distance; closepath; multiple subpaths; element transforms | Calibration includes closed-segment distance and all subpaths, and is derived from local user-space path geometry before transformed rasterization | `path.go`: `svgPathLengthScale` and `renderPathElement`; `paint_test.go`: `TestSVGPathLengthIncludesClosedAndMultipleSubpaths`, `TestSVGPathLengthCalibrationUsesLocalUserSpaceGeometry`, `TestSVGPathLengthDashCalibrationPrecedesElementTransform` | Implemented — runtime unverified | Verify dash and offset behavior with `vector-effect="non-scaling-stroke"` and rotated/non-uniform transforms |
