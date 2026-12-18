@@ -2755,34 +2755,34 @@ func TestSVGNonScalingStrokeDashSegmentationUnderReflection(t *testing.T) {
 	}
 }
 
-// Closed non-scaling-stroke paths merge the first and last dash runs when
-// both touch the path seam, preserving a continuous run across closure.
-func TestSVGNonScalingStrokeClosedDashRunMergesAcrossSeam(t *testing.T) {
+// Closed non-scaling-stroke paths keep first/last dash intervals separate
+// even when their endpoints coincide at the path seam.
+func TestSVGNonScalingStrokeClosedDashRunsRemainSeparateAtSeam(t *testing.T) {
 	closed := []pathPoint{
 		{x: 0, y: 0}, {x: 4, y: 0}, {x: 4, y: 4}, {x: 0, y: 4}, {x: 0, y: 0},
 	}
 	runs := splitDashRuns(closed, true, []float64{3, 2}, 0)
-	if len(runs) != 3 {
-		t.Fatalf("closed host-space dash segmentation produced %d runs, want 3: %#v", len(runs), runs)
+	if len(runs) != 4 {
+		t.Fatalf("closed host-space dash segmentation produced %d runs, want 4: %#v", len(runs), runs)
 	}
-	first := runs[0]
-	if len(first) < 3 || first[0] != (pathPoint{x: 0, y: 1}) ||
-		first[len(first)-1] != (pathPoint{x: 3, y: 0}) {
-		t.Fatalf("seam-spanning dash run endpoints = %#v, want (0,1)..(3,0)", first)
+	want := [][2]pathPoint{
+		{{x: 0, y: 0}, {x: 3, y: 0}},
+		{{x: 4, y: 1}, {x: 4, y: 4}},
+		{{x: 2, y: 4}, {x: 0, y: 1}},
+		{{x: 0, y: 1}, {x: 0, y: 0}},
 	}
-	// The merged run travels through the closing edge, the seam, and the
-	// initial top edge; it must contain the seam point exactly once inside.
-	seamCount := 0
-	for i, point := range first {
-		if point == (pathPoint{x: 0, y: 0}) {
-			seamCount++
-			if i == 0 || i == len(first)-1 {
-				t.Fatalf("seam point unexpectedly became a run endpoint: %#v", first)
-			}
+	for i, endpoints := range want {
+		got := runs[i]
+		if got[0] != endpoints[0] || got[len(got)-1] != endpoints[1] {
+			t.Errorf("dash run %d endpoints = %#v..%#v, want %#v..%#v",
+				i, got[0], got[len(got)-1], endpoints[0], endpoints[1])
 		}
 	}
-	if seamCount != 1 {
-		t.Fatalf("merged seam point occurs %d times, want exactly once: %#v", seamCount, first)
+	// The first dash starts at the seam and the last dash ends there. They
+	// remain distinct intervals so each retains its own endpoint cap.
+	if runs[0][0] != (pathPoint{x: 0, y: 0}) ||
+		runs[len(runs)-1][len(runs[len(runs)-1])-1] != (pathPoint{x: 0, y: 0}) {
+		t.Fatal("closed-path seam endpoints were lost")
 	}
 }
 
