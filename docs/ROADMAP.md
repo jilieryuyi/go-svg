@@ -15485,3 +15485,18 @@ Next L1482: audit Marker orientation at consecutive zero-length closing segments
 **Progress:** 3/5 tasks complete (60%). This is L1482 task progress only; no runtime or SVG protocol coverage percentage is inferred.
 
 Next L1483: audit marker placement and orientation for closepath followed by a new moveto and repeated closepath commands, ensuring no stale closed-state or tangent metadata is carried into a subsequent subpath.
+
+
+## 2026-12-18 — SVG Marker conformance L1483: closepath continuation tangent isolation
+
+**Status: focused Marker regression committed; runtime-unverified.**
+
+- [x] Audit existing Path parser coverage for drawing commands after closepath, repeated Z/z, relative moveto after closepath, and smooth-curve reflection reset; reuse those tests rather than duplicating parser cases.
+- [x] Audit existing Marker coverage for repeated closepath spellings and closed-seam orientation stability.
+- [x] Add a grouped regression to the existing `marker_test.go`: compare each post-closepath continuation subpath's vertices, incoming/outgoing tangent metadata, and auto marker-start/mid/end orientation against parsing that same subpath independently. Cover absolute drawing continuation, repeated closepath, and relative moveto continuation.
+- [ ] Execute focused Marker/Path tests; investigate and fix any stale-state or metadata mismatch before accepting this item.
+- [ ] Run `go test ./...`, `go vet ./...`, and the existing independent Marker reference harness; record exact outcomes and tool versions.
+
+**Progress:** 3/5 tasks complete (60%). The regression is committed to main, but no runtime test pass or renderer parity is claimed.
+
+Next L1484: audit SVG markerUnits and marker viewport behavior for zero, negative, and non-finite markerWidth/markerHeight values against the applicable SVG specification rules; distinguish invalid-value fallback from valid zero-size suppression and add grouped tests in existing Marker files.
