@@ -1371,3 +1371,8 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | USE-CP-013 | SVG conditional processing in referenced use shadow-tree descendants | Descendant conditional tests remain active after the referenced target root exception; nested switch skips unsupported feature requirements and selects the next eligible child | `use_test.go`: `TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing` | Authored — unverified | Verify nested switch nesting and language preference ordering across multiple use instances |
+
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-038 | §5.8.5 `systemLanguage`; §5.8.1 `switch` | User-preferred language is matched against an equal or more specific `systemLanguage` tag using the specified hyphen-delimited prefix direction; nested switch chooses its own first eligible child | `clip_test.go`: `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified | Audit empty/malformed values and language-list edge cases |
