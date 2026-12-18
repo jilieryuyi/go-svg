@@ -8793,3 +8793,16 @@ Source audit confirmed the current preflight and specialized parsers already enf
 No production behavior change was required. Status: Authored — unverified; no local Go test result or independent renderer acceptance is claimed.
 
 Next L1300: audit namespace-expanded names for ordinary simple-primitive child positions, ensuring foreign elements cannot alias SVG descriptive/script/animation elements while foreign XML nested within SVG metadata remains inert.
+
+
+## L1300 — namespace identity in simple Filter primitive children (2026-12-18)
+
+Audited ordinary simple-primitive child validation against expanded XML names. Foreign-namespace title, script, animate, and set elements are not SVG Filter children and must be rejected, including default-namespace foreign elements. Existing parser naming and the shared preflight validator already enforce this boundary.
+
+Added grouped tests to the existing filter_test.go:
+- TestSVGFilterSimplePrimitiveChildrenRejectForeignNamespaces: checks foreign child collisions across feFlood, feGaussianBlur, feOffset, and feImage.
+- TestSVGFilterSimplePrimitiveMetadataKeepsForeignXMLInert: checks that arbitrary foreign XML nested inside SVG metadata remains opaque and does not change rendered pixels.
+
+No production change was required. Status: Authored — unverified; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1301: compare SVG 1.1 DTD and Filter Effects Level 1 content models for descriptive children, ordering, and cardinality at Filter roots, primitive parents, and nested structured-child positions; document intentional static-renderer deviations.
