@@ -40460,3 +40460,39 @@ func TestSVGFilterPrimitiveDirectScriptChildrenAreInert(t *testing.T) {
 		})
 	}
 }
+
+
+// L1294: the complete SVG animation child family remains inert in structured
+// Filter descendants. In particular animateTransform must not be rejected or
+// accidentally affect the static raster result.
+func TestSVGFilterStructuredAnimationChildrenRemainInert(t *testing.T) {
+	cases := []struct { name, primitive, reference string }{
+		{
+			name: "merge node animateTransform",
+			primitive: `<feMerge><feMergeNode in="SourceGraphic"><animateTransform attributeName="transform" type="scale" values="1;2" dur="1s"/></feMergeNode></feMerge>`,
+			reference: `<feMerge><feMergeNode in="SourceGraphic"/></feMerge>`,
+		},
+		{
+			name: "transfer function animateMotion",
+			primitive: `<feComponentTransfer><feFuncR type="linear" slope="0.5"><animateMotion path="M0 0 L10 10" dur="1s"/></feFuncR></feComponentTransfer>`,
+			reference: `<feComponentTransfer><feFuncR type="linear" slope="0.5"/></feComponentTransfer>`,
+		},
+		{
+			name: "light source animateTransform",
+			primitive: `<feDiffuseLighting><fePointLight x="4" y="4" z="8"><animateTransform attributeName="transform" type="translate" values="0;4" dur="1s"/></fePointLight></feDiffuseLighting>`,
+			reference: `<feDiffuseLighting><fePointLight x="4" y="4" z="8"/></feDiffuseLighting>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			build := func(primitive string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs><filter id="f">` + primitive + `</filter></defs><rect x="2" y="2" width="8" height="6" fill="#c08040" filter="url(#f)"/></svg>`)
+			}
+			got, err := Render(build(tc.primitive), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(with inert animation): %v", err) }
+			want, err := Render(build(tc.reference), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(reference): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("animation descendants changed static Filter output") }
+		})
+	}
+}
