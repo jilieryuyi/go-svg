@@ -43799,7 +43799,7 @@ func TestResolveSVGFilterInheritanceAttributesAndPrimitiveSelection(t *testing.T
 		"filterUnits":"userSpaceOnUse", "primitiveUnits":"objectBoundingBox",
 		"x":"-20", "width":"80", "color-interpolation-filters":"sRGB",
 	}, children:[]*svgNode{{name:"feGaussianBlur", attrs:map[string]string{"stdDeviation":"4"}}}}
-	middle := &svgNode{name:"filter", attrs:map[string]string{"x":"-5", "height":"60"}, children:[]*svgNode{{name:"title"}}}
+	middle := &svgNode{name:"filter", attrs:map[string]string{"href":"#base", "x":"-5", "height":"60"}, children:[]*svgNode{{name:"title"}}}
 	localPrimitive := &svgNode{name:"feOffset", attrs:map[string]string{"dx":"2"}}
 	derived := &svgNode{name:"filter", attrs:map[string]string{"href":"#middle", "width":"120"}, children:[]*svgNode{localPrimitive}}
 	effective, err := resolveSVGFilterInheritance(derived, map[string]*svgNode{"middle":middle, "base":base})
@@ -43837,4 +43837,22 @@ func TestResolveSVGFilterInheritanceRejectsInvalidTargetsAndCycles(t *testing.T)
 	for _, tc := range tests { t.Run(tc.name,func(t *testing.T){
 		if _,err:=resolveSVGFilterInheritance(tc.filter,tc.ids); err==nil { t.Fatal("expected invalid Filter inheritance error") }
 	})}
+}
+
+
+func TestResolveSVGFilterInheritanceHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
+	derived := &svgNode{name:"filter", attrs:map[string]string{"href":"#modern", "xlink:href":"#legacy"}}
+	modern := &svgNode{name:"filter", attrs:map[string]string{"x":"1"}}
+	legacy := &svgNode{name:"filter", attrs:map[string]string{"x":"2"}}
+	effective, err := resolveSVGFilterInheritance(derived, map[string]*svgNode{"modern":modern, "legacy":legacy})
+	if err != nil { t.Fatalf("resolve href-preferred Filter: %v", err) }
+	if effective.attrs["x"] != "1" { t.Fatalf("effective x = %q, want href target value 1", effective.attrs["x"]) }
+}
+
+func TestResolveSVGFilterInheritanceEmptyLocalHrefDoesNotFallbackToXLink(t *testing.T) {
+	derived := &svgNode{name:"filter", attrs:map[string]string{"href":"", "xlink:href":"#legacy"}}
+	legacy := &svgNode{name:"filter", attrs:map[string]string{"x":"2"}}
+	effective, err := resolveSVGFilterInheritance(derived, map[string]*svgNode{"legacy":legacy})
+	if err != nil { t.Fatalf("empty href should terminate inheritance without falling back: %v", err) }
+	if _, exists := effective.attrs["x"]; exists { t.Fatalf("legacy xlink target unexpectedly inherited: %#v", effective.attrs) }
 }
