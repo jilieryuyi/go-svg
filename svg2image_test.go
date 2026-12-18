@@ -1401,3 +1401,45 @@ func TestRectangleCornerRadiusAutoInvalidAndDegenerateCases(t *testing.T) {
 		})
 	}
 }
+
+
+// L1849: CSS geometry declarations participate in the cascade after SVG
+// presentation attributes. Invalid declarations are discarded without
+// erasing a valid presentation-attribute value.
+func TestRectangleCornerRadiusCSSGeometryCascade(t *testing.T) {
+	render := func(rect string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + rect + `</svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", rect, err)
+		}
+		rgba, ok := img.(*image.RGBA)
+		if !ok {
+			t.Fatalf("Render returned %T, want *image.RGBA", img)
+		}
+		return rgba
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 32; x++ {
+				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+					t.Fatalf("%s differs at (%d,%d): got %v, want %v", name, x, y, a, b)
+				}
+			}
+		}
+	}
+
+	// CSS geometry properties override the corresponding XML presentation
+	// attributes; the two declarations must resolve to the same used radii.
+	cssOverride := render(`<rect x="4" y="4" width="24" height="24" rx="8" ry="8" style="rx: 2px; ry: 2px" fill="red"/>`)
+	attributeValue := render(`<rect x="4" y="4" width="24" height="24" rx="2" ry="2" fill="red"/>`)
+	assertSame("CSS rx/ry override presentation attributes", cssOverride, attributeValue)
+
+	// A malformed CSS declaration is invalid at parse time and must not
+	// suppress the valid lower-priority presentation attribute.
+	invalidDeclaration := render(`<rect x="4" y="4" width="24" height="24" rx="8" ry="8" style="rx: bogus; ry: bogus" fill="red"/>`)
+	presentationAttribute := render(`<rect x="4" y="4" width="24" height="24" rx="8" ry="8" fill="red"/>`)
+	assertSame("invalid CSS declarations preserve presentation attributes", invalidDeclaration, presentationAttribute)
+}
