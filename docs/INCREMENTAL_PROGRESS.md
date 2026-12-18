@@ -223,3 +223,12 @@ Progress for L1712:
 - Added `TestGradientVarCommentsDoNotCorruptArgumentsOrValues` in the existing `gradient_test.go`.
 - **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; Go tests not executed.
+
+
+## 2026-12-19 — L1745 CSS var() function-token boundary
+
+- Audited `cssVarFunctionTokenAt`: the byte-wise scanner could recognize the `var` suffix inside a longer CSS function identifier such as `myvar(--paint)`, although CSS tokenization treats the whole spelling as one function token.
+- Added identifier-boundary validation, including comments immediately preceding the candidate because CSS comments are removed before tokenization.
+- Added `TestCSSVarFunctionRequiresIdentifierBoundary` to the existing `gradient_test.go`; no new test file.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; Go tests not executed.
