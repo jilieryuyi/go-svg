@@ -7887,3 +7887,51 @@ func TestSharedConsumersWithDifferentClipPathUnitsRemainIsolated(t *testing.T) {
 		t.Errorf("objectBoundingBox clip exterior at (18,7) = %#v, want transparent", outside)
 	}
 }
+
+
+// L1267: both clipPathUnits modes must independently map a non-empty shared
+// subtree; matching half-frame output at different instance positions proves
+// the userSpaceOnUse path is exercised rather than merely being inert.
+func TestNonEmptySharedConsumersMapDifferentClipPathUnitsIndependently(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="20"
+		viewBox="0 0 48 20" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="object-half" clipPathUnits="objectBoundingBox">
+				<rect width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="user-half" clipPathUnits="userSpaceOnUse">
+				<rect x="10" y="3" width="5" height="10"/>
+			</clipPath>
+			<g id="shared-content">
+				<rect x="10" y="3" width="10" height="10" fill="blue"/>
+			</g>
+		</defs>
+		<use href="#shared-content" transform="translate(2 1)"
+			clip-path="url(#object-half)"/>
+		<use href="#shared-content" transform="translate(24 1)"
+			clip-path="url(#user-half)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 48, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() shared non-empty consumers with distinct clipPathUnits: %v", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		x, y int
+		want bool
+	}{
+		{name: "objectBoundingBox interior", x: 14, y: 7, want: true},
+		{name: "objectBoundingBox excluded half", x: 18, y: 7},
+		{name: "userSpaceOnUse interior", x: 36, y: 7, want: true},
+		{name: "userSpaceOnUse excluded half", x: 40, y: 7},
+	} {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		if tc.want && (got.B < 180 || got.A < 240) {
+			t.Errorf("%s at (%d,%d) = %#v, want opaque blue", tc.name, tc.x, tc.y, got)
+		}
+		if !tc.want && got.A != 0 {
+			t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+		}
+	}
+}
