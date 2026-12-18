@@ -2481,3 +2481,8 @@ Audited nested Filter execution through embedded SVG `feImage`, same-document cy
 ## L1659 — VP-030: Filter color-interpolation-filters and DropShadow
 
 Audited inherited `color-interpolation-filters` resolution, definition-tree inheritance, premultiplied sRGB/linearRGB conversion, and the color-sensitive primitive implementations. Existing coverage includes inherited SVG ancestors, primitive overrides, conversion/alpha behavior, turbulence, Blend, Composite, Lighting, and nested Filter result isolation. Added `TestSVGFilterDropShadowColorInterpolation` to the existing `filter_test.go`; it verifies the default linearRGB result, a distinct sRGB overlap composite, and primitive-level override of the filter setting. No production change was justified. Runtime validation remains pending.
+
+
+## L1660 — VP-031: Color Matrix and Component Transfer alpha boundaries
+
+Audited `feColorMatrix` and `feComponentTransfer` input unassociation, channel clamping, transformed alpha, and premultiplied output across linearRGB/sRGB primitive boundaries. Existing tests cover arithmetic-composite zero-alpha RGB flowing through a linear color-matrix chain and multi-stage named-result conversion. Added `TestSVGFilterColorMatrixAndComponentTransferAlphaBoundaries` to the existing `filter_test.go`, covering over-alpha input, hidden RGB under zero alpha, color-matrix output-alpha premultiplication, and component-transfer alpha curves. No production change was justified. Runtime validation remains pending.
