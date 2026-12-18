@@ -8629,7 +8629,33 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			geometry := clipGeometryNode(child)
 			if err := renderNode(mask, geometry, clipStyle, clipMatrix, gradients, patterns, ids, useStack, clipStack, budget); err != nil { return err }
 		}
-		compositeMasked(dst, layer, mask)
+		// SVG 1.1 §14.3.5: clip-path on the clipPath resource itself
+		// intersects the aggregate child silhouette. Re-render the resource
+		// children through a synthetic group so the ordinary clip-path pipeline
+		// computes the referenced clip in the resource's active coordinate
+		// system (including objectBoundingBox against the aggregate bounds).
+		finalMask := mask
+		resourceClip, _ := styleProperty(clip, "clip-path")
+		resourceClip = strings.TrimSpace(resourceClip)
+		if resourceClip != "" && !strings.EqualFold(resourceClip, "none") &&
+			!strings.EqualFold(resourceClip, "initial") && !strings.EqualFold(resourceClip, "unset") {
+			intersectionMask, releaseIntersectionMask, intersectionErr := budget.allocate(dst.Bounds())
+			if intersectionErr != nil {
+				return intersectionErr
+			}
+			defer releaseIntersectionMask()
+			resourceGroup := &svgNode{
+				name: "g", namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"clip-path": resourceClip},
+				children: clip.children,
+			}
+			if err := renderNode(intersectionMask, resourceGroup, clipStyle, clipMatrix,
+				gradients, patterns, ids, useStack, clipStack, budget); err != nil {
+				return err
+			}
+			finalMask = intersectionMask
+		}
+		compositeMasked(dst, layer, finalMask)
 		return nil
 	}
 	if maskRaw:=nodeProperty(n,"mask"); maskRaw!="" && !strings.EqualFold(maskRaw,"none") && !strings.EqualFold(maskRaw,"initial") && !strings.EqualFold(maskRaw,"unset") {
