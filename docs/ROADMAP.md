@@ -17240,5 +17240,6 @@ Tests added to the existing `filter_test.go`:
 - [x] Trace forward kernelUnitLength sampling and clipped reverse-input dependency paths.
 - [x] Fix clipped reverse dependency analysis to apply the same effective target/primitiveUnits affine matrix as forward convolution execution.
 - [x] Add a non-square objectBoundingBox regression proving independent X/Y kernel support expansion in the existing filter_test.go.
-- [ ] Add href inheritance/local override end-to-end coverage and run focused/full Go validation plus independent-renderer comparison.
-- **Progress: 3/4 tasks complete (75%); runtime validation remains outstanding.** No new test file.
+- [x] Add href inheritance and local primitiveUnits override coverage for reverse dependency planning.
+- [ ] Run focused/full Go validation plus independent-renderer comparison.
+- **Progress: 4/4 implementation and regression-source tasks complete; runtime validation remains outstanding.** No new test file.
