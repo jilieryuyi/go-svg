@@ -14844,3 +14844,7 @@ Audited nested use custom-property fallback ordering for SVG 2 path-length. Adde
 Added an end-to-end nested use rendering matrix to the existing paint_test.go. It compares nested use output pixel-for-pixel with direct geometry for nearest inner-host path-length, outer-host fallback, and cyclic inner variable fallback. No new files or production changes were needed.
 
 **Validation status: authored / runtime-unverified.** Transform and non-scaling-stroke combinations remain for L1410; no test execution or browser comparison is claimed.
+
+## 2026-12-18 — SVG conformance L1410 checkpoint
+
+Added a transformed nested-use regression for SVG 2 path-length. A curved path is instantiated through two use hosts, transformed by an affine shear/translation, and compared pixel-for-pixel with direct geometry under both normal stroke and non-scaling-stroke. Test and docs remain runtime-unverified; no production behavior is claimed changed.
