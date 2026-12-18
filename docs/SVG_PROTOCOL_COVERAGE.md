@@ -8480,3 +8480,14 @@ Added `TestNonEmptySharedConsumersMapDifferentClipPathUnitsIndependently` to `cl
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1268: inspect the package's declared SVG target and parser support before adding coverage for any ClipPath transform attribute; do not attribute later-version syntax to SVG 1.1.
+
+
+## L1268 — SVG 2 ClipPath transform in userSpaceOnUse (2026-12-18)
+
+Source inspection confirms that the renderer composes the target transform into the clip base and then applies the ClipPath node transform before rendering clip geometry. Existing L719 coverage tests this mechanism with `objectBoundingBox`; added `TestClipPathUserSpaceTransformComposesWithTargetTransform` to `clip_test.go` for the complementary `userSpaceOnUse` coordinate mode, with independent target and clip translations and absolute interior/exterior pixel probes.
+
+Specification scope: the ClipPath element `transform` attribute is tracked as **SVG 2** behavior, not an SVG 1.1 requirement.
+
+Status: **Authored — unverified**; local Go execution and independent SVG 2 renderer comparison remain pending.
+
+Next L1269: exercise non-commuting target and ClipPath transforms with asymmetric geometry to verify composition order.
