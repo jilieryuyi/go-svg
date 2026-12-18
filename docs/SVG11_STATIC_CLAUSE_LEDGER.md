@@ -2162,3 +2162,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|---|
 | USE-INSTANCE-DB-008 | SVG 2 Use Element; CSS Display; CSS Cascade | Referenced roots computing to display:none contribute empty geometry and no rendered instance pixels, including nested use references | `engine.go`: `nodeGeometryBoundsForUseInstance` → `nodeGeometryBoundsWithViewport`; `renderNode` use-instance traversal | `engine_viewport_test.go`: `TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots` | Test authored/committed — unverified | Add stylesheet/custom-property variants and validate objectBoundingBox clip mapping; execute tests |
+
+
+## L1518 — referenced-use display cascade
+
+| ID | SVG/CSS clause area | Behavior under review | Implementation/test path | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| USE-INSTANCE-DB-009 | SVG 2 Use Element; CSS Display; CSS Custom Properties | A referenced root computing to display:none is omitted from direct and nested use geometry/raster traversal, whether display comes from inline style, stylesheet, var() fallback, or inherited custom properties | `engine.go`: `nodeGeometryBoundsForUseInstance` → `nodeGeometryBoundsWithViewport`; `engine_viewport_test.go`: `TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots` | Test authored/committed — runtime unverified | Audit objectBoundingBox clip mapping for transformed/nested use instances; execute tests |
