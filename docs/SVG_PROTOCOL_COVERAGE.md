@@ -11646,3 +11646,8 @@ The renderer now resolves feDisplacementMap scale in the effective Filter primit
 ### 2026-12-19 — VP-053 inherited displacement primitiveUnits
 
 Added Render-level regressions for href-inherited objectBoundingBox primitiveUnits and a local userSpaceOnUse override on a non-square target. The focused source tests are committed in filter_test.go; runtime execution and independent renderer comparison remain pending. This improves regression coverage but does not yet establish runtime conformance.
+
+
+### 2026-12-19 — VP-054 feConvolveMatrix reverse dependency parity
+
+Fixed clipped reverse-input analysis to use the same effective primitiveUnits/target affine matrix as forward kernelUnitLength sampling. Added a non-square objectBoundingBox dependency regression in filter_test.go. The source regression is committed but runtime-unverified; href inheritance/local override and independent-renderer checks remain open.
