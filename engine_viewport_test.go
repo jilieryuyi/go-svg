@@ -16291,3 +16291,45 @@ func TestNestedSVGViewportOverflowWithRotationAndSkew(t *testing.T) {
 		})
 	}
 }
+
+// L1558: child clipPath geometry intersects with nested SVG viewport overflow;
+// visible overflow must not disable a descendant's independent clipPath.
+func TestNestedSVGViewportOverflowIntersectsChildClipPath(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		overflow    string
+		clipWidth   string
+		sampleX     int
+		wantPaint   bool
+	}{
+		{name: "hidden-viewport-clips-wide-clipPath", overflow: "hidden", clipWidth: "30", sampleX: 22, wantPaint: false},
+		{name: "visible-viewport-allows-wide-clipPath", overflow: "visible", clipWidth: "30", sampleX: 22, wantPaint: true},
+		{name: "visible-overflow-still-honors-narrow-clipPath", overflow: "visible", clipWidth: "5", sampleX: 17, wantPaint: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="25">
+				<defs>
+					<clipPath id="childClip">
+						<rect x="0" y="0" width="` + tc.clipWidth + `" height="10"/>
+					</clipPath>
+				</defs>
+				<svg x="10" y="5" width="10" height="10" overflow="` + tc.overflow + `">
+					<rect x="0" y="0" width="30" height="10" fill="red" clip-path="url(#childClip)"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 25})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := img.RGBAAt(tc.sampleX, 10)
+			if tc.wantPaint {
+				if got != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("sample pixel (%d,10) = %#v, want opaque red", tc.sampleX, got)
+				}
+			} else if got != (color.RGBA{}) {
+				t.Errorf("sample pixel (%d,10) = %#v, want transparent", tc.sampleX, got)
+			}
+			if inside := img.RGBAAt(12, 10); inside != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("inside clipped child pixel = %#v, want opaque red", inside)
+			}
+		})
+	}
+}
