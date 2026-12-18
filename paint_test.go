@@ -3986,3 +3986,24 @@ func TestSVGPathLengthEllipseSamplingHandlesAffineExtremes(t *testing.T) {
 		})
 	}
 }
+
+func TestSVGGeometrySamplingToleranceRequiresValidPathLength(t *testing.T) {
+	cases := []struct {
+		name string
+		attrs map[string]string
+		want float64
+	}{
+		{name: "missing path-length", attrs: nil, want: 0.25},
+		{name: "valid path-length", attrs: map[string]string{"path-length": "12"}, want: 0.01},
+		{name: "invalid path-length", attrs: map[string]string{"path-length": "not-a-length"}, want: 0.25},
+		{name: "unresolved variable", attrs: map[string]string{"path-length": "var(--missing)"}, want: 0.25},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: tc.attrs}
+			if got := svgGeometrySamplingTolerance(n, svgStyle{}); got != tc.want {
+				t.Fatalf("geometry sampling tolerance = %g, want %g", got, tc.want)
+			}
+		})
+	}
+}
