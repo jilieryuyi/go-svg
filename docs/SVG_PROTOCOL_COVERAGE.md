@@ -9699,3 +9699,16 @@ Adjusted the non-uniform-scale fixture's dash period and the rotated fixture's s
 The GitHub Actions run for the test commit failed before package tests because `cmd/svg2image/main.go` imports the unavailable module path `github.com/jilieryuyi/svg2image`. Per the current development priority, this unrelated module/CI issue is recorded and does not block SVG protocol implementation.
 
 Next: validate transform-list composition and execute the focused renderer tests where possible; compare rotated/non-uniform cases against an independent renderer.
+
+## Active SVG protocol coverage — L1393 transform-list ordering (2026-12-18)
+
+Audited `transform.go` and the affine matrix implementation: point mapping uses column vectors, and `matrix.mul` implements conventional matrix multiplication. Transform list `translate(...) rotate(...) scale(...)` therefore produces `T*R*S`, applying scale first, then rotation, then translation to a point. Added `TestSVGTransformListCompositionOrderForVectorEffectFixtures` to the existing `transform_test.go`; it checks both the intended order and a reversed-order control. This confirms the mathematical interpretation of the L1392 translation-plus-rotation fixture at source level.
+
+**Evidence status: authored / runtime-unverified.** The new transform test and L1392 pixel tests have not run. CI is blocked before tests by the existing unresolved CLI import `github.com/jilieryuyi/svg2image`. Independent-renderer comparison and actual raster pixel verification remain open.
+
+### Next L1394 plan
+
+1. Find a package-level Go test invocation that excludes the unrelated CLI package and execute the focused transform/paint tests if possible.
+2. Correct any L1392 pixel expectations using observed raster output, not static estimates.
+3. Compare rotation and non-uniform-scale non-scaling-stroke output with an independent SVG renderer.
+4. Keep vector-effect coverage open until executable and comparative evidence exists.
