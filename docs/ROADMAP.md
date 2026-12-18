@@ -18377,3 +18377,10 @@ Added a regression proving that revert-layer removes all declarations associated
 Added regressions for rollback exhaustion falling through to an inherited custom property whose var() references must retain the parent's computed-value scope, and for an invalid winning var() substitution not exposing a lower author layer.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1819 — repeated important Marker layer rollback (2026-12-19)
+
+Added a Marker cascade regression where important revert-layer declarations successively remove two named layers and expose an unlayered important author declaration before the SVG presentation attribute hint.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.

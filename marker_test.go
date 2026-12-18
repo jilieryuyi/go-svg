@@ -13994,3 +13994,15 @@ func TestUseContextPaintInvalidComputedHostValuesInherit(t *testing.T) {
 		if got != tc.want { t.Errorf("%s pixel (%d,%d) = %#v, want %#v", tc.name, tc.x, tc.y, got, tc.want) }
 	}
 }
+
+
+// L1819: repeated important layer rollback must continue into the unlayered
+// author bucket before falling back to SVG presentation hints.
+func TestMarkerCascadeRepeatedImportantRevertLayerReachesUnlayered(t *testing.T) {
+ root := &svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}}
+ root.children = append(root.children,&svgNode{name:"style",parent:root,text:"@layer top, base; @layer top { .shape { marker-start: revert-layer !important; } } @layer base { .shape { marker-start: revert-layer !important; } } .shape { marker-start: url(#unlayered) !important; }"})
+ node := &svgNode{name:"path",parent:root,attrs:map[string]string{"class":"shape","marker-start":"url(#hint)"}}
+ if got:=markerCascadeProperty(node,"marker-start","url(#inherited)");got!="url(#unlayered)" {
+  t.Fatalf("marker-start after repeated important revert-layer = %q, want unlayered important url(#unlayered)",got)
+ }
+}

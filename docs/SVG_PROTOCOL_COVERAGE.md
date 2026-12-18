@@ -12529,3 +12529,10 @@ Covered rollback of a named layer whose declarations are distributed across mult
 Covered the interaction of revert-layer with inherited computed custom properties, plus the rule that an invalid winning var() substitution does not trigger fallback to a lower cascade-layer declaration.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1819 — repeated Marker revert-layer rollback
+
+Covered successive important revert-layer processing across multiple named layers and verified that the next eligible candidate is an unlayered important stylesheet declaration, which still outranks the SVG presentation attribute hint.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
