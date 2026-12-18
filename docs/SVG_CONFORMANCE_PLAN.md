@@ -10700,3 +10700,11 @@ Add coverage for dotted nested layer paths versus nested blocks resolving to the
 Add a grouped regression to the existing `paint_test.go` that compares calibrated `pathLength` dash rendering with explicit dash distances derived independently from circle/ellipse arc length. Cover circles and non-circular ellipses under rotation followed by non-uniform scaling, for ordinary strokes (local-space perimeter) and `vector-effect="non-scaling-stroke"` (composed host-space perimeter). Use numerical integration for the transformed ellipse metric; do not rely only on CSS-vs-presentation equivalence.
 
 **Status: authored / runtime-unverified.** Next audit transformed circle/ellipse sampling and pathLength tolerance at the geometry segment cap, then run focused/full Go tests and compare the same fixtures with an independent browser renderer.
+
+## L1449 — arc sampling ceiling and pathLength precision fallback (2026-12-18)
+
+Add grouped tests in the existing `path_parser_test.go` for the arc tessellator's independent 4096-step ceiling, caller-supplied remaining point budget, and the expected distinction between ordinary display tolerance and tighter pathLength measurement tolerance. Include a finite extreme-magnification input whose required subdivision exceeds the cap and must return `ErrDocumentTooComplex`, never non-finite samples.
+
+Source review confirms `renderPathElement` retains the successful display tessellation when its optional tighter `0.01/scale` measurement pass fails. The new tests qualify the lower-level cap and the two tolerance passes; they do not claim to execute the renderer fallback branch.
+
+**Status: authored / source-reviewed / runtime-unverified.** Next: add a renderer-level regression for the optional measurement fallback, then compare dash distances against an independent renderer at ordinary and high magnification.
