@@ -9884,3 +9884,15 @@ A normative re-audit of SVG 2 Painting §13.5.7 found that the earlier L1395 ass
 Corrected `engine.go:splitDashRuns` to stop merging the first and last dash runs at a closed seam. Reworked the existing `paint_test.go` regression as `TestSVGNonScalingStrokeClosedDashRunsRemainSeparateAtSeam`, asserting the four expected intervals on a closed square for `stroke-dasharray="3 2"`. No new test file was created.
 
 This intentionally reverses the L1395 seam-merge expectation. The existing test remains runtime-unverified; execute it and compare cap rendering with a named browser/reference renderer before accepting the behavior. Normative reference: https://www.w3.org/TR/SVG/latest/painting.html#Computing the shape of the stroke (dash positions and stroke shape algorithm).
+
+
+## L1402 follow-up — exact dash-boundary offset (2026-12-18)
+
+Source audit of SVG 2 Painting §13.5.7 found a second boundary case: the dash-position algorithm selects the first entry whose cumulative end is greater than or equal to the normalized offset. When the offset lands exactly at the end of an on-entry, the first dash interval has zero length at the subpath origin; round/square caps can still paint its endpoint shape. The previous strict comparison advanced into the following gap and lost that zero-length interval.
+
+Updated `engine.go:splitDashRuns` to select by cumulative end with inclusive equality. Added two cases to the existing `paint_test.go`:
+
+- `TestSVGStrokeDashOffsetAtDashEndRetainsZeroLengthStartDash`: checks the zero-length origin dash plus subsequent visible intervals.
+- `TestSVGStrokeDashOffsetAtDashEndOnZeroLengthSubpath`: checks the same boundary on wholly zero-length geometry.
+
+**Evidence status: implementation + authored tests / runtime-unverified.** Focused execution and independent renderer comparison remain outstanding. Normative reference: https://www.w3.org/TR/SVG/latest/painting.html#Computing the shape of the stroke.
