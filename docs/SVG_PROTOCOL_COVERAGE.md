@@ -10051,3 +10051,11 @@ The L1408 resolver-level test remains in the same paint_test.go; no new files we
 Added TestSVGPathLengthNestedUseTransformMatchesDirectPath to paint_test.go. The fixture references a curved path through two nested use instances, applies an affine shear/translation at the inner use host, and compares every pixel against the same direct path with pathLength. The matrix runs for both vector-effect none and non-scaling-stroke, ensuring that nested instance fallback resolution and the two dash-distance coordinate spaces remain aligned.
 
 **Evidence status: authored / runtime-unverified.** The transformed raster comparisons have not been executed and have not been compared with a browser renderer. No production change was made because this step adds a regression gate for the existing transform-aware calibration logic.
+
+## Active SVG protocol coverage — L1411 aggregate path distance across subpaths (2026-12-18)
+
+Added TestSVGPathLengthUsesAggregateSubpathDistance to paint_test.go. It compares a dashed path against its solid-stroke equivalent for two cases: two drawable subpaths whose combined geometric length equals the authored pathLength, and a moveto-only subpath followed by a drawable subpath. This checks that pathLength calibration sums drawable segment lengths across the whole geometry and does not count moveto operations as distance.
+
+This follows the SVG Paths distance-along-a-path rule: moveto operations have zero length, while lineto/curveto/arcto contribute to the total. See the SVG 2 path distance section and pathLength definition.
+
+**Evidence status: authored / runtime-unverified.** The new raster assertions have not been executed or independently browser-compared.
