@@ -2544,3 +2544,6 @@ Added `TestMarkerRootClipPathUsesMarkerStylesheetAndCustomProperties` to the con
 
 - Status: **Authored / committed / runtime-unverified**. The test has not been executed.
 - Follow-up: add equivalent stylesheet-origin coverage for root Mask and Filter, and exercise CSS-wide keywords / invalid custom-property substitution at the Marker root. Confirm root filter region percentages resolve in the Marker content viewport.
+
+
+Additional VP-038 coverage: `TestMarkerRootMaskAndFilterUseStylesheetCascade` verifies that root-level Mask and Filter declarations selected by a Marker class selector are carried to the complete content group and applied together. The test is authored and committed but remains runtime-unverified.
