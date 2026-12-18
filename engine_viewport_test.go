@@ -19873,7 +19873,7 @@ func TestForeignObjectLayoutUsesSelectedFontGlyphAdvances(t *testing.T) {
 		budget: budget,
 	}
 	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: map[string]string{"font-family": "Measured Sans"}, children: []*foreignLayoutNode{
-		{kind: foreignLayoutInline, tag: "span", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{
 			{kind: foreignLayoutText, text: "a b"},
 		}},
 	}}
