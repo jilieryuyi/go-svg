@@ -17297,3 +17297,12 @@ Tests added to the existing `filter_test.go`:
 - [x] Keep the end-to-end case in `rounded_rect_test.go` and record clause-ledger entry L1448.
 - [ ] Cover nested SVG viewBox transforms and inherited offset declarations; run focused/full Go validation and independent-renderer comparison.
 - **Progress: 3/4 tasks complete (75%); runtime and independent-renderer validation remain outstanding.**
+
+
+### Nested viewBox inherited stroke-dashoffset with pathLength (2026-12-19)
+
+- [x] Add nested SVG/viewBox Render comparison for inherited dash-array and absolute dash-offset declarations.
+- [x] Add child-level dash-offset override comparison against a calibrated numeric oracle.
+- [x] Keep coverage in `rounded_rect_test.go` and record clause-ledger entry L1449.
+- [ ] Audit percentage-valued inherited offsets across nested viewport boundaries and `non-scaling-stroke`; run focused/full Go validation and independent-renderer comparison.
+- **Progress: 3/4 tasks complete (75%); runtime and independent-renderer validation remain outstanding.**
