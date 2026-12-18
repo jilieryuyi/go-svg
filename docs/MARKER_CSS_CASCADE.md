@@ -326,3 +326,16 @@ Regressions now cover both longhand and shorthand declarations where `var()` pro
 ### L1821 implementation clarification
 
 The computed-value entry point `computedMarkerProperty` is the existing implementation in `marker.go`, and it already resolves custom properties with fallback scopes while preserving candidate cascade metadata. L1821 adds shorthand-focused regression coverage to that implementation; no duplicate resolver remains in `engine.go`.
+
+## Increment: mixed Marker shorthand and longhand ordering
+
+Added regression coverage for the shared candidate stream when marker is mixed with marker-start, marker-mid, or marker-end. The cases check both declaration orders and inline-style versus stylesheet precedence. Existing cascade ordering is retained: importance, layer order, specificity, rule order, and then declaration order.
+
+No production change was needed for this increment. The tests are committed but have not been executed.
+
+## Updated next steps
+
+1. Cover important shorthand/longhand combinations, including important declarations in named layers and unlayered inline style.
+2. Add nested and anonymous layer interactions for Marker shorthand and longhands.
+3. Audit invalid shorthand values and CSS-wide keywords against each longhand's computed value.
+4. Verify rendered Marker output and use-context/inheritance, then run focused and full Go test/vet suites.
