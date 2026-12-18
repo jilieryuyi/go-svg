@@ -296,7 +296,8 @@ func markerViewportContentMatrix(markerSVG *svgNode, viewportWorld matrix, width
 // through the exact content matrix used by renderMarkers. When clipToViewport
 // is true, the result is intersected with the Marker viewport in host space;
 // overflow-visible callers must pass false.
-func markerPaintBoundsInHostSpace(contentBounds floatBounds, viewWorld matrix, viewportBounds floatBounds, clipToViewport bool) (floatBounds, bool) {
+func markerPaintBoundsWithClipInHostSpace(contentBounds floatBounds, viewWorld matrix,
+	contentClip floatBounds, hasContentClip bool, viewportBounds floatBounds, clipToViewport bool) (floatBounds, bool) {
 	if !contentBounds.valid {
 		return floatBounds{}, true
 	}
@@ -307,20 +308,36 @@ func markerPaintBoundsInHostSpace(contentBounds floatBounds, viewWorld matrix, v
 	if err := mapped.addBoundsChecked(contentBounds, viewWorld); err != nil {
 		return floatBounds{}, false
 	}
-	if !clipToViewport {
-		return mapped, true
+	// clip:rect() is defined in the mapped Marker content user space. Map
+	// its rectangle with the same viewBox/ref-adjusted matrix as child paint.
+	if hasContentClip {
+		if !contentClip.valid {
+			return floatBounds{}, true
+		}
+		var mappedClip floatBounds
+		if !contentClip.finite() || mappedClip.addBoundsChecked(contentClip, viewWorld) != nil {
+			return floatBounds{}, false
+		}
+		mapped = intersectFloatBounds(mapped, mappedClip)
+		if !mapped.valid {
+			return floatBounds{}, true
+		}
 	}
-	if !viewportBounds.finite() {
-		return floatBounds{}, false
-	}
-	mapped.minX = math.Max(mapped.minX, viewportBounds.minX)
-	mapped.minY = math.Max(mapped.minY, viewportBounds.minY)
-	mapped.maxX = math.Min(mapped.maxX, viewportBounds.maxX)
-	mapped.maxY = math.Min(mapped.maxY, viewportBounds.maxY)
-	if mapped.maxX < mapped.minX || mapped.maxY < mapped.minY {
-		return floatBounds{}, true
+	if clipToViewport {
+		if !viewportBounds.finite() {
+			return floatBounds{}, false
+		}
+		mapped = intersectFloatBounds(mapped, viewportBounds)
 	}
 	return mapped, true
+}
+
+// markerPaintBoundsInHostSpace maps Marker child paint through the shared
+// content transform and optionally clips it to the independently mapped
+// viewport. Content clip geometry, when present, is handled by the extended
+// helper above.
+func markerPaintBoundsInHostSpace(contentBounds floatBounds, viewWorld matrix, viewportBounds floatBounds, clipToViewport bool) (floatBounds, bool) {
+	return markerPaintBoundsWithClipInHostSpace(contentBounds, viewWorld, floatBounds{}, false, viewportBounds, clipToViewport)
 }
 
 // markerViewportBoundsInHostSpace returns the Marker viewport rectangle
@@ -352,6 +369,20 @@ func markerResourcePaintBoundsInHostSpace(contentBounds floatBounds, viewWorld, 
 		return floatBounds{}, false
 	}
 	return markerPaintBoundsInHostSpace(contentBounds, viewWorld, viewportBounds, clipToViewport)
+}
+
+ 
+// markerResourcePaintBoundsWithClipInHostSpace composes content mapping,
+// optional content-space clip:rect(), and the placement-only viewport clip.
+// A false hasContentClip means no clip:rect() was specified (including auto).
+func markerResourcePaintBoundsWithClipInHostSpace(contentBounds floatBounds, viewWorld, viewportWorld matrix,
+	width, height float64, contentClip floatBounds, hasContentClip, clipToViewport bool) (floatBounds, bool) {
+	viewportBounds, ok := markerViewportBoundsInHostSpace(viewportWorld, width, height)
+	if !ok {
+		return floatBounds{}, false
+	}
+	return markerPaintBoundsWithClipInHostSpace(contentBounds, viewWorld, contentClip,
+		hasContentClip, viewportBounds, clipToViewport)
 }
 
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
