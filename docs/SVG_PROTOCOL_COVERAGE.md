@@ -12949,3 +12949,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Verify custom-property important `revert-layer` with inherited values.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Stylesheet budget and custom-property rollback (L1855)
+
+- [x] Over-budget nested stylesheet publishes no partial rules or layer registrations.
+- [x] A subsequent style element receives a clean layer-order namespace after rollback.
+- [x] Inline important custom-property `revert-layer` preserves unlayered stylesheet-important values.
+- [x] Inline important custom-property `revert-layer` preserves named-layer stylesheet-important values.
+- [ ] Execute focused Go regression tests.
+- [ ] Browser comparison for custom-property rollback and nested budget exhaustion.
+- [ ] Verify malformed nested layer syntax cannot leak partial registrations.
+- [ ] Verify custom-property rollback with inheritance and invalid-at-computed-value fallback.
+
+Runtime and protocol conformance acceptance remain pending.
