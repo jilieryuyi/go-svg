@@ -12156,3 +12156,8 @@ Coverage now checks both sides of fallback dependency analysis: a self-reference
 ### Nested var() fallback tokenization and multiple substitutions (2026-12-19)
 
 Added coverage for multiple var() occurrences in one value and nested functional fallback values containing internal commas. The cases verify that only a top-level comma separates the var() name from its fallback. Tests: TestCSSVarMultipleSubstitutionsPreserveNestedFallbackComponents and TestCSSVarFallbackCommaInsideNestedFunctionIsNotArgumentSeparator in gradient_test.go. Runtime execution remains pending.
+
+
+### SVG media-query subset (2026-12-19)
+
+The stylesheet collector now evaluates exact `@media all` and `@media screen` blocks in its screen-rendering context, recursively parsing their contents while retaining any enclosing cascade layer. Print media and unsupported compound/feature queries are conservatively inactive. Regression tests cover activation, exclusion, unknown feature handling, and layer order. This is explicitly a limited subset; viewport-dependent media features and full media-query list parsing are not covered. Runtime execution remains pending.
