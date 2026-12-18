@@ -18258,3 +18258,15 @@ Added TestCSSNestedAtRuleSharedStylesheetBudget in gradient_test.go. It builds a
 **Progress:** nested at-rule cumulative budget implementation 100%; regression authoring 100%; runtime execution 0%; browser comparison 0%; formal acceptance 0%. Direct main commits; runtime-unverified.
 
 - **Next:** add shared budget to declaration scanning and rule-block boundary scans; cap layer registrations and namespace declarations; verify the existing malformed CSS recovery behavior remains intact.
+
+## L1794 — budget CSS declaration and rule-boundary scans (2026-12-19)
+
+Extended the per-style-element stylesheet budget into CSS rule-boundary discovery and declaration splitting. Added cssRuleBlockBoundsWithinBudget and splitCSSDeclarationsWithinBudget; collectCSSRules now uses both with the same recursive stylesheet budget, so these secondary scans cannot silently restart a fresh allowance. Standalone wrappers retain bounded default behavior. Added a 4096-entry CSS layer registration ceiling; exhausting it marks the active stylesheet budget exhausted, causing the style element's rules to be rolled back. Updated @media, @layer, and qualified-rule block-boundary calls to use the shared budget.
+
+Added TestCSSDeclarationAndRuleBoundaryBudgets in gradient_test.go, covering one-byte-over rejection and exact-budget success for both scanners.
+
+**Remaining audit items:** selector-list splitting, namespace rewriting and specificity are still initialized with per-selector budgets in collectCSSRules rather than the shared stylesheet budget; namespace map growth needs a direct declaration-count cap. Runtime tests and browser comparison remain pending.
+
+**Progress:** declaration/rule-boundary budget integration 100%; layer registration ceiling 100%; regression authoring 100%; runtime execution 0%; browser comparison 0%; acceptance 0%. Direct main commits; runtime-unverified.
+
+- **Next:** thread the stylesheet budget through selector list splitting, namespace rewriting and specificity; add explicit namespace declaration count limit and adversarial tests.
