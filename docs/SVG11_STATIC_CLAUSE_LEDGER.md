@@ -1541,3 +1541,12 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 | STROKE-DASH-DB-008 | SVG stroke-dasharray zero entries | Covers zero-length dash/gap and consecutive zero entries without non-advancing traversal | `paint_test.go`: `TestSVGStrokeDashZeroEntriesAdvanceSafely` | Implemented — runtime unverified | Check whether adjacent runs across zero gaps need coalescing for cap semantics |
 | STROKE-DASH-DB-009 | SVG stroke-dashoffset periodic normalization | Verifies offsets differing by complete pattern periods produce equivalent runs, including negative offsets | `paint_test.go`: `TestSVGStrokeDashOffsetNormalizesAcrossPositiveAndNegativePeriods` | Implemented — runtime unverified | Validate sign convention against normative examples and independent renderer |
 | STROKE-DASH-DB-010 | SVG path distance through repeated vertices | Verifies zero-length segments do not consume dash distance or break continuous runs | `paint_test.go`: `TestSVGStrokeDashRepeatedVerticesDoNotConsumeDistance` | Implemented — runtime unverified | Execute and test interaction with closed paths / caps |
+
+
+## L1397 — zero-length dash semantics and all-zero fallback
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| STROKE-DASH-DB-011 | SVG stroke-dasharray all-zero list | An all-zero dash list is treated as an undashed solid stroke | `paint_test.go`: `TestSVGStrokeDashAllZeroPatternFallsBackToSolidPath` | Implemented — runtime unverified | Verify end-to-end rendering for odd/even all-zero lists |
+| STROKE-DASH-DB-012 | SVG zero-length dash and stroke-linecap | Zero-length on entries are retained as zero-length subpaths for round/square cap painting | `paint_test.go`: `TestSVGStrokeZeroLengthDashUsesLineCap`; `TestSVGStrokeDashZeroEntriesAdvanceSafely` | Implemented — primitive test authored, runtime unverified | Verify full SVG render, path endpoints, offset, closed seam, and non-scaling stroke |
+| STROKE-DASH-DB-013 | SVG dash pattern zero-entry traversal | Zero entries are advanced individually rather than silently skipped; zero gaps keep adjacent dashes as separate capped runs | `paint_test.go`: `TestSVGStrokeDashZeroEntriesAdvanceSafely` | Implemented — runtime unverified | Compare adjacent cap behavior against independent SVG renderers |
