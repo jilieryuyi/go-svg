@@ -9764,3 +9764,24 @@ func TestUseViewportDimensionOverrideCSSMath(t *testing.T) {
 		})
 	}
 }
+
+
+// L1281: SVG 2 use shadow-tree processing does not reject a referenced target
+// solely because its root carries conditional-processing attributes.
+func TestUseReferenceIgnoresTargetRootRequiredFeatures(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<rect id="conditional-target" width="10" height="12" fill="red"
+				requiredFeatures="urn:renderer:unadvertised-feature"/>
+		</defs>
+		<use href="#conditional-target" x="5"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 12})
+	if err != nil { t.Fatalf("Render(use conditional target root): %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(8, 6)).(color.NRGBA)
+	if inside.R < 200 || inside.G > 40 || inside.A < 240 {
+		t.Fatalf("referenced target pixel = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(2, 6)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("outside use instance pixel = %#v, want transparent", outside) }
+}
