@@ -12085,3 +12085,10 @@ Added `TestGradientHrefInheritedStopsUseConsumingNestedUseScope` to `gradient_te
 Added `TestGradientHrefInheritedStopNestedUseHostOverridesOuterProperty` to the existing `gradient_test.go`. The leaf's derived gradient inherits stops through `href`; an inner `<use>` sets `--instance-paint: #00ff00`, while its two outer `<use>` hosts set conflicting red and blue values. Both rendered instances must use the inner host's green value, verifying nearer custom-property declarations shadow inherited outer values through the gradient template chain.
 
 **Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
+
+
+## L1742 — Nested var() fallback in href-inherited gradient stops
+
+Added `TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope` to the existing `gradient_test.go`. A derived gradient inherits template stops through `href`; each stop references a custom property whose value itself contains a nested fallback chain (`var(--missing-paint, var(--inner-paint, #000000))`). Two sibling outer `<use>` instances provide different `--inner-paint` values. Expected red/blue output verifies recursive fallback substitution remains bound to the consuming instance across nested Use and gradient-template inheritance.
+
+**Audit note:** direct gradient tests already cover a self-referential custom property falling back at its use site; this increment extends nested fallback coverage to the inherited-stop/instance-scope path. Runtime execution and independent-renderer comparison remain pending.
