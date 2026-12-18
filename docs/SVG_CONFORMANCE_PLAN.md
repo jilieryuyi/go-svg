@@ -10594,3 +10594,9 @@ Added TestSVGPathLengthNestedUseHostsMatchDirectGeometry in paint_test.go. It re
 Added TestSVGPathLengthNestedUseTransformMatchesDirectPath in paint_test.go. It compares a curved path rendered through two nested use instances and an affine shear/translation against direct path geometry with the same pathLength. The matrix covers vector-effect none and non-scaling-stroke.
 
 **Status: authored / runtime-unverified.** Execute the focused paint tests and compare with a browser renderer before accepting transformed use-instance calibration.
+
+## L1411 — aggregate pathLength distance across subpaths (2026-12-18)
+
+Added TestSVGPathLengthUsesAggregateSubpathDistance in paint_test.go. The regression compares dashed output with solid output when multiple subpaths together match the author-specified pathLength, and verifies a moveto-only subpath contributes zero distance.
+
+**Status: authored / runtime-unverified.** Validate dash-phase reset per subpath and aggregate total-length behavior against a browser before accepting the clause.
