@@ -16221,3 +16221,8 @@ Added grouped regression cases for malformed/non-local target clip-path IRIs, em
 ## 2026-12-18 — L1590: ClipPath inheritance and cascade
 
 Resolved explicit `clip-path: inherit` through the parent node and added rendered tests for stylesheet/presentation/inline precedence plus `revert` and `revert-layer` rollback. Status: committed on `main`; Go execution and independent renderer comparison remain pending.
+
+
+## 2026-12-18 — L1591: ClipPath important cascade
+
+Added rendered coverage for reversed important layer order, named-layer vs inline/unlayered important precedence, multi-layer `revert-layer`, and invalid winning IRI behavior. No production change in this pass; existing cascade machinery received targeted regression coverage. Status: committed on `main`, pending Go test execution and independent renderer comparison.
