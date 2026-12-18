@@ -4615,3 +4615,32 @@ func TestCSSSpecificityRecursionBudget(t *testing.T) {
 		t.Fatal("successful specificity calculation did not debit budget")
 	}
 }
+
+
+// L1783: helper scans nested under specificity must consume the active budget.
+func TestCSSSpecificityHelperScanBudget(t *testing.T) {
+	budget := 18
+	selector := `[data-label="a long attribute value" i]`
+	if _, _, _, ok := cssSpecificityWithinBudget(selector, &budget); ok {
+		t.Fatal("attribute selector scan unexpectedly exceeded its shared budget")
+	}
+	if budget != 0 {
+		t.Fatalf("attribute scan should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 12
+	if _, _, _, ok := cssSpecificityWithinBudget(":nth-child(12345678901234567890n+1)", &budget); ok {
+		t.Fatal("nth-expression scan unexpectedly exceeded its shared budget")
+	}
+	if budget != 0 {
+		t.Fatalf("nth-expression scan should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 256
+	if cssContainsHasPseudoWithinBudget(`:is(.ok,[data-x=":has("])`, 0, &budget) {
+		t.Fatal("pseudo text inside an attribute string must not be treated as :has()")
+	}
+	if budget >= 256 {
+		t.Fatal("pseudo detection did not debit the shared budget")
+	}
+}
