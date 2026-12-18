@@ -16538,3 +16538,15 @@ Added a regression separating three constraints: referenced SVG viewport overflo
 - [ ] Run focused/full tests, vet, and independent SVG renderer comparison; establish normative ordering before any implementation change.
 
 Tests remain grouped in `engine_viewport_test.go`; no new test file or production change. Full clipping-order conformance remains open.
+
+## 2026-12-18 — L1617: ClipPath coordinate-frame audit
+
+Added a nested-use objectBoundingBox regression that compares a ClipPath resource with and without a normalized quarter-width translation. The expected raster displacement checks that the object bounding box is mapped into the instance user space before the ClipPath resource transform, with an additional translated ancestor.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover objectBoundingBox ClipPath transform on nested-use instance geometry.
+- [x] Check normalized transform displacement under a translated ancestor.
+- [ ] Validate with focused/full tests, vet, and an independent SVG renderer; add rotated/non-uniform host cases after confirming the baseline.
+
+Tests remain grouped in `engine_viewport_test.go`; no production change or new test file. User-space and object-bounding-box coordinate interactions still require broader conformance review.
