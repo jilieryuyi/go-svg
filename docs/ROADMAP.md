@@ -17194,3 +17194,22 @@ Extended VP-052 from inherited attribute plumbing into actual primitive coordina
 - [ ] Audit and implement remaining geometric primitive lengths (Gaussian blur, morphology, drop shadow, displacement/convolve and lighting parameters) under objectBoundingBox and transformed userSpaceOnUse, with conservative handling for unsupported affine cases.
 
 **Validation note:** Code and regression sources are committed to `main`; Go tests, vet, race checks, and external-renderer comparisons have not been run. The remaining primitive length audit is an open SVG conformance item.
+
+
+## 2026-12-19 — L1682: inherited primitiveUnits for blur and morphology
+
+Extended VP-052 beyond Filter subregions and feOffset. Added a shared primitive-space-to-device-axis length mapper and applied the effective Filter's inherited `primitiveUnits` transform to `feGaussianBlur.stdDeviation` and `feMorphology.radius`. Axis-aligned and axis-swapped transforms are mapped exactly; isotropic Gaussian blur also supports uniform orthogonal rotation. Rotated anisotropic kernels and sheared kernels that the separable/rectangular raster operators cannot represent are rejected with `ErrUnsupportedTransform`, rather than silently interpreted as device-space lengths.
+
+The reverse dependency-region analysis now uses the same mapped radii for Gaussian blur and morphology. Also corrected the prior feOffset analysis branch placement: offset dependency bounds are now handled in their own primitive branch rather than an unreachable condition nested under feConvolveMatrix. Execution and reverse dependency calculations therefore use matching primitive-unit transforms for feOffset, blur, and morphology.
+
+Tests added to the existing `filter_test.go`:
+- `TestFilterPrimitiveDeviceRadiiCoordinateTransforms` covers diagonal scaling, axis swapping, isotropic rotation, and unsupported anisotropic rotation/shear.
+- `TestInheritedObjectBoundingBoxUnitsScaleBlurAndMorphology` exercises inherited objectBoundingBox units through derived Filter references.
+
+**Progress: 3/4 VP-052 tasks complete (75%); runtime validation pending.**
+- [x] Inherited primitive subregion mapping and local override.
+- [x] Apply inherited primitive units to feOffset execution and reverse input bounds.
+- [x] Apply inherited primitive units to Gaussian blur and morphology execution and reverse input bounds.
+- [ ] Audit drop-shadow, displacement/convolve and lighting lengths; add depth-boundary and cross-path consistency coverage.
+
+**Validation:** Source and tests committed to `main`; Go tests, vet, race checks, and external renderer comparisons have not been run.
