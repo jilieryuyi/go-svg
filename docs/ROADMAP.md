@@ -14288,3 +14288,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Assertions verify exact center-pixel RGBA output after the complete parse/dependency/render pipeline.
 - Status: tests authored and committed, but not executed. The local checkout attempt failed before tests could start because `github.com` DNS resolution is unavailable; CI remains non-blocking under the temporary waiver.
 - Next L1314: audit escaped whitespace and Unicode whitespace-like code points through the full identifier storage and lookup path; fix any trimming mismatch and keep tests grouped in `filter_test.go`.
+
+
+## 2026-12-18 — SVG conformance L1314: whitespace-preserving Filter identifier keys
+
+- Found that downstream legacy trimming could erase valid escaped leading/trailing whitespace after CSS identifier decoding.
+- Added a stable internal NUL-prefixed hexadecimal storage key for decoded identifiers whose edge code points are Unicode whitespace. This preserves exact matching through dependency planning, result registration, input lookup, and region tracking without changing existing trim behavior for ordinary identifiers.
+- Added grouped render tests for leading escaped space and trailing NBSP in named result/reference pairs.
+- Status: implementation and tests committed; runtime verification remains unavailable because the local environment cannot resolve github.com. GitHub CI remains temporarily non-blocking.
+- Next L1315: audit all Filter input/result consumers for internal-key assumptions; add `in2` and `feMergeNode` whitespace cases and compare output against equivalent supported controls.
