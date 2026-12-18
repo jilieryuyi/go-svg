@@ -4963,7 +4963,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 			}
 		case '*': i++
 		case '{':
-			_, end, valid := cssQualifiedNameEnd(s, i); if !valid { return 0,0,0,false }; i = end; types++
+			_, end, valid := cssQualifiedNameEndWithinBudget(s, i, budget); if !valid { return 0,0,0,false }; i = end; types++
 		default:
 			st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifier(s[st:i]);!valid{return 0,0,0,false};types++
 		}
@@ -5006,7 +5006,7 @@ func matchCSSCompoundWithinBudget(n *svgNode, s string, boundary *svgNode, budge
 			};i=next
 		case '*':i++
 		case '{':
-			name, end, valid := cssQualifiedNameEnd(s, i); if !valid { return false }; i = end
+			name, end, valid := cssQualifiedNameEndWithinBudget(s, i, budget); if !valid { return false }; i = end
 			parts := strings.SplitN(name, "\x00", 2)
 			if len(parts) == 1 {
 				if parts[0] != "*" && n.namespaceURI != parts[0] { return false }
@@ -5538,15 +5538,32 @@ func applyCSSDefaultNamespaceCompound(compound, namespaceURI string) (string, bo
 	return out.String(), true
 }
 func cssQualifiedNameEnd(s string, start int) (string, int, bool) {
-	if start >= len(s) || s[start] != '{' { return "", start, false }
-	end := strings.IndexByte(s[start+1:], '}')
-	if end < 0 { return "", start, false }
-	end += start+1
-	localStart := end+1
-	if localStart < len(s) && s[localStart] == '*' { return s[start+1:end], localStart+1, true }
+	budget := maxCSSHasTraversalNodes
+	return cssQualifiedNameEndWithinBudget(s, start, &budget)
+}
+
+// cssQualifiedNameEndWithinBudget bounds namespace-prefix scans and local-name
+// decoding with the caller's active selector budget.
+func cssQualifiedNameEndWithinBudget(s string, start int, budget *int) (string, int, bool) {
+	if budget == nil || start >= len(s) || s[start] != '{' { return "", start, false }
+	end := start + 1
+	for end < len(s) && s[end] != '}' {
+		if *budget <= 0 { return "", start, false }
+		*budget--
+		end++
+	}
+	if end >= len(s) { return "", start, false }
+	if *budget <= 0 { return "", start, false }
+	*budget--
+	localStart := end + 1
+	if localStart < len(s) && s[localStart] == '*' {
+		if *budget <= 0 { return "", start, false }
+		*budget--
+		return s[start+1:end], localStart+1, true
+	}
 	localEnd, ok := cssIdentifierEnd(s, localStart)
 	if !ok { return "", start, false }
-	local, ok := decodeCSSIdentifier(s[localStart:localEnd])
+	local, ok := decodeCSSIdentifierWithinBudget(s[localStart:localEnd], budget)
 	if !ok { return "", start, false }
 	return s[start+1:end] + "\x00" + local, localEnd, true
 }
