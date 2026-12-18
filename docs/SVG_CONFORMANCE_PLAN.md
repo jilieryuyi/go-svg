@@ -11207,3 +11207,14 @@ The regression is kept in `engine_viewport_test.go`. It isolates nested instance
 - [ ] Execute focused/full Go tests and vet; compare edge coverage and pixel-center behavior with an independent SVG renderer.
 
 The test is kept in `engine_viewport_test.go`. The assertions use pixel centers adjacent to the clip rectangle's integer-aligned edges; antialiased fractional-edge coverage remains a separate case.
+
+
+## 2026-12-18 — L1544: nested SVG viewport, viewBox, and element transform
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add a nested svg viewport with explicit x/y/width/height, viewBox, and preserveAspectRatio=none.
+- [x] Apply an element transform and assert interior plus exterior pixel samples.
+- [ ] Execute focused/full Go tests and vet; compare viewport-to-viewBox mapping and transform order with an independent SVG renderer.
+
+The fixture remains in `engine_viewport_test.go`. Further coverage is needed for meet/slice alignment, clipping at nested viewport edges, and non-translation transforms.
