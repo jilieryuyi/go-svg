@@ -165,3 +165,12 @@ Progress for L1712:
 - Existing renderer state includes use-host custom-property fallback scopes; this increment adds observable regression coverage without asserting an unverified production fix.
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed to `main`; tests have not been executed in this environment.
+
+
+## 2026-12-19 — L1739 Gradient custom-property inheritance through nested Use
+
+- Added `TestGradientCustomPropertyFlowsThroughNestedUseInstances` to `gradient_test.go`.
+- The SVG fixture has two nested `<use>` levels. The outer hosts set different `--instance-paint` values; the inner referenced leaf renders a gradient stop that consumes the inherited variable.
+- Expected red/blue pixel samples verify that each nested instance retains the correct outer host scope.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; runtime not executed.
