@@ -5587,3 +5587,48 @@ func TestSVGPathLengthDashPhaseRestartsAcrossDegenerateClosedSubpaths(t *testing
 		t.Fatal("second calibrated subpath did not restart at the initial dash phase")
 	}
 }
+
+// L1455: combine cap-triggered pathLength measurement fallback with
+// per-subpath dash resets and degenerate-subpath isolation.
+func TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths(t *testing.T) {
+	const prefix = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0 "
+	const visible = "M10 10 L30 10 L30 30 Z M40 40 L60 40"
+	render := func(t *testing.T, middle string) *image.RGBA {
+		t.Helper()
+		d := prefix + "M10 10 L30 10 L30 30 Z " + middle + " M40 40 L60 40"
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="64">
+			<path transform="scale(2,0.5)" d="` + d + `" pathLength="1"
+				fill="none" stroke="black" stroke-width="2" stroke-linecap="butt"
+				stroke-dasharray="0.2 0.2" stroke-dashoffset="0"/>
+		</svg>`)
+		img, err := Render(source, Options{Width:128, Height:64})
+		if err != nil { t.Fatalf("Render(fallback fixture): %v", err) }
+		return img
+	}
+	// The strict measurement pass must exceed the sampling cap while the
+	// display-tolerance geometry remains available for rendering.
+	if _, err := parsePathWithTolerance(prefix+visible, 0.01/2); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("tight pathLength measurement error = %v, want ErrDocumentTooComplex", err)
+	}
+	base := render(t, "")
+	withDegenerates := render(t, "M20 18 M22 18 Z M24 18 L24 18 Z")
+	if !bytes.Equal(base.Pix, withDegenerates.Pix) {
+		t.Fatal("degenerate subpaths changed fallback-calibrated dash phase on later subpaths")
+	}
+	// Both visible subpaths must contribute pixels; equality alone must not
+	// allow two empty renderings to satisfy the regression.
+	for name, region := range map[string][4]int{
+		"closed-subpath": {18, 4, 64, 18},
+		"following-open-subpath": {78, 18, 122, 22},
+	} {
+		t.Run(name, func(t *testing.T) {
+			painted := false
+			for y:=region[1]; y<region[3] && !painted; y++ {
+				for x:=region[0]; x<region[2]; x++ {
+					if base.RGBAAt(x,y).A != 0 { painted=true; break }
+				}
+			}
+			if !painted { t.Fatalf("%s produced no visible dashed stroke", name) }
+		})
+	}
+}
