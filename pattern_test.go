@@ -10068,12 +10068,14 @@ func TestPatternHrefMultiLevelAttributeOverridesComposeByNearestDefinition(t *te
 }
 
 
-func TestPatternHrefMultiLevelViewBoxAndAspectRatioInheritByNearestDefinition(t *testing.T) {
+func TestPatternHrefMultiLevelViewBoxAspectRatioAndTransformInheritByNearestDefinition(t *testing.T) {
 	base := &svgNode{name: "pattern", attrs: map[string]string{
 		"id": "base", "viewBox": "10 20 30 40", "preserveAspectRatio": "xMinYMin meet",
+		"patternTransform": "translate(2 3)",
 	}}
 	middle := &svgNode{name: "pattern", attrs: map[string]string{
 		"id": "middle", "href": "#base", "preserveAspectRatio": "xMaxYMax slice",
+		"patternTransform": "rotate(15)",
 	}}
 	leaf := &svgNode{name: "pattern", attrs: map[string]string{
 		"id": "leaf", "href": "#middle", "viewBox": "1 2 3 4",
@@ -10089,6 +10091,9 @@ func TestPatternHrefMultiLevelViewBoxAndAspectRatioInheritByNearestDefinition(t 
 	}
 	if got, want := resolved.attrs["preserveAspectRatio"], "xMaxYMax slice"; got != want {
 		t.Fatalf("nearest preserveAspectRatio = %q, want %q", got, want)
+	}
+	if got, want := resolved.attrs["patternTransform"], "rotate(15)"; got != want {
+		t.Fatalf("nearest patternTransform = %q, want %q", got, want)
 	}
 }
 
