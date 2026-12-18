@@ -18603,3 +18603,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added a cycle-detection case where the dependency name is hexadecimal-escaped.
 - Tests remain consolidated in `svg2image_test.go`; no new test file.
 - Runtime execution and independent-browser comparison remain pending.
+
+
+## SVG protocol progress — dependency graph boundaries (L1865)
+
+- Added mutual-cycle and fallback-branch cycle regressions.
+- Added checks that `var()`-looking text inside strings and comments is not treated as a dependency edge.
+- Added a long acyclic dependency chain to exercise the conservative recursion guard and fallback behavior.
+- No production change: current traversal already skips quoted/commented text, detects cycles with definition-node identity, and fails closed at its depth guard.
+- Tests remain in `svg2image_test.go`; runtime execution and browser comparison are pending.

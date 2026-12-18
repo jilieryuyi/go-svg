@@ -657,3 +657,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Tests remain consolidated in `svg2image_test.go`.
  
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0% (no new defect established); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1865 — custom-property dependency graph boundaries
+
+- Added four regressions: mutual cycles, cycles in fallback branches, quoted/commented false dependencies, and a long acyclic chain at the recursion guard.
+- No implementation change was justified by the source audit; this stage locks down current graph semantics.
+- Tests remain consolidated in `svg2image_test.go`.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.

@@ -13098,3 +13098,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### custom-property dependency graph boundaries (L1865)
+
+- [x] Mutual custom-property cycles invalidate the participating values and permit outer fallback.
+- [x] A self-cycle inside a fallback branch invalidates the custom property.
+- [x] Quoted `var()` text does not create a dependency edge.
+- [x] Commented `var()` text does not create a dependency edge.
+- [x] Long acyclic dependency chains exercise the conservative recursion guard.
+- [ ] Execute focused L1862–L1865 Go regressions.
+- [ ] Compare cycle and fallback behavior with an independent browser.
+- [ ] Resolve any demonstrated mismatch before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.

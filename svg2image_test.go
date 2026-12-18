@@ -2191,3 +2191,39 @@ func TestCSSVarEscapedCustomPropertyNamesAndInheritance(t *testing.T) {
 		if got!="green" { t.Fatalf("resolved=%q want green",got) }
 	})
 }
+
+
+// L1865: dependency graph traversal must ignore non-token text and reject
+// cycles even when the cyclic reference appears in a fallback branch.
+func TestCSSCustomPropertyDependencyGraphBoundaries(t *testing.T) {
+	t.Run("mutual dependency cycle uses outer fallback",func(t *testing.T){
+		n:=&svgNode{attrs:map[string]string{"style":`--a: var(--b); --b: var(--a)`}}
+		got,err:=resolveCSSVariables(n,`var(--a, green)`)
+		if err!=nil { t.Fatalf("resolve cyclic graph fallback: %v",err) }
+		if got!="green" { t.Fatalf("resolved=%q want green",got) }
+	})
+	t.Run("cycle hidden in fallback branch invalidates property",func(t *testing.T){
+		n:=&svgNode{attrs:map[string]string{"style":`--a: blue; --b: var(--a, var(--b))`}}
+		got,err:=resolveCSSVariables(n,`var(--b, green)`)
+		if err!=nil { t.Fatalf("resolve fallback-cycle fallback: %v",err) }
+		if got!="green" { t.Fatalf("resolved=%q want green",got) }
+	})
+	t.Run("quoted and commented var text is not a dependency",func(t *testing.T){
+		n:=&svgNode{attrs:map[string]string{"style":`--a: "var(--b)" /* var(--b) */ blue; --b: red`}}
+		if cssCustomPropertyHasDependencyCycle(n,"--a") {
+			t.Fatal("quoted/commented var text must not form a dependency cycle")
+		}
+		got,err:=resolveCSSVariables(n,`var(--a)`)
+		if err!=nil { t.Fatalf("resolve non-cycle property: %v",err) }
+		if got!=`"var(--b)"  blue` { t.Fatalf("resolved=%q",got) }
+	})
+	t.Run("long acyclic chain fails closed at recursion boundary",func(t *testing.T){
+		var style strings.Builder
+		for i:=0;i<70;i++ { fmt.Fprintf(&style,"--p%d: var(--p%d); ",i,i+1) }
+		style.WriteString("--p70: blue")
+		n:=&svgNode{attrs:map[string]string{"style":style.String()}}
+		got,err:=resolveCSSVariables(n,`var(--p0, green)`)
+		if err!=nil { t.Fatalf("resolve guarded chain fallback: %v",err) }
+		if got!="green" { t.Fatalf("resolved=%q want green (guarded chain must fail closed)",got) }
+	})
+}
