@@ -12825,3 +12825,13 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] End-to-end polygon/polyline invalid-list paint and Marker behavior.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Polygon/polyline malformed point-list rendering (L1846)
+
+- [x] Valid polygon fill renders at an interior sample.
+- [x] Valid polyline stroke renders at a stroke sample.
+- [x] Odd coordinate counts reject polygon and polyline geometry.
+- [x] Malformed middle/trailing coordinate pairs reject the entire shape.
+- [x] Fill, stroke, marker-start, marker-mid, and marker-end produce no paint for invalid lists.
+- [ ] Runtime tests and independent browser comparison.
