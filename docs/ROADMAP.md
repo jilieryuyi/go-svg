@@ -18432,3 +18432,11 @@ Added a Marker cascade regression where important revert-layer declarations succ
 
 - L1846 adds end-to-end Render tests for valid polygon fill and polyline stroke, plus malformed polygon/polyline inputs carrying fill, stroke, and all Marker positions. Invalid lists are expected to produce a fully transparent result rather than partial geometry or Marker output. Tests are authored but not executed.
 - L1847 broadens the basic-shape audit to rect/circle/ellipse/line coordinate attributes and their number/length grammar, including negative and non-finite cases.
+
+
+## SVG protocol progress — basic-shape geometry values (L1847)
+
+- Added a consolidated helper/render regression matrix for rect, circle, ellipse, and line geometry values in existing `svg2image_test.go`.
+- Covered percentage bases, non-finite/overflow fallback, negative dimensions/radius suppression, circle normalized-diagonal radius, ellipse axis percentages, rectangle radius auto/clamping, and line percentage endpoints.
+- No production behavior changed; the test assertions are not yet runtime-verified.
+- L1848 will deepen rectangle rx/ry and zero/negative dimension semantics against the SVG 1.1 clause text before any implementation change.
