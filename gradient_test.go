@@ -3647,7 +3647,7 @@ func TestCSSMediaQueryListAppliesMatchingRuleBody(t *testing.T) {
 // spellings resolve to the same decoded name as their literal spelling.
 func TestCSSCustomPropertyNamesPreserveCaseAndDecodeEscapes(t *testing.T) {
 	n := &svgNode{attrs: map[string]string{
-		"style": `--Tone: #ff0000; --tone: #0000ff; --caf\\e9 : #00ff00`,
+		"style": `--Tone: #ff0000; --tone: #0000ff; --caf\e9 : #00ff00`,
 	}}
 	for _, tc := range []struct {
 		name string
@@ -3655,7 +3655,7 @@ func TestCSSCustomPropertyNamesPreserveCaseAndDecodeEscapes(t *testing.T) {
 	}{
 		{"case-sensitive upper", "var(--Tone)"},
 		{"case-sensitive lower", "var(--tone)"},
-		{"escaped non-ASCII name", `var(--caf\\e9 )`},
+		{"escaped non-ASCII name", `var(--caf\e9 )`},
 		{"case mismatch uses fallback", "var(--TONE, #abcdef)"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
