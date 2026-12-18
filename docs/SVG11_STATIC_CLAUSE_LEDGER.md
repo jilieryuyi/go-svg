@@ -2456,3 +2456,8 @@ A direct Marker child Filter with `filterUnits="userSpaceOnUse"` now contributes
 ## L1654 — VP-025: affine projection of filter-kernel input support
 
 Audited `filterPrimitiveRequiredInputBounds` for `feGaussianBlur` and `feMorphology`. Their local kernel radii are projected into device-space conservative bounds using the absolute affine linear coefficients, preserving anisotropic X/Y support under rotation, skew, and nonuniform scaling. A regression colocated in `filter_test.go` covers anisotropic Gaussian blur (three-sigma support) and fractional morphology radii (rounded upward) under a skewed, nonuniform affine transform. This slice adds coverage, not new renderer behavior; runtime execution and independent-renderer comparison remain pending.
+
+
+## L1655 — VP-026: affine displacement-map input dependency bounds
+
+Corrected `filterPrimitiveRequiredInputBounds` for `feDisplacementMap`. Its maximum primitive-user-space displacement (`abs(scale)/2`) is projected into device-space X/Y support with the absolute affine linear coefficients, then expanded by one device pixel for bilinear source sampling. `filterPrimitiveSecondaryInputBounds` intentionally remains the exact output rectangle: the displacement-map image is sampled at output pixels, not spatially filtered. Regressions in `filter_test.go` cover skew/nonuniform scale, quarter-turn rotation, reflection, and the secondary input's independent footprint. Runtime validation remains pending.
