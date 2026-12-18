@@ -17288,3 +17288,12 @@ Tests added to the existing `filter_test.go`:
 - [x] Keep regressions in the existing `stroke_test.go` and add SVG clause-ledger entry L1447.
 - [ ] Add end-to-end Render comparisons under rounded geometry and nested viewport/viewBox transforms; run focused/full Go validation and independent-renderer comparison.
 - **Progress: 3/4 tasks complete (75%); rendered acceptance and runtime validation remain outstanding.**
+
+
+### Rendered rounded-rectangle dash-offset pathLength semantics (2026-12-19)
+
+- [x] Add percentage-only dash-offset Render comparison against an explicit calibrated dash-array oracle.
+- [x] Add mixed `calc(10% + 2px)` offset comparison proving only the absolute contribution is calibrated.
+- [x] Keep the end-to-end case in `rounded_rect_test.go` and record clause-ledger entry L1448.
+- [ ] Cover nested SVG viewBox transforms and inherited offset declarations; run focused/full Go validation and independent-renderer comparison.
+- **Progress: 3/4 tasks complete (75%); runtime and independent-renderer validation remain outstanding.**
