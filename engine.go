@@ -4319,14 +4319,19 @@ func parseCSSNthExpression(raw string) (int,int,bool) {
 	return 0,b,true
 }
 func cssNthPosition(n *svgNode, fromEnd, ofType bool) int {
-	if n==nil||n.parent==nil{return 0};position:=0
-	for i,sibling:=range n.parent.children {
-		if ofType && (sibling.name != n.name || sibling.namespaceURI != n.namespaceURI) { continue }
-		position++
-		if sibling==n { if fromEnd { total:=0;for _,candidate:=range n.parent.children{if !ofType || candidate.name == n.name && candidate.namespaceURI == n.namespaceURI { total++ }};return total-position+1 };return position }
-		_ = i
+	budget:=maxCSSHasTraversalNodes
+	return cssNthPositionBudget(n,fromEnd,ofType,&budget)
+}
+func cssNthPositionBudget(n *svgNode, fromEnd, ofType bool, budget *int) int {
+	if n==nil||n.parent==nil||budget==nil{return 0}
+	position,total:=0,0
+	for _,sibling:=range n.parent.children {
+		if *budget<=0{return 0};*budget = *budget - 1
+		if ofType&&(sibling.name!=n.name||sibling.namespaceURI!=n.namespaceURI){continue}
+		total++
+		if sibling==n{position=total}
 	}
-	return 0
+	if position==0{return 0};if fromEnd{return total-position+1};return position
 }
 func splitCSSNthOfClause(raw string) (formula, selector string, hasOf bool, ok bool) {
 	depth, bracket := 0, 0
@@ -4368,9 +4373,11 @@ func splitCSSNthOfClause(raw string) (formula, selector string, hasOf bool, ok b
 func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string, budget *int, boundary *svgNode) int {
 	if n==nil||n.parent==nil||budget==nil{return 0}
 	position,total:=0,0
+	selectors:=splitCSSSelectorList(selector)
 	for _,sibling:=range n.parent.children {
+		if *budget<=0{return 0};*budget = *budget - 1
 		matched:=false
-		for _,candidate:=range splitCSSSelectorList(selector){
+		for _,candidate:=range selectors{
 			if *budget<=0{return 0}
 			if matchCSSSelectorWithinBudget(sibling,candidate,boundary,budget){matched=true;break}
 		}
@@ -4533,7 +4540,7 @@ func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode
 	match = func(node *svgNode, index int) bool {
 		if budget == nil || *budget <= 0 { return false }
 		*budget = *budget - 1
-		if node == nil || !withinOuter(node) || !matchCSSCompoundWithin(node, parts[index].compound, outerBoundary) { return false }
+		if node == nil || !withinOuter(node) || !matchCSSCompoundWithinBudget(node, parts[index].compound, outerBoundary, budget) { return false }
 		if index == 0 {
 			switch leading {
 			case '>':
@@ -4575,11 +4582,19 @@ func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode
 }
 
 func nextCSSSibling(n *svgNode) *svgNode {
-	if n == nil || n.parent == nil { return nil }
-	for i, sibling := range n.parent.children {
-		if sibling == n && i+1 < len(n.parent.children) { return n.parent.children[i+1] }
-	}
+	if n==nil||n.parent==nil{return nil}
+	for i,sibling:=range n.parent.children{if sibling==n&&i+1<len(n.parent.children){return n.parent.children[i+1]}}
 	return nil
+}
+func nextCSSSiblingBudget(n *svgNode,budget *int)(*svgNode,bool){
+	if n==nil||n.parent==nil{return nil,true};if budget==nil{return nil,false}
+	for i,sibling:=range n.parent.children{if *budget<=0{return nil,false};*budget=*budget-1;if sibling==n{if i+1<len(n.parent.children){return n.parent.children[i+1],true};return nil,true}}
+	return nil,true
+}
+func previousCSSSiblingBudget(n *svgNode,budget *int)(*svgNode,bool){
+	if n==nil||n.parent==nil{return nil,true};if budget==nil{return nil,false}
+	for i,sibling:=range n.parent.children{if *budget<=0{return nil,false};*budget=*budget-1;if sibling==n{if i>0{return n.parent.children[i-1],true};return nil,true}}
+	return nil,true
 }
 
 func cssPseudo(n *svgNode, name, argument string) bool {
@@ -4591,20 +4606,20 @@ func cssPseudoWithinBudget(n *svgNode, name, argument string, budget *int, bound
 	if n == nil || budget==nil || *budget<=0 { return false }
 	switch name {
 	case "root", "scope": return n.parent == nil
-	case "first-child": return cssNthPosition(n,false,false)==1
-	case "last-child": return cssNthPosition(n,true,false)==1
-	case "only-child": return cssNthPosition(n,false,false)==1 && cssNthPosition(n,true,false)==1
+	case "first-child": return cssNthPositionBudget(n,false,false,budget)==1
+	case "last-child": return cssNthPositionBudget(n,true,false,budget)==1
+	case "only-child": return cssNthPositionBudget(n,false,false,budget)==1 && cssNthPositionBudget(n,true,false,budget)==1
 	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type":
 		formula,filter,hasOf,valid:=splitCSSNthOfClause(argument);if !valid{return false}
 		if hasOf&&(name=="nth-of-type"||name=="nth-last-of-type"){return false}
 		a,b,ok:=parseCSSNthExpression(formula);if !ok{return false}
 		fromEnd:=name=="nth-last-child"||name=="nth-last-of-type"
 		ofType:=name=="nth-of-type"||name=="nth-last-of-type"
-		position:=cssNthPosition(n,fromEnd,ofType)
+		position:=cssNthPositionBudget(n,fromEnd,ofType,budget)
 		if hasOf{position=cssNthFilteredPosition(n,fromEnd,filter,budget,boundary)}
 		return cssNthMatches(position,a,b)
-	case "first-of-type": return cssNthPosition(n,false,true)==1
-	case "last-of-type": return cssNthPosition(n,true,true)==1
+	case "first-of-type": return cssNthPositionBudget(n,false,true,budget)==1
+	case "last-of-type": return cssNthPositionBudget(n,true,true,budget)==1
 	case "empty": return len(n.children)==0 && !n.hasText
 	case "lang": return cssLanguageMatches(n, argument)
 	case "dir": return cssDirectionMatches(n, argument)
