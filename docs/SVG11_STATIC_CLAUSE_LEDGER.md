@@ -3237,3 +3237,15 @@ Collapsed whitespace now carries the computed style of its originating text node
 - **No new test file.**
 
 - Wrap-boundary follow-up: trimming uses the originating separator run's font metrics, with a regression for a 20px separator before a 10px following glyph.
+
+
+## L1712 — XHTML line-break elements in foreignObject (2026-12-19)
+
+- Implemented XHTML `<br>` as a forced line-break node in the bounded foreignObject layout tree.
+- Breaks are processed in source order through nested inline wrappers; leading, consecutive, and trailing breaks preserve empty line boxes.
+- The break element's computed line-height contributes to the line it terminates.
+- `display:none` suppresses the break with the hidden subtree; non-empty `br` nodes and non-inline display modes fail explicitly.
+- Added grouped coverage to the existing `engine_viewport_test.go`; no new test file was created.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and regression changes committed directly to `main`; Go tests, vet, and browser/reference-renderer validation have not been run.
+- **Next:** audit inline formatting around nested wrappers and mixed white-space modes, then move to the next SVG 1.1 static-clause gap. Keep foreignObject's bounded XHTML subset clearly distinguished from full browser HTML/CSS conformance.
