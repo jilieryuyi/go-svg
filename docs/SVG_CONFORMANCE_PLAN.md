@@ -12025,3 +12025,8 @@ Preserve the declaration element returned by custom-property lookup. Resolve and
 Validate custom-property inherit, unset, initial, revert, and revert-layer semantics against the cascade model. Ensure inherited computed values retain their defining element scope; initial and author-only revert produce the guaranteed-invalid value; unset inherits when possible and falls back when no inherited value exists. Add focused cases to gradient_test.go. Keep revert-layer marked provisional until stylesheet layer integration coverage is added.
 
 Progress: source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+
+
+### L1748 follow-up — revert-layer layer rollback regression
+
+Add a stylesheet-level regression proving that a winning custom-property `revert-layer` declaration exposes the previous cascade layer's value. Test: TestCSSCustomPropertyRevertLayerUsesPreviousLayer in gradient_test.go. Important-layer rollback interactions remain a separate validation item.
