@@ -8973,7 +8973,7 @@ Next L1314: audit escaped whitespace and Unicode whitespace-like code points thr
 
 Status: regression authored and committed — **unverified**. A local checkout/test attempt could not start because the environment cannot resolve `github.com`; no Go test or CI pass is claimed.
 
-Next L1316: run a complete static audit of SVG Filter identifier normalization for namespace-qualified attributes, duplicate result names, empty/whitespace-only values, and references across disconnected primitive trees. Add grouped regression tests before changing behavior.
+Next L1317: compare result-name matching and input fallback against the Filter Effects normative text for duplicate names, forward references, and unresolved references, then add any missing render-level cross-checks for result-region tracking.
 
 
 ## L1314 — preserve escaped whitespace in Filter identifier lookup (2026-12-18)
@@ -8996,3 +8996,15 @@ Next L1315: audit all consumers of Filter input/result names for assumptions abo
 Status: changes committed; runtime execution remains **unverified**. Continue to distinguish source-level inspection from passing Go tests.
 
 Next L1316: run a complete static audit of SVG Filter identifier normalization for namespace-qualified attributes, duplicate result names, empty/whitespace-only values, and references across disconnected primitive trees. Add grouped regression tests before changing behavior.
+
+
+## L1316 — namespace isolation, duplicate results, and empty values (2026-12-18)
+
+- Added render regressions confirming foreign-namespace `f:result` and `f:in` attributes do not alias unqualified SVG Filter attributes.
+- Added duplicate result-name coverage: a reference resolves to the most recently produced preceding primitive with that name.
+- Added whitespace-only `in` and `result` coverage: the empty effective input uses the primitive's default input and an empty result does not register a named surface.
+- Existing disconnected-tree coverage already exercises that unreachable primitive trees do not participate in the selected output graph; existing namespace-child tests cover foreign-namespace child elements.
+
+Status: tests committed, execution unverified. The code-level audit found the parser's attribute-key isolation and graph/runtime maps consistent with these expected rules.
+
+Next L1317: compare result-name matching and input fallback against the Filter Effects normative text for duplicate names, forward references, and unresolved references, then add any missing render-level cross-checks for result-region tracking.
