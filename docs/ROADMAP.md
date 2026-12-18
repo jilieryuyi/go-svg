@@ -16824,3 +16824,15 @@ Consolidated `marker_test.go` coverage checks distinct content/viewport matrices
 - [x] Preserve overflow-visible bounds without viewport intersection.
 - [x] Intersect child paint bounds with the independently mapped viewport for clipping overflow.
 - [ ] Integrate style-aware Marker subtree traversal and clip-path/resource extents into the host paint-bounds estimator; validate against raster output and an independent renderer.
+
+## 2026-12-18 — L1641: Marker child-subtree geometry bounds
+
+Added `markerContentGeometryBounds` as the first resource-aware traversal primitive. It resolves marker viewport dimensions, switches child geometry to the declared viewBox coordinate system when present, computes child geometry/stroke bounds with the existing viewport-aware traversal, and applies each child's computed transform before unioning the subtree. The result intentionally remains in Marker content coordinates; the shared `markerViewportContentMatrix` and L1640 resource mapping remain responsible for viewBox/ref and host-space mapping.
+
+**Progress: 2/5 tasks complete (40%); runtime validation pending.** The helper does not yet model descendant clipPath/mask/filter, Marker opacity compositing, or host marker placement/tangents. The host paint-bounds classifier therefore continues to reject Marker-bearing paint rather than underestimating it.
+
+- [x] Resolve Marker viewport and content coordinate dimensions.
+- [x] Traverse Marker children using computed styles, geometry and ordinary stroke bounds.
+- [ ] Include nested resource effects and clip semantics.
+- [ ] Derive host-space extents at actual start/mid/end Marker vertices.
+- [ ] Integrate only when the complete resource extent is proven conservative; validate against raster and an independent renderer.
