@@ -503,3 +503,7 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - No new test file was created.
 
 **Progress:** implementation authored 100%; regression authoring 100%; source-level review 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+### L1821 clarification
+
+The Marker computed-value resolver already existed in `marker.go`; L1821 does not introduce a second resolver or duplicate the implementation. The increment adds shorthand-specific regressions against the existing resolver, including all three longhands. A transient duplicate declaration was removed before proceeding. Runtime execution remains 0%.
