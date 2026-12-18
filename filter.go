@@ -168,8 +168,18 @@ func normalizeSVGFilterIdentifierAttributes(node *svgNode) {
 			delete(node.attrs, key)
 			continue
 		}
-		node.attrs[key] = value
+		node.attrs[key] = filterIdentStorageValue(value)
 	}
+}
+
+// filterIdentStorageValue protects valid identifier whitespace from legacy
+// strings.TrimSpace calls in the Filter graph and renderer. The NUL-prefixed
+// hexadecimal key is internal-only; CSS identifiers cannot contain U+0000.
+func filterIdentStorageValue(value string) string {
+	if strings.TrimSpace(value) == value {
+		return value
+	}
+	return "\x00" + fmt.Sprintf("%x", value)
 }
 
 // filterImageHref applies SVG's href-over-xlink:href precedence. Attribute
