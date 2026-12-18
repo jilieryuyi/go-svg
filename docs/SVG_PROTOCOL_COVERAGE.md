@@ -10772,3 +10772,8 @@ The legacy geometry-bounds traversal now receives computed parent style and sele
 ### L1508 — stroke length font context
 
 Stroke length conversion and pathLength's absolute/percentage decomposition now use the computed style x-height. A focused test covers direct `ex` and mixed `calc()` values. Source committed; runtime-unverified.
+
+
+### L1509 — foreignObject viewport geometry x-height
+
+The foreignObject viewport geometry resolver now uses the selected font x-height for x/y/width/height and min/max constraints. The render path passes the same metric to viewport geometry and device clipping. Added a public Render pixel regression in the existing viewport test file; source committed, runtime-unverified.
