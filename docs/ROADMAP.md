@@ -16782,3 +16782,17 @@ This extracts viewport/viewBox/ref mapping, but it does not yet calculate Marker
 - [x] Centralize post-viewBox refX/refY translation.
 - [x] Add consolidated mapping and invalid/zero viewBox tests.
 - [ ] Derive child paint bounds and overflow/clip extents from the shared mapping; validate against raster output.
+
+
+## 2026-12-18 — L1638: Marker child bounds mapping primitive
+
+Added `markerPaintBoundsInHostSpace` as the next reusable geometry primitive. It transforms all four corners of a Marker child's local paint AABB through the exact `viewWorld` content matrix used by rendering, and can optionally intersect the mapped result with a host-space viewport clip. Overflow-visible callers retain the transformed bounds without clipping; clipped callers must supply a finite viewport bound. Invalid matrices/bounds fail closed, while empty child content is a successful empty result.
+
+Consolidated tests in `marker_test.go` cover quarter-turn transformed bounds, overflow-visible versus viewport-clipped results, invalid transforms/clip bounds, and empty content.
+
+This is a bounds-mapping primitive, not yet an end-to-end Marker resource estimator: obtaining trustworthy child paint bounds still requires style-aware traversal and correct overflow/clip-path semantics. No change to the existing conservative exclusion of Marker-bearing host geometry. Runtime tests and raster comparison pending.
+
+- [x] Add host-space mapping for Marker child paint bounds using renderer content matrix.
+- [x] Add optional viewport intersection for clipping semantics.
+- [x] Add consolidated transform/clip/failure tests.
+- [ ] Connect style-aware Marker child subtree bounds, overflow computation, and clip-path behavior to the host bounds estimator; compare with raster output.
