@@ -10077,3 +10077,89 @@ func TestClipPathDescriptiveAndAnimationChildrenDoNotContributeGeometry(t *testi
 		t.Fatal("descriptive/animation children changed the static ClipPath silhouette")
 	}
 }
+
+
+// L1284: ClipPath use references share the SVG2 href precedence and the
+// legacy XLink fallback used by ordinary use instances. ClipPath still
+// requires the resolved target itself to be an allowed geometry element.
+func TestClipPathUseReferenceHrefVariants(t *testing.T) {
+	cases := []struct {
+		name, definitions, referenceAttrs string
+		wantError bool
+	}{
+		{
+			name: "SVG href direct shape",
+			definitions: `<rect id="shape" width="8" height="8"/>`,
+			referenceAttrs: `href="#shape"`,
+		},
+		{
+			name: "XLink href direct shape fallback",
+			definitions: `<rect id="shape" width="8" height="8"/>`,
+			referenceAttrs: `xlink:href="#shape"`,
+		},
+		{
+			name: "percent encoded fragment",
+			definitions: `<rect id="shape-one" width="8" height="8"/>`,
+			referenceAttrs: `href="#shape%2Done"`,
+		},
+		{
+			name: "empty SVG href takes precedence over XLink",
+			definitions: `<rect id="shape" width="8" height="8"/>`,
+			referenceAttrs: `href="" xlink:href="#shape"`,
+			wantError: true,
+		},
+		{
+			name: "missing local target",
+			definitions: `<rect id="shape" width="8" height="8"/>`,
+			referenceAttrs: `href="#missing"`,
+			wantError: true,
+		},
+		{
+			name: "external document reference is unsupported",
+			definitions: `<rect id="shape" width="8" height="8"/>`,
+			referenceAttrs: `href="shapes.svg#shape"`,
+			wantError: true,
+		},
+		{
+			name: "foreign namespace target",
+			definitions: `<foreign:rect xmlns:foreign="urn:foreign" id="shape" width="8" height="8"/>`,
+			referenceAttrs: `href="#shape"`,
+			wantError: true,
+		},
+		{
+			name: "indirect group target",
+			definitions: `<g id="shape"><rect width="8" height="8"/></g>`,
+			referenceAttrs: `href="#shape"`,
+			wantError: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg"
+				xmlns:xlink="http://www.w3.org/1999/xlink" width="16" height="12">
+				<defs>` + tc.definitions + `
+					<clipPath id="clip"><use ` + tc.referenceAttrs + `/></clipPath>
+				</defs>
+				<rect width="16" height="12" fill="green" clip-path="url(#clip)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 12})
+			if tc.wantError {
+				if !errors.Is(err, ErrUnsupportedElement) {
+					t.Fatalf("Render(invalid/unsupported ClipPath use reference) error = %v, want ErrUnsupportedElement", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Render(valid ClipPath use reference): %v", err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+			if inside.G < 180 || inside.A < 240 {
+				t.Fatalf("inside ClipPath use pixel = %#v, want opaque green", inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(12, 4)).(color.NRGBA)
+			if outside.A != 0 {
+				t.Fatalf("outside ClipPath use pixel = %#v, want transparent", outside)
+			}
+		})
+	}
+}
