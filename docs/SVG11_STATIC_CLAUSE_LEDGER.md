@@ -1707,3 +1707,9 @@ L1436 adds a mixed `calc()` dasharray and mixed `calc()` dashoffset to a transfo
 | PATHLENGTH-NESTED-XFORM-011 | Nested transform composition with path-length | Verify CSS/attribute equivalence across non-uniform scale, rotation+translation, shear+non-uniform scale, for ordinary and non-scaling strokes | `paint_test.go`: `TestSVGPathLengthNestedTransformMatrixAcrossStrokeModes` | 6 render comparisons authored — runtime unverified | Add reference-browser comparison and test transformed geometry boundaries/dash phase with independent expected pixels |
 
 L1437 adds six nested-transform integration comparisons. Three transform stacks (non-uniform scale; rotation plus translation; shear plus non-uniform scale) are exercised in both ordinary and non-scaling stroke modes, with mixed percentage/absolute dasharray and dashoffset values. CSS `path-length` is compared with the `pathLength` presentation attribute.
+
+
+## L1438 — independent nested-transform path-length dash coordinates (2026-12-18)
+Add an independent pixel-equivalence oracle for path-length dash calibration under nested non-uniform transforms. The ordinary-stroke reference uses the local path length divided by the author `pathLength`; the non-scaling-stroke reference uses the composed host-space path length divided by the same author value. Keep the regression in `paint_test.go` and avoid relying only on CSS-vs-presentation equivalence.
+
+**Status: authored — runtime-unverified.** Next verify rotated/non-axis-aligned paths, then closed and multiple subpaths. Browser raster parity and normal Go verification remain outstanding.
