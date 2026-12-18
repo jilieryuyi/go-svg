@@ -16587,3 +16587,38 @@ func TestUseSymbolClipPathFollowsTransformedInstance(t *testing.T) {
 		}
 	}
 }
+
+
+// L1565: clip paths on nested use instances intersect independently after
+// symbol viewport transforms; neither instance may escape the other's clip.
+func TestNestedUseInstancesComposeClipPaths(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="25">
+		<defs>
+			<clipPath id="innerInstanceClip" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="0" width="8" height="10"/>
+			</clipPath>
+			<clipPath id="outerInstanceClip" clipPathUnits="userSpaceOnUse">
+				<rect x="10" y="5" width="8" height="10"/>
+			</clipPath>
+			<symbol id="innerIcon" viewBox="0 0 10 10" overflow="visible">
+				<rect width="20" height="10" fill="maroon"/>
+			</symbol>
+			<symbol id="outerIcon" viewBox="0 0 10 10" overflow="visible">
+				<use href="#innerIcon" x="0" y="0" width="10" height="10" clip-path="url(#innerInstanceClip)"/>
+			</symbol>
+		</defs>
+		<use href="#outerIcon" x="10" y="5" width="10" height="10" clip-path="url(#outerInstanceClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 25})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(13, 10); got != (color.RGBA{R: 128, B: 0, A: 255}) {
+		t.Errorf("intersection pixel = %#v, want opaque maroon", got)
+	}
+	for _, x := range []int{11, 19} {
+		if got := img.RGBAAt(x, 10); got != (color.RGBA{}) {
+			t.Errorf("pixel outside nested clip intersection at (%d,10) = %#v, want transparent", x, got)
+		}
+	}
+}
