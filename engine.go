@@ -8785,6 +8785,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if svgNodeDisplayNone(n, parent) { return nil }
 	raw,_:=styleProperty(n,"clip-path")
+	// CSS custom properties are substituted at computed-value time. An invalid
+	// substitution makes this non-inherited property compute to its initial none.
+	if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0); valid {
+		raw = resolved
+	} else {
+		raw = "none"
+	}
 	raw=strings.TrimSpace(raw)
 	ref:=parseGradientReference(raw)
 	if ref!="" && clipStack[ref] { return nil }
