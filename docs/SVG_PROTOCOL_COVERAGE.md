@@ -12353,3 +12353,11 @@ L1786 adds regression coverage for CSS hexadecimal escapes, escaped quotes, esca
 L1787 removes duplicate caller-budget deductions for CSS attribute selectors by charging the complete attribute span once and bounding nested decoding against that charged span; runtime verification remains pending.
 
 L1788 adds shared-budget accounting to CSS attribute-selector boundary pre-scanning, including escape bytes; execution and renderer comparison are pending.
+
+## L1789 — budget CSS :has() ancestor-boundary checks (2026-12-19)
+
+The relative :has() matcher now charges the shared traversal budget for each ancestor visited while checking the active outer boundary, locating the leading descendant-relative anchor, and backtracking through ancestor combinators. Exhaustion fails closed. Grouped regressions in gradient_test.go verify low-budget failure, successful matching with sufficient budget, and metering when no outer boundary is supplied. No new test file.
+
+**Known limits:** a complete audit of namespace rewriting, selector parsing, all tree-boundary helpers, and stylesheet-wide evaluation remains outstanding. Runtime execution and independent browser comparison remain pending.
+
+**Progress:** targeted source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Committed directly to main; runtime-unverified.
