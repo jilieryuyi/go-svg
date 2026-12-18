@@ -70,7 +70,7 @@ func TestSVGFilterUnicodeAndEscapedWhitespaceNamesPropagateInputRegions(t *testi
 	}{
 		{name: "Unicode", result: "café", input: "café"},
 		{name: "escaped whitespace", result: `layer\ bar`, input: `layer\20 bar`},
-		{name: "decomposed Unicode", result: "e&#x301;", input: "e&#x301;"},
+		{name: "decomposed Unicode", result: "e\u0301", input: "e\u0301"},
 	}
 
 	for _, tc := range cases {
