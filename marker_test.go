@@ -12603,3 +12603,23 @@ func TestMarkerContentGeometryBoundsStopsCyclicUseReference(t *testing.T) {
 	if err != nil { t.Fatal(err) }
 	if bounds.valid { t.Fatalf("cyclic use must contribute no bounds, got %#v", bounds) }
 }
+
+func TestMarkerResourcePaintBoundsIntersectsContentClipInMappedSpace(t *testing.T) {
+	content := floatBounds{minX:0, minY:0, maxX:10, maxY:10, valid:true}
+	contentClip := floatBounds{minX:2, minY:3, maxX:6, maxY:8, valid:true}
+	viewWorld := matrix{a:1, d:1, e:10, f:20}
+	viewportWorld := matrix{a:1, d:1, e:10, f:20}
+	bounds, ok := markerResourcePaintBoundsWithClipInHostSpace(content, viewWorld, viewportWorld,
+		20, 20, contentClip, true, true)
+	if !ok { t.Fatal("valid content clip and viewport should produce bounds") }
+	want := floatBounds{minX:12, minY:23, maxX:16, maxY:28, valid:true}
+	if bounds != want { t.Fatalf("clipped Marker resource bounds = %#v, want %#v", bounds, want) }
+}
+
+func TestMarkerResourcePaintBoundsEmptyContentClipSuppressesPaint(t *testing.T) {
+	content := floatBounds{minX:0, minY:0, maxX:10, maxY:10, valid:true}
+	bounds, ok := markerResourcePaintBoundsWithClipInHostSpace(content, identity(), identity(),
+		20, 20, floatBounds{}, true, false)
+	if !ok { t.Fatal("empty clip is a valid no-paint result") }
+	if bounds.valid { t.Fatalf("empty content clip should suppress paint, got %#v", bounds) }
+}
