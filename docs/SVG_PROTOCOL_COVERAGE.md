@@ -10138,3 +10138,10 @@ Added a grouped CSS-wide keyword regression matrix to the existing paint_test.go
 Added grouped render-equivalence cases to paint_test.go for the path-length CSS cascade. The cases compare stylesheet declarations against equivalent presentation-hint baselines, verify ID specificity over a type selector, verify inline normal declarations over normal stylesheet declarations, and verify invalid unitless stylesheet/inline declarations are discarded so the next valid candidate remains eligible. Test fixtures remain in the existing paint_test.go.
 
 **Evidence status: authored / runtime-unverified.** The render comparisons have not been executed. This does not yet establish cascade-layer ordering, !important origin/layer reversal, CSS-wide rollback through full origin stacks, or browser parity. Next audit the parser's custom-property inheritance and invalid-at-computed-value behavior with ancestor/descendant stylesheet fixtures.
+
+
+## Active SVG protocol coverage — L1419 inherited custom properties (2026-12-18)
+
+Added render-equivalence coverage in paint_test.go for path-length var() resolution through inherited custom properties: inline ancestor declarations, stylesheet declarations on an ancestor group, var() fallback when no inherited value exists, cyclic custom-property fallback, and local override of an inherited value. Each case compares against a direct pathLength rendering baseline.
+
+**Evidence status: authored / runtime-unverified.** The cases have not been run. The existing resolver's parent lookup and cycle handling are now exercised at the SVG rendering boundary by authored regressions, but correctness remains unconfirmed until execution. Custom-property CSS-wide keyword inheritance/revert-layer and browser parity remain open.
