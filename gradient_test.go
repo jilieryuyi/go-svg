@@ -3964,3 +3964,27 @@ func TestCSSDeclarationEOFAndMalformedStringRecovery(t *testing.T) {
 		t.Fatalf("unclosed component-value block at EOF unexpectedly survived: %#v", got)
 	}
 }
+
+func TestCSSCommentsRespectStringsAndEscapedDelimiters(t *testing.T) {
+	style := `content: "/* not a comment */"; --literal: \/\*kept\*\/; fill: red/* removed */blue`
+	got := cssDeclarations(style)
+	if value := got["content"]; value != `"/* not a comment */"` {
+		t.Fatalf("comment markers inside string = %q; want literal markers preserved", value)
+	}
+	if value := got["--literal"]; value != `\/\*kept\*\/` {
+		t.Fatalf("escaped comment delimiters = %q; want escaped delimiters preserved", value)
+	}
+	if value := got["fill"]; value != "redblue" {
+		t.Fatalf("comment removal between tokens = %q; want redblue", value)
+	}
+}
+
+func TestCSSUnterminatedCommentConsumesRemainderOnly(t *testing.T) {
+	got := cssDeclarations(`fill: red; --before: green; /* unterminated comment ; --after: blue`)
+	if got["fill"] != "red" || got["--before"] != "green" {
+		t.Fatalf("declarations before unterminated comment = %#v; want fill and --before", got)
+	}
+	if _, ok := got["--after"]; ok {
+		t.Fatalf("text inside unterminated comment was parsed as declaration: %#v", got)
+	}
+}
