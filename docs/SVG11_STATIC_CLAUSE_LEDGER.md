@@ -3452,3 +3452,10 @@ Audited the `<use>` instance rendering path, including per-instance custom-prope
 Audited selector matching used by SVG style rules, focusing on document-root detection, descendant/child/adjacent/general-sibling combinators, and structural/logical pseudo-classes (`:root`, `:first-child`, `:last-child`, `:nth-child()`, `:is()`, `:where()`, and `:not()`). The `<use>` render path clones the referenced root while retaining source-tree parent/child links; descendants are evaluated against their source-tree relationships. This pass did not establish a sufficiently certain conformance defect in the shadow-tree selector boundary to justify changing that behavior. Added a concentrated selector-matching regression matrix in `gradient_test.go` covering root, ancestry, sibling order, and logical pseudo-classes. No implementation change.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1809 — CSS cascade-layer order-list atomicity
+
+The SVG stylesheet layer-order parser validates all comma-separated names before registration, then relies on the enclosing style-element transaction to roll back rules and layer maps if a later registration exceeds the global layer cap. Added a regression where the first list member reaches the last available layer slot and the second member exceeds the cap; a subsequent stylesheet must receive the unconsumed order. The L1807/L1808 count fixtures were also changed to span multiple style elements, isolating the global layer-count cap from the per-style parsing budget.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.

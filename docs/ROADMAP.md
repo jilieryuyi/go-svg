@@ -18304,3 +18304,13 @@ Audited Layer path construction and found that each nested path copied its compl
 Added grouped tests for exact/over-budget path construction and for repeated named Layer declarations versus distinct anonymous Layer identities. The named path must retain one cascade order; separate anonymous blocks must not alias. Go runtime tests and browser comparison remain pending.
 
 - **Next:** audit multi-name layer statements for partial registration on count/path-budget exhaustion and verify failure rollback cannot leak a partial layer tree or rules.
+
+
+## L1799-L1809 — CSS cascade-layer resource and atomicity follow-up (2026-12-19)
+
+- L1799: roll back rules and layer-tree registrations together when a stylesheet exhausts its shared scan budget. **Implementation/regression authored: 100%; runtime: 0%; browser comparison: 0%.**
+- L1800-L1806: cover top-level/nested layer-order statements, normal/important layer precedence, implicit parent sublayers, dotted identity, anonymous isolation, revert-layer, and malformed-syntax recovery. **Scoped implementation/test authoring: 100%; runtime: 0%; browser comparison: 0%.**
+- L1807-L1808: named and anonymous layer count limits are exercised across multiple style elements, keeping each fixture under the independent per-style scan budget. A failure at the global cap must roll back only the current style element; the next style element must register at the next available order. **Regression authoring: 100%; runtime: 0%.**
+- L1809: add a comma-separated layer-order boundary regression in which the first member temporarily reaches the cap and the second member exceeds it. Verify that the current stylesheet's previously emitted rule and the first member's partial registration are both rolled back, and that a following stylesheet takes the unconsumed layer order. **Implementation audit: 100%; regression authoring: 100%; runtime: 0%; independent-browser comparison: 0%; formal acceptance: 0%.**
+
+**Validation note:** the Go runtime has not been available in this workflow. GitHub CI remains explicitly non-blocking under the user's temporary waiver; no runtime pass is inferred. Tests remain grouped in gradient_test.go.

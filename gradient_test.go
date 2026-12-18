@@ -5364,45 +5364,90 @@ func TestCSSInvalidLayerSyntaxRecoversAtNextRule(t *testing.T) {
 }
 
 
-// L1807: exhausting the global layer-count limit rejects the stylesheet
-// atomically; a following stylesheet can still register its first layer.
-func TestCSSLayerCountLimitRollsBackAndAllowsNextStylesheet(t *testing.T) {
-	var oversized strings.Builder
-	for i := 0; i < maxCSSLayerCount; i++ {
-		fmt.Fprintf(&oversized, "@layer budget%04d;", i)
+// appendCSSNamedLayerBudgetStyles registers distinct named layers in bounded
+// style elements so the layer-count tests exercise the global layer cap rather
+// than the independent per-stylesheet scan budget.
+func appendCSSNamedLayerBudgetStyles(root *svgNode, count int) {
+	const perStyle = 100
+	for start := 0; start < count; start += perStyle {
+		end := start + perStyle
+		if end > count { end = count }
+		names := make([]string, 0, end-start)
+		for i := start; i < end; i++ { names = append(names, fmt.Sprintf("budget-%04d", i)) }
+		root.children = append(root.children, &svgNode{
+			name: "style", text: "@layer " + strings.Join(names, ", ") + ";", parent: root,
+		})
 	}
-	oversized.WriteString("@layer overflow { rect { fill: blue; } }")
+}
+
+// appendCSSAnonymousLayerBudgetStyles keeps each style element below the
+// cumulative rule-boundary scan budget while sharing the document-wide layer
+// registry across style elements.
+func appendCSSAnonymousLayerBudgetStyles(root *svgNode, count int) {
+	const perStyle = 20
+	for start := 0; start < count; start += perStyle {
+		end := start + perStyle
+		if end > count { end = count }
+		var css strings.Builder
+		for i := start; i < end; i++ { css.WriteString("@layer {}") }
+		root.children = append(root.children, &svgNode{name: "style", text: css.String(), parent: root})
+	}
+}
+
+// L1807: exhausting the global named-layer limit in a later stylesheet
+// rolls back that stylesheet while preserving earlier style elements.
+func TestCSSLayerCountLimitRollsBackAndAllowsNextStylesheet(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
-	first := &svgNode{name: "style", text: oversized.String(), parent: root}
-	second := &svgNode{name: "style", text: "@layer survivor { rect { fill: red; } }", parent: root}
-	root.children = []*svgNode{first, second}
+	appendCSSNamedLayerBudgetStyles(root, maxCSSLayerCount-1)
+	root.children = append(root.children,
+		&svgNode{name: "style", text: "@layer overflow { rect { fill: blue; } } @layer over-limit;", parent: root},
+		&svgNode{name: "style", text: "@layer survivor { rect { fill: red; } }", parent: root},
+	)
 	rules := collectCSSRules(root)
 	if len(rules) != 1 {
 		t.Fatalf("collectCSSRules() returned %d rules, want only the following stylesheet rule: %#v", len(rules), rules)
 	}
-	if rules[0].layer == "" || !strings.Contains(rules[0].layer, "survivor") || rules[0].layerOrder != 0 {
-		t.Fatalf("following stylesheet layer = %q order %d, want survivor at order 0", rules[0].layer, rules[0].layerOrder)
+	if rules[0].layer == "" || !strings.Contains(rules[0].layer, "survivor") || rules[0].layerOrder != maxCSSLayerCount-1 {
+		t.Fatalf("following stylesheet layer = %q order %d, want survivor at order %d", rules[0].layer, rules[0].layerOrder, maxCSSLayerCount-1)
 	}
 }
 
 
-// L1808: anonymous layers consume the same global layer-count budget as
-// named layers and must not leak identities when their stylesheet overflows.
+// L1808: anonymous layers consume the same document-wide layer-count
+// budget as named layers, independent of the per-style scan budget.
 func TestCSSAnonymousLayerCountLimitRollsBack(t *testing.T) {
-	var oversized strings.Builder
-	for i := 0; i < maxCSSLayerCount; i++ {
-		oversized.WriteString("@layer {}")
-	}
-	oversized.WriteString("@layer { rect { fill: black; } }")
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
-	first := &svgNode{name: "style", text: oversized.String(), parent: root}
-	second := &svgNode{name: "style", text: "@layer recovered { rect { fill: red; } }", parent: root}
-	root.children = []*svgNode{first, second}
+	appendCSSAnonymousLayerBudgetStyles(root, maxCSSLayerCount-1)
+	root.children = append(root.children,
+		&svgNode{name: "style", text: "@layer {} @layer { rect { fill: black; } }", parent: root},
+		&svgNode{name: "style", text: "@layer recovered { rect { fill: red; } }", parent: root},
+	)
 	rules := collectCSSRules(root)
 	if len(rules) != 1 {
 		t.Fatalf("collectCSSRules() returned %d rules, want only recovered stylesheet rule", len(rules))
 	}
-	if rules[0].layer == "" || !strings.Contains(rules[0].layer, "recovered") || rules[0].layerOrder != 0 {
-		t.Fatalf("recovered layer = %q order %d, want recovered at order 0", rules[0].layer, rules[0].layerOrder)
+	if rules[0].layer == "" || !strings.Contains(rules[0].layer, "recovered") || rules[0].layerOrder != maxCSSLayerCount-1 {
+		t.Fatalf("recovered layer = %q order %d, want recovered at order %d", rules[0].layer, rules[0].layerOrder, maxCSSLayerCount-1)
+	}
+}
+
+// L1809: a comma-separated layer-order statement must not publish a prefix
+// of its registrations when a later member crosses the global layer cap.
+func TestCSSLayerOrderStatementRegistrationIsAtomicAtLayerLimit(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	appendCSSNamedLayerBudgetStyles(root, maxCSSLayerCount-1)
+	root.children = append(root.children,
+		&svgNode{name: "style", text: "rect { fill: blue; } @layer overflow-first, overflow-second;", parent: root},
+		&svgNode{name: "style", text: "@layer survivor { rect { fill: red; } }", parent: root},
+	)
+	rules := collectCSSRules(root)
+	if len(rules) != 1 {
+		t.Fatalf("collectCSSRules() returned %d rules, want only the recovered stylesheet rule: %#v", len(rules), rules)
+	}
+	if rules[0].layer == "" || !strings.Contains(rules[0].layer, "survivor") {
+		t.Fatalf("recovered rule layer = %q, want survivor", rules[0].layer)
+	}
+	if rules[0].layerOrder != maxCSSLayerCount-1 {
+		t.Fatalf("recovered layer order = %d, want %d; partial registration from rejected list may have leaked", rules[0].layerOrder, maxCSSLayerCount-1)
 	}
 }

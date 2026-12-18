@@ -12459,3 +12459,10 @@ Added a boundary regression that registers the maximum supported number of named
 ## L1808 — anonymous layer count budget (2026-12-19)
 
 Added a boundary regression registering the maximum number of empty anonymous layers, then attempting one additional anonymous layer in the same stylesheet. Empty blocks keep the case within the stylesheet scan budget so the test isolates the global layer-count limit. It verifies atomic rollback and that a following stylesheet registers a named layer at order zero. Runtime execution remains pending.
+
+
+## L1809 — atomic CSS layer-order list registration (2026-12-19)
+
+Added a grouped boundary regression for @layer first, second; at the document-wide layer-count ceiling. The first member temporarily consumes the final available slot; the second exceeds the cap. The current style element must be rejected atomically: its earlier rule and the first member's partial layer registration cannot leak. A following style element must register its layer at the unconsumed order. Also corrected L1807/L1808 fixtures to distribute registrations across bounded style elements, so they test the global layer-count limit rather than accidentally exhausting the independent per-style scan budget first. Tests remain in gradient_test.go; no new test file.
+
+**Progress:** source audit 100%; implementation change not required after rollback-path inspection; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
