@@ -10552,3 +10552,8 @@ Added consolidated tests for truncated or command-interrupted parameter groups a
 ### Path conformance L1472 — repeated groups and smooth-control resets
 
 Added equivalence tests comparing compact repeated parameter groups with explicitly repeated L/H/V/C/S/Q/T/A commands, including relative line groups and smooth curves. Added checks that line and arc commands reset the prior cubic/quadratic control reflection before a subsequent S/T command. Authored only; runtime and independent-renderer validation remain outstanding.
+
+
+### Path conformance L1473 — compact arc flag boundaries
+
+Added a grouped regression matrix for adjacent arc flags, coordinate adjacency, repeated compact arc groups, and comma-wsp before flags. Invalid non-binary, signed, decimal, exponent, and missing-flag forms must fail without partial geometry. These are authored tests only; execution and independent renderer comparison remain outstanding.
