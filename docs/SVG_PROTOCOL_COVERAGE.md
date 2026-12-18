@@ -9375,3 +9375,14 @@ Added `TestSVGInlineCustomPropertyKeywordsAndInheritedVarReferences` to the exis
 No production change was made in this phase. Evidence state: **Authored — runtime unverified**; Go execution, formatting, vet, and independent browser comparison remain pending. Related tests remain in `clip_test.go`.
 
 Next L1370: inspect CSS custom-property substitution and invalid-at-computed-value handling across SVG presentation properties beyond `clip`; add focused grouped regressions and fix only demonstrated defects.
+
+
+## Active SVG protocol coverage — L1370 update (2026-12-18)
+
+Static audit found that `styleFor` parsed `opacity`, `fill-opacity`, and `stroke-opacity` without first substituting custom properties. Updated the computed-style path to resolve `var()` and consumer fallbacks before numeric parsing. The implementation distinguishes non-inherited `opacity` from inherited `fill-opacity` and `stroke-opacity` when an invalid-at-computed-value declaration behaves as `unset`.
+
+Added `TestSVGOpacityPropertiesResolveCustomPropertiesAtComputedValueTime` to the existing `clip_test.go`, covering direct custom-property values, consumer fallbacks, invalid values, and CSS-wide inheritance keywords.
+
+Evidence state: **Implementation and regression authored — runtime unverified**. No Go formatting, focused/full tests, vet, or independent browser comparison has been run in this environment. Keep L1370 out of verified coverage until runtime validation.
+
+Next L1371: audit remaining SVG presentation properties for unresolved `var()` and correct inherited/non-inherited unset semantics; separately review rollback keywords produced by substitution.
