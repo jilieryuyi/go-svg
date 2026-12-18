@@ -108,7 +108,7 @@ func TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter(t *testing.T) 
 		width, height = 24.0, 16.0
 		rx, ry = 6.0, 4.0
 	)
-	points, err := roundedRectPath(x, y, width, height, rx, ry, 0.0001)
+	points, err := roundedRectPath(x, y, width, height, rx, ry, 0.01)
 	if err != nil {
 		t.Fatalf("roundedRectPath(reference): %v", err)
 	}
