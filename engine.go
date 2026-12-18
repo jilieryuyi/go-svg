@@ -5850,7 +5850,11 @@ func rootComputedFontSize(n *svgNode) float64 {
 	value,ok:=styleProperty(root,"font-size")
 	if !ok || strings.EqualFold(value,"initial") { return 16 }
 	if strings.EqualFold(value,"inherit") || strings.EqualFold(value,"unset") { return 16 }
-	return computedFontSizeWithRoot(value,16,16)
+	// Root-relative units are based on the computed root font size, including
+	// custom-property substitution in the root's winning font-size declaration.
+	resolved, err := resolveCSSVariables(root, value)
+	if err != nil { return 16 }
+	return computedFontSizeWithRoot(resolved,16,16)
 }
 
 // resolveSVGClipCascade applies the shared author candidate resolver to
