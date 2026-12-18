@@ -9116,3 +9116,12 @@ Added `TestSVGFilterBackdropAndNonePaintInputsAreTransparentWhenUnavailable` to 
 Existing coverage already exercises explicit enable-background regions, transformed/nested backdrop scope, nested feImage snapshot pinning/restoration, and inherited/currentColor/gradient/pattern paints. This entry adds the missing unavailable-input cases without duplicating those fixtures.
 
 Status: committed at `3ad3e04b7d99f252e5e955b17d35d0bf5a819b73`; Go tests and independent-renderer comparison have not been run. Next L1332 audits parent/child enable-background scope and snapshot timing for both backdrop channels.
+
+
+## L1332 — nested enable-background scope snapshots (2026-12-18)
+
+Reviewed `computedEnableBackground` and background scope setup in `engine.go`: an omitted declaration computes to initial `accumulate`; explicit `inherit` copies the parent value; explicit `new` establishes a separate backdrop owner seeded from the ancestor's accumulated surface and the current destination.
+
+Added `TestSVGFilterNestedEnableBackgroundScopesPreserveBackdropInputs` in `filter_test.go`. It compares rendered output for omitted, `inherit`, and nested `new` child declarations while consuming both `BackgroundImage` and `BackgroundAlpha`.
+
+Status: committed; test execution and the asserted pixel equivalence remain unverified. Next L1333 audits nested snapshot publication timing and parent visibility of completed child contributions.
