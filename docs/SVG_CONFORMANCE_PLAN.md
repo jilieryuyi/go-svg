@@ -10315,3 +10315,12 @@ Completed a per-element content-model audit for the remaining simple and structu
 Status: Authored — unverified. No local Go tests or independent renderer comparisons have been run.
 
 Next L1300: verify expanded XML-name matching for all ordinary simple-primitive child positions and metadata's opaque foreign-XML exception; keep all related cases in filter_test.go.
+
+
+## Active SVG protocol coverage — L1300 update (2026-12-18)
+
+Audited expanded-name handling for ordinary simple Filter primitive child positions. Foreign-namespace title, script, animate, and set collisions are rejected rather than treated as SVG elements. Foreign XML nested within an SVG metadata element remains opaque descriptive payload. Added grouped tests to filter_test.go covering foreign collisions across representative simple primitives and metadata pixel-equivalence. Existing parser and preflight behavior already enforce the boundary; no production change was required.
+
+Status: Authored — unverified. No local Go tests or independent renderer comparisons have been run.
+
+Next L1301: reconcile SVG 1.1 DTD and Filter Effects Level 1 child models for descriptive elements, ordering, and cardinality across Filter roots, primitive parents, and nested structured children.
