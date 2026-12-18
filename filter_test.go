@@ -41397,8 +41397,8 @@ func TestSVGFilterCustomIdentEscapesAffectRenderedOutput(t *testing.T) {
 		},
 		{
 			name: "escaped leading whitespace survives secondary input lookup",
-			filter: `<feFlood flood-color="#00ff00" result="\\20 paint"/><feBlend in="SourceGraphic" in2="\\20 paint" mode="normal"/>`,
-			want: color.RGBA{R: 255, G: 255, A: 255},
+			filter: `<feFlood flood-color="#000000" flood-opacity="0" result="blank"/><feFlood flood-color="#00ff00" result="\\20 paint"/><feBlend in="blank" in2="\\20 paint" mode="normal"/>`,
+			want: color.RGBA{G: 255, A: 255},
 		},
 		{
 			name: "trailing NBSP survives feMergeNode lookup",
