@@ -4816,9 +4816,9 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 	for _, path := range paths {
 		totalPoints += len(path.points)
 	}
-	if len(paths) != 2 || totalPoints != maxSVGPathPoints || len(paths[1].points) != 2 {
-		t.Fatalf("exact-budget geometry: subpaths=%d points=%d restarted-points=%d, want 2/%d/2",
-			len(paths), totalPoints, func() int { if len(paths) < 2 { return 0 }; return len(paths[1].points) }(), maxSVGPathPoints)
+	if len(paths) != 1 || totalPoints != maxSVGPathPoints || !paths[0].closed {
+		t.Fatalf("exact-budget geometry after omitted arc: subpaths=%d points=%d closed=%v, want 1/%d/true",
+			len(paths), totalPoints, len(paths) > 0 && paths[0].closed, maxSVGPathPoints)
 	}
 
 	data.WriteString(" L3 3")

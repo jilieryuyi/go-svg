@@ -10517,3 +10517,6 @@ Updated the existing exact-budget regression to place the final drawing command 
 Fixed reservation of the implicit start point for coincident-endpoint arcs after Z: an omitted arc emits no geometry and must remain valid even when the aggregate point budget is exhausted. Extended the exact-budget arc/line fixture to include this no-op arc, while retaining the one-point-over rejection check.
 
 **Evidence: source fix and regression authored/source-reviewed; runtime-unverified.**
+
+
+L1466 regression assertion additionally verifies that the omitted arc leaves exactly one closed subpath and creates no implicit geometry.

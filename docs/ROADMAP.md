@@ -15319,3 +15319,6 @@ Strengthened exact aggregate path-point boundary coverage: the path now reaches 
 Corrected aggregate budget handling for an omitted coincident-endpoint arc after closepath. No implicit start-point budget is reserved when the arc emits no geometry. Extended the exact-limit regression accordingly.
 
 **Validation: source-reviewed; runtime-unverified.** Next: cover degenerate zero-radius arcs and repeated closepath/moveto accounting.
+
+
+L1466 follow-up: tightened the fixture assertion to reject any phantom subpath from the omitted arc.

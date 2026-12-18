@@ -10803,3 +10803,8 @@ Strengthened the existing aggregate arc/line budget regression so the final two 
 Fixed an edge case in arc budget reservation: after Z, a coincident-endpoint A command is omitted by SVG and emits no implicit subpath or sampled points. The parser previously reserved one point for a synthesized implicit start before calling the arc flattener; when the aggregate budget was already exhausted, that negative allowance was rejected as invalid arc geometry even though the command should be a no-op. The parser now reserves the implicit start only for non-omitted arcs. The exact-budget fixture now appends a coincident arc after Z and must still succeed; the following real line command must still fail as one point beyond budget.
 
 **Status: source fix and regression authored / source-reviewed / runtime-unverified.** Next: cover degenerate zero-radius arcs after Z at exact and over-budget boundaries, then review repeated closepath and moveto accounting.
+
+
+### L1466 follow-up — assert omitted-arc geometry
+
+Corrected the exact-budget fixture's geometry assertion to require exactly one closed subpath after the coincident arc is omitted; no second implicit subpath may be present. The subsequent line command remains the over-budget probe.
