@@ -17243,3 +17243,12 @@ Tests added to the existing `filter_test.go`:
 - [x] Add href inheritance and local primitiveUnits override coverage for reverse dependency planning.
 - [ ] Run focused/full Go validation plus independent-renderer comparison.
 - **Progress: 4/4 implementation and regression-source tasks complete; runtime validation remains outstanding.** No new test file.
+
+
+### VP-055 — Lighting geometry primitiveUnits mapping
+
+- [x] Audit diffuse/specular lighting execution and confirm point/spot light x/y and kernelUnitLength were using the raw target transform rather than effective Filter primitiveUnits.
+- [x] Apply the same effective target/primitiveUnits affine matrix used by other filter primitives to both lighting render paths.
+- [x] Add equivalence regressions for diffuse/specular point and spot lights, comparing non-square objectBoundingBox coordinates with equivalent userSpaceOnUse coordinates.
+- [ ] Add distant-light affine direction equivalence and execute focused/full Go validation plus independent-renderer comparison.
+- **Progress: 3/4 implementation and regression-source tasks complete; runtime validation remains outstanding.** Tests remain in filter_test.go.
