@@ -10219,3 +10219,12 @@ Next L1282: inspect conditional-processing propagation through referenced `use` 
 
 
 L1281 addendum: the `use` instance clone now strips the referenced target root's `requiredFeatures` predicate alongside the already handled `requiredExtensions` and `systemLanguage` predicates, while descendant conditional processing remains active. Added `TestUseReferenceIgnoresTargetRootRequiredFeatures` in `use_test.go`. Status remains **Authored — unverified**.
+
+
+## Active SVG protocol coverage — L1282 update (2026-12-18)
+
+Added `TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing` to `use_test.go`. The test checks that a referenced target root's conditional-processing exception does not suppress descendant tests: a switch child with an unadvertised `requiredFeatures` value is skipped and the next eligible child paints.
+
+Status: **Authored — unverified**; no local Go test execution has been performed.
+
+Next L1283: exercise nested switch-in-switch selection and `systemLanguage` preference matching across nested `use` instances.
