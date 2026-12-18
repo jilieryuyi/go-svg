@@ -13349,3 +13349,50 @@ func TestMarkerRootMaskAndFilterUseStylesheetCascade(t *testing.T) {
 		t.Fatalf("stylesheet root mask outside pixel = %#v, want transparent", outside)
 	}
 }
+
+
+func TestMarkerRootClipPathCSSWideKeywords(t *testing.T) {
+	tests := []struct {
+		name string
+		declaration string
+		wantOutsidePaint bool
+	}{
+		{name: "inherit", declaration: "clip-path: inherit", wantOutsidePaint: false},
+		{name: "initial", declaration: "clip-path: initial", wantOutsidePaint: true},
+		{name: "unset", declaration: "clip-path: unset", wantOutsidePaint: true},
+		{name: "revert", declaration: "clip-path: revert", wantOutsidePaint: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+				<style>
+					defs { clip-path: url(#half); }
+					marker.keyword-test { ` + tc.declaration + ` }
+				</style>
+				<defs>
+					<clipPath id="half" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="2" height="2"/></clipPath>
+					<marker id="m" class="keyword-test" markerUnits="userSpaceOnUse"
+						markerWidth="4" markerHeight="2" refX="0" refY="0" orient="0">
+						<rect x="0" y="0" width="4" height="2" fill="red"/>
+					</marker>
+				</defs>
+				<path d="M1 3 L3 3" fill="none" stroke="none" marker-end="url(#m)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 10, 6
+			img, err := Render(src, opts)
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			inside := color.NRGBAModel.Convert(img.At(4, 3)).(color.NRGBA)
+			if inside.A < 240 || inside.R < 200 {
+				t.Fatalf("inside pixel = %#v, want opaque red", inside)
+			}
+			outside := color.NRGBAModel.Convert(img.At(6, 3)).(color.NRGBA)
+			if tc.wantOutsidePaint && outside.A < 240 {
+				t.Fatalf("outside pixel = %#v, want paint for %s", outside, tc.name)
+			}
+			if !tc.wantOutsidePaint && outside.A != 0 {
+				t.Fatalf("outside pixel = %#v, want inherited clipping", outside)
+			}
+		})
+	}
+}
