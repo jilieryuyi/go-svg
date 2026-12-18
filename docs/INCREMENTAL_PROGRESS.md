@@ -24,6 +24,12 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
+### L1718 — foreignObject pre-wrap opportunities across inline nodes
+
+- Added grouped tests where a preserved space or tab is emitted by a separate adjacent inline span and still triggers a soft wrap for following content.
+- Checks line text and the tab-expanded width; all cases remain in `engine_viewport_test.go`.
+- Existing implementation path: 100% for covered cases; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
 ### L1717 — foreignObject pre-wrap whitespace across inline modes
 
 - Prevented a following `normal` inline run from trimming a preserved trailing space owned by a preceding `pre-wrap` run.
