@@ -5898,7 +5898,14 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			if s.maskType == "" { s.maskType = "luminance" }
 		}
 	}
-	if value, ok := property("font-size"); ok { if strings.EqualFold(value,"initial") { s.fontSize=16 } else if !strings.EqualFold(value,"inherit") && !strings.EqualFold(value,"unset") { s.fontSize=computedFontSizeWithRoot(value,parent.fontSize,rootComputedFontSize(n)) } }
+	if value, ok := property("font-size"); ok {
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0); valid { value = resolved } else { value = "unset" }
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "initial": s.fontSize = 16
+		case "inherit", "unset": s.fontSize = parent.fontSize
+		default: s.fontSize = computedFontSizeWithRoot(value, parent.fontSize, rootComputedFontSize(n))
+		}
+	}
 	s.markerStart = computedMarkerProperty(n, "marker-start", parent.markerStart, parent.customPropertyFallback)
 	s.markerMid = computedMarkerProperty(n, "marker-mid", parent.markerMid, parent.customPropertyFallback)
 	s.markerEnd = computedMarkerProperty(n, "marker-end", parent.markerEnd, parent.customPropertyFallback)
@@ -5970,6 +5977,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		}
 	}
 	if v, ok := property("vector-effect"); ok {
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
 		switch strings.ToLower(strings.TrimSpace(v)) {
 		case "non-scaling-stroke": s.nonScalingStroke = true
 		case "inherit": s.nonScalingStroke = parent.nonScalingStroke
@@ -5978,8 +5986,14 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		}
 	}
 	if v, ok := property("stroke-width"); ok {
-		if strings.EqualFold(v, "initial") { s.strokeWidth = 1
-		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.strokeWidth = number(v, 1) }
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial": s.strokeWidth = 1
+		case "inherit", "unset": s.strokeWidth = parent.strokeWidth
+		default:
+			parsed := number(v, math.NaN())
+			if finiteMatrixValue(parsed) && parsed >= 0 { s.strokeWidth = parsed } else { s.strokeWidth = parent.strokeWidth }
+		}
 	}
 	if v, ok := property("opacity"); ok {
 		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
@@ -6093,13 +6107,12 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		}
 	}
 	if v, ok := property("color-interpolation-filters"); ok {
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
 		switch strings.ToLower(strings.TrimSpace(v)) {
-		case "initial":
-			s.colorInterpolationFilters = "linearRGB"
-		case "inherit", "unset":
-			s.colorInterpolationFilters = parent.colorInterpolationFilters
-		default:
-			s.colorInterpolationFilters = strings.TrimSpace(v)
+		case "initial": s.colorInterpolationFilters = "linearRGB"
+		case "inherit", "unset": s.colorInterpolationFilters = parent.colorInterpolationFilters
+		case "auto", "srgb", "linearrgb": s.colorInterpolationFilters = strings.TrimSpace(v)
+		default: s.colorInterpolationFilters = parent.colorInterpolationFilters
 		}
 	}
 	return s
