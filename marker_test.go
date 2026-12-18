@@ -14147,3 +14147,93 @@ func TestMarkerShorthandLonghandCascadeAcrossInlineAndStylesheet(t *testing.T) {
 		})
 	}
 }
+
+// L1823: !important changes the cascade before declaration order is considered.
+// Marker shorthand and longhands must share the same importance and layer rules.
+func TestMarkerImportantShorthandLonghandCascade(t *testing.T) {
+	tests := []struct {
+		name, declarations, property, want string
+	}{
+		{
+			name: "important shorthand beats later normal longhand",
+			declarations: "marker: url(#important) !important; marker-start: url(#normal)",
+			property: "marker-start", want: "url(#important)",
+		},
+		{
+			name: "important longhand beats later normal shorthand",
+			declarations: "marker-start: url(#important) !important; marker: url(#normal)",
+			property: "marker-start", want: "url(#important)",
+		},
+		{
+			name: "later important longhand beats important shorthand",
+			declarations: "marker: url(#all) !important; marker-mid: url(#mid) !important",
+			property: "marker-mid", want: "url(#mid)",
+		},
+		{
+			name: "later important shorthand beats important longhand",
+			declarations: "marker-end: url(#end) !important; marker: url(#all) !important",
+			property: "marker-end", want: "url(#all)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			style := &svgNode{name: "style", parent: root, text: ".shape { " + tc.declarations + "; }"}
+			root.children = []*svgNode{style}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			if got := computedMarkerProperty(node, tc.property, "none", nil); got != tc.want {
+				t.Fatalf("%s = %q, want %q", tc.property, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMarkerImportantLayerOrderAcrossShorthandAndLonghand(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, property, want string
+	}{
+		{
+			name: "earlier layer important shorthand beats later layer important longhand",
+			stylesheet: "@layer early, late; @layer early { .shape { marker: url(#early) !important; } } @layer late { .shape { marker-start: url(#late) !important; } }",
+			property: "marker-start", want: "url(#early)",
+		},
+		{
+			name: "earlier layer important longhand beats later layer important shorthand",
+			stylesheet: "@layer early, late; @layer early { .shape { marker-mid: url(#early) !important; } } @layer late { .shape { marker: url(#late) !important; } }",
+			property: "marker-mid", want: "url(#early)",
+		},
+		{
+			name: "unlayered important shorthand beats layered important longhand",
+			stylesheet: "@layer named { .shape { marker-end: url(#named) !important; } } .shape { marker: url(#unlayered) !important; }",
+			property: "marker-end", want: "url(#unlayered)",
+		},
+		{
+			name: "layered important shorthand beats unlayered important longhand",
+			stylesheet: "@layer named { .shape { marker: url(#named) !important; } } .shape { marker-start: url(#unlayered) !important; }",
+			property: "marker-start", want: "url(#named)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			style := &svgNode{name: "style", parent: root, text: tc.stylesheet}
+			root.children = []*svgNode{style}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			if got := computedMarkerProperty(node, tc.property, "none", nil); got != tc.want {
+				t.Fatalf("%s = %q, want %q", tc.property, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMarkerNamedLayerImportantBeatsInlineImportantAcrossShorthand(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", parent: root, text: "@layer named { .shape { marker: url(#layered) !important; } }"}
+	root.children = []*svgNode{style}
+	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+		"class": "shape", "style": "marker-start: url(#inline) !important",
+	}}
+	if got := computedMarkerProperty(node, "marker-start", "none", nil); got != "url(#layered)" {
+		t.Fatalf("named-layer important shorthand = %q, want url(#layered)", got)
+	}
+}
