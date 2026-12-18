@@ -10300,3 +10300,12 @@ Added `TestSVGPathLengthNestedTransformDashCoordinates` to `paint_test.go`. A di
 Extended the existing `TestSVGPathLengthNestedTransformDashCoordinates` in `paint_test.go`; no new test file was created. The test now covers nested non-uniform scaling and a rotation composed before that scale, in both ordinary and `vector-effect="non-scaling-stroke"` modes. The ordinary-stroke reference derives dash length from local geometry; the non-scaling reference derives it from the complete composed host-space transform. Both are checked pixel-for-pixel against explicit dash lengths.
 
 **Evidence status: test authored / runtime-unverified.** A local clone/test run could not start because github.com DNS resolution failed in the execution environment. Formatting, Go tests, vet, race/fuzz checks, and browser-reference comparisons remain outstanding.
+
+
+## Active SVG protocol coverage — L1440 closed and multiple subpath path-length (2026-12-18)
+
+Added `TestSVGPathLengthClosedSubpathIncludesClosingSegment` in `paint_test.go`. The closed-square fixture has four ten-unit edges; `pathLength="4"` with `stroke-dasharray="1 1"` is compared pixel-for-pixel against an explicit `10 10` dash list, so a missing closing-edge contribution changes the reference period and fails the test.
+
+The existing `TestSVGPathLengthUsesAggregateSubpathDistance` covers two drawable subpaths, aggregate distance calibration, and phase restart at the beginning of each subpath. Source audit confirms the scaler aggregates each subpath's segments and includes the closing edge when `closed` is set. No production code changed.
+
+**Evidence status: test authored / runtime-unverified.** Formatting, Go tests, vet, race/fuzz checks, and browser-reference comparisons remain outstanding.
