@@ -12385,3 +12385,10 @@ Verify that anonymous nested layers remain distinct from named siblings across s
 Verify that `revert-layer !important` in a nested child layer rolls back only that layer and exposes the next eligible important declaration. Verify that anonymous layers remain distinct participants in reversed important-layer order.
 
 **Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Tests committed directly to `main`; runtime-unverified.
+
+
+## L1806 — malformed CSS layer syntax recovery
+
+Check parser recovery after malformed dotted layer names and malformed layer-order statements. The regression verifies subsequent valid layer blocks are still parsed and collected.
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Directly committed to `main`; not runtime-verified.
