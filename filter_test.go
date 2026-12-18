@@ -41933,3 +41933,62 @@ func TestSVGFilterResultNameIdentityRendering(t *testing.T) {
 		})
 	}
 }
+
+
+// L1328: predefined filter input keywords have precedence over result names.
+// The same rule must be shared by dependency planning and primitive-region
+// inference, while differently-cased spellings remain ordinary custom names.
+func TestSVGFilterBuiltInInputKeywordsTakePrecedenceOverResultNames(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 100, 80)
+	currentRegion := image.Rect(5, 6, 15, 16)
+	namedRegion := image.Rect(40, 30, 50, 40)
+	builtins := []string{
+		"SourceGraphic", "SourceAlpha", "BackgroundImage",
+		"BackgroundAlpha", "FillPaint", "StrokePaint",
+	}
+
+	for _, builtin := range builtins {
+		t.Run(builtin, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"result": builtin}},
+				{name: "feOffset", attrs: map[string]string{"in": builtin}},
+			}}
+			got, err := svgFilterDependencyPlan(filter)
+			if err != nil {
+				t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+			}
+			want := []svgFilterDependency{{
+				PrimitiveIndex: 1, SourceIndex: -1, InputName: builtin, InputSlot: "in",
+			}}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("dependency plan = %#v, want built-in edge %#v", got, want)
+			}
+
+			primitive := filter.children[1]
+			region := filterPrimitiveInputRegion(primitive, currentRegion, filterRegion, map[string]image.Rectangle{
+				builtin: namedRegion,
+			})
+			if region != filterRegion {
+				t.Fatalf("input region = %v, want built-in filter region %v (not named result %v)", region, filterRegion, namedRegion)
+			}
+		})
+	}
+}
+
+func TestSVGFilterBuiltInInputKeywordMatchingIsCaseSensitive(t *testing.T) {
+	for _, name := range []string{"sourcegraphic", "SOURCEGRAPHIC", "sourcealpha", "backgroundimage", "fillpaint", "strokepaint"} {
+		t.Run(name, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"result": name}},
+				{name: "feOffset", attrs: map[string]string{"in": name}},
+			}}
+			got, err := svgFilterDependencyPlan(filter)
+			if err != nil {
+				t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+			}
+			if len(got) != 1 || got[0].SourceIndex != 0 || got[0].InputName != name {
+				t.Fatalf("dependency = %#v, want exact-case custom result from primitive 0", got)
+			}
+		})
+	}
+}
