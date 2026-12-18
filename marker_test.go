@@ -13756,3 +13756,53 @@ func TestMarkerUserSpaceEffectBoundsFollowTranslateAndNonUniformScale(t *testing
 		t.Fatalf("scaled Marker Mask bounds = %#v, want %#v", got, want)
 	}
 }
+
+
+// VP-048: host transforms apply to tangent vectors (not points), so
+// translation must not affect marker orientation and affine distortion must
+// be reflected before the SVG auto join bisector is calculated.
+func TestMarkerAutoOrientationUsesTransformedHostTangents(t *testing.T) {
+	transform := matrix{a:2, b:1, c:3, d:4, e:100, f:-70}
+	incoming := transformMarkerVectors([]pathPoint{{x:1, y:0}}, transform)
+	outgoing := transformMarkerVectors([]pathPoint{{x:0, y:1}}, transform)
+	if len(incoming) != 1 || len(outgoing) != 1 {
+		t.Fatalf("transformed tangent lengths = %d/%d, want 1/1", len(incoming), len(outgoing))
+	}
+	if incoming[0] != (pathPoint{x:2, y:1}) || outgoing[0] != (pathPoint{x:3, y:4}) {
+		t.Fatalf("transformed tangents = %#v/%#v, want (2,1)/(3,4)", incoming[0], outgoing[0])
+	}
+	points := []pathPoint{{x:0, y:0}, {x:1, y:0}, {x:1, y:1}}
+	got := markerOrientation("auto", points, incoming, outgoing, 0, false, 0)
+	want := math.Atan2(4, 3) * 180 / math.Pi
+	if math.Abs(got-want) > 1e-9 {
+		t.Fatalf("transformed marker-start angle = %.12g, want %.12g", got, want)
+	}
+	got = markerOrientation("auto", points, incoming, outgoing, 1, false, 1)
+	inAngle := math.Atan2(1, 2)
+	outAngle := math.Atan2(4, 3)
+	want = (inAngle + outAngle) / 2 * 180 / math.Pi
+	if math.Abs(got-want) > 1e-9 {
+		t.Fatalf("transformed marker-mid angle = %.12g, want %.12g", got, want)
+	}
+	got = markerOrientation("auto", points, incoming, outgoing, 2, false, 2)
+	want = math.Atan2(1, 2) * 180 / math.Pi
+	if math.Abs(got-want) > 1e-9 {
+		t.Fatalf("transformed marker-end angle = %.12g, want %.12g", got, want)
+	}
+}
+
+// VP-048: transformed tangent metadata must preserve zero-length vertices
+// without allowing a zero vector or the host translation to create a direction.
+func TestMarkerTransformedTangentsPreserveZeroLengthVertices(t *testing.T) {
+	transform := matrix{a:0, b:2, c:-3, d:0, e:500, f:-900}
+	got := transformMarkerVectors([]pathPoint{{}, {x:1, y:0}, {}, {x:0, y:1}}, transform)
+	want := []pathPoint{{}, {x:0, y:2}, {}, {x:-3, y:0}}
+	if len(got) != len(want) {
+		t.Fatalf("transformed tangent count = %d, want %d", len(got), len(want))
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("transformed tangent[%d] = %#v, want %#v", i, got[i], want[i])
+		}
+	}
+}
