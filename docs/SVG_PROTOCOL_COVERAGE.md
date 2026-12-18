@@ -8396,3 +8396,11 @@ Added `TestSharedNestedUseConsumersKeepClipAndOpacityStateInstanceLocal` to `cli
 Status: **Authored — unverified**; local Go execution and independent renderer comparison remain outstanding.
 
 Next L1258: cover empty and degenerate descendant geometry around valid objectBoundingBox consumers, and establish the implementation's behavior for non-finite inputs without assuming malformed SVG is valid.
+
+## L1258 — empty and contained degenerate geometry (2026-12-18)
+
+Added `TestNestedUseObjectBoundsIgnoreEmptyAndContainedDegenerateDescendants` to `clip_test.go`. It compares a baseline nested-use render with an otherwise identical tree containing an empty group, empty path, zero-area rectangle, and zero-length path, all contained within the already established non-zero geometry frame. Every pixel is compared, with explicit checks for the surviving half-clip and one-time group-opacity alpha. Keeping degenerate geometry inside the existing frame avoids assuming that an outlying zero-area shape is necessarily omitted from a geometric bounding box.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1259: exercise an empty/degenerate consumer beside a valid consumer of shared content, ensuring per-instance geometry and compositing isolation.
