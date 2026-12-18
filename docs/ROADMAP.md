@@ -14832,3 +14832,9 @@ Focused regressions were added to the existing `paint_test.go`:
 - `TestSVGStrokeDashZeroLengthGeometryUsesInitialPhase`: zero-length geometry follows initial on/off phase.
 
 **Validation: authored / runtime-unverified.** The end-to-end Render tests and geometry expectations have not been executed. The terminal-distance expectation follows the SVG 2 dash-position algorithm's `while position < pathlength` condition; no dash begins at the terminal distance. Next L1399: audit dash continuity across multiple subpaths and path commands, especially whether pattern phase resets per subpath, and verify zero-length path segments versus zero-length subpaths are distinguished correctly. Also inspect whether all renderer entry points route zero-length dash runs through the same cap implementation.
+
+## 2026-12-18 — SVG conformance L1408 checkpoint
+
+Audited nested use custom-property fallback ordering for SVG 2 path-length. Added TestSVGPathLengthNestedUseHostCustomPropertyResolution to the existing paint_test.go, covering nearest host, outer host, document ancestor, instance-local override, and cyclic-variable fallback. The existing resolver already implements the required nearest-to-farthest scope order and host-boundary stopping, so no production change was justified by this source audit.
+
+**Validation status: authored / runtime-unverified.** The new test and prior L1407 end-to-end use fixture have not been executed. Next L1409 adds a true nested use raster comparison, then transform and non-scaling-stroke coverage. Do not treat this as completed conformance until runtime and independent-browser checks pass.
