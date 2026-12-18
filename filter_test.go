@@ -40349,3 +40349,22 @@ func TestSVGFilterStructuredDescriptiveAndAnimationChildrenAreInert(t *testing.T
 		})
 	}
 }
+
+
+// L1292 also guards the boundary: animation/descriptive exceptions do not
+// make arbitrary nested elements valid inside structured Filter children.
+func TestSVGFilterStructuredChildrenRejectUnknownNestedElements(t *testing.T) {
+	cases := []struct { name, primitive string }{
+		{name: "merge node", primitive: `<feMerge><feMergeNode><unexpected/></feMergeNode></feMerge>`},
+		{name: "transfer function", primitive: `<feComponentTransfer><feFuncR><unexpected/></feFuncR></feComponentTransfer>`},
+		{name: "light source", primitive: `<feDiffuseLighting><fePointLight><unexpected/></fePointLight></feDiffuseLighting>`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f">` + tc.primitive + `</filter></defs><rect x="2" y="2" width="5" height="5" fill="red" filter="url(#f)"/></svg>`)
+			if _, err := Render(src, Options{Width: 12, Height: 10}); err == nil {
+				t.Fatal("Render(invalid nested Filter child) unexpectedly succeeded")
+			}
+		})
+	}
+}
