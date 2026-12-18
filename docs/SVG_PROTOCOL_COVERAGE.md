@@ -8456,3 +8456,18 @@ Added `TestNestedSharedConsumersKeepDistinctClipPathsIsolated` to `clip_test.go`
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1265: review L1258–L1264 for redundant permutations, then select the next genuine SVG protocol gap rather than increasing test count without new semantic coverage.
+
+
+## L1265 — review of recent empty-instance coverage (2026-12-18)
+
+Reviewed L1258–L1264 for overlap. Empty/contained-degenerate geometry (L1258) and wholly empty referenced frames (L1260) represent distinct bbox conditions. Shared consumers with common ClipPath state (L1261), reordered/nested transform entry paths (L1262), distinct resource definitions (L1263), and nested referenced resource resolution (L1264) retain separate test value, although their full-raster comparison pattern is intentionally reused. Identified distinct `clipPathUnits` coordinate systems as the next semantic axis instead of adding another transform-only permutation.
+
+Review status: source/test inventory reviewed; no Go execution or cross-renderer comparison performed.
+
+## L1266 — distinct clipPathUnits across shared consumers (2026-12-18)
+
+Added `TestSharedConsumersWithDifferentClipPathUnitsRemainIsolated` to `clip_test.go`. The valid consumer uses an `objectBoundingBox` half-width ClipPath; the empty zero-scale consumer uses a separate `userSpaceOnUse` ClipPath. Empty-first and empty-last scenes are compared pixel-for-pixel with the valid-only baseline, including explicit valid clip interior/exterior and opacity checks.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1267: exercise both units modes with non-empty consumers so each coordinate system's actual mapping is independently verified.
