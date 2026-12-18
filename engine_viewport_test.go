@@ -9820,6 +9820,47 @@ func TestForeignObjectLayoutWhitespaceAndLengthValidation(t *testing.T) {
 	}
 }
 
+// text-align is an allowlisted XHTML inline style and must affect the
+// positioned text line rather than being silently accepted and ignored.
+func TestForeignObjectLayoutTextAlignPositionsLines(t *testing.T) {
+	for _, tc := range []struct {
+		name, align string
+		want float64
+	}{
+		{name: "default left", want: 0},
+		{name: "explicit left", align: "left", want: 0},
+		{name: "center", align: "center", want: 46},
+		{name: "right", align: "right", want: 92},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rawStyle := "width:100px"
+			if tc.align != "" { rawStyle += ";text-align:" + tc.align }
+			src := `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject width="100" height="30"><div xmlns="http://www.w3.org/1999/xhtml" style="` + rawStyle + `">A</div></foreignObject></svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil { t.Fatalf("parseSVG: %v", err) }
+			tree, err := buildForeignLayoutTree(root.children[0])
+			if err != nil { t.Fatalf("build tree: %v", err) }
+			layout, err := layoutForeignObject(tree, 100, 30)
+			if err != nil { t.Fatalf("layout: %v", err) }
+			line := layout.children[0].lines[0]
+			if math.Abs(line.x-tc.want) > 1e-9 {
+				t.Fatalf("text-align %q line x = %v, want %v", tc.align, line.x, tc.want)
+			}
+		})
+	}
+}
+
+func TestForeignObjectLayoutTextAlignRejectsUnsupportedValues(t *testing.T) {
+	raw := `<svg xmlns="http://www.w3.org/2000/svg"><foreignObject width="100" height="30"><div xmlns="http://www.w3.org/1999/xhtml" style="width:100px;text-align:justify">A</div></foreignObject></svg>`
+	root, err := parseSVG(strings.NewReader(raw))
+	if err != nil { t.Fatalf("parseSVG: %v", err) }
+	tree, err := buildForeignLayoutTree(root.children[0])
+	if err != nil { t.Fatalf("build tree: %v", err) }
+	if _, err := layoutForeignObject(tree, 100, 30); err == nil || !strings.Contains(err.Error(), "text-align") {
+		t.Fatalf("unsupported text-align error = %v, want explicit text-align rejection", err)
+	}
+}
+
 func TestForeignObjectLayoutResolvesFontRelativeBoxLengths(t *testing.T) {
 	root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",children:[]*foreignLayoutNode{
 		{kind:foreignLayoutBlock,tag:"div",style:map[string]string{

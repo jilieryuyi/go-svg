@@ -11880,3 +11880,8 @@ The legacy `clip` property was not left wholly unsupported: subsequent source an
 ### L1705 — foreignObject support classification correction (2026-12-19)
 
 Positive-size foreignObject is **partially implemented**, not wholly unsupported: current source wires a bounded XHTML layout/painter, transformed viewport clipping, nested-SVG delegation, SVG effects, and transactional staging into `renderNode`. Existing Render regressions cover basic paint, clipPath, mask, opacity, `<use>`, nested SVG, references, cycles, and rollback. The implementation is intentionally not browser-equivalent: XHTML tags/styles/layout/units/text shaping and CSS cascade are restricted and unsupported cases fail closed. Evidence remains **source-implemented / runtime-unverified**; no Go test execution or independent browser parity is claimed.
+
+
+### L1706 — foreignObject text alignment
+
+The bounded XHTML layout now applies inline/inherited `text-align:left|center|right` to completed text lines. Previously the property was allowlisted but silently ignored. Unsupported alignment values fail explicitly. Regression source is grouped in `engine_viewport_test.go`; runtime validation and browser parity remain unverified. Alignment currently uses the layout engine's provisional line-advance estimate, not full shaping metrics.

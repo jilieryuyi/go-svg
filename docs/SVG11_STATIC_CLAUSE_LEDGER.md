@@ -3132,3 +3132,10 @@ Existing Render regressions in `engine_viewport_test.go` cover basic XHTML paint
 - **Current classification:** positive-size foreignObject renderer — **partial / source-implemented / runtime-unverified**.
 - **No production change and no new test file.** Existing module tests remain grouped in `engine_viewport_test.go`.
 - **Next:** audit the allowlisted XHTML element/style semantics against SVG 1.1 foreign-content requirements, then prioritize a narrow, normative behavior gap with an end-to-end Render regression. Preserve explicit rejection for unsupported HTML/CSS rather than silently dropping content.
+
+
+## L1706 — foreignObject text-align in bounded XHTML layout (2026-12-19)
+
+The foreign XHTML style allowlist already accepted `text-align`, but the layout pass did not use it when positioning completed text lines. This silently produced left-aligned lines for `center` and `right`. Implemented the supported `left`, `center`, and `right` values in the existing line-flush stage using the bounded line advance and containing block content width. Negative offsets are clamped to zero so overlong lines do not shift outside the content origin. Unsupported values such as `justify`, `start`, and `end` now fail explicitly rather than being accepted with no effect. Added grouped layout regressions to the existing `engine_viewport_test.go` for default/left/center/right positioning and unsupported-value rejection.
+
+**Scope note:** line advance is still the foreignObject layout engine's provisional character-width estimate; this change does not claim browser-equivalent glyph shaping or justification. Tests are authored but runtime-unverified; no Go execution or independent browser comparison is claimed. No new test file.

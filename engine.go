@@ -1828,6 +1828,19 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 		lineAfterExplicitBreak := false
 		flush:=func(force bool) error {
 			if force || line.text!="" || len(box.lines)==0 {
+				align := strings.ToLower(strings.TrimSpace(metrics.style["text-align"]))
+				offset := 0.0
+				switch align {
+				case "", "left":
+				case "center":
+					offset = (contentWidth-line.width)/2
+				case "right":
+					offset = contentWidth-line.width
+				default:
+					return fmt.Errorf("unsupported foreignObject text-align value %q", align)
+				}
+				if offset < 0 { offset = 0 }
+				line.x = box.x + padding[3] + offset
 				lineCount++
 				if lineCount>maxForeignObjectLayoutLines { return ErrDocumentTooComplex }
 				box.lines=append(box.lines,line)

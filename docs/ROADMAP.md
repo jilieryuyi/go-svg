@@ -17630,3 +17630,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Reconciled the historical L943–L968 checkpoints without treating their earlier implementation states as current gaps.
 - No production changes or test-file growth; tests remain grouped in engine_viewport_test.go.
 - **Next:** inspect the allowlisted XHTML tags/styles against normative foreign-content behavior and select a narrow end-to-end semantic gap.
+
+
+### Incremental implementation checkpoint — L1706 (2026-12-19)
+
+- Implemented `text-align:left|center|right` in foreignObject line positioning; default remains left.
+- Unsupported values such as `justify` fail closed instead of being silently accepted and ignored.
+- Added grouped layout tests for default/left/center/right offsets and unsupported values in existing `engine_viewport_test.go`.
+- No new test file. Go tests not run; source and regression tests remain runtime-unverified.
+- **Next:** continue auditing allowlisted XHTML styles for accepted-but-ignored declarations; prioritize only behavior that can be implemented and tested without pretending to provide browser-equivalent CSS.
