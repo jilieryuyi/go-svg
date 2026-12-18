@@ -4719,7 +4719,7 @@ func TestCSSBudgetedAttributeEscapeBoundaries(t *testing.T) {
 		want string
 	}{
 		{name: "hex escape with terminator", raw: `[data-x="a\000062 c"]`, want: "ab c"},
-		{name: "simple escaped quote", raw: `[data-x="a\\"b"]`, want: `a"b`},
+		{name: "simple escaped quote", raw: `[data-x="a\"b"]`, want: `a"b`},
 		{name: "escaped identifier", raw: `[data\2d x="v"]`, want: "v"},
 	}
 	for _, tc := range cases {
