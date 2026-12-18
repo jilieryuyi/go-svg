@@ -15260,3 +15260,11 @@ Added `TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths` to `pa
 **Validation: authored / source-reviewed / runtime-unverified.** Tests and browser comparison have not been run.
 
 Next L1456: add combined-fixture coordinate calibration parity for ordinary transformed strokes and `non-scaling-stroke`, then execute focused Go tests and formatting checks when available.
+
+## 2026-12-18 — SVG conformance L1456 fallback vector-effect calibration
+
+Expanded the L1455 combined fallback fixture to compare retained-geometry pathLength calibration with explicit dash distances in local and transformed host coordinates. Both ordinary transformed strokes and `non-scaling-stroke` are covered, while degenerate-subpath equality and visible-pixel checks remain in place.
+
+**Validation: authored / source-reviewed / runtime-unverified.** No Go test execution or browser comparison was performed.
+
+Next L1457: run focused Go tests and formatting checks; if the environment remains unavailable, inspect test construction and source paths for correctness, then add a targeted regression only where a concrete gap is identified.
