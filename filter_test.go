@@ -41265,9 +41265,9 @@ func TestSVGFilterCustomIdentCSSSyntax(t *testing.T) {
 		valid bool
 	}{
 		{name: "simple escaped punctuation", raw: `layer\.name`, want: "layer.name", valid: true},
-		{name: "hex escape with terminator whitespace", raw: `layer\\2e name`, want: "layer.name", valid: true},
-		{name: "escaped leading digit", raw: `\\31 layer`, want: "1layer", valid: true},
-		{name: "escaped leading punctuation", raw: `\\2e layer`, want: ".layer", valid: true},
+		{name: "hex escape with terminator whitespace", raw: `layer\2e name`, want: "layer.name", valid: true},
+		{name: "escaped leading digit", raw: `\31 layer`, want: "1layer", valid: true},
+		{name: "escaped leading punctuation", raw: `\2e layer`, want: ".layer", valid: true},
 		{name: "non-ASCII identifier", raw: "Δelta", want: "Δelta", valid: true},
 		{name: "NBSP is a non-ASCII name code point", raw: "a\u00a0b", want: "a\u00a0b", valid: true},
 		{name: "two hyphens", raw: "--custom", want: "--custom", valid: true},
@@ -41277,9 +41277,9 @@ func TestSVGFilterCustomIdentCSSSyntax(t *testing.T) {
 		{name: "CSS-wide initial", raw: "INITIAL", valid: false},
 		{name: "CSS-wide revert", raw: "ReVeRt", valid: false},
 		{name: "reserved default", raw: "default", valid: false},
-		{name: "trailing backslash", raw: `layer\\`, valid: false},
+		{name: "trailing backslash", raw: `layer\`, valid: false},
 		{name: "escaped newline", raw: "layer\\\nname", valid: false},
-		{name: "hex escape zero", raw: `layer\\0 `, want: "layer�", valid: true},
+		{name: "hex escape zero", raw: `layer\0 `, want: "layer�", valid: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -41295,7 +41295,7 @@ func TestSVGFilterCSSDecodedResultAndInputNames(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg">
 		<filter>
 			<feFlood result="layer\.name"/>
-			<feOffset in="layer\\2e name"/>
+			<feOffset in="layer\2e name"/>
 		</filter>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(source))
