@@ -4104,3 +4104,44 @@ func TestGradientUseHostStylesheetCustomPropertiesAreIsolated(t *testing.T) {
 		})
 	}
 }
+
+
+// L1770: exercise selector matching across the SVG document tree, including
+// structural pseudo-classes and ancestor/sibling combinators.
+func TestCSSSelectorStructuralAndCombinatorMatching(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	defs := &svgNode{name: "defs", namespaceURI: svgNamespaceURI, attrs: map[string]string{}, parent: root}
+	first := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "paint"}, parent: defs}
+	second := &svgNode{name: "circle", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "skip"}, parent: defs}
+	third := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "last"}, parent: defs}
+	defs.children = []*svgNode{first, second, third}
+	root.children = []*svgNode{defs}
+
+	cases := []struct {
+		name string
+		node *svgNode
+		selector string
+		want bool
+	}{
+		{name: "document root", node: root, selector: ":root", want: true},
+		{name: "non-root descendant", node: defs, selector: ":root", want: false},
+		{name: "type and direct child", node: first, selector: "defs > rect", want: true},
+		{name: "first child", node: first, selector: "rect:first-child", want: true},
+		{name: "second element child", node: second, selector: "circle:nth-child(2)", want: true},
+		{name: "last child", node: third, selector: "rect:last-child", want: true},
+		{name: "adjacent sibling", node: second, selector: "rect + circle", want: true},
+		{name: "general sibling", node: third, selector: "rect ~ rect", want: true},
+		{name: "ancestor descendant", node: third, selector: "svg defs #last", want: true},
+		{name: "is pseudo", node: second, selector: ":is(rect, circle.skip)", want: true},
+		{name: "where pseudo", node: first, selector: ":where(rect.paint)", want: true},
+		{name: "not pseudo", node: first, selector: "rect:not(.skip)", want: true},
+		{name: "not pseudo rejects", node: second, selector: "circle:not(.skip)", want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := matchCSSSelector(tc.node, tc.selector); got != tc.want {
+				t.Fatalf("matchCSSSelector(%q) = %v, want %v", tc.selector, got, tc.want)
+			}
+		})
+	}
+}
