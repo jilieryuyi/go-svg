@@ -43478,3 +43478,45 @@ func TestSVGFilterPrimitiveDisplacementSecondaryInputRemainsOutputRegion(t *test
 		t.Fatalf("secondary map input bounds = %v, supported=%v, err=%v; want exact output region %v", got, ok, err, output)
 	}
 }
+
+
+// L1656: a shared producer can feed the primary displacement input, a
+// feMergeNode, and a downstream Blend while the displacement map is also
+// consumed independently. Reverse propagation must union all paths without
+// expanding the map input by the displacement kernel.
+func TestSVGFilterRequiredPrimitiveInputRegionsUnionsDisplacementMergeBlendFanIn(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 60, 50)
+	requested := image.Rect(20, 20, 24, 24)
+	transform := matrix{a:2, b:1, c:-1, d:3}
+	filter := &svgNode{name:"filter", children: []*svgNode{
+		{name:"feFlood", attrs:map[string]string{"result":"shared"}},
+		{name:"feFlood", attrs:map[string]string{"result":"map"}},
+		{name:"feDisplacementMap", attrs:map[string]string{"in":"shared", "in2":"map", "scale":"4", "result":"displaced"}},
+		{name:"feMerge", attrs:map[string]string{"result":"merged"}, children:[]*svgNode{
+			{name:"feMergeNode", attrs:map[string]string{"in":"displaced"}},
+			{name:"feMergeNode", attrs:map[string]string{"in":"shared"}},
+		}},
+		{name:"feBlend", attrs:map[string]string{"in":"merged", "in2":"map"}},
+	}}
+	regions := map[int]image.Rectangle{
+		0:filterRegion, 1:filterRegion, 2:filterRegion, 3:filterRegion, 4:filterRegion,
+	}
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+		filter, 4, requested, transform, filterRegion, regions,
+	)
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("displacement + merge + blend fan-in should be analyzable") }
+	wantPrimary := image.Rect(13, 9, 31, 35)
+	if got[0] != wantPrimary {
+		t.Errorf("shared producer region = %v; want union of direct merge and expanded displacement paths %v", got[0], wantPrimary)
+	}
+	if got[1] != requested {
+		t.Errorf("map producer region = %v; want exact output footprint %v", got[1], requested)
+	}
+	if got[2] != requested {
+		t.Errorf("displacement output region = %v; want %v", got[2], requested)
+	}
+	if got[3] != requested {
+		t.Errorf("merge output region = %v; want %v", got[3], requested)
+	}
+}
