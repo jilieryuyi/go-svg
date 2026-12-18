@@ -11018,3 +11018,11 @@ All additions remain in `engine_viewport_test.go`; no new test file was created.
 
 **Status: regression source authored/committed; runtime-unverified.** Pixel checks are intended to catch clipping/transform regressions; run the focused test and compare actual output with a reference renderer before accepting the clause.
 
+## L1527 — preserveAspectRatio inheritance and none fallback
+
+Added focused cases for explicit `inherit`, `initial`, and `unset` on nested SVG viewport properties, including an invalid parent value inherited by the child. Added a render-equivalence regression showing that `preserveAspectRatio="none meet"` and `none slice` produce identical pixels because the alignment mode is non-uniform scaling.
+
+The audit also keeps `defer` separate from ordinary nested-SVG viewport parsing: existing invalid-value coverage verifies that it falls back to the initial mapping there. Do not broaden the generic viewport parser to accept `defer` without implementing and testing its element-specific reference behavior.
+
+All regressions remain in `engine_viewport_test.go`; no new test file was added. Runtime execution and independent-renderer comparison remain pending.
+
