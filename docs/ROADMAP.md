@@ -13983,3 +13983,14 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Added nested switch-in-switch selection coverage in the same grouped ClipPath test.
 - The W3C SVG 1.1 clause is the conformance reference; execution remains unverified.
 - Next L1284: audit empty and malformed conditional-test attributes, language-list token handling, and switch selection with inherited styles/transforms; preserve one grouped regression suite.
+
+
+## 2026-12-18 — conditional token boundaries and language matching correction (L1284)
+
+- Rechecked the normative SVG 1.1 §5.8.5 text. The prior L1283 implementation/documentation reversed the prefix direction; corrected it in `engine.go`.
+- Correct rule: a user-preferred language exactly matches a listed `systemLanguage` tag, or exactly matches a hyphen-delimited prefix of that listed tag. Thus preference `en` matches `systemLanguage="en-US"`; preference `en-US` does not match `systemLanguage="en"`.
+- Replaced the incorrect L1283 regression with both positive and negative direction cases.
+- Added direct boundary coverage for exact/multiple language tags, empty and malformed language values, invalid preferences, empty preference lists, and all-of/empty/partial-match behavior for feature and extension token lists.
+- The previous L1283 statement describing the opposite direction is superseded by this correction; the earlier commit remains in history for auditability.
+- Status: **Authored — unverified**; local Go tests have not been run.
+- Next L1285: audit applicability of test attributes on referenced resource roots and ensure the SVG 1.1 exceptions for `clipPath`, `mask`, `pattern`, gradients, and non-render-tree elements remain distinct from their rendered descendants.
