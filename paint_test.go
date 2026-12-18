@@ -3272,3 +3272,68 @@ func TestSVGStrokeDashOffsetAtDashEndOnZeroLengthSubpath(t *testing.T) {
 		t.Fatalf("zero-length subpath dash-end offset = %#v, want one zero-length origin dash", runs)
 	}
 }
+
+
+// Zero-valued dash entries at the start of a closed contour are retained,
+// but the algorithm must not emit a duplicate terminal event at the seam.
+func TestSVGStrokeDashZeroEntriesAtClosedPathSeam(t *testing.T) {
+	path := []pathPoint{
+		{x: 0, y: 0}, {x: 3, y: 0}, {x: 3, y: 3}, {x: 0, y: 3}, {x: 0, y: 0},
+	}
+	pattern := []float64{0, 4, 4, 4}
+	base := splitDashRuns(path, true, pattern, 0)
+	if len(base) != 2 {
+		t.Fatalf("closed path produced %d dash intervals, want origin zero-dash and one visible dash: %#v", len(base), base)
+	}
+	if len(base[0]) != 2 || base[0][0] != path[0] || base[0][1] != path[0] {
+		t.Fatalf("first interval = %#v, want one zero-length dash at seam origin", base[0])
+	}
+	if base[1][0] != (pathPoint{x: 3, y: 1}) ||
+		base[1][len(base[1])-1] != (pathPoint{x: 1, y: 3}) {
+		t.Fatalf("visible interval endpoints = %#v..%#v, want (3,1)..(1,3)",
+			base[1][0], base[1][len(base[1])-1])
+	}
+	for _, offset := range []float64{12, -12} {
+		got := splitDashRuns(path, true, pattern, offset)
+		if len(got) != len(base) {
+			t.Errorf("offset %v produced %d intervals, want %d: %#v", offset, len(got), len(base), got)
+			continue
+		}
+		for i := range base {
+			if len(got[i]) != len(base[i]) {
+				t.Errorf("offset %v interval %d has %d points, want %d", offset, i, len(got[i]), len(base[i]))
+				continue
+			}
+			for j := range base[i] {
+				if got[i][j] != base[i][j] {
+					t.Errorf("offset %v interval %d point %d = %#v, want %#v", offset, i, j, got[i][j], base[i][j])
+				}
+			}
+		}
+	}
+}
+
+// A zero-length on-entry immediately before the final gap is emitted when
+// it falls inside the subpath, but never duplicated at the terminal seam.
+func TestSVGStrokeDashTrailingZeroEntryDoesNotDuplicateClosedSeam(t *testing.T) {
+	path := []pathPoint{
+		{x: 0, y: 0}, {x: 3, y: 0}, {x: 3, y: 3}, {x: 0, y: 3}, {x: 0, y: 0},
+	}
+	// The period is six; the twelve-unit contour traverses it twice.
+	runs := splitDashRuns(path, true, []float64{2, 2, 0, 2}, 0)
+	if len(runs) != 4 {
+		t.Fatalf("closed path produced %d intervals, want two positive dashes and two interior zero dashes: %#v", len(runs), runs)
+	}
+	zeroCount := 0
+	for i, run := range runs {
+		if len(run) == 2 && run[0] == run[1] {
+			zeroCount++
+			if run[0] == path[0] {
+				t.Errorf("unexpected zero dash duplicated at terminal/start seam: run %d %#v", i, run)
+			}
+		}
+	}
+	if zeroCount != 2 {
+		t.Errorf("found %d interior zero-length dash intervals, want 2: %#v", zeroCount, runs)
+	}
+}
