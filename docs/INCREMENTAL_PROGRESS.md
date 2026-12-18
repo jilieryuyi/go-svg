@@ -25,16 +25,16 @@ Last updated: 2026-12-19
 ## Latest increment — L1712: XHTML line breaks in foreignObject
 
 - Added a dedicated internal line-break node for XHTML `<br>`.
-- Forced breaks work in nested inline wrappers and preserve trailing empty lines.
-- The break's computed line-height contributes to the line box it terminates.
+- Forced breaks work in nested inline wrappers and preserve leading, consecutive, and trailing empty lines.
+- The break's computed font and line-height metrics contribute to the line box it terminates.
 - `display:none` suppresses the break; malformed non-empty `br` and unsupported non-inline display fail explicitly.
 - Production source: `engine.go`.
-- Grouped regression tests: `engine_viewport_test.go`.
+- Grouped regression tests: `engine_viewport_test.go` cover nested, leading, consecutive, trailing, hidden, malformed, and own-metric cases.
 - Clause record: `SVG11_STATIC_CLAUSE_LEDGER.md`, L1712.
 
 Progress for L1712:
 - Implementation: 100% (source committed).
-- Regression authoring: 100% (tests committed).
+- Regression authoring: 100% (source committed; expanded cases).
 - Runtime execution: 0% (not run).
 - Independent renderer comparison: 0% (not run).
 - Acceptance: 0% (pending validation).
