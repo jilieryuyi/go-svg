@@ -4507,3 +4507,30 @@ func TestCSSSelectorParserAndBoundaryTraversalBudget(t *testing.T) {
 		t.Fatal("successful selector evaluation did not charge parse/match/boundary work")
 	}
 }
+
+
+// L1780: nested selector-list tokenization is charged to the active budget.
+func TestCSSNestedSelectorListSplittingBudget(t *testing.T) {
+	list := strings.Join([]string{".first", ".second", ".third", ".fourth", ".fifth"}, ",")
+	budget := 12
+	if _, ok := splitCSSSelectorListWithinBudget(list, &budget); ok {
+		t.Fatal("large selector list unexpectedly split after exhausting its scan budget")
+	}
+	if budget != 0 {
+		t.Fatalf("selector-list scan should exhaust budget, remaining=%d", budget)
+	}
+
+	node := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "yes"}}
+	budget = 18
+	if matchCSSSelectorWithinBudget(node, ":is(.yes,.no)", nil, &budget) {
+		t.Fatal("nested :is() unexpectedly matched after its selector-list scan exhausted the shared budget")
+	}
+	if budget != 0 {
+		t.Fatalf("nested :is() list scan should exhaust shared budget, remaining=%d", budget)
+	}
+
+	budget = 64
+	if !matchCSSSelectorWithinBudget(node, ":is(.yes,.no)", nil, &budget) {
+		t.Fatal("nested :is() should match with sufficient shared parse/list/match budget")
+	}
+}
