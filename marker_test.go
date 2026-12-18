@@ -11651,3 +11651,54 @@ func TestComputedMarkerPropertyVarFallbackRevertLayer(t *testing.T) {
 		})
 	}
 }
+
+
+// L1478: compare the complete rendered Marker instance, not only the
+// parser's tangent metadata, against the equivalent explicit SVG orientation.
+func renderArcMarkerOrientationFixture(t *testing.T, orient, transform, pathData string) []byte {
+	t.Helper()
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+		<defs>
+			<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6"
+				refX="0" refY="3" orient="` + orient + `">
+				<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
+			</marker>
+		</defs>
+		<g transform="` + transform + `">
+			<path d="` + pathData + `" fill="none" stroke="none" marker-end="url(#tip)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 24})
+	if err != nil {
+		t.Fatalf("Render(arc Marker orient=%q transform=%q path=%q): %v", orient, transform, pathData, err)
+	}
+	return append([]byte(nil), img.(*image.NRGBA).Pix...)
+}
+
+func TestRenderedArcMarkerAutoMatchesExplicitAnalyticTangent(t *testing.T) {
+	const arc = "M5 10 A5 5 0 0 1 15 10"
+	got := renderArcMarkerOrientationFixture(t, "auto", "", arc)
+	want := renderArcMarkerOrientationFixture(t, "90deg", "", arc)
+	if !bytes.Equal(got, want) {
+		t.Fatal("arc Marker orient=auto raster differs from explicit 90-degree analytic endpoint tangent")
+	}
+}
+
+func TestRenderedTransformedArcMarkerAutoUsesTransformedTangent(t *testing.T) {
+	const arc = "M5 10 A5 5 0 0 1 15 10"
+	const transform = "rotate(90 10 10)"
+	got := renderArcMarkerOrientationFixture(t, "auto", transform, arc)
+	want := renderArcMarkerOrientationFixture(t, "180deg", transform, arc)
+	if !bytes.Equal(got, want) {
+		t.Fatal("transformed arc Marker orient=auto raster differs from explicit 180-degree transformed tangent")
+	}
+}
+
+func TestRenderedZeroRadiusArcMarkerAutoFallsBackToChord(t *testing.T) {
+	const arc = "M5 10 A0 5 0 0 1 15 10"
+	got := renderArcMarkerOrientationFixture(t, "auto", "", arc)
+	want := renderArcMarkerOrientationFixture(t, "0deg", "", arc)
+	if !bytes.Equal(got, want) {
+		t.Fatal("zero-radius arc Marker orient=auto raster differs from explicit chord direction")
+	}
+}
