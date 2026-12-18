@@ -4467,45 +4467,96 @@ func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNod
 		return false
 	}
 	remaining := maxCSSHasTraversalNodes
-	searchSubtree := func(root *svgNode, selector string) bool {
-		stack := []*svgNode{root}
-		for len(stack) > 0 {
-			if remaining <= 0 { return false }
-			node := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			remaining--
-			if matchCSSSelectorWithin(node, selector, root) { return true }
-			for i := len(node.children)-1; i >= 0; i-- {
-				stack = append(stack, node.children[i])
-			}
-		}
-		return false
-	}
 	for _, raw := range splitCSSSelectorList(argument) {
-		combinator, selector, valid := cssHasRelativeParts(raw)
+		leading, selector, valid := cssHasRelativeParts(raw)
 		if !valid { return false }
-		switch combinator {
+		parts, valid := parseCSSSelector(selector)
+		if !valid { return false }
+		roots := make([]*svgNode, 0)
+		switch leading {
 		case '>':
-			for _, child := range anchor.children {
-				if searchSubtree(child, selector) { return true }
-				if remaining <= 0 { return false }
-			}
+			roots = append(roots, anchor.children...)
 		case '+':
-			if sibling := nextCSSSibling(anchor); sibling != nil && withinOuter(sibling) && searchSubtree(sibling, selector) { return true }
+			if sibling := nextCSSSibling(anchor); sibling != nil && withinOuter(sibling) { roots = append(roots, sibling) }
 		case '~':
 			for sibling := nextCSSSibling(anchor); sibling != nil && withinOuter(sibling); sibling = nextCSSSibling(sibling) {
-				if searchSubtree(sibling, selector) { return true }
-				if remaining <= 0 { return false }
+				roots = append(roots, sibling)
 			}
 		default:
-			for _, child := range anchor.children {
-				if searchSubtree(child, selector) { return true }
+			roots = append(roots, anchor.children...)
+		}
+		for _, root := range roots {
+			stack := []*svgNode{root}
+			for len(stack) > 0 {
 				if remaining <= 0 { return false }
+				candidate := stack[len(stack)-1]
+				stack = stack[:len(stack)-1]
+				remaining--
+				if matchCSSRelativeCandidate(anchor, leading, candidate, parts, outerBoundary) { return true }
+				for i := len(candidate.children)-1; i >= 0; i-- {
+					stack = append(stack, candidate.children[i])
+				}
 			}
 		}
 		if remaining <= 0 { return false }
 	}
 	return false
+}
+
+// matchCSSRelativeCandidate evaluates a parsed :has() selector from right to
+// left. The leftmost compound is anchored by the leading relative combinator;
+// intermediate sibling/ancestor relationships may therefore cross the
+// candidate subtree, but may not cross the :has() anchor.
+func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode, parts []cssSelectorPart, outerBoundary *svgNode) bool {
+	if anchor == nil || candidate == nil || len(parts) == 0 { return false }
+	withinOuter := func(node *svgNode) bool {
+		if outerBoundary == nil { return true }
+		for current := node; current != nil; current = current.parent {
+			if current == outerBoundary { return true }
+		}
+		return false
+	}
+	var match func(*svgNode, int) bool
+	match = func(node *svgNode, index int) bool {
+		if node == nil || !withinOuter(node) || !matchCSSCompoundWithin(node, parts[index].compound, outerBoundary) { return false }
+		if index == 0 {
+			switch leading {
+			case '>':
+				return node.parent == anchor
+			case '+':
+				return node == nextCSSSibling(anchor)
+			case '~':
+				for sibling := nextCSSSibling(anchor); sibling != nil; sibling = nextCSSSibling(sibling) {
+					if sibling == node { return true }
+				}
+				return false
+			default:
+				for parent := node.parent; parent != nil; parent = parent.parent {
+					if parent == anchor { return true }
+					if parent == outerBoundary && outerBoundary != nil { break }
+				}
+				return false
+			}
+		}
+		switch parts[index-1].combinator {
+		case '>':
+			return match(node.parent, index-1)
+		case '+':
+			return match(previousCSSSibling(node), index-1)
+		case '~':
+			for sibling := previousCSSSibling(node); sibling != nil; sibling = previousCSSSibling(sibling) {
+				if match(sibling, index-1) { return true }
+			}
+			return false
+		default:
+			for parent := node.parent; parent != nil; parent = parent.parent {
+				if !withinOuter(parent) { break }
+				if match(parent, index-1) { return true }
+			}
+			return false
+		}
+	}
+	return match(candidate, len(parts)-1)
 }
 
 func nextCSSSibling(n *svgNode) *svgNode {
