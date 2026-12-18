@@ -11553,3 +11553,9 @@ Marker subtree bounds now detect nested descendant `clip-path` references, inclu
 The Marker clipPath bounds helper now rejects clipPath resources and their child trees when they declare another clip-path, including nested declarations reachable through descendants or `<use>`. This prevents silently dropping a second clipping operation. Recursive clip composition and objectBoundingBox remain unsupported.
 
 **Progress: 2/4 tasks complete (50%); runtime validation pending.**
+
+## 2026-12-18 — L1648: Marker objectBoundingBox clipPath mapping
+
+Marker child clip handling now supports a constrained `objectBoundingBox` case for path and basic-shape targets. It measures the target fill bounds, evaluates clip geometry in normalized coordinates, applies the clipPath transform, maps the result into target-local coordinates, and intersects it with paint bounds. Unsupported target/clip child kinds and degenerate boxes remain fail-closed. The result is conservative AABB geometry, not exact clipping.
+
+**Progress: 2/4 tasks complete (50%); runtime validation pending.**
