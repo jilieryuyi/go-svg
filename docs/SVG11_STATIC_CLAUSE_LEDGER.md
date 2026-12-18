@@ -2412,3 +2412,7 @@ The renderer's Marker extents depend on flattened path placement vertices, tange
 ## L1641 — VP-021: Marker child-subtree geometry traversal
 
 `markerContentGeometryBounds` measures the Marker child tree in Marker content coordinates. It resolves markerWidth/markerHeight, uses viewBox dimensions for child geometry when specified, invokes existing style-aware viewport geometry traversal with ordinary stroke bounds enabled, and applies child transforms before union. Empty viewport dimensions return empty bounds; negative dimensions fail. Evidence state: implementation and focused regression authoring complete; runtime execution pending. Resource effects (clipPath/mask/filter/opacity), host vertex placement and raster comparison remain open; not yet a complete Marker painted-bounds oracle.
+
+## L1642 — VP-021: Marker nested use-instance bounds
+
+Focused regressions exercise Marker child `<use>` geometry with target transform and instance x/y placement, plus a cyclic reference that safely contributes no geometry. The traversal delegates to the shared viewport-aware use-instance resolver and composes the instance once. Evidence state: code and test authoring complete; runtime execution pending. Nested paint resources, clipping, opacity and host placement remain outside this clause's completed scope.
