@@ -17917,7 +17917,7 @@ func TestPatternConditionalAttributesDoNotDisableReference(t *testing.T) {
 // masked in its user coordinate system.
 func TestPatternSVG11ClipCascade(t *testing.T) {
 	tests := []struct {
-		name, patternAttrs, stylesheet, inlineStyle string
+		name, patternAttrs, stylesheet, inlineStyle, patternUnits, patternContentUnits, patternWidth, patternHeight string
 		wantRightHalf bool
 	}{
 		{
@@ -17991,6 +17991,14 @@ func TestPatternSVG11ClipCascade(t *testing.T) {
 			patternAttrs: `patternTransform="translate(1 0)" clip="rect(0, 4, 8, 0)"`,
 			wantRightHalf: false,
 		},
+		{
+			name: "contextual Pattern applies clip in content coordinates",
+			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
+			patternUnits: "objectBoundingBox",
+			patternContentUnits: "userSpaceOnUse",
+			patternWidth: "1",
+			patternHeight: "1",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -17998,8 +18006,14 @@ func TestPatternSVG11ClipCascade(t *testing.T) {
 			if tc.stylesheet != "" {
 				src += `<style>` + tc.stylesheet + `</style>`
 			}
-			src += `<defs><pattern id="p" x="0" y="0" width="8" height="8"
-				patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" ` +
+			patternUnits, patternContentUnits := tc.patternUnits, tc.patternContentUnits
+			patternWidth, patternHeight := tc.patternWidth, tc.patternHeight
+			if patternUnits == "" { patternUnits = "userSpaceOnUse" }
+			if patternContentUnits == "" { patternContentUnits = "userSpaceOnUse" }
+			if patternWidth == "" { patternWidth = "8" }
+			if patternHeight == "" { patternHeight = "8" }
+			src += `<defs><pattern id="p" x="0" y="0" width="` + patternWidth + `" height="` + patternHeight + `"
+				patternUnits="` + patternUnits + `" patternContentUnits="` + patternContentUnits + `" ` +
 				tc.patternAttrs + ` style="` + tc.inlineStyle + `">
 				<rect x="0" y="0" width="8" height="8" fill="red"/>
 			</pattern></defs><rect width="8" height="8" fill="url(#p)"/></svg>`
