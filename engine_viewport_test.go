@@ -17478,3 +17478,61 @@ func TestClipPathInvalidWinningDeclarationDoesNotRevealPresentationHint(t *testi
   t.Fatalf("invalid winning declaration unexpectedly exposed presentation clip: left=%d right=%d", img.RGBAAt(3,6).A, img.RGBAAt(12,6).A)
  }
 }
+
+// L1592: clip-path is non-inherited; unset therefore computes to its initial
+// value, while explicit inherit follows the actual SVG parent chain.
+func TestClipPathUnsetAndNestedSVGExplicitInheritance(t *testing.T) {
+ parent := &svgNode{name:"svg", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clip-path":"url(#outer)"}}
+ nested := &svgNode{name:"svg", namespaceURI:svgNamespaceURI, attrs:map[string]string{"style":"clip-path: inherit"}, parent:parent}
+ child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"style":"clip-path: inherit"}, parent:nested}
+ got, ok := styleProperty(child,"clip-path")
+ if !ok || got != "url(#outer)" { t.Fatalf("nested explicit inherit = %q, ok=%v; want outer URL",got,ok) }
+ unset := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"style":"clip-path: unset"}, parent:parent}
+ got, ok = styleProperty(unset,"clip-path")
+ if !ok || got != "unset" { t.Fatalf("unset declaration = %q, ok=%v; want winning CSS-wide keyword preserved for initial-value handling",got,ok) }
+}
+
+// L1592: an inherited clip-path on a referenced subtree resolves through
+// the instance's inherited style context without leaking to sibling uses.
+func TestClipPathExplicitInheritOnUseReferencedDescendant(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12"><defs>` +
+  `<clipPath id="left"><rect width="8" height="12"/></clipPath>` +
+  `<g id="shape"><rect width="16" height="12" fill="teal" style="clip-path:inherit"/></g>` +
+  `</defs><use href="#shape" x="0" y="0" clip-path="url(#left)"/>` +
+  `<use href="#shape" x="8" y="0"/>` +
+  `<use href="#shape" x="16" y="0" clip-path="url(#left)"/></svg>`
+ img, err := Render([]byte(src), Options{Width:24,Height:12})
+ if err != nil { t.Fatalf("Render() error = %v",err) }
+ if img.RGBAAt(3,6).A != 255 || img.RGBAAt(12,6).A != 255 || img.RGBAAt(20,6).A != 255 {
+  t.Fatalf("use inherited clip pixels = (%d,%d,%d), want visible samples in each instance",img.RGBAAt(3,6).A,img.RGBAAt(12,6).A,img.RGBAAt(20,6).A)
+ }
+}
+
+// L1592: revert-layer removes every declaration in the winning layer,
+// including earlier declarations in that same layer, before resolving again.
+func TestClipPathRevertLayerRemovesAllDeclarationsInWinningLayer(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><style>` +
+  `@layer base, override;` +
+  `@layer base { #target { clip-path:url(#left); } }` +
+  `@layer override { #target { clip-path:url(#right); } #target { clip-path:revert-layer; } }` +
+  `</style><defs><clipPath id="left"><rect width="8" height="12"/></clipPath><clipPath id="right"><rect x="8" width="8" height="12"/></clipPath></defs>` +
+  `<rect id="target" width="16" height="12" fill="teal"/></svg>`
+ img, err := Render([]byte(src),Options{Width:16,Height:12})
+ if err != nil { t.Fatalf("Render() error = %v",err) }
+ if img.RGBAAt(3,6).A != 255 || img.RGBAAt(12,6).A != 0 {
+  t.Fatalf("same-layer rollback visible halves = (%d,%d), want base layer only",img.RGBAAt(3,6).A,img.RGBAAt(12,6).A)
+ }
+}
+
+// L1592: nested layer identity must remain distinct during revert-layer.
+func TestClipPathNestedLayerRevertLayerPreservesSiblingNestedLayer(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><style>` +
+  `@layer outer { @layer first { #target { clip-path:url(#left); } } @layer second { #target { clip-path:revert-layer; } } }` +
+  `</style><defs><clipPath id="left"><rect width="8" height="12"/></clipPath><clipPath id="right"><rect x="8" width="8" height="12"/></clipPath></defs>` +
+  `<rect id="target" width="16" height="12" fill="teal" clip-path="url(#right)"/></svg>`
+ img, err := Render([]byte(src),Options{Width:16,Height:12})
+ if err != nil { t.Fatalf("Render() error = %v",err) }
+ if img.RGBAAt(3,6).A != 255 || img.RGBAAt(12,6).A != 0 {
+  t.Fatalf("nested layer rollback visible halves = (%d,%d), want first nested layer",img.RGBAAt(3,6).A,img.RGBAAt(12,6).A)
+ }
+}
