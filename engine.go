@@ -1221,6 +1221,7 @@ func foreignNestedSVGFixedViewport(node *svgNode) (float64, float64, error) {
 type foreignLayoutMetrics struct {
 	fontSize float64
 	rootFontSize float64
+	xHeight float64
 	lineHeight float64
 	whiteSpace string
 	style map[string]string
@@ -1268,13 +1269,13 @@ func parseForeignCSSLengthWithFont(raw string, allowAuto bool, fontSize, xHeight
 	return n,true
 }
 
-func foreignBoxEdges(style map[string]string, prefix string, fontSize, rootFontSize float64) ([4]float64, error) {
+func foreignBoxEdges(style map[string]string, prefix string, fontSize, xHeight, rootFontSize float64) ([4]float64, error) {
 	var edges [4]float64
 	if raw, ok := style[prefix]; ok {
 		parts := strings.Fields(raw)
 		if len(parts)<1 || len(parts)>4 { return edges, fmt.Errorf("invalid foreignObject %s shorthand",prefix) }
 		values:=make([]float64,len(parts))
-		for i,p:=range parts { v,ok:=parseForeignCSSLengthWithFont(p,false,fontSize,fontSize*0.5,rootFontSize);if !ok{return edges,fmt.Errorf("invalid foreignObject %s value %q",prefix,p)};values[i]=v }
+		for i,p:=range parts { v,ok:=parseForeignCSSLengthWithFont(p,false,fontSize,xHeight,rootFontSize);if !ok{return edges,fmt.Errorf("invalid foreignObject %s value %q",prefix,p)};values[i]=v }
 		switch len(values) {
 		case 1: edges=[4]float64{values[0],values[0],values[0],values[0]}
 		case 2: edges=[4]float64{values[0],values[1],values[0],values[1]}
@@ -1283,19 +1284,46 @@ func foreignBoxEdges(style map[string]string, prefix string, fontSize, rootFontS
 		}
 	}
 	keys:=[]string{prefix+"-top",prefix+"-right",prefix+"-bottom",prefix+"-left"}
-	for i,key:=range keys { if raw,ok:=style[key];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,fontSize,fontSize*0.5,rootFontSize);if !valid{return edges,fmt.Errorf("invalid foreignObject %s value %q",key,raw)};edges[i]=v } }
+	for i,key:=range keys { if raw,ok:=style[key];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,fontSize,xHeight,rootFontSize);if !valid{return edges,fmt.Errorf("invalid foreignObject %s value %q",key,raw)};edges[i]=v } }
 	return edges,nil
 }
 
-func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics) (foreignLayoutMetrics,error) {
+func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, budget *temporarySurfaceBudget) (foreignLayoutMetrics,error) {
 	m:=parent
 	m.style=cloneForeignTextStyle(parent.style)
 	for key,value:=range node.style { if m.style==nil { m.style=make(map[string]string) };m.style[key]=value }
-	if raw,ok:=node.style["font-size"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,parent.fontSize,parent.fontSize*0.5,parent.rootFontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject font-size %q",raw)};m.fontSize=v }
+	parentXHeight:=parent.xHeight
+	if !finiteMatrixValue(parentXHeight)||parentXHeight<=0 { parentXHeight=parent.fontSize*0.5 }
+	if raw,ok:=node.style["font-size"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,parent.fontSize,parentXHeight,parent.rootFontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject font-size %q",raw)};m.fontSize=v }
+	m.xHeight,err=foreignLayoutSelectedXHeight(m,budget)
+	if err!=nil{return m,err}
 	m.lineHeight=m.fontSize*1.2
-	if raw,ok:=node.style["line-height"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,m.fontSize,m.fontSize*0.5,parent.rootFontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject line-height %q",raw)};m.lineHeight=v }
+	if raw,ok:=node.style["line-height"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,m.fontSize,m.xHeight,parent.rootFontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject line-height %q",raw)};m.lineHeight=v }
 	if raw,ok:=node.style["white-space"];ok { if raw!="normal"&&raw!="nowrap"&&raw!="pre"&&raw!="pre-wrap" {return m,fmt.Errorf("unsupported foreignObject white-space %q",raw)};m.whiteSpace=raw }
 	return m,nil
+}
+
+// foreignLayoutSelectedXHeight resolves the lowercase x glyph through the
+// render-scoped fallback chain. The face that supplies that glyph defines the
+// CSS ex metric for this layout context; absent optional metrics use 0.5em.
+func foreignLayoutSelectedXHeight(metrics foreignLayoutMetrics, budget *temporarySurfaceBudget) (float64,error) {
+	fallback:=metrics.fontSize*0.5
+	if budget==nil||budget.fontProvider==nil{return fallback,nil}
+	familyRaw:=strings.TrimSpace(metrics.style["font-family"])
+	if familyRaw==""{return fallback,nil}
+	families,err:=parseForeignFontFamilyList(familyRaw);if err!=nil{return 0,err}
+	weight,style,err:=normalizeForeignFontDescriptor(metrics.style["font-weight"],metrics.style["font-style"]);if err!=nil{return 0,err}
+	faces:=make([]foreignFontFace,0,len(families))
+	for _,family:=range families {
+		face,found,resolveErr:=budget.fontProvider.Resolve(family,weight,style)
+		if resolveErr!=nil{return 0,fmt.Errorf("resolve foreignObject x-height font family %q: %w",family,resolveErr)}
+		if found {if face==nil{return 0,errors.New("foreignObject font provider returned a nil x-height face")};faces=append(faces,face)}
+	}
+	if len(faces)==0{return fallback,nil}
+	xHeights,err:=foreignTextRunXHeightsAtSize("x",faces,metrics.fontSize)
+	if err!=nil{return 0,err}
+	for _,xHeight:=range xHeights {return xHeight,nil}
+	return fallback,nil
 }
 
 // foreignObjectInheritedTextMetrics transfers the supported inherited text
@@ -1307,7 +1335,7 @@ func foreignObjectInheritedTextMetrics(root *svgNode, host svgStyle) (foreignLay
 		return foreignLayoutMetrics{}, errors.New("foreignObject text context requires an SVG foreignObject")
 	}
 	metrics := foreignLayoutMetrics{
-		fontSize: host.fontSize, rootFontSize: host.fontSize, lineHeight: host.fontSize * 1.2,
+		fontSize: host.fontSize, rootFontSize: host.fontSize, xHeight: host.fontSize*0.5, lineHeight: host.fontSize * 1.2,
 		whiteSpace: "normal", style: map[string]string{"color": "black"},
 	}
 	if !finiteMatrixValue(metrics.fontSize) || metrics.fontSize <= 0 {
@@ -1744,10 +1772,14 @@ func allocateForeignLayoutSurface(budget *temporarySurfaceBudget,bounds image.Re
 }
 
 func layoutForeignObject(root *foreignLayoutNode, width, height float64) (*foreignLayoutBox,error) {
-	return layoutForeignObjectWithMetrics(root,width,height,foreignLayoutMetrics{fontSize:16,rootFontSize:16,lineHeight:19.2,whiteSpace:"normal"})
+	return layoutForeignObjectWithMetrics(root,width,height,foreignLayoutMetrics{fontSize:16,rootFontSize:16,xHeight:8,lineHeight:19.2,whiteSpace:"normal"})
 }
 
 func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float64, inherited foreignLayoutMetrics) (*foreignLayoutBox,error) {
+	return layoutForeignObjectWithMetricsAndBudget(root,width,height,inherited,nil)
+}
+
+func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, height float64, inherited foreignLayoutMetrics, budget *temporarySurfaceBudget) (*foreignLayoutBox,error) {
 	if root==nil || !finiteMatrixValue(width)||!finiteMatrixValue(height)||width<=0||height<=0||width>maxForeignObjectLayoutExtent||height>maxForeignObjectLayoutExtent {
 		return nil,errors.New("invalid foreignObject layout viewport")
 	}
@@ -1776,11 +1808,11 @@ func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float
 			box := &foreignLayoutBox{tag:"svg", source:node.source, x:x, y:y, width:width, height:height, flowEndY:flowEndY}
 			return box, nil
 		}
-		metrics,err:=foreignNodeMetrics(node,parent);if err!=nil{return nil,err}
-		margin,err:=foreignBoxEdges(node.style,"margin",metrics.fontSize,metrics.rootFontSize);if err!=nil{return nil,err}
-		padding,err:=foreignBoxEdges(node.style,"padding",metrics.fontSize,metrics.rootFontSize);if err!=nil{return nil,err}
+		metrics,err:=foreignNodeMetrics(node,parent,budget);if err!=nil{return nil,err}
+		margin,err:=foreignBoxEdges(node.style,"margin",metrics.fontSize,metrics.xHeight,metrics.rootFontSize);if err!=nil{return nil,err}
+		padding,err:=foreignBoxEdges(node.style,"padding",metrics.fontSize,metrics.xHeight,metrics.rootFontSize);if err!=nil{return nil,err}
 		contentWidth:=available-margin[1]-margin[3]-padding[1]-padding[3]
-		if raw,ok:=node.style["width"];ok {v,valid:=parseForeignCSSLengthWithFont(raw,true,metrics.fontSize,metrics.fontSize*0.5,metrics.rootFontSize);if !valid{return nil,fmt.Errorf("unsupported foreignObject width %q",raw)};if raw!="auto" {contentWidth=v}}
+		if raw,ok:=node.style["width"];ok {v,valid:=parseForeignCSSLengthWithFont(raw,true,metrics.fontSize,metrics.xHeight,metrics.rootFontSize);if !valid{return nil,fmt.Errorf("unsupported foreignObject width %q",raw)};if raw!="auto" {contentWidth=v}}
 		if contentWidth<0||contentWidth>maxForeignObjectLayoutExtent{return nil,ErrDocumentTooComplex}
 		box:=&foreignLayoutBox{tag:node.tag,source:node.source,style:node.style,x:x+margin[3],y:y+margin[0],width:contentWidth+padding[1]+padding[3]}
 		paintItemCount++
@@ -1843,7 +1875,7 @@ func layoutForeignObjectWithMetrics(root *foreignLayoutNode, width, height float
 		}
 		var appendInline func(*foreignLayoutNode, foreignLayoutMetrics) error
 		appendInline=func(inline *foreignLayoutNode, inherited foreignLayoutMetrics) error {
-			inlineMetrics,err:=foreignNodeMetrics(inline,inherited)
+			inlineMetrics,err:=foreignNodeMetrics(inline,inherited,budget)
 			if err!=nil{return err}
 			for _,part:=range inline.children {
 				switch part.kind {
@@ -10447,7 +10479,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if err != nil { return err }
 		inherited, err := foreignObjectInheritedTextMetrics(n,s)
 		if err != nil { return err }
-		layout, err := layoutForeignObjectWithMetrics(tree,geometry.width,geometry.height,inherited)
+		layout, err := layoutForeignObjectWithMetricsAndBudget(tree,geometry.width,geometry.height,inherited,budget)
 		if err != nil { return err }
 		viewportClip, err := foreignObjectViewportDeviceClip(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize,s.clip,m,dst.Bounds())
 		if err != nil { return err }
