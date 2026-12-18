@@ -4476,9 +4476,9 @@ func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNod
 		switch leading {
 		case '>':
 			roots = append(roots, anchor.children...)
-		case '+':
-			if sibling := nextCSSSibling(anchor); sibling != nil && withinOuter(sibling) { roots = append(roots, sibling) }
-		case '~':
+		case '+', '~':
+			// The leftmost compound is constrained below; the rightmost
+			// candidate may be a later sibling in a chained selector.
 			for sibling := nextCSSSibling(anchor); sibling != nil && withinOuter(sibling); sibling = nextCSSSibling(sibling) {
 				roots = append(roots, sibling)
 			}
