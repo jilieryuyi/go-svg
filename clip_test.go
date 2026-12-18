@@ -7669,3 +7669,75 @@ func TestEmptySharedConsumersWithNestedAndReorderedTransformsRemainIsolated(t *t
 		})
 	}
 }
+
+
+// L1263: an empty consumer's distinct ClipPath resource must not replace or
+// contaminate the ClipPath mapping used by a valid consumer of shared content.
+func TestEmptyAndValidSharedConsumersKeepDistinctClipPathsIsolated(t *testing.T) {
+	render := func(mode int) *image.RGBA {
+		t.Helper()
+		emptyUse := `<use href="#shared-content" transform="translate(30 1) scale(0)"
+			clip-path="url(#empty-quarter)"/>`
+		validUse := `<use href="#shared-content" transform="translate(2 1)"
+			clip-path="url(#valid-half)"/>`
+		consumers := validUse
+		if mode == 1 {
+			consumers = emptyUse + validUse
+		} else if mode == 2 {
+			consumers = validUse + emptyUse
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="20"
+			viewBox="0 0 44 20" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="valid-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<clipPath id="empty-quarter" clipPathUnits="objectBoundingBox">
+					<rect width="0.25" height="1"/>
+				</clipPath>
+				<g id="shared-content">
+					<g opacity="0.5">
+						<rect x="10" y="3" width="10" height="10" fill="yellow"/>
+						<rect x="10" y="3" width="10" height="10" fill="blue"/>
+					</g>
+				</g>
+			</defs>` + consumers + `
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 44, Height: 20})
+		if err != nil {
+			t.Fatalf("Render() mode=%d with distinct ClipPaths: %v", mode, err)
+		}
+		return img
+	}
+
+	baseline := render(0)
+	emptyFirst := render(1)
+	emptyLast := render(2)
+	for _, tc := range []struct {
+		name string
+		img  *image.RGBA
+	}{
+		{name: "empty distinct clip first", img: emptyFirst},
+		{name: "empty distinct clip last", img: emptyLast},
+	} {
+		for y := 0; y < baseline.Bounds().Dy(); y++ {
+			for x := 0; x < baseline.Bounds().Dx(); x++ {
+				want := color.NRGBAModel.Convert(baseline.At(x, y)).(color.NRGBA)
+				got := color.NRGBAModel.Convert(tc.img.At(x, y)).(color.NRGBA)
+				if got != want {
+					t.Fatalf("%s changed valid consumer at (%d,%d): got %#v, want %#v",
+						tc.name, x, y, got, want)
+				}
+			}
+		}
+	}
+
+	inside := color.NRGBAModel.Convert(emptyFirst.At(14, 7)).(color.NRGBA)
+	if inside.A < 110 || inside.A > 145 || inside.B <= inside.G {
+		t.Errorf("valid half-clip interior at (14,7) = %#v, want top blue at approximately 50%% alpha", inside)
+	}
+	outside := color.NRGBAModel.Convert(emptyFirst.At(18, 7)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Errorf("valid half-clip exterior at (18,7) = %#v, want transparent", outside)
+	}
+}
