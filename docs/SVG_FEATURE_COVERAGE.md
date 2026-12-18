@@ -1679,3 +1679,8 @@ Grouped regressions cover canonical identity/order shared by dotted and block-ne
 ### Anonymous nested-layer isolation and cross-stylesheet ordering (L1804)
 
 Grouped regressions cover independent anonymous nested-layer identity, rollback isolation, and document-wide layer ordering across multiple style elements. Runtime and independent-browser validation remain pending.
+
+
+### Important revert-layer in nested and anonymous layers (L1805)
+
+Grouped tests cover nested important rollback scope and reversed important ordering across independent anonymous layers. Runtime and independent-browser validation remain pending.
