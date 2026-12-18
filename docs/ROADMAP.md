@@ -18409,3 +18409,6 @@ Added a Marker cascade regression where important revert-layer declarations succ
 
 
 - L1841 adds a full-raster equivalence regression for Marker placement across nested `<use>` shadow trees, with translation and rotation composed across both Use levels and compared against explicit nested-group expansion. Source/test authoring complete; runtime and independent browser verification remain pending.
+
+
+- L1842 adds a full-raster equivalence and boundary-pixel regression for an oversized Marker child inside a translated nested-Use instance. It checks clipping at all four transformed viewport edges against explicit group expansion. Source/test authoring complete; runtime and independent browser verification remain pending.
