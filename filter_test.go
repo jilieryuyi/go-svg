@@ -44226,6 +44226,8 @@ func TestSVGFilterLightingUsesPrimitiveUnitsForLightGeometry(t *testing.T) {
 			objectBox := render("objectBoundingBox", tc.light, "0.25 0.5")
 			userSpaceLight := strings.ReplaceAll(tc.light, `x="0.5"`, `x="6"`)
 			userSpaceLight = strings.ReplaceAll(userSpaceLight, `y="0.5"`, `y="4"`)
+			userSpaceLight = strings.ReplaceAll(userSpaceLight, `pointsAtX="0.5"`, `pointsAtX="6"`)
+			userSpaceLight = strings.ReplaceAll(userSpaceLight, `pointsAtY="0.5"`, `pointsAtY="4"`)
 			userSpace := render("userSpaceOnUse", userSpaceLight, "2 3")
 			for y := 0; y < 8; y++ {
 				for x := 0; x < 12; x++ {
