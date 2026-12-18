@@ -841,6 +841,21 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
    lengthPaths = measured
   }
  }
+ // non-scaling-stroke computes the stroke outline and dash positions in host
+ // coordinates. Calibrate pathLength against that same geometry, not the
+ // untransformed local path length.
+ if s.nonScalingStroke {
+  hostLengthPaths := make([]pathSubpath, len(lengthPaths))
+  for i, sub := range lengthPaths {
+   hostPoints := make([]pathPoint, len(sub.points))
+   for j, point := range sub.points {
+    x, y := m.point(point.x, point.y)
+    hostPoints[j] = pathPoint{x, y}
+   }
+   hostLengthPaths[i] = pathSubpath{points: hostPoints, closed: sub.closed}
+  }
+  lengthPaths = hostLengthPaths
+ }
  dashScale := svgPathLengthScale(n.attrs["pathLength"], lengthPaths)
  if dashScale != 1 {
   scaled := append([]float64(nil), s.dashArray...)
