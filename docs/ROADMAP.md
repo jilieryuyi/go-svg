@@ -14634,3 +14634,13 @@ Property-specific semantics remain distinct: opacity uses its non-inherited init
 **Validation status: authored/runtime-unverified.** Go 1.23.2 is available in the execution environment, but the repository is not checked out and `git clone` could not resolve `github.com`. No gofmt, tests, vet, race run, or independent renderer comparison was executed.
 
 Next L1381: audit `fill` and `stroke` for a concrete post-substitution rollback mismatch. Preserve paint-server references, `currentColor`, paint opacity, and exact geometric context metadata; migrate only the demonstrated property path and keep tests grouped in existing paint/style test files.
+
+## 2026-12-18 — SVG conformance L1381 implementation checkpoint
+
+Migrated `fill` and `stroke` computed-value selection to `resolveSVGPaintCascade`. The old flow substituted custom properties only after selecting the raw winner, so `var()` fallbacks that produced `revert-layer` were treated as invalid paint instead of rolling back the author layer. The new path filters invalid raw paint declarations before cascade, includes presentation attributes as lower-priority candidates, and delegates post-substitution rollback to the shared resolver.
+
+Paint-specific behavior remains in `styleFor`: context-fill/context-stroke, currentColor, local paint-server references and fallback colors retain their existing handling; invalid computed values restore the full inherited paint state including paint-context bounds/transforms; fill initial remains black and stroke initial remains none. Added grouped regressions in the existing `paint_test.go` for fill/stroke rollback and presentation-hint recovery. No new test file was added.
+
+**Validation status: authored/runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison was performed because the repository could not be cloned in this environment.
+
+Next L1382: audit `color` and currentColor propagation for a concrete post-substitution rollback mismatch across gradient, Pattern, and Marker consumers. Preserve paint-server references and inherited context metadata; keep the change narrow and tests in existing paint/style files.
