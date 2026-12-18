@@ -14029,3 +14029,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - A distinct unresolved area was identified: conditional-processing attributes on Filter primitives and structured descendants are not yet explicitly evaluated by the filter pipeline.
 - Status: **Authored — unverified**. No local Go execution was available; these assertions are not yet verified coverage.
 - Next L1288: audit SVG 1.1 / Filter Effects conditional-processing semantics for Filter primitives and nested primitive children, then implement the bounded static behavior and grouped tests in `filter_test.go`.
+
+
+## 2026-12-18 — conditional processing on Filter primitives (L1288)
+
+- Updated `applySVGFilter` to build a shallow active Filter resource view that omits top-level primitives failing `conditionalProcessingMatches`.
+- All preflight validation, dependency analysis, empty-region handling, and execution now consume the same filtered primitive sequence. The parsed Filter resource is not mutated.
+- Added `feDropShadow` to `svgFilterPrimitiveElement` so the SVG 2 primitive is not accidentally excluded from conditional selection.
+- Added `TestSVGFilterConditionalPrimitiveIsSkipped` to the existing `filter_test.go` suite. It verifies an ineligible offset is skipped and the next eligible primitive receives the default input.
+- Status: **Implemented — unverified**. No local Go execution was available; run focused Filter tests and the complete validation suite when execution is available.
+- Next L1289: audit conditional-processing attributes on structured Filter descendants (`feMergeNode`, `feFuncR/G/B/A`, and lighting source children), then add grouped tests to `filter_test.go`.
