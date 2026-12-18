@@ -12319,3 +12319,12 @@ Reworked `:has()` evaluation to parse the relative selector into compound-select
 **Known limits:** the matcher remains a bounded subset of Selectors Level 4. More adversarial interactions between nested logical pseudos, namespace selectors, malformed relative lists, and complex tree boundaries still need systematic conformance tests. Runtime execution and independent browser comparison have not been performed.
 
 **Progress:** source audit 100% for this increment; implementation 100% for the listed chained-combinator cases; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1776 — :has() shared traversal budget and nested boundary regressions (2026-12-19)
+
+Extended the `:has()` traversal budget so right-to-left relative-selector relationship matching also consumes the same per-evaluation 10,000-node budget. Ancestor and previous-sibling backtracking now stops when the shared budget is exhausted, failing closed rather than allowing relationship scans to bypass the candidate traversal limit. Added grouped regression coverage in `gradient_test.go` for nested `:is()`/`:where()` boundary isolation, a positive nested logical-pseudo case, candidate-root overflow, and direct relationship-backtracking budget exhaustion. No additional test file was created.
+
+**Known limits:** nested selector evaluation performed inside `:is()`, `:not()`, and `:where()` still uses the ordinary selector matcher and does not yet debit the enclosing `:has()` budget for every internal relationship step. A complete shared evaluation context across all nested selector operations remains outstanding. Runtime execution, full SVG protocol conformance, and independent browser comparison have not been performed.
+
+**Progress:** source audit 100% for this increment; implementation 100% for shared budget accounting in relative candidate/backtracking traversal; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
