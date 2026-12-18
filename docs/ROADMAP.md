@@ -14487,8 +14487,19 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added `TestNestedSVGClipVarFallbackRevertLayerChain` to the existing `clip_test.go`, covering two successive stylesheet-layer rollbacks and an inline rollback followed by two stylesheet-layer rollbacks.
 - The regression uses a distinct `clip="auto"` presentation hint and asserts non-empty base-layer output, so falling through to the hint cannot satisfy the pixel-parity check vacuously.
 - Tests remain unexecuted in this remote-edit pass; no Go test, gofmt, or independent-renderer pass is claimed.
-- Review correction: the inline unlayered-origin exclusion uses the same NUL-prefixed sentinel as the existing declaration resolver; the first edit's escaped-literal spelling was corrected in a follow-up commit.
+- Review correction: the earlier NUL-prefixed inline-layer sentinel was not a stylesheet layer key. The final implementation excludes the actual empty-name unlayered stylesheet layer (`""`), matching `stylesheetPropertyExcludingLayers`.
 - Review note: literal rollback keywords continue through the existing cascade resolver; the new loop handles rollback keywords exposed only after custom-property substitution.
 - Follow-up review found and fixed an inline fallback edge case: inline `var(..., revert-layer)` must exclude the empty-name unlayered stylesheet layer, not a private sentinel that stylesheet rules never use.
 - Added regression cases for inline and stylesheet var()-produced rollback of unlayered declarations.
 - Next L1358: validate rollback chains mixing literal and var()-produced keywords, important declarations, and presentation-hint fallback.
+
+
+## 2026-12-18 — SVG conformance L1358: unlayered and important clip rollback
+
+- Corrected inline `var(..., revert-layer)` handling to exclude the actual empty-name unlayered stylesheet layer. A private NUL-prefixed sentinel did not match stylesheet rule layer keys and could allow unlayered stylesheet declarations to leak through the rollback.
+- Added focused cases to the existing `TestNestedSVGClipVarFallbackRevertLayerChain` for inline and stylesheet fallback rollback across unlayered declarations.
+- Added a mixed important-layer chain: a high-priority important layer produces `revert-layer` through `var()`, the next important layer uses literal `revert-layer`, and a lower important layer supplies the concrete clip.
+- Added explicit presentation-hint fallback coverage after inline fallback rollback.
+- Test oracle compares complete raster output against independently rendered baselines and retains a non-empty baseline assertion.
+- Runtime execution, gofmt, and independent browser comparison remain unverified; no passing-test claim is made.
+- Next L1359: audit invalid-at-computed-value behavior for clip custom-property substitution, including cyclic references, missing variables without fallback, malformed substituted values, and inherited/unset semantics; then run the consolidated clip test group.
