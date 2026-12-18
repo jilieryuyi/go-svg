@@ -17971,6 +17971,11 @@ func TestPatternSVG11ClipCascade(t *testing.T) {
 			patternAttrs: `viewBox="0 0 4 4" clip="rect(0, 2, 4, 0)"`,
 			wantRightHalf: false,
 		},
+		{
+			name: "viewBox preserveAspectRatio meet maps clip after alignment",
+			patternAttrs: `viewBox="0 0 4 2" preserveAspectRatio="xMinYMin meet" clip="rect(0, 2, 2, 0)"`,
+			wantRightHalf: false,
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
