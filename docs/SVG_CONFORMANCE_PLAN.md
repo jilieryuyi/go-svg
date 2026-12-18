@@ -10638,3 +10638,10 @@ Continue the L1415 shared geometry-sampling gate audit by validating the compute
 Add compact regressions for initial/unset, revert/revert-layer, explicit inherit, and the non-inherited default of SVG 2 path-length. Keep them in paint_test.go. Distinguish explicit inherit from default inheritance and avoid claiming full cascade-layer/origin conformance based only on isolated keyword cases.
 
 **Status: authored — runtime-unverified.** Next, exercise actual stylesheet declarations and precedence against presentation hints and inline declarations, including invalid-at-computed-value var() behavior and parent custom-property scopes.
+
+
+## L1418 — path-length stylesheet cascade and declaration recovery (2026-12-18)
+
+Add render-equivalence regressions for stylesheet declarations versus XML pathLength presentation hints, selector specificity, inline declaration precedence, and invalid CSS candidate recovery. Keep all cases grouped in paint_test.go. Invalid declarations must be discarded before cascade selection; a syntactically valid var() that becomes invalid at computed-value time must not revive a lower-priority presentation hint.
+
+**Status: authored — runtime-unverified.** Next audit inherited custom properties across parsed ancestor/descendant trees, including cycles, fallback arguments, and invalid-at-computed-value behavior. Important-layer reversal and independent browser comparisons remain separate acceptance gates.
