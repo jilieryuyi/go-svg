@@ -10180,3 +10180,10 @@ Added three render-equivalence subtests to the existing grouped custom-property/
 Added two render-equivalence regressions to the existing grouped custom-property/path-length test: nested layer-order statements declared inside a parent layer govern nested rules introduced by later style elements; and an important revert-layer in a nested layer exposes the next important sublayer according to reversed important-layer order.
 
 **Evidence status: authored / runtime-unverified.** Source re-read and raw-string delimiters checked. No Go tests or browser parity checks have been executed.
+
+
+## Active SVG protocol coverage — L1425 nested layer identity and specificity (2026-12-18)
+
+Added three regressions in paint_test.go: a dotted nested layer path and an equivalent nested @layer block share one layer identity across style elements; a later layer beats a higher-specificity selector in an earlier layer; and selector specificity decides between declarations within the same layer before source order. These cases extend nested layer identity and cascade ordering coverage.
+
+**Evidence status: authored / runtime-unverified.** Source re-read and raw-string delimiters checked; no Go tests or browser parity checks executed.
