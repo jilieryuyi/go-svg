@@ -868,6 +868,17 @@ func svgGeometrySamplingTolerance(n *svgNode, style svgStyle) float64 {
 	return 0.25
 }
 
+// svgPathLengthMeasurementPaths attempts a tighter, measurement-only parse.
+// If that pass exceeds parser limits, callers retain the already parsed
+// render geometry so a precision optimization cannot make rendering fail.
+func svgPathLengthMeasurementPaths(data string, tolerance float64, renderPaths []pathSubpath, parse func(string, float64) ([]pathSubpath, error)) ([]pathSubpath, bool) {
+	measured, err := parse(data, tolerance)
+	if err != nil {
+		return renderPaths, false
+	}
+	return measured, true
+}
+
 func svgStrokeStyleWithPathLength(n *svgNode, style svgStyle, lengthPaths []pathSubpath, transform matrix) svgStyle {
 	pathLength, hasPathLength := svgComputedPathLength(n, style)
 	if !hasPathLength {
@@ -965,9 +976,7 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
   // Measure author distance more tightly than the display tessellation.
   // If the tighter pass exceeds the bounded path budget, retain the normal
   // render tessellation rather than rejecting an otherwise renderable path.
-  if measured, measureErr := parsePathWithTolerance(data, svgGeometrySamplingTolerance(n, s)/scale); measureErr == nil {
-   lengthPaths = measured
-  }
+  lengthPaths, _ = svgPathLengthMeasurementPaths(data, svgGeometrySamplingTolerance(n, s)/scale, paths, parsePathWithTolerance)
  }
  strokeStyle := svgStrokeStyleWithPathLength(n, s, lengthPaths, m)
  for _,sub:=range paths {
