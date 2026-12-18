@@ -10890,3 +10890,10 @@ Added `TestSVGStrokeLengthUsesSelectedFontXHeight` in the existing `engine_viewp
 - [ ] Execute the focused Render test, root package suite, vet, and independent-renderer comparison.
 
 The Render regression samples a point that is outside the 0.5em fallback viewport but inside the selected 0.62em viewport, so it detects accidental fallback. Source committed; runtime-unverified.
+
+
+## L1510 — hidden geometry short-circuits selected-font lookup
+
+Moved the `display:none` check ahead of computed-style and selected-font x-height resolution in the analytical geometry traversal. Added a table-driven regression to the existing `engine_viewport_test.go` covering both the presentation attribute and inline-style cascade. Each fixture uses a closed provider face, making an unintended font-metric lookup observable as an error; hidden geometry must instead return empty bounds without touching the provider.
+
+**Status: Implemented — runtime unverified.** Source and focused regression are committed on `main`. Focused/full Go tests, `go vet`, and independent renderer comparison have not been run. This closes only the hidden-node geometry lookup regression; it does not establish global SVG coverage or acceptance.
