@@ -12512,3 +12512,46 @@ func TestMarkerViewportBoundsRejectInvalidDimensionsAndTransforms(t *testing.T) 
 		})
 	}
 }
+
+
+// L1640: Marker resource bounds must keep child content mapping separate from
+// viewport placement, then intersect only when overflow clips the viewport.
+func TestMarkerResourcePaintBoundsComposeContentAndViewportMappings(t *testing.T) {
+	content := floatBounds{minX: -20, minY: 0, maxX: 20, maxY: 40, valid: true}
+	// The placement matrix establishes the viewport in host space. The
+	// content matrix is deliberately different because it includes viewBox
+	// mapping and refX/refY translation.
+	viewportWorld := matrix{a: 0, b: 2, c: -3, d: 0, e: 100, f: 50}
+	viewWorld := matrix{a: 0, b: 1, c: -1, d: 0, e: 100, f: 50}
+
+	visible, ok := markerResourcePaintBoundsInHostSpace(content, viewWorld, viewportWorld, 20, 10, false)
+	if !ok {
+		t.Fatal("overflow-visible Marker bounds unexpectedly failed")
+	}
+	wantVisible := floatBounds{minX: 60, minY: 30, maxX: 100, maxY: 70, valid: true}
+	if visible != wantVisible {
+		t.Fatalf("overflow-visible bounds = %#v, want %#v", visible, wantVisible)
+	}
+
+	clipped, ok := markerResourcePaintBoundsInHostSpace(content, viewWorld, viewportWorld, 20, 10, true)
+	if !ok {
+		t.Fatal("viewport-clipped Marker bounds unexpectedly failed")
+	}
+	wantClipped := floatBounds{minX: 70, minY: 50, maxX: 100, maxY: 70, valid: true}
+	if clipped != wantClipped {
+		t.Fatalf("viewport-clipped bounds = %#v, want %#v", clipped, wantClipped)
+	}
+	if clipped == visible {
+		t.Fatal("clipped and overflow-visible Marker bounds must differ for this fixture")
+	}
+}
+
+func TestMarkerResourcePaintBoundsValidateViewportEvenForVisibleOverflow(t *testing.T) {
+	content := floatBounds{minX: 0, minY: 0, maxX: 2, maxY: 2, valid: true}
+	if _, ok := markerResourcePaintBoundsInHostSpace(content, identity(), identity(), 0, 10, false); ok {
+		t.Fatal("zero-width Marker viewport must fail even when overflow is visible")
+	}
+	if _, ok := markerResourcePaintBoundsInHostSpace(content, matrix{a: math.NaN(), d: 1}, identity(), 10, 10, true); ok {
+		t.Fatal("non-finite content transform must fail closed")
+	}
+}
