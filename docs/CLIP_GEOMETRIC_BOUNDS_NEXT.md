@@ -1052,3 +1052,19 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1276: inspect the clause ledger for remaining SVG 1.1 ClipPath child categories and identify whether text, images, or nested SVG elements are intentionally unsupported versus missing coverage.
 2. Add focused tests only for categories the renderer claims to support; keep unsupported behavior explicit and deterministic.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1276 — ClipPath child-category audit: text remains unsupported
+
+- Audited the renderer's ClipPath dispatch and child traversal. Shape geometry, groups, nested SVG containers, `use`, images, and foreignObject have explicit rendering paths; text currently reaches the `ErrUnsupportedElement` branch in `renderNode`.
+- SVG 1.1 §14.3.2 permits graphics elements as ClipPath children, including text. This is therefore a real conformance gap, not a test-only omission.
+- Added `TestClipPathTextChildReportsUnsupportedElement` to `clip_test.go` to ensure text clipping fails explicitly and deterministically instead of silently producing an empty clip.
+- This test records unsupported behavior; it does **not** count as implemented SVG 1.1 coverage.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1277: audit image and foreignObject as ClipPath child geometry. Verify whether their existing render paths produce usable alpha geometry in the clip mask; add positive tests where supported and explicit unsupported tests otherwise.
+2. L1278: inspect nested `svg` viewport and `switch` conditional-processing children inside ClipPath, distinguishing actual support from traversal-only behavior.
+3. Prioritize implementing SVG text clipping if text layout is already on the roadmap; otherwise mark the exact limitation in the conformance matrix rather than claiming full §14.3.2 coverage.
+4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
