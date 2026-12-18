@@ -17279,3 +17279,12 @@ Tests added to the existing `filter_test.go`:
 - [x] Keep the new cases in the existing `rounded_rect_test.go` and record the result in the SVG 1.1 clause ledger.
 - [ ] Run focused/full Go validation and compare pixels with an independent SVG renderer.
 - **Progress: 3/4 tasks complete (75%); runtime validation remains outstanding.**
+
+
+### stroke-dashoffset percentage and calc() pathLength decomposition (2026-12-19)
+
+- [x] Cover percentage-only offset decomposition (viewport-relative contribution remains unscaled).
+- [x] Cover absolute offset lengths and mixed `calc()` addition/subtraction decomposition.
+- [x] Keep regressions in the existing `stroke_test.go` and add SVG clause-ledger entry L1447.
+- [ ] Add end-to-end Render comparisons under rounded geometry and nested viewport/viewBox transforms; run focused/full Go validation and independent-renderer comparison.
+- **Progress: 3/4 tasks complete (75%); rendered acceptance and runtime validation remain outstanding.**
