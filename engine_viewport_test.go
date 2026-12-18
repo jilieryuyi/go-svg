@@ -16151,3 +16151,80 @@ func TestNestedSVGViewportOverflowStylesheetCascade(t *testing.T) {
 		})
 	}
 }
+
+// L1555: important declarations outrank normal declarations and presentation
+// hints; inline important declarations retain their higher author priority.
+func TestNestedSVGViewportOverflowImportantCascade(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		css         string
+		inline      string
+		presentation string
+		wantOutside bool
+	}{
+		{name: "stylesheet-important-over-presentation", css: `svg.viewport { overflow: visible !important; }`, presentation: `overflow="hidden"`, wantOutside: true},
+		{name: "stylesheet-important-over-inline-normal", css: `svg.viewport { overflow: hidden !important; }`, inline: `style="overflow: visible"`, wantOutside: false},
+		{name: "inline-important-over-stylesheet-important", css: `svg.viewport { overflow: hidden !important; }`, inline: `style="overflow: visible !important"`, wantOutside: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			presentation := ""
+			if tc.presentation != "" { presentation = " " + tc.presentation }
+			inline := ""
+			if tc.inline != "" { inline = " " + tc.inline }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+				<style>` + tc.css + `</style>
+				<svg class="viewport" x="10" y="5" width="10" height="10"` + presentation + inline + `>
+					<rect x="0" y="0" width="20" height="10" fill="purple"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 30})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			outside := img.RGBAAt(22, 10)
+			if tc.wantOutside {
+				if outside != (color.RGBA{R: 128, B: 128, A: 255}) && outside != (color.RGBA{R: 128, B: 0, A: 128, A: 255}) {
+					t.Errorf("outside viewport pixel = %#v, want opaque purple", outside)
+				}
+			} else if outside != (color.RGBA{}) {
+				t.Errorf("outside viewport pixel = %#v, want transparent", outside)
+			}
+		})
+	}
+}
+
+// L1556: viewBox meet/slice mapping and overflow clipping are independent:
+// slice content outside the nested viewport is clipped only when overflow
+// computes to a clipping value, while visible permits that content to paint.
+func TestNestedSVGViewportOverflowWithPreserveAspectRatio(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		preserve    string
+		overflow    string
+		outsideX    int
+		outsideY    int
+		wantOutside bool
+	}{
+		{name: "slice-hidden", preserve: "xMidYMid slice", overflow: "hidden", outsideX: 22, outsideY: 10, wantOutside: false},
+		{name: "slice-visible", preserve: "xMidYMid slice", overflow: "visible", outsideX: 22, outsideY: 10, wantOutside: true},
+		{name: "meet-hidden", preserve: "xMidYMid meet", overflow: "hidden", outsideX: 29, outsideY: 7, wantOutside: false},
+		{name: "meet-visible", preserve: "xMidYMid meet", overflow: "visible", outsideX: 29, outsideY: 7, wantOutside: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="30">
+				<svg x="10" y="5" width="10" height="10" viewBox="0 0 10 10"
+					preserveAspectRatio="` + tc.preserve + `" overflow="` + tc.overflow + `">
+					<rect x="0" y="0" width="20" height="10" fill="orange"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 50, Height: 30})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			outside := img.RGBAAt(tc.outsideX, tc.outsideY)
+			if tc.wantOutside {
+				if outside.A == 0 || outside.R != 255 || outside.G != 165 {
+					t.Errorf("outside viewport pixel (%d,%d) = %#v, want orange paint", tc.outsideX, tc.outsideY, outside)
+				}
+			} else if outside != (color.RGBA{}) {
+				t.Errorf("outside viewport pixel (%d,%d) = %#v, want transparent", tc.outsideX, tc.outsideY, outside)
+			}
+		})
+	}
+}
