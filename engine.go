@@ -4382,7 +4382,7 @@ func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string) int {
 func cssPseudo(n *svgNode, name, argument string) bool {
 	if n == nil { return false }
 	switch name {
-	case "root": return n.parent == nil
+	case "root", "scope": return n.parent == nil
 	case "first-child": return cssNthPosition(n,false,false)==1
 	case "last-child": return cssNthPosition(n,true,false)==1
 	case "only-child": return cssNthPosition(n,false,false)==1 && cssNthPosition(n,true,false)==1
@@ -4517,7 +4517,7 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 		argument=cssTrimWhitespace(s[i+1:j]);i=j+1
 	}
 	switch name {
-	case "root","first-child","last-child","only-child","first-of-type","last-of-type","empty":
+	case "root","scope","first-child","last-child","only-child","first-of-type","last-of-type","empty":
 		if argument!=""{return "","",start,false}
 	case "nth-child","nth-last-child","nth-of-type","nth-last-of-type","not","is","where":
 		if argument==""{return "","",start,false}
