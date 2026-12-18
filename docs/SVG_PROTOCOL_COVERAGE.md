@@ -9808,3 +9808,24 @@ Regressions in existing `paint_test.go`:
 2. Distinguish zero-length path segments within a non-zero subpath from a wholly zero-length subpath.
 3. Verify all renderer entry points apply zero-length round/square caps consistently.
 4. Cover closed paths, seam behavior, and non-scaling stroke with zero-length subpaths.
+
+## Active SVG protocol coverage — L1399 subpath-local dash phase and zero-length interactions (2026-12-18)
+
+Audited the path pipeline: `parsePathWithTolerance` retains each SVG subpath as a separate `pathSubpath`, and `renderPathElement` invokes the shared stroke renderer once per subpath. This means the dash phase is initialized independently for each subpath rather than carrying accumulated distance across the entire `d` attribute. The same stroke helper is used by the normal and `non-scaling-stroke` affine paths.
+
+Added three grouped regressions to the existing `paint_test.go`:
+
+- `TestSVGStrokeDashPhaseRestartsForEachSubpath`: rendered two equal-length subpaths with a non-zero dash offset and verifies matching dash pixels on both rows.
+- `TestSVGStrokeZeroLengthSegmentPreservesDashPhase`: compares dash runs with and without an interior repeated vertex.
+- `TestSVGZeroLengthSubpathLineCapsAcrossStrokeModes`: checks round/square/butt caps for a zero-length subpath in both ordinary and non-scaling stroke modes, while confirming a neighboring non-zero subpath still renders.
+
+No production-code change was made in this audit because the current per-subpath render loop already resets dash phase and passes zero-length two-point subpaths into the shared stroke implementation.
+
+**Evidence status: authored / runtime-unverified.** These tests have not executed. The pixel samples and the zero-length cap behavior still require Go execution and independent-renderer comparison. Also audit polyline/polygon/line entry paths for equivalent delegation before closing this clause.
+
+### Next L1400 plan
+
+1. Trace line, polyline, polygon, and path stroke entry points to confirm they share the same zero-length and dash semantics.
+2. Add a compact cross-element rendering matrix in `paint_test.go` only where entry paths differ.
+3. Compare multiple-subpath dash phase, zero-length caps, and closed-seam behavior with a named independent renderer.
+4. Keep the clause runtime-unverified until focused tests and the full package suite execute successfully.
