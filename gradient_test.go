@@ -4709,3 +4709,35 @@ func TestCSSAttributeDecodeSharedBudget(t *testing.T) {
 		t.Fatal("escaped attribute value did not debit budget")
 	}
 }
+
+
+// L1786: CSS escape consumers must stop at the exact escape boundary.
+func TestCSSBudgetedAttributeEscapeBoundaries(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{name: "hex escape with terminator", raw: `[data-x="a\\000062 c"]`, want: "ab c"},
+		{name: "simple escaped quote", raw: `[data-x="a\\\"b"]`, want: `a"b`},
+		{name: "escaped identifier", raw: `[data\\2d x="v"]`, want: "v"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := 512
+			_, _, value, _, ok := parseCSSAttributeFlagsWithinBudget(tc.raw, &budget)
+			if !ok || value != tc.want {
+				t.Fatalf("parse value=%q ok=%v, want %q", value, ok, tc.want)
+			}
+			if budget <= 0 || budget >= 512 {
+				t.Fatalf("unexpected remaining budget %d", budget)
+			}
+		})
+	}
+
+	for _, raw := range []string{`\\`, `\\00000`, `\\0000000`, `\\` + "\n"} {
+		if _, ok := consumeCSSIdentifierEscape(raw, 0); ok {
+			t.Fatalf("invalid/incomplete escape accepted: %q", raw)
+		}
+	}
+}
