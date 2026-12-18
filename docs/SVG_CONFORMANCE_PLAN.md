@@ -12270,3 +12270,12 @@ Added a budget-aware selector-list splitter and routed the filtered `:nth-child(
 **Remaining gaps:** specificity-only recursive selector-list processing and pseudo-argument scanning still need budget-aware variants. No claim is made that all CSS parsing or specificity work is now metered.
 
 **Progress:** source audit 100% for listed call paths; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1781 — budget-aware pseudo-class argument scanning
+
+Budgeted compound-selector matching now parses pseudo-class names and nested arguments through `parseCSSPseudoAtWithinBudget`, charging inspected bytes and escaped-token bytes to the same active budget. Grouped regressions in `gradient_test.go` cover long nested arguments, escapes, and sufficient-budget success.
+
+**Remaining gaps:** specificity-only recursive parsing still uses convenience paths; recursive specificity accounting and parser helper scans require follow-up. Runtime execution and browser comparison remain outstanding.
+
+**Progress:** source audit 100% for budgeted compound pseudo parsing; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
