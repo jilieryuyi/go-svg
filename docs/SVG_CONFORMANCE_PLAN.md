@@ -12205,3 +12205,12 @@ Added first-pass Selectors Level 4 relational `:has()` support to SVG stylesheet
 **Known limits:** nested logical selector functions inside a `:has()` argument currently use the existing selector matcher and do not yet propagate the relative-subtree boundary into their internal matching; full Selectors Level 4 grammar/case handling and independent browser-renderer comparison remain outstanding. The traversal budget fails closed (no match) when exhausted. This is an incremental implementation, not complete CSS/SVG conformance.
 
 **Progress:** source audit 100%; implementation 100% for the documented subset; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1774 — CSS pseudo-class case handling and :has() argument hardening (2026-12-19)
+
+Normalized parsed CSS pseudo-class names to ASCII lowercase before validation and matching, so supported pseudo-classes accept case-insensitive spellings. Added a bounded recursive scanner for nested `:has()` detection; this rejects nested occurrences inside logical pseudo arguments regardless of letter case and stops scanning beyond the configured CSS nesting limit. Propagated the active selector boundary through `:is()`, `:not()`, and `:where()` matching and into nested `:has()` evaluation. Added grouped tests in `gradient_test.go` for uppercase `:ROOT`, `:NOT()`, `:HAS()`, and nested uppercase `:has()` rejection.
+
+**Known limits:** this does not complete the Selectors Level 4 relative-selector grammar. Complex relative selectors whose initial sibling relation is followed by additional combinators are not yet fully modeled; `:has()` matching remains a bounded supported subset. Full parser conformance, SVG-specific style interaction coverage, runtime tests, and independent browser comparison remain outstanding.
+
+**Progress:** source audit 100%; implementation 100% for case normalization and nested-pseudo scan hardening; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
