@@ -8358,6 +8358,9 @@ func parseSVGPointList(raw string) ([]pathPoint, bool) {
 		if !ok {
 			return nil, false
 		}
+		if len(points) >= maxSVGPathPoints {
+			return nil, false
+		}
 		points = append(points, pathPoint{x: x, y: y})
 		if next == len(raw) {
 			return points, true
