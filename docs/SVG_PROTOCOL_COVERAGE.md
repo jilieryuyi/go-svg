@@ -10278,3 +10278,12 @@ Added `TestSVGPathLengthMixedDashValuesAcrossTransformModes` to `paint_test.go`.
 Existing L1391 tests already establish that ordinary stroke dash calibration occurs in local geometry space, while non-scaling stroke calibration follows transformed host-space geometry. L1436 checks the same distinction with mixed dash components and both authoring forms of path-length.
 
 **Evidence status: 2 render comparisons authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
+
+
+## Active SVG protocol coverage — L1437 nested transform matrix (2026-12-18)
+
+Added `TestSVGPathLengthNestedTransformMatrixAcrossStrokeModes` in `paint_test.go`. Six render comparisons cover nested non-uniform scale, rotation+translation, and shear+non-uniform scale, each in ordinary and non-scaling stroke modes. Both mixed `calc()` dasharray and dashoffset are used, comparing CSS `path-length` against the `pathLength` presentation attribute.
+
+This extends L1436's element-level transform case into nested group transform stacks. The test is integration evidence for consistency between the two authoring forms; it is not yet an independent browser-reference assertion of exact dash coordinates.
+
+**Evidence status: 6 render comparisons authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
