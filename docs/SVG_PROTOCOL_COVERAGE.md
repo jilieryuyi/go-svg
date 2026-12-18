@@ -9605,6 +9605,8 @@ Added consolidated tests to the existing `paint_test.go` for `var(..., revert-la
 
 ## Active SVG protocol coverage — L1387 implementation (2026-12-18)
 
+A further pixel regression, `TestSVGPathLengthScalesStrokeDashOffset`, verifies that `pathLength` scales the dash offset as well as dash-array lengths.
+
 Implemented `pathLength` distance calibration in `path.go`. For a positive finite author `pathLength`, the renderer sums the path's flattened subpath lengths and scales `stroke-dasharray` and `stroke-dashoffset` by actual-length / author-length before stroke rendering. The scale is shared across all subpaths of that path; path coordinates, fill geometry, and stroke width are not modified. Invalid or non-positive values are ignored. This is currently based on flattened geometry, so curve-length precision remains subject to tighter validation.
 
 Added grouped tests in the existing `paint_test.go` for calibrated dash pixels, multi-subpath length accumulation, invalid `pathLength` values, and render-level percentage resolution inside a nested SVG viewport. No new test file was added.
