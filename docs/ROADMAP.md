@@ -18419,3 +18419,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 
 - L1844 adds the combined outer transform `translate(15 6) rotate(25) scale(1.5 1.25)` around a nested Use Marker instance, compared pixel-for-pixel with explicit expansion. This closes another transform-composition test dimension only; it does not establish general Marker conformance. Runtime and independent browser verification remain pending.
 - L1845 will audit the remaining SVG 1.1 static clause inventory and prioritize the next uncovered feature family outside the current Marker/Use test cluster.
+
+
+## SVG protocol progress — basic-shape point-list grammar (L1845)
+
+- Audited `polygon`/`polyline` point ingestion and found permissive partial parsing in `parseFloatPoints`.
+- Replaced token dropping with complete SVG points-list parsing; malformed coordinate pairs now yield no geometry rather than a truncated prefix.
+- Added a consolidated parser matrix to existing `svg2image_test.go`; no test file added.
+- Source and regression authoring are committed directly to `main`. Runtime, browser comparison, and formal conformance acceptance remain pending.
+- L1846 will add end-to-end render coverage for valid and invalid polygon/polyline point lists, including stroke/fill/Marker consequences.
