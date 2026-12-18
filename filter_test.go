@@ -40187,3 +40187,34 @@ func TestFilterConditionalAttributesDoNotDisableReference(t *testing.T) {
 		t.Fatalf("original source pixel = %#v, want transparent after filter", original)
 	}
 }
+
+
+// L1288: Filter primitives are independently conditional. An ineligible
+// primitive is removed from the static filter graph, so the next eligible
+// primitive receives the default input rather than the skipped result.
+func TestSVGFilterConditionalPrimitiveIsSkipped(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs>
+			<filter id="conditional-primitive">
+				<feOffset dx="3" dy="0"
+					requiredFeatures="urn:renderer:unsupported"
+					requiredExtensions="urn:renderer:unsupported" systemLanguage="fr"/>
+				<feOffset dx="2" dy="0"/>
+			</filter>
+		</defs>
+		<rect x="1" y="2" width="2" height="3" fill="red"
+			filter="url(#conditional-primitive)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8, Languages: []string{"en"}})
+	if err != nil {
+		t.Fatalf("Render(Filter with ineligible primitive): %v", err)
+	}
+	expected := img.RGBAAt(3, 3)
+	if expected.R < 240 || expected.A < 240 {
+		t.Fatalf("eligible primitive output at (3,3) = %#v, want opaque red", expected)
+	}
+	skipped := img.RGBAAt(6, 3)
+	if skipped.A != 0 {
+		t.Fatalf("output at (6,3) = %#v, want transparent; ineligible offset must not run", skipped)
+	}
+}
