@@ -4352,14 +4352,14 @@ func splitCSSNthOfClause(raw string) (formula, selector string, hasOf bool, ok b
 		}
 		if depth == 0 && bracket == 0 && i+2 <= len(raw) && strings.EqualFold(raw[i:i+2], "of") && i > 0 && i+2 < len(raw) {
 			if isSpace(raw[i-1]) && isSpace(raw[i+2]) {
-				formula = strings.TrimSpace(raw[:i-1])
-				selector = strings.TrimSpace(raw[i+3:])
+				formula = cssTrimWhitespace(raw[:i-1])
+				selector = cssTrimWhitespace(raw[i+3:])
 				return formula, selector, true, formula != "" && selector != ""
 			}
 		}
 	}
 	if quote != 0 || depth != 0 || bracket != 0 { return "", "", false, false }
-	trimmed := strings.TrimSpace(raw)
+	trimmed := cssTrimWhitespace(raw)
 	return trimmed, "", false, trimmed != ""
 }
 func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string) int {
@@ -4401,7 +4401,7 @@ func cssPseudo(n *svgNode, name, argument string) bool {
 	}
 }
 func validCSSDirArgument(argument string) bool {
-	value, ok := decodeCSSIdentifierToken(strings.TrimSpace(argument))
+	value, ok := decodeCSSIdentifierToken(cssTrimWhitespace(argument))
 	if !ok { return false }
 	value = lowerASCII(value)
 	return value == "ltr" || value == "rtl"
@@ -4414,7 +4414,7 @@ func cssDirectionMatches(n *svgNode, argument string) bool {
 	if wanted != "ltr" && wanted != "rtl" { return false }
 	for current := n; current != nil; current = current.parent {
 		if value, exists := current.attrs["dir"]; exists {
-			value = lowerASCII(strings.TrimSpace(value))
+			value = lowerASCII(cssTrimWhitespace(value))
 			// "auto" requires bidi analysis of descendant text. Do not
 			// guess or inherit through it when the direction is unknown.
 			return value == wanted
@@ -4461,7 +4461,7 @@ func cssLanguageMatches(n *svgNode, argument string) bool {
 	if !found || language == "" { return false }
 	language = lowerASCII(language)
 	for _, raw := range splitCSSSelectorList(argument) {
-		raw = strings.TrimSpace(raw)
+		raw = cssTrimWhitespace(raw)
 		if raw == "" { continue }
 		var languageRange string
 		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\\'' && raw[len(raw)-1] == '\\'') {
@@ -4479,7 +4479,7 @@ func cssLanguageMatches(n *svgNode, argument string) bool {
 				if strings.HasSuffix(raw, "-*") { languageRange += "-*" }
 			}
 		}
-		languageRange = lowerASCII(strings.TrimSpace(languageRange))
+		languageRange = lowerASCII(cssTrimWhitespace(languageRange))
 		if languageRange == "*" { return true }
 		if languageRange == "" { continue }
 		if strings.HasSuffix(languageRange, "-*") {
@@ -4587,12 +4587,12 @@ func splitCSSSelectorList(raw string) []string {
 			if ch == '(' { depth++ }
 			if ch == ')' { depth-- }
 			if ch == ',' && depth == 0 {
-				out = append(out, strings.TrimSpace(raw[start:i]))
+				out = append(out, cssTrimWhitespace(raw[start:i]))
 				start = i + 1
 			}
 		}
 	}
-	out = append(out, strings.TrimSpace(raw[start:]))
+	out = append(out, cssTrimWhitespace(raw[start:]))
 	return out
 }
 func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
@@ -4632,7 +4632,7 @@ func matchCSSCompound(n *svgNode,s string)bool{
 		switch s[i] {
 		case '#','.' :
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return false};i=end;v,valid:=decodeCSSIdentifier(s[st:i]);if !valid{return false}
-			if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range strings.Fields(n.attrs["class"]){if cl==v{found=true;break}};if !found{return false}}
+			if marker=='#'{if n.attrs["id"]!=v{return false}}else{found:=false;for _,cl:=range cssWhitespaceFields(n.attrs["class"]){if cl==v{found=true;break}};if !found{return false}}
 		case '[':
 			j,valid:=cssAttributeSelectorEnd(s,i);if !valid||!matchCSSAttribute(n,s[i:j]){return false};i=j
 		case ':':
@@ -4814,12 +4814,12 @@ func decodeCSSURLUnquoted(raw string) (string, bool) {
 }
 
 func parseCSSNamespaceURI(token string) (string, bool) {
-	token = strings.TrimSpace(token)
+	token = cssTrimWhitespace(token)
 	if len(token) >= 2 && (token[0] == '"' || token[0] == '\'') && token[len(token)-1] == token[0] {
 		return decodeCSSString(token[1:len(token)-1])
 	}
 	if len(token) >= 5 && strings.EqualFold(token[:4], "url(") && token[len(token)-1] == ')' {
-		inside := strings.TrimSpace(token[4:len(token)-1])
+		inside := cssTrimWhitespace(token[4:len(token)-1])
 		if len(inside) >= 2 && (inside[0] == '"' || inside[0] == '\'') && inside[len(inside)-1] == inside[0] {
 			return decodeCSSString(inside[1:len(inside)-1])
 		}
@@ -5448,7 +5448,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 				}
 				return
 			}
-			selector := strings.TrimSpace(raw[:open])
+			selector := cssTrimWhitespace(raw[:open])
 			body := raw[open+1:close]
 			raw = raw[close+1:]
 			decls := map[string]string{}
