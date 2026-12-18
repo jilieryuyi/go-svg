@@ -7066,7 +7066,7 @@ func TestNestedUseGroupOpacityIntersectsTargetAndReferencedContentClips(t *testi
 				<clipPath id="content-window" clipPathUnits="userSpaceOnUse">
 					<rect x="4" y="2" width="12" height="12"/>
 				</clipPath>
-				<g id="clipped-content">` + content + `>
+				<g id="clipped-content"` + content + `>
 					<g opacity="0.5">
 						<rect x="4" y="4" width="12" height="8" fill="yellow"/>
 						<rect x="8" y="4" width="12" height="8" fill="blue"/>
