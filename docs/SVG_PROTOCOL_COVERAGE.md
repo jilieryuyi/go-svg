@@ -10145,3 +10145,10 @@ Added grouped render-equivalence cases to paint_test.go for the path-length CSS 
 Added render-equivalence coverage in paint_test.go for path-length var() resolution through inherited custom properties: inline ancestor declarations, stylesheet declarations on an ancestor group, var() fallback when no inherited value exists, cyclic custom-property fallback, and local override of an inherited value. Each case compares against a direct pathLength rendering baseline.
 
 **Evidence status: authored / runtime-unverified.** The cases have not been run. The existing resolver's parent lookup and cycle handling are now exercised at the SVG rendering boundary by authored regressions, but correctness remains unconfirmed until execution. Custom-property CSS-wide keyword inheritance/revert-layer and browser parity remain open.
+
+
+## Active SVG protocol coverage — L1420 custom-property keywords and computed invalidation (2026-12-18)
+
+Added grouped render-equivalence regressions in paint_test.go for custom-property inherit/unset, initial and revert producing a guaranteed-invalid custom property when no lower modeled origin exists, revert-layer revealing a lower layer declaration, and path-length invalid at computed-value time after var() substitution. The latter explicitly checks that a defined but type-invalid custom property does not activate the var() fallback and does not revive the pathLength presentation hint; the non-inherited path-length property computes to its initial none state.
+
+**Evidence status: authored / runtime-unverified.** These fixtures have not been executed. The layer rollback case depends on the current @layer parser and needs runtime confirmation; user-origin cascade and browser parity remain unverified.
