@@ -15943,3 +15943,16 @@ This covers vertical meet alignment only; it does not establish all preserveAspe
 
 No new test file was added. These cases do not yet establish all SVG 1.1 conformance or 100% protocol coverage. Keep the known CI/module-path issue deferred.
 
+## 2026-12-18 — L1527: preserveAspectRatio inheritance and none fallback
+
+**Status: regression source authored/committed; runtime-unverified.**
+
+- [x] Add explicit `inherit` coverage using a parent `preserveAspectRatio` value.
+- [x] Add `initial` and `unset` coverage to confirm the non-inherited initial mapping.
+- [x] Add invalid-parent inheritance fallback coverage.
+- [x] Compare `none meet` and `none slice` rendered pixel buffers.
+- [x] Keep `defer` rejected for nested-SVG viewport mapping; do not generalize it without element-specific behavior.
+- [ ] Execute focused/full Go tests and vet; compare relevant viewport behavior with an independent renderer.
+
+All additions stay in the existing viewport test file. This increment does not claim image-element `defer` support or complete SVG 1.1 coverage. The known CI/module-path issue remains deferred.
+
