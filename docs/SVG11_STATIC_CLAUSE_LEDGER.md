@@ -2251,3 +2251,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-USE-INHERIT-016 | SVG 1.1 Clipping Paths; SVG Use Element; CSS Inheritance and Cascade | A referenced descendant with explicit clip-path: inherit resolves against each use instance's inherited style context; clipped and unclipped sibling instances remain isolated | engine_viewport_test.go: TestClipPathUseInstanceInheritanceIsIsolatedAcrossSiblings | Pixel regression authored/committed — runtime unverified | Execute focused/full tests; compare per-instance clip output with an independent renderer; audit nested use chains and inherited CSS custom properties |
+
+
+## L1594 — ClipPath inheritance through nested use trees
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-USE-INHERIT-017 | SVG 1.1 Clipping Paths; SVG Use Element; CSS Inheritance and Cascade | An inherited clip-path on leaf geometry propagates through an intermediate referenced group/use instance, while sibling outer use instances retain independent inherited values | `engine_viewport_test.go`: `TestClipPathInheritancePropagatesThroughNestedUseInstances` | Pixel regression authored/committed — runtime unverified | Execute focused/full tests; verify nested shadow-tree inheritance and clipping against an independent renderer; test three or more nesting levels and CSS custom-property interaction |
