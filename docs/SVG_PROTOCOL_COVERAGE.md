@@ -10330,3 +10330,10 @@ The consumer audit reviewed `rect`, `circle`/`ellipse`, `line`, `polygon`/`polyl
 Added `TestRoundedRectPathLengthRadiusResolutionEquivalence` to the existing `rounded_rect_test.go`. The pathLength-enabled render matrix compares equivalent used geometry for `rx`/`ry` one-axis inheritance, viewport-relative percentage radii, and radii clamped to half the rectangle dimensions. This closes a direct test gap between rounded-rectangle radius resolution and dash calibration.
 
 Source audit traced geometry property resolution through the rounded rectangle path builder into the shared pathLength stroke helper. **Evidence: authored / runtime-unverified**; no production change. Next: transformed rounded-rectangle pathLength cases for normal and non-scaling stroke.
+
+
+## Active SVG protocol coverage — L1444 transformed rounded rectangle (2026-12-18)
+
+Added `TestRoundedRectPathLengthTransformedDashCalibration` in `rounded_rect_test.go`. The new raster oracle checks rounded rectangle pathLength dash calibration under nested non-uniform scale and rotation plus non-uniform scale, for ordinary and non-scaling strokes. Explicit dash lengths are derived from local outline distance or the composed host-space outline, respectively.
+
+**Evidence: authored / runtime-unverified.** No production change; execution and independent browser comparison remain outstanding. Next: consolidate pathLength coverage and mark evidence levels for each geometry and style consumer.
