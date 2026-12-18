@@ -7754,6 +7754,10 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget,
 			svgBoundsOptions{parentStyle: markerStyle, includeStroke: true})
 		if childErr != nil { return floatBounds{}, childErr }
+		childBounds, clipSupported, clipErr := markerChildClipPathBounds(child, childBounds, ids, useStack,
+			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget, markerStyle)
+		if clipErr != nil { return floatBounds{}, clipErr }
+		if !clipSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker child clip-path", ErrUnsupportedTransform) }
 		var childViewBox floatBounds
 		childHasViewBox := false
 		if child.name == "svg" || child.name == "symbol" {
@@ -7837,6 +7841,43 @@ func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, 
 		return floatBounds{}, false, err
 	}
 	return transformed, true, nil
+}
+
+// markerChildClipPathBounds intersects one Marker child's local paint bounds
+// with its directly referenced, supported clipPath. The clipPath AABB is a
+// conservative extent, not an exact representation of the clip region.
+func markerChildClipPathBounds(child *svgNode, childBounds floatBounds, ids map[string]*svgNode,
+	useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64,
+	budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds, bool, error) {
+	raw := strings.TrimSpace(nodeProperty(child, "clip-path"))
+	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
+		return childBounds, true, nil
+	}
+	if !strings.HasPrefix(strings.ToLower(raw), "url(") || !strings.HasSuffix(raw, ")") {
+		return floatBounds{}, false, nil
+	}
+	ref := strings.TrimSpace(raw[4:len(raw)-1])
+	ref = strings.Trim(ref, "'\"")
+	if !strings.HasPrefix(ref, "#") || len(ref) < 2 {
+		return floatBounds{}, false, nil
+	}
+	id := strings.TrimSpace(ref[1:])
+	if id == "" || strings.ContainsAny(id, " \t\r\n") {
+		return floatBounds{}, false, nil
+	}
+	clip := ids[id]
+	if clip == nil || clip.name != "clipPath" || clip.namespaceURI != svgNamespaceURI || useStack[id] {
+		return floatBounds{}, false, nil
+	}
+	clipBounds, supported, err := markerClipPathBoundsInContentSpace(clip, ids, useStack,
+		viewportWidth, viewportHeight, fontSize, rootFontSize, budget, parentStyle)
+	if err != nil || !supported {
+		return floatBounds{}, supported, err
+	}
+	if !childBounds.valid || !clipBounds.valid {
+		return floatBounds{}, true, nil
+	}
+	return intersectFloatBounds(childBounds, clipBounds), true, nil
 }
 
 func nodeLocalGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool,
