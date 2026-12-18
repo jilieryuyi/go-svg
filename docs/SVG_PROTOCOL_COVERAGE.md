@@ -11136,3 +11136,10 @@ Added a grouped pixel regression in `engine_viewport_test.go` for ClipPath inher
 Updated render-time `clip-path` handling to resolve CSS `var()` using the active node and inherited custom-property fallback context before parsing a local ClipPath reference. Invalid or cyclic substitution computes to the initial `none` behavior. Added a grouped pixel regression in `engine_viewport_test.go` covering nested `<use>` instances with an inherited custom-property clip, a missing-property fallback, and an independently clipped sibling instance. No new test file was created.
 
 **Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. This is a targeted custom-property/ClipPath case, not a claim of full CSS custom-property or SVG protocol conformance.
+
+
+## 2026-12-18 — Three-level nested use custom-property inheritance L1596
+
+Added a grouped pixel regression in `engine_viewport_test.go` covering a three-level `<use>` chain and leaf `clip-path: var(--instance-clip, var(--fallback-clip, none))`. Three outer instances exercise the primary custom property, the nested fallback property, and independent primary values. Pixel checks cover both clipped and unclipped areas to detect sibling leakage. No production change or new test file was needed in this increment.
+
+**Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. This targeted case does not establish complete custom-property or SVG protocol coverage.
