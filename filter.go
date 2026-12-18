@@ -54,7 +54,14 @@ func isSVGFilterInertChildElement(name string) bool {
 // inside transfer-function and merge-node elements. A static renderer keeps
 // these nodes inert rather than evaluating time-dependent animation.
 func isSVGFilterAnimationChildElement(name string) bool {
-	return isSVGFilterInertChildElement(name) || name == "animate" || name == "set"
+	// SVG animation elements are accepted in these child positions, but this
+	// renderer is intentionally static: none of them are evaluated.
+	switch name {
+	case "animate", "animateMotion", "animateTransform", "set":
+		return true
+	default:
+		return isSVGFilterInertChildElement(name)
+	}
 }
 
 // isSVGDescriptiveElement reports the SVG descriptive elements that do not
