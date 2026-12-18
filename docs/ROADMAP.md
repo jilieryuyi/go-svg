@@ -16108,3 +16108,8 @@ Added a transform-list interaction case combining both skew axes, rotation, tran
 ## 2026-12-18 — L1542: nested use instance transform composition
 
 Added a two-level use chain with per-instance x/y and translate transforms to the existing viewport regression file. Pixel checks cover the composed placement and several wrong intermediate positions. Next extend the matrix to non-commuting rotation/scale and clip interactions after runtime validation.
+
+
+## 2026-12-18 — L1543: transformed clip boundary regression
+
+Added pixel inclusion/exclusion assertions for a translated userSpaceOnUse clip rectangle. Integer-aligned edge-adjacent pixels are covered; fractional-edge antialiasing and independent-renderer comparison remain outstanding.
