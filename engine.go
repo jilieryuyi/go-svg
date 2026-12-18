@@ -5314,13 +5314,28 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
  // Feature queries and compound expressions are left inactive until the
  // renderer exposes a viewport/device media environment.
  func cssMediaQueryMatchesSVG(query string) bool {
-  switch strings.ToLower(strings.TrimSpace(query)) {
-  case "all", "screen":
-   return true
-  default:
-   return false
-  }
- }
+	// A comma-separated media query list is an OR-list. Each member is
+	// intentionally limited to a media type with an optional CSS modifier.
+	for _, member := range splitCSSSelectorList(query) {
+		fields := strings.Fields(strings.ToLower(strings.TrimSpace(member)))
+		if len(fields) == 0 || len(fields) > 2 {
+			continue
+		}
+		modifier := ""
+		mediaType := fields[0]
+		if fields[0] == "not" || fields[0] == "only" {
+			if len(fields) != 2 { continue }
+			modifier, mediaType = fields[0], fields[1]
+		}
+		matches := mediaType == "all" || mediaType == "screen"
+		if mediaType != "all" && mediaType != "screen" && mediaType != "print" {
+			continue
+		}
+		if modifier == "not" { matches = !matches }
+		if matches { return true }
+	}
+	return false
+}
 \nfunc collectCSSRules(root *svgNode) []cssStyleRule {
 	var out []cssStyleRule
 	order := 0
