@@ -16078,3 +16078,40 @@ func TestNestedSVGViewportOverflowCSSDeclarationsAndWideKeywords(t *testing.T) {
 		})
 	}
 }
+
+// L1553: invalid overflow values use the property's initial visible value;
+// var() fallback and custom-property substitution are resolved before clipping.
+func TestNestedSVGViewportOverflowInvalidValuesAndVarFallback(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		attributes  string
+		wantOutside bool
+	}{
+		{name: "invalid-presentation-value", attributes: `overflow="sideways"`, wantOutside: true},
+		{name: "invalid-inline-value", attributes: `style="overflow: sideways"`, wantOutside: true},
+		{name: "unresolved-var-without-fallback", attributes: `overflow="var(--missing)"`, wantOutside: true},
+		{name: "unresolved-var-hidden-fallback", attributes: `overflow="var(--missing, hidden)"`, wantOutside: false},
+		{name: "custom-property-visible", attributes: `style="--viewport-overflow: visible; overflow: var(--viewport-overflow)"`, wantOutside: true},
+		{name: "custom-property-hidden", attributes: `style="--viewport-overflow: hidden; overflow: var(--viewport-overflow)"`, wantOutside: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+				<svg x="10" y="5" width="10" height="10" ` + tc.attributes + `>
+					<rect x="0" y="0" width="20" height="10" fill="green"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 30})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			outside := img.RGBAAt(22, 10)
+			if tc.wantOutside {
+				if outside != (color.RGBA{G: 128, A: 255}) && outside != (color.RGBA{G: 255, A: 255}) {
+					t.Errorf("outside viewport pixel = %#v, want opaque green", outside)
+				}
+			} else if outside != (color.RGBA{}) {
+				t.Errorf("outside viewport pixel = %#v, want transparent", outside)
+			}
+		})
+	}
+}
