@@ -2168,3 +2168,51 @@ func TestSVGFillStrokeUseSharedPostSubstitutionCascadeResolver(t *testing.T) {
 		}
 	})
 }
+
+// L1382: color participates in the shared post-substitution cascade before
+// currentColor is consumed by fill/stroke.
+func TestSVGColorUsesSharedPostSubstitutionCascadeResolver(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI}
+	root.children = []*svgNode{{
+		name: "style", namespaceURI: svgNamespaceURI, parent: root,
+		text: "@layer base, override; " +
+			"@layer base { #target { color: red; fill: currentColor; } } " +
+			"@layer override { #target { color: var(--missing, revert-layer); } }",
+	}}
+	node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+	got := styleFor(node, svgStyle{currentColor: color.Black, fill: color.Black})
+	current := color.NRGBAModel.Convert(got.currentColor).(color.NRGBA)
+	fill := color.NRGBAModel.Convert(got.fill).(color.NRGBA)
+	if current != (color.NRGBA{R: 255, A: 255}) || fill != current {
+		t.Fatalf("currentColor/fill after rollback = (%#v, %#v), want red", current, fill)
+	}
+
+	t.Run("presentation hint is restored after author rollback", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer only { #target { color: var(--missing, revert-layer); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target", "color": "lime"}, parent: root}
+		got := styleFor(node, svgStyle{currentColor: color.Black})
+		current := color.NRGBAModel.Convert(got.currentColor).(color.NRGBA)
+		if current != (color.NRGBA{G: 255, A: 255}) {
+			t.Fatalf("currentColor after author-layer exhaustion = %#v, want lime", current)
+		}
+	})
+
+	t.Run("invalid computed color inherits", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "#target { color: var(--missing); }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		parentColor := color.NRGBA{B: 255, A: 255}
+		got := styleFor(node, svgStyle{currentColor: parentColor})
+		current := color.NRGBAModel.Convert(got.currentColor).(color.NRGBA)
+		if current != parentColor {
+			t.Fatalf("currentColor after invalid substitution = %#v, want inherited %#v", current, parentColor)
+		}
+	})
+}
