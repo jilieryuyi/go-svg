@@ -10124,3 +10124,10 @@ Extended the existing paint_test.go path-length sampling gate matrix through the
 3. Verify custom-property inheritance and fallback behavior through actual ancestor/child computed styles, including cycles and invalid substitutions.
 4. Keep path-length sampling activation separate from dash calibration and preserve the ordinary 0.25 tessellation path when no valid computed value exists.
 5. Run focused and full Go validation plus browser-reference comparisons when a source checkout/runtime is available; do not promote authored fixtures to executed evidence.
+
+
+## Active SVG protocol coverage — L1417 path-length CSS-wide keywords (2026-12-18)
+
+Added a grouped CSS-wide keyword regression matrix to the existing paint_test.go. It checks initial/unset resolving to the property's initial none state, revert/revert-layer with no modeled lower author origin/layer, explicit inherit reading a parent's computed pathLength presentation value, and the property's non-inherited default behavior. This keeps the semantic distinction between explicit inheritance and ordinary inheritance visible.
+
+**Evidence status: authored / runtime-unverified.** The tests have not been executed. Revert behavior with real stylesheet origin/layer stacks is not established by the no-lower-layer unit cases; stylesheet selector matching, important-layer reversal, and invalid declaration recovery remain open.
