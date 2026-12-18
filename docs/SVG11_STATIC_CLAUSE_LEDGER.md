@@ -1909,3 +1909,10 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-057 | Coordinate transformations applied to ClipPath resources | Resource-level objectBoundingBox intersection follows a vertical skew together with the target translation; inside/outside pixel probes distinguish the transformed half-clip | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew/skewY_resource` | Authored — unverified | Execute pixel probes and compare against an independent SVG renderer |
+
+
+## L1298b — compound resource transform
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-058 | Ordered composition of transform-list operations on a ClipPath resource | Resource transform combines translation and skewY before objectBoundingBox intersection; inside/outside probes validate the composed result relative to a translated target | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew/translated_skewY_resource` | Authored — unverified | Confirm transform-list multiplication order and pixel coordinates with execution and an independent renderer |
