@@ -9785,3 +9785,31 @@ func TestUseReferenceIgnoresTargetRootRequiredFeatures(t *testing.T) {
 	outside := color.NRGBAModel.Convert(img.At(2, 6)).(color.NRGBA)
 	if outside.A != 0 { t.Fatalf("outside use instance pixel = %#v, want transparent", outside) }
 }
+
+
+// L1282: conditional processing remains active below a referenced use target
+// root, including first-eligible-child selection in nested switch containers.
+func TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+		<defs>
+			<g id="conditional-group">
+				<switch>
+					<rect width="8" height="12" fill="red"
+						requiredFeatures="urn:renderer:unadvertised-feature"/>
+					<rect x="8" width="8" height="12" fill="blue"/>
+				</switch>
+			</g>
+		</defs>
+		<use href="#conditional-group" x="4"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 12})
+	if err != nil { t.Fatalf("Render(use nested switch): %v", err) }
+	selected := color.NRGBAModel.Convert(img.At(14, 6)).(color.NRGBA)
+	if selected.B < 200 || selected.R > 40 || selected.A < 240 {
+		t.Fatalf("selected descendant pixel = %#v, want opaque blue", selected)
+	}
+	ineligible := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA)
+	if ineligible.A != 0 { t.Fatalf("ineligible descendant pixel = %#v, want transparent", ineligible) }
+	outside := color.NRGBAModel.Convert(img.At(2, 6)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("outside use instance pixel = %#v, want transparent", outside) }
+}
