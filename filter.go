@@ -4622,9 +4622,14 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		scale, err := parseFilterNumber(primitive.attrs["scale"], 0)
 		if err != nil { return image.Rectangle{}, false, err }
 		// Channel values are in [0,255], so displacement is bounded by
-		// +/- scale/2. Bilinear source sampling needs a one-pixel fringe.
-		radius := math.Ceil(math.Abs(scale)/2) + 1
-		return expand(radius, radius)
+		// +/- scale/2 in primitive user space. Project that square support
+		// through the complete affine linear transform before adding the
+		// one-device-pixel bilinear sampling fringe.
+		radius := math.Abs(scale) / 2
+		return expand(
+			math.Abs(transform.a)*radius+math.Abs(transform.c)*radius+1,
+			math.Abs(transform.b)*radius+math.Abs(transform.d)*radius+1,
+		)
 	case "feDropShadow":
 		dx, err := parseFilterNumber(primitive.attrs["dx"], 2)
 		if err != nil { return image.Rectangle{}, false, err }
