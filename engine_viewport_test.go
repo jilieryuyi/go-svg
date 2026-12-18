@@ -15155,3 +15155,69 @@ func TestHiddenGeometryUsesStylesheetDisplayCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L1514: subtree paint-bound capability checks must share the computed
+// display cascade used by analytical geometry bounds.
+func TestHiddenSubtreePaintBoundsUseComputedDisplay(t *testing.T) {
+	cases := []struct {
+		name string
+		style string
+		inline string
+	}{
+		{
+			name: "stylesheet selector",
+			style: "#target { display: none }",
+		},
+		{
+			name: "custom property fallback",
+			inline: "display:var(--missing, none)",
+		},
+		{
+			name: "nested custom property",
+			inline: "--hidden:none; display:var(--missing, var(--hidden))",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			inline := ""
+			if tc.inline != "" {
+				inline = " style=\"" + tc.inline + "\""
+			}
+			markup := "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>" + tc.style + "</style>" +
+				"<g id=\"target\"" + inline + "><foreignObject width=\"10\" height=\"10\"/></g></svg>"
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil {
+				t.Fatalf("parseSVG() error = %v", err)
+			}
+			var target *svgNode
+			var find func(*svgNode)
+			find = func(n *svgNode) {
+				if n == nil || target != nil {
+					return
+				}
+				if n.attrs["id"] == "target" {
+					target = n
+					return
+				}
+				for _, child := range n.children {
+					find(child)
+				}
+			}
+			find(root)
+			if target == nil {
+				t.Fatal("target group not found")
+			}
+			parent := svgStyle{fontSize: 16}
+			if !svgNodeDisplayNone(target, parent) {
+				t.Fatal("test setup: target should compute to display:none")
+			}
+			if !svgSubtreeHasGeometryOnlyPaintBounds(target, parent) {
+				t.Fatal("hidden subtree should not require non-geometric paint bounds")
+			}
+			if !svgSubtreeHasSupportedPaintBounds(target, parent, nil, nil) {
+				t.Fatal("hidden subtree should be accepted by supported paint-bounds check")
+			}
+		})
+	}
+}
