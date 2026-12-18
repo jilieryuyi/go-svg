@@ -9966,3 +9966,6 @@ L1403 CSS grammar follow-up: added pre-cascade validation for CSS `path-length` 
 
 
 L1403 CSS variable correction: validate the substituted result of a `var()` path-length declaration against the CSS length grammar. A variable that resolves to a positive unitless number is invalid at computed-value time and must not be accepted as a CSS length. Added a fallback regression with `path-length: var(--pl)` and a unitless custom-property value.
+
+
+L1403 CSS variable test correction: the regression now reflects CSS invalid-at-computed-value semantics. A syntactically valid `var()` declaration wins the cascade; if its substituted value is an invalid positive unitless number, `path-length` computes to its initial value (`none`) and does not revive the lower-priority `pathLength` presentation hint. This is distinct from a syntactically invalid declaration, which is discarded before cascade and can leave the hint eligible.
