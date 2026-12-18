@@ -43336,9 +43336,13 @@ func TestUseReferencedFilteredNestedSVGDefersViewportClipPerInstance(t *testing.
 				preserveAspectRatio="none" overflow="visible" filter="url(#blur)">
 				<rect x="-2" y="1" width="1" height="2" fill="red"/>
 			</svg>
+			<svg id="plain" width="8" height="4" viewBox="0 0 8 4" preserveAspectRatio="none">
+				<rect x="-2" y="1" width="1" height="2" fill="blue"/>
+			</svg>
 		</defs>
 		<use href="#filtered" x="4" y="2"/>
 		<use href="#filtered" x="16" y="2"/>
+		<use href="#plain" x="24" y="2"/>
 	</svg>`
 	img, err := Render([]byte(svg), Options{Width: 28, Height: 8})
 	if err != nil { t.Fatalf("Render use instances of filtered nested SVG: %v", err) }
@@ -43353,5 +43357,12 @@ func TestUseReferencedFilteredNestedSVGDefersViewportClipPerInstance(t *testing.
 	}
 	if got := img.RGBAAt(12, 3); got.A != 0 {
 		t.Fatalf("first referenced instance leaked into gap between instances: %#v", got)
+	}
+	for y := 2; y < 6; y++ {
+		for x := 24; x < 32; x++ {
+			if got := img.RGBAAt(x, y); got.A != 0 {
+				t.Fatalf("deferred clip state leaked into unfiltered use instance at (%d,%d): %#v", x, y, got)
+			}
+		}
 	}
 }
