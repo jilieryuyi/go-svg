@@ -17673,3 +17673,25 @@ func TestUseObjectBoundingBoxClipPathComposesReferencedGroupTransform(t *testing
   if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
  }
 }
+
+
+// L1599: objectBoundingBox bounds must include nested use geometry and each
+// nested use's local placement before the outer use instance is positioned.
+func TestUseObjectBoundingBoxClipPathUsesNestedUseGeometryBounds(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="8"><defs>` +
+  `<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width=".5" height="1"/></clipPath>` +
+  `<rect id="leaf" x="2" width="8" height="8" fill="teal"/>` +
+  `<g id="nested"><use href="#leaf" x="4"/></g></defs>` +
+  `<use href="#nested" x="0" clip-path="url(#half)"/>` +
+  `<use href="#nested" x="16" clip-path="url(#half)"/></svg>`
+ img, err := Render([]byte(src), Options{Width:36,Height:8})
+ if err != nil { t.Fatalf("Render() error = %v",err) }
+ cases := []struct { x int; want bool }{
+  {5,false},{6,true},{8,true},{9,true},{10,false},{12,false},
+  {21,false},{22,true},{24,true},{25,true},{26,false},{28,false},
+ }
+ for _, tc := range cases {
+  got := img.RGBAAt(tc.x,4).A != 0
+  if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
+ }
+}
