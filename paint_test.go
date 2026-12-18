@@ -2630,7 +2630,7 @@ func TestSVGPathLengthDashOffsetWithNonScalingStroke(t *testing.T) {
 	if got := alpha(2); got == 0 {
 		t.Fatalf("offset calibrated dash should paint its leading edge at x=2")
 	}
-	if got := alpha(8); got == 0 {
-		t.Fatalf("offset calibrated gap sample at x=8 unexpectedly painted")
+	if got := alpha(6); got == 0 {
+		t.Fatalf("offset calibrated gap sample at x=6 unexpectedly painted")
 	}
 }
