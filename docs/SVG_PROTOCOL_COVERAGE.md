@@ -11749,3 +11749,10 @@ Added a consolidated regression in stroke_test.go for quadratic Bézier, cubic B
 Added a Render regression in svg2image_test.go for cubic Bézier and elliptical-arc paths. Each case compares two equivalent author-distance/dasharray ratios (pathLength=20 with dasharray=2 3, versus pathLength=40 with dasharray=4 6) pixel-for-pixel. This verifies that pathLength calibration is applied in the actual rendering pipeline for curved geometry, rather than only in the path-length helper. Runtime execution and independent renderer comparison remain pending.
 
 - **Status: regression source committed; runtime-unverified.**
+
+
+### L1690 — Transformed pathLength curve calibration (2026-12-19)
+
+Extended the Render-level pathLength dash equivalence regression with transformed cubic Bézier geometry and a transformed elliptical arc using vector-effect="non-scaling-stroke". The paired cases retain pixel-for-pixel equivalence for proportionally equivalent pathLength/dasharray values after translation and non-uniform scaling. This is an integration regression source only; runtime execution and independent SVG renderer comparison remain pending.
+
+- **Status: regression source committed; runtime-unverified.**
