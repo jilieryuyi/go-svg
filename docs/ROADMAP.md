@@ -15060,3 +15060,14 @@ The production path-length scaler already separates each dash component's unscal
 **Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
 
 Next L1436: exercise the same mixed-component rules under transformed geometry and `vector-effect="non-scaling-stroke"`; confirm the calibration length is measured in the correct coordinate space and percentage contributions remain untouched. Include mixed absolute/percentage dashoffset cases only where the expected phase can be stated unambiguously.
+
+
+## 2026-12-18 — SVG conformance L1436 checkpoint
+
+Added `TestSVGPathLengthMixedDashValuesAcrossTransformModes` to `paint_test.go`. A translated/scaled path uses mixed absolute/percentage `calc()` values for both `stroke-dasharray` and `stroke-dashoffset`. Two public-render comparisons verify that CSS `path-length: 6px` and `pathLength="6"` agree under ordinary stroke and `vector-effect="non-scaling-stroke"`.
+
+Audit confirmed existing tests already cover the coordinate-space distinction: ordinary strokes calibrate against local geometry before element transforms, while non-scaling strokes use transformed host-space geometry; existing L1391 cases also verify dash positions and stroke-width behavior. L1436 therefore adds mixed-value integration coverage without changing production code absent a demonstrated defect.
+
+**Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
+
+Next L1437: extend the coordinate-space matrix to non-uniform scale and rotation, including nested group transforms. Check that path-length measurement uses the full composed transform for non-scaling strokes while ordinary strokes remain invariant to those transforms; add a dashoffset phase assertion only where pixel boundaries are deterministic.
