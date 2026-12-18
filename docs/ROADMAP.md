@@ -15408,3 +15408,10 @@ Added a single grouped regression matrix for degenerate endpoint tangent fallbac
 Marker-consumer audit found that the smooth cubic `S` parser branch flattened geometry and updated smooth-control history but did not populate `segmentOut`/`segmentIn`. As a result, its marker endpoint tangent metadata remained zero even when the curve had a well-defined derivative. Fixed the `S` branch to use the same first-nonzero control-vector fallback as `C`, and added grouped tests for coincident reflected/second controls and endpoint-chord fallback.
 
 **Status:** implementation and regression committed; runtime-unverified. Next: audit smooth quadratic `T` and arc tangent metadata through rendered Marker placement, then run focused Path/Marker tests when execution is available.
+
+
+## 2026-12-18 — SVG Path conformance L1477
+
+Added grouped smooth-quadratic (T) marker-tangent regressions to the existing `path_parser_test.go`. The cases cover reflected-control continuity after `Q`, coincident reflected-control fallback to the endpoint chord, and reflection-history reset after an intervening line command. A Marker-orientation assertion consumes the parser's analytic incoming/outgoing vectors at the Q/T junction and final T endpoint.
+
+**Status:** test source committed; runtime-unverified. No production change was made because the current T branch already computes the expected analytic derivatives on source inspection. Next: audit elliptical-arc marker tangents end-to-end (including radii correction, rotation, sweep/large-arc combinations, zero radii, and coincident endpoints), then continue the SVG 1.1 §11.6.3 Marker conformance matrix.
