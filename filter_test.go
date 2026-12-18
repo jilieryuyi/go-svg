@@ -41124,3 +41124,23 @@ func TestSVGFilterSkipsRegionAndResourceWorkForDisconnectedTrees(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterPrimaryGraphIndicesRemainStableAfterInactiveNodes(t *testing.T) {
+	baseFilter := `<feFlood flood-color="#2040c0" result="base"/><feOffset in="future" dx="0" dy="0" result="offset"/><feFlood flood-color="#20c040" result="future"/><feMerge><feMergeNode in="unresolved"/><feMergeNode in="base"/><feMergeNode in="offset"/></feMerge>`
+	withInactive := `<feFlood flood-color="red" result="orphan-a"/><feOffset in="orphan-a" dx="3" result="orphan-b"/><feFlood display="none" flood-color="yellow" result="hidden"/><feFlood requiredFeatures="urn:go-svg:test-unsupported-feature" flood-color="magenta" result="excluded"/>` + baseFilter
+	render := func(filterChildren string) *image.RGBA {
+		t.Helper()
+		svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs><filter id="f">` + filterChildren + `</filter></defs><rect x="2" y="2" width="10" height="7" fill="blue" filter="url(#f)"/></svg>`)
+		got, err := Render(svg, Options{Width: 16, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(Filter graph): %v", err)
+		}
+		return got
+	}
+	want := render(baseFilter)
+	got := render(withInactive)
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("inactive nodes or disconnected components shifted primary Filter graph indices or changed forward/unresolved and feMerge input resolution")
+	}
+}
