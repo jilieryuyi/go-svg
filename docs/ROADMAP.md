@@ -17750,3 +17750,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** existing implementation path 100% for the focused case; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** test committed directly to `main`; runtime-unverified.
 - **Next:** investigate actual selected-font glyph advances/kerning and reconcile that with the current deterministic width approximation.
+
+
+### Incremental implementation checkpoint — L1722 (2026-12-19)
+
+- Layout width accumulation now consults explicit-size glyph advances from the configured render-scoped font fallback chain for ordinary characters and spaces, instead of always using half-em.
+- No-font fallback remains half-em; missing configured glyphs contribute zero as in the current paint omission path. Tab remains a separate 2em approximation.
+- Added a grouped custom-font regression with non-half-em advances for letters and spaces.
+- **Progress:** implementation 100% for the scoped path; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and test committed directly to `main`; runtime-unverified.
+- **Next:** audit kerning and fallback transitions, and assess a bounded shaped-run measurement strategy.
