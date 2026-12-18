@@ -2867,3 +2867,13 @@ Added `TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride` to the exi
 - **Progress: 3/4 tasks complete (75%)** — two-level nested viewport percentage basis, child override, and ordinary/non-scaling stroke oracles plus documentation; focused/full Go execution and independent-renderer comparison remain.
 - No new test file; all rounded-rectangle pathLength dash-offset regressions remain grouped in `rounded_rect_test.go`.
 - Next: verify percentage declarations inherited across the nested SVG boundary preserve percentage semantics (rather than a parent-resolved numeric value), audit/fix cascade representation if needed, then run runtime validation.
+
+
+## L1452 — inherited percentage dash-offset across nested SVG viewports (2026-12-19)
+
+Source audit found that `styleFor` converted a percentage dash-offset to a numeric value before a nested `<svg>` established its descendant viewport. Inheritance then copied the parent-resolved number, losing the percentage semantics. Added `svgStyle.dashOffsetRaw` and `svgReResolveInheritedDashOffset`: percentage-bearing values are retained through inheritance and re-resolved after each nested SVG updates its normalized viewport diagonal; the pathLength absolute/unscaled split is refreshed at the same time. Added `TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes` to the existing `rounded_rect_test.go`, comparing a percentage inherited across two nested viewBoxes with a numeric deepest-viewport oracle for ordinary and `non-scaling-stroke` rendering.
+
+- **Status: production fix and regression source committed; runtime-unverified.**
+- **Progress: 3/4 tasks complete (75%)** — cascade raw-value preservation, nested viewport re-resolution, and ordinary/non-scaling Render regression plus documentation; focused/full Go execution and independent-renderer comparison remain.
+- Scope note: this change addresses `stroke-dashoffset`; inherited percentage `stroke-dasharray` needs a separate audit because its list components are stored independently.
+- Next: audit percentage-bearing dasharray inheritance across nested SVG viewports, then run focused/full Go validation and independent-renderer comparison.
