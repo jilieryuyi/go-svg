@@ -17387,3 +17387,42 @@ func TestClipPathMalformedIRIsAndCSSWideInitialValuesDoNotSuppressTarget(t *test
   })
  }
 }
+
+// L1590: clip-path's explicit inherit keyword resolves against the parent
+// computed declaration instead of being mistaken for a non-URL value.
+func TestClipPathExplicitInheritResolvesParentDeclaration(t *testing.T) {
+ parent := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"clip-path": "url(#parent-clip)"}}
+ child := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"style": "clip-path: inherit"}, parent: parent}
+ got, ok := styleProperty(child, "clip-path")
+ if !ok || got != "url(#parent-clip)" {
+  t.Fatalf("inherited clip-path = %q, ok=%v; want parent URL", got, ok)
+ }
+}
+
+// L1590: presentation hints, stylesheet rules, inline declarations, revert,
+// and revert-layer must preserve their distinct cascade precedence.
+func TestClipPathCascadePrecedenceAndRollback(t *testing.T) {
+ cases := []struct { name, stylesheet, attribute, inline string; left, right bool }{
+  {name: "stylesheet overrides presentation attribute", stylesheet: "#target { clip-path: url(#right); }", attribute: "url(#left)", left: false, right: true},
+  {name: "inline overrides stylesheet", stylesheet: "#target { clip-path: url(#right); }", inline: "clip-path: url(#left)", left: true, right: false},
+  {name: "revert reaches initial value", stylesheet: "#target { clip-path: revert; }", attribute: "url(#left)", left: true, right: true},
+  {name: "revert-layer reveals presentation hint", stylesheet: "@layer only { #target { clip-path: revert-layer; } }", attribute: "url(#left)", left: true, right: false},
+ }
+ for _, tc := range cases {
+  t.Run(tc.name, func(t *testing.T) {
+   attr := ""; if tc.attribute != "" { attr = " clip-path=\"" + tc.attribute + "\"" }
+   inline := ""; if tc.inline != "" { inline = " style=\"" + tc.inline + "\"" }
+   style := ""; if tc.stylesheet != "" { style = "<style>" + tc.stylesheet + "</style>" }
+   src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">` + style +
+    `<defs><clipPath id="left"><rect width="8" height="12"/></clipPath><clipPath id="right"><rect x="8" width="8" height="12"/></clipPath></defs>` +
+    `<rect id="target" width="16" height="12" fill="teal"` + attr + inline + `/></svg>`
+   img, err := Render([]byte(src), Options{Width: 16, Height: 12})
+   if err != nil { t.Fatalf("Render() error = %v", err) }
+   left := img.RGBAAt(3, 6).A == 255
+   right := img.RGBAAt(12, 6).A == 255
+   if left != tc.left || right != tc.right {
+    t.Fatalf("visible halves = (%v,%v), want (%v,%v)", left, right, tc.left, tc.right)
+   }
+  })
+ }
+}
