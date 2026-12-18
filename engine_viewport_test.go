@@ -14817,3 +14817,65 @@ func TestNestedSVGRenderClipUsesSelectedFontXHeight(t *testing.T) {
 		t.Fatalf("outside selected-font clip pixel = %#v, want transparent", outside)
 	}
 }
+
+
+// L1506: <use> geometry bounds resolve x/y with the instance's selected font metric.
+func TestUseGeometryBoundsUseSelectedFontXHeight(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"id": "shape", "width": "10", "height": "10",
+	}}
+	use := &svgNode{name: "use", attrs: map[string]string{
+		"href": "#shape", "x": "4ex", "y": "2ex",
+		"font-family": "Example Sans", "font-size": "20px",
+	}}
+	budget := &temporarySurfaceBudget{
+		fontProvider: foreignFontProviderAdapter{
+			provider: selectedXHeightRenderTestFontProvider{face: &selectedXHeightRenderTestFontFace{}},
+		},
+	}
+	got, err := nodeGeometryBoundsWithViewport(
+		use, map[string]*svgNode{"shape": target}, nil, 100, 80, 20, 16, budget,
+		svgBoundsOptions{parentStyle: svgStyle{fontSize: 20}},
+	)
+	if err != nil {
+		t.Fatalf("nodeGeometryBoundsWithViewport(use): %v", err)
+	}
+	want := floatBounds{minX: 49.6, minY: 24.8, maxX: 59.6, maxY: 34.8, valid: true}
+	if !got.valid || math.Abs(got.minX-want.minX) > 1e-9 ||
+		math.Abs(got.minY-want.minY) > 1e-9 ||
+		math.Abs(got.maxX-want.maxX) > 1e-9 ||
+		math.Abs(got.maxY-want.maxY) > 1e-9 {
+		t.Fatalf("use geometry bounds = %#v, want %#v", got, want)
+	}
+}
+
+// L1506: clip-path placement for <use> must match the selected-font x/y offset
+// used by the actual referenced subtree, rather than the 0.5em fallback.
+func TestUseClipPathOffsetUsesSelectedFontXHeight(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 100, 80
+	opts.FontProvider = selectedXHeightRenderTestFontProvider{face: &selectedXHeightRenderTestFontFace{}}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<defs>
+			<rect id="shape" width="10" height="10" fill="red"/>
+			<clipPath id="c">
+				<rect width="10" height="10"/>
+			</clipPath>
+		</defs>
+		<use href="#shape" x="4ex" y="2ex"
+			font-family="Example Sans" font-size="20px"
+			clip-path="url(#c)"/>
+	</svg>`)
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(use clip selected-font offset): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(54, 29)).(color.NRGBA)
+	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("inside <use> clip pixel = %#v, want opaque red", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(44, 29)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("outside <use> clip pixel = %#v, want transparent", outside)
+	}
+}
