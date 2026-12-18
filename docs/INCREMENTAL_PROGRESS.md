@@ -432,3 +432,14 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - The attribute parser and nth-clause splitter still use legacy helper implementations after the enclosing source span has been charged. Further decomposition into byte-by-byte budget-aware helpers may be warranted if those helpers gain additional nested parsing.
 
 **Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1784 — CSS decoding and pseudo-validation budgets (2026-12-19)
+
+- Added budget-aware CSS identifier and string decoding entry points; decoding work now debits the caller-provided budget instead of silently performing a second unmetered pass.
+- Specificity calculation uses budget-aware identifier decoding for ID/class/type selector components.
+- `:lang()` and `:dir()` pseudo argument validation now charges the argument scan after the pseudo parser has isolated it.
+- Added grouped regressions in `gradient_test.go` for identifier decoding, string decoding, and lang/dir pseudo validation exhaustion.
+- Attribute parsing remains protected by the enclosing attribute source-span charge introduced in L1783; its individual token decoding helpers are not yet all threaded with the same budget pointer.
+
+**Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
