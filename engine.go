@@ -4794,6 +4794,10 @@ func parseCSSPseudoAtWithinBudget(s string,start int,budget *int)(name,argument 
 		if j>=len(s)||depth!=0{return "","",start,false}
 		argument=cssTrimWhitespace(s[i+1:j]);i=j+1
 	}
+	if name=="lang"||name=="dir" {
+		if len(argument)>*budget{*budget=0;return "", "", start, false}
+		*budget-=len(argument)
+	}
 	switch name {
 	case "root","scope","first-child","last-child","only-child","first-of-type","last-of-type","empty":
 		if argument!=""{return "","",start,false}
