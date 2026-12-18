@@ -10435,3 +10435,10 @@ Reviewed the existing `parseSVGFilterCustomIdent` and `normalizeSVGFilterIdentif
 No production change was indicated. Test execution remains unverified. References: https://www.w3.org/TR/filter-effects/ and https://www.w3.org/TR/css-values-4/#custom-idents.
 
 Status: committed — execution unverified. Next L1324: exercise invalid identifier fallback through actual rendered output for primary, secondary, and merge-node input slots, and verify invalid result names are ignored without corrupting implicit chaining.
+
+
+## Active SVG protocol coverage — L1324 update (2026-12-18)
+
+Added render-level regression coverage for invalid CSS custom-ident values in the primary, secondary, and merge-node input slots, and for invalid `result` names. The test checks actual output pixels, including implicit chaining after an invalid result attribute is discarded. This complements the existing parser and dependency-plan tests.
+
+No production code change was identified. Test execution remains unverified. Next L1325: audit CSS escape corner cases and attribute namespace boundaries, then add consolidated parser/render regressions for any gaps.
