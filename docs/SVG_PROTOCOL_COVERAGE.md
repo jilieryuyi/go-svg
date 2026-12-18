@@ -9650,3 +9650,16 @@ Added `TestSVGPathLengthCurveMeasurementUsesTightTolerance` to the existing `pai
 2. Verify transformed geometry and `vector-effect="non-scaling-stroke"` do not apply the calibration in the wrong coordinate space.
 3. Add focused pixel regressions in the existing `paint_test.go` and path-related test file.
 4. Compare the resulting dash positions with an independent SVG renderer; do not claim full pathLength conformance from unit tests alone.
+
+## Active SVG protocol coverage — L1390 implementation (2026-12-18)
+
+Reviewed the existing path-length accumulator: closed subpaths include their closing segment, and all subpaths in a path element contribute to one calibration distance. Added `TestSVGPathLengthIncludesClosedAndMultipleSubpaths` to verify a closed 3-4-5 path plus a separate subpath. Confirmed the render pipeline calculates the ratio from untransformed local-user-space parsed paths before building transformed raster geometry; added `TestSVGPathLengthCalibrationUsesLocalUserSpaceGeometry` and `TestSVGPathLengthDashCalibrationPrecedesElementTransform`.
+
+No new test file was added. **Evidence status: authored / runtime-unverified.** No local formatting, focused/full Go tests, vet, race validation, or independent renderer comparison has been executed. Non-scaling-stroke interaction remains open.
+
+### Next L1391 plan
+
+1. Trace `vector-effect="non-scaling-stroke"` through stroke geometry, dash segmentation, and transform application.
+2. Verify `pathLength` calibration is applied in the correct coordinate space for normal and non-scaling strokes.
+3. Cover scaled and rotated paths, dash offsets, and stroke widths with grouped pixel regressions in `paint_test.go`.
+4. Do not close this clause area until the transform ordering is verified against SVG behavior and an independent renderer.
