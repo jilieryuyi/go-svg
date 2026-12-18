@@ -5562,3 +5562,20 @@ func TestCSSLayerDuplicateReuseAndNestedPathCountLimit(t *testing.T) {
 		if rules[0].layerOrder != maxCSSLayerCount-3 { t.Fatalf("survivor layer order=%d, want %d; nested partial registrations leaked", rules[0].layerOrder, maxCSSLayerCount-3) }
 	})
 }
+
+// L1814: layer identity is document-wide across stylesheets, while
+// anonymous layers and equal child names under different parents stay distinct.
+func TestCSSLayerIdentityAcrossStylesheets(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	first := &svgNode{name: "style", text: "@layer shared.child { rect { fill: red; } } @layer left.child { circle { fill: blue; } } @layer { path { fill: green; } }", parent: root}
+	second := &svgNode{name: "style", text: "@layer shared.child { ellipse { fill: black; } } @layer right.child { polygon { fill: orange; } } @layer { line { stroke: purple; } }", parent: root}
+	root.children = []*svgNode{first, second}
+	rules := collectCSSRules(root)
+	if len(rules) != 6 { t.Fatalf("collectCSSRules() returned %d rules, want 6: %#v", len(rules), rules) }
+	bySelector := make(map[string]cssStyleRule, len(rules))
+	for _, rule := range rules { bySelector[rule.selector] = rule }
+	for _, selector := range []string{"rect", "circle", "path", "ellipse", "polygon", "line"} { if _, ok := bySelector[selector]; !ok { t.Fatalf("missing %q rule: %#v", selector, rules) } }
+	if bySelector["rect"].layer != bySelector["ellipse"].layer || bySelector["rect"].layerOrder != bySelector["ellipse"].layerOrder { t.Fatalf("same named path across stylesheets lost identity: rect=%#v ellipse=%#v", bySelector["rect"], bySelector["ellipse"]) }
+	if bySelector["circle"].layer == bySelector["polygon"].layer || bySelector["circle"].layerOrder == bySelector["polygon"].layerOrder { t.Fatalf("same child name under distinct parents was aliased: circle=%#v polygon=%#v", bySelector["circle"], bySelector["polygon"]) }
+	if bySelector["path"].layer == bySelector["line"].layer || bySelector["path"].layerOrder == bySelector["line"].layerOrder { t.Fatalf("anonymous layers in separate stylesheets must have independent identities: path=%#v line=%#v", bySelector["path"], bySelector["line"]) }
+}

@@ -12494,3 +12494,10 @@ Added regressions for hexadecimal CSS escapes, simple escaped punctuation, escap
 Added coverage proving repeated declarations of an existing layer path do not consume additional global slots, while each distinct segment in a nested dotted path consumes one slot. A later global-cap overflow must roll back the current stylesheet's emitted rules and all registrations made by that stylesheet; a following stylesheet must reuse the unconsumed order.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1814 — CSS Layer identity across stylesheet boundaries
+
+Coverage now includes cross-stylesheet identity reuse for identical named nested paths, parent-sensitive identity for equal child segments, and independent anonymous-layer identities across style elements. The assertions check both internal layer identity and flattened cascade order.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.

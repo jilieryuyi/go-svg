@@ -3487,3 +3487,10 @@ A CSS escape is part of its identifier token, including hexadecimal escapes and 
 The global layer limit counts distinct registered layer nodes, including intermediate parent nodes created by dotted nested names. Repeated declarations of an existing path reuse its identity and do not increase the count. If a stylesheet exceeds the global limit, that stylesheet's rules and all layer registrations introduced by it are rolled back.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1814 — document-wide CSS cascade-layer identity
+
+Layer names share a document-wide registry across style elements. Repeated named paths retain identity and first-registration order; nested paths are parent-sensitive; anonymous layer blocks are independently identified and do not merge across stylesheet boundaries.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.

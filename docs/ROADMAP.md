@@ -18342,3 +18342,10 @@ Audited CSS layer identifier tokenization and its shared resource accounting. Ad
 Added two grouped regressions for the document-wide CSS Layer registry. Repeated order statements for an already registered path must reuse its existing slot, allowing the next genuinely new layer to receive the final available index. A three-segment nested path must consume three slots (including implicit intermediate parents); if the following declaration exceeds the cap, the complete stylesheet must roll back, including its rule and all newly registered path segments. Tests remain in gradient_test.go.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1814 — cross-stylesheet CSS Layer identity (2026-12-19)
+
+Added a grouped integration regression spanning two style elements. It verifies that an identical named nested path reuses one document-wide identity and order across stylesheets; equal child names under different parents remain distinct; and anonymous layer blocks in separate stylesheets receive independent identities. This locks the document-wide registry semantics without changing production code.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.
