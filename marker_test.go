@@ -14061,3 +14061,89 @@ func TestMarkerShorthandInvalidVarSubstitutionUsesInheritedValue(t *testing.T) {
 		}
 	}
 }
+
+// L1822: Marker shorthand and longhand declarations share one cascade stream.
+// Their relative source order must decide only ties after importance, layer,
+// specificity, and rule order have been compared.
+func TestMarkerShorthandLonghandMixedDeclarationOrder(t *testing.T) {
+	tests := []struct {
+		name, declarations string
+		wantStart, wantMid, wantEnd string
+	}{
+		{
+			name: "longhand follows shorthand",
+			declarations: "marker: url(#all); marker-start: url(#start)",
+			wantStart: "url(#start)", wantMid: "url(#all)", wantEnd: "url(#all)",
+		},
+		{
+			name: "shorthand follows longhand",
+			declarations: "marker-start: url(#start); marker: url(#all)",
+			wantStart: "url(#all)", wantMid: "url(#all)", wantEnd: "url(#all)",
+		},
+		{
+			name: "mid longhand overrides shorthand",
+			declarations: "marker: url(#all); marker-mid: url(#mid)",
+			wantStart: "url(#all)", wantMid: "url(#mid)", wantEnd: "url(#all)",
+		},
+		{
+			name: "end longhand overridden by later shorthand",
+			declarations: "marker-end: url(#end); marker: url(#all)",
+			wantStart: "url(#all)", wantMid: "url(#all)", wantEnd: "url(#all)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			style := &svgNode{name: "style", parent: root, text: ".shape { " + tc.declarations + "; }"}
+			root.children = []*svgNode{style}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			for _, property := range []struct{ name, want string }{
+				{"marker-start", tc.wantStart},
+				{"marker-mid", tc.wantMid},
+				{"marker-end", tc.wantEnd},
+			} {
+				if got := computedMarkerProperty(node, property.name, "none", nil); got != property.want {
+					t.Errorf("%s = %q, want %q", property.name, got, property.want)
+				}
+			}
+		})
+	}
+}
+
+func TestMarkerShorthandLonghandCascadeAcrossInlineAndStylesheet(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, inline, property, want string
+	}{
+		{
+			name: "inline longhand overrides stylesheet shorthand",
+			stylesheet: ".shape { marker: url(#sheet); }",
+			inline: "marker-start: url(#inline-start)",
+			property: "marker-start", want: "url(#inline-start)",
+		},
+		{
+			name: "inline shorthand overrides stylesheet longhand",
+			stylesheet: ".shape { marker-start: url(#sheet-start); }",
+			inline: "marker: url(#inline)",
+			property: "marker-start", want: "url(#inline)",
+		},
+		{
+			name: "stylesheet longhand remains independent of inline shorthand",
+			stylesheet: ".shape { marker-mid: url(#sheet-mid); }",
+			inline: "marker: url(#inline)",
+			property: "marker-mid", want: "url(#inline)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			style := &svgNode{name: "style", parent: root, text: tc.stylesheet}
+			root.children = []*svgNode{style}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+				"class": "shape", "style": tc.inline,
+			}}
+			if got := computedMarkerProperty(node, tc.property, "none", nil); got != tc.want {
+				t.Fatalf("%s = %q, want %q", tc.property, got, tc.want)
+			}
+		})
+	}
+}
