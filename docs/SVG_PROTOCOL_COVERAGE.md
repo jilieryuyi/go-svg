@@ -12409,3 +12409,8 @@ Layer tree flattening now uses an explicit post-order stack instead of recursive
 ## L1798 — CSS Layer path allocation and identity safety (2026-12-19)
 
 Layer path creation now charges the full encoded path-copy cost (parent path, length prefix, separator, and segment) against the stylesheet's shared traversal budget. Named block layers, anonymous block layers, and layer-order statements use the budget-aware helper. Regression coverage checks exact/over-budget behavior, repeated named declarations sharing identity/order, and separate anonymous blocks retaining distinct identities. Runtime and browser validation remain pending.
+
+
+## L1799 — rollback layer registrations from budget-rejected stylesheets (2026-12-19)
+
+When a style element exhausts its shared CSS traversal budget, its emitted rules and all layer-order/tree registrations are now rolled back together. This prevents partially parsed, rejected stylesheets from shifting cascade-layer order in later style elements. A grouped regression uses a deliberately oversized layer-order prelude followed by a valid stylesheet and asserts that the valid layer starts at the first global order. Runtime and browser validation remain pending.
