@@ -3722,3 +3722,21 @@ func TestCSSCustomPropertyIdentifierPreservesNonASCIIWhitespace(t *testing.T) {
 		t.Fatalf("resolved value = %q, want #123456", got)
 	}
 }
+
+// CSS selector tokenization must not treat Unicode whitespace as CSS whitespace.
+func TestCSSSelectorAndAttributeSelectorPreserveNonASCIIWhitespace(t *testing.T) {
+	const nbsp = "\u00a0"
+	parts, ok := parseCSSSelector(nbsp + "rect")
+	if !ok || len(parts) != 1 || parts[0].compound != nbsp+"rect" {
+		t.Fatalf("parseCSSSelector(NBSP+rect) = %#v, %v; want one unchanged identifier", parts, ok)
+	}
+	ids, classes, types, ok := cssSpecificity(nbsp + "rect")
+	if !ok || ids != 0 || classes != 0 || types != 1 {
+		t.Fatalf("CSS specificity for NBSP-prefixed type selector = (%d,%d,%d), %v; want (0,0,1), true", ids, classes, types, ok)
+	}
+
+	name, op, value, flag, ok := parseCSSAttributeFlags("[data-x=foo" + nbsp + "]")
+	if !ok || name != "data-x" || op != "=" || value != "foo"+nbsp || flag != "" {
+		t.Fatalf("attribute selector with NBSP in identifier value = (%q,%q,%q,%q), %v", name, op, value, flag, ok)
+	}
+}
