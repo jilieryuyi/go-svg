@@ -11494,3 +11494,8 @@ The Marker renderer and future resource-aware bounds implementation now have a s
 ## L1637 — Shared Marker viewport content mapping
 
 Marker rendering now uses a shared viewport-content transform that reuses nested SVG viewBox mapping and applies refX/refY afterward. The consolidated Marker tests cover viewBox origin, scaling, reference translation, zero extents, and malformed viewBox values. Resource-aware Marker child bounds and overflow/clip extents remain outstanding; protocol coverage is not claimed complete. Runtime tests pending.
+
+
+## L1638 — Marker child paint bounds mapping
+
+Added a reusable transform-and-optional-viewport-intersection primitive for Marker child paint bounds, driven by the same content matrix as Marker rendering. Consolidated tests cover rotation, viewport clipping, overflow-visible behavior, and fail-closed invalid input. Full child subtree paint traversal, computed overflow, clip-path, and raster comparison remain outstanding; this is not full Marker bounds support.
