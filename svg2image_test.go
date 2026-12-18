@@ -1006,6 +1006,27 @@ func TestRootSVGScaledProductRatioExtremeIntermediates(t *testing.T) {
 }
 
 
+// pathLength scales author dash units by the measured path distance. This
+// checks concrete dash and gap locations, not only equivalence between ratios.
+func TestRenderPathLengthDashPhaseUsesMeasuredAuthorDistance(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><path d="M5 10 H35" fill="none" stroke="black" stroke-width="2" stroke-linecap="butt" pathLength="10" stroke-dasharray="2 2"/></svg>`)
+	img, err := Render(svg, Options{Width: 40, Height: 20})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for _, x := range []int{5, 8, 17, 20, 29, 32} {
+		if img.RGBAAt(x, 10).A == 0 {
+			t.Errorf("expected dash to cover (%d,10)", x)
+		}
+	}
+	for _, x := range []int{12, 14, 24, 26} {
+		if img.RGBAAt(x, 10).A != 0 {
+			t.Errorf("expected dash gap at (%d,10), got alpha %d", x, img.RGBAAt(x, 10).A)
+		}
+	}
+}
+
+
 // Equivalent pathLength/dasharray ratios must produce identical rendered
 // dash geometry on curves and elliptical arcs, not just on straight segments.
 func TestRenderPathLengthCalibratesCurvedAndArcDashPatterns(t *testing.T) {
