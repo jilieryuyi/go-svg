@@ -14976,3 +14976,12 @@ Added three render-equivalence subtests to the existing `paint_test.go` for reop
 **Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser-reference comparison has been executed.
 
 Next L1428: audit cascade rollback when a reopened layer contains multiple selector lists and declarations with mixed importance, including whether invalid declarations are discarded before rollback and whether post-substitution invalid values compute to unset without exposing another layer. Keep the regression matrix in `paint_test.go` and change resolver behavior only for a demonstrated mismatch.
+
+
+## 2026-12-18 — SVG conformance L1428 checkpoint
+
+Found and corrected a concrete cascade defect: raw invalid `path-length` CSS declarations were checked only after the stylesheet or inline winner had already been selected. An invalid higher-specificity stylesheet rule or later duplicate declaration could therefore suppress an earlier valid declaration. `collectCSSRules` now discards invalid raw `path-length` values before building stylesheet candidates, and `cssDeclarationValue` applies the same pre-selection filter to inline declarations. Added five grouped render-equivalence cases to `paint_test.go` covering lower-specificity stylesheet recovery, duplicate normal declarations, duplicate important declarations, duplicate inline declarations, and stylesheet eligibility after an invalid inline declaration. The computed-value-time rule remains unchanged: a defined custom property that substitutes to an invalid path-length value still computes to unset rather than restarting the cascade.
+
+**Validation status: source edit and regression tests committed; runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or independent browser comparison have been executed.
+
+Next L1429: audit `path-length` declaration grammar boundaries and CSS-wide keyword handling across presentation hints, stylesheet rules, inline declarations, and `var()` substitution. In particular, verify negative zero, exponent notation, unitless nonzero values, unsupported units, and math functions; retain the distinction between raw-invalid declarations (discard before cascade) and computed-invalid substitutions (unset without cascade restart).
