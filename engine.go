@@ -7808,7 +7808,7 @@ func markerClipPathResourceHasNestedClipPath(clip *svgNode, ids map[string]*svgN
 	return false
 }
 
-func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, useStack map[string]bool,
+func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, useStack map[string]bool, objectBounds ...floatBounds){
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget,
 	parentStyle svgStyle) (floatBounds, bool, error) {
 	var bounds floatBounds
@@ -7819,11 +7819,27 @@ func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, 
 		return bounds, false, nil
 	}
 	units := strings.TrimSpace(clip.attrs["clipPathUnits"])
+	objectBoundingBox := units == "objectBoundingBox"
+	if objectBoundingBox {
+		if len(objectBounds) != 1 || !objectBounds[0].usable() {
+			return bounds, false, nil
+		}
+		viewportWidth, viewportHeight = 1, 1
+	}
 	if units == "" {
 		units = "userSpaceOnUse"
 	}
-	if units != "userSpaceOnUse" {
+	if units != "userSpaceOnUse" && !objectBoundingBox {
 		return bounds, false, nil
+	}
+	if objectBoundingBox {
+		for _, child := range clip.children {
+			switch child.name {
+			case "path", "rect", "circle", "ellipse", "line", "polygon", "polyline":
+			default:
+				return bounds, false, nil
+			}
+		}
 	}
 	clipStyle := styleFor(clip, parentStyle)
 	for _, child := range clip.children {
@@ -7865,6 +7881,15 @@ func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, 
 	var transformed floatBounds
 	if err := transformed.addBoundsChecked(bounds, clipTransform); err != nil {
 		return floatBounds{}, false, err
+	}
+	if objectBoundingBox {
+		box := objectBounds[0]
+		mapping := matrix{a: box.width(), d: box.height(), e: box.minX, f: box.minY}
+		var mapped floatBounds
+		if err := mapped.addBoundsChecked(transformed, mapping); err != nil {
+			return floatBounds{}, false, err
+		}
+		transformed = mapped
 	}
 	return transformed, true, nil
 }
@@ -7933,8 +7958,21 @@ func markerChildClipPathBounds(child *svgNode, childBounds floatBounds, ids map[
 	if clip == nil || clip.name != "clipPath" || clip.namespaceURI != svgNamespaceURI || useStack[id] {
 		return floatBounds{}, false, nil
 	}
+	var objectBounds []floatBounds
+	if strings.TrimSpace(clip.attrs["clipPathUnits"]) == "objectBoundingBox" {
+		switch child.name {
+		case "path", "rect", "circle", "ellipse", "line", "polygon", "polyline":
+		default:
+			return floatBounds{}, false, nil
+		}
+		fillBounds, boundsErr := nodeGeometryBoundsWithViewport(child, ids, useStack,
+			viewportWidth, viewportHeight, fontSize, rootFontSize, budget,
+			svgBoundsOptions{parentStyle: parentStyle})
+		if boundsErr != nil { return floatBounds{}, false, boundsErr }
+		objectBounds = []floatBounds{fillBounds}
+	}
 	clipBounds, supported, err := markerClipPathBoundsInContentSpace(clip, ids, useStack,
-		viewportWidth, viewportHeight, fontSize, rootFontSize, budget, parentStyle)
+		viewportWidth, viewportHeight, fontSize, rootFontSize, budget, parentStyle, objectBounds...)
 	if err != nil || !supported {
 		return floatBounds{}, supported, err
 	}
