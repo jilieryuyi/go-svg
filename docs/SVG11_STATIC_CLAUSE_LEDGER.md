@@ -2532,6 +2532,7 @@ Added raster regression tests to the existing `marker_test.go`:
 - `TestMarkerRootClipPathAppliesToCompositedContent`
 - `TestMarkerRootMaskAppliesToCompositedContent`
 - `TestMarkerRootFilterAppliesToCompositedContent`
+- `TestMarkerRootEffectsComposeTogetherAndApplyOpacityOnce`
 
 - Status: **Implemented / committed / runtime-unverified**. This commit has not yet been compiled or tested in this environment. Pixel expectations and interaction with CSS selectors, nested resource references, background capture, and marker overflow still require execution.
 - Follow-up: add combined root ClipPath+Mask+Filter coverage and check marker opacity is applied exactly once; run focused and full Go tests when runtime access is available.
