@@ -41397,7 +41397,7 @@ func TestSVGFilterCustomIdentEscapesAffectRenderedOutput(t *testing.T) {
 		},
 		{
 			name: "escaped leading whitespace survives secondary input lookup",
-			filter: `<feFlood flood-color="#000000" flood-opacity="0" result="blank"/><feFlood flood-color="#00ff00" result="\\20 paint"/><feBlend in="blank" in2="\\20 paint" mode="normal"/>`,
+			filter: `<feFlood flood-color="#000000" flood-opacity="0" result="blank"/><feFlood flood-color="#00ff00" result="\20 paint"/><feBlend in="blank" in2="\20 paint" mode="normal"/>`,
 			want: color.RGBA{G: 255, A: 255},
 		},
 		{
@@ -41423,7 +41423,7 @@ func TestSVGFilterCustomIdentEscapesAffectRenderedOutput(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:f="urn:foreign" width="8" height="8">
 				<defs><filter id="f">` + tc.filter + `</filter></defs>
 				<rect width="8" height="8" fill="red" filter="url(#f)"/>
 			</svg>`)
