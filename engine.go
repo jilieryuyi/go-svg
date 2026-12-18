@@ -5794,7 +5794,9 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 	}
 	return false
 }
-\nfunc collectCSSRules(root *svgNode) []cssStyleRule {
+\nconst maxCSSLayerCount = 4096
+
+func collectCSSRules(root *svgNode) []cssStyleRule {
 	var out []cssStyleRule
 	order := 0
 	layerOrder := make(map[string]int)
@@ -5802,6 +5804,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 	var ensureLayer func(name, parent string) int
 	ensureLayer = func(name, parent string) int {
 		if index, ok := layerOrder[name]; ok { return index }
+		if len(layerOrder) >= maxCSSLayerCount { return -1 }
 		index := len(layerOrder)
 		layerOrder[name] = index
 		layerParents[name] = parent
@@ -5840,7 +5843,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 					continue
 				}
 				rest := strings.TrimLeft(raw[nameEnd:], " \t\r\n\f")
-				open, close, blockOK := cssRuleBlockBounds(rest)
+				open, close, blockOK := cssRuleBlockBoundsWithinBudget(rest, budget)
 				semi := strings.IndexByte(rest, ';')
 				if !blockOK && open >= 0 && close >= 0 && (semi < 0 || open < semi) {
 					raw = rest[close+1:]
@@ -5852,7 +5855,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 					if layerName == "" {
 						segment := fmt.Sprintf("\x00anonymous_%d", len(layerOrder))
 						fullName = appendCSSLayerPath(currentLayer, segment)
-						ensureLayer(fullName, currentLayer)
+						if ensureLayer(fullName, currentLayer) < 0 { *budget = 0; return }
 					} else {
 						parts, valid := parseCSSLayerName(layerName)
 						if !valid {
@@ -5861,7 +5864,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 						}
 						for _, segment := range parts {
 							next := appendCSSLayerPath(fullName, segment)
-							ensureLayer(next, fullName)
+							if ensureLayer(next, fullName) < 0 { *budget = 0; return }
 							fullName = next
 						}
 					}
@@ -5884,7 +5887,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 						parent := currentLayer
 						for _, segment := range parts {
 							name := appendCSSLayerPath(parent, segment)
-							ensureLayer(name, parent)
+							if ensureLayer(name, parent) < 0 { *budget = 0; return }
 							parent = name
 						}
 					}
@@ -5892,7 +5895,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 				raw = rest[semi+1:]
 				continue
 			}
-			open, close, blockOK := cssRuleBlockBounds(raw)
+			open, close, blockOK := cssRuleBlockBoundsWithinBudget(raw, budget)
 			if !blockOK {
 				if open >= 0 && close >= 0 {
 					raw = raw[close+1:]
