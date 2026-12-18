@@ -13939,3 +13939,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - The audit found no justification for another near-duplicate viewport test; keep these cases together in `clip_test.go`.
 - This is an inventory/coverage audit, not a claim that the authored tests have passed. Local Go and independent-renderer execution remain outstanding.
 - Next L1280: audit SVG `switch` traversal/conditional child selection inside ClipPath resources; distinguish implemented behavior from deterministic unsupported behavior before counting coverage.
+
+
+## 2026-12-18 — switch child capability audit in ClipPath (L1280)
+
+- Added `TestClipPathSwitchChildReportsUnsupportedElement` to the existing `clip_test.go` suite.
+- The regression requires a `switch` child in a referenced ClipPath to fail explicitly with `ErrUnsupportedElement`, rather than silently becoming empty clipping geometry.
+- Conditional child selection (`requiredFeatures`, `requiredExtensions`, and `systemLanguage`) is not claimed as implemented.
+- Status: **Authored — unverified**; local Go execution remains outstanding.
+- Next L1281: design and implement bounded SVG `switch` child selection, keeping conditional-processing helpers and tests grouped with existing renderer/ClipPath coverage; define unsupported-condition behavior before expanding the conformance claim.
