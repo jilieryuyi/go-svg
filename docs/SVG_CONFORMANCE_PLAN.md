@@ -11513,3 +11513,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Nested clip-path support and exact pixel output require focused Go execution and independent renderer comparison.
 - Next: inspect implementation handling of clip-path on clipPath descendants and cyclic references; then validate L1569–L1583 together.
+
+
+## L1584 — clipPath resource-level self and mutual cycles (2026-12-18)
+
+- Added paired regressions for a clipPath whose own `clip-path` references itself and for two clipPath resources that reference each other.
+- Each fixture checks that rendering terminates without an error and that representative interior pixels remain transparent; this specifically exercises resource-level cycles, distinct from a geometry child referencing a cyclic clip.
+- Test is grouped in the existing `engine_viewport_test.go`; no new test file was added.
+- **Status: Implemented — unverified.** Source and test are committed on `main`; local Go execution, `go vet ./...`, and independent SVG renderer comparison remain outstanding.
+- Next: execute L1569–L1584 as a focused batch when the required Go toolchain is available, correct any runtime failures, and compare the clipPath fixtures against an independent renderer. Do not promote these entries to verified or claim a global coverage percentage until the acceptance evidence is complete.
