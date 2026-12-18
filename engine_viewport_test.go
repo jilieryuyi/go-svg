@@ -9802,6 +9802,36 @@ func TestForeignObjectLayoutResolvesFontRelativeBoxLengths(t *testing.T) {
 	}
 }
 
+type mappedForeignLayoutFontProvider map[string]FontFace
+
+func (p mappedForeignLayoutFontProvider) Resolve(family, weight, style string) (FontFace, bool, error) {
+	face, ok := p[family]
+	return face, ok, nil
+}
+
+func TestForeignObjectLayoutUsesFallbackSelectedFontXHeight(t *testing.T) {
+	primary := &fallbackMetricsTestFontFace{supported:map[rune]bool{'A':true}}
+	fallback := &fallbackMetricsTestFontFace{supported:map[rune]bool{'x':true},xHeightRatio:0.62}
+	budget := &temporarySurfaceBudget{}
+	budget.fontProvider = foreignFontProviderAdapter{
+		provider:mappedForeignLayoutFontProvider{"Primary":primary,"Fallback":fallback},
+		budget:budget,
+	}
+	root := &foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",style:map[string]string{
+		"font-family":"Primary, Fallback",
+		"width":"2ex",
+	}}
+	box,err:=layoutForeignObjectWithMetricsAndBudget(root,200,100,foreignLayoutMetrics{
+		fontSize:20,rootFontSize:20,xHeight:10,lineHeight:24,whiteSpace:"normal",
+	},budget)
+	if err!=nil {t.Fatalf("layout with fallback x-height: %v",err)}
+	if math.Abs(box.width-24.8)>1e-9 {
+		t.Fatalf("2ex width=%v, want 24.8px from fallback face x-height 12.4px",box.width)
+	}
+	if got:=fallback.xHeightRatio; got!=0.62 {t.Fatalf("fallback x-height ratio mutated: %v",got)}
+	if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
+}
+
 func TestForeignObjectLayoutHeightRemUsesRootFontSize(t *testing.T) {
 	root := &foreignLayoutNode{kind:foreignLayoutBlock, tag:"root", children:[]*foreignLayoutNode{
 		{kind:foreignLayoutBlock, tag:"div", style:map[string]string{
