@@ -10468,3 +10468,12 @@ The current implementation queue has moved beyond the earlier Filter Effects aud
 Added three consolidated regressions to the existing `paint_test.go` for per-subpath phase reset, repeated-vertex phase preservation, and zero-length caps across ordinary/non-scaling stroke modes. No new test file and no production change were needed in this source audit.
 
 Status: Implemented — unverified. The new tests are authored but have not run; no independent renderer comparison is claimed. The next stage is L1400: trace line/polyline/polygon/path stroke entry points, add only missing cross-element regressions, and compare representative zero-length/multi-subpath cases with an independent renderer. GitHub CI's known pre-test CLI module import failure remains deferred and does not block protocol work.
+
+
+## Active SVG protocol coverage — L1400 update (2026-12-18)
+
+L1399 source audit confirmed per-subpath dash reset and zero-length handling in path rendering. L1400 traced renderer dispatch: line, polygon, polyline, rect, circle/ellipse, and each path subpath share `paint.go:renderStrokePaint` and `engine.go:affineStrokePaintPolygon`; the latter selects normal versus host-space non-scaling stroke. Degenerate rectangles and zero-radius circles/ellipses are intentionally skipped before stroke dispatch.
+
+Added tests to the existing `paint_test.go` for zero-length line/polyline caps across ordinary and non-scaling stroke, plus exact raster equivalence for polygon outlines with and without a repeated zero-length edge. No production change was made.
+
+Status: Implemented — unverified. Tests are authored but not executed. Next L1401 audits zero-length closepath and closed-contour cap/join semantics, especially dash phase and seam behavior. Keep the SVG CI/module import issue deferred as requested; do not claim conformance or a global coverage percentage from source review alone.
