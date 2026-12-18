@@ -11386,3 +11386,15 @@ Added table-driven coverage for all nine x/y alignment combinations across both 
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparisons; refine exact slice crop-edge assertions using verified raster conventions.
 
 Tests remain in `engine_viewport_test.go`. Slice crop placement is not yet claimed fully validated.
+
+## 2026-12-18 — L1619: mixed ClipPath units across nested slice viewports
+
+Audited the ClipPath transform composition path and added a focused mixed-unit raster regression: inner objectBoundingBox, outer userSpaceOnUse, nested use, referenced SVG xMaxYMin slice with visible overflow, and a rotated/non-uniformly-scaled host. The combined result is checked against both independent masks and must retain meaningful paint while each clip excludes some area.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+- [x] Inspect target/host transform, bbox mapping, use x/y offset, and ClipPath resource transform composition.
+- [x] Add mixed-unit nested slice/overflow regression with transformed host.
+- [ ] Run focused/full Go tests, vet, and independent renderer comparisons; investigate any pixel-level discrepancy before changing production code.
+
+No production implementation change is claimed by this audit.
