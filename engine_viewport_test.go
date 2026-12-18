@@ -16729,3 +16729,33 @@ func TestNestedUseClipPathsComposeAfterSkew(t *testing.T) {
 		}
 	}
 }
+
+
+// L1569: fractional clipPath edges preserve partial pixel coverage instead
+// of snapping the clip geometry to integer device-pixel coordinates.
+func TestClipPathFractionalEdgesPreservePixelCoverage(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<clipPath id="fractionalClip" clipPathUnits="userSpaceOnUse">
+				<rect x="2.25" y="1.25" width="4.5" height="6.5"/>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" fill="crimson" clip-path="url(#fractionalClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{2, 3}, {6, 3}, {3, 1}, {3, 7}} {
+		got := img.RGBAAt(point[0], point[1])
+		if got.A == 0 || got.A == 255 {
+			t.Errorf("fractional boundary pixel at (%d,%d) has alpha %d, want partial coverage", point[0], point[1], got.A)
+		}
+	}
+	if got := img.RGBAAt(4, 4); got != (color.RGBA{R: 220, G: 20, B: 60, A: 255}) {
+		t.Errorf("interior clip pixel = %#v, want opaque crimson", got)
+	}
+	if got := img.RGBAAt(8, 4); got != (color.RGBA{}) {
+		t.Errorf("outside clip pixel = %#v, want transparent", got)
+	}
+}
