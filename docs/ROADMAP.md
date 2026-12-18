@@ -18200,3 +18200,15 @@ Extended the shared selector-evaluation budget to structural pseudo-class siblin
 **Progress:** source audit 100% for this increment; implementation 100% for the listed structural and sibling traversal paths; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
 
 - **Next:** meter selector boundary/ancestor checks and parser/list scanning, then add adversarial deep-ancestor and malformed/oversized selector input tests. Preserve fail-closed behavior and explicitly distinguish runtime tests from static remote-source checks.
+
+## L1789 — budget CSS :has() ancestor-boundary checks (2026-12-19)
+
+Closed the remaining unmetered ancestor walks in relative :has() candidate matching. Candidate-to-outer-boundary checks now debit the same per-evaluation traversal budget for every inspected ancestor; descendant-relative anchor checks and intermediate ancestor-combinator backtracking also charge each visited parent and fail closed when the budget is exhausted. This prevents deeply nested SVG trees from bypassing the shared selector budget through boundary or ancestry checks after candidate/sibling traversal has already been metered.
+
+Added grouped regressions in gradient_test.go covering boundary-walk exhaustion, successful matching with sufficient budget, and descendant ancestor-backtracking exhaustion without an outer boundary. No new test file was created.
+
+**Known limits:** selector parser/scanner work is budgeted on the principal paths audited so far, but complete worst-case accounting across namespace rewriting, selector parsing, all tree-boundary helpers, and stylesheet-wide rule evaluation still needs a systematic audit. Runtime execution and independent browser comparison remain pending.
+
+**Progress:** source audit 100% for the targeted :has() boundary/ancestor paths; implementation 100% for this increment; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+- **Next:** audit CSS selector parsing and namespace-resolution scans for repeated rescanning and unmetered ancestry/tree-boundary work; add adversarial deep-tree, wide-sibling, escaped-namespace, and oversized-selector-list tests in gradient_test.go. Then run focused CSS selector tests, go test ./..., and go vet ./... when a local Go environment is available. CI remains non-blocking under the temporary waiver, but no test result may be inferred from that waiver.
