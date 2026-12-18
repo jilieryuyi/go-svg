@@ -203,3 +203,13 @@ Progress for L1712:
 - Existing `TestGradientCustomPropertyCaseAndCycleFallback` already covers self-cycle fallback at the reference site; this increment extends coverage to the inherited-stop instance path.
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; not executed locally.
+
+
+## 2026-12-19 — L1743 Escaped CSS var() function identifiers
+
+- Identified a parser gap: `resolveCSSVariablesWithStack` matched only literal `var(` and did not recognize valid escaped CSS function identifiers.
+- Added `cssVarFunctionTokenAt` in `engine.go`; it scans identifier escapes and delegates decoding to the existing `decodeCSSPropertyName` before recognizing the `var` function.
+- Added `TestGradientStopRecognizesEscapedVarFunctionIdentifier` to the existing `gradient_test.go`, covering `v\\61 r(--paint)` in gradient stop paint.
+- This increment includes a production parser change and a focused regression; no new files.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; test not executed.
