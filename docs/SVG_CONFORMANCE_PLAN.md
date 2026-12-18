@@ -11667,3 +11667,13 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Regression remains grouped in `engine_viewport_test.go`; no new test file or production change.
 - **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
 - Follow-up: add transformed outer `<use>` instances and clipPath intersection, then consolidate the nested slice/overflow matrix.
+
+
+## L1610 — Transformed referenced-SVG slice overflow intersecting an instance ClipPath (2026-12-18)
+
+- Added a regression with a referenced SVG using `preserveAspectRatio="xMidYMax slice"` under `translate(5 5) scale(1.5 1.25)`.
+- A `userSpaceOnUse` ClipPath is attached to the `<use>` instance; the matrix checks both `overflow="visible"` and `overflow="hidden"` on the referenced SVG.
+- Assertions distinguish viewport overflow from content outside the independent instance clip and retain an interior-paint control point.
+- Test is grouped in `engine_viewport_test.go`; no production code or new test file.
+- **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
+- Follow-up: validate nested ClipPath + inner/outer viewport clip intersections through two-level `<use>` chains; verify rotated ancestors and additional slice alignments.
