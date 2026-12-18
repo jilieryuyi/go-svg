@@ -16452,3 +16452,16 @@ Added a two-level `<use>` case in which an outer symbol contains a referenced SV
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Tests remain in `engine_viewport_test.go`. Transformed outer instances and clipPath intersection remain outstanding.
+
+
+## 2026-12-18 — L1610: transformed slice overflow and instance clipping
+
+Added a transformed `<use>` regression for a referenced SVG with `xMidYMax slice`. The instance is beneath translation and non-uniform scale and carries a `userSpaceOnUse` ClipPath. Visible and hidden referenced-SVG overflow policies are tested separately from the instance clip boundary.
+
+**Progress: 2/3 tasks complete (67%).**
+
+- [x] Cover transformed referenced-SVG slice overflow.
+- [x] Verify the instance ClipPath remains independently effective.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Tests remain grouped in `engine_viewport_test.go`. Two-level `<use>` clip intersections, rotated ancestors, and other slice alignments remain outstanding.
