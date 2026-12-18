@@ -1027,6 +1027,29 @@ func TestRenderPathLengthDashPhaseUsesMeasuredAuthorDistance(t *testing.T) {
 }
 
 
+func TestRenderPathLengthScalesPositiveAndNegativeDashOffset(t *testing.T) {
+	for _, offset := range []string{"1", "-1"} {
+		t.Run("offset="+offset, func(t *testing.T) {
+			render := func(pathLength, dash, dashOffset string) *image.RGBA {
+				svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><path d="M5 10 H35" fill="none" stroke="black" stroke-width="2" stroke-linecap="butt" pathLength="%s" stroke-dasharray="%s" stroke-dashoffset="%s"/></svg>`, pathLength, dash, dashOffset)
+				img, err := Render([]byte(svg), Options{Width: 40, Height: 20})
+				if err != nil { t.Fatalf("Render(): %v", err) }
+				return img
+			}
+			first := render("10", "2 2", offset)
+			second := render("20", "4 4", map[string]string{"1": "2", "-1": "-2"}[offset])
+			for y := 0; y < first.Bounds().Dy(); y++ {
+				for x := 0; x < first.Bounds().Dx(); x++ {
+					if got, want := first.RGBAAt(x, y), second.RGBAAt(x, y); got != want {
+						t.Fatalf("equivalent positive/negative dashoffset ratios differ at (%d,%d): %v != %v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
+
+
 // Equivalent pathLength/dasharray ratios must produce identical rendered
 // dash geometry on curves and elliptical arcs, not just on straight segments.
 func TestRenderPathLengthCalibratesCurvedAndArcDashPatterns(t *testing.T) {
