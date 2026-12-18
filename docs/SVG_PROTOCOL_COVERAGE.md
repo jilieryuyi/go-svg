@@ -12166,3 +12166,10 @@ The stylesheet collector now evaluates exact `@media all` and `@media screen` bl
 ### Media-query list and modifier subset (2026-12-19)
 
 The current SVG screen-context evaluator recognizes comma-separated media query lists as OR alternatives and supports an optional `not` or `only` modifier on the recognized media types `all`, `screen`, and `print`. Unknown types and feature expressions remain inactive. This is a deliberately restricted parser: it does not evaluate media features, media range syntax, or general media-query grammar. Tests: TestCSSMediaQueryListUsesORSemantics, TestCSSMediaQueryModifiers, and TestCSSMediaQueryListAppliesMatchingRuleBody. Runtime execution remains pending.
+
+
+### CSS custom-property identifier case and escape semantics (2026-12-19)
+
+Added TestCSSCustomPropertyNamesPreserveCaseAndDecodeEscapes to the existing gradient_test.go (no new test file). It verifies that custom-property names remain case-sensitive (--Tone differs from --tone), CSS hexadecimal escapes resolve to the same decoded non-ASCII identifier as a literal name, and a case-mismatched lookup selects the var() fallback. This is a focused CSS Values/Variables tokenizer and lookup contract, not full CSS Syntax conformance.
+
+**Progress:** source audit 100%; implementation audit 100% (existing decoder/lookup path); regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: regression source committed directly to main; runtime-unverified. Continue with escaped identifier boundary and invalid-code-point cases only where a concrete gap is found.
