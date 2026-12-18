@@ -17469,7 +17469,7 @@ func TestClipPathImportantRevertLayerFallsThroughRemainingImportantLayers(t *tes
 // L1591: an invalid winning declaration computes to the initial value; it
 // does not revive a lower-priority presentation hint after the cascade.
 func TestClipPathInvalidWinningDeclarationDoesNotRevealPresentationHint(t *testing.T) {
- src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><style>#target { clip-path: url(#unterminated; }</style>` +
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><style>#target { clip-path: url(other.svg#clip); }</style>` +
   `<defs><clipPath id="left"><rect width="8" height="12"/></clipPath></defs>` +
   `<rect id="target" width="16" height="12" fill="teal" clip-path="url(#left)"/></svg>`
  img, err := Render([]byte(src), Options{Width: 16, Height: 12})
