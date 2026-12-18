@@ -12375,3 +12375,9 @@ Namespace-qualified selector parsing and specificity calculation now share a bud
 Compound selector identifier decoding now consumes the active budget. Namespace-wildcard attribute selectors charge each scanned map entry and its key/value bytes through a budget-aware matcher. Nested :not() specificity validation now shares the caller's budget rather than starting a fresh one. Grouped tests cover type-selector budget exhaustion, wildcard attribute-map scans, and nested :not() exhaustion.
 
 **Known limits:** nested logical pseudo-class paths and stylesheet namespace preprocessing still need full review. Runtime execution, independent browser comparison, and formal acceptance remain pending.
+
+## L1792 — bound CSS namespace prelude parsing and selector rewriting (2026-12-19)
+
+Added budget-aware namespace prelude parsing and selector rewriting. @namespace source scanning and each rule selector's namespace rewrite now charge the complete source span to an explicit budget before repeated parsing and nested logical-pseudo rewriting. collectCSSRules uses the bounded variants. Grouped tests cover over-budget rejection and exact-budget success, including nested :is() namespace rewriting.
+
+**Known limits:** budgets are currently per style element / selector, not global across the complete document. Stylesheet rule walking, declaration parsing, and namespace-map growth still need cumulative resource review. Runtime tests, browser comparison, and formal acceptance remain pending.
