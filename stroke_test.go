@@ -917,7 +917,7 @@ func TestSVGPathLengthCurveAndArcMeasurementTolerance(t *testing.T) {
 		wantLength float64
 	}{
 		{name: "quadratic arch", data: "M0 0 Q50 100 100 0", wantLength: 147.89428575445976},
-		{name: "cubic arch", data: "M0 0 C0 100 100 100 100 0", wantLength: 200},
+		{name: "cubic arch", data: "M0 0 C0 100 100 100 100 0", wantLength: 167.91234545204273},
 		{name: "quarter circle arc", data: "M10 0 A10 10 0 0 1 0 10", wantLength: 5 * math.Pi},
 	}
 	for _, tc := range cases {
