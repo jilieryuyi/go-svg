@@ -11224,3 +11224,16 @@ Added paired render cases for a referenced nested SVG with `preserveAspectRatio=
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare against an independent SVG renderer; correct any mismatched expectations.
 
 Regression remains grouped in `engine_viewport_test.go`; no new test file or production change was added. Additional slice alignments and nested transform combinations remain open.
+
+
+## 2026-12-18 — L1606: vertical slice alignment precedes referenced viewport clipping
+
+Added a paired pixel regression for referenced SVGs instantiated through `<use>` with `preserveAspectRatio="xMidYMin slice"` and `xMidYMax slice`. A short source rectangle makes the Y alignment offset observable: top alignment paints within the viewport, while bottom alignment translates the same geometry outside the hidden viewport. Assertions cover both independently positioned instances.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover vertical `YMin` and `YMax` slice alignment with a non-square instance viewport.
+- [x] Assert alignment mapping occurs before `overflow="hidden"` viewport clipping.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare against an independent SVG renderer; reconcile pixel expectations.
+
+Regression remains grouped in `engine_viewport_test.go`; no new test file or production change was added. Visible-overflow and transformed nested-use combinations remain open.
