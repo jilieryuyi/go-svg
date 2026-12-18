@@ -16171,3 +16171,7 @@ Added nested viewport cases using a non-square viewBox in a square viewport. Bot
 ## 2026-12-18 — L1557: transformed nested viewport overflow
 
 Added rotation and skew cases comparing visible and hidden overflow against the transformed viewport quadrilateral. The test samples pixel centers outside the transformed clip geometry, rather than assuming the untransformed viewport's axis-aligned bounds. Status: test source committed; execution and independent SVG renderer comparison pending.
+
+## 2026-12-18 — L1558: nested viewport overflow and child clipPath
+
+Added cases proving that hidden viewport overflow clips child content beyond the viewport, visible overflow permits it, and a descendant clipPath remains independently effective under visible overflow. Status: test source committed; Go execution and independent renderer comparison pending.
