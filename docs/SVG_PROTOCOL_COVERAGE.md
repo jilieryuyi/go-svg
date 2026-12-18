@@ -8647,3 +8647,12 @@ Next L1283: nested switch-in-switch selection and language preference behavior a
 Corrected the matching direction: a user-preferred language tag must equal or be a hyphen-delimited prefix of a tag in `systemLanguage` (for example, preferred `en-US` matches `systemLanguage="en"`). This follows SVG 1.1 §5.8.5 and SVG 2. Added regression coverage for that direction and nested switch-in-switch selection to `TestClipPathSwitchSelectsFirstEligibleChild` in `clip_test.go`.
 
 Status: **Authored — unverified**. Next L1284: audit empty/malformed conditional attributes and token handling.
+
+
+## L1284 — conditional value boundary audit (2026-12-18)
+
+Normative recheck corrected the L1283 prefix direction. SVG 1.1 §5.8.5 says a user-preferred language must equal a listed `systemLanguage` tag or equal a hyphen-delimited prefix of that listed tag. Preference `en` matches `systemLanguage="en-US"`; preference `en-US` does not match `systemLanguage="en"`. The implementation and integration tests now use this direction.
+
+Added grouped direct tests for exact/multiple language tags, empty/malformed tags, invalid/no preferences, and all-of, empty, and partial token-list behavior for `requiredFeatures` and `requiredExtensions`.
+
+Status: **Authored — unverified**. The L1283 opposite-direction statement is superseded. Next L1285: audit applicability and referenced resource-root exceptions.
