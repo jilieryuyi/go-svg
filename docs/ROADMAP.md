@@ -18246,3 +18246,15 @@ Added grouped tests in gradient_test.go for namespace prelude rejection one byte
 **Progress:** targeted namespace audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Direct main commits; runtime-unverified.
 
 - **Next:** audit stylesheet-wide rule walking, nested @media/@layer recursion, declaration splitting, and namespace-map growth for cumulative work amplification. Add tests for many namespace declarations and nested at-rule blocks.
+
+## L1793 — cumulative CSS stylesheet budget across nested at-rules (2026-12-19)
+
+Audited collectCSSRules and found that parseSheet recursively revisited nested @media/@layer blocks without sharing a cumulative work budget. Added one stylesheet budget per style element and threaded it through recursive parseSheet calls. Each visited stylesheet slice is charged, intentionally accounting for repeated nested rescans. Parsing stops immediately when a nested call exhausts the budget, and collectCSSRules rolls back rules emitted by that style element so an over-budget stylesheet cannot publish a partial rule set.
+
+Added TestCSSNestedAtRuleSharedStylesheetBudget in gradient_test.go. It builds a nested @media stylesheet whose top-level source fits the configured budget but whose cumulative recursive scan cost exceeds it, then asserts that no partial rules are published.
+
+**Remaining audit items:** declaration splitting/property-value parsing and CSS layer-name list / namespace-map growth still need explicit cumulative limits. Runtime tests and independent browser comparison remain pending.
+
+**Progress:** nested at-rule cumulative budget implementation 100%; regression authoring 100%; runtime execution 0%; browser comparison 0%; formal acceptance 0%. Direct main commits; runtime-unverified.
+
+- **Next:** add shared budget to declaration scanning and rule-block boundary scans; cap layer registrations and namespace declarations; verify the existing malformed CSS recovery behavior remains intact.
