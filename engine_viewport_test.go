@@ -17759,3 +17759,39 @@ func TestUseObjectBoundingBoxClipPathRespectsReferencedSVGMeetAlignment(t *testi
   if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
  }
 }
+
+
+// L1603: xMid and vertical meet alignment offsets from referenced SVG viewports
+// must be included in objectBoundingBox geometry used by use-instance clips.
+func TestUseObjectBoundingBoxClipPathRespectsReferencedSVGXMidAndVerticalMeetAlignment(t *testing.T) {
+ horizontal := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="8"><defs>` +
+  `<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width=".5" height="1"/></clipPath>` +
+  `<svg id="center" viewBox="0 0 10 8" width="10" height="8" preserveAspectRatio="xMidYMid meet"><rect x="2" width="6" height="8" fill="teal"/></svg>` +
+  `</defs><use href="#center" x="0" width="20" height="8" clip-path="url(#half)"/>` +
+  `<use href="#center" x="24" width="20" height="8" clip-path="url(#half)"/></svg>`
+ horizontalImage, err := Render([]byte(horizontal), Options{Width:44,Height:8})
+ if err != nil { t.Fatalf("Render(horizontal meet alignment) error = %v",err) }
+ for _, tc := range []struct{x int; want bool}{
+  {6,false},{7,true},{9,true},{10,false},{12,false},
+  {30,false},{31,true},{33,true},{34,false},{36,false},
+ } {
+  got := horizontalImage.RGBAAt(tc.x,4).A != 0
+  if got != tc.want { t.Errorf("xMid pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
+ }
+
+ vertical := `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="16"><defs>` +
+  `<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width=".5" height="1"/></clipPath>` +
+  `<svg id="top" viewBox="0 0 10 8" width="10" height="8" preserveAspectRatio="xMidYMin meet"><rect x="2" width="6" height="8" fill="teal"/></svg>` +
+  `<svg id="bottom" viewBox="0 0 10 8" width="10" height="8" preserveAspectRatio="xMidYMax meet"><rect x="2" width="6" height="8" fill="teal"/></svg>` +
+  `</defs><use href="#top" x="0" width="10" height="16" clip-path="url(#half)"/>` +
+  `<use href="#bottom" x="14" width="10" height="16" clip-path="url(#half)"/></svg>`
+ verticalImage, err := Render([]byte(vertical), Options{Width:28,Height:16})
+ if err != nil { t.Fatalf("Render(vertical meet alignment) error = %v",err) }
+ for _, tc := range []struct{x,y int; want bool}{
+  {3,1,true},{3,7,true},{3,9,false},{3,14,false},
+  {17,1,false},{17,9,true},{17,14,true},
+ } {
+  got := verticalImage.RGBAAt(tc.x,tc.y).A != 0
+  if got != tc.want { t.Errorf("vertical alignment pixel (%d,%d) visible=%v, want %v",tc.x,tc.y,got,tc.want) }
+ }
+}
