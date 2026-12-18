@@ -11487,3 +11487,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Confirm raster expectations with the focused Go test and an independent SVG renderer; antialiased circle-edge behavior is intentionally not asserted.
 - Next: review clipPath `clip-rule`/fill-rule behavior and nested clip-path references, then validate L1569–L1580 as a focused batch.
+
+
+## L1581 — compound clipPath path with even-odd clip-rule (2026-12-18)
+
+- Added a compound path with an outer contour and inner contour using `clip-rule="evenodd"` inside a clipPath.
+- Assertions check painted pixels in the outer ring and transparent pixels in the hole and outside the outer contour.
+- Test remains grouped in `engine_viewport_test.go`; edge pixels are avoided to isolate fill-rule semantics from antialiasing.
+- Evidence: **Implemented — unverified**. Verify clip-rule support in the renderer and compare the same SVG with an independent implementation before promoting status.
+- Next: cover `clip-rule="nonzero"` contrast and nested clip-path references, then validate L1569–L1581 as a focused batch.
