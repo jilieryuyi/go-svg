@@ -10557,3 +10557,8 @@ Added equivalence tests comparing compact repeated parameter groups with explici
 ### Path conformance L1473 — compact arc flag boundaries
 
 Added a grouped regression matrix for adjacent arc flags, coordinate adjacency, repeated compact arc groups, and comma-wsp before flags. Invalid non-binary, signed, decimal, exponent, and missing-flag forms must fail without partial geometry. These are authored tests only; execution and independent renderer comparison remain outstanding.
+
+
+### Path conformance L1474 — marker vertices and tangent metadata
+
+Added a consolidated marker metadata regression for open polylines, closed joins, explicit moveto boundaries, and implicit drawing continuation after closepath. The tests check vertex/tangent array alignment and directional isolation across independent subpaths. This remains authored-only: runtime and independent SVG renderer validation are outstanding. The exact marker placement semantics of the repeated closepath start vertex remain an open standards audit item.
