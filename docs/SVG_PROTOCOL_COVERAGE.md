@@ -11742,3 +11742,10 @@ Added focused helper regressions proving pathLength geometric measurement sums a
 Added a consolidated regression in stroke_test.go for quadratic Bézier, cubic Bézier, and quarter-circle elliptical-arc path lengths. Each case compares the flattened geometric measurement against an analytic reference, requires the tighter sampling tolerance to stay within 0.01 user units, and verifies that tightening the tolerance does not increase the measurement error. The test exercises parsePathWithTolerance plus svgPathLengthScale; it does not replace independent renderer comparison or runtime execution.
 
 - **Status: regression source committed; runtime-unverified.**
+
+
+### L1689 — Render-level pathLength dash calibration on curves and arcs (2026-12-19)
+
+Added a Render regression in svg2image_test.go for cubic Bézier and elliptical-arc paths. Each case compares two equivalent author-distance/dasharray ratios (pathLength=20 with dasharray=2 3, versus pathLength=40 with dasharray=4 6) pixel-for-pixel. This verifies that pathLength calibration is applied in the actual rendering pipeline for curved geometry, rather than only in the path-length helper. Runtime execution and independent renderer comparison remain pending.
+
+- **Status: regression source committed; runtime-unverified.**
