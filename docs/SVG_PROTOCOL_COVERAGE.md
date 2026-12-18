@@ -10833,3 +10833,10 @@ A referenced `clipPath` whose computed `display` is `none` is now treated as abs
 Added a consolidated regression for direct and nested `use` instances whose referenced root computes to `display:none`. The test checks both geometry bounds and rendered pixels, ensuring the hidden referenced subtree contributes neither a non-empty instance box nor visible output.
 
 **Evidence: test authored/committed; runtime unverified.** Existing production geometry traversal already passes the host instance's computed style into the referenced root, where the shared display predicate is applied. ObjectBoundingBox clip mapping and stylesheet/custom-property variants remain open; no protocol-wide coverage percentage is claimed.
+
+
+## L1518 — referenced-use display cascade
+
+The consolidated use-instance regression now covers inline, stylesheet, CSS custom-property fallback, and inherited custom-property display declarations on the referenced root. Both direct and nested use references must have empty analytical bounds and transparent raster output when the referenced root computes to `display:none`.
+
+**Evidence: test authored/committed; runtime unverified.** This is targeted regression coverage, not a claim of complete SVG use or objectBoundingBox conformance. The separate clipPath objectBoundingBox transform/bounds audit remains open.
