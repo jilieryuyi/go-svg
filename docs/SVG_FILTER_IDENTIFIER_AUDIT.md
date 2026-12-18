@@ -18,6 +18,17 @@ No production behavior change was made because the source-level audit found the 
 
 Status: source-level regression committed; Go execution and independent-renderer comparison remain unverified. Do not count this slice as accepted conformance.
 
-## Next slice — L1328
+## L1328 — built-in input keyword precedence and case sensitivity
 
-Audit the full set of built-in filter input keywords (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint`) against custom result-name collisions. Verify exact spelling, case sensitivity, parser normalization, dependency planning, runtime lookup, and input-region handling. Keep the cases grouped in the existing Filter test inventory and avoid creating multiple narrow test files.
+Added two grouped regressions to the existing `filter_test.go`:
+
+- `TestSVGFilterBuiltInInputKeywordsTakePrecedenceOverResultNames` checks all six built-in input keywords against colliding custom result names in dependency planning and named input-region inference.
+- `TestSVGFilterBuiltInInputKeywordMatchingIsCaseSensitive` checks differently-cased spellings resolve as ordinary custom result identifiers.
+
+The source audit compared the dependency planner, runtime lookup, and primitive-region resolver. All three check the six exact built-in spellings before consulting custom result maps. This preserves built-in precedence and exact-case custom-name identity; no production change was indicated.
+
+Status: tests committed in `filter_test.go` at commit `d27fe195aaab435769c705f33edf8844aa74e54c`. Go execution and independent-renderer comparison remain unverified. No test pass or complete protocol coverage is claimed.
+
+## Next slice — L1329
+
+Audit built-in input rendering and scope semantics end-to-end, especially the distinction between an absent backdrop and a present backdrop, alpha extraction, and paint-server snapshots. Add compact rendered cases for `BackgroundImage`/`BackgroundAlpha`, verify `SourceAlpha` retains source alpha without source color, and ensure `FillPaint`/`StrokePaint` are isolated from each other and from the opposite paint channel. Keep related cases consolidated in `filter_test.go`; do not create a file per primitive.
