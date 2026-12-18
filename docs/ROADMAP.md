@@ -16138,3 +16138,8 @@ Added a regression for descendant geometry crossing the right and bottom edges o
 ## 2026-12-18 — L1548: nested SVG min/max meet alignment
 
 Added opposite-corner xMinYMin and xMaxYMax meet regressions. Continue with intermediate alignment keywords, defer semantics, slice variants, and independent-renderer validation.
+
+
+## 2026-12-18 — L1549: fractional nested viewport edge coverage
+
+Fixed binary pixel-center clipping in the nested viewport compositor by adding 4×4 inverse-mapped coverage sampling. Added a regression for partial alpha at a fractional viewport edge. Next validate the alpha against a reference renderer, evaluate rotated/sheared edges, and consider sharing the coverage helper with other clip compositors.
