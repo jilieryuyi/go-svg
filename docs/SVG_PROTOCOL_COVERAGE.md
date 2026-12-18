@@ -9782,3 +9782,29 @@ Regressions in the existing `paint_test.go`:
 3. Cover closed paths and the closure seam with zero entries.
 4. Exercise the same behavior through normal and non-scaling SVG stroke rendering paths.
 5. Then audit tiny positive entries and max-segment-budget fallback.
+
+## Active SVG protocol coverage — L1398 zero-length subpaths and dash boundaries (2026-12-18)
+
+W3C SVG 2 stroke rules were used to refine zero-length handling:
+
+- A zero-length subpath produces no stroke with `stroke-linecap: butt`, and a centered circle/square with `round`/`square`.
+- A zero-length dash at the initial path distance is retained when the initial dash phase is on.
+- A zero-length dash at an interior segment boundary is retained; a dash beginning exactly at the terminal path distance is excluded by the dash-position iteration bound.
+
+Implementation: `engine.go` / `splitDashRuns` now returns a zero-length run for wholly zero-length geometry when the initial phase is on, and no run when it is in a gap.
+
+Regressions in existing `paint_test.go`:
+
+- `TestSVGStrokeDashOnZeroLengthSubpathRespectsLineCap` (end-to-end Render round/square/butt cases).
+- `TestSVGStrokeZeroDashAtSegmentBoundaryAndPathEnd`.
+- `TestSVGStrokeZeroDashAtOriginDependsOnDashOffset`.
+- `TestSVGStrokeDashZeroLengthGeometryUsesInitialPhase`.
+
+**Evidence status: implementation + authored tests / runtime-unverified.** No test execution or independent renderer comparison has been performed. The segment-boundary and terminal-distance behavior is based on the SVG 2 dash-position algorithm; the rendered fixtures still need runtime confirmation.
+
+### Next L1399 plan
+
+1. Determine dash phase behavior across multiple subpaths in a single path element; check whether each subpath restarts at its own initial point.
+2. Distinguish zero-length path segments within a non-zero subpath from a wholly zero-length subpath.
+3. Verify all renderer entry points apply zero-length round/square caps consistently.
+4. Cover closed paths, seam behavior, and non-scaling stroke with zero-length subpaths.
