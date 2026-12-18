@@ -3397,11 +3397,30 @@ func TestSVGPathLengthDoesNotScalePercentageDashComponents(t *testing.T) {
  t.Run("mixed absolute and percentage entries", func(t *testing.T) {
   without := render("", "2 10%", "0")
   with := render("10", "2 10%", "0")
-  if pixel(without, 3) == 0 || pixel(with, 3) != 0 {
-   t.Fatalf("absolute dash component was not independently calibrated: without=%d with=%d", pixel(without, 3), pixel(with, 3))
+  if pixel(without, 4) != 0 || pixel(with, 4) == 0 {
+   t.Fatalf("absolute dash component was not independently calibrated: without=%d with=%d", pixel(without, 4), pixel(with, 4))
   }
-  if pixel(with, 5) == 0 {
-   t.Fatalf("mixed percentage gap should remain viewport-relative after calibration")
+  if pixel(with, 10) != 0 {
+   t.Fatalf("percentage gap should remain viewport-relative after calibration: alpha=%d", pixel(with, 10))
   }
  })
+}
+
+
+func TestSVGPathLengthDashCalibrationMetadataPreservesOddList(t *testing.T) {
+	parent := svgStyle{viewportDiagonal: 100, fontSize: 16, rootFontSize: 16}
+	values, scaleEntries := parseDashArrayWithViewportPathLength("2 10% 3", parent)
+	wantValues := []float64{2, 10, 3, 2, 10, 3}
+	wantScale := []bool{true, false, true, true, false, true}
+	if len(values) != len(wantValues) || len(scaleEntries) != len(wantScale) {
+		t.Fatalf("parsed values/scale metadata lengths = %d/%d, want %d/%d", len(values), len(scaleEntries), len(wantValues), len(wantScale))
+	}
+	for i := range wantValues {
+		if math.Abs(values[i]-wantValues[i]) > 1e-9 {
+			t.Errorf("dash[%d] = %v, want %v", i, values[i], wantValues[i])
+		}
+		if scaleEntries[i] != wantScale[i] {
+			t.Errorf("dash[%d] pathLength scale flag = %v, want %v", i, scaleEntries[i], wantScale[i])
+		}
+	}
 }
