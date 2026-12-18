@@ -11572,3 +11572,6 @@ L1648 follow-up: objectBoundingBox clip children now include polygon/polyline wh
 engine.go now composes clip-path references attached to direct geometry children of Marker clipPath resources recursively. Each nested clip is intersected in child-local coordinates before the child's transform is applied. The recursive resource stack rejects cycles; resource-level clip-path on the clipPath element itself remains unsupported. marker_test.go covers a two-level nested clip intersection and cyclic resource rejection.
 
 **Progress: 3/4 tasks complete (75%); runtime execution and independent-renderer comparison pending.**
+
+
+L1649 safety follow-up: clipPath <use> children whose referenced subtree carries another clip-path remain explicitly unsupported and fail closed. The nested-resource implementation currently composes direct geometry-child references only; it does not claim nested clipping through use-instance boundaries.

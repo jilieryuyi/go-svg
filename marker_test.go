@@ -12840,3 +12840,17 @@ func TestMarkerClipPathNestedChildCycleFailsClosed(t *testing.T) {
 		t.Fatalf("cyclic nested clipPath must fail closed, supported=%v err=%v", supported, err)
 	}
 }
+
+
+func TestMarkerClipPathNestedClipThroughUseRemainsFailClosed(t *testing.T) {
+	use := &svgNode{name:"use", namespaceURI:svgNamespaceURI, attrs:map[string]string{"href":"#shape"}}
+	target := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"width":"10", "height":"10", "clip-path":"url(#nested)",
+	}}
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"userSpaceOnUse"}}
+	clip.children = []*svgNode{use}
+	ids := map[string]*svgNode{"shape":target}
+	if _, supported, err := markerClipPathBoundsInContentSpace(clip, ids, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err != nil || supported {
+		t.Fatalf("clipPath use target with an uncomposed clip must fail closed, supported=%v err=%v", supported, err)
+	}
+}

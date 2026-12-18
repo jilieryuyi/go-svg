@@ -16925,3 +16925,6 @@ Implemented recursive composition for clip-path references attached to direct ge
 - [x] Preserve userSpaceOnUse and constrained objectBoundingBox mapping for each nested resource.
 - [x] Reject cyclic clipPath resource chains without recursion.
 - [ ] Add raster/reference-renderer parity and integrate nested clip extents with Marker mask/filter/opacity and host-vertex bounds.
+
+
+L1649 safety follow-up: direct <use> children inside clipPath resources remain fail-closed when their referenced subtree contains its own clip-path. The recursive implementation does not silently drop clip effects behind a use-instance boundary; resolving those effects requires composing use-instance transforms and style scope with the nested clip chain.

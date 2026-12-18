@@ -7861,8 +7861,11 @@ func markerClipPathBoundsInContentSpaceRecursive(clip *svgNode, ids map[string]*
 	clipStyle := styleFor(clip, parentStyle)
 	for _, child := range clip.children {
 		if !svgClipPathChildIsGeometry(child) { return floatBounds{}, false, nil }
-		if child.name == "use" && !svgClipPathUseHasDirectGeometryReference(child, ids) {
-			return floatBounds{}, false, nil
+		if child.name == "use" {
+			if !svgClipPathUseHasDirectGeometryReference(child, ids) ||
+				markerSubtreeHasNestedClipPath(child, ids, nil) {
+				return floatBounds{}, false, nil
+			}
 		}
 		childBounds, err := nodeGeometryBoundsWithViewport(child, ids, useStack,
 			viewportWidth, viewportHeight, clipStyle.fontSize, rootFontSize, budget,
