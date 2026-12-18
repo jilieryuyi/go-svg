@@ -12371,3 +12371,10 @@ Verify that a parent layer's implicit sublayer follows its nested child layers i
 Verify equivalence between dotted nested layer paths and nested block declarations. Verify that `revert-layer` in a deeply nested layer rolls back only the winning layer and exposes the next eligible declaration in its parent layer, without skipping to an outer sibling.
 
 **Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1804 — anonymous layer identity and stylesheet order continuity
+
+Verify that anonymous nested layers remain distinct from named siblings across style elements and that `revert-layer` only removes declarations in the winning anonymous layer. Verify that named layer ordering is document-wide across style elements: repeated names preserve first-declaration order and new names append.
+
+**Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Tests committed directly to `main`; runtime-unverified.
