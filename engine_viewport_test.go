@@ -16115,3 +16115,39 @@ func TestNestedSVGViewportOverflowInvalidValuesAndVarFallback(t *testing.T) {
 		})
 	}
 }
+
+// L1554: author stylesheet and inline overflow declarations participate in
+// the cascade above presentation attributes on nested SVG viewport elements.
+func TestNestedSVGViewportOverflowStylesheetCascade(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		css         string
+		attributes  string
+		wantOutside bool
+	}{
+		{name: "stylesheet-overrides-presentation-hidden", css: `svg.viewport { overflow: visible; }`, attributes: `class="viewport" overflow="hidden"`, wantOutside: true},
+		{name: "stylesheet-overrides-presentation-visible", css: `svg.viewport { overflow: hidden; }`, attributes: `class="viewport" overflow="visible"`, wantOutside: false},
+		{name: "inline-overrides-stylesheet", css: `svg.viewport { overflow: hidden; }`, attributes: `class="viewport" style="overflow: visible"`, wantOutside: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+				<style>` + tc.css + `</style>
+				<svg class="viewport" x="10" y="5" width="10" height="10" ` + strings.TrimPrefix(tc.attributes, `class="viewport" `) + `>
+					<rect x="0" y="0" width="20" height="10" fill="blue"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 30})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			outside := img.RGBAAt(22, 10)
+			if tc.wantOutside {
+				if outside != (color.RGBA{B: 255, A: 255}) {
+					t.Errorf("outside viewport pixel = %#v, want opaque blue", outside)
+				}
+			} else if outside != (color.RGBA{}) {
+				t.Errorf("outside viewport pixel = %#v, want transparent", outside)
+			}
+		})
+	}
+}
