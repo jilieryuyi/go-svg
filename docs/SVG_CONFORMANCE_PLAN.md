@@ -10384,3 +10384,17 @@ Added grouped tests to filter_test.go:
 Coverage includes invalid gamma exponent and lighting numbers in disconnected trees (must not fail primary rendering), plus invalid nested element names and invalid lighting source counts (must still fail structural validation).
 
 Status: implementation and tests committed — execution unverified. Next L1307: audit other observable evaluation work in non-primary structured trees, including style resolution, dependency-plan parsing, primitive-region parsing, and any resource-budget accounting performed before the execution loop.
+
+
+## Active SVG protocol coverage — L1307 update (2026-12-18)
+
+Audited the remaining work boundaries for disconnected Filter trees. Dependency planning only resolves input/result-name edges and does not parse primitive parameters or allocate surfaces. Primitive-region resolution is performed inside the primary execution loop; it is not run for disconnected primitives. feImage decoding and rendering are likewise limited to primary primitives, including the empty-filter-region decode path. Added a grouped regression test to make these boundaries explicit:
+
+- TestSVGFilterSkipsRegionAndResourceWorkForDisconnectedTrees
+- Invalid x/y/width/height values on a disconnected feOffset do not affect the primary feFlood result.
+- Invalid feTurbulence parameters on a disconnected primitive do not affect the primary result.
+- A malformed embedded raster payload in a disconnected feImage is not decoded.
+
+The dependency planner still scans primitive input/result names to construct the graph, and conditional-processing/display checks still determine the active graph. These are required to identify reachability and are not pixel evaluation or resource decoding.
+
+Status: audit and regression test committed; execution unverified. Next L1308: verify graph index stability for display:none and conditional-processing removals, and check multiple disconnected components with forward/unresolved result references and merge input slots.
