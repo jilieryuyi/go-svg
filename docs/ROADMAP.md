@@ -15803,3 +15803,17 @@ Do not count the `ex` unit as exact SVG 1.1 conformance until the selected-font 
 - [ ] Add end-to-end SVG render tests with deliberately different x-height ratios and run focused/full tests after the module-path CI blocker is scheduled.
 
 CSS Values and Units specifies `ex` as the used x-height of the first available font, with 0.5em required when determining x-height is impossible or impractical. The new API enables accurate provider-supplied values but does not yet alter existing `ex` conversion call sites. Do not mark the unit fully complete.
+
+
+## 2026-12-18 — selected-font x-height length-resolution groundwork (L1501)
+
+**Status: resolver plumbing and focused source tests committed; runtime-unverified; automatic font selection is not yet connected.**
+
+- [x] Extend CSS math, nested SVG length, viewport length and SVG 1.1 clip-bound resolvers with an optional selected-font x-height argument. Existing call sites remain source-compatible and continue to use the 0.5em fallback.
+- [x] Route `ex` through one validated scale helper; invalid/missing x-height falls back to 0.5em.
+- [x] Add focused tests for CSS `calc()`, nested SVG lengths, viewport lengths, clip rectangles, and fallback behavior in the existing viewport test file.
+- [ ] Resolve the actual first available font for each element and pass its x-height into geometry, viewport, clip, and CSS math resolution.
+- [ ] Define deterministic behavior for font fallback chains and unavailable metrics; add Render pixel-level tests for differing x-height ratios.
+- [ ] Run gofmt and Go tests once the repository's existing module/import-path CI blocker is separately addressed.
+
+This stage exposes a backward-compatible parameter path only. Existing render call sites do not yet supply provider metrics, so ordinary SVG rendering still uses the standards fallback. Do not mark `ex` fully integrated.
