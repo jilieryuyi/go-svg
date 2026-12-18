@@ -1727,3 +1727,10 @@ Extended `TestSVGPathLengthNestedTransformDashCoordinates` in `paint_test.go` wi
 Added `TestSVGPathLengthClosedSubpathIncludesClosingSegment` to `paint_test.go`. A closed square with perimeter 40 and `pathLength="4"` is compared against an explicit `10 10` dash list, proving the expected calibration includes the closing edge at the render-output level. Audited existing `TestSVGPathLengthUsesAggregateSubpathDistance`: it already covers aggregate lengths across multiple subpaths and phase restart at each subpath boundary by comparing two ten-unit subpaths against a solid render when the calibrated on-dash is ten units.
 
 Implementation inspection confirms `svgPathLengthScale` sums all drawable subpath segments and adds the closing edge for closed contours. **Status: authored / runtime-unverified**; no production change or conformance claim pending executable Go and browser validation. Next: nonzero dashoffset across closed-plus-open multiple subpaths.
+
+
+## L1441 — dash phase after closed-to-open subpath boundary (2026-12-18)
+
+Added `TestSVGPathLengthDashOffsetRestartsAfterClosedSubpath` to `paint_test.go`. The fixture compares one path containing a closed 40-unit square followed by a 10-unit open subpath, calibrated with `pathLength="5"`, `stroke-dasharray="1 1"`, and nonzero offset `0.5`, against two separate path elements with explicitly scaled `10 10` dashes and offset 5. Pixel equality checks aggregate pathLength calibration and phase restart after the closed contour. Existing tests cover general per-subpath phase restart and closed-seam dash segmentation.
+
+**Status: authored / runtime-unverified.** No production change or conformance claim pending executable Go and browser-reference validation. Next: audit all pathLength geometry and stroke consumers.
