@@ -11787,3 +11787,13 @@ Added a Render-level pixel-equivalence regression for mixed `calc(percentage + a
 
 - **Status: regression source committed; runtime-unverified.**
 - Parser-level CSS length-percentage decomposition and nested viewport re-resolution cases remain consolidated in `stroke_test.go`.
+
+
+### L1695 — Measurement-only precision budget fallback (2026-12-19)
+
+Extracted the tighter path-length measurement parse into `svgPathLengthMeasurementPaths`. The helper returns precise geometry when the finer parse succeeds and preserves the already accepted render geometry when the measurement pass fails (including `ErrDocumentTooComplex`). `renderPathElement` uses this helper only for its measurement pass; ordinary rendering remains governed by the original parse.
+
+Added focused tests in the existing `stroke_test.go` for both precise success and injected precision-budget failure/fallback.
+
+- **Status: implementation and regression sources committed; runtime-unverified.**
+- The fallback test exercises the failure seam deterministically; an end-to-end million-point budget stress fixture remains optional follow-up work.
