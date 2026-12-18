@@ -17224,3 +17224,12 @@ Tests added to the existing `filter_test.go`:
 - Status: implementation and regression source committed; runtime verification pending.
 - Progress: **3/5 tasks complete (60%)** — effective primitive-unit transform in execution, projected displacement resource bound, and clipped primary-input dependency mapping are implemented. Inherited/local unit override integration and runtime/reference acceptance remain open.
 - Remaining: inherited/local unit override integration, transformed non-square targets, extreme finite inputs, and independent-renderer comparison.
+
+
+### VP-053 follow-up — inherited and local primitiveUnits rendering
+
+- [x] Add end-to-end Render regression for an href-derived Filter inheriting objectBoundingBox primitiveUnits on a non-square 8×4 target.
+- [x] Add end-to-end Render regression proving a derived Filter's local userSpaceOnUse primitiveUnits overrides the base Filter during displacement.
+- [x] Expand the displacement-map flood fixture region so the secondary map is available across the tested shifted footprint.
+- [ ] Execute focused tests and full Go validation; compare pixels and clipping with an independent SVG renderer.
+- **Progress: 4/5 tasks complete (80%); runtime validation remains outstanding.** Tests are grouped in the existing filter_test.go; no new test file.
