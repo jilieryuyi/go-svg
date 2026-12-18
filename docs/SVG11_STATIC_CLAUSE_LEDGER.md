@@ -2800,3 +2800,10 @@ Added TestSVGFilterLightingRequiredInputRegionsUsePrimitiveUnits for diffuse and
 - Status: **Implementation and regression source committed; runtime-unverified**.
 - Progress: **4/4 implementation and regression-source tasks complete**; Go execution and independent-renderer comparison remain outstanding.
 - No new test file.
+
+
+## L1445 — rounded-rectangle pathLength under shear (2026-12-19)
+
+Extended `TestRoundedRectPathLengthTransformedDashCalibration` in `rounded_rect_test.go` with a nested affine shear fixture. The test derives the host-space rounded-outline perimeter by applying the same shear matrix to the reference path points, then compares the rendered `pathLength="4"` dash pattern against an explicit host- or local-distance dash oracle in both ordinary and `non-scaling-stroke` modes. This keeps the regression in the existing rounded-rectangle module test file.
+
+**Status: authored / runtime-unverified.** No production change was justified by this audit. Run gofmt, focused/full Go tests, and an independent renderer comparison before acceptance. Next: continue the transformed pathLength audit with nested viewport/viewBox transforms and percentage dash components; keep SVG 1.1 and SVG 2-specific behavior separately classified.
