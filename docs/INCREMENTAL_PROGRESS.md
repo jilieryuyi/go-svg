@@ -24,6 +24,13 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
+### L1716 — foreignObject pre-wrap soft wrap opportunities
+
+- `pre-wrap` no longer breaks an unbreakable word at arbitrary character boundaries to fit the line width.
+- Preserved spaces/tabs act as soft-wrap opportunities; wrapping after a separator retains that whitespace in the preceding line.
+- Grouped regression tests cover an overflowing unbreakable word and a preserved-space wrap in `engine_viewport_test.go`.
+- Implementation: 100%; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
 ### L1715 — foreignObject nowrap soft-wrapping behavior
 
 - Added a behavioral contrast: `normal` collapses spaces and wraps at a whitespace opportunity; `nowrap` collapses spaces but suppresses soft wrapping.
