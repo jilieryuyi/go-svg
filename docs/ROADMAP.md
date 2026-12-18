@@ -16167,3 +16167,7 @@ Added pixel-output cases for stylesheet `!important` over presentation hints, st
 ## 2026-12-18 — L1556: overflow with preserveAspectRatio meet/slice
 
 Added nested viewport cases using a non-square viewBox in a square viewport. Both meet and slice are exercised with hidden and visible overflow, sampling content beyond the viewport edge. Status: source committed; Go execution and independent SVG renderer comparison pending.
+
+## 2026-12-18 — L1557: transformed nested viewport overflow
+
+Added rotation and skew cases comparing visible and hidden overflow against the transformed viewport quadrilateral. The test samples pixel centers outside the transformed clip geometry, rather than assuming the untransformed viewport's axis-aligned bounds. Status: test source committed; execution and independent SVG renderer comparison pending.
