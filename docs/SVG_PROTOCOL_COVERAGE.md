@@ -12185,3 +12185,10 @@ Added TestCSSIdentifierEscapeCodePointBoundaries to the existing gradient_test.g
 ### CSS custom-property names preserve non-ASCII whitespace (2026-12-19)
 
 Found and fixed a CSS Syntax mismatch: Go strings.TrimSpace treats Unicode whitespace such as U+00A0 as trim characters, but CSS whitespace is limited to ASCII space, tab, LF, CR, and form feed. Replaced broad trimming with CSS-whitespace-only trimming in decodeCSSPropertyName and both var() argument return paths. Added TestCSSCustomPropertyIdentifierPreservesNonASCIIWhitespace to gradient_test.go; it checks ASCII trimming, preservation of U+00A0 in the custom-property name, and successful var() lookup. Runtime execution and independent-renderer comparison remain pending.
+
+
+### CSS selector and attribute-token whitespace semantics (2026-12-19)
+
+Extended the CSS whitespace correction beyond custom properties. Added cssTrimWhitespace/cssWhitespaceFields and applied them to selector compound tokenization, identifier-token decoding, attribute selector parsing, selector-list splitting, An+B parsing, :lang()/:dir() arguments, SVG class-token matching, and attribute ~= matching. This prevents U+00A0 and other non-ASCII whitespace from being treated as CSS separators. Added TestCSSSelectorAndAttributeSelectorPreserveNonASCIIWhitespace in gradient_test.go, covering NBSP-preserving type identifiers, unquoted attribute values, An+B parsing, class tokenization, and ~= tokenization.
+
+**Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
