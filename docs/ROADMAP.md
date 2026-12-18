@@ -15917,6 +15917,8 @@ This increment targets horizontal alignment of letterboxed meet content. It does
 
 ## 2026-12-18 — L1525: vertical preserveAspectRatio alignment
 
+**Progress: 4/5 checklist items complete (80%).** Runtime execution and independent-renderer comparison remain open.
+
 **Status: focused regressions authored/committed; runtime-unverified.**
 
 - [x] Add a portrait use viewport with `xMinYMin meet` and verify content at the top edge.
