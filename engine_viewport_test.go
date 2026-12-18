@@ -19950,3 +19950,37 @@ func TestForeignObjectKerningDoesNotCrossWhitespace(t *testing.T) {
 	}
 	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
 }
+
+
+// L1724: a kerning pair must not cross a selected-font fallback boundary.
+func TestForeignObjectKerningStopsAtFallbackFaceBoundary(t *testing.T) {
+	primary := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'A': true},
+		advanceRatios: map[rune]float64{'A': 0.5},
+		kernAdjustments: map[[2]rune]float64{{'A','V'}: -6},
+	}
+	fallback := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'V': true},
+		advanceRatios: map[rune]float64{'V': 0.5},
+		kernAdjustments: map[[2]rune]float64{{'A','V'}: -6},
+	}
+	budget := &temporarySurfaceBudget{}
+	budget.fontProvider = foreignFontProviderAdapter{
+		provider: mappedForeignLayoutFontProvider{"Primary": primary, "Fallback": fallback},
+		budget: budget,
+	}
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: map[string]string{"font-family": "Primary, Fallback"}, children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "AV"},
+		}},
+	}}
+	box, err := layoutForeignObjectWithMetricsAndBudget(root, 16, 100, foreignLayoutMetrics{
+		fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: "pre-wrap",
+		style: map[string]string{"font-family": "Primary, Fallback"},
+	}, budget)
+	if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
+	if len(box.lines) != 1 || box.lines[0].width != 16 {
+		t.Fatalf("lines=%#v, want 16px without cross-face kerning", box.lines)
+	}
+	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
+}
