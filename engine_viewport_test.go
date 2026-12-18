@@ -18205,3 +18205,49 @@ func TestNestedUseSliceClipPathsComposePerInstanceTransforms(t *testing.T) {
   t.Fatalf("transform composition did not exercise all clip regions: retained=%d innerExcluded=%d outerExcluded=%d",retained,innerExcluded,outerExcluded)
  }
 }
+
+
+// L1616: nested referenced-SVG viewport overflow, instantiated symbol viewport
+// overflow, and an outer use-instance ClipPath are independent clipping
+// constraints. Their combined result must equal an intersection, not a
+// replacement or ordering-dependent widening of any individual boundary.
+func TestNestedUseViewportOverflowAndInstanceClipPathsIntersect(t *testing.T) {
+ render := func(innerOverflow, symbolOverflow string, outerClip bool) image.Image {
+  clip := ""
+  if outerClip { clip = ` clip-path="url(#outerClip)"` }
+  src := `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="72"><defs>` +
+   `<clipPath id="outerClip" clipPathUnits="userSpaceOnUse"><rect x="5" y="1" width="12" height="8"/></clipPath>` +
+   `<svg id="sliceTarget" viewBox="0 0 10 10" preserveAspectRatio="xMidYMid slice" overflow="` + innerOverflow + `"><rect x="-5" y="-4" width="30" height="18" fill="navy"/></svg>` +
+   `<symbol id="outerSymbol" viewBox="0 0 20 10" overflow="` + symbolOverflow + `"><use href="#sliceTarget" x="0" y="0" width="20" height="10"/></symbol>` +
+   `</defs><g transform="translate(31 16) rotate(12) scale(1.2 0.9)"><use href="#outerSymbol" x="0" y="0" width="20" height="10"` + clip + `/></g></svg>`
+  img, err := Render([]byte(src), Options{Width:90, Height:72})
+  if err != nil { t.Fatalf("Render(innerOverflow=%q, symbolOverflow=%q, outerClip=%v): %v",innerOverflow,symbolOverflow,outerClip,err) }
+  return img
+ }
+ unrestricted := render("visible","visible",false)
+ innerViewportOnly := render("hidden","visible",false)
+ symbolViewportOnly := render("visible","hidden",false)
+ outerClipOnly := render("visible","visible",true)
+ combined := render("hidden","hidden",true)
+ alphaAt := func(img image.Image,x,y int) uint8 { _,_,_,a:=img.At(x,y).RGBA(); return uint8(a>>8) }
+ var retained, innerExcluded, symbolExcluded, clipExcluded int
+ for y:=combined.Bounds().Min.Y;y<combined.Bounds().Max.Y;y++ {
+  for x:=combined.Bounds().Min.X;x<combined.Bounds().Max.X;x++ {
+   base:=alphaAt(unrestricted,x,y)
+   inner:=alphaAt(innerViewportOnly,x,y)
+   symbol:=alphaAt(symbolViewportOnly,x,y)
+   clip:=alphaAt(outerClipOnly,x,y)
+   both:=alphaAt(combined,x,y)
+   if both>inner || both>symbol || both>clip {
+    t.Fatalf("combined viewport/ClipPath result escaped an individual constraint at (%d,%d): combined=%d inner=%d symbol=%d clip=%d",x,y,both,inner,symbol,clip)
+   }
+   if both>0 { retained++ }
+   if base>0 && inner==0 { innerExcluded++ }
+   if base>0 && symbol==0 { symbolExcluded++ }
+   if base>0 && clip==0 { clipExcluded++ }
+  }
+ }
+ if retained==0 || innerExcluded==0 || symbolExcluded==0 || clipExcluded==0 {
+  t.Fatalf("viewport/ClipPath intersection did not exercise all boundaries: retained=%d innerExcluded=%d symbolExcluded=%d clipExcluded=%d",retained,innerExcluded,symbolExcluded,clipExcluded)
+ }
+}
