@@ -755,16 +755,31 @@ func foreignTextRunXHeightsAtSize(value string, faces []foreignFontFace, fontSiz
 	return xHeights, nil
 }
 
+type foreignFontCacheKey struct { family, weight, style string }
+type foreignFontCacheEntry struct { face foreignFontFace; found bool }
+
 type foreignFontProviderAdapter struct { provider FontProvider; budget *temporarySurfaceBudget }
 
 func (p foreignFontProviderAdapter) Resolve(family, weight, style string) (foreignFontFace, bool, error) {
 	if p.provider == nil { return nil, false, errors.New("nil public font provider") }
+	key := foreignFontCacheKey{family:family, weight:weight, style:style}
+	if p.budget != nil {
+		if cached, ok := p.budget.resolvedForeignFonts[key]; ok {
+			return cached.face, cached.found, nil
+		}
+	}
 	face, found, err := p.provider.Resolve(family, weight, style)
 	if err != nil { return nil, false, err }
-	if !found { return nil, false, nil }
+	if !found {
+		if p.budget != nil { p.budget.resolvedForeignFonts[key] = foreignFontCacheEntry{} }
+		return nil, false, nil
+	}
 	if face == nil { return nil, true, errors.New("font provider returned a nil face") }
 	if p.budget != nil {
 		if err:=p.budget.ownForeignFontFace(face);err!=nil { _ = face.Close(); return nil,false,err }
+		adapted := foreignFontFaceAdapter{face:face}
+		p.budget.resolvedForeignFonts[key] = foreignFontCacheEntry{face:adapted, found:true}
+		return adapted, true, nil
 	}
 	return foreignFontFaceAdapter{face:face}, true, nil
 }
@@ -8451,6 +8466,7 @@ const (
 
 type temporarySurfaceBudget struct {
 	fontProvider foreignFontProvider
+	resolvedForeignFonts map[foreignFontCacheKey]foreignFontCacheEntry
 	ownedFontFaces []FontFace
 	fontFacesClosed bool
 	// Embedded SVG subresources will share this render-scoped budget instead of
