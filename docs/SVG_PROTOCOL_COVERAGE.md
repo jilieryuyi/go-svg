@@ -9247,3 +9247,11 @@ Added `TestSVGObjectBoundingBoxClipOverflowCSSComputedValues` for custom-propert
 Runtime execution remains pending. Existing raster composition intersects physical viewport and `clip:rect()` predicates in device space; transformed intersection remains the next coverage target.
 
 Next L1348: test transformed viewport plus `clip:rect()` intersection, including non-zero viewBox origins and rotation/skew.
+
+## L1348 — transformed nested SVG viewport and legacy clip intersection (2026-12-18)
+
+Added `TestNestedSVGTransformedViewportIntersectsLegacyClipRect` to `clip_test.go`. The test compares the raster from a nested SVG clipped by `clip:rect()` with equivalent explicit child geometry. Both use a non-zero viewBox origin and a composed translation/rotation, so the comparison exercises clip/viewport intersection after affine mapping rather than only testing an untransformed rectangle.
+
+The test remains **Authored — unverified**: no Go execution, pixel-equivalence result, or independent-renderer comparison is claimed. No production behavior was changed in this increment.
+
+Next L1349: audit the same transformed nested viewport clip intersection across presentation-attribute, inline-style, stylesheet, custom-property, and inherited computed-value sources. Reuse the existing clip regression module and avoid duplicating equivalent geometry fixtures.
