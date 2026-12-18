@@ -1075,6 +1075,39 @@ func TestRenderPathLengthOddDashArrayRepeatsBeforeCalibration(t *testing.T) {
 }
 
 
+// Percentage dash components are viewport-relative and must remain outside
+// pathLength calibration, while absolute components in calc() are calibrated.
+// Compare the calibrated mixed values against their explicitly resolved form.
+func TestRenderPathLengthPreservesPercentageDashComponents(t *testing.T) {
+	render := func(pathLength, dashArray, dashOffset string) *image.RGBA {
+		t.Helper()
+		calibration := ""
+		if pathLength != "" {
+			calibration = ` pathLength="` + pathLength + `"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><path d="M5 10 H35" fill="none" stroke="black" stroke-width="2" stroke-linecap="butt"` + calibration +
+			` stroke-dasharray="` + dashArray + `" stroke-dashoffset="` + dashOffset + `"/></svg>`
+		img, err := Render([]byte(svg), Options{Width: 40, Height: 20})
+		if err != nil {
+			t.Fatalf("Render(pathLength=%q, dasharray=%q): %v", pathLength, dashArray, err)
+		}
+		return img
+	}
+	// The normalized viewport diagonal is sqrt((40^2+20^2)/2).
+	// pathLength=10 on a 30-unit line applies a factor of three only to
+	// absolute lengths: calc(10% + 2px) becomes calc(10% + 6px).
+	calibrated := render("10", "calc(10% + 2px) 2px", "calc(5% + 1px)")
+	resolved := render("", "calc(10% + 6px) 6px", "calc(5% + 3px)")
+	for y := 0; y < calibrated.Bounds().Dy(); y++ {
+		for x := 0; x < calibrated.Bounds().Dx(); x++ {
+			if got, want := calibrated.RGBAAt(x, y), resolved.RGBAAt(x, y); got != want {
+				t.Fatalf("percentage dash component was incorrectly pathLength-calibrated at (%d,%d): %v != %v", x, y, got, want)
+			}
+		}
+	}
+}
+
+
 // Equivalent pathLength/dasharray ratios must produce identical rendered
 // dash geometry on curves and elliptical arcs, not just on straight segments.
 func TestRenderPathLengthCalibratesCurvedAndArcDashPatterns(t *testing.T) {
