@@ -10946,3 +10946,10 @@ The clip-path resource branch previously treated a referenced `clipPath` as acti
 Audited `nodeGeometryBoundsForUseInstance` and its use of the computed style passed from the host instance. Added `TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots` to the existing viewport test file. It covers both a `use` directly referencing a `display:none` group and a second-level `use` referencing an intermediate `use`; both analytical bounds must remain empty and rendered instance pixels must remain transparent. This confirms the referenced root's computed display is checked when geometry traversal enters the instance, rather than relying only on the outer `use` element's display.
 
 **Status: regression authored and committed — runtime unverified.** This is a focused coverage addition; no production change was justified by the inspected call chain. Continue with stylesheet/custom-property display on referenced roots and objectBoundingBox clip mapping; Go tests and vet have not been executed.
+
+
+## L1518 — referenced-use display cascade matrix
+
+Expanded the L1517 regression in-place (no new test file) to cover four computed-display sources on the referenced root: inline `display:none`, stylesheet `display:none`, stylesheet `display:var(--missing, none)`, and an inherited custom property resolved by a stylesheet declaration. Every case checks both direct and nested `use` geometry bounds and raster output. The fixture locates `defs` and `use` nodes by element name so adding a stylesheet does not make child-index assumptions brittle.
+
+**Status: test authored and committed — runtime unverified.** The existing bounds path already applies the shared computed-display predicate to the referenced root; this stage strengthens evidence rather than introducing an unsupported production change. The objectBoundingBox clip mapping audit remains the next focused task. Go tests/vet were not run.
