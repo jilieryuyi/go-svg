@@ -11143,3 +11143,10 @@ Updated render-time `clip-path` handling to resolve CSS `var()` using the active
 Added a grouped pixel regression in `engine_viewport_test.go` covering a three-level `<use>` chain and leaf `clip-path: var(--instance-clip, var(--fallback-clip, none))`. Three outer instances exercise the primary custom property, the nested fallback property, and independent primary values. Pixel checks cover both clipped and unclipped areas to detect sibling leakage. No production change or new test file was needed in this increment.
 
 **Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. This targeted case does not establish complete custom-property or SVG protocol coverage.
+
+
+## 2026-12-18 — objectBoundingBox ClipPath on use instances L1597
+
+Added a grouped pixel regression in `engine_viewport_test.go` for `clipPathUnits="objectBoundingBox"` applied to two `<use>` instances that reference the same rectangle. A normalized half-width clip is expected to map to each instance's geometry bounds independently, with the second instance's x placement preserved. Both clipped and visible pixels are asserted. No production code or new test file was needed in this increment.
+
+**Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. This targeted test does not establish complete objectBoundingBox or SVG protocol coverage.
