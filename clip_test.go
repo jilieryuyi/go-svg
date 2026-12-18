@@ -7399,3 +7399,65 @@ func TestNestedUseObjectBoundsIgnoreEmptyAndContainedDegenerateDescendants(t *te
 		t.Errorf("outside objectBoundingBox half at (18,7) = %#v, want transparent", outside)
 	}
 }
+
+
+// L1259: an empty/degenerate consumer of shared referenced content must not
+// contaminate the objectBoundingBox mapping or opacity surface of a valid
+// sibling consumer.
+func TestNestedUseEmptyConsumerDoesNotContaminateValidSharedConsumer(t *testing.T) {
+	render := func(includeEmptyConsumer bool) *image.RGBA {
+		t.Helper()
+		empty := ""
+		if includeEmptyConsumer {
+			// A zero scale collapses the referenced geometry to an empty
+			// instance frame. It shares the same referenced subtree and clip
+			// definition as the valid consumer below.
+			empty = `
+				<use href="#shared-content" transform="translate(72 1) scale(0)"
+					clip-path="url(#half)"/>`
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"
+			viewBox="0 0 40 20" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<g id="shared-content">
+					<g opacity="0.5">
+						<rect x="10" y="3" width="10" height="10" fill="yellow"/>
+						<rect x="10" y="3" width="10" height="10" fill="blue"/>
+					</g>
+				</g>
+			</defs>` + empty + `
+			<use href="#shared-content" transform="translate(2 1)"
+				clip-path="url(#half)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 40, Height: 20})
+		if err != nil {
+			t.Fatalf("Render() includeEmptyConsumer=%v: %v", includeEmptyConsumer, err)
+		}
+		return img
+	}
+
+	validOnly := render(false)
+	emptyAndValid := render(true)
+	for y := 0; y < validOnly.Bounds().Dy(); y++ {
+		for x := 0; x < validOnly.Bounds().Dx(); x++ {
+			want := color.NRGBAModel.Convert(validOnly.At(x, y)).(color.NRGBA)
+			got := color.NRGBAModel.Convert(emptyAndValid.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Errorf("empty shared consumer changed valid render at (%d,%d): got %#v, baseline %#v", x, y, got, want)
+				return
+			}
+		}
+	}
+
+	inside := color.NRGBAModel.Convert(emptyAndValid.At(14, 7)).(color.NRGBA)
+	if inside.A < 110 || inside.A > 145 || inside.B <= inside.G {
+		t.Errorf("valid consumer overlap at (14,7) = %#v, want top blue at approximately 50%% alpha", inside)
+	}
+	outside := color.NRGBAModel.Convert(emptyAndValid.At(18, 7)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Errorf("valid consumer outside half clip at (18,7) = %#v, want transparent", outside)
+	}
+}
