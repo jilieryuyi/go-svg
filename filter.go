@@ -1996,6 +1996,8 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  if units == "userSpaceOnUse" {
   percentWidth, percentHeight = viewportWidth, viewportHeight
  }
+ originX, originY := 0.0, 0.0
+ if units == "userSpaceOnUse" && budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
  value := func(key string, fallback, axis float64) (float64, error) {
   raw := strings.TrimSpace(filter.attrs[key])
   if raw == "" { return fallback, nil }
@@ -2012,9 +2014,7 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
  }
  xFallback, yFallback := -0.1*width, -0.1*height
  wFallback, hFallback := 1.2*width, 1.2*height
- originX, originY := 0.0, 0.0
  if units == "userSpaceOnUse" {
-  if budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
   xFallback, yFallback = originX-0.1*viewportWidth, originY-0.1*viewportHeight
   wFallback, hFallback = 1.2*viewportWidth, 1.2*viewportHeight
  }
