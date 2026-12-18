@@ -10881,6 +10881,8 @@ The existing `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` table now incl
 
 ### L1524 — preserveAspectRatio alignment variants
 
+**Progress: 3/4 tasks complete (75%); no runtime acceptance is claimed.**
+
 The consolidated objectBoundingBox/use-instance matrix now includes `xMinYMin meet` and `xMaxYMax meet` in addition to `xMidYMid meet`. These cases check that object bounds follow the aligned referenced content rather than blindly using the declared use viewport.
 
 **Evidence: tests authored/committed; runtime-unverified.** Remaining work includes vertical alignment, slice overflow alignment, execution, and independent-renderer comparison.
