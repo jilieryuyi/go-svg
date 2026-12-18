@@ -17519,3 +17519,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Updated protocol coverage and clause ledger as L1693.
 - **Status:** regression source committed; Go test execution remains unverified.
 - **Next:** inspect precision-measurement budget fallback and add a focused regression without turning measurement-only failure into a render failure; continue validating percentage/absolute component behavior at the rendered output level.
+
+
+### Incremental checkpoint — mixed percentage dash integration (2026-12-19)
+
+- Added `TestRenderPathLengthPreservesPercentageDashComponents` to compare mixed `calc(percentage + absolute)` dash array and offset values under `pathLength` calibration against equivalent explicit values.
+- Existing parser-level branch selection and nested viewport re-resolution tests remain in `stroke_test.go`; no extra test file created.
+- Updated protocol coverage and clause ledger as L1694. CSS `calc()` length-percentage behavior is tracked as a supported CSS integration/extension, not counted as an SVG 1.1 core clause.
+- **Status:** regression source committed; Go test execution remains unverified.
+- **Next:** test the measurement-only precision-budget fallback using a narrow internal seam, then run targeted tests where a Go execution environment is available.
