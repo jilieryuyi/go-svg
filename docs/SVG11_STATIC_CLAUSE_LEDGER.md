@@ -1326,3 +1326,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-033 | §14.3.2 ClipPath child graphics elements | SVG 1.1 permits text graphics as clipping geometry, but renderer dispatch currently returns `ErrUnsupportedElement`; regression locks down explicit deterministic failure and is not counted as implemented support | `clip_test.go`: `TestClipPathTextChildReportsUnsupportedElement` | Authored — unverified; unsupported | Decide whether to implement text layout/clipping or retain a documented limitation; audit image and foreignObject children |
+
+
+## L1277 — embedded raster image as ClipPath child geometry
+
+| ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-034 | §14.3.2 ClipPath child graphics, image geometry | An embedded PNG child contributes its rendered alpha to the ClipPath mask; the test verifies the target interior and all four exterior edges. Coverage is limited to embedded raster sources; external URLs remain unsupported | `clip_test.go`: `TestClipPathEmbeddedImageUsesImageAlphaAsGeometry` | Authored — unverified | Run focused/full tests; audit foreignObject child behavior and alpha composition |
