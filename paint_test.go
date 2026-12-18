@@ -2733,8 +2733,8 @@ func TestSVGNonScalingStrokeDashSegmentationUnderReflection(t *testing.T) {
 	reflection := matrix{a: -1, d: 1, e: 12}
 	host := transformFloatPoints(local, reflection)
 	runs := splitDashRuns(host, false, []float64{2, 2}, 1)
-	if len(runs) != 2 {
-		t.Fatalf("reflected host-space dash segmentation produced %d runs, want 2: %#v", len(runs), runs)
+	if len(runs) != 3 {
+		t.Fatalf("reflected host-space dash segmentation produced %d runs, want 3: %#v", len(runs), runs)
 	}
 	closePoint := func(got pathPoint, x, y float64) bool {
 		return math.Abs(got.x-x) < 1e-9 && math.Abs(got.y-y) < 1e-9
@@ -2748,6 +2748,10 @@ func TestSVGNonScalingStrokeDashSegmentationUnderReflection(t *testing.T) {
 	if !closePoint(runs[1][0], 8, 2) ||
 		!closePoint(runs[1][len(runs[1])-1], 6, 2) {
 		t.Fatalf("reflected second dash endpoints = %#v, want (8,2)..(6,2)", runs[1])
+	}
+	if !closePoint(runs[2][0], 4, 2) ||
+		!closePoint(runs[2][len(runs[2])-1], 3, 2) {
+		t.Fatalf("reflected final dash endpoints = %#v, want (4,2)..(3,2)", runs[2])
 	}
 }
 
