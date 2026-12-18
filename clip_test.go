@@ -8526,3 +8526,61 @@ func TestNestedSVGTransformedViewportIntersectsLegacyClipRect(t *testing.T) {
 		}
 	}
 }
+
+// L1349: legacy clip on a transformed nested SVG must be resolved through
+// the CSS cascade consistently, including custom-property substitution and
+// explicit inheritance. Every declaration source is compared with the same
+// canonical presentation-attribute raster to avoid duplicate pixel fixtures.
+func TestNestedSVGTransformedViewportClipRectCSSCascadeParity(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<style>${STYLE}</style>
+		<g ${PARENT}>
+			<svg id="nested" x="8" y="5" width="16" height="12"
+				viewBox="-4 -2 8 6" preserveAspectRatio="none"
+				transform="translate(1 0) rotate(7 0 0)" ${ATTRIBUTE} ${INLINE}>
+				<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
+			</svg>
+		</g>
+	</svg>`
+	cases := []struct {
+		name, style, parent, attribute, inline string
+	}{
+		{name: "presentation attribute", attribute: `clip="rect(1px, 6px, 5px, 2px)"`},
+		{name: "inline style", inline: `style="clip: rect(1px, 6px, 5px, 2px)"`},
+		{name: "stylesheet", style: `#nested { clip: rect(1px, 6px, 5px, 2px); }`},
+		{name: "custom property", style: `#nested { --nested-clip: rect(1px, 6px, 5px, 2px); clip: var(--nested-clip); }`},
+		{name: "explicit inherit", parent: `style="clip: rect(1px, 6px, 5px, 2px)"`, inline: `style="clip: inherit"`},
+	}
+	render := func(tc struct {
+		name, style, parent, attribute, inline string
+	}) *image.RGBA {
+		t.Helper()
+		src := strings.NewReplacer("${STYLE}", tc.style, "${PARENT}", tc.parent,
+			"${ATTRIBUTE}", tc.attribute, "${INLINE}", tc.inline).Replace(document)
+		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", tc.name, err)
+		}
+		return img
+	}
+	baseline := render(cases[0])
+	painted := 0
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 32; x++ {
+			if baseline.RGBAAt(x, y).A != 0 { painted++ }
+		}
+	}
+	if painted == 0 { t.Fatal("canonical transformed clip rectangle produced no pixels") }
+	for _, tc := range cases[1:] {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc)
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					if a, b := got.RGBAAt(x, y), baseline.RGBAAt(x, y); a != b {
+						t.Fatalf("%s differs from presentation-attribute raster at (%d,%d): got %#v, want %#v", tc.name, x, y, a, b)
+					}
+				}
+			}
+		})
+	}
+}
