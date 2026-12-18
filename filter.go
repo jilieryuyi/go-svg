@@ -226,9 +226,7 @@ func resolveSVGFilterInheritance(filter *svgNode, ids map[string]*svgNode) (*svg
 			if key == "href" || key == "xlink:href" {
 				continue
 			}
-			if _, exists := attrs[key]; !exists {
-				attrs[key] = value
-			}
+			attrs[key] = value
 		}
 	}
 	for _, candidate := range chain {
@@ -871,6 +869,9 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
+	var inheritErr error
+	filter, inheritErr = resolveSVGFilterInheritance(filter, ids)
+	if inheritErr != nil { return inheritErr }
 	// A Filter is a referenced resource root, so its own conditional-processing
 	// attributes do not disable the referencing graphics element. Filter
 	// primitives are independently conditional; build a shallow filtered view
