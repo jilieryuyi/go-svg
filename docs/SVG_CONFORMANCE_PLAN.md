@@ -10680,3 +10680,10 @@ Extend the grouped path-length custom-property regressions with nested-layer and
 Add regressions for repeated named layers across multiple style elements, early layer-order statements whose rules occur later, and mixed normal/important declarations across layers. CSS Cascade requires a named layer to retain one identity across style sheets; the first layer-order declaration establishes its position. For important declarations, layer order reverses, and important declarations outrank all normal declarations.
 
 **Status: authored — runtime-unverified.** Follow-up should execute tests and audit layer order statements nested inside parent layers, repeated nested names, and important revert-layer rollback.
+
+
+## L1424 — nested layer order and important rollback (2026-12-18)
+
+Cover nested @layer order statements, nested named layers whose rules are distributed across style elements, and important revert-layer rollback within a nested layer tree. Expected results follow normal nested layer ordering and the reversed ordering of important declarations.
+
+**Status: authored — runtime-unverified.** Follow-up: audit nested layer-name resolution and layer identity, especially declarations first encountered via dotted names versus nested blocks.
