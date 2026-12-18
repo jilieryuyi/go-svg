@@ -12050,3 +12050,8 @@ Add regression coverage for the CSS rule that var() references inside fallback a
 ### L1752 — nested component values in var() fallback
 
 Validate repeated var() substitution in one declaration and ensure commas inside nested function component values do not split the outer var() arguments. Keep regression tests consolidated in gradient_test.go. Media-query conditional rule evaluation remains unsupported/unverified in the current stylesheet parser and should be treated as an explicit conformance gap, not silently counted as covered. Runtime and independent-renderer checks remain pending.
+
+
+### L1753 — implement a conservative media-query subset
+
+Support only exact `all` and `screen` media types for the current SVG screen-rendering context. Preserve the enclosing layer when parsing conditional contents. Do not treat unknown features or compound queries as true without viewport/device data. Future work: parse comma-separated media query lists, evaluate media features from a defined rendering environment, and verify nested conditional/grouping at-rules. Do not count this subset as complete Media Queries conformance.
