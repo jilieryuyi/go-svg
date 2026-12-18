@@ -446,6 +446,24 @@ func TestSVGFilterFloodCreatesConfiguredColorAndOpacity(t *testing.T) {
 	if got.G<240||got.A<120||got.A>136{t.Fatalf("flood result = %#v, want green with about 50%% alpha",got)}
 }
 
+func TestSVGFilterHrefInheritanceRendersBasePrimitiveNodes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<filter id="base"><feFlood flood-color="#00ff00" flood-opacity="1"/></filter>
+			<filter id="derived" href="#base"/>
+		</defs>
+		<rect width="8" height="8" fill="red" filter="url(#derived)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render inherited Filter primitive: %v", err) }
+	got := img.RGBAAt(4, 4)
+	if got.G < 240 || got.R > 5 || got.B > 5 || got.A < 240 {
+		t.Fatalf("inherited feFlood result = %#v, want opaque green", got)
+	}
+}
+
 func TestSVGFilterFloodDefaultsToBlack(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs><filter id="f"><feFlood/></filter></defs>
