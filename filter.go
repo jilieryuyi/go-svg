@@ -515,21 +515,29 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
 					if err != nil { return nil, false, err }
 				}
-			case primitive.name == "feGaussianBlur" || primitive.name == "feMorphology" || primitive.name == "feOffset":
+			case primitive.name == "feGaussianBlur" || primitive.name == "feMorphology" || primitive.name == "feOffset" || primitive.name == "feDropShadow":
 				primitiveTransform, transformErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
 				if transformErr != nil { return nil, false, transformErr }
-				if primitive.name == "feGaussianBlur" || primitive.name == "feMorphology" {
+				if primitive.name == "feGaussianBlur" || primitive.name == "feMorphology" || primitive.name == "feDropShadow" {
+					primitiveCopy := *primitive
+					primitiveCopy.attrs = make(map[string]string,len(primitive.attrs))
+					for key,value := range primitive.attrs { primitiveCopy.attrs[key]=value }
+					if primitive.name == "feDropShadow" {
+						dx, parseErr := parseFilterNumber(primitive.attrs["dx"],2)
+						if parseErr != nil { return nil, false, parseErr }
+						dy, parseErr := parseFilterNumber(primitive.attrs["dy"],2)
+						if parseErr != nil { return nil, false, parseErr }
+						primitiveCopy.attrs["dx"] = strconv.FormatFloat(primitiveTransform.a*dx+primitiveTransform.c*dy,'g',-1,64)
+						primitiveCopy.attrs["dy"] = strconv.FormatFloat(primitiveTransform.b*dx+primitiveTransform.d*dy,'g',-1,64)
+					}
 					rx, ry := 0.0, 0.0
 					attribute := "stdDeviation"
 					if primitive.name == "feMorphology" { attribute = "radius" }
 					rx, ry, err = parseFilterDeviation(primitive.attrs[attribute])
 					if err != nil { return nil, false, err }
-					allowRotation := primitive.name == "feGaussianBlur"
+					allowRotation := primitive.name != "feMorphology"
 					rx, ry, err = filterPrimitiveDeviceRadii(primitiveTransform, rx, ry, allowRotation)
 					if err != nil { return nil, false, err }
-					primitiveCopy := *primitive
-					primitiveCopy.attrs = make(map[string]string,len(primitive.attrs))
-					for key,value := range primitive.attrs { primitiveCopy.attrs[key]=value }
 					primitiveCopy.attrs[attribute] = strconv.FormatFloat(rx,'g',-1,64)+" "+strconv.FormatFloat(ry,'g',-1,64)
 					input, ok, err = filterPrimitiveRequiredInputBounds(&primitiveCopy, requested, identity())
 				} else {
