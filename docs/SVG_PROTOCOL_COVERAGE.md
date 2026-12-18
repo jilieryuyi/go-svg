@@ -11511,3 +11511,9 @@ Added a placement-only host-space mapping for the Marker viewport clip rectangle
 `marker.go`: added `markerResourcePaintBoundsInHostSpace`, which validates and maps the Marker viewport using placement-only coordinates, maps child paint bounds using the viewBox/ref-adjusted content matrix, and conditionally intersects them for clipping overflow. `marker_test.go` covers distinct transforms, overflow-visible versus clipped extents, and invalid viewport/content transforms.
 
 **Progress: 3/4 tasks complete (75%); runtime validation pending.** This is a reusable mapping primitive, not resource-aware subtree measurement. Marker child style traversal, nested resource effects, clip-path intersection, and integration into the embedded-SVG bounds estimator remain incomplete.
+
+## 2026-12-18 — L1641: Marker child-subtree geometry traversal
+
+Added `markerContentGeometryBounds` to measure Marker children in content coordinates using the existing style-aware viewport geometry traversal, including ordinary stroke expansion and child transforms. Marker viewBox dimensions establish the child coordinate system; final mapping remains delegated to the shared viewBox/ref and placement helpers. Empty viewports produce empty bounds and negative viewport dimensions fail.
+
+**Progress: 2/5 tasks complete (40%); runtime validation pending.** This primitive is not yet a complete painted-bounds implementation: clipPath, mask, filter, opacity and host vertex placement are not included. Marker-bearing hosts remain excluded from the supported paint-bounds classifier.
