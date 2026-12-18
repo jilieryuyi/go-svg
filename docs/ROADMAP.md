@@ -16970,3 +16970,13 @@ Marker paint-bound traversal now detects mask and filter declarations throughout
 - [x] Detect mask/filter effects in Marker descendants, including referenced use subtrees.
 - [ ] Measure supported mask region extents and intersect Marker paint bounds.
 - [ ] Measure filter expansion and integrate transformed host-vertex extents with raster parity.
+
+
+## 2026-12-18 — L1652 follow-up: direct objectBoundingBox Mask region
+
+The Marker bounds path now supports a direct child Mask whose region uses objectBoundingBox coordinates (including percentage coordinates). The computed region is mapped through the child's local geometry bounds and intersected before the child's transform is applied. Complex userSpaceOnUse, nested Mask, and Filter bounds remain fail-closed.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Detect unsupported descendant Mask/Filter effects, including referenced use subtrees.
+- [x] Intersect direct objectBoundingBox Mask regions with local Marker child geometry bounds.
+- [ ] Support userSpaceOnUse Mask regions and Filter expansion with transformed host-vertex integration.

@@ -7724,9 +7724,10 @@ type svgBoundsOptions struct {
 // markerSubtreeHasUnsupportedPaintRegion detects mask/filter effects in a
 // Marker descendant tree, including referenced use instances. Marker bounds
 // do not yet compose these resource regions, so callers must fail closed.
-func markerSubtreeHasUnsupportedPaintRegion(n *svgNode, ids map[string]*svgNode, useStack map[string]bool) bool {
+func markerSubtreeHasUnsupportedPaintRegion(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, allowRootMask bool) bool {
 	if n == nil { return false }
 	for _, property := range []string{"mask", "filter"} {
+		if allowRootMask && property == "mask" { continue }
 		raw := strings.TrimSpace(nodeProperty(n, property))
 		if raw != "" && !strings.EqualFold(raw, "none") && !strings.EqualFold(raw, "initial") && !strings.EqualFold(raw, "unset") { return true }
 	}
@@ -7738,14 +7739,57 @@ func markerSubtreeHasUnsupportedPaintRegion(n *svgNode, ids map[string]*svgNode,
 		if useStack == nil { useStack = make(map[string]bool) }
 		if useStack[id] { return true }
 		useStack[id] = true
-		unsupported := markerSubtreeHasUnsupportedPaintRegion(ids[id], ids, useStack)
+		unsupported := markerSubtreeHasUnsupportedPaintRegion(ids[id], ids, useStack, false)
 		delete(useStack, id)
 		if unsupported { return true }
 	}
 	for _, child := range n.children {
-		if markerSubtreeHasUnsupportedPaintRegion(child, ids, useStack) { return true }
+		if markerSubtreeHasUnsupportedPaintRegion(child, ids, useStack, false) { return true }
 	}
 	return false
+}
+
+// markerObjectBoundingBoxMaskBounds clips local geometry to a directly
+// attached objectBoundingBox mask region. More complex mask coordinate systems
+// remain explicitly unsupported by the Marker bounds estimator.
+func markerObjectBoundingBoxMaskBounds(n *svgNode, bounds floatBounds, ids map[string]*svgNode) (floatBounds, bool, error) {
+	raw := strings.TrimSpace(nodeProperty(n, "mask"))
+	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
+		return bounds, true, nil
+	}
+	id := parseGradientReference(raw)
+	mask := ids[id]
+	if id == "" || mask == nil || mask.name != "mask" {
+		return floatBounds{}, false, fmt.Errorf("%w: invalid Marker mask reference", ErrUnsupportedTransform)
+	}
+	if !bounds.valid { return bounds, true, nil }
+	units := strings.TrimSpace(mask.attrs["maskUnits"])
+	if units != "" && units != "objectBoundingBox" {
+		return floatBounds{}, false, nil
+	}
+	coord := func(key string, fallback float64) (float64, bool) {
+		value := strings.TrimSpace(mask.attrs[key])
+		if value == "" { return fallback, true }
+		if strings.HasSuffix(value, "%") {
+			v := number(strings.TrimSpace(strings.TrimSuffix(value, "%")), math.NaN())
+			if !finiteMatrixValue(v) { return 0, false }
+			return v / 100, true
+		}
+		v := number(value, math.NaN())
+		return v, finiteMatrixValue(v)
+	}
+	x, okX := coord("x", -0.1); y, okY := coord("y", -0.1)
+	w, okW := coord("width", 1.2); h, okH := coord("height", 1.2)
+	if !okX || !okY || !okW || !okH { return floatBounds{}, false, nil }
+	if w <= 0 || h <= 0 { return floatBounds{}, true, nil }
+	maskRegion := floatBounds{
+		minX: bounds.minX + x*(bounds.maxX-bounds.minX),
+		minY: bounds.minY + y*(bounds.maxY-bounds.minY),
+		maxX: bounds.minX + (x+w)*(bounds.maxX-bounds.minX),
+		maxY: bounds.minY + (y+h)*(bounds.maxY-bounds.minY),
+		valid: true,
+	}
+	return intersectFloatBounds(bounds, maskRegion), true, nil
 }
 
 func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useStack map[string]bool,
@@ -7790,13 +7834,17 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		if markerSubtreeHasNestedClipPath(child, ids, nil) {
 			return floatBounds{}, fmt.Errorf("%w: nested Marker child clip-path bounds are not supported", ErrUnsupportedTransform)
 		}
-		if markerSubtreeHasUnsupportedPaintRegion(child, ids, nil) {
+		if markerSubtreeHasUnsupportedPaintRegion(child, ids, nil, true) {
 			return floatBounds{}, fmt.Errorf("%w: Marker descendant mask/filter bounds are not supported", ErrUnsupportedTransform)
 		}
 		childBounds, childErr := nodeGeometryBoundsWithViewport(child, ids, useStack,
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget,
 			svgBoundsOptions{parentStyle: markerStyle, includeStroke: true, omitZeroOpacity: true})
 		if childErr != nil { return floatBounds{}, childErr }
+		var maskSupported bool
+		childBounds, maskSupported, childErr = markerObjectBoundingBoxMaskBounds(child, childBounds, ids)
+		if childErr != nil { return floatBounds{}, childErr }
+		if !maskSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker mask coordinate system", ErrUnsupportedTransform) }
 		childBounds, clipSupported, clipErr := markerChildClipPathBounds(child, childBounds, ids, useStack,
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget, markerStyle)
 		if clipErr != nil { return floatBounds{}, clipErr }

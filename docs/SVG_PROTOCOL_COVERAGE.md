@@ -11603,3 +11603,10 @@ Marker content geometry bounds are now clipped to the Marker viewport when compu
 The Marker bounds estimator now rejects descendants carrying mask or filter effects, including effects reached through referenced <use> targets. This prevents silently treating unmasked/unfiltered geometry as the actual paint extent. Resource-region composition and filter expansion remain unsupported in this bounds path; renderer support elsewhere does not imply Marker-bound support.
 
 **Progress: 1/3 tasks complete (33%); runtime validation pending.**
+
+
+## 2026-12-18 — L1652 follow-up: direct objectBoundingBox Mask region
+
+Direct Marker child Masks with objectBoundingBox maskUnits now clip their local geometry bounds using the resolved mask region rectangle; numeric and percentage region coordinates are supported. userSpaceOnUse, nested Mask, referenced Mask in use targets, and Filter bounds remain unsupported and are rejected.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
