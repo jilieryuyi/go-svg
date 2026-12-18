@@ -17182,3 +17182,15 @@ Updated Marker regressions so valid `href` and `xlink:href` inheritance is now e
 - [x] Implement one shared effective-Filter resolver and use it in rendering, region calculation, and Marker bounds.
 
 **Validation note:** Production changes and tests are committed to `main`, but Go tests, vet, race checks, and independent-renderer comparisons have not been run. Do not count runtime conformance as verified until those checks complete.
+
+
+## 2026-12-19 — L1681: inherited primitiveUnits execution audit
+
+Extended VP-052 from inherited attribute plumbing into actual primitive coordinate behavior. The effective Filter resolver already passes inherited `primitiveUnits` into primitive-region calculation. Added focused coverage for inherited `objectBoundingBox` subregion coordinates and local `primitiveUnits` override. Found and corrected a separate execution gap: `feOffset` previously applied raw dx/dy as device pixels even when `primitiveUnits="objectBoundingBox"`; execution and reverse input-region analysis now use the target/filter primitive-unit matrix, including inherited units. Added an end-to-end rendering regression using a derived Filter whose base defines objectBoundingBox units and an feOffset primitive.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Verify inherited primitiveUnits controls primitive subregion coordinate mapping.
+- [x] Apply primitive-unit transform to feOffset rendering and required-input bounds.
+- [ ] Audit and implement remaining geometric primitive lengths (Gaussian blur, morphology, drop shadow, displacement/convolve and lighting parameters) under objectBoundingBox and transformed userSpaceOnUse, with conservative handling for unsupported affine cases.
+
+**Validation note:** Code and regression sources are committed to `main`; Go tests, vet, race checks, and external-renderer comparisons have not been run. The remaining primitive length audit is an open SVG conformance item.
