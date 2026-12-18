@@ -10216,3 +10216,6 @@ Implemented the missing `requiredFeatures` check in `conditionalProcessingMatche
 Status: **Authored — unverified**; local Go tests have not been run. This is partial conditional-processing support, not full SVG conditional-processing conformance.
 
 Next L1282: inspect conditional-processing propagation through referenced `use` shadow trees and nested `switch` containers.
+
+
+L1281 addendum: the `use` instance clone now strips the referenced target root's `requiredFeatures` predicate alongside the already handled `requiredExtensions` and `systemLanguage` predicates, while descendant conditional processing remains active. Added `TestUseReferenceIgnoresTargetRootRequiredFeatures` in `use_test.go`. Status remains **Authored — unverified**.
