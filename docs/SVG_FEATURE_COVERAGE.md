@@ -1557,3 +1557,17 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 |---|---|---|---|
 | Resource clip-path intersects aggregate multi-child union | Implemented — unverified | `clip_test.go`: `TestClipPathResourceClipPathIntersectsMultiChildUnion` | Execute pixel parity test |
 | CSS style declaration on clipPath resource | Implemented — unverified | Same grouped test | Execute and verify CSS-vs-presentation precedence |
+
+
+## L1289 — resource transform composition
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| clipPath translation with resource-level clip-path | Covered — unverified | `clip_test.go`: `TestClipPathResourceClipPathTransformOrdering` | Execute exact pixel span assertions |
+| clipPath non-uniform scaling with resource-level clip-path | Covered — unverified | Same grouped test | Execute; add rotation/skew |
+## L1290 — recursive resource references
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Self-referential resource-level clip-path | Terminates — unverified | `clip_test.go`: `TestClipPathResourceClipPathCyclesTerminate` | Execute; confirm error semantics |
+| Mutually-referential resource-level clip-path | Terminates — unverified | Same grouped test | Execute; add mixed child/resource cycle and depth limit |
