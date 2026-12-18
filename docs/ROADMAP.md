@@ -18403,3 +18403,6 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - L1838 adds Marker descendant resource-effect coverage for clipPath, mask, and Gaussian blur filter, with pixel-difference and nonempty-paint assertions. Runtime and independent browser verification remain pending.
  
 - L1839 adds a grouped regression proving Marker viewport clipping is applied to descendant filter output after `feOffset` expansion: in-viewport output remains visible and out-of-viewport output is clipped. Source/test authoring complete; runtime and independent browser verification remain pending.
+
+
+- L1840 adds a full-raster equivalence regression for an auto-oriented Marker on geometry referenced through a translated, non-uniformly scaled `<use>` host, compared with explicit transformed-group expansion. Source/test authoring complete; runtime and independent browser verification remain pending.
