@@ -10483,3 +10483,47 @@ func TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew(t *
 		})
 	}
 }
+
+
+// L1293: mixed child-level and resource-level references participate in the
+// same cycle guard; a cycle must not leak the unclipped child silhouette.
+func TestClipPathMixedChildAndResourceCyclesTerminate(t *testing.T) {
+	tests := []struct {
+		name, definitions string
+	}{
+		{
+			name: "child references containing resource",
+			definitions: `<clipPath id="a"><rect width="10" height="10" clip-path="url(#a)"/></clipPath>`,
+		},
+		{
+			name: "child clip reaches resource cycle",
+			definitions: `
+				<clipPath id="a">
+					<rect width="10" height="10" clip-path="url(#b)"/>
+				</clipPath>
+				<clipPath id="b" clip-path="url(#a)">
+					<rect width="10" height="10"/>
+				</clipPath>`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<defs>` + tc.definitions + `</defs>
+				<rect width="12" height="12" fill="green" clip-path="url(#a)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(mixed ClipPath cycle): %v", err)
+			}
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 12; x++ {
+					pixel := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+					if pixel.A != 0 {
+						t.Fatalf("mixed cycle painted pixel (%d,%d) = %#v, want transparent", x, y, pixel)
+					}
+				}
+			}
+		})
+	}
+}
