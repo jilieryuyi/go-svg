@@ -15757,3 +15757,30 @@ func TestNestedUseInstancesComposeUseXYAndTranslateTransforms(t *testing.T) {
 		}
 	}
 }
+
+// L1543: transformed userSpaceOnUse clip geometry includes pixels whose centers
+// lie inside its edge and excludes the immediately adjacent outside pixels.
+func TestTransformedClipPathIncludesAndExcludesBoundaryAdjacentPixels(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<defs>
+			<clipPath id="window" clipPathUnits="userSpaceOnUse" transform="translate(2 1)">
+				<rect x="2" y="2" width="4" height="4"/>
+			</clipPath>
+		</defs>
+		<rect width="12" height="12" fill="red" clip-path="url(#window)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{4, 3}, {7, 3}, {4, 6}, {7, 6}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("inside clip pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{3, 4}, {8, 4}, {5, 2}, {5, 7}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside clip pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
