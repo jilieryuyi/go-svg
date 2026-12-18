@@ -5115,7 +5115,7 @@ func TestCSSLayerBudgetRollbackAcrossStyleElements(t *testing.T) {
 	for i := 0; i < 600; i++ {
 		fmt.Fprintf(&oversized, "@layer layer%04d%s;", i, strings.Repeat("x", 72))
 	}
-	first := &svgNode{name: "style", text: oversized.String(), parent: root}
+	first := &svgNode{name: "style", text: "@layer rejected { rect { fill: blue; } }" + oversized.String(), parent: root}
 	second := &svgNode{name: "style", text: "@layer surviving { rect { fill: red; } }", parent: root}
 	root.children = []*svgNode{first, second}
 
