@@ -4476,8 +4476,8 @@ func TestCSSSelectorParserAndBoundaryTraversalBudget(t *testing.T) {
 		t.Fatalf("long selector parse should exhaust budget, remaining=%d", budget)
 	}
 
-	escaped := `.name\\000061`
-	budget = 5
+	escaped := `.name\000061`
+	budget = 7
 	if _, ok := parseCSSSelectorWithinBudget(escaped, &budget); ok {
 		t.Fatal("escaped identifier unexpectedly parsed when escape bytes exceed budget")
 	}
