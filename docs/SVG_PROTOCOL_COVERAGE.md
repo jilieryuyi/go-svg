@@ -9984,3 +9984,20 @@ Added TestSVGPathLengthPresentationHintApplicability to the existing paint_test.
 2. Add a compact rendered-output matrix for line, polyline, polygon, rect, circle, and ellipse in paint_test.go, using geometries with unambiguous path-distance expectations.
 3. Verify CSS path-length overrides and inheritance boundaries on each applicable element, and confirm non-applicable elements ignore the property.
 4. Compare representative fixtures with an independent SVG renderer before marking the applicability/calibration clauses accepted.
+
+## Active SVG protocol coverage — L1405 path-length calibration across shape renderers (2026-12-18)
+
+Source tracing found that pathLength parsing and computed-value resolution were shared, but dash calibration was applied only inside renderPathElement. The rect, circle/ellipse, line, polygon, and polyline dispatch paths called renderStrokePaint directly with the unadjusted style. This left six SVG 2 geometry hosts without the path-length dash calibration behavior despite being accepted by the property applicability predicate.
+
+Extracted the existing dash-array and dash-offset calibration into svgStrokeStyleWithPathLength in path.go. The dedicated path renderer retains its tighter curve-length measurement and delegates the final adjustment to this helper. The other geometry renderers now call the same helper with their actual stroke centerline geometry; non-scaling-stroke still measures in host coordinates. No new production or test files were added.
+
+Added TestSVGPathLengthCalibrationAppliesToAllGeometryElements to paint_test.go. It compares rendered dash alpha for line, polyline, polygon, rect, circle, and ellipse with and without pathLength. The earlier L1404 applicability matrix remains grouped in the same file.
+
+**Evidence status: implementation + authored tests / runtime-unverified.** The refactor and six shape fixtures have not been compiled or executed. Full package tests, vet, race/fuzz checks, and independent-renderer comparison remain outstanding.
+
+### Next L1406 plan
+
+1. Run gofmt and focused pathLength tests when a local Go environment is available; fix any compile or fixture issues before expanding scope.
+2. Compare the six geometry fixtures against a named independent renderer, with particular attention to circle/ellipse approximation error and rounded-rectangle centerline length.
+3. Audit inherited CSS path-length behavior, CSS-wide keywords, invalid-at-computed-value handling, and use-instance geometry so calibration is computed from the actual rendered host geometry.
+4. Keep unsupported or unverified geometry semantics explicitly marked; do not report 100% coverage from property parsing alone.
