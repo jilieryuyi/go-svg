@@ -18270,3 +18270,11 @@ Added TestCSSDeclarationAndRuleBoundaryBudgets in gradient_test.go, covering one
 **Progress:** declaration/rule-boundary budget integration 100%; layer registration ceiling 100%; regression authoring 100%; runtime execution 0%; browser comparison 0%; acceptance 0%. Direct main commits; runtime-unverified.
 
 - **Next:** thread the stylesheet budget through selector list splitting, namespace rewriting and specificity; add explicit namespace declaration count limit and adversarial tests.
+
+## L1795 — share CSS selector pipeline budget and cap namespaces (2026-12-19)
+
+`collectCSSRules` now passes the stylesheet's remaining budget through selector-list splitting, namespace rewriting (including nested `:is()`, `:where()`, `:not()`, and `:nth-child(... of ...)` lists), and specificity calculation. The previous per-selector fresh namespace/specificity budget initialization is removed from this path. Added `maxCSSNamespaceCount = 256`; attempting to register a new namespace beyond the cap fails the namespace prelude closed rather than publishing a partial map. Added grouped adversarial tests for selector-list exact/over-budget behavior, namespace rewrite and specificity exhaustion, and namespace declaration count at/over the cap.
+
+**Validation status:** source and tests committed; Go runtime tests and browser comparison not run. Full SVG protocol acceptance remains open.
+
+- **Next:** audit namespace prelude parsing's other helper scans and CSS layer-name/list parsing for budget bypasses; then run focused tests when runtime access is available.
