@@ -14381,3 +14381,6 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - The cases exercise the existing XML-boundary rule that discards invalid custom-ident values, then verify renderer fallback and implicit chaining rather than only inspecting parser attributes or dependency edges.
 - No production change was indicated by this pass. Test execution remains unverified.
 - Next L1325: audit the grammar boundary cases for escaped reserved keywords, escaped leading characters, malformed UTF-8/escape sequences, and namespace-qualified lookalike attributes; check parser acceptance against CSS Syntax and SVG filter attribute semantics.
+
+
+- L1324 review correction: an invalid `in2` is removed during normalization, so it follows the omitted-`in2` rule (SourceGraphic), not the unresolved named-reference fallback. The render expectation was corrected accordingly before closing this task.
