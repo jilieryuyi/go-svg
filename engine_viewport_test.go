@@ -16558,3 +16558,32 @@ func TestUseSymbolObjectBoundingBoxClipPathWithVisibleOverflow(t *testing.T) {
 		}
 	}
 }
+
+
+// L1564: a userSpaceOnUse clipPath follows the transformed use instance and
+// continues to constrain its referenced symbol's visible viewport overflow.
+func TestUseSymbolClipPathFollowsTransformedInstance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="45" height="25">
+		<defs>
+			<clipPath id="translatedClip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="5" height="10"/>
+			</clipPath>
+			<symbol id="icon" viewBox="0 0 10 10" overflow="visible">
+				<rect x="0" y="0" width="20" height="10" fill="navy"/>
+			</symbol>
+		</defs>
+		<use href="#icon" x="10" y="5" width="10" height="10" transform="translate(5 0)" clip-path="url(#translatedClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 45, Height: 25})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(17, 10); got != (color.RGBA{R: 0, G: 0, B: 128, A: 255}) {
+		t.Errorf("inside transformed clip = %#v, want opaque navy", got)
+	}
+	for _, x := range []int{22, 27} {
+		if got := img.RGBAAt(x, 10); got != (color.RGBA{}) {
+			t.Errorf("outside transformed clip at (%d,10) = %#v, want transparent", x, got)
+		}
+	}
+}
