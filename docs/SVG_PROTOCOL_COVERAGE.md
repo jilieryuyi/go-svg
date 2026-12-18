@@ -10887,3 +10887,9 @@ The consolidated objectBoundingBox/use-instance matrix now includes `xMinYMin me
 
 **Evidence: tests authored/committed; runtime-unverified.** Remaining work includes vertical alignment, slice overflow alignment, execution, and independent-renderer comparison.
 
+### L1525 — vertical preserveAspectRatio alignment
+
+Added portrait `use` viewport cases for `xMinYMin meet` and `xMaxYMax meet`. The assertions check that the instance bounds track the vertically aligned square content rather than the full viewport. This complements the prior horizontal alignment matrix.
+
+**Evidence: source tests committed; runtime-unverified.** Vertical alignment, viewport clipping, and objectBoundingBox mapping still require runtime and independent-renderer validation.
+
