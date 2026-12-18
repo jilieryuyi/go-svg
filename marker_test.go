@@ -12148,3 +12148,66 @@ func TestMarkerClipCascadeAndCustomPropertySubstitution(t *testing.T) {
 		})
 	}
 }
+
+
+// L1490 — SVG 1.1 clip is non-inherited with initial value auto. Explicit
+// CSS-wide keywords and revert-layer must resolve before presentation hints.
+func TestMarkerClipCSSWideKeywordsAndLayerRollback(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, markerAttrs, markerStyle, want string
+	}{
+		{name: "explicit inherit uses parent computed value", markerStyle: "clip: inherit", want: "rect(0, 6, 4, 0)"},
+		{name: "initial selects auto", markerStyle: "clip: initial", want: "auto"},
+		{name: "unset selects non-inherited initial value", markerStyle: "clip: unset", want: "auto"},
+		{name: "author revert selects initial rather than presentation hint", markerAttrs: `clip="rect(0, 8, 4, 0)"`, markerStyle: "clip: revert", want: "auto"},
+		{
+			name: "revert-layer exposes lower named layer",
+			stylesheet: `@layer base { marker { clip: rect(0, 6, 4, 0); } }
+				@layer theme { marker { clip: revert-layer; } }`,
+			want: "rect(0, 6, 4, 0)",
+		},
+		{
+			name: "revert-layer exposes presentation hint when no lower author value exists",
+			stylesheet: `@layer theme { marker { clip: revert-layer; } }`,
+			markerAttrs: `clip="rect(0, 8, 4, 0)"`,
+			want: "rect(0, 8, 4, 0)",
+		},
+		{name: "clip does not inherit without explicit inherit", want: "auto"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">`
+			if tc.stylesheet != "" {
+				src += `<style>` + tc.stylesheet + `</style>`
+			}
+			src += `<defs><marker id="m" ` + tc.markerAttrs + ` style="` + tc.markerStyle + `"/></defs></svg>`
+			root, err := parseSVG(strings.NewReader(src))
+			if err != nil {
+				t.Fatalf("parseSVG(): %v", err)
+			}
+			var marker *svgNode
+			var visit func(*svgNode)
+			visit = func(node *svgNode) {
+				if node == nil || marker != nil {
+					return
+				}
+				if node.name == "marker" {
+					marker = node
+					return
+				}
+				for _, child := range node.children {
+					visit(child)
+				}
+			}
+			visit(root)
+			if marker == nil {
+				t.Fatal("parsed document has no Marker")
+			}
+			parent := svgStyle{clip: "rect(0, 6, 4, 0)", fontSize: 16, maskType: "luminance"}
+			got := styleFor(marker, parent).clip
+			if got != tc.want {
+				t.Fatalf("computed Marker clip = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
