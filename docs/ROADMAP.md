@@ -16016,3 +16016,15 @@ The regression remains in the existing viewport test file. This increment extend
 - [ ] Execute focused/full Go tests and vet; compare geometry mapping with an independent renderer.
 
 The two cases are kept in the existing viewport test file. This extends L1531's nested symbol percentage placement to non-zero viewBox origins and alignment offsets; it does not claim full protocol conformance.
+
+
+
+## 2026-12-18 — L1533: nested symbol slice alignment at non-zero viewBox origin
+
+**Status: regression source authored/committed; runtime-unverified (2/3 tasks complete).**
+
+- [x] Cover nested symbol instances using a non-zero viewBox origin and matching non-zero geometry under slice.
+- [x] Cover minimum and maximum slice alignment in a non-square viewport with percentage inner-use offsets and outer objectBoundingBox clip pixel assertions.
+- [ ] Execute focused/full Go tests and vet; compare slice viewport clipping with an independent renderer.
+
+Both cases stay in the existing viewport test file. This complements L1532's meet alignment cases; full SVG conformance remains unverified.
