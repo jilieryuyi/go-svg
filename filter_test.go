@@ -41825,7 +41825,7 @@ func TestSVGFilterInvalidCustomIdentFallbackRendering(t *testing.T) {
 // not alias the unqualified SVG filter attributes.
 func TestSVGFilterCustomIdentEscapeAndAttributeNamespaceBoundaries(t *testing.T) {
 	t.Run("escaped reserved keyword is rejected", func(t *testing.T) {
-		for _, raw := range []string{\`\\69 nitial\`, \`\\69 nh erit\`, \`\\64 efault\`} {
+		for _, raw := range []string{\`\\69 nitial\`, \`\\69 nherit\`, \`\\64 efault\`} {
 			if got, valid := parseSVGFilterCustomIdent(raw); valid {
 				t.Errorf("parseSVGFilterCustomIdent(%q) = %q, valid; want reserved keyword rejected", raw, got)
 			}
