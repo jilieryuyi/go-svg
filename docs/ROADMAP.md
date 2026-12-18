@@ -13884,3 +13884,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Verifies inherited evenodd hole, overridden nonzero center, painted ring, and transparent exterior.
 - Status: **Authored — unverified**; local Go execution remains outstanding.
 - Next L1274: nested group-level clip-path intersection inside a ClipPath subtree.
+
+
+## 2026-12-18 — nested group clip-path within ClipPath geometry (L1274)
+
+- Added `TestNestedGroupClipPathIntersectsOuterClipPathSubtree` to `clip_test.go`.
+- The outer ClipPath contains a group with its own nested clip-path; the target must show only the intersection.
+- Checks an interior point and transparent pixels beyond all four edges of the intersection.
+- Status: **Authored — unverified**; local Go execution remains outstanding.
+- Next L1275: audit `<use>` within ClipPath geometry for clip-rule inheritance and override semantics.
