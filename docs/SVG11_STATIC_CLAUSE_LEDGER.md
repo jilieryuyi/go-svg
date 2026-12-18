@@ -1641,3 +1641,6 @@ L1403 applicability note: the `path-length` CSS property and `pathLength` presen
 
 
 L1403 CSS grammar note: `validSVGPathLengthCSSValue` filters invalid CSS path-length candidates before the normal cascade; the unitless positive XML `pathLength` presentation value remains valid and distinct from CSS grammar.
+
+
+L1403 CSS variable note: `svgComputedPathLength` now validates `var()` substitution results using the CSS `path-length` length grammar, not merely the numeric used-value parser.
