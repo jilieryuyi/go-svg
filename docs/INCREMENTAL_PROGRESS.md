@@ -278,3 +278,11 @@ A follow-up source audit found that dependency traversal must preserve the eleme
 - Added TestCSSCustomPropertyRevertLayerInNestedLayers to verify rollback between sibling sublayers nested under a parent layer.
 - Added TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder to verify important declarations use reversed layer precedence and rollback exposes the next eligible important layer.
 - Tests remain consolidated in gradient_test.go. Runtime execution remains pending.
+
+
+### L1750 — unlayered, anonymous-layer, and origin rollback distinctions
+
+- Added TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer: inline unlayered `revert-layer` rolls back unlayered author declarations and exposes the last named layer.
+- Added TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer: author-origin `revert` does not incorrectly fall through to a lower-priority author layer; with user/UA origins unmodeled, the custom property becomes guaranteed-invalid.
+- Added TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers: separate anonymous layers remain distinct rollback units.
+- Tests remain in gradient_test.go. Runtime execution remains pending.
