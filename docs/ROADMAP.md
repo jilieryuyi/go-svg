@@ -18398,3 +18398,4 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - L1833 adds pixel-equivalence coverage for Marker-bearing paths rendered directly and through `<use>`. Execution and independent browser comparison are pending.
 - L1834 adds self-cycle and mutual-cycle Marker render regressions. Source audit confirms active resource IDs are guarded by the shared reference stack; runtime and independent browser verification remain pending.
 - L1835 adds pixel-equivalence regressions proving unresolved, non-Marker, malformed, and external Marker references leave ordinary stroke rendering intact. Runtime and independent browser verification remain pending.
+- L1836 adds render-level Marker overflow coverage for UA default, hidden/visible, initial/unset, and inherited parent values, checking both viewport escape and internal paint. Runtime and independent browser verification remain pending.
