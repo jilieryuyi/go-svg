@@ -1625,3 +1625,7 @@ L1403 verification note: odd dash-list calibration metadata is duplicated in loc
 
 
 L1403 verification note: `TestSVGPathLengthCalibrationMetadataInheritsWithDashStyle` verifies inherited dash values retain their original percentage-vs-absolute calibration metadata.
+
+
+| PATHLENGTH-DASH-003 | Zero author path length | Treat zero as an infinite calibration factor: zero dash entries remain zero and positive absolute entries become +Infinity; preserve percentage entries; support infinite pattern entries in finite path splitting | `path.go`: `svgPathLengthScale`, `renderPathElement`; `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGPathLengthZeroUsesInfiniteCalibration`, `TestSVGPathLengthZeroScaleAndZeroGeometry` | Implemented — runtime unverified | Verify infinite dashoffset semantics and browser rendering |
+| PATHLENGTH-CSS-001 | SVG 2 path-length CSS property and pathLength presentation mapping | Resolve `path-length` through the existing CSS cascade, with XML `pathLength` as the presentation hint | `engine.go`: `styleProperty`, `svgPresentationAttributeApplies`; `path.go`: `svgComputedPathLength`; `paint_test.go`: `TestSVGPathLengthCSSPropertyOverridesPresentationAttribute` | Implemented — runtime unverified | Validate CSS length grammar and all supported geometry hosts |
