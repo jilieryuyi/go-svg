@@ -8232,3 +8232,45 @@ func TestNestedGroupClipPathIntersectsOuterClipPathSubtree(t *testing.T) {
 		}
 	}
 }
+
+
+// L1275: clip-rule inheritance and local override must survive <use>
+// expansion when referenced graphics are children of a ClipPath resource.
+func TestClipPathUseInheritsAndOverridesClipRulePerInstance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="38" height="18"
+		viewBox="0 0 38 18">
+		<defs>
+			<path id="compound-ring" d="M1 1H15V15H1Z M5 5H11V11H5Z"/>
+			<clipPath id="use-rules" clip-rule="evenodd">
+				<use href="#compound-ring"/>
+				<use href="#compound-ring" x="18" clip-rule="nonzero"/>
+			</clipPath>
+		</defs>
+		<rect width="38" height="18" fill="green"
+			clip-path="url(#use-rules)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 38, Height: 18})
+	if err != nil {
+		t.Fatalf("Render(use inside ClipPath with inherited clip-rule): %v", err)
+	}
+	cases := []struct {
+		name string
+		x, y int
+		wantPaint bool
+	}{
+		{name: "use inherited evenodd ring", x: 2, y: 2, wantPaint: true},
+		{name: "use inherited evenodd hole", x: 8, y: 8},
+		{name: "use override nonzero ring", x: 20, y: 2, wantPaint: true},
+		{name: "use override nonzero center", x: 26, y: 8, wantPaint: true},
+		{name: "outside both use instances", x: 36, y: 8},
+	}
+	for _, tc := range cases {
+		got := color.NRGBAModel.Convert(img.At(tc.x, tc.y)).(color.NRGBA)
+		if tc.wantPaint && (got.G < 100 || got.A == 0) {
+			t.Errorf("%s at (%d,%d) = %#v, want painted green", tc.name, tc.x, tc.y, got)
+		}
+		if !tc.wantPaint && got.A != 0 {
+			t.Errorf("%s at (%d,%d) = %#v, want transparent", tc.name, tc.x, tc.y, got)
+		}
+	}
+}
