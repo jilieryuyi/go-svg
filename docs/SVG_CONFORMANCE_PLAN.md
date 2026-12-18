@@ -12447,3 +12447,8 @@ Added an end-to-end render matrix for Marker overflow: UA default, explicit hidd
 Added a render-level comparison using a square Marker viewBox mapped into a wide Marker viewport. `xMidYMid meet`, `none`, and `xMidYMid slice` must produce distinct pixel outputs, while each mode must retain visible Marker content. This isolates Marker-local viewBox scaling/alignment from outer SVG viewport behavior.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+## L1838 — Marker descendant clip, mask, and filter effects
+
+Added a render-level resource-effects matrix for Marker descendant paint: a user-space clipPath, a mask with a black exclusion region, and a Gaussian blur filter. Each effected Marker is compared pixel-for-pixel against an otherwise identical unmodified Marker; each result must still contain visible paint so the referencing path is not accidentally lost.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
