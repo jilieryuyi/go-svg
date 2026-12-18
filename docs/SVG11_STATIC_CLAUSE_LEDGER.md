@@ -2334,3 +2334,8 @@ Source audit: `nestedSVGViewportClipsOverflow` applies the nested SVG default cl
 ## L1625 — VP-007 / VP-008: percentage basis and viewport context restoration
 
 Source audit: `renderTree` pushes a nested SVG viewport context using its viewBox dimensions and origin (or viewport dimensions and zero origin), then restores the prior width, height, and origin with a deferred scope. Added `TestNestedSVGPercentageGeometryUsesCurrentViewportAndRestoresParent` for nested and non-nested viewBox percentage bases. Evidence state: authored — unverified; no production fix is claimed.
+
+
+## L1626 — VP-009: font-relative lengths and computed-value context
+
+Source audit covered `rootComputedFontSize`, `styleFor` font-size inheritance, `svgComputedFontXHeight` fallback, `nestedSVGViewportProperty`, and `svgGeometryProperty` custom-property substitution. Added `TestNestedSVGFontRelativeAndVariableLengthsUseScopedContext` to check nested `em`/`ex`, root-based `rem`, percentages, custom properties, and sibling isolation. Evidence state: authored — unverified; no production fix is claimed.

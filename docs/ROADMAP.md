@@ -16638,3 +16638,14 @@ Added three exact raster-bound cases in `engine_viewport_test.go`: descendant pe
 - [x] Audit nested SVG viewport context setup and deferred restoration of dimensions/origin.
 - [x] Add percentage-coordinate and nested viewBox basis regression cases.
 - [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1626: nested SVG font-relative lengths and variable substitution
+
+Added a consolidated raster regression in `engine_viewport_test.go` for `em`, fallback `ex`, root-relative `rem`, viewport percentages, custom-property substitution in nested viewport width and rectangle coordinates, and sibling font-context isolation after a nested SVG. The expected bounds distinguish the nested 20px font from the root 10px font and verify that `rem` remains root-relative.
+
+**Progress: 2/3 tasks complete (67%); focused/full test execution and independent-renderer comparison remain pending.**
+
+- [x] Audit computed font-size, root font-size, x-height fallback, and custom-property resolution paths.
+- [x] Add scoped font-unit and variable/percentage regression cases.
+- [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.

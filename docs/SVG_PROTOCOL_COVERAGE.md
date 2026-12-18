@@ -11434,3 +11434,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1625 — nested viewport percentage basis and restoration
 
 `engine_viewport_test.go`: `TestNestedSVGPercentageGeometryUsesCurrentViewportAndRestoresParent` covers descendant percentages with a non-zero-origin viewBox, percentages without a viewBox, and nested child viewport geometry resolved against the parent viewBox while child geometry resolves against the child's own viewBox. It asserts exact painted pixel bounds. Evidence state: authored regression only; execution and independent SVG renderer comparison pending.
+
+
+## L1626 — nested SVG font-relative lengths and custom properties
+
+`engine_viewport_test.go`: `TestNestedSVGFontRelativeAndVariableLengthsUseScopedContext` covers `em`, `ex`, `rem`, percentage dimensions, `var()`-substituted nested viewport width and descendant geometry, and font-size isolation for a sibling after nested SVG traversal. Exact painted bounds are asserted. Evidence state: authored regression only; execution and independent renderer comparison pending.

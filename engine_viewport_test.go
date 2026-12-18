@@ -18686,3 +18686,60 @@ func TestNestedSVGPercentageGeometryUsesCurrentViewportAndRestoresParent(t *test
 		})
 	}
 }
+
+
+// L1626: nested viewport dimensions and descendant geometry share the
+// computed font context of the declaring element, while rem remains rooted
+// at the document root. Custom-property substitution must preserve those
+// units and percentage references until used-value resolution.
+func TestNestedSVGFontRelativeAndVariableLengthsUseScopedContext(t *testing.T) {
+	tests := []struct {
+		name, source string
+		want image.Rectangle
+	}{
+		{
+			name: "em ex rem and percentages",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" font-size="10px"><svg x="10" y="10" width="50" height="40" font-size="20px"><rect x="1em" y="1ex" width="50%" height="50%" fill="red"/></svg></svg>`,
+			want: image.Rect(30, 20, 55, 40),
+		},
+		{
+			name: "custom properties preserve font units and percentage basis",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" font-size="10px" style="--nested-width: 50%"><svg x="10" y="10" width="var(--nested-width)" height="40" font-size="20px" style="--rect-x: 1em; --rect-y: 1rem"><rect x="var(--rect-x)" y="var(--rect-y)" width="50%" height="50%" fill="red"/></svg></svg>`,
+			want: image.Rect(30, 20, 55, 40),
+		},
+		{
+			name: "nested font size changes do not leak to following siblings",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" font-size="10px"><svg x="10" y="10" width="50" height="40" font-size="20px"><rect x="1em" y="1rem" width="10" height="10" fill="red"/></svg><rect x="1em" y="1rem" width="10" height="10" fill="blue"/></svg>`,
+			want: image.Rect(20, 10, 40, 30),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img, err := Render([]byte(tt.source), Options{Width: 100, Height: 80})
+			if err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			bounds := image.Rectangle{}
+			found := false
+			for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+				for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+					if img.RGBAAt(x, y).A == 0 {
+						continue
+					}
+					pixel := image.Rect(x, y, x+1, y+1)
+					if !found {
+						bounds, found = pixel, true
+					} else {
+						bounds = bounds.Union(pixel)
+					}
+				}
+			}
+			if !found {
+				t.Fatal("expected font-relative geometry, got transparent image")
+			}
+			if bounds != tt.want {
+				t.Fatalf("painted bounds = %v, want %v", bounds, tt.want)
+			}
+		})
+	}
+}
