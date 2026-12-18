@@ -10385,3 +10385,14 @@ L1447 adds instance-level coverage but does not close the independent circle/ell
 Added `TestSVGPathLengthCircleEllipseTransformedDashCoordinates` to the existing `paint_test.go`. The grouped test covers circle and non-circular ellipse geometry under a composed rotation and non-uniform scale. Ordinary-stroke dash references use local-space perimeter; non-scaling-stroke references use a Simpson-integrated composed host-space perimeter. The calibrated `pathLength="6"` output is compared pixel-for-pixel with explicit dash lengths derived from those independent metrics.
 
 **Evidence: authored / source-reviewed / runtime-unverified.** The test is not execution evidence; formatting, focused/full Go tests, vet, race/fuzz checks, and independent browser comparison remain outstanding.
+
+### L1449 — arc sampling cap and pathLength measurement tolerance
+
+Added two grouped tests to the existing `path_parser_test.go`:
+
+- `TestSVGArcSamplingBudgetBoundaryAndPathLengthFallback`: verifies the 4096-step arc ceiling, caller budget rejection at 4095 points, rejection when the requested tolerance requires more than 4096 steps, and the distinction between successful ordinary tessellation and a tighter pathLength measurement pass that exceeds the cap.
+- `TestSVGArcSamplingExtremeFiniteTransformBudget`: verifies an extreme but finite magnification-derived tolerance fails with `ErrDocumentTooComplex` rather than returning non-finite samples.
+
+Source review confirms the current renderer keeps its already successful display geometry if the optional tighter pathLength measurement parse fails. The tests currently qualify the arc sampler and tolerance inputs, not the complete renderer fallback branch.
+
+**Evidence: authored / source-reviewed / runtime-unverified.** No production behavior was changed in this checkpoint.
