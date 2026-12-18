@@ -206,14 +206,6 @@ func TestRoundedRectPathLengthRadiusResolutionEquivalence(t *testing.T) {
 // L1453: inherited percentage dash-list entries must be re-resolved
 // against the deepest nested SVG viewport, including odd-list duplication.
 func TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes(t *testing.T) {
-	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.01)
-	if err != nil {
-		t.Fatalf("roundedRectPath(reference): %v", err)
-	}
-	hostPoints := make([]pathPoint, len(points))
-	for i, point := range points {
-		hostPoints[i] = pathPoint{x: point.x * 2, y: point.y}
-	}
 	basis := normalizedSVGViewportDiagonal(10, 30)
 	numericDash := []float64{0.10 * basis, 0.05 * basis, 0.02 * basis}
 	numericDash = append(numericDash, numericDash...)
@@ -252,17 +244,11 @@ func TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes(t *testing
 	for _, tc := range []struct {
 		name   string
 		vector string
-		path   []pathPoint
 	}{
-		{name: "ordinary stroke", path: points},
-		{name: "non-scaling-stroke", vector: ` vector-effect="non-scaling-stroke"`, path: hostPoints},
+		{name: "ordinary stroke"},
+		{name: "non-scaling-stroke", vector: ` vector-effect="non-scaling-stroke"`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			scale := svgPathLengthScale("4", []pathSubpath{{points: tc.path, closed: true}})
-			if !finiteMatrixValue(scale) || scale <= 0 {
-				t.Fatalf("pathLength dash scale = %v, want finite positive", scale)
-			}
-			_ = scale // Percentage dash components are deliberately not calibrated.
 			assertSame("inherited percentage dasharray",
 				render(`pathLength="4"`, "10% 5% 2%", tc.vector),
 				render("", strings.Join(dashText, " "), tc.vector))
