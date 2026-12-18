@@ -15980,3 +15980,15 @@ No new test file was added. This is a broader regression matrix, not evidence th
 - [ ] Execute focused/full Go tests and vet; compare the output against an independent SVG renderer.
 
 No new test file was created. This increment complements the referenced-SVG `none` viewport case and existing `symbol` alignment coverage. Runtime conformance and global SVG coverage remain unverified.
+
+
+
+## 2026-12-18 — L1530: nested referenced-SVG use-instance clipping
+
+**Status: regression source authored/committed; runtime-unverified (2/3 tasks complete).**
+
+- [x] Add nested `use` of a referenced SVG viewport with viewBox under objectBoundingBox clipping.
+- [x] Add outer translation and inside/outside pixel assertions in the existing `engine_viewport_test.go`.
+- [ ] Execute focused/full Go tests and vet; compare composed nested-instance geometry with an independent SVG renderer.
+
+No new test file was created. This extends L1529's referenced-SVG alignment coverage into nested-use composition without claiming complete SVG conformance.
