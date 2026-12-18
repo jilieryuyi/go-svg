@@ -11104,3 +11104,15 @@ Both cases remain in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the
 - [ ] Execute focused/full Go tests and vet; compare composed transforms, negative offsets, and clip bounds against an independent SVG renderer.
 
 Both cases remain in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the existing `engine_viewport_test.go`. The increment targets non-uniform viewBox mapping and offset composition only; it does not establish complete `none`, negative-coordinate, or nested-use conformance.
+
+
+
+## L1535 — nested symbol clipping under outer scale transform (2026-12-18)
+
+**Progress: 2/3 tasks complete (about 67%); runtime execution and independent-renderer comparison remain pending.**
+
+- [x] Add a nested symbol/use regression with a non-zero viewBox origin and `preserveAspectRatio="none"`.
+- [x] Apply an outer translation-plus-scale transform and assert interior/exterior pixels for the resulting objectBoundingBox clip region in the existing viewport test matrix.
+- [ ] Execute focused/full Go tests and vet; compare transformed instance bounds and clip mapping with an independent SVG renderer.
+
+The case remains in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in `engine_viewport_test.go`. This targets scale composition for a nested symbol instance; rotation, arbitrary affine matrices, and full SVG transform conformance remain separate work.
