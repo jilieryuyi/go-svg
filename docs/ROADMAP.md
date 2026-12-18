@@ -16187,3 +16187,7 @@ Added raster cases for use referencing an SVG element directly: target overflow 
 ## 2026-12-18 — L1561: nested use/symbol overflow propagation
 
 Added a two-level symbol instance fixture. The cases assert that both-visible permits overflow, inner hidden clips its own referenced content, and outer hidden clips an inner-visible instance. Status: test source committed; Go execution and independent renderer comparison pending.
+
+## 2026-12-18 — L1562: clipPath and use-instance viewport overflow
+
+Added use-level userSpaceOnUse clipPath cases around symbol instances: visible overflow remains visible only within the clip region, hidden symbol overflow remains clipped despite a wider clip region, and a narrow clip region constrains visible overflow. Status: test source committed; Go execution and independent renderer comparison pending.
