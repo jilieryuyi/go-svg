@@ -8583,3 +8583,51 @@ func TestNestedSVGTransformedViewportClipRectCSSCascadeParity(t *testing.T) {
 		})
 	}
 }
+
+// L1350: CSS-wide keywords and invalid custom-property substitution for the
+// non-inherited legacy clip property resolve to the expected initial/auto or
+// fallback rectangle on a transformed nested SVG viewport.
+func TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<style>${STYLE}</style>
+		<svg id="nested" x="8" y="5" width="16" height="12"
+			viewBox="-4 -2 8 6" preserveAspectRatio="none"
+			transform="translate(1 0) rotate(7 0 0)" ${ATTRIBUTE} ${INLINE}>
+			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
+		</svg>
+	</svg>`
+	render := func(style, attribute string) *image.RGBA {
+		t.Helper()
+		src := strings.NewReplacer("${STYLE}", style, "${ATTRIBUTE}", attribute,
+			"${INLINE}", "").Replace(document)
+		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
+		if err != nil { t.Fatalf("Render(style=%q, attribute=%q): %v", style, attribute, err) }
+		return img
+	}
+	unclipped := render("", "")
+	clipped := render("", `clip="rect(1px, 6px, 5px, 2px)"`)
+	cases := []struct {
+		name, style string
+		wantClip bool
+	}{
+		{name: "initial", style: `#nested { clip: initial; }`},
+		{name: "unset", style: `#nested { clip: unset; }`},
+		{name: "invalid var uses initial", style: `#nested { clip: var(--missing-clip); }`},
+		{name: "var fallback rectangle", style: `#nested { clip: var(--missing-clip, rect(1px, 6px, 5px, 2px)); }`, wantClip: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.style, "")
+			want := unclipped
+			if tc.wantClip { want = clipped }
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+						t.Fatalf("CSS value differs from expected %s raster at (%d,%d): got %#v, want %#v",
+							map[bool]string{true: "clip", false: "auto"}[tc.wantClip], x, y, a, b)
+					}
+				}
+			}
+		})
+	}
+}
