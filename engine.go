@@ -4248,6 +4248,10 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool) {
 }
 func parseCSSAttributeFlagsWithinBudget(s string,budget *int)(name,op,value,flag string,ok bool) {
 	if budget==nil||len(s)>*budget{if budget!=nil{*budget=0};return "","","","",false};*budget-=len(s)
+	// The complete attribute source span is charged above. Nested decoding uses
+	// a bounded local allowance so the same bytes are not charged twice to the
+	// caller budget while repeated internal passes remain bounded by source size.
+	decodeBudget:=len(s)
 	s=cssTrimWhitespace(s)
 	if !strings.HasPrefix(s,"[")||!strings.HasSuffix(s,"]"){return "","","","",false}
 	inner:=cssTrimWhitespace(s[1:len(s)-1])
@@ -4264,11 +4268,11 @@ func parseCSSAttributeFlagsWithinBudget(s string,budget *int)(name,op,value,flag
 	if operator<0{
 		raw:=cssTrimWhitespace(inner)
 		if raw==""{return "","","","",false}
-		name,ok=decodeCSSNamespaceNameWithinBudget(raw,budget)
+		name,ok=decodeCSSNamespaceNameWithinBudget(raw,&decodeBudget)
 		return name,"","","",ok
 	}
 	rawName:=cssTrimWhitespace(inner[:operator])
-	name,ok=decodeCSSNamespaceNameWithinBudget(rawName,budget);if !ok||name==""{return "","","","",false}
+	name,ok=decodeCSSNamespaceNameWithinBudget(rawName,&decodeBudget);if !ok||name==""{return "","","","",false}
 	rest:=cssTrimWhitespace(inner[operator+len(operatorText):])
 	if rest==""{return "","","","",false}
 	if rest[0]=='"'||rest[0]=='\''{
@@ -4278,14 +4282,14 @@ func parseCSSAttributeFlagsWithinBudget(s string,budget *int)(name,op,value,flag
 			if rest[i]==q{end=i;break}
 		}
 		if end<0{return "","","","",false}
-		value,ok=decodeCSSStringWithinBudget(rest[1:end],budget);if !ok{return "","","","",false}
+		value,ok=decodeCSSStringWithinBudget(rest[1:end],&decodeBudget);if !ok{return "","","","",false}
 		tail:=cssWhitespaceFields(rest[end+1:])
 		if len(tail)>1{return "","","","",false}
 		if len(tail)==1{flag=tail[0]}
 	}else{
 		fields:=cssWhitespaceFields(rest)
 		if len(fields)==0||len(fields)>2{return "","","","",false}
-		value,ok=decodeCSSIdentifierTokenWithinBudget(fields[0],budget);if !ok{return "","","","",false}
+		value,ok=decodeCSSIdentifierTokenWithinBudget(fields[0],&decodeBudget);if !ok{return "","","","",false}
 		if len(fields)==2{flag=fields[1]}
 	}
 	flag=lowerASCII(flag)
@@ -4925,7 +4929,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 		case '#','.' :
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifierWithinBudget(s[st:i],budget);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
-			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if j-i>*budget{*budget=0;return 0,0,0,false};*budget-=j-i;if _,_,_,valid:=parseCSSAttributeFlagsWithinBudget(s[i:j],budget);!valid{return 0,0,0,false};classes++;i=j
+			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if _,_,_,valid:=parseCSSAttributeFlagsWithinBudget(s[i:j],budget);!valid{return 0,0,0,false};classes++;i=j
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAtWithinBudget(s,i,budget);if !valid{return 0,0,0,false};i=next
 			switch name {
