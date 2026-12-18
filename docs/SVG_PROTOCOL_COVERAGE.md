@@ -11547,3 +11547,9 @@ Marker content geometry measurement now resolves direct child `clip-path:url(#..
 Marker subtree bounds now detect nested descendant `clip-path` references, including references within resolved `<use>` targets. Until recursive clipping is modeled, those subtrees fail closed; cyclic use references also fail closed. This prevents silently treating unclipped subtree geometry as complete paint bounds. It does not implement nested clip rendering.
 
 **Progress: 3/5 tasks complete (60%); runtime validation pending.**
+
+## 2026-12-18 — L1647: Nested clipPath resource safety
+
+The Marker clipPath bounds helper now rejects clipPath resources and their child trees when they declare another clip-path, including nested declarations reachable through descendants or `<use>`. This prevents silently dropping a second clipping operation. Recursive clip composition and objectBoundingBox remain unsupported.
+
+**Progress: 2/4 tasks complete (50%); runtime validation pending.**
