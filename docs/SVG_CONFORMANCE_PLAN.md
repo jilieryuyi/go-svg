@@ -10324,3 +10324,10 @@ Audited expanded-name handling for ordinary simple Filter primitive child positi
 Status: Authored — unverified. No local Go tests or independent renderer comparisons have been run.
 
 Next L1301: reconcile SVG 1.1 DTD and Filter Effects Level 1 child models for descriptive elements, ordering, and cardinality across Filter roots, primitive parents, and nested structured children.
+
+
+## Active SVG protocol coverage — L1301 update (2026-12-18)
+
+Reconciled SVG 1.1 §15.3 and Filter Effects Module Level 1 §7 Filter-root content models. SVG 1.1 lists descriptive elements, Filter primitives, animate, and set; Filter Effects Level 1 additionally lists script. Fixed applySVGFilter active-child construction so root-level descriptive, animate, set, and script nodes are accepted but excluded from the static primitive execution graph. Scripts remain inert. Unsupported direct children remain errors. Added grouped positive pixel-equivalence and negative content-model tests to filter_test.go.
+
+Status: implementation and tests committed — execution unverified. Next L1302: inspect conditional-processing attributes, child order, IDs, and dependency planning around root-level non-primitive Filter children.
