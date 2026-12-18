@@ -13948,3 +13948,14 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Conditional child selection (`requiredFeatures`, `requiredExtensions`, and `systemLanguage`) is not claimed as implemented.
 - Status: **Authored — unverified**; local Go execution remains outstanding.
 - Next L1281: design and implement bounded SVG `switch` child selection, keeping conditional-processing helpers and tests grouped with existing renderer/ClipPath coverage; define unsupported-condition behavior before expanding the conformance claim.
+
+
+## 2026-12-18 — switch conditional child selection (L1281)
+
+- Implemented the missing `requiredFeatures` gate in `conditionalProcessingMatches`.
+- The renderer advertises no complete SVG feature-group URIs yet, so any non-empty `requiredFeatures` list is conservatively ineligible. It is not guessed as supported.
+- Existing `requiredExtensions` behavior remains conservative (no registered extension URIs); `systemLanguage` continues to use `Options.Languages`.
+- `switch` traversal already selected the first child passing conditional-processing checks; the new feature gate now makes this selection complete for the currently modeled three tests.
+- Replaced the earlier L1280 unsupported-switch assertion with grouped positive/fallback/empty-selection coverage in `clip_test.go`: language mismatch fallback, unsupported-feature fallback, no eligible child, and first matching language.
+- Status: **Authored — unverified**. No local Go test execution was available in this pass; GitHub CI errors remain non-blocking per project direction.
+- Next L1282: audit conditional-processing behavior through referenced `use` shadow trees and nested `switch` containers, including the SVG 2 exception for conditional tests on the referenced target root.
