@@ -5417,69 +5417,44 @@ func TestSVGPathLengthDashFallbackUsesRetainedGeometry(t *testing.T) {
 	const data = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0 L2 32 H30"
 	const scale = 2.0
 	paths, err := parsePathWithTolerance(data, 0.25/scale)
-	if err != nil {
-		t.Fatalf("display-tolerance parse: %v", err)
-	}
+	if err != nil { t.Fatalf("display-tolerance parse: %v", err) }
 	if _, err := parsePathWithTolerance(data, 0.01/scale); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("tight pathLength parse error = %v, want ErrDocumentTooComplex", err)
 	}
-	// Independently reproduce the retained polyline's host-space distance.
-	// non-scaling-stroke calibrates dashes after the element transform.
-	actualHostLength := 0.0
+	localLength, hostLength := 0.0, 0.0
 	for _, sub := range paths {
 		for i := 1; i < len(sub.points); i++ {
-			dx := (sub.points[i].x - sub.points[i-1].x) * scale
-			dy := (sub.points[i].y - sub.points[i-1].y) * scale
-			actualHostLength += math.Hypot(dx, dy)
-		}
-		if sub.closed && len(sub.points) > 1 && sub.points[len(sub.points)-1] != sub.points[0] {
-			dx := (sub.points[0].x - sub.points[len(sub.points)-1].x) * scale
-			dy := (sub.points[0].y - sub.points[len(sub.points)-1].y) * scale
-			actualHostLength += math.Hypot(dx, dy)
+			dx, dy := sub.points[i].x-sub.points[i-1].x, sub.points[i].y-sub.points[i-1].y
+			localLength += math.Hypot(dx, dy)
+			hostLength += math.Hypot(dx*scale, dy*scale)
 		}
 	}
-	if !finiteMatrixValue(actualHostLength) || actualHostLength <= 0 {
-		t.Fatalf("retained host-space path length is not finite and positive: %v", actualHostLength)
+	if !finiteMatrixValue(localLength) || localLength <= 0 || !finiteMatrixValue(hostLength) || hostLength <= 0 {
+		t.Fatalf("retained path lengths are not finite and positive: local=%v host=%v", localLength, hostLength)
 	}
-	// pathLength=1 makes each 0.25-unit dash one quarter of the measured
-	// retained path. The explicit form is an independent no-pathLength oracle.
-	dash := strconv.FormatFloat(actualHostLength*0.25, 'g', 17, 64)
-	render := func(calibrated bool, vectorEffect string) *image.RGBA {
+	render := func(calibrated bool, vectorEffect, explicitDash, explicitOffset string) *image.RGBA {
 		t.Helper()
-		calibration := ""
-		dashArray := dash + " " + dash
-		if calibrated {
-			calibration = `pathLength="1"`
-			dashArray = "0.25 0.25"
-		}
+		calibration, dashArray := "", explicitDash+" "+explicitDash
+		if calibrated { calibration = `pathLength="1"`; dashArray = "0.25 0.25" }
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
 			<path transform="scale(2)" d="` + data + `" ` + calibration + `
 				fill="none" stroke="black" stroke-width="2" stroke-dasharray="` + dashArray + `"
-				stroke-dashoffset="0.125" vector-effect="` + vectorEffect + `"/>
+				stroke-dashoffset="` + explicitOffset + `" vector-effect="` + vectorEffect + `"/>
 		</svg>`)
 		img, err := Render(source, Options{Width: 64, Height: 64})
-		if err != nil {
-			t.Fatalf("Render(calibrated=%v, vector-effect=%q): %v", calibrated, vectorEffect, err)
-		}
+		if err != nil { t.Fatalf("Render(calibrated=%v, vector-effect=%q): %v", calibrated, vectorEffect, err) }
 		return img
 	}
 	for _, vectorEffect := range []string{"none", "non-scaling-stroke"} {
 		t.Run(vectorEffect, func(t *testing.T) {
-			// The ordinary stroke's calibration is local-space; its explicit
-			// oracle therefore uses the local retained length, not host length.
-			if vectorEffect == "none" {
-				localLength := 0.0
-				for _, sub := range paths {
-					for i := 1; i < len(sub.points); i++ {
-						localLength += math.Hypot(sub.points[i].x-sub.points[i-1].x, sub.points[i].y-sub.points[i-1].y)
-					}
-				}
-				dash = strconv.FormatFloat(localLength*0.25, 'g', 17, 64)
-			}
-			got := render(true, vectorEffect)
-			want := render(false, vectorEffect)
+			length := localLength
+			if vectorEffect == "non-scaling-stroke" { length = hostLength }
+			explicitDash := strconv.FormatFloat(length*0.25, 'g', 17, 64)
+			explicitOffset := strconv.FormatFloat(length*0.125, 'g', 17, 64)
+			got := render(true, vectorEffect, explicitDash, explicitOffset)
+			want := render(false, vectorEffect, explicitDash, explicitOffset)
 			if !bytes.Equal(got.Pix, want.Pix) {
-				t.Fatalf("pathLength dash output differs from explicit dash distances derived from retained geometry")
+				t.Fatal("pathLength dash output differs from explicit distances derived from retained geometry")
 			}
 		})
 	}
