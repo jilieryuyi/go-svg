@@ -41769,3 +41769,52 @@ func TestSVGFilterEscapedWhitespaceCustomIdentAcrossDependencyAndRegion(t *testi
 		t.Fatalf("input region = %#v, want named result region %#v", got, region)
 	}
 }
+
+
+// L1324: syntactically invalid custom-ident values are discarded at the
+// XML boundary and must follow the same implicit-input behavior at render time.
+func TestSVGFilterInvalidCustomIdentFallbackRendering(t *testing.T) {
+	cases := []struct {
+		name string
+		primitives string
+		want color.RGBA
+	}{
+		{
+			name: "invalid primary input falls back to current",
+			primitives: `<feFlood flood-color="#00ff00"/><feOffset in="1invalid" dx="0" dy="0"/>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "invalid secondary input falls back to current",
+			primitives: `<feFlood flood-color="#00ff00"/><feBlend in="SourceGraphic" in2="-1invalid" mode="screen"/>`,
+			want: color.RGBA{R: 255, G: 255, A: 255},
+		},
+		{
+			name: "invalid merge-node input falls back to current",
+			primitives: `<feFlood flood-color="#00ff00"/><feMerge><feMergeNode in="1invalid"/></feMerge>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "invalid result name does not break implicit chaining",
+			primitives: `<feFlood flood-color="#00ff00" result="1invalid"/><feOffset dx="0" dy="0"/>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f">` + tc.primitives + `</filter></defs>
+				<rect x="1" y="1" width="6" height="6" fill="red" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(source, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.RGBAAt(4, 4); got != tc.want {
+				t.Fatalf("rendered center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
