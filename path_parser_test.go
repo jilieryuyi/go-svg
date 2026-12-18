@@ -5611,6 +5611,35 @@ func TestParsePathEllipticalArcMarkerEndpointTangents(t *testing.T) {
 	}
 }
 
+// Closed subpath start/end Markers use their own endpoint tangents;
+// only a middle Marker at a join uses the incoming/outgoing bisector.
+func TestClosedPathMarkerEndpointOrientationsUseAdjacentSegments(t *testing.T) {
+	paths, err := parsePath("M0 0 L10 0 L10 10 Z")
+	if err != nil {
+		t.Fatalf("parsePath(): %v", err)
+	}
+	if len(paths) != 1 || !paths[0].closed {
+		t.Fatalf("closed path geometry = %#v", paths)
+	}
+	p := paths[0]
+	start := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 0, true, 0)
+	end := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, len(p.vertices)-1, true, 2)
+	mid := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 1, true, 1)
+	if math.Abs(start) > 1e-9 {
+		t.Errorf("closed-path marker-start orientation = %.12f degrees, want 0 along first segment", start)
+	}
+	if math.Abs(end-(-135)) > 1e-9 {
+		t.Errorf("closed-path marker-end orientation = %.12f degrees, want -135 along closing segment", end)
+	}
+	if math.Abs(mid-45) > 1e-9 {
+		t.Errorf("closed-path marker-mid orientation = %.12f degrees, want 45-degree join bisector", mid)
+	}
+	reversedStart := markerOrientation("auto-start-reverse", p.vertices, p.incoming, p.outgoing, 0, true, 0)
+	if math.Abs(reversedStart-180) > 1e-9 {
+		t.Errorf("closed-path auto-start-reverse orientation = %.12f degrees, want 180", reversedStart)
+	}
+}
+
 // A coincident-endpoint arc is omitted and must not insert a duplicate
 // Marker vertex or disturb the join tangent at the surrounding line segments.
 func TestParsePathCoincidentArcPreservesAdjacentMarkerJoin(t *testing.T) {
