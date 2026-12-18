@@ -12106,3 +12106,8 @@ Source audit found that `resolveCSSVariablesWithStack` recognized only the liter
 Extended the `var()` scanner so balanced-function detection ignores parentheses inside CSS comments, and argument splitting strips comments before validating the custom-property name and locating the top-level fallback comma. The computed-value substitution path removes comments outside quoted strings from custom-property values. Added `TestGradientVarCommentsDoNotCorruptArgumentsOrValues`, covering a trailing comment in a host custom-property value and parentheses/commas/nested `var()` text inside a fallback comment. Existing `stripCSSComments` is reused rather than introducing a duplicate tokenizer helper.
 
 **Evidence:** source changes and regression test committed; Go execution and independent-renderer comparison pending.
+
+
+## CSS Values protocol increment — var() function-token boundaries (2026-12-19)
+
+The CSS variable substitution scanner now requires `var(` to be a complete CSS function identifier rather than a suffix of a longer identifier. The boundary check accounts for comments immediately before the candidate because CSS comments are removed before tokenization. `gradient_test.go` adds `TestCSSVarFunctionRequiresIdentifierBoundary` for longer identifiers, comment adjacency, and hyphen-prefixed function-like names. This is a targeted CSS parsing correction, not a global SVG coverage percentage claim. Test execution and independent-renderer comparison remain pending.
