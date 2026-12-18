@@ -17263,3 +17263,10 @@ Tests added to the existing `filter_test.go`:
 - [x] Add non-square objectBoundingBox and href inheritance/local override regressions in filter_test.go.
 - [ ] Execute focused/full Go validation and compare with an independent SVG renderer.
 - **Progress: 4/4 implementation and regression-source tasks complete; runtime validation remains outstanding.** No new test file.
+
+
+### Rounded-rectangle pathLength under nested shear (2026-12-19)
+
+- Extended the existing `rounded_rect_test.go` transformed pathLength regression with a nested affine shear matrix; no new test file was created.
+- The oracle independently transforms the rounded outline points and checks calibrated dash output against explicit local-distance (ordinary stroke) and host-distance (non-scaling stroke) dash lengths.
+- Source-level regression only: gofmt, focused/full Go tests, and independent renderer comparison remain outstanding. SVG protocol coverage is not declared accepted from authored tests alone.
