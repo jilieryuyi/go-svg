@@ -3594,3 +3594,50 @@ func TestCSSMediaRulesPreserveContainingCascadeLayer(t *testing.T) {
 	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
 	if got != "#234567" { t.Fatalf("resolved value = %q, want later theme layer #234567", got) }
 }
+
+
+func TestCSSMediaQueryListUsesORSemantics(t *testing.T) {
+	for _, tc := range []struct {
+		query string
+		want  bool
+	}{
+		{"print, screen", true},
+		{"print, all", true},
+		{"print, speech", false},
+		{"screen, print", true},
+	} {
+		if got := cssMediaQueryMatchesSVG(tc.query); got != tc.want {
+			t.Errorf("cssMediaQueryMatchesSVG(%q) = %v, want %v", tc.query, got, tc.want)
+		}
+	}
+}
+
+func TestCSSMediaQueryModifiers(t *testing.T) {
+	for _, tc := range []struct {
+		query string
+		want  bool
+	}{
+		{"only screen", true},
+		{"only print", false},
+		{"not print", true},
+		{"not screen", false},
+		{"not all", false},
+		{"not speech", false},
+		{"only", false},
+		{"screen and (min-width: 1px)", false},
+	} {
+		if got := cssMediaQueryMatchesSVG(tc.query); got != tc.want {
+			t.Errorf("cssMediaQueryMatchesSVG(%q) = %v, want %v", tc.query, got, tc.want)
+		}
+	}
+}
+
+func TestCSSMediaQueryListAppliesMatchingRuleBody(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@media print, screen { rect { --media-tone: #123456; } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--media-tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#123456" { t.Fatalf("resolved value = %q, want #123456 from matching list member", got) }
+}
