@@ -832,7 +832,16 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
   }
  }
  strokeStyle := s
- dashScale := svgPathLengthScale(n.attrs["pathLength"], paths)
+ lengthPaths := paths
+ if strings.TrimSpace(n.attrs["pathLength"]) != "" {
+  // Measure author distance more tightly than the display tessellation.
+  // If the tighter pass exceeds the bounded path budget, retain the normal
+  // render tessellation rather than rejecting an otherwise renderable path.
+  if measured, measureErr := parsePathWithTolerance(data, 0.01/scale); measureErr == nil {
+   lengthPaths = measured
+  }
+ }
+ dashScale := svgPathLengthScale(n.attrs["pathLength"], lengthPaths)
  if dashScale != 1 {
   scaled := append([]float64(nil), s.dashArray...)
   validScale := true
