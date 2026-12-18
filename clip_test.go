@@ -9321,11 +9321,7 @@ func TestSVGClipComputedInlineVarRevertLayerChain(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			attrs := map[string]string{"id": tc.id, "clip": hint}
-			if tc.id == "inline-chain" {
-				attrs["style"] = "--inline-rollback: revert-layer; clip: var(--inline-rollback)"
-			} else {
-				attrs["style"] = "--inline-rollback: revert-layer; clip: var(--inline-rollback)"
-			}
+			attrs["style"] = "--inline-rollback: revert-layer; clip: var(--inline-rollback)"
 			child := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: attrs, parent: root}
 			got := styleFor(child, parent).clip
 			if got != tc.want {
