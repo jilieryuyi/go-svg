@@ -16795,3 +16795,41 @@ func TestNestedUseClipPathsComposeMixedClipPathUnits(t *testing.T) {
 		}
 	}
 }
+
+
+// L1571: the inverse mixed-unit arrangement keeps the inner user-space clip
+// in symbol coordinates while the outer object-bounding-box clip follows the
+// overflow-visible geometry bounds of the instantiated symbol content.
+func TestNestedUseMixedClipUnitsRespectSymbolOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="35" height="20">
+		<defs>
+			<clipPath id="innerOverflowUserClip" clipPathUnits="userSpaceOnUse">
+				<rect x="4" y="0" width="10" height="10"/>
+			</clipPath>
+			<clipPath id="outerOverflowObjectClip" clipPathUnits="objectBoundingBox">
+				<rect x="0.2" y="0" width="0.6" height="1"/>
+			</clipPath>
+			<symbol id="overflowInnerSymbol" viewBox="0 0 10 10" overflow="visible">
+				<rect width="14" height="10" fill="purple"/>
+			</symbol>
+			<symbol id="overflowOuterSymbol" viewBox="0 0 10 10" overflow="visible">
+				<use href="#overflowInnerSymbol" width="10" height="10"
+					clip-path="url(#innerOverflowUserClip)"/>
+			</symbol>
+		</defs>
+		<use href="#overflowOuterSymbol" x="10" y="5" width="10" height="10"
+			clip-path="url(#outerOverflowObjectClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 35, Height: 20})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(18, 9); got != (color.RGBA{R: 128, B: 128, A: 255}) {
+		t.Errorf("mixed-unit overflow intersection pixel = %#v, want opaque purple", got)
+	}
+	for _, point := range [][2]int{{13, 9}, {22, 9}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("mixed-unit overflow exclusion at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
