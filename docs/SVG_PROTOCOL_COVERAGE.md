@@ -10103,3 +10103,9 @@ Added grouped regressions to rounded_rect_test.go and paint_test.go for coarse/f
 3. Verify invalid/missing pathLength does not select fine sampling, and valid pathLength does.
 4. Run gofmt, focused rounded-rectangle/pathLength tests, go test ./..., and go vet when a source checkout is available.
 5. Compare ellipse/circle/rounded-rectangle pathLength calibration against a browser renderer; do not mark the geometry clause complete before this evidence exists.
+
+### L1415 — shared precision activation gate (2026-12-18)
+
+Extracted svgGeometrySamplingTolerance so rounded rectangles and circles/ellipses use the same rule: 0.01 output-pixel target only when path-length computes to a valid value; otherwise retain 0.25. Added TestSVGGeometrySamplingToleranceRequiresValidPathLength for missing, valid, invalid, and unresolved-variable cases. This removes duplicated activation logic and makes the ordinary rendering path's tessellation budget directly testable.
+
+**Evidence status: implementation + authored test / runtime-unverified.** Source-level call-site audit confirms all roundedRectPath calls now handle the returned error and every flattenCubic call supplies a point budget. Go compilation and test execution remain outstanding.
