@@ -1199,3 +1199,26 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. L1290: audit recursive ClipPath reference handling, resource cycles, and combined reference-depth accounting.
 3. L1291: audit clipPathUnits default and invalid values, plus zero-area objectBoundingBox behavior.
 4. Run focused tests and full Go validation when local execution is available.
+
+
+## L1289 — ClipPath transform ordering
+
+- Added `TestClipPathResourceClipPathTransformOrdering` to `clip_test.go`.
+- Translation and non-uniform scaling are exercised with resource-level nested clipping. The assertions check the exact horizontal span of opaque and transparent pixels.
+- Source review: the target transform and clipPath transform are composed into `clipMatrix` before the resource's child geometry is rendered. The resource-level nested clip is then evaluated through a synthetic group using that same matrix.
+- SVG 1.1 specifies that `clipPath` is transformable and that its `transform` applies to its contents. See the transformable element definition and clipPath content coordinate system.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## L1290 — recursive resource references
+
+- Added `TestClipPathResourceClipPathCyclesTerminate` for self-reference and mutual reference.
+- The test verifies deterministic termination and a fully transparent result for the current renderer's cycle handling.
+- Source review: `clipStack` is entered before resource children are processed; the resource-level nested reference re-enters the same stack and terminates at the existing cycle guard.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1291: audit `clipPathUnits` default, accepted values, invalid values, and objectBoundingBox zero/degenerate target bounds.
+2. L1292: cover rotation/skew transform composition and resource-level clip references with objectBoundingBox.
+3. L1293: audit mixed child-level/resource-level cycles and exact reference-depth budget boundaries.
+4. Run focused tests and full Go validation when local Go execution is available.
