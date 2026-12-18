@@ -854,3 +854,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1262: vary the empty instance's transform composition (zero scale before/after translation and nested-use placement) while preserving a valid sibling; only add cases that distinguish a new state/bounds path.
 2. L1263: cover shared referenced content with an empty consumer and a valid consumer using different ClipPath definitions, ensuring per-consumer clip state is isolated.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
+
+
+## L1262 — reordered and nested empty-consumer transforms
+
+- Added `TestEmptySharedConsumersWithNestedAndReorderedTransformsRemainIsolated` to `clip_test.go`.
+- Covers a zero-scale transform after translation, the reversed transform-list order, zero-scale on an outer nested-use instance, and zero-scale inherited from a transformed wrapper around the nested use.
+- Each case is compared pixel-for-pixel with the same valid clipped consumer rendered alone.
+- Keeps the cases in the existing ClipPath test file; no new test file was created.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1263: share referenced content between an empty consumer and a valid consumer using distinct ClipPath definitions; verify that clip-resource selection and per-consumer objectBoundingBox mapping remain isolated.
+2. L1264: add a reverse-order and nested-reference control for the distinct-ClipPath case only if it exercises a separate resource-resolution path.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
