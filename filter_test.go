@@ -41255,3 +41255,94 @@ func TestSVGFilterDependencyPlanUnicodeCustomIdentNames(t *testing.T) {
 		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
 	}
 }
+
+
+func TestSVGFilterCustomIdentCSSSyntax(t *testing.T) {
+	cases := []struct {
+		name string
+		raw string
+		want string
+		valid bool
+	}{
+		{name: "simple escaped punctuation", raw: `layer\.name`, want: "layer.name", valid: true},
+		{name: "hex escape with terminator whitespace", raw: `layer\\2e name`, want: "layer.name", valid: true},
+		{name: "escaped leading digit", raw: `\\31 layer`, want: "1layer", valid: true},
+		{name: "escaped leading punctuation", raw: `\\2e layer`, want: ".layer", valid: true},
+		{name: "non-ASCII identifier", raw: "Δelta", want: "Δelta", valid: true},
+		{name: "NBSP is a non-ASCII name code point", raw: "a\u00a0b", want: "a\u00a0b", valid: true},
+		{name: "two hyphens", raw: "--custom", want: "--custom", valid: true},
+		{name: "leading digit", raw: "1layer", valid: false},
+		{name: "hyphen followed by digit", raw: "-1layer", valid: false},
+		{name: "lone hyphen", raw: "-", valid: false},
+		{name: "CSS-wide initial", raw: "INITIAL", valid: false},
+		{name: "CSS-wide revert", raw: "ReVeRt", valid: false},
+		{name: "reserved default", raw: "default", valid: false},
+		{name: "trailing backslash", raw: `layer\\`, valid: false},
+		{name: "escaped newline", raw: "layer\\\nname", valid: false},
+		{name: "hex escape zero", raw: `layer\\0 `, want: "layer�", valid: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, valid := parseSVGFilterCustomIdent(tc.raw)
+			if valid != tc.valid || valid && got != tc.want {
+				t.Fatalf("parseSVGFilterCustomIdent(%q) = (%q, %v), want (%q, %v)", tc.raw, got, valid, tc.want, tc.valid)
+			}
+		})
+	}
+}
+
+func TestSVGFilterCSSDecodedResultAndInputNames(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg">
+		<filter>
+			<feFlood result="layer\.name"/>
+			<feOffset in="layer\\2e name"/>
+		</filter>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	filter := root.children[0]
+	if got := filter.children[0].attrs["result"]; got != "layer.name" {
+		t.Fatalf("decoded result = %q, want %q", got, "layer.name")
+	}
+	if got := filter.children[1].attrs["in"]; got != "layer.name" {
+		t.Fatalf("decoded input = %q, want %q", got, "layer.name")
+	}
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+	}
+	want := []svgFilterDependency{{PrimitiveIndex: 1, SourceIndex: 0, InputName: "layer.name", InputSlot: "in"}}
+	if !reflect.DeepEqual(plan, want) {
+		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
+	}
+}
+
+func TestSVGFilterInvalidCustomIdentFallsBackToImplicitInput(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg">
+		<filter>
+			<feFlood result="initial"/>
+			<feOffset in="initial"/>
+		</filter>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	filter := root.children[0]
+	if _, ok := filter.children[0].attrs["result"]; ok {
+		t.Fatal("CSS-wide result identifier should be discarded")
+	}
+	if _, ok := filter.children[1].attrs["in"]; ok {
+		t.Fatal("CSS-wide input identifier should be discarded")
+	}
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+	}
+	want := []svgFilterDependency{{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT", InputSlot: "in"}}
+	if !reflect.DeepEqual(plan, want) {
+		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
+	}
+}
