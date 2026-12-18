@@ -17951,3 +17951,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
 - **Next:** audit CSS escape handling and tokenization around `var()` function recognition, especially escaped identifiers, comments, and delimiter balancing; add focused tests only for gaps confirmed against CSS Syntax/Variables semantics.
+
+
+### Incremental protocol checkpoint — L1743 (2026-12-19)
+
+- **Finding:** custom-property substitution recognized only literal `var(` bytes, missing valid escaped CSS function identifiers.
+- **Implementation:** added `cssVarFunctionTokenAt` to scan CSS identifier characters/escapes, decode the candidate identifier with `decodeCSSPropertyName`, and recognize the `var` token before using the existing balanced-parenthesis and argument parser.
+- **Regression:** added `TestGradientStopRecognizesEscapedVarFunctionIdentifier` to `gradient_test.go`; it checks a gradient stop authored as `v\\61 r(--paint)` and expects the consuming element's custom property to produce red.
+- **Scope:** production parser correction and one regression in existing test file; no new files.
+- **Progress:** source audit 100%; implementation authored 100%; regression authored 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
+- **Next:** review token boundary edge cases for escaped identifiers (including escaped trailing whitespace and non-ASCII escapes), and audit CSS comments in `var()` argument tokenization before extending the parser further.
