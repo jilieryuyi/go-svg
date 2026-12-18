@@ -9821,6 +9821,8 @@ func TestForeignObjectLayoutUsesFallbackSelectedFontXHeight(t *testing.T) {
 		"font-family":"Primary, Fallback",
 		"width":"2ex",
 		"height":"2ex",
+	},children:[]*foreignLayoutNode{
+		{kind:foreignLayoutBlock,tag:"child",style:map[string]string{"font-size":"2ex","width":"1ex","height":"1ex"}},
 	}}
 	box,err:=layoutForeignObjectWithMetricsAndBudget(root,200,100,foreignLayoutMetrics{
 		fontSize:20,rootFontSize:20,xHeight:10,lineHeight:24,whiteSpace:"normal",
@@ -9831,6 +9833,11 @@ func TestForeignObjectLayoutUsesFallbackSelectedFontXHeight(t *testing.T) {
 	}
 	if math.Abs(box.height-24.8)>1e-9 {
 		t.Fatalf("2ex height=%v, want 24.8px from fallback face x-height 12.4px",box.height)
+	}
+	if len(box.children)!=1 {t.Fatalf("child boxes=%d, want 1",len(box.children))}
+	childXHeight:=24.8*0.62
+	if math.Abs(box.children[0].width-childXHeight)>1e-9 || math.Abs(box.children[0].height-childXHeight)>1e-9 {
+		t.Fatalf("child 1ex dimensions=(%v,%v), want (%v,%v) using parent-selected ex for font-size and child-selected x-height",box.children[0].width,box.children[0].height,childXHeight,childXHeight)
 	}
 	if got:=fallback.xHeightRatio; got!=0.62 {t.Fatalf("fallback x-height ratio mutated: %v",got)}
 	if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
