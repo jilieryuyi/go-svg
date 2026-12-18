@@ -11523,3 +11523,9 @@ Added `markerContentGeometryBounds` to measure Marker children in content coordi
 Marker content traversal now has focused cases for nested `<use>` instances, including referenced geometry, target transform, use x/y placement, and cyclic-reference termination. The implementation reuses the existing viewport-aware use-instance bounds resolver, avoiding a second independent implementation of use semantics.
 
 **Progress: 3/5 tasks complete (60%); runtime validation pending.** ClipPath/mask/filter, opacity, host vertex placement and complete painted-bounds integration remain incomplete.
+
+## 2026-12-18 — L1643: Marker content clip-rectangle bounds
+
+Added a bounds helper that maps a Marker content-space `clip:rect()` through the exact content matrix used for child paint, intersects it with mapped child geometry, and independently applies the placement-space viewport clip when required. Empty clip rectangles produce empty paint bounds; invalid mapping fails closed.
+
+**Progress: 1/4 tasks complete (25%); runtime validation pending.** This is not clipPath, mask, filter or opacity support and does not enable Marker-aware host paint-bounds estimation.
