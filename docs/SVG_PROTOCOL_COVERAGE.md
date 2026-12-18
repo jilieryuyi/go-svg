@@ -10840,3 +10840,10 @@ Added a consolidated regression for direct and nested `use` instances whose refe
 The consolidated use-instance regression now covers inline, stylesheet, CSS custom-property fallback, and inherited custom-property display declarations on the referenced root. Both direct and nested use references must have empty analytical bounds and transparent raster output when the referenced root computes to `display:none`.
 
 **Evidence: test authored/committed; runtime unverified.** This is targeted regression coverage, not a claim of complete SVG use or objectBoundingBox conformance. The separate clipPath objectBoundingBox transform/bounds audit remains open.
+
+
+## L1519 — objectBoundingBox clipping of use instances
+
+Added pixel-level regression coverage for `clipPathUnits="objectBoundingBox"` on direct and nested `use` instances. The clip uses a half-width normalized rectangle; tests assert a point within the first half is painted and a point in the second half remains transparent, accounting for instance offsets.
+
+**Evidence: test authored/committed; runtime unverified.** The test does not establish complete objectBoundingBox conformance. Transformed and viewBox-based instances, degenerate bounds, and runtime execution remain outstanding.
