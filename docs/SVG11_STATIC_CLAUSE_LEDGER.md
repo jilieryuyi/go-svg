@@ -1416,3 +1416,9 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-044 | CSS-wide `inherit` and CSS Variables substitution for legacy `clip` | Parent computed `auto`, `var()` yielding `inherit`, fallback yielding `inherit`, and invalid substitution yielding initial `auto` | `clip_test.go`: `TestNestedSVGClipCSSInheritAutoAndVarSubstitution` | Authored — unverified | Confirm variable scope and CSS-wide keyword resolution with executed tests; audit revert keywords and cascade-layer support separately |
+ 
+## L1353 — cascade rollback for legacy clip
+
+| ID | CSS/SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-045 | CSS Cascade Level 5 `revert` and `revert-layer` applied to SVG 1.1 legacy `clip` | Author-origin revert returns to initial `auto`; named-layer revert-layer exposes the lower layer's rectangle | `clip_test.go`: `TestNestedSVGClipRevertAndRevertLayerCascade` | Authored — unverified | Verify inline rollback, presentation-hint fallback and important-layer ordering with executed tests |
