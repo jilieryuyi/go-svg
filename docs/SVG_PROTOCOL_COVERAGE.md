@@ -12926,6 +12926,7 @@ Runtime and protocol conformance acceptance remain pending.
 - [x] Dotted layer names and equivalent nested block paths resolve to the same named layer.
 - [x] Important `revert-layer` skips same-layer normal declarations and exposes lower-priority important layers.
 - [x] Nested `revert-layer` exposes the parent layer's implicit sublayer.
+- [x] Custom-property `revert-layer` resolves from the previous named layer.
 - [x] Inline important `revert-layer` exposes stylesheet important declarations.
 - [ ] Execute focused Go regression tests.
 - [ ] Independent browser comparison for nested, repeated, and rollback cases.
