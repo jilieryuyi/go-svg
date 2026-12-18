@@ -11419,3 +11419,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Source committed; Go test execution and independent SVG renderer comparison remain outstanding. Coordinate expectations require runtime confirmation.
 - Next: add the inverse mixed-units arrangement and test its interaction with symbol viewport overflow; then validate the mixed-unit cases as a group.
+
+
+## L1571 — mixed clipPathUnits with symbol viewport overflow (2026-12-18)
+
+- Added the inverse arrangement: inner `userSpaceOnUse` clipping inside an `overflow="visible"` symbol and an outer `objectBoundingBox` clip on its use instance.
+- The inner symbol's painted geometry extends beyond its viewBox; pixel checks cover the overlap and points excluded by the inner and outer clip regions.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Source committed; Go execution and independent renderer comparison remain outstanding. The computed object bounds and expected pixel coordinates must be confirmed by execution.
+- Next: run focused L1569–L1571 tests, correct any invalid assumptions, then run the full Go suite and independent renderer comparisons before promoting evidence status.
