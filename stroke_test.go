@@ -856,13 +856,13 @@ func TestSVGPathLengthScaleRejectsInvalidAuthorLengths(t *testing.T) {
 func TestSVGPathLengthScaleSumsSubpathsAndClosedGeometry(t *testing.T) {
 	cases := []struct {
 		name string
-		authorLength float64
+		authorLength string
 		paths []pathSubpath
 		want float64
 	}{
 		{
 			name: "multiple open subpaths",
-			authorLength: 1,
+			authorLength: "1",
 			paths: []pathSubpath{
 				{points: []pathPoint{{x: 0, y: 0}, {x: 3, y: 4}}},
 				{points: []pathPoint{{x: 10, y: 10}, {x: 10, y: 22}}},
@@ -871,7 +871,7 @@ func TestSVGPathLengthScaleSumsSubpathsAndClosedGeometry(t *testing.T) {
 		},
 		{
 			name: "implicit closed segment",
-			authorLength: 7,
+			authorLength: "7",
 			paths: []pathSubpath{{closed: true, points: []pathPoint{
 				{x: 0, y: 0}, {x: 3, y: 0}, {x: 3, y: 4}, {x: 0, y: 4},
 			}}},
@@ -879,7 +879,7 @@ func TestSVGPathLengthScaleSumsSubpathsAndClosedGeometry(t *testing.T) {
 		},
 		{
 			name: "explicit closing point is not counted twice",
-			authorLength: 3,
+			authorLength: "3",
 			paths: []pathSubpath{{closed: true, points: []pathPoint{
 				{x: 0, y: 0}, {x: 3, y: 0}, {x: 0, y: 0},
 			}}},
@@ -887,7 +887,7 @@ func TestSVGPathLengthScaleSumsSubpathsAndClosedGeometry(t *testing.T) {
 		},
 		{
 			name: "mixed open and closed subpaths",
-			authorLength: 10,
+			authorLength: "10",
 			paths: []pathSubpath{
 				{closed: true, points: []pathPoint{{x: 0, y: 0}, {x: 3, y: 0}, {x: 3, y: 4}, {x: 0, y: 4}}},
 				{points: []pathPoint{{x: 20, y: 20}, {x: 20, y: 30}}},
@@ -897,7 +897,7 @@ func TestSVGPathLengthScaleSumsSubpathsAndClosedGeometry(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := svgPathLengthScale(strconv.FormatFloat(tc.authorLength, 'g', -1, 64), tc.paths)
+			got := svgPathLengthScale(tc.authorLength, tc.paths)
 			if math.Abs(got-tc.want) > 1e-9 {
 				t.Fatalf("svgPathLengthScale() = %g, want %g", got, tc.want)
 			}
