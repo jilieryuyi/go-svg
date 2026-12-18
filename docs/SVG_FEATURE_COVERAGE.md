@@ -1524,3 +1524,12 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | Legacy XLink href fallback | Covered (targeted) — unverified | Same grouped test | Execute namespace-aware parser/render case |
 | Percent-encoded local fragment | Covered (targeted) — unverified | Same grouped test | Execute decoded identifier case |
 | Empty href precedence, missing target, external IRI, foreign namespace, indirect group | Rejected by current renderer — unverified | Same grouped test | Separate renderer limitations from normative errors; audit partial-document error behavior |
+
+
+## L1285 — ClipPath child visibility and union
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Multiple visible child silhouettes use logical OR | Covered (targeted) — unverified | `clip_test.go`: `TestClipPathVisibleChildrenAreUnionedAndInvisibleChildrenSkipped` | Execute two-lobe pixel checks |
+| display:none child excluded | Covered (targeted) — unverified | Same grouped test | Execute |
+| visibility:hidden child excluded | Covered (targeted) — unverified | Same grouped test | Execute inherited visibility and child override matrix |
