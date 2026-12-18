@@ -1422,3 +1422,9 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | CSS/SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-045 | CSS Cascade Level 5 `revert` and `revert-layer` applied to SVG 1.1 legacy `clip` | Author-origin revert returns to initial `auto`; named-layer revert-layer exposes the lower layer's rectangle | `clip_test.go`: `TestNestedSVGClipRevertAndRevertLayerCascade` | Authored — unverified | Verify inline rollback, presentation-hint fallback and important-layer ordering with executed tests |
+ 
+## L1354 — inline rollback and important cascade layers
+
+| ID | CSS/SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-046 | CSS Cascade Level 5 §§6.1, 6.4.3, 7.3.5 applied to SVG `clip` | Inline `revert-layer`, presentation-hint fallback, important inline rollback, and reversed important layer order | `clip_test.go`: `TestNestedSVGClipInlineRevertLayerAndImportantLayerOrder` | Authored — unverified | Verify multiple declarations in a layer and CSS-wide keywords produced by `var()` |
