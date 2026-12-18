@@ -11561,3 +11561,5 @@ Marker child clip handling now supports a constrained `objectBoundingBox` case f
 **Progress: 2/4 tasks complete (50%); runtime validation pending.**
 
 L1648 constraint: objectBoundingBox geometry rejects absolute-unit scalar lengths and unsupported polygon/polyline point lists; accepted geometry is limited to path and basic rect/circle/ellipse/line forms with normalized scalar inputs.
+
+L1648 follow-up: transform-order regression coverage asserts that the clipPath transform is applied in normalized objectBoundingBox space before mapping to the target local bounding box. This does not broaden support for nested resources or exact clip regions.
