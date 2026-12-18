@@ -16076,3 +16076,15 @@ This increment adds an axis-exchange checkpoint after L1535's scale-transform ca
 - [ ] Execute focused/full Go tests and vet; compare transform composition and clip bounds with an independent renderer.
 
 This increment checks one explicit rotation/scale composition after L1536's quarter-turn-only case. Arbitrary angles and general affine conformance remain open; global SVG conformance is not claimed.
+
+
+
+## 2026-12-18 — L1538: nested symbol clipping under arbitrary-angle rotation
+
+**Status: regression source authored/committed; runtime-unverified (2/3 tasks complete).**
+
+- [x] Cover nested symbol use with non-zero viewBox origin.
+- [x] Cover translation plus 30-degree rotation with retained/clipped pixel assertions on an enlarged canvas.
+- [ ] Execute focused/full Go tests and vet; compare rotated bounds with an independent renderer.
+
+This increment expands L1536/L1537 quarter-turn coverage to one non-right-angle rotation. Additional angles, transform-origin variants, and general affine conformance remain open; global SVG conformance is not claimed.
