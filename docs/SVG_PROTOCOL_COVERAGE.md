@@ -10059,3 +10059,13 @@ Added TestSVGPathLengthUsesAggregateSubpathDistance to paint_test.go. It compare
 This follows the SVG Paths distance-along-a-path rule: moveto operations have zero length, while lineto/curveto/arcto contribute to the total. See the SVG 2 path distance section and pathLength definition.
 
 **Evidence status: authored / runtime-unverified.** The new raster assertions have not been executed or independently browser-compared.
+
+## Active SVG protocol coverage — L1412 high-precision pathLength shape sampling (2026-12-18)
+
+Source audit found that path elements already perform a tighter path-length measurement pass at 0.01 output-pixel tolerance, while rounded rectangles and circles/ellipses were using the coarser 0.25-pixel raster tessellation for both painting and dash-distance calibration. This made shape pathLength accuracy depend unnecessarily on display tessellation.
+
+Updated engine.go so rounded rectangles use 0.01 output-pixel curve flattening when path-length is active, and circles/ellipses use a parameterized adaptive ellipse sampler with the same sagitta tolerance. The existing default raster sampler remains at 0.25 pixels when path-length is absent; no additional files were introduced.
+
+Added TestSVGPathLengthEllipseSamplingUsesTighterTolerance to paint_test.go. It verifies the pathLength sampler uses more segments than the normal raster sampler, respects the requested transformed sagitta bound, and preserves the previous default segment count.
+
+**Evidence status: implementation + authored test / runtime-unverified.** The test has not been executed; the segment budget cap and extreme-transform behavior remain part of the next audit.
