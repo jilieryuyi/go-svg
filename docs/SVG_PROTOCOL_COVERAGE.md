@@ -11484,3 +11484,8 @@ Source audit of `marker.go` confirms Marker painted extents depend on path place
 ## L1635 — Shared Marker bounds classification
 
 `engine.go` now uses `svgStyleHasMarkerPaint` for both stroke expansion and `<use>` subtree bounds checks, avoiding divergent Marker policy. `engine_viewport_test.go` covers marker-start/mid/end on groups and directly on `<use>`, in addition to direct geometry and inherited child values. This protects the conservative fallback only; transformed Marker child extents are still not modeled. Runtime execution pending.
+
+
+## L1636 — Shared Marker placement matrices
+
+The Marker renderer and future resource-aware bounds implementation now have a shared placement-matrix entry point. It includes selected path vertex, computed orientation, markerUnits scale, and ordinary versus non-scaling host-transform handling. Tests are consolidated in `marker_test.go`. Marker viewport/viewBox/ref mapping and child paint extents remain outstanding; no 100% coverage claim is made. Runtime tests pending.
