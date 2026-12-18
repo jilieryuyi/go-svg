@@ -2396,3 +2396,27 @@ func TestSVGPathLengthScaleValidationAndMultipleSubpaths(t *testing.T) {
 		}
 	}
 }
+
+
+// L1387: stroke percentages inside a nested SVG resolve against that
+// viewport's normalized diagonal rather than the root document viewport.
+func TestSVGStrokePercentagesUseNestedViewportAtRenderTime(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+		<svg x="0" y="0" width="50" height="50" viewBox="0 0 50 50">
+			<path d="M5 25 H45" fill="none" stroke="black" stroke-width="10%" stroke-dasharray="10% 10%"/>
+		</svg>
+	</svg>`)
+	img, err := Render(source, Options{Width: 100, Height: 100})
+	if err != nil {
+		t.Fatalf("Render nested SVG stroke percentages: %v", err)
+	}
+	pixel := func(x, y int) color.NRGBA {
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+	}
+	if got := pixel(8, 25); got.A == 0 {
+		t.Fatalf("first nested-viewport dash at (8,25) is transparent")
+	}
+	if got := pixel(12, 25); got.A != 0 {
+		t.Fatalf("nested-viewport dash gap at (12,25) = %#v, want transparent", got)
+	}
+}
