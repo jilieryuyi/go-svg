@@ -12378,3 +12378,10 @@ Verify equivalence between dotted nested layer paths and nested block declaratio
 Verify that anonymous nested layers remain distinct from named siblings across style elements and that `revert-layer` only removes declarations in the winning anonymous layer. Verify that named layer ordering is document-wide across style elements: repeated names preserve first-declaration order and new names append.
 
 **Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Tests committed directly to `main`; runtime-unverified.
+
+
+## L1805 — important revert-layer nested and anonymous semantics
+
+Verify that `revert-layer !important` in a nested child layer rolls back only that layer and exposes the next eligible important declaration. Verify that anonymous layers remain distinct participants in reversed important-layer order.
+
+**Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Tests committed directly to `main`; runtime-unverified.
