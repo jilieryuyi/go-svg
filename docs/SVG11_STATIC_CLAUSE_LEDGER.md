@@ -2774,3 +2774,16 @@ Updated the reverse dependency path to obtain convolvePrimitiveUnitMatrix(target
 - Status: **Code and regression source committed; runtime-unverified**.
 - Progress: **4/4 implementation and regression-source tasks complete**; focused/full Go execution and independent-renderer comparison remain.
 - No new test file; convolution dependency tests remain grouped in filter_test.go.
+
+
+## L1685 — VP-055: Lighting geometry primitiveUnits mapping
+
+The feDiffuseLighting and feSpecularLighting execution paths parsed light coordinates and kernelUnitLength but passed the raw filter transform to the lighting renderer. Unlike other filter primitives, they did not compose the target bounding-box mapping when Filter primitiveUnits was objectBoundingBox. Consequently point/spot light x/y, pointsAtX/pointsAtY, and kernelUnitLength sampling could disagree with the effective primitive coordinate system.
+
+Both lighting paths now obtain convolvePrimitiveUnitMatrix(target, filter, filterMatrix, ids, budget) and pass the effective affine transform into the lighting renderer. The 2D transform maps light XY coordinates and the kernel sampling axes; z coordinates and surfaceScale remain in the lighting model's independent depth axis, consistent with the SVG light-source coordinate definition that one Z unit equals one X/Y unit in the initial coordinate system.
+
+Added TestSVGFilterLightingUsesPrimitiveUnitsForLightGeometry in the existing filter_test.go. It compares diffuse/specular point and spot lighting under a non-square objectBoundingBox target against equivalent userSpaceOnUse light coordinates and kernelUnitLength values.
+
+- Status: **Implementation and regression source committed; runtime-unverified**.
+- Progress: **3/4 implementation and regression-source tasks complete**; distant-light affine direction equivalence and executed validation/independent renderer comparison remain.
+- No new test file.
