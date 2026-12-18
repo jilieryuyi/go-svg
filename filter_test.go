@@ -40159,3 +40159,31 @@ func TestInspectFilterImageDataURIEnforcesExactDecodedByteLimit(t *testing.T) {
 		})
 	}
 }
+
+
+// L1287: conditional attributes on a referenced Filter root do not disable
+// the filter effect applied to the referencing graphics element.
+func TestFilterConditionalAttributesDoNotDisableReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<defs>
+			<filter id="conditional-filter" requiredFeatures="urn:renderer:unsupported"
+				requiredExtensions="urn:renderer:unsupported" systemLanguage="fr">
+				<feOffset dx="3" dy="2"/>
+			</filter>
+		</defs>
+		<rect x="1" y="1" width="3" height="3" fill="red"
+			filter="url(#conditional-filter)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 12, Languages: []string{"en"}})
+	if err != nil {
+		t.Fatalf("Render(conditional Filter resource root): %v", err)
+	}
+	moved := img.RGBAAt(4, 3)
+	if moved.R < 240 || moved.A < 240 {
+		t.Fatalf("filtered pixel at (4,3) = %#v, want opaque red", moved)
+	}
+	original := img.RGBAAt(1, 1)
+	if original.A != 0 {
+		t.Fatalf("original source pixel = %#v, want transparent after filter", original)
+	}
+}
