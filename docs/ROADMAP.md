@@ -14503,3 +14503,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Test oracle compares complete raster output against independently rendered baselines and retains a non-empty baseline assertion.
 - Runtime execution, gofmt, and independent browser comparison remain unverified; no passing-test claim is made.
 - Next L1359: audit invalid-at-computed-value behavior for clip custom-property substitution, including cyclic references, missing variables without fallback, malformed substituted values, and inherited/unset semantics; then run the consolidated clip test group.
+
+
+## 2026-12-18 — SVG conformance L1359: invalid computed clip values
+
+- Added `TestNestedSVGClipInvalidCustomPropertyComputesAsUnset` to the existing clip test group.
+- Covered missing custom properties without fallback, cyclic custom-property references with and without fallback, malformed values introduced by substitution, and malformed fallback values.
+- The fixture includes a non-auto SVG presentation hint and compares against an explicit CSS `clip: auto` baseline. This checks that a winning declaration invalidated at computed-value time becomes `unset` rather than exposing the lower-priority presentation hint.
+- The current implementation resolves custom properties before interpreting CSS-wide keywords and maps failed substitution to `unset`; for non-inherited clip this computes to its initial `auto` value. Runtime tests and gofmt have not been executed in this remote-edit pass.
+- Next L1360: add focused computed-style assertions for inherited versus non-inherited clip behavior where raster output cannot distinguish the computed value because ancestor clipping remains in effect; then validate malformed literal values and CSS-wide keywords in both stylesheet and inline declarations.
