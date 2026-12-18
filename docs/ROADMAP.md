@@ -16605,3 +16605,14 @@ Added root and nested viewport pixel-bound regressions for independent x/y scali
 - [x] Audit root and nested `none` mapping paths and non-zero origin translation.
 - [x] Add pixel-bound cases for root/nested viewports and ignored meetOrSlice token.
 - [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1623: nested viewBox and transform composition
+
+Added two raster-bound regressions in `engine_viewport_test.go`: an ancestor group with translation plus non-uniform scaling around a nested SVG viewport, and a descendant translated group inside that viewport. Both use a non-zero viewBox origin and `preserveAspectRatio="none"` so the expected output bounds exercise viewport translation, origin subtraction, independent scaling, and transform composition in one path.
+
+**Progress: 2/3 tasks complete (67%); test execution and independent-renderer comparison remain pending.**
+
+- [x] Derive expected device-space bounds for ancestor and descendant transform composition.
+- [x] Add root-to-nested and nested-to-descendant transform regression cases.
+- [ ] Run focused/full Go tests and compare fixtures with an independent renderer.

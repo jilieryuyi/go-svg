@@ -18529,3 +18529,54 @@ func TestPreserveAspectRatioNoneUsesNonUniformScaleAndViewBoxOrigin(t *testing.T
 		})
 	}
 }
+
+
+// L1623: nested SVG viewBox mapping must compose with both ancestor and
+// descendant transform lists without losing the viewport's x/y translation.
+func TestNestedSVGViewBoxComposesWithAncestorAndDescendantTransforms(t *testing.T) {
+	tests := []struct {
+		name, source string
+		want image.Rectangle
+	}{
+		{
+			name: "ancestor translate and non-uniform scale",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><g transform="translate(5 6) scale(2 3)"><svg x="7" y="9" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none"><rect x="10" y="20" width="2" height="2" fill="red"/></svg></g></svg>`,
+			want: image.Rect(19, 33, 27, 51),
+		},
+		{
+			name: "descendant translate inside nested viewBox",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><g transform="translate(5 6) scale(2 3)"><svg x="7" y="9" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none"><g transform="translate(3 4)"><rect x="10" y="20" width="2" height="2" fill="red"/></g></svg></g></svg>`,
+			want: image.Rect(31, 69, 39, 87),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img, err := Render([]byte(tt.source), Options{Width: 120, Height: 120})
+			if err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			bounds := image.Rectangle{}
+			found := false
+			for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+				for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+					_, _, _, alpha := img.At(x, y).RGBA()
+					if alpha == 0 {
+						continue
+					}
+					pixel := image.Rect(x, y, x+1, y+1)
+					if !found {
+						bounds, found = pixel, true
+					} else {
+						bounds = bounds.Union(pixel)
+					}
+				}
+			}
+			if !found {
+				t.Fatal("expected transformed rectangle, got transparent image")
+			}
+			if bounds != tt.want {
+				t.Fatalf("painted bounds = %v, want %v", bounds, tt.want)
+			}
+		})
+	}
+}

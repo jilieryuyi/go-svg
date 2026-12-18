@@ -11419,3 +11419,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1622 — preserveAspectRatio none with non-zero viewBox origins
 
 `engine_viewport_test.go`: `TestPreserveAspectRatioNoneUsesNonUniformScaleAndViewBoxOrigin` covers root and nested SVG viewports, independent x/y scaling, non-zero viewBox origin translation, and ignored optional `meet`/`slice` token when alignment is `none`. Evidence state: authored regression only; test execution and independent-renderer comparison remain pending. No production fix is claimed.
+
+
+## L1623 — nested viewBox transform composition
+
+`engine_viewport_test.go`: `TestNestedSVGViewBoxComposesWithAncestorAndDescendantTransforms` checks ancestor `translate + scale` and descendant `translate` around a nested SVG viewport with non-zero viewBox origin and `preserveAspectRatio="none"`. Evidence state: authored regression only; runtime execution and independent-renderer comparison remain pending. This does not close the broader transform or `<use>` conformance inventory.
