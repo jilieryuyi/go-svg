@@ -11733,3 +11733,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`; no production code or new test file.
 - **Status: Implemented — unverified.** Execute focused/full Go tests, vet, and independent renderer comparison before treating the regression as validated.
 - Follow-up: inspect any mismatch at the viewport mapping, symbol viewport, or instance clip boundary separately; document the normative clipping order before changing production behavior.
+
+## L1617 — objectBoundingBox transform frame for nested use instances (2026-12-18)
+
+- Added a raster-mapping regression for an outer `<use>` that instantiates a symbol containing another `<use>`, with an objectBoundingBox ClipPath on the outer instance.
+- The ClipPath resource applies `transform="translate(0.25 0)"`; the test compares it against the untransformed mask and checks the expected quarter-bounding-box-width displacement.
+- A translated ancestor verifies that the bbox-to-user-space mapping remains composed with the host transform rather than being rebased to device origin.
+- Regression remains in `engine_viewport_test.go`; no production code or new test file.
+- **Status: Implemented — unverified.** Confirm the expected mask displacement with focused Go tests and an independent SVG renderer before treating the coordinate-frame behavior as validated.
+- Follow-up: extend the same comparison to rotated/non-uniformly-scaled hosts and verify `userSpaceOnUse` behavior separately; do not infer complete ClipPath transform conformance from this case.
