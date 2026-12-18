@@ -17917,7 +17917,7 @@ func TestPatternConditionalAttributesDoNotDisableReference(t *testing.T) {
 // masked in its user coordinate system.
 func TestPatternSVG11ClipCascade(t *testing.T) {
 	tests := []struct {
-		name, patternAttrs, stylesheet, inlineStyle string
+		name, patternAttrs, stylesheet, inlineStyle, viewBox string
 		wantRightHalf bool
 	}{
 		{
@@ -17942,6 +17942,34 @@ func TestPatternSVG11ClipCascade(t *testing.T) {
 			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
 			stylesheet: `:root { --pattern-clip: rect(0, 8, 8, 0); } pattern { clip: var(--pattern-clip); }`,
 			wantRightHalf: true,
+		},
+		{
+			name: "initial resets presentation hint",
+			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
+			stylesheet: `pattern { clip: initial; }`,
+			wantRightHalf: true,
+		},
+		{
+			name: "unset resets non-inherited clip",
+			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
+			stylesheet: `pattern { clip: unset; }`,
+			wantRightHalf: true,
+		},
+		{
+			name: "revert discards author declaration and presentation hint",
+			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
+			stylesheet: `pattern { clip: revert; }`,
+			wantRightHalf: true,
+		},
+		{
+			name: "revert-layer falls back to presentation hint",
+			patternAttrs: `clip="rect(0, 4, 8, 0)"`,
+			stylesheet: `@layer theme { pattern { clip: revert-layer; } }`,
+		},
+		{
+			name: "viewBox maps clip in Pattern content coordinates",
+			patternAttrs: `viewBox="0 0 4 4" clip="rect(0, 2, 4, 0)"`,
+			wantRightHalf: false,
 		},
 	}
 	for _, tc := range tests {
