@@ -1241,6 +1241,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	opacity:=styleFor(n,parent).opacity
 	opacity=math.Max(0,math.Min(1,opacity))
 	clone:=*n;clone.attrs=make(map[string]string,len(n.attrs))
+	if n.name=="svg" { clone.deferNestedSVGViewportClip=true }
 	for k,v:=range n.attrs {if k!="filter" && k!="opacity" && !(n.name=="svg" && k=="clip"){clone.attrs[k]=v}}
 	if raw,ok:=clone.attrs["style"];ok {
 		decls:=cssDeclarations(raw)
