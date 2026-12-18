@@ -15005,3 +15005,14 @@ No production change was justified by this audit. The SVG 2 specification also l
 **Validation status: regression tests authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
 
 Next L1431: inventory text rendering and animation support, then decide whether to implement textPath path-distance positioning or document it as unsupported. For existing stroke coverage, add cross-geometry mixed percentage/absolute dash and dashoffset cases, including CSS property zero, before advancing to the next SVG protocol family.
+
+
+## 2026-12-18 — SVG conformance L1431 checkpoint
+
+Completed a support-boundary inventory for path-distance consumers. The static renderer dispatch explicitly returns `ErrUnsupportedElement` for `text`, so `textPath` has no usable text layout/path-positioning pipeline today. `animateMotion` is not implemented in the static renderer and remains within the separately scoped SMIL/dynamic-output plan in `docs/SVG_ANIMATION_PLAN.md`; it must not be counted as SVG 1.1 static coverage.
+
+Added `TestSVGPathLengthMixedDashComponentsAcrossGeometry` to the existing `paint_test.go`. It compares CSS `path-length: 1px` with the `pathLength="1"` presentation mapping for all seven supported geometry hosts, using mixed `calc()` length-percentage dasharray entries and a mixed dashoffset. This checks that CSS and XML presentation paths feed the same shared stroke calibration logic without losing percentage portions.
+
+**Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
+
+Next L1432: audit CSS `path-length` and pathLength attribute behavior for `stroke-dasharray` odd-length duplication, zero entries, negative dashoffset, and closed-subpath boundaries across geometry hosts. Keep tests in `paint_test.go`. Separately, preserve `textPath` as blocked on the planned text-layout subsystem and `animateMotion` as blocked on the planned SMIL timeline; do not add fake placeholder rendering.
