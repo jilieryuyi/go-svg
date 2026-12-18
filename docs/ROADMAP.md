@@ -14067,3 +14067,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Confirmed lighting parser enforces exactly one effective light source after conditional filtering; retained this content-model validation.
 - Status: implemented, unverified; Go test execution and browser/WPT comparison remain pending.
 - Next: L1292 audit descriptive children and animation/set descendants in structured Filter primitives.
+
+
+## 2026-12-18 — SVG conformance L1292: structured child content models
+
+- Audited descriptive content and animation/set descendants in feMergeNode, feFunc*, and lighting source elements.
+- Confirmed descriptive metadata is inert (including nested metadata XML), animate/set are accepted but not time-evaluated by the static renderer, and unknown nested elements are rejected.
+- Added grouped pixel-equivalence and invalid-nesting regressions to filter_test.go; no production change was needed.
+- Status: implemented, unverified; Go tests and browser/WPT comparison remain pending.
+- Next: L1293 audit script descendants and namespace-sensitive foreign content.
