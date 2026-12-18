@@ -7824,7 +7824,9 @@ func markerUserSpaceMaskRegionBounds(n *svgNode, ids map[string]*svgNode, viewpo
 	w, okW := coord("width", 1.2*viewportWidth, viewportWidth)
 	h, okH := coord("height", 1.2*viewportHeight, viewportHeight)
 	if !okX || !okY || !okW || !okH { return floatBounds{}, false, nil }
-	if w <= 0 || h <= 0 { return floatBounds{}, true, nil }
+	if w <= 0 || h <= 0 {
+		return floatBounds{minX:x, minY:y, maxX:x, maxY:y, valid:true}, true, nil
+	}
 	local := floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}
 	var mapped floatBounds
 	if err := mapped.addBoundsChecked(local, transform); err != nil { return floatBounds{}, false, err }
