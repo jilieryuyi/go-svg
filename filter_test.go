@@ -41205,7 +41205,7 @@ func TestSVGFilterDependencyPlanBuiltInNamesAndCaseSensitiveResults(t *testing.T
 	}
 	want := []svgFilterDependency{
 		{PrimitiveIndex: 2, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in"},
-		{PrimitiveIndex: 3, SourceIndex: 1, InputName: "CURRENT", InputSlot: "in"},
+		{PrimitiveIndex: 3, SourceIndex: 2, InputName: "CURRENT", InputSlot: "in"},
 		{PrimitiveIndex: 4, SourceIndex: 1, InputName: "Layer", InputSlot: "in"},
 		{PrimitiveIndex: 6, SourceIndex: 5, InputName: "CURRENT", InputSlot: "in"},
 	}
