@@ -17315,3 +17315,13 @@ Tests added to the existing `filter_test.go`:
 - [x] Keep tests in `rounded_rect_test.go` and record clause-ledger entry L1450.
 - [ ] Verify a second nested viewport with a different normalized diagonal and a child-level percentage override; run focused/full Go validation and independent-renderer comparison.
 - **Progress: 3/4 tasks complete (75%); runtime and independent-renderer validation remain outstanding.**
+
+
+### Two-level nested viewBox percentage dash-offset override (2026-12-19)
+
+- [x] Add a 10×30 deepest viewport nested under a distinct 40×40 viewBox and 60×60 root viewport.
+- [x] Verify child-level `stroke-dashoffset="10%"` against the deepest viewport normalized-diagonal oracle.
+- [x] Compare ordinary and `non-scaling-stroke` pathLength calibration using local/host-space geometry oracles.
+- [x] Keep the regression in `rounded_rect_test.go` and record clause-ledger entry L1451.
+- [ ] Verify percentage-valued declarations inherited across nested SVG boundaries retain percentage semantics; audit and fix cascade storage if required. Run focused/full Go validation and independent-renderer comparison.
+- **Progress: 4/5 tasks complete (80%); inherited-across-boundary semantics and runtime/reference validation remain outstanding.**
