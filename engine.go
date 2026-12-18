@@ -4383,7 +4383,7 @@ func splitCSSNthOfClause(raw string) (formula, selector string, hasOf bool, ok b
 func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string, budget *int, boundary *svgNode) int {
 	if n==nil||n.parent==nil||budget==nil{return 0}
 	position,total:=0,0
-	selectors:=splitCSSSelectorList(selector)
+	selectors,splitOK:=splitCSSSelectorListWithinBudget(selector,budget);if !splitOK{return 0}
 	for _,sibling:=range n.parent.children {
 		if *budget<=0{return 0};*budget = *budget - 1
 		matched:=false
@@ -4491,7 +4491,8 @@ func cssHasMatchesWithinBudget(anchor *svgNode, argument string, outerBoundary *
 		}
 		return false
 	}
-	for _, raw := range splitCSSSelectorList(argument) {
+	rawSelectors,splitOK:=splitCSSSelectorListWithinBudget(argument,budget);if !splitOK{return false}
+	for _, raw := range rawSelectors {
 		leading, selector, valid := cssHasRelativeParts(raw)
 		if !valid { return false }
 		parts, valid := parseCSSSelector(selector)
@@ -4806,22 +4807,38 @@ func cssMaxSpecificityMode(selector string, forgiving bool)(ids,classes,types in
 	return
 }
 func splitCSSSelectorList(raw string) []string {
+	budget:=maxCSSHasTraversalNodes
+	items,_:=splitCSSSelectorListWithinBudget(raw,&budget)
+	return items
+}
+
+// splitCSSSelectorListWithinBudget charges list scanning, including escaped
+// and quoted bytes, to the active selector evaluation rather than starting a
+// fresh unbounded pass for nested logical or filtered positional selectors.
+func splitCSSSelectorListWithinBudget(raw string,budget *int)([]string,bool) {
+	if budget==nil{return nil,false}
 	var out []string
 	start, depth, bracket := 0, 0, 0
 	quote := byte(0)
 	for i := 0; i < len(raw); i++ {
+		if *budget<=0{return nil,false}
+		*budget--
 		ch := raw[i]
 		if quote != 0 {
 			if ch == '\\' {
 				next, ok := consumeCSSStringEscape(raw, i)
-				if ok { i = next - 1; continue }
+				if !ok{return nil,false}
+				extra:=next-i-1;if extra>*budget{*budget=0;return nil,false};*budget-=extra
+				i = next - 1; continue
 			}
 			if ch == quote { quote = 0 }
 			continue
 		}
 		if ch == '\\' {
 			next, ok := consumeCSSIdentifierEscape(raw, i)
-			if ok { i = next - 1; continue }
+			if !ok{return nil,false}
+			extra:=next-i-1;if extra>*budget{*budget=0;return nil,false};*budget-=extra
+			i = next - 1; continue
 		}
 		if ch == '"' || ch == '\'' { quote = ch; continue }
 		if ch == '[' { bracket++ }
@@ -4835,8 +4852,9 @@ func splitCSSSelectorList(raw string) []string {
 			}
 		}
 	}
+	if quote!=0||bracket!=0||depth!=0{return nil,false}
 	out = append(out, cssTrimWhitespace(raw[start:]))
-	return out
+	return out,true
 }
 func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 	for i:=0;i<len(s);{
@@ -4890,7 +4908,8 @@ func matchCSSCompoundWithinBudget(n *svgNode, s string, boundary *svgNode, budge
 			switch name {
 			case "not","is","where":
 				matched:=false
-				for _,candidate:=range splitCSSSelectorList(arg){
+				candidates,splitOK:=splitCSSSelectorListWithinBudget(arg,budget);if !splitOK{return false}
+				for _,candidate:=range candidates{
 					if name=="not" {
 						if _,_,_,valid:=cssSpecificity(candidate);!valid{return false}
 					}
