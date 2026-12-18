@@ -12713,3 +12713,24 @@ func TestMarkerClipPathBoundsRejectsNestedClipPathOnResourceAndChild(t *testing.
 	}
 }
 
+
+func TestMarkerObjectBoundingBoxClipPathMapsNormalizedGeometry(t *testing.T) {
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"x":"10","y":"20","width":"40","height":"20","clip-path":"url(#clip)"}}
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"objectBoundingBox"}}
+	clip.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"x":"0.25","y":"0.25","width":"0.5","height":"0.5"}}}
+	paint := floatBounds{minX:10,minY:20,maxX:50,maxY:40,valid:true}
+	got, supported, err := markerChildClipPathBounds(child, paint, map[string]*svgNode{"clip":clip}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16})
+	if err != nil { t.Fatal(err) }
+	if !supported { t.Fatal("supported objectBoundingBox clipPath should be accepted") }
+	want := floatBounds{minX:20,minY:25,maxX:40,maxY:35,valid:true}
+	if got != want { t.Fatalf("objectBoundingBox clipped bounds = %#v, want %#v", got, want) }
+}
+
+func TestMarkerObjectBoundingBoxClipPathRejectsDegenerateTargetBounds(t *testing.T) {
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"objectBoundingBox"}}
+	clip.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"width":"1","height":"1"}}}
+	zero := floatBounds{minX:0,minY:0,maxX:0,maxY:10,valid:true}
+	if _, supported, err := markerClipPathBoundsInContentSpace(clip, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}, zero); err != nil || supported {
+		t.Fatalf("degenerate object bounds must be rejected, supported=%v err=%v", supported, err)
+	}
+}
