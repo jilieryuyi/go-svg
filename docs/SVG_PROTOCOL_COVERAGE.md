@@ -11700,3 +11700,10 @@ Both used-length resolution and pathLength percentage decomposition now consume 
 Added focused coverage proving that re-resolving a percentage-bearing inherited dasharray at a nested viewport recalculates both the used value and the selected percentage contribution when min()/max()/clamp() change active branches. Cases cover min() absolute-to-percentage tie, max() percentage branch, and clamp() upper-bound-to-percentage transition. Tests remain grouped in stroke_test.go.
 
 - **Status: regression source committed; runtime-unverified.**
+
+
+## Critical coverage correction — pathLength dash calibration (2026-12-19)
+
+A source audit traced the retained dash metadata through the renderer. The engine currently parses dasharray/dashoffset and records percentage-derived components, but the rendering call sites pass the stored dash values directly to dash splitting. No consumer of the pathLength scale/unscaled metadata or implementation of the element pathLength calibration factor was found in the current source. Therefore the earlier L1456–L1459 work establishes parsing/decomposition groundwork only; it does **not** establish end-to-end SVG pathLength dash semantics. Mark this protocol area **not implemented / critical gap**, pending geometry-length calculation and application during stroke rendering.
+
+Required follow-up: derive the author-specified pathLength to computed geometric path-length ratio; apply it to eligible absolute dasharray and dashoffset components while preserving viewport-relative percentage contributions; cover subpaths, transforms, nested viewports, non-scaling-stroke, and invalid values with Render oracles.

@@ -11814,3 +11814,18 @@ Both used-length resolution and pathLength percentage decomposition now consume 
 Added focused coverage proving that re-resolving a percentage-bearing inherited dasharray at a nested viewport recalculates both the used value and the selected percentage contribution when min()/max()/clamp() change active branches. Cases cover min() absolute-to-percentage tie, max() percentage branch, and clamp() upper-bound-to-percentage transition. Tests remain grouped in stroke_test.go.
 
 - **Status: regression source committed; runtime-unverified.**
+
+
+## Critical gap — end-to-end pathLength effect on stroke dashing (2026-12-19)
+
+The current code retains dasharray/dashoffset absolute-versus-percentage metadata but does not consume it in the stroke render path. The pathLength attribute is not currently read to derive a calibration factor. Earlier CSS math and viewport tests validate only decomposition/re-resolution helpers, not full pathLength rendering conformance. This item is reopened as **not implemented**.
+
+Implementation sequence:
+1. Parse and validate the pathLength content attribute on the geometry element (positive finite value; invalid values must follow SVG error handling rather than silently calibrating).
+2. Compute the same path geometry length used by the pathLength semantics, with a deliberate accuracy/error policy for curves and arcs and correct aggregation for subpaths.
+3. Derive the scale ratio and apply it to dash entries/offset marked eligible by the retained metadata; do not scale percentage-derived contributions.
+4. Establish the correct coordinate-space interaction with transforms and vector-effect: non-scaling-stroke.
+5. Add Render-level oracle tests for path, line, polyline, multiple subpaths, nested viewport, transformed geometry, non-scaling-stroke, zero/invalid values, and CSS math mixed components.
+6. Compare against an independent SVG implementation before marking conformance complete.
+
+- **Status: critical gap confirmed; implementation and runtime validation pending.**

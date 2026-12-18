@@ -17423,3 +17423,15 @@ Tests added to the existing `filter_test.go`:
 - [x] Keep regression cases in stroke_test.go; no new test file.
 - [ ] Run focused/full Go tests, vet, and independent SVG renderer comparison.
 - **Progress: 3/4 source tasks complete (75%); runtime/reference validation remains outstanding.**
+
+
+### Critical audit: pathLength calibration is parsed but not applied (2026-12-19)
+
+- [x] Trace dasharray/dashoffset parsing metadata into the actual stroke rendering call sites.
+- [x] Confirm that dashArrayPathLengthScale, dashArrayPathLengthUnscaled, dashOffsetPathLengthScale, and dashOffsetPathLengthUnscaled are stored and refreshed, but are not consumed by the stroke execution path.
+- [x] Confirm that the pathLength attribute is not yet consumed to compute a geometric-length calibration factor.
+- [ ] Implement per-element pathLength parsing/validation and compute the calibration factor from the actual path geometry length.
+- [ ] Apply calibration only to the absolute/eligible dash components and dash offset, preserving percentage-derived contributions.
+- [ ] Define and test interaction with non-scaling-stroke, transforms, nested SVG viewports, multiple subpaths, and invalid/zero pathLength values.
+- [ ] Add Render-level pixel oracles and compare with an independent SVG renderer.
+- **Status: critical implementation gap confirmed; do not count pathLength dash calibration as complete until rendering consumes the metadata.**

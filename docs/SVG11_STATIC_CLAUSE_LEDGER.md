@@ -2952,3 +2952,10 @@ Both used-length resolution and pathLength percentage decomposition now consume 
 Added focused coverage proving that re-resolving a percentage-bearing inherited dasharray at a nested viewport recalculates both the used value and the selected percentage contribution when min()/max()/clamp() change active branches. Cases cover min() absolute-to-percentage tie, max() percentage branch, and clamp() upper-bound-to-percentage transition. Tests remain grouped in stroke_test.go.
 
 - **Status: regression source committed; runtime-unverified.**
+
+
+## Critical re-audit — pathLength and stroke-dash calibration (2026-12-19)
+
+**Disposition: NOT IMPLEMENTED end-to-end.** Existing helpers split dash lengths into absolute and percentage-derived components, and style state retains flags/unscaled values. However, those fields have no consumer in the actual stroke rendering path, and no pathLength attribute calibration factor is computed. Prior L1456–L1459 entries are groundwork for this clause only and must not be treated as a completed SVG 1.1 conformance item.
+
+Outstanding normative behavior: element pathLength must calibrate distance-along-path computations, including stroke dasharray and dashoffset. Implement geometric length and scale application in the same coordinate model as path measurement; preserve percentage-derived viewport contributions; validate transforms, subpaths, curves/arcs, and vector-effect interactions. Add end-to-end Render tests and independent renderer comparison.
