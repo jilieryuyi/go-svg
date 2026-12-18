@@ -3214,3 +3214,29 @@ func TestSVGZeroLengthClosepathPreservesDashedClosedStroke(t *testing.T) {
 		t.Fatal("zero-length closepath changed dashed closed-stroke raster")
 	}
 }
+
+
+// A manual lineto back to the initial coordinate remains open: unlike
+// closepath, it uses endpoint caps instead of joining the seam.
+func TestSVGManualClosureRemainsOpenAtStrokeSeam(t *testing.T) {
+	render := func(data, capStyle string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+			<path d="` + data + `" fill="none" stroke="black" stroke-width="3"
+				stroke-linejoin="miter" stroke-linecap="` + capStyle + `"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 16, Height: 16})
+		if err != nil {
+			t.Fatalf("Render path %q with %s cap: %v", data, capStyle, err)
+		}
+		return img
+	}
+	closedButt, closedRound := render("M3 3 H12 V12 H3 Z", "butt"), render("M3 3 H12 V12 H3 Z", "round")
+	if !bytes.Equal(closedButt.Pix, closedRound.Pix) {
+		t.Fatal("closed path seam unexpectedly used stroke-linecap")
+	}
+	openButt, openRound := render("M3 3 H12 V12 H3", "butt"), render("M3 3 H12 V12 H3", "round")
+	if bytes.Equal(openButt.Pix, openRound.Pix) {
+		t.Fatal("manually closed open subpath ignored its endpoint linecaps")
+	}
+}
