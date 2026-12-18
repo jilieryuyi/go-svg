@@ -18288,3 +18288,11 @@ Added `TestCSSLayerNameAndListBudgets` in `gradient_test.go`, covering exact-bud
 **Audit note:** namespace prelude parsing charges its complete source span up front, bounding the declaration scanner and its token helpers; its import/charset skip helper still uses the standalone bounded rule scanner, but operates only within that already charged prelude span. No separate repeated-scan bypass was found in this pass. Runtime tests and browser comparison remain pending.
 
 - **Next:** audit CSS layer flattening recursion and cumulative allocations; add a depth/iteration bound if required, then run focused Go tests when runtime access is available.
+
+## L1797 — iterative CSS cascade-layer flattening (2026-12-19)
+
+Replaced recursive `visitLayer` post-order traversal with an explicit stack. Layer nesting is input-controlled and can approach the 4096-entry registry cap; iterative flattening prevents it from consuming the Go call stack. The traversal preserves child declaration order and post-order numbering (nested children before their parent). Added `TestCSSLayerFlatteningDeepNesting` with a 1024-segment named layer path to exercise deep flattening and verify a rule receives a flattened layer order.
+
+The layer registry and stylesheet scan budgets continue to bound total nodes and source work; child sorting remains bounded by the 4096-layer cap. Runtime execution and browser comparison remain pending.
+
+- **Next:** inspect cascade-layer duplicate registration, anonymous layer identity, and ordered-list allocation behavior; run focused tests when runtime access is available.
