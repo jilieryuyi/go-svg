@@ -11092,3 +11092,15 @@ Both cases remain in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the
 - [ ] Execute focused/full Go tests and vet; compare viewport clipping and slice alignment against an independent SVG renderer.
 
 Both cases remain in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the existing `engine_viewport_test.go`. The increment complements L1532's `meet` cases; it is targeted regression coverage, not a claim of complete slice, viewBox, or symbol conformance.
+
+
+
+## L1534 — nested symbol none mapping with nonzero viewBox origin and transformed placement (2026-12-18)
+
+**Progress: 2/3 tasks complete (about 67%); runtime execution and independent-renderer comparison remain pending.**
+
+- [x] Add nested symbol/use cases using a non-zero viewBox origin with `preserveAspectRatio="none"` and matching geometry coordinates.
+- [x] Cover outer translation and negative inner percentage offsets under objectBoundingBox clipping, with interior/exterior pixel assertions.
+- [ ] Execute focused/full Go tests and vet; compare composed transforms, negative offsets, and clip bounds against an independent SVG renderer.
+
+Both cases remain in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the existing `engine_viewport_test.go`. The increment targets non-uniform viewBox mapping and offset composition only; it does not establish complete `none`, negative-coordinate, or nested-use conformance.
