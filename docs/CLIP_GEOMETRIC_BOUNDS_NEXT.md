@@ -884,3 +884,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1264: cover the distinct-ClipPath case through nested referenced content, keeping the valid and empty consumers on separate resource paths.
 2. L1265: review whether further tests exercise genuinely new SVG protocol semantics or merely duplicate instance-order permutations; consolidate redundant cases rather than expanding files.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1264 — nested referenced content with distinct ClipPaths
+
+- Added `TestNestedSharedConsumersKeepDistinctClipPathsIsolated` to `clip_test.go`.
+- Both consumers reach the same painted subtree through an additional referenced group containing a nested `<use>`.
+- The valid consumer uses a half-width objectBoundingBox ClipPath; the zero-scale empty consumer uses a separate quarter-width ClipPath.
+- Empty-first and empty-last scenes are compared pixel-for-pixel with the valid-only baseline, with explicit valid clip boundary and opacity checks.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1265: review the accumulated L1258–L1264 cases for duplicated assertions and genuine SVG semantic gaps; avoid adding another permutation unless it exercises a distinct spec-defined behavior.
+2. Identify the next uncovered ClipPath/objectBoundingBox behavior from the protocol checklist and add focused cases to `clip_test.go`.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
