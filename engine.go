@@ -7798,8 +7798,8 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 				if imageBudget == nil { imageBudget = &temporarySurfaceBudget{} }
 				explicitWidth := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
 				explicitHeight := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
-				if svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize) { explicitWidth = 0 }
-				if svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize) { explicitHeight = 0 }
+				if svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) { explicitWidth = 0 }
+				if svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) { explicitHeight = 0 }
 				source, release, decodeErr := decodeEmbeddedSVGImage(href, imageBudget, explicitWidth, explicitHeight)
 				if decodeErr != nil { return floatBounds{}, decodeErr }
 				intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio = svgImageIntrinsicSizing(source)
@@ -7810,8 +7810,8 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			shapeStyle.fontSize, rootFontSize, intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio,shapeStyle.xHeight)
 		if sizeErr != nil {
 			if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
-				svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize) ||
-				svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize) {
+				svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) ||
+				svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) {
 				if strings.TrimSpace(n.attrs["href"]) == "" && strings.TrimSpace(n.attrs["xlink:href"]) == "" { return floatBounds{}, nil }
 			}
 			return floatBounds{}, sizeErr
