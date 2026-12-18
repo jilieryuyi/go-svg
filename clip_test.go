@@ -10453,6 +10453,12 @@ func TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew(t *
 			inside: [2]int{10, 7},
 			outside: [2]int{20, 7},
 		},
+		{
+			name: "skewY resource",
+			resourceTransform: "skewY(45)",
+			inside: [2]int{5, 10},
+			outside: [2]int{5, 18},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
