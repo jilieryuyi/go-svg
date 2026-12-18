@@ -12849,3 +12849,15 @@ Runtime and protocol conformance acceptance remain pending.
 - [x] Negative rectangle dimensions and non-finite width do not paint.
 - [ ] Runtime tests and independent browser comparison.
 - [ ] Full SVG 1.1 dimension error handling audit.
+
+
+### Rectangle corner radii and degenerate dimensions (L1848)
+
+- [x] Omitted rx/ry copies the specified counterpart.
+- [x] SVG 2 `auto` copies the counterpart; both auto resolve to square corners.
+- [x] Negative and malformed radii use zero/initial used values.
+- [x] Percentage radii use their respective viewport axes.
+- [x] Used corner radii clamp independently to half the rectangle dimensions.
+- [x] A single rx or ry renders the corresponding rounded corners.
+- [x] Zero-width and zero-height rectangles do not paint fill or stroke.
+- [ ] Execute the regression group and compare representative cases with a browser.
