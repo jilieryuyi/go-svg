@@ -11805,3 +11805,72 @@ func TestMarkerAutoOrientationDoesNotLeakAcrossSubpaths(t *testing.T) {
 		t.Errorf("second subpath marker-start angle = %v, want independent vertical tangent 90", got)
 	}
 }
+
+
+// L1483: after closepath, a drawing command starts a fresh subpath whose
+// marker tangent metadata must match parsing that subpath independently.
+func TestMarkerTangentsAfterClosepathMatchIndependentSubpath(t *testing.T) {
+	tests := []struct {
+		name, combined, standalone string
+	}{
+		{
+			name: "absolute line after close",
+			combined: "M0 0 L10 0 L10 10 Z L20 10",
+			standalone: "M0 0 L20 10",
+		},
+		{
+			name: "repeated close before line",
+			combined: "M0 0 L10 0 L10 10 Z z L20 10",
+			standalone: "M0 0 L20 10",
+		},
+		{
+			name: "relative moveto after close",
+			combined: "M0 0 L10 0 L10 10 Z m20 10 l20 0",
+			standalone: "M20 10 l20 0",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			combined, err := parsePath(tc.combined)
+			if err != nil {
+				t.Fatalf("parsePath(combined): %v", err)
+			}
+			standalone, err := parsePath(tc.standalone)
+			if err != nil {
+				t.Fatalf("parsePath(standalone): %v", err)
+			}
+			if len(combined) != 2 || len(standalone) != 1 {
+				t.Fatalf("subpath counts = %d/%d, want 2/1", len(combined), len(standalone))
+			}
+			got, want := combined[1], standalone[0]
+			if got.closed || want.closed {
+				t.Fatal("continuation subpaths must remain open")
+			}
+			if len(got.vertices) != len(want.vertices) ||
+				len(got.incoming) != len(want.incoming) ||
+				len(got.outgoing) != len(want.outgoing) {
+				t.Fatalf("marker metadata lengths differ: combined vertices/incoming/outgoing=%d/%d/%d, standalone=%d/%d/%d",
+					len(got.vertices), len(got.incoming), len(got.outgoing),
+					len(want.vertices), len(want.incoming), len(want.outgoing))
+			}
+			for i := range got.vertices {
+				if got.vertices[i] != want.vertices[i] ||
+					got.incoming[i] != want.incoming[i] ||
+					got.outgoing[i] != want.outgoing[i] {
+					t.Errorf("vertex %d metadata = point %#v incoming %#v outgoing %#v; standalone = %#v/%#v/%#v",
+						i, got.vertices[i], got.incoming[i], got.outgoing[i],
+						want.vertices[i], want.incoming[i], want.outgoing[i])
+				}
+				for _, position := range []int{0, 1, 2} {
+					gotAngle := markerOrientation("auto", got.vertices, got.incoming, got.outgoing, i, got.closed, position)
+					wantAngle := markerOrientation("auto", want.vertices, want.incoming, want.outgoing, i, want.closed, position)
+					if math.IsNaN(gotAngle) || math.IsInf(gotAngle, 0) ||
+						math.Abs(gotAngle-wantAngle) > 1e-9 {
+						t.Errorf("position %d at vertex %d angle = %v, standalone = %v",
+							position, i, gotAngle, wantAngle)
+					}
+				}
+			}
+		})
+	}
+}
