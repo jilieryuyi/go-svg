@@ -1295,8 +1295,9 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, bu
 	parentXHeight:=parent.xHeight
 	if !finiteMatrixValue(parentXHeight)||parentXHeight<=0 { parentXHeight=parent.fontSize*0.5 }
 	if raw,ok:=node.style["font-size"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,parent.fontSize,parentXHeight,parent.rootFontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject font-size %q",raw)};m.fontSize=v }
-	m.xHeight,err=foreignLayoutSelectedXHeight(m,budget)
+	xHeight,err:=foreignLayoutSelectedXHeight(m,budget)
 	if err!=nil{return m,err}
+	m.xHeight=xHeight
 	m.lineHeight=m.fontSize*1.2
 	if raw,ok:=node.style["line-height"];ok { v,valid:=parseForeignCSSLengthWithFont(raw,false,m.fontSize,m.xHeight,parent.rootFontSize);if !valid||v==0{return m,fmt.Errorf("unsupported foreignObject line-height %q",raw)};m.lineHeight=v }
 	if raw,ok:=node.style["white-space"];ok { if raw!="normal"&&raw!="nowrap"&&raw!="pre"&&raw!="pre-wrap" {return m,fmt.Errorf("unsupported foreignObject white-space %q",raw)};m.whiteSpace=raw }
