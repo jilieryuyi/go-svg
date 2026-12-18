@@ -15421,8 +15421,11 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 			}
 		})
 	}
-	 t.Run("degenerate referenced geometry", func(t *testing.T) {
-		for _, tc := range []struct { name, shape string }{
+	t.Run("degenerate referenced geometry", func(t *testing.T) {
+		for _, tc := range []struct {
+			name  string
+			shape string
+		}{
 			{name: "zero width", shape: `<rect id="shape" width="0" height="10" fill="red"/>`},
 			{name: "zero height", shape: `<rect id="shape" width="10" height="0" fill="red"/>`},
 		} {
@@ -15432,13 +15435,17 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 						<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath>
 					</defs><use href="#shape" clip-path="url(#half)"/>
 				</svg>`
-				img, err := Render([]byte(src), Options{Width:20, Height:12})
-				if err != nil { t.Fatalf("Render() error = %v", err) }
-				for y:=0; y<12; y++ { for x:=0; x<20; x++ {
-					if got:=color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA); got.A != 0 {
-						t.Fatalf("pixel (%d,%d) = %#v, want transparent for %s object bbox",x,y,got,tc.name)
+				img, err := Render([]byte(src), Options{Width: 20, Height: 12})
+				if err != nil {
+					t.Fatalf("Render() error = %v", err)
+				}
+				for y := 0; y < 12; y++ {
+					for x := 0; x < 20; x++ {
+						if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got.A != 0 {
+							t.Fatalf("pixel (%d,%d) = %#v, want transparent for %s object bbox", x, y, got, tc.name)
+						}
 					}
-				} }
+				}
 			})
 		}
 	})
