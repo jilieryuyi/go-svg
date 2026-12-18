@@ -1291,3 +1291,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 / implementation robustness area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-028 | Rotation and non-uniform scale composition across outer ClipPath, nested SVG viewport, transformed geometry, and descendant ClipPath | Reuses the transformed definition on two target rows; compares normalized alpha, checks target-specific colors, probes surrounding viewport edges, verifies an unclipped sibling, and checks temporary-surface release | `clip_test.go`: `TestNestedClipSubtreeRotatedNonUniformScaleViewportEdgesAndSibling` | Authored — unverified | Execute the focused test and compare fractional edge coverage with an independent SVG renderer; refine edge probes if the observed raster bounds differ |
+
+
+## L1272 — ClipPath resource clip-rule inheritance through nested groups
+
+| ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-029 | §14.3.2 ClipPath child graphics and inherited `clip-rule` | `clip-rule="evenodd"` declared on the ClipPath resource inherits through multiple nested `g` containers to a compound path; ring remains painted while the inner subpath hole and exterior remain transparent | `clip_test.go`: `TestClipPathClipRuleInheritsThroughNestedGroups` | Authored — unverified | Run focused/full tests; add a descendant override and sibling isolation case |
