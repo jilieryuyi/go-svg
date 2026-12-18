@@ -5211,3 +5211,65 @@ func TestParsePathMovetoCreatedSubpathsRespectAggregatePointBudget(t *testing.T)
 		}
 	})
 }
+
+
+// L1472: after a complete parameter group, commands other than moveto may
+// consume further groups using the same command; each group must preserve its
+// own relative-coordinate and smooth-control semantics.
+func TestParsePathRepeatedCommandParameterGroups(t *testing.T) {
+	tests := []struct {
+		name, compact, expanded string
+	}{
+		{name: "absolute lineto", compact: "M0 0 L10 0 10 10 20 10", expanded: "M0 0 L10 0 L10 10 L20 10"},
+		{name: "relative lineto", compact: "M1 2 l3 4 5 6 -2 1", expanded: "M1 2 l3 4 l5 6 l-2 1"},
+		{name: "horizontal", compact: "M0 0 H5 10 -2", expanded: "M0 0 H5 H10 H-2"},
+		{name: "vertical", compact: "M0 0 V5 10 -2", expanded: "M0 0 V5 V10 V-2"},
+		{name: "cubic", compact: "M0 0 C1 2 3 4 5 6 7 8 9 10 11 12", expanded: "M0 0 C1 2 3 4 5 6 C7 8 9 10 11 12"},
+		{name: "smooth cubic", compact: "M0 0 C1 2 3 4 5 6 S9 8 11 10 15 12 17 14", expanded: "M0 0 C1 2 3 4 5 6 S9 8 11 10 S15 12 17 14"},
+		{name: "quadratic", compact: "M0 0 Q2 4 4 0 6 -4 8 0", expanded: "M0 0 Q2 4 4 0 Q6 -4 8 0"},
+		{name: "smooth quadratic", compact: "M0 0 Q2 4 4 0 T8 0 12 0", expanded: "M0 0 Q2 4 4 0 T8 0 T12 0"},
+		{name: "elliptical arc", compact: "M0 0 A5 5 0 0 1 10 0 5 5 0 0 1 20 0", expanded: "M0 0 A5 5 0 0 1 10 0 A5 5 0 0 1 20 0"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.compact)
+			if err != nil {
+				t.Fatalf("parsePath(compact %q): %v", tc.compact, err)
+			}
+			want, err := parsePath(tc.expanded)
+			if err != nil {
+				t.Fatalf("parsePath(expanded %q): %v", tc.expanded, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("repeated-group geometry = %#v, expanded geometry = %#v", got, want)
+			}
+		})
+	}
+}
+
+// L1472: a non-compatible command breaks smooth-curve reflection history;
+// the following S/T segment starts with its current point as first control.
+func TestParsePathNonCurveCommandResetsSmoothControlReflection(t *testing.T) {
+	tests := []struct {
+		name, data, explicit string
+	}{
+		{name: "lineto resets cubic", data: "M0 0 C1 2 3 4 5 6 L7 8 S9 10 11 12", explicit: "M0 0 C1 2 3 4 5 6 L7 8 C7 8 9 10 11 12"},
+		{name: "arc resets cubic", data: "M0 0 C1 2 3 4 5 6 A2 2 0 0 1 7 8 S9 10 11 12", explicit: "M0 0 C1 2 3 4 5 6 A2 2 0 0 1 7 8 C7 8 9 10 11 12"},
+		{name: "lineto resets quadratic", data: "M0 0 Q2 4 4 0 L6 2 T8 4", explicit: "M0 0 Q2 4 4 0 L6 2 Q6 2 8 4"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.data, err)
+			}
+			want, err := parsePath(tc.explicit)
+			if err != nil {
+				t.Fatalf("parsePath(explicit %q): %v", tc.explicit, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("smooth-control geometry = %#v, explicit geometry = %#v", got, want)
+			}
+		})
+	}
+}
