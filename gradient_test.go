@@ -4843,3 +4843,46 @@ func TestCSSQualifiedNameScanBudget(t *testing.T) {
 		t.Fatalf("compound namespace scan should exhaust budget, remaining=%d", budget)
 	}
 }
+
+// L1791: compound selector and namespace-wildcard scans share the caller budget.
+func TestCSSCompoundAndAttributeWildcardBudget(t *testing.T) {
+	node := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"{urn:long-namespace}data-value": "a deliberately long attribute value",
+			"class": "alpha beta",
+		},
+	}
+
+	budget := 2
+	if matchCSSCompoundWithinBudget(node, "rect", nil, &budget) {
+		t.Fatal("type selector unexpectedly bypassed the shared budget")
+	}
+	if budget != 0 {
+		t.Fatalf("type selector should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 4
+	if matchCSSAttributeWithinBudget(node, "[{*}*]", &budget) {
+		t.Fatal("namespace wildcard attribute scan unexpectedly bypassed the shared budget")
+	}
+	if budget != 0 {
+		t.Fatalf("attribute wildcard scan should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = 256
+	if !matchCSSAttributeWithinBudget(node, "[{*}*]", &budget) {
+		t.Fatal("namespace wildcard attribute selector should match with sufficient budget")
+	}
+	if budget >= 256 {
+		t.Fatal("namespace wildcard attribute scan did not debit the budget")
+	}
+
+	budget = 8
+	if matchCSSCompoundWithinBudget(node, ":not(.alpha)", nil, &budget) {
+		t.Fatal(":not() specificity and matching unexpectedly bypassed the shared budget")
+	}
+	if budget != 0 {
+		t.Fatalf("nested :not() should exhaust shared budget, remaining=%d", budget)
+	}
+}
