@@ -668,3 +668,27 @@ func TestAffineInverseRoundTripsNearSingularAndAnisotropicTransforms(t *testing.
 		})
 	}
 }
+
+
+// L1393: SVG transform-list functions are accumulated as matrix products.
+// With column-vector point mapping, T*R*S applies S first, then R, then T.
+func TestSVGTransformListCompositionOrderForVectorEffectFixtures(t *testing.T) {
+	got, err := parseTransformList("translate(12 1) rotate(90) scale(2 3)")
+	if err != nil {
+		t.Fatalf("parseTransformList: %v", err)
+	}
+	x, y := got.point(1, 1)
+	if math.Abs(x-9) > 1e-9 || math.Abs(y-3) > 1e-9 {
+		t.Fatalf("transform list mapped (1,1) to (%g,%g), want (9,3)", x, y)
+	}
+
+	// Reversing the function order is observably different: S*R*T.
+	reversed, err := parseTransformList("scale(2 3) rotate(90) translate(12 1)")
+	if err != nil {
+		t.Fatalf("parse reversed transform list: %v", err)
+	}
+	rx, ry := reversed.point(1, 1)
+	if math.Abs(rx+4) > 1e-9 || math.Abs(ry-39) > 1e-9 {
+		t.Fatalf("reversed transform list mapped (1,1) to (%g,%g), want (-4,39)", rx, ry)
+	}
+}
