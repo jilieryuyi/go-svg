@@ -5401,3 +5401,47 @@ func TestParsePathMarkerVertexAndTangentMetadata(t *testing.T) {
 		}
 	})
 }
+
+
+// L1475: endpoint marker tangents must use the first available non-zero
+// derivative/control-point direction for degenerate cubic and quadratic ends;
+// elliptical arcs use analytic endpoint tangents, while zero-radius arcs
+// reduce to their endpoint chord.
+func TestParsePathDegenerateCurveAndArcEndpointTangents(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		startOut, endIn pathPoint
+	}{
+		{name: "cubic start falls through first control", data: "M0 0 C0 0 5 0 10 0", startOut: pathPoint{5, 0}, endIn: pathPoint{5, 0}},
+		{name: "cubic end falls through second control", data: "M0 0 C5 0 10 0 10 0", startOut: pathPoint{5, 0}, endIn: pathPoint{5, 0}},
+		{name: "quadratic start falls through control", data: "M0 0 Q0 0 10 0", startOut: pathPoint{10, 0}, endIn: pathPoint{10, 0}},
+		{name: "quadratic end falls through control", data: "M0 0 Q10 0 10 0", startOut: pathPoint{10, 0}, endIn: pathPoint{10, 0}},
+		{name: "zero-radius arc uses chord", data: "M0 0 A0 5 0 0 1 10 0", startOut: pathPoint{10, 0}, endIn: pathPoint{10, 0}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			paths, err := parsePath(tc.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.data, err)
+			}
+			if len(paths) != 1 || len(paths[0].vertices) != 2 {
+				t.Fatalf("expected one segment with two marker vertices, got %#v", paths)
+			}
+			p := paths[0]
+			if p.outgoing[0] != tc.startOut || p.incoming[1] != tc.endIn {
+				t.Fatalf("endpoint tangents outgoing=%#v incoming=%#v, want %#v / %#v", p.outgoing[0], p.incoming[1], tc.startOut, tc.endIn)
+			}
+		})
+	}
+	t.Run("fully collapsed cubic retains zero derivatives", func(t *testing.T) {
+		paths, err := parsePath("M3 4 C3 4 3 4 3 4")
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := paths[0]
+		if p.outgoing[0] != (pathPoint{}) || p.incoming[1] != (pathPoint{}) {
+			t.Fatalf("collapsed cubic tangents = %#v / %#v, want zero vectors", p.outgoing[0], p.incoming[1])
+		}
+	})
+}
