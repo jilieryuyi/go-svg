@@ -42270,3 +42270,38 @@ func TestSVGFilterFilteredNestedContainerPublishesFilteredOutput(t *testing.T) {
 		}
 	}
 }
+
+
+// L1335: an isolated group publishes its post-opacity contribution to the
+// enclosing backdrop. A later sibling masks its own paint with that alpha;
+// publishing the unattenuated child layer would make the result fully opaque.
+func TestSVGFilterGroupOpacityIsAppliedBeforeBackdropPublication(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<defs>
+			<filter id="read-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<g opacity="0.5">
+				<rect x="1" y="1" width="2" height="2" fill="#20c040"/>
+			</g>
+			<rect x="1" y="1" width="2" height="2" fill="#2040e0" filter="url(#read-alpha)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 6, Height: 4})
+	if err != nil {
+		t.Fatalf("Render group-opacity backdrop fixture: %v", err)
+	}
+	for y := 1; y < 3; y++ {
+		for x := 1; x < 3; x++ {
+			got := img.RGBAAt(x, y)
+			// The group contributes green at alpha ~= 128. The later blue
+			// paint is also masked to alpha ~= 128, so source-over yields
+			// approximately 192 alpha. A pre-opacity publication yields 255.
+			if got.A < 190 || got.A > 193 || got.B == 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want blue over half-alpha group contribution (alpha about 192)", x, y, got)
+			}
+		}
+	}
+}
