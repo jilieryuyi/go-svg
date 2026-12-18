@@ -11026,3 +11026,9 @@ The audit also keeps `defer` separate from ordinary nested-SVG viewport parsing:
 
 All regressions remain in `engine_viewport_test.go`; no new test file was added. Runtime execution and independent-renderer comparison remain pending.
 
+## L1528 — root/nested viewport alignment equivalence
+
+Expanded `TestNestedSVGViewportMappingMatchesRootViewportRaster` from corner/center samples to the complete nine-position alignment matrix for both `meet` and `slice`. The existing fixture retains its fractional, non-zero viewBox origin and compares every pixel in the nested viewport against the equivalent root SVG raster.
+
+The matrix now checks 18 alignment/mode combinations plus `none`. It remains in the existing viewport test file. Runtime and independent-renderer validation are pending.
+
