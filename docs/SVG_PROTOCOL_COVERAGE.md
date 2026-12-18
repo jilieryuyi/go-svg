@@ -12900,3 +12900,18 @@ Runtime and protocol conformance acceptance remain pending.
 - [x] Verify `revert` restores the initial `auto` radius and `revert-layer` exposes the presentation hint.\n- [ ] Add named-layer rollback coverage, including important declarations.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Named layer and element-attached style cascade (L1852)
+
+- [x] Normal declarations in later named layers override earlier named layers.
+- [x] `revert-layer` in a named layer exposes the preceding layer's geometry declarations.
+- [x] Important declaration layer order is reversed (earlier named layer wins).
+- [x] Element-attached normal declarations outrank stylesheet layer declarations of equal importance.
+- [x] Element-attached important declarations outrank stylesheet layer declarations of equal importance.
+- [x] Element-attached `revert-layer` removes the style-attribute candidate and exposes stylesheet declarations.
+- [ ] Execute focused Go regression tests.
+- [ ] Independent browser comparison for each named-layer and inline-style case.
+- [ ] Verify `revert-layer` between normal/important sublevels and nested layer trees.
+
+Runtime and protocol conformance acceptance remain pending.
