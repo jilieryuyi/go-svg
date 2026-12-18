@@ -15357,3 +15357,12 @@ Added grouped tests in `path_parser_test.go` for repeated moveto coordinate pair
 Added a consolidated lexical regression matrix for SVG number adjacency: signed coordinates, adjacent decimal numbers, leading decimals, exponent notation, exponent signs followed by a new coordinate, and adjacency inside repeated moveto groups. Malformed exponents, bare signs/decimal points, and repeated exponent/decimal markers must fail without partial geometry.
 
 **Status:** test and plan authored; runtime-unverified. No source change was made because the tokenizer's current lexical branches appear to implement these cases; execution is still required. Next: test aggregate point accounting across moveto-created subpaths and review command-parameter arity at truncation boundaries.
+
+
+## 2026-12-18 — SVG Path conformance L1471
+
+Added two grouped regression areas to the existing `path_parser_test.go`:
+- Parameter-group truncation for M/L/H/V/C/S/Q/T/A, including command interruption; failures must return no partial geometry.
+- Aggregate point-budget accounting across repeated moveto-created subpaths, with exact-capacity acceptance and one-point-over rejection.
+
+**Status:** tests and plan authored; runtime-unverified. Next: audit repeated parameter groups and command transitions, including arc flag lexical boundaries and marker metadata for moveto-separated subpaths. The exact-budget fixture reuses the existing 255-arc baseline and adds 4,095 moveto points.
