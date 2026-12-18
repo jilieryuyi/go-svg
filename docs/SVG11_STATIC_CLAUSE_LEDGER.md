@@ -2420,3 +2420,7 @@ Focused regressions exercise Marker child `<use>` geometry with target transform
 ## L1643 — VP-021: Marker content clip-rectangle bounds
 
 Marker child bounds and CSS `clip:rect()` bounds now share the viewBox/ref-adjusted content mapping before host-space intersection; viewport clipping remains placement-only. Tests cover a nonzero mapped clip rectangle and an empty clip. Evidence state: implementation and regression authoring complete; runtime execution pending. SVG clipPath, mask, filter, opacity and actual host-vertex integration remain open.
+
+## L1644 — VP-021: Marker user-space clipPath geometry bounds
+
+Added `markerClipPathBoundsInContentSpace` for `clipPathUnits="userSpaceOnUse"`. It measures supported direct geometry children, composes their transforms and the clipPath transform, and enforces the SVG 1.1 direct-geometry rule for `<use>`. objectBoundingBox and indirect/unsupported forms fail closed. Evidence state: implementation and focused regression authoring complete; runtime execution pending. This produces a conservative AABB, not exact clipping, and is not yet wired to Marker descendant clip-path references.
