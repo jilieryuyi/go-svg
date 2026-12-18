@@ -10567,3 +10567,6 @@ L1403 implementation correction: completed all parser return arities after exten
 
 
 L1403 applicability correction: the CSS `path-length` property and its XML presentation mapping are now limited to the SVG 2 geometry hosts (circle, ellipse, line, path, polygon, polyline, rect). The dash-list regression now checks the unscaled-component metadata length as well.
+
+
+L1403 CSS grammar follow-up: validate path-length CSS declarations before cascade selection, including the unitless-zero exception and non-negative length constraint. Invalid declarations are discarded so presentation attributes and lower-priority valid stylesheet candidates remain eligible. Added a fallback regression for `path-length: 5`.
