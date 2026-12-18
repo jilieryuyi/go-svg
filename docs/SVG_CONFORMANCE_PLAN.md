@@ -10974,3 +10974,11 @@ Extended `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` with a referenced 
 Extended `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` with a `symbol` carrying a `viewBox`, explicit `preserveAspectRatio="none"`, and a sized `use` instance. The half-width clip asserts painted and transparent pixels on opposite halves after viewBox scaling and instance placement. Added a zero-width referenced rectangle case asserting the complete output remains transparent because no valid object bounding box exists.
 
 **Status: regression authored and committed — runtime unverified.** No production change is made pending execution. Additional referenced-`svg` viewport variants and nonzero degenerate-height cases remain candidates; Go tests/vet have not been run.
+
+
+## L1522 — referenced SVG viewport and degenerate objectBoundingBox targets
+
+Extended the existing `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` table with a referenced nested `svg` element carrying a `viewBox` and `preserveAspectRatio="none"`, instantiated through a sized `use`. Expanded its degenerate-geometry subtest into a compact table covering both zero-width and zero-height referenced rectangles. All cases remain in `engine_viewport_test.go`; no new test file was added.
+
+**Status: regression source authored and committed on `main`; runtime-unverified.** This adds evidence for the referenced-SVG viewport and second degenerate axis only. It does not claim the implementation is conformant or that SVG coverage is 100%. Next: run focused tests and the full Go suite/vet when a working local Go environment is available, then compare viewport and degenerate cases with an independent SVG renderer.
+
