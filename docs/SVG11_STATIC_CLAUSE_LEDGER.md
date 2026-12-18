@@ -2369,3 +2369,7 @@ Source audit: `marker.go` contains the Marker resource painter and placement pat
 ## L1632 — VP-015: Marker resource availability under display suppression
 
 SVG 2 requires Marker resources to remain available for reference when the Marker element or an ancestor is `display:none` in the source tree. Added `TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone` to compare normal, Marker-hidden, and ancestor-hidden rendering. Evidence state: authored regression; execution and independent-renderer comparison pending.
+
+## L1634 — VP-016: conservative Marker painted-bounds classification
+
+Source audit: `svgStrokeBoundsExpansion` rejects non-scaling strokes and any non-none marker-start/mid/end value; `svgSubtreeHasSupportedPaintBounds` propagates this restriction through groups and referenced `<use>` instances. Added `TestSVGMarkerPaintBoundsFailClosedAcrossPositionsAndUse` to protect all three marker positions, inherited values, explicit `none`, group inheritance, and referenced marked geometry. This preserves the fail-closed behavior until resource-aware Marker extents are modeled. Evidence state: test authored; runtime execution and independent renderer comparison pending.
