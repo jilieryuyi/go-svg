@@ -11174,3 +11174,14 @@ The regression is appended to the existing `engine_viewport_test.go`; no test fi
 - [ ] Execute focused/full Go tests and vet; compare transformed coordinates and clipping with an independent SVG renderer.
 
 The regression is appended to `engine_viewport_test.go`. It complements L1539's skewX case; neither single fixture alone establishes complete affine-transform conformance. Continue with skewX+skewY cross-combinations, transform-origin/transform-box, nested instance transforms, and clip-boundary samples.
+
+
+## 2026-12-18 — L1541: combined skew axes around a fill-box transform origin
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add a transform list combining skewX and skewY with rotation, translation, and non-uniform scale.
+- [x] Set transform-origin to the fill-box center and assert the pivot plus a negative untransformed-location sample under objectBoundingBox clipping.
+- [ ] Execute focused/full Go tests and vet; compare transform composition, origin resolution, and clipping with an independent SVG renderer.
+
+The case is kept in `engine_viewport_test.go`. The three affine increments L1539–L1541 are targeted interaction checkpoints, not exhaustive transform conformance.
