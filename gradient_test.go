@@ -3455,3 +3455,24 @@ func TestCSSCustomPropertyRevertLayerUsesPreviousLayer(t *testing.T) {
 	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
 	if got != "#123456" { t.Fatalf("resolved value = %q, want previous layer #123456", got) }
 }
+
+
+func TestCSSCustomPropertyRevertLayerInNestedLayers(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer components { @layer base { rect { --tone: #234567; } } @layer theme { rect { --tone: revert-layer; } } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#234567" { t.Fatalf("resolved value = %q, want nested base layer #234567", got) }
+}
+
+func TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer override { rect { --tone: revert-layer !important; } } @layer base { rect { --tone: #345678 !important; } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "#345678" { t.Fatalf("resolved value = %q, want earlier important layer #345678", got) }
+}
