@@ -12,7 +12,123 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
+
+// parseSVGFilterCustomIdent decodes one CSS <custom-ident> using the CSS
+// Syntax identifier escape rules. The returned value is the decoded, exact
+// code-point sequence; no case folding or Unicode normalization is applied.
+func parseSVGFilterCustomIdent(raw string) (string, bool) {
+	if raw == "" || !utf8.ValidString(raw) {
+		return "", false
+	}
+	var decoded strings.Builder
+	for i := 0; i < len(raw); {
+		if raw[i] != '\\' {
+			r, size := utf8.DecodeRuneInString(raw[i:])
+			if r == utf8.RuneError && size == 1 || r == '\n' || r == '\r' || r == '\f' {
+				return "", false
+			}
+			if r < 0x80 && !(r == '-' || r == '_' || r >= '0' && r <= '9' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z') {
+				return "", false
+			}
+			decoded.WriteRune(r)
+			i += size
+			continue
+		}
+		i++
+		if i >= len(raw) || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\f' {
+			return "", false
+		}
+		if isCSSHexDigit(raw[i]) {
+			start := i
+			for i < len(raw) && i-start < 6 && isCSSHexDigit(raw[i]) {
+				i++
+			}
+			value, _ := strconv.ParseUint(raw[start:i], 16, 32)
+			if i < len(raw) && isCSSWhitespace(raw[i]) {
+				i++
+			}
+			r := rune(value)
+			if value == 0 || r > utf8.MaxRune || r >= 0xD800 && r <= 0xDFFF {
+				r = utf8.RuneError
+			}
+			decoded.WriteRune(r)
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(raw[i:])
+		if r == utf8.RuneError && size == 1 {
+			return "", false
+		}
+		decoded.WriteRune(r)
+		i += size
+	}
+	value := decoded.String()
+	if value == "" || strings.EqualFold(value, "initial") || strings.EqualFold(value, "inherit") ||
+		strings.EqualFold(value, "unset") || strings.EqualFold(value, "revert") ||
+		strings.EqualFold(value, "revert-layer") || strings.EqualFold(value, "default") {
+		return "", false
+	}
+	// CSS identifiers may start with an ident-start code point, two hyphens,
+	// or a hyphen followed by an ident-start code point. Escaped code points
+	// have already been decoded before this check.
+	first, firstSize := utf8.DecodeRuneInString(value)
+	if first == '-' {
+		if len(value) == 1 {
+			return "", false
+		}
+		second, _ := utf8.DecodeRuneInString(value[firstSize:])
+		if second >= '0' && second <= '9' {
+			return "", false
+		}
+		if second != '-' && !isCSSIdentStart(second) {
+			return "", false
+		}
+	} else if !isCSSIdentStart(first) {
+		return "", false
+	}
+	return value, true
+}
+
+func isCSSHexDigit(b byte) bool {
+	return b >= '0' && b <= '9' || b >= 'a' && b <= 'f' || b >= 'A' && b <= 'F'
+}
+
+func isCSSWhitespace(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\f'
+}
+
+func isCSSIdentStart(r rune) bool {
+	return r == '_' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= 0x80
+}
+
+// normalizeSVGFilterIdentifierAttributes applies CSS custom-ident parsing at
+// the XML boundary so dependency planning, execution, and region tracking all
+// consume the same decoded names.
+func normalizeSVGFilterIdentifierAttributes(node *svgNode) {
+	if node == nil || node.namespaceURI != "" && node.namespaceURI != svgNamespaceURI {
+		return
+	}
+	switch node.name {
+	case "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix",
+		"feDiffuseLighting", "feDisplacementMap", "feDropShadow", "feFlood", "feGaussianBlur",
+		"feImage", "feMerge", "feMorphology", "feOffset", "feSpecularLighting", "feTile", "feTurbulence":
+	default:
+		return
+	}
+	for _, key := range []string{"result", "in", "in2"} {
+		raw, ok := node.attrs[key]
+		if !ok || strings.TrimSpace(raw) == "" {
+			continue
+		}
+		value, valid := parseSVGFilterCustomIdent(strings.TrimSpace(raw))
+		if !valid {
+			delete(node.attrs, key)
+			continue
+		}
+		node.attrs[key] = value
+	}
+}
 
 // filterImageHref applies SVG's href-over-xlink:href precedence. Attribute
 // presence, not non-empty content, determines precedence: an explicitly
