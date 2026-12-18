@@ -15228,3 +15228,11 @@ Added `TestSVGPathLengthDashFallbackUsesRetainedGeometry` in the existing `paint
 **Validation: authored / source-reviewed / runtime-unverified.** Go tests and browser parity have not been run.
 
 Next L1452: extend fallback calibration coverage to multiple subpaths and closed paths, checking subpath dash-phase reset, closure distance, and local/host coordinate handling under non-uniform transforms.
+
+## 2026-12-18 — SVG conformance L1452 multi-subpath fallback
+
+Added `TestSVGPathLengthDashFallbackMultipleClosedSubpaths` to the existing `paint_test.go`. It exercises a cap-exceeding arc plus a separate closed subpath, calculates fallback distance including the closure edge in local and non-uniform host coordinates, and compares calibrated output with explicit dash values for normal strokes and `non-scaling-stroke`. A visible-pixel assertion prevents empty-output parity from passing.
+
+**Validation: authored / source-reviewed / runtime-unverified.** No Go test execution or browser comparison was performed.
+
+Next L1453: isolate dash-phase restart at each subpath origin, test zero-length and degenerate subpaths alongside closed-subpath closure, then run focused tests and correct any discrepancies found.
