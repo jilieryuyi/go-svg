@@ -58,6 +58,13 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - This reduces repeated provider resolution and establishes the render-scoped face reuse required for the next x-height pre-layout integration. It does not yet make selected x-height affect layout values.
 - Go tests remain unexecuted; source and test changes are committed but not runtime-verified.
 
+## 2026-12-18 foreignObject root-rem height correction (commit `ec2e246`)
+
+- Audited the foreignObject CSS length call sites and found the fixed-height path passed the element's current `font-size` as the `rem` reference, unlike width and box-edge parsing, which preserve `rootFontSize`.
+- Corrected fixed-height parsing to use `metrics.rootFontSize`. A descendant that increases its font size no longer changes the meaning of `rem` for its own height.
+- Added `TestForeignObjectLayoutHeightRemUsesRootFontSize` to the existing `engine_viewport_test.go`, using a 20px root size and a 30px descendant size; `2rem` must resolve to 40px.
+- This is a correctness fix for the existing relative-length subset, not selected-font x-height integration. Runtime tests have not been executed.
+
 ## Guardrails
 
 1. Do not silently treat a provider error as a missing metric. Define and test the error policy explicitly.
