@@ -75,6 +75,13 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - This completes a meaningful part of L1502-C, but it does not complete all foreignObject semantics or provide end-to-end pixel evidence. L1502-E remains open until Render-level tests execute and cover distinct ratios, invalid metrics, and fallback selection.
 - Tests have not been executed; code and test changes are committed but not runtime-verified.
 
+## 2026-12-18 selected x-height inheritance regression update (commit `2b6268c`)
+
+- Expanded the fallback-chain layout test to cover descendant `font-size: 2ex`: the child font size is evaluated using its parent's selected x-height, then the child's own `1ex` width/height use the child's resolved x-height at its computed size.
+- The same integration test checks selected x-height for width and fixed height, so the previously found fixed-height fallback-only call site is now covered.
+- Updated the parser comment to reflect that Render layout now supplies selected x-height rather than always using 0.5em.
+- Tests remain authored but unexecuted.
+
 ## Guardrails
 
 1. Do not silently treat a provider error as a missing metric. Define and test the error policy explicitly.
