@@ -12744,3 +12744,22 @@ func TestMarkerObjectBoundingBoxClipPathRejectsAbsoluteLengthUnits(t *testing.T)
 		t.Fatalf("absolute lengths must not be interpreted as normalized objectBoundingBox units, supported=%v err=%v", supported, err)
 	}
 }
+
+func TestMarkerObjectBoundingBoxClipPathAppliesClipTransformBeforeBBoxMapping(t *testing.T) {
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"x":"10", "y":"20", "width":"40", "height":"20", "clip-path":"url(#clip)",
+	}}
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"clipPathUnits":"objectBoundingBox", "transform":"translate(0.1 0.1)",
+	}}
+	clip.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{
+		"x":"0.25", "y":"0.25", "width":"0.5", "height":"0.5",
+	}}}
+	paint := floatBounds{minX:10, minY:20, maxX:50, maxY:40, valid:true}
+	got, supported, err := markerChildClipPathBounds(child, paint,
+		map[string]*svgNode{"clip":clip}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16})
+	if err != nil { t.Fatal(err) }
+	if !supported { t.Fatal("transformed objectBoundingBox clipPath should be supported") }
+	want := floatBounds{minX:24, minY:27, maxX:44, maxY:37, valid:true}
+	if got != want { t.Fatalf("transformed objectBoundingBox clipped bounds = %#v, want %#v", got, want) }
+}
