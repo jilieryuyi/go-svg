@@ -7817,10 +7817,18 @@ func markerObjectBoundingBoxClipChildLengthsSupported(child *svgNode) bool {
 		value, err := strconv.ParseFloat(raw, 64)
 		if err != nil || !finiteMatrixValue(value) { return false }
 	}
-	// points and path data use their own SVG number grammars; this bounded
-	// implementation accepts path data but leaves polygon point parsing for
-	// the full geometry grammar rather than guessing at separators.
-	if child.name == "polygon" || child.name == "polyline" { return false }
+	if child.name == "polygon" || child.name == "polyline" {
+		fields := strings.FieldsFunc(strings.TrimSpace(child.attrs["points"]), func(r rune) bool {
+			return r == ',' || r == ' ' || r == '\\n' || r == '\\t' || r == '\\r'
+		})
+		minimum := 4
+		if child.name == "polygon" { minimum = 6 }
+		if len(fields) < minimum || len(fields)%2 != 0 { return false }
+		for _, field := range fields {
+			value, err := strconv.ParseFloat(field, 64)
+			if err != nil || !finiteMatrixValue(value) { return false }
+		}
+	}
 	return true
 }
 
@@ -7851,7 +7859,7 @@ func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, 
 	if objectBoundingBox {
 		for _, child := range clip.children {
 			switch child.name {
-			case "path", "rect", "circle", "ellipse", "line":
+			case "path", "rect", "circle", "ellipse", "line", "polygon", "polyline":
 			default:
 				return bounds, false, nil
 			}
