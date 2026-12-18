@@ -16877,3 +16877,14 @@ Connected direct Marker-child `clip-path:url(#...)` references to the supported 
 - [x] Measure supported userSpaceOnUse clipPath geometry bounds.
 - [x] Apply direct child clip-path references before child transform composition.
 - [ ] Add nested descendant/resource recursion and objectBoundingBox mapping; model mask/filter/opacity and host-vertex extents.
+
+## 2026-12-18 — L1646: Nested Marker clip-path safety gate
+
+Added recursive detection for clip-path references below a measured Marker child, including descendants reached through `<use>`. Until nested clip composition is implemented, such subtrees now fail closed rather than silently ignoring descendant clipping. Cyclic use references also fail closed. This is a correctness guard, not added nested clip rendering support.
+
+**Progress: 3/5 tasks complete (60%); runtime validation pending.**
+- [x] Direct Marker child userSpaceOnUse clipPath AABB intersection.
+- [x] Detect nested descendant clip-path references.
+- [x] Follow use targets while checking nested clip references; reject cycles.
+- [ ] Compose nested clip resources recursively and support objectBoundingBox units.
+- [ ] Integrate mask/filter/opacity and host-vertex paint extents.
