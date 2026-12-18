@@ -12315,4 +12315,19 @@ func TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone(t *testing.T) 
 	if !bytes.Equal(ancestorHidden, visible) {
 		t.Fatal("referenced marker beneath a display:none ancestor must remain available")
 	}
+
+	// The same resource-availability rule applies when display:none comes
+	// from a stylesheet rather than an element-attached style declaration.
+	stylesheetSrc := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+		<style>.hidden{display:none}</style>
+		<defs><g class="hidden">` + marker + `</g></defs>
+		<path d="M4 6 L8 6" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	stylesheetImage, err := Render(stylesheetSrc, Options{Width: 24, Height: 12})
+	if err != nil { t.Fatalf("Render(stylesheet-hidden Marker ancestor): %v", err) }
+	stylesheetRGBA, ok := stylesheetImage.(*image.RGBA)
+	if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", stylesheetImage) }
+	if !bytes.Equal(stylesheetRGBA.Pix, visible) {
+		t.Fatal("referenced marker beneath a stylesheet display:none ancestor must remain available")
+	}
 }
