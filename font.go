@@ -70,3 +70,13 @@ type FontFace interface {
 type FontProvider interface {
 	Resolve(family, weight, style string) (FontFace, bool, error)
 }
+
+
+// FontFaceXHeightAtSize is an optional extension for faces that can report
+// the selected font's lowercase x-height at an explicit CSS font size.
+// XHeightAtSize returns a positive CSS-pixel distance from the baseline to
+// the x-height line. It is intentionally separate from FontMetrics so
+// existing FontMetrics struct literals and providers remain source-compatible.
+type FontFaceXHeightAtSize interface {
+	XHeightAtSize(fontSize float64) (float64, error)
+}
