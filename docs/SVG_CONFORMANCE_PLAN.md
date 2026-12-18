@@ -11478,3 +11478,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Tests remain grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Run the focused Go tests and compare both inherited-property cases with an independent SVG renderer before marking them tested or parity validated.
 - Next: audit clipPath child shape composition and nested transforms, then validate L1569–L1578 as one focused batch.
+
+
+## L1579–L1580 — clipPath child union and nested transforms (2026-12-18)
+
+- Added a single regression combining two disjoint clip children: a rectangle in the clipPath coordinate system and a circle nested under two translated groups.
+- Pixel assertions verify that both child regions contribute to the clip (union semantics), while the gap and points outside the transformed circle remain excluded.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Confirm raster expectations with the focused Go test and an independent SVG renderer; antialiased circle-edge behavior is intentionally not asserted.
+- Next: review clipPath `clip-rule`/fill-rule behavior and nested clip-path references, then validate L1569–L1580 as a focused batch.
