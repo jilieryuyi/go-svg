@@ -8447,3 +8447,12 @@ Added `TestEmptyAndValidSharedConsumersKeepDistinctClipPathsIsolated` to `clip_t
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1264: repeat distinct-resource isolation through nested referenced content, then review for semantic gaps rather than adding redundant transform permutations.
+
+
+## L1264 — nested referenced content with distinct ClipPaths (2026-12-18)
+
+Added `TestNestedSharedConsumersKeepDistinctClipPathsIsolated` to `clip_test.go`. The shared geometry is reached through an additional referenced group containing a nested `<use>`. The valid consumer uses a half-width objectBoundingBox ClipPath while the zero-scale empty consumer uses a separate quarter-width ClipPath. Both consumer orders are compared pixel-for-pixel against the valid-only baseline.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1265: review L1258–L1264 for redundant permutations, then select the next genuine SVG protocol gap rather than increasing test count without new semantic coverage.
