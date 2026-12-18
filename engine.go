@@ -7764,6 +7764,9 @@ func markerObjectBoundingBoxMaskBounds(n *svgNode, bounds floatBounds, ids map[s
 	}
 	if !bounds.valid { return bounds, true, nil }
 	units := strings.TrimSpace(mask.attrs["maskUnits"])
+	if units == "userSpaceOnUse" {
+		return bounds, true, nil
+	}
 	if units != "" && units != "objectBoundingBox" {
 		return floatBounds{}, false, nil
 	}
@@ -7790,6 +7793,42 @@ func markerObjectBoundingBoxMaskBounds(n *svgNode, bounds floatBounds, ids map[s
 		valid: true,
 	}
 	return intersectFloatBounds(bounds, maskRegion), true, nil
+}
+
+func markerUserSpaceMaskRegionBounds(n *svgNode, ids map[string]*svgNode, viewportWidth, viewportHeight float64, transform matrix) (floatBounds, bool, error) {
+	raw := strings.TrimSpace(nodeProperty(n, "mask"))
+	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
+		return floatBounds{}, true, nil
+	}
+	id := parseGradientReference(raw)
+	mask := ids[id]
+	if id == "" || mask == nil || mask.name != "mask" {
+		return floatBounds{}, false, fmt.Errorf("%w: invalid Marker mask reference", ErrUnsupportedTransform)
+	}
+	if strings.TrimSpace(mask.attrs["maskUnits"]) != "userSpaceOnUse" {
+		return floatBounds{}, true, nil
+	}
+	coord := func(key string, fallback, percentageBase float64) (float64, bool) {
+		value := strings.TrimSpace(mask.attrs[key])
+		if value == "" { return fallback, true }
+		if strings.HasSuffix(value, "%") {
+			v := number(strings.TrimSpace(strings.TrimSuffix(value, "%")), math.NaN())
+			if !finiteMatrixValue(v) { return 0, false }
+			return v * percentageBase / 100, true
+		}
+		v := number(value, math.NaN())
+		return v, finiteMatrixValue(v)
+	}
+	x, okX := coord("x", -0.1*viewportWidth, viewportWidth)
+	y, okY := coord("y", -0.1*viewportHeight, viewportHeight)
+	w, okW := coord("width", 1.2*viewportWidth, viewportWidth)
+	h, okH := coord("height", 1.2*viewportHeight, viewportHeight)
+	if !okX || !okY || !okW || !okH { return floatBounds{}, false, nil }
+	if w <= 0 || h <= 0 { return floatBounds{}, true, nil }
+	local := floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}
+	var mapped floatBounds
+	if err := mapped.addBoundsChecked(local, transform); err != nil { return floatBounds{}, false, err }
+	return mapped, true, nil
 }
 
 func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useStack map[string]bool,
@@ -7863,7 +7902,15 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize,
 			budget, markerStyle, childViewBox, childHasViewBox)
 		if transformErr != nil { return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
-		if addErr := bounds.addBoundsChecked(childBounds, childTransform); addErr != nil {
+		var transformedChildBounds floatBounds
+		if addErr := transformedChildBounds.addBoundsChecked(childBounds, childTransform); addErr != nil {
+			return floatBounds{}, addErr
+		}
+		maskRegion, userMaskSupported, userMaskErr := markerUserSpaceMaskRegionBounds(child, ids, contentWidth, contentHeight, childTransform)
+		if userMaskErr != nil { return floatBounds{}, userMaskErr }
+		if !userMaskSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker userSpaceOnUse mask region", ErrUnsupportedTransform) }
+		if maskRegion.valid { transformedChildBounds = intersectFloatBounds(transformedChildBounds, maskRegion) }
+		if addErr := bounds.addBoundsChecked(transformedChildBounds, identity()); addErr != nil {
 			return floatBounds{}, addErr
 		}
 	}

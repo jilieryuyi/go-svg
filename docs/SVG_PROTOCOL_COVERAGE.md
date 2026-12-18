@@ -11610,3 +11610,10 @@ The Marker bounds estimator now rejects descendants carrying mask or filter effe
 Direct Marker child Masks with objectBoundingBox maskUnits now clip their local geometry bounds using the resolved mask region rectangle; numeric and percentage region coordinates are supported. userSpaceOnUse, nested Mask, referenced Mask in use targets, and Filter bounds remain unsupported and are rejected.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+ 
+## 2026-12-18 — L1652 follow-up: userSpaceOnUse Mask region
+
+Direct Marker child Mask regions using userSpaceOnUse are now transformed with their target child and intersected with transformed geometry bounds. Percentage coordinates use the active Marker content viewport. Unsupported or malformed region values fail closed. This is region-bound support, not full Mask alpha/luminance content analysis.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**

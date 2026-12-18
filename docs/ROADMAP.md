@@ -16980,3 +16980,10 @@ The Marker bounds path now supports a direct child Mask whose region uses object
 - [x] Detect unsupported descendant Mask/Filter effects, including referenced use subtrees.
 - [x] Intersect direct objectBoundingBox Mask regions with local Marker child geometry bounds.
 - [ ] Support userSpaceOnUse Mask regions and Filter expansion with transformed host-vertex integration.
+
+ 
+## 2026-12-18 — L1652 follow-up: userSpaceOnUse Mask region
+
+Marker bounds now map direct userSpaceOnUse Mask region rectangles through the child transform and intersect them with the transformed child bounds. Numeric coordinates, viewport-relative percentages, and the SVG default region are accounted for. Unsupported coordinate syntax and malformed values remain fail-closed. This measures the Mask region clip only; Mask content coverage is not inferred.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
