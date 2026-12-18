@@ -15178,3 +15178,12 @@ Coverage matrix (evidence means source/test presence, not proof of conformance):
 - External conformance: no executed Go test result or independent browser/reference comparison is recorded in these checkpoints.
 
 No production change was justified by this inventory-only pass. Do not report 100% verified coverage: the implementation/test matrix is broad, but every newly inventoried test remains runtime-unverified in this environment. Next L1446: close the highest-value remaining reference-instance and transformed non-path geometry gaps, then arrange executable validation when Go dependencies are reachable.
+
+
+## 2026-12-18 — SVG conformance L1446 transformed non-path geometry
+
+Added TestSVGPathLengthTransformedNonPathGeometryDashCoordinates to the existing paint_test.go. The test compares pathLength=6 with explicit dash distances for line, open polyline, and closed polygon under a composed nested transform (rotation followed by non-uniform scale and translation). For ordinary strokes the oracle uses exact local segment/perimeter lengths; for non-scaling strokes it transforms the vertices into host coordinates and computes the composed segment/perimeter lengths. This extends the transformed-coordinate oracle beyond path and rounded-rect elements.
+
+No production change: the existing source dispatch already routes line, polygon, and polyline through svgStrokeStyleWithPathLength. This pass adds direct rendering assertions rather than changing a shared implementation without a demonstrated failure.
+
+Validation: test authored / runtime-unverified. gofmt, focused/full Go tests, vet, race/fuzz and browser-reference comparison have not been executed. Next L1447: add transformed circle/ellipse and referenced-instance equivalence coverage, then validate the test assumptions in an executable Go environment.
