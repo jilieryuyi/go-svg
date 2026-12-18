@@ -2131,3 +2131,25 @@ func TestCSSVarFunctionScannerDelimiterAndDepthBoundaries(t *testing.T) {
 		t.Fatal("expected deeply nested var() fallback to hit the recursion limit")
 	}
 }
+
+
+// L1863: CSS comments are removed before tokenization, and escaped function
+// identifiers must retain the complete escape sequence for identifier decoding.
+func TestCSSVarFunctionTokenCommentsAndHexEscapes(t *testing.T) {
+	for _, tc := range []struct{name, raw string; want bool}{
+		{name:"comment before function",raw:`/* lead */var(--x)`,want:true},
+		{name:"comment splits function identifier",raw:`v/**/ar(--x)`,want:true},
+		{name:"comment before opening parenthesis",raw:`var/**/(--x)`,want:true},
+		{name:"comment does not create identifier boundary",raw:`my/**/var(--x)`,want:false},
+		{name:"single hex escape with terminator",raw:`v\61 r(--x)`,want:true},
+		{name:"six digit escapes",raw:`\000076\000061\000072(--x)`,want:true},
+		{name:"hex escape consumes following hex digit",raw:`v\61r(--x)`,want:false},
+		{name:"escaped newline is not an identifier escape",raw:"v\\\nr(--x)",want:false},
+		{name:"unterminated comment in function name",raw:`va/* broken(--x)`,want:false},
+	} {
+		t.Run(tc.name,func(t *testing.T){
+			_,got:=cssVarFunctionTokenAt(tc.raw,0)
+			if got!=tc.want { t.Fatalf("cssVarFunctionTokenAt(%q)=%v want %v",tc.raw,got,tc.want) }
+		})
+	}
+}

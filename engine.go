@@ -3889,6 +3889,7 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 	for i := 0; i < len(raw); {
 		ch := raw[i]
 		if ch == '\\' {
+			escapeStart := i
 			i++
 			if i >= len(raw) || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\f' {
 				return "", false

@@ -638,3 +638,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Tests remain consolidated in `svg2image_test.go`.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1863 — comments and escaped var() function identifiers
+
+- Added nine token-boundary regressions for comment elision and CSS hexadecimal escapes.
+- Fixed token assembly to elide comments and preserve complete CSS escape sequences before identifier decoding.
+- The fix is source-audited but not runtime-verified; Go tests and browser comparison remain pending.
+- Tests remain consolidated in `svg2image_test.go`.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 100% (source change committed, runtime unverified); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.

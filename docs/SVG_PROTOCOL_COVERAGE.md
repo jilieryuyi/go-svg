@@ -13066,3 +13066,20 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### var() comments and escaped function identifiers (L1863)
+
+- [x] Comments before a `var` function token are removed for tokenization.
+- [x] Comments embedded in the function identifier are removed before decoding.
+- [x] Comments between the function identifier and opening parenthesis are ignored.
+- [x] Comments do not create a false identifier boundary.
+- [x] One-digit hexadecimal CSS escapes retain their complete source spelling.
+- [x] Six-digit hexadecimal CSS escapes decode as a function identifier.
+- [x] Hexadecimal escape terminator semantics are covered.
+- [x] Escaped newline and unterminated comment cases are rejected.
+- [ ] Execute focused L1860–L1863 Go regressions.
+- [ ] Compare comment elision and escaped function tokenization with an independent browser.
+- [ ] Resolve any demonstrated mismatch before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.
