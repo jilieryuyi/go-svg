@@ -3337,3 +3337,23 @@ func TestSVGStrokeDashTrailingZeroEntryDoesNotDuplicateClosedSeam(t *testing.T) 
 		t.Errorf("found %d interior zero-length dash intervals, want 2: %#v", zeroCount, runs)
 	}
 }
+
+
+// A zero-length gap must not cause the following zero-length on-entry to
+// disappear when the preceding positive dash is flushed at the same point.
+func TestSVGStrokeZeroDashAfterZeroGapRetainsIndependentCapEvent(t *testing.T) {
+	path := []pathPoint{{x: 0, y: 0}, {x: 8, y: 0}}
+	runs := splitDashRuns(path, false, []float64{2, 0, 0, 2}, 0)
+	if len(runs) != 4 {
+		t.Fatalf("zero-gap pattern produced %d intervals, want two positive and two zero-length dashes: %#v", len(runs), runs)
+	}
+	want := [][2]float64{{0, 2}, {2, 2}, {4, 6}, {6, 6}}
+	for i, pair := range want {
+		got := runs[i]
+		if math.Abs(got[0].x-pair[0]) > 1e-9 ||
+			math.Abs(got[len(got)-1].x-pair[1]) > 1e-9 {
+			t.Errorf("run %d = %.3f..%.3f, want %.3f..%.3f",
+				i, got[0].x, got[len(got)-1].x, pair[0], pair[1])
+		}
+	}
+}
