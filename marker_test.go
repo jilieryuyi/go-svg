@@ -12211,3 +12211,43 @@ func TestMarkerClipCSSWideKeywordsAndLayerRollback(t *testing.T) {
 		})
 	}
 }
+
+
+// L1504: Marker clip rectangles use the Marker element's selected font metric.
+func TestMarkerSVG11ClipBoundsUseSelectedFontXHeight(t *testing.T) {
+	const fontSize = 20.0
+	face := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'x': true},
+		xHeightRatio: 0.62,
+	}
+	budget := &temporarySurfaceBudget{}
+	budget.fontProvider = foreignFontProviderAdapter{
+		provider: mappedForeignLayoutFontProvider{"ViewportFace": face},
+		budget: budget,
+	}
+	defer func() {
+		if err := budget.closeForeignFontFaces(); err != nil {
+			t.Errorf("close selected font faces: %v", err)
+		}
+	}()
+	marker := &svgNode{name: "marker", attrs: map[string]string{
+		"clip": "rect(0, 4ex, 4ex, 0)",
+	}}
+	style := styleFor(marker, svgStyle{
+		fontSize: fontSize, fontFamily: "ViewportFace",
+		fontWeight: "normal", fontStyle: "normal",
+	})
+	selectedXHeight, err := svgComputedFontXHeight(style, budget)
+	if err != nil {
+		t.Fatalf("svgComputedFontXHeight(): %v", err)
+	}
+	style.xHeight = selectedXHeight
+	bounds, applies := svg11ClipBounds(style.clip, &svgNode{
+		name: "svg", attrs: map[string]string{"viewBox": "0 0 64 64"},
+	}, 64, 64, style.fontSize, style.xHeight)
+	if !applies || !bounds.valid ||
+		math.Abs(bounds.maxX-49.6) > 1e-9 ||
+		math.Abs(bounds.maxY-49.6) > 1e-9 {
+		t.Fatalf("Marker clip bounds=%#v applies=%v, want max=(49.6,49.6)", bounds, applies)
+	}
+}
