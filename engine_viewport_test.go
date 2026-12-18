@@ -17951,3 +17951,33 @@ func TestNestedUseReferencedSVGSliceOverflowComposesSymbolViewport(t *testing.T)
   })
  }
 }
+
+
+// L1610: an instance clipPath and a referenced SVG's viewport overflow clip
+// must both remain effective beneath a transformed, non-uniformly scaled
+// ancestor. Visible SVG overflow may pass its viewport, but never its
+// independent use-instance clipPath.
+func TestTransformedReferencedSVGSliceOverflowIntersectsUseClipPath(t *testing.T) {
+ for _,tc:=range []struct{name,overflow string; viewportOverflow bool}{
+  {name:"visible-overflow",overflow:"visible",viewportOverflow:true},
+  {name:"hidden-overflow",overflow:"hidden",viewportOverflow:false},
+ } {
+  t.Run(tc.name,func(t *testing.T) {
+   src:=`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="50"><defs>`+
+    `<clipPath id="instanceClip" clipPathUnits="userSpaceOnUse"><rect x="10" y="0" width="5" height="40"/></clipPath>`+
+    `<svg id="slicePaint" viewBox="0 0 10 10" preserveAspectRatio="xMidYMax slice" overflow="`+tc.overflow+`"><rect width="10" height="10" fill="green"/></svg>`+
+    `</defs><g transform="translate(5 5) scale(1.5 1.25)"><use href="#slicePaint" x="10" y="10" width="20" height="10" clip-path="url(#instanceClip)"/></g></svg>`
+   img,err:=Render([]byte(src),Options{Width:70,Height:50})
+   if err!=nil { t.Fatalf("Render(transformed slice overflow with clipPath) error = %v",err) }
+   if got:=img.RGBAAt(25,10).A==255; got!=tc.viewportOverflow {
+    t.Errorf("viewport-overflow sample visible=%v, want %v",got,tc.viewportOverflow)
+   }
+   if got:=img.RGBAAt(30,10).A; got!=0 {
+    t.Errorf("outside instance clip pixel alpha=%d, want 0",got)
+   }
+   if got:=img.RGBAAt(25,22).A; got!=255 {
+    t.Errorf("transformed interior sample alpha=%d, want 255",got)
+   }
+  })
+ }
+}
