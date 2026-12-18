@@ -17940,3 +17940,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
 - **Next:** inspect custom-property cycle detection and nested `var()` fallback resolution in the style resolver; add gradient-consumer regression only where current tests do not already establish the behavior.
+
+
+### Incremental protocol checkpoint — L1742 (2026-12-19)
+
+- Added `TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope` to the existing `gradient_test.go`.
+- The inherited template stop consumes `--instance-paint`, whose value contains a nested `var()` fallback chain; sibling outer `<use>` hosts supply distinct inner fallback values.
+- Expected red/blue pixels cover recursive fallback evaluation within each consuming instance across nested Use and the gradient `href` chain.
+- Audit found existing direct coverage for self-cycle fallback (`TestGradientCustomPropertyCaseAndCycleFallback`); no duplicate cycle test was added. No production defect was established in this source-only audit.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
+- **Next:** audit CSS escape handling and tokenization around `var()` function recognition, especially escaped identifiers, comments, and delimiter balancing; add focused tests only for gaps confirmed against CSS Syntax/Variables semantics.
