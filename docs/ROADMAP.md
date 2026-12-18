@@ -15762,3 +15762,16 @@ This initial source inventory is retained as a historical checkpoint. The subseq
 - [ ] Run `gofmt`, focused clip/foreignObject tests, `go test ./...`, and `go vet ./...` when the deferred module-path issue is scheduled for repair.
 
 The observed CI workflow still fails before test compilation because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image` while `go.mod` declares `github.com/jilieryuyi/go-svg`. This cleanup is source-reviewed, not test-pass evidence.
+
+
+## 2026-12-18 — SVG 1.1 clip length-unit and viewport-edge audit (L1498)
+
+**Status: focused regressions authored; runtime-unverified.**
+
+- [x] Trace the active `svg11ClipBounds` call sites: nested `svg`, `foreignObject`, `pattern`, and `marker`.
+- [x] Confirm Pattern tiles apply the computed legacy clip in Pattern content coordinates before sampling; `clip:auto` remains bounded by the tile surface.
+- [x] Confirm Marker instances apply `clip:auto` to the marker viewport and `clip:rect()` in mapped marker content coordinates, with viewport intersection conditional on overflow behavior.
+- [x] Extend existing `engine_viewport_test.go` coverage for `em`, `ex`, `pt`, `mm`, `cm`, mixed `auto` edges, reversed rectangles, and rectangles outside the foreignObject viewport.
+- [ ] Execute focused tests, gofmt, full tests, vet, and independent renderer comparisons after the deferred module-path blocker is addressed.
+
+SVG 1.1 §7.10 defines unitless lengths in current user units, `px` as one user unit, `em/ex` relative to font metrics, and absolute physical units relative to the user agent's px scale. §14.3.3 limits `clip` to viewport-establishing elements plus Pattern and Marker. The current source has dedicated render paths for all four relevant contexts; this audit does not claim every SVG clause or every CSS cascade corner is complete.
