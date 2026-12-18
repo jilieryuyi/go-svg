@@ -5704,3 +5704,57 @@ func TestSVGPaintRevertLayerRestoresPresentationHints(t *testing.T) {
 		})
 	}
 }
+
+ 
+// L1381: currentColor must remain tied to the computed color of the resource
+// definition tree, and color layer rollback must expose the XML hint to
+// Marker, Pattern, and Gradient resource content.
+func TestSVGCurrentColorResourceContextsRestoreColorPresentationHint(t *testing.T) {
+	cases := []struct {
+		name, resources string
+	}{
+		{name: "marker", resources: `
+			<defs><marker id="resource" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5" refX="0" refY="2">
+				<path d="M0 0L5 2L0 4Z" fill="currentColor"/>
+			</marker></defs>
+			<path d="M3 5H19" fill="none" stroke="black" stroke-width="1" marker-end="url(#resource)"/>`},
+		{name: "pattern", resources: `
+			<defs><pattern id="resource" patternUnits="userSpaceOnUse" width="5" height="5">
+				<rect width="5" height="5" fill="currentColor"/>
+			</pattern></defs>
+			<rect width="24" height="12" fill="url(#resource)"/>`},
+		{name: "gradient", resources: `
+			<defs><linearGradient id="resource">
+				<stop offset="0" stop-color="currentColor"/><stop offset="1" stop-color="currentColor"/>
+			</linearGradient></defs>
+			<rect width="24" height="12" fill="url(#resource)"/>`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(stylesheet string) []byte {
+				t.Helper()
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" color="#8040c0">
+					<style>` + stylesheet + `</style>
+					<g>` + tc.resources + `</g>
+				</svg>`)
+				img, err := Render(source, Options{Width: 24, Height: 12})
+				if err != nil { t.Fatalf("Render(%q): %v", stylesheet, err) }
+				return append([]byte(nil), img.Pix...)
+			}
+			baseline := render("")
+			for _, stylesheet := range []string{
+				"@layer override { svg { color: revert-layer; } }",
+				"@layer override { svg { color: var(--missing, revert-layer); } }",
+			} {
+				if got := render(stylesheet); !bytes.Equal(got, baseline) {
+					t.Fatalf("resource currentColor changed after color presentation-hint rollback: %q", stylesheet)
+				}
+			}
+			painted := 0
+			for i := 3; i < len(baseline); i += 4 {
+				if baseline[i] != 0 { painted++ }
+			}
+			if painted == 0 { t.Fatal("resource baseline produced no visible pixels") }
+		})
+	}
+}

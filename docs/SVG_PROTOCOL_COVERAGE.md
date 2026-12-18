@@ -11905,3 +11905,8 @@ Added a grouped Render-level test in the existing `stroke_test.go` for `stroke-w
 ### L1380 — color/currentColor cascade rollback regressions
 
 Added a grouped Render regression in the existing `color_test.go`. The SVG root supplies an XML `color` presentation hint; a descendant uses `color="currentColor"`, and fill/stroke consume `currentColor`. Cases cover author-layer `revert-layer`, `var(--missing, revert-layer)`, and inherited `currentColor`. Pixel output is compared with the unstyled baseline. Test source is authored; runtime and independent browser parity remain pending.
+
+
+### L1381 — currentColor across Marker, Pattern, and Gradient resources
+
+Added a grouped Render regression to existing `paint_test.go`. Marker child paint, Pattern tile content, and Gradient stop colors each consume `currentColor` from the resource definition tree. The root XML `color` presentation hint is restored through both direct author-layer `revert-layer` and `var(--missing, revert-layer)`; output is compared pixel-for-pixel against the baseline and checked for nonempty paint. Source authored; runtime and independent renderer parity remain pending.

@@ -11883,3 +11883,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No production change was made; the audited source path already expresses the intended fallback/inheritance behavior.
 - **Validation:** source authored; gofmt, focused/full Go tests, vet and browser parity remain pending.
 - **Next:** trace computed color through marker context paint, pattern content, and gradient stops, including object/reference boundaries.
+
+
+## L1381 — currentColor propagation through paint resources
+
+- **Status:** Regression tests authored; runtime unverified.
+- Reviewed existing Marker/Pattern/Gradient currentColor paths and the definition-tree inheritance boundaries. Existing focused tests already cover definition-ancestor color and Gradient href stop binding; this checkpoint adds cross-resource rollback evidence rather than duplicating those tests.
+- Added one table-driven Render test in `paint_test.go` for Marker content, Pattern tile content, and Gradient stop color. All consume `currentColor` beneath an SVG root XML `color` hint.
+- Each resource is tested with direct stylesheet `revert-layer` and `var(--missing, revert-layer)`; the raster must match the baseline and contain visible pixels.
+- No production code change was made; the source audit did not establish a specific renderer defect.
+- **Validation:** source authored; gofmt, focused/full Go tests, vet and browser parity remain pending.
+- **Next:** audit color inheritance boundaries for nested resource references and use-shadow trees; reconcile any stale coverage claims before adding new cases.

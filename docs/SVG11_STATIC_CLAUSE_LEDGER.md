@@ -3159,3 +3159,8 @@ The shared stroke cascade resolver filters declarations using each property's gr
 ## L1380 — color/currentColor inheritance evidence
 
 The color cascade resolver retains the XML `color` attribute as a lowest-priority presentation-hint candidate. `styleFor` maps `currentColor` on the color property to the inherited computed color, and paint resolution receives that computed value for fill/stroke. Added a grouped Render regression covering layer rollback, var() fallback, and currentColor inheritance/consumption. Evidence: **test source authored — runtime unverified**; no browser parity claim.
+
+
+## L1381 — currentColor resource-context rollback evidence
+
+Added Render regressions for Marker child content, Pattern tile content, and Gradient stop colors consuming `currentColor` from the resource definition tree. Both author-layer `revert-layer` and `var()` fallback expose the root XML color presentation hint and must preserve baseline pixels. Existing tests continue to cover definition-ancestor inheritance and Gradient href stop binding. Evidence: **test source authored — runtime unverified**. No independent browser parity claim.
