@@ -5641,3 +5641,29 @@ func TestCSSRevertLayerRemovesSameNamedLayerAcrossStylesheets(t *testing.T) {
  if err != nil { t.Fatalf("resolveCSSVariables() error = %v",err) }
  if got != "#111111" { t.Fatalf("resolved value = %q, want base layer #111111 after complete theme rollback",got) }
 }
+
+
+// L1818: exhausting a layer rollback falls through to inherited computed
+// values, while an invalid winning var() value does not reveal lower layers.
+func TestCSSRevertLayerInheritanceAndInvalidVarBoundary(t *testing.T) {
+ t.Run("rollback to inherited value preserves parent computation scope",func(t *testing.T) {
+  root:=&svgNode{name:"svg",attrs:map[string]string{}}
+  parent:=&svgNode{name:"g",parent:root,attrs:map[string]string{"style":"--tone: var(--descendant-tone, #123456)"}}
+  style:=&svgNode{name:"style",parent:root,text:"@layer theme { rect { --tone: revert-layer; } }"}
+  child:=&svgNode{name:"rect",parent:parent,attrs:map[string]string{"style":"--descendant-tone: #abcdef"}}
+  root.children=[]*svgNode{style,parent}
+  parent.children=[]*svgNode{child}
+  got,err:=resolveCSSVariables(child,"var(--tone, fallback)")
+  if err!=nil { t.Fatalf("resolveCSSVariables() error = %v",err) }
+  if got!="#123456" { t.Fatalf("resolved value = %q, want inherited parent-computed #123456",got) }
+ })
+ t.Run("invalid winning substitution does not expose lower layer",func(t *testing.T) {
+  root:=&svgNode{name:"svg",attrs:map[string]string{}}
+  style:=&svgNode{name:"style",parent:root,text:"@layer base { rect { --tone: #123456; } } @layer theme { rect { --tone: var(--missing-tone); } }"}
+  child:=&svgNode{name:"rect",parent:root,attrs:map[string]string{}}
+  root.children=[]*svgNode{style,child}
+  got,err:=resolveCSSVariables(child,"var(--tone, fallback)")
+  if err!=nil { t.Fatalf("resolveCSSVariables() error = %v",err) }
+  if got!="fallback" { t.Fatalf("resolved value = %q, want use-site fallback; invalid winner must not expose base layer",got) }
+ })
+}

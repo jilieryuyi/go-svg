@@ -3515,3 +3515,10 @@ Important declarations reverse author cascade-layer order: an earlier nested nam
 A named layer has document-wide identity. A winning revert-layer declaration therefore rolls back matching declarations contributed by every stylesheet that references that same layer identity.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1818 — custom-property computed-value boundaries
+
+When layer rollback exhausts local declarations, the inherited custom property's already-computed value must retain its defining element's substitution scope. An invalid winning var() value becomes invalid at computed-value time; it must not expose a lower-priority layer declaration.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.

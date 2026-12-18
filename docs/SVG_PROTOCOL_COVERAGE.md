@@ -12522,3 +12522,10 @@ Added combined coverage for important order reversal across nested, parent, late
 Covered rollback of a named layer whose declarations are distributed across multiple stylesheet elements. The rollback must remove the entire matching layer's candidate set, not merely declarations from the stylesheet containing revert-layer.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1818 — inheritance and invalid var() boundaries
+
+Covered the interaction of revert-layer with inherited computed custom properties, plus the rule that an invalid winning var() substitution does not trigger fallback to a lower cascade-layer declaration.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.

@@ -18370,3 +18370,10 @@ Added combined regressions for important declaration ordering. The first case pu
 Added a regression proving that revert-layer removes all declarations associated with the same named layer identity even when those declarations originate in different stylesheet elements, revealing the next lower layer.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1818 — revert-layer inheritance and invalid substitution (2026-12-19)
+
+Added regressions for rollback exhaustion falling through to an inherited custom property whose var() references must retain the parent's computed-value scope, and for an invalid winning var() substitution not exposing a lower author layer.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.
