@@ -1404,3 +1404,9 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-042 | SVG 1.1 `clip` (initial `auto`, non-inherited) plus CSS-wide keywords and custom properties | `initial`, `unset`, invalid `var()`, and `var()` fallback resolve to the expected auto or rectangle result on transformed nested SVG viewports | `clip_test.go`: `TestNestedSVGTransformedViewportClipCSSWideKeywordsAndVarFallback` | Authored — unverified | Verify explicit `inherit` separately; it is an explicit CSS-wide request, not normal inherited behavior |
+ 
+## L1351 — explicit inherited legacy clip on nested SVG
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-043 | CSS-wide `inherit` for non-inherited SVG 1.1 `clip` | Explicitly inherits the parent's computed rectangle without treating the parent group's own geometry as another clip operation | `clip_test.go`: `TestNestedSVGClipRectExplicitInheritUsesParentComputedValue` | Authored — unverified | Verify inherited `auto` and `var()`-produced `inherit`; execute and compare with an independent renderer |
