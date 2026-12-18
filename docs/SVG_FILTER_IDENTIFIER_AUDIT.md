@@ -313,3 +313,21 @@ Next L1356:
 2. Add an `feOffset` case with SourceGraphic outside the final legacy clip and assert the translated pixels become visible inside it.
 3. Exercise transformed nested SVG plus `maskUnits` and `maskContentUnits` object-box masks, including nonzero viewBox origins.
 4. Review nested SVG clipping when the Filter itself is referenced through `<use>`, ensuring the temporary clone marker does not leak to the source tree or referenced instances.
+
+
+## L1356 — CSS-computed legacy clip and offset ordering (2026-12-18)
+
+Added two consolidated regression tests to `filter_test.go`:
+
+- `TestNestedSVGFilterResolvesCSSClipAfterFilterEffects` verifies that a nested SVG's CSS `clip:rect()` supplied through a same-element custom property (`var(--clip-box)`) and an explicit `clip:inherit` both remain final compositing constraints. In both cases, a source rectangle outside the clip must contribute a partial Gaussian-blur tail just inside it, while pixels beyond all four clip edges remain transparent.
+- `TestNestedSVGClipIsAppliedAfterFilterOffset` verifies that SourceGraphic outside the legacy clip can be shifted into the clipped region by `feOffset`. It also checks that the original source location outside the final clip is not painted.
+
+These tests exercise the computed-style route through `styleFor` and the filter compositor's final legacy-clip mapping, complementing L1354's presentation-attribute and transformed-target cases. They do not introduce a new test file.
+
+Runtime execution is not confirmed in this environment. The latest GitHub Actions run is queued; do not infer test success from commit creation or queue status.
+
+Next L1357:
+1. Exercise CSS `var()` clip on a transformed nested SVG with a nonzero viewBox origin, including a custom property inherited from an ancestor.
+2. Verify objectBoundingBox Mask region and content coordinates on transformed nested SVG targets with nonzero viewBox origins; distinguish full object geometry from viewport geometry.
+3. Audit Filter applied through `<use>` for nested SVG references, ensuring deferred viewport clipping remains scoped to the cloned SourceGraphic and does not leak across instances.
+4. Add an interaction matrix for nested viewport `overflow` initial/visible/hidden and `clip:auto`/explicit `clip:rect()`, comparing filtered and unfiltered behavior.
