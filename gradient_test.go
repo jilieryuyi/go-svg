@@ -4303,3 +4303,40 @@ func TestCSSPseudoClassNamesCaseInsensitive(t *testing.T) {
 		}
 	}
 }
+
+
+// L1775: chained combinators in :has() keep the leading anchor relation.
+func TestCSSHasRelativeCombinatorChains(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	anchor := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "anchor"}, parent: root}
+	foo := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "foo"}, parent: root}
+	bar := &svgNode{name: "circle", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "bar"}, parent: root}
+	baz := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "baz"}, parent: root}
+	child := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "child"}, parent: anchor}
+	peer := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "peer"}, parent: anchor}
+	innerFoo := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "foo"}, parent: anchor}
+	innerBar := &svgNode{name: "circle", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "bar"}, parent: anchor}
+	anchor.children = []*svgNode{child, peer, innerFoo, innerBar}
+	root.children = []*svgNode{anchor, foo, bar, baz}
+
+	cases := []struct {
+		name, selector string
+		node *svgNode
+		want bool
+	}{
+		{"adjacent chain", ":has(+ .foo + .bar)", anchor, true},
+			{"general sibling chain", ":has(+ .foo ~ .baz)", anchor, true},
+		{"general leading sibling chain", ":has(~ .bar + .baz)", anchor, true},
+		{"direct child followed by sibling", ":has(> .child + .peer)", anchor, true},
+		{"descendant sibling chain", ":has(.foo + .bar)", anchor, true},
+		{"adjacent chain requires immediate first match", ":has(+ .bar + .baz)", anchor, false},
+		{"missing final sibling", ":has(+ .foo + .missing)", anchor, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := matchCSSSelector(tc.node, tc.selector); got != tc.want {
+				t.Fatalf("matchCSSSelector(%q) = %v, want %v", tc.selector, got, tc.want)
+			}
+		})
+	}
+}
