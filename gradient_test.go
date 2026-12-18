@@ -3739,4 +3739,22 @@ func TestCSSSelectorAndAttributeSelectorPreserveNonASCIIWhitespace(t *testing.T)
 	if !ok || name != "data-x" || op != "=" || value != "foo"+nbsp || flag != "" {
 		t.Fatalf("attribute selector with NBSP in identifier value = (%q,%q,%q,%q), %v", name, op, value, flag, ok)
 	}
+	if _, _, valid := parseCSSNthExpression("2n+1" + nbsp); valid {
+		t.Fatal("non-ASCII whitespace must not be trimmed from an An+B expression")
+	}
+	if a, b, valid := parseCSSNthExpression("2n + 1"); !valid || a != 2 || b != 1 {
+		t.Fatalf("ASCII-spaced An+B expression = (%d,%d), %v; want (2,1), true", a, b, valid)
+	}
+
+	node := &svgNode{attrs: map[string]string{"class": "a" + nbsp + "b", "data-x": "foo" + nbsp + "bar"}}
+	if matchCSSCompound(node, ".a") || matchCSSCompound(node, ".b") {
+		t.Fatal("NBSP must not split an SVG class attribute into two class tokens")
+	}
+	if !matchCSSCompound(node, ".a" + nbsp + "b") {
+		t.Fatal("class identifier containing NBSP should match as one token")
+	}
+	if matchCSSAttribute(node, "[data-x~=foo]") {
+		t.Fatal("NBSP must not split an attribute ~= value into separate tokens")
+	}
+
 }
