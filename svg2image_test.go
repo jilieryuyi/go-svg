@@ -1676,6 +1676,27 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 			want: rounded8,
 		},
 		{
+			name: "important revert-layer skips same layer normal declarations",
+			styles: []string{`@layer base, theme;
+				@layer base { rect { rx: 4px !important; ry: 4px !important; } }
+				@layer theme {
+					rect { rx: 8px; ry: 8px; }
+					rect { rx: revert-layer !important; ry: revert-layer !important; }
+				}`},
+			want: rounded4,
+		},
+		{
+			name: "nested child revert-layer exposes parent implicit sublayer",
+			styles: []string{`@layer framework {
+				rect { rx: 4px; ry: 4px; }
+				@layer theme {
+					rect { rx: 8px; ry: 8px; }
+					rect { rx: revert-layer; ry: revert-layer; }
+				}
+			}`},
+			want: rounded4,
+		},
+		{
 			name: "inline important revert-layer exposes stylesheet important declarations",
 			styles: []string{`@layer base { rect { rx: 4px !important; ry: 4px !important; } }`},
 			inline: "rx: revert-layer !important; ry: revert-layer !important",
