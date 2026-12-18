@@ -10564,3 +10564,6 @@ Implemented absolute/percentage component separation for linear `calc()` dasharr
 
 
 L1403 implementation correction: completed all parser return arities after extending dash-list metadata and synchronized dashoffset unscaled-component reset/inheritance. Added direct coverage for `calc(10% + 2px)` dashoffset decomposition.
+
+
+L1403 applicability correction: the CSS `path-length` property and its XML presentation mapping are now limited to the SVG 2 geometry hosts (circle, ellipse, line, path, polygon, polyline, rect). The dash-list regression now checks the unscaled-component metadata length as well.
