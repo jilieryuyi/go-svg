@@ -12811,3 +12811,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### SVG 1.1 polygon/polyline points grammar (L1845)
+
+- [x] Parse coordinate pairs using comma-wsp separators.
+- [x] Accept decimal and exponent number forms, including signed coordinates after a valid separator.
+- [x] Reject odd coordinate counts and sign-adjacent coordinates without a separator.
+- [x] Reject leading, trailing, and repeated commas.
+- [x] Reject malformed, non-finite, overflowing, and unit-suffixed coordinates.
+- [x] Reject the entire list instead of returning partial geometry.
+- [ ] Runtime tests and independent browser comparison.
+- [ ] End-to-end polygon/polyline invalid-list paint and Marker behavior.
+
+Runtime and protocol conformance acceptance remain pending.
