@@ -16478,3 +16478,15 @@ Added a two-level `<use>` case with an inner referenced SVG using `xMinYMid slic
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Tests remain grouped in `engine_viewport_test.go`. Rotated/non-uniformly scaled ancestors and additional alignment modes remain outstanding.
+
+## 2026-12-18 — L1612: rotated/scaled nested slice ClipPath intersection
+
+Added a grouped render regression for nested `<use>` instances beneath a rotated, non-uniformly scaled ancestor. The test compares unrestricted, inner-only, outer-only, and combined clipping masks for a slice-mapped referenced SVG with visible overflow. It verifies the combined mask cannot escape either independent ClipPath and that all relevant intersection/exclusion regions are exercised.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover nested slice mapping under rotation and non-uniform scaling.
+- [x] Verify independent inner/outer ClipPaths intersect rather than replace one another.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison; reconcile any mismatched results.
+
+Regression remains in `engine_viewport_test.go`; no new test file or production code was added. No 100% SVG protocol coverage claim is made.
