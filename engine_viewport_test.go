@@ -15935,7 +15935,7 @@ func TestNestedSVGViewportFractionalBoundaryUsesPartialCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	boundary := img.RGBAAt(10, 10)
+	boundary := color.NRGBAModel.Convert(img.At(10, 10)).(color.NRGBA)
 	if boundary.R != 255 || boundary.G != 0 || boundary.B != 0 || boundary.A < 160 || boundary.A > 220 {
 		t.Errorf("fractional viewport boundary pixel = %#v, want partially covered red", boundary)
 	}
@@ -15970,8 +15970,8 @@ func TestNestedSVGViewportRotatedAndSkewedEdgesUsePartialCoverage(t *testing.T) 
 			partial, opaque := 0, 0
 			for y := 0; y < img.Bounds().Dy(); y++ {
 				for x := 0; x < img.Bounds().Dx(); x++ {
-					got := img.RGBAAt(x, y)
-					if got.R == 0 && got.G == 0 && got.B == 0 {
+					got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+					if got.A == 0 {
 						continue
 					}
 					if got.R != 255 || got.G != 0 || got.B != 0 {
