@@ -10601,6 +10601,6 @@ No production correction was justified by source inspection. The regression test
 
 ### Path/Marker conformance L1479 — closed-subpath endpoint tangents
 
-A closed subpath's first and final Marker vertices share coordinates but have distinct endpoint roles. Corrected markerOrientation so marker-start uses the outgoing first-segment tangent and marker-end uses the incoming closing-segment tangent; marker-mid continues to use the join bisector. Added a grouped closed-triangle regression covering start/end/mid and auto-start-reverse (expected 0°, -135°, 45°, and 180° respectively).
+A closed subpath's first and final Marker vertices share coordinates but have distinct endpoint roles. Corrected markerOrientation so marker-start uses the outgoing first-segment tangent and marker-end uses the incoming closing-segment tangent; marker-mid continues to use the join bisector. Added a grouped closed-triangle regression covering start/end/mid and auto-start-reverse (expected 0°, -135°, 45°, and 180° respectively). Added a public Render raster comparison in the existing marker_test.go, verifying auto start/mid/end instances against explicit 0°/45°/-135° orientations.
 
 **Evidence: implementation committed / regression authored / source-reviewed / runtime-unverified.** Independent renderer comparison and Go test execution are still required. This follow-up is separate from L1478, whose status remains 3/5 (60%).
