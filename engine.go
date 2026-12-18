@@ -4896,7 +4896,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 		case '#','.' :
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifier(s[st:i]);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
-			j,valid:=cssAttributeSelectorEnd(s,i);if !valid||j-i>*budget{return 0,0,0,false};*budget-=j-i;if _,_,_,valid:=parseCSSAttribute(s[i:j]);!valid{return 0,0,0,false};classes++;i=j
+			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if j-i>*budget{*budget=0;return 0,0,0,false};*budget-=j-i;if _,_,_,valid:=parseCSSAttribute(s[i:j]);!valid{return 0,0,0,false};classes++;i=j
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAtWithinBudget(s,i,budget);if !valid{return 0,0,0,false};i=next
 			switch name {
@@ -4909,7 +4909,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 			case "has":
 				a,b,c,valid:=cssHasMaxSpecificityWithinBudget(arg,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "nth-child","nth-last-child":
-				if len(arg)>*budget{return 0,0,0,false};*budget-=len(arg);formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
+				if len(arg)>*budget{*budget=0;return 0,0,0,false};*budget-=len(arg);formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
 				if hasOf{a,b,c,valid:=cssMaxSpecificityWithinBudget(filter,false,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}}
 			case "nth-of-type","nth-last-of-type":
 				if len(arg)>*budget{return 0,0,0,false};*budget-=len(arg);if _,_,hasOf,valid:=splitCSSNthOfClause(arg);!valid||hasOf{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(arg);!valid{return 0,0,0,false};classes++
