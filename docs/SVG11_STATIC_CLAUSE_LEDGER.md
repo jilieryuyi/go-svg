@@ -2023,3 +2023,12 @@ The applicability audit confirms that `symbol` is instantiated as an `svg` node 
 The render path now passes the already-computed `s.clip` value into `foreignObjectViewportDeviceClip`, so the new geometric intersection is downstream of the existing CSS cascade. The helper treats `auto` and invalid values as no additional clip, returns an empty polygon for a valid but empty rectangle, and retains transformed quadrilateral boundaries rather than expanding them to an axis-aligned bounding box.
 
 **Evidence boundary:** commits contain production code and test source only. No local Go execution, gofmt, vet, or browser/reference-renderer comparison was performed. Do not mark CLIP-DB-060 as conformance-verified until those checks pass.
+
+
+## L1495 — foreignObject clip cascade integration coverage (2026-12-18)
+
+| ID | SVG 1.1 clause area | Atomic behavior under test | Regression location | Evidence state | Remaining verification |
+|---|---|---|---|---|---|
+| CLIP-DB-061 | SVG 1.1 §14.3.3 and §6.17 | Carry the computed non-inherited `clip:rect()` through presentation attributes, inline style, stylesheet declarations, and stylesheet custom-property substitution into the foreignObject device-space clip; verify XHTML pixels are bounded by the clip | `engine_viewport_test.go`: `TestForeignObjectLegacyClipRectRenderCascade`; legacy helper call sites updated for the new `clipValue` argument | Integration regressions authored/committed; runtime-unverified | Observe the Go workflow result; run focused and full Go tests, gofmt, vet, and independent renderer comparison. Confirm all cascade fixtures pass on an executable runner. |
+
+**Evidence boundary:** test source exists, but no test pass is claimed until the workflow or a local Go execution completes successfully.
