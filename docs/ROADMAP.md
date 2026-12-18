@@ -14856,3 +14856,7 @@ Added an aggregate path-distance regression for multiple subpaths and moveto-onl
 ## 2026-12-18 — SVG conformance L1412 checkpoint
 
 Refined pathLength centerline sampling for rounded rectangles and circles/ellipses to 0.01 output-pixel tolerance, matching the tighter path renderer measurement pass. Default raster sampling remains unchanged when path-length is absent. Added a sagitta-bound test in paint_test.go. Runtime verification is outstanding.
+
+## 2026-12-18 — SVG conformance L1413 checkpoint
+
+Hardened the adaptive ellipse sampler against integer overflow when extreme finite radii require more than the 4096-segment budget. The cap is now applied before integer conversion; infinite transformed radii also saturate at the cap. Added focused budget regressions. Runtime tests remain pending.
