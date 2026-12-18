@@ -11575,3 +11575,10 @@ engine.go now composes clip-path references attached to direct geometry children
 
 
 L1649 safety follow-up: clipPath <use> children whose referenced subtree carries another clip-path remain explicitly unsupported and fail closed. The nested-resource implementation currently composes direct geometry-child references only; it does not claim nested clipping through use-instance boundaries.
+
+
+## 2026-12-18 — L1650: Marker opacity-zero paint bounds
+
+Marker geometry bounds now omit the whole resource when its computed opacity is zero and omit direct child compositing groups with zero opacity. Opacity is non-inherited, so the implementation checks each compositing boundary rather than multiplying opacity down the subtree. Nonzero opacity leaves geometric bounds unchanged. Nested descendant group-opacity handling and mask/filter/host integration are still incomplete.
+
+**Progress: 2/4 tasks complete (50%); runtime validation pending.**

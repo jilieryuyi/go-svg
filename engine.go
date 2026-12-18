@@ -7728,6 +7728,10 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		return bounds, fmt.Errorf("%w: invalid Marker resource", ErrUnsupportedTransform)
 	}
 	markerStyle := styleFor(marker, parentStyle)
+	// A Marker resource with zero group opacity contributes no painted pixels.
+	// Keep this check at the resource boundary: opacity is non-inherited and
+	// must not be multiplied into each child while measuring its geometry.
+	if markerStyle.opacity <= 0 { return bounds, nil }
 	xHeight, err := svgComputedFontXHeight(markerStyle, budget)
 	if err != nil { return bounds, err }
 	markerStyle.xHeight = xHeight
@@ -7750,6 +7754,9 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 	restoreViewport := budget.pushViewport(contentWidth, contentHeight, 0, 0)
 	defer restoreViewport()
 	for _, child := range marker.children {
+		// Direct Marker children establish their own non-inherited opacity
+		// compositing boundary. Fully transparent children have no paint bounds.
+		if styleFor(child, markerStyle).opacity <= 0 { continue }
 		if markerSubtreeHasNestedClipPath(child, ids, nil) {
 			return floatBounds{}, fmt.Errorf("%w: nested Marker child clip-path bounds are not supported", ErrUnsupportedTransform)
 		}

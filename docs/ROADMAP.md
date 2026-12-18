@@ -16928,3 +16928,14 @@ Implemented recursive composition for clip-path references attached to direct ge
 
 
 L1649 safety follow-up: direct <use> children inside clipPath resources remain fail-closed when their referenced subtree contains its own clip-path. The recursive implementation does not silently drop clip effects behind a use-instance boundary; resolving those effects requires composing use-instance transforms and style scope with the nested clip chain.
+
+
+## 2026-12-18 — L1650: Marker opacity-zero paint bounds
+
+Marker content geometry measurement now returns an empty extent when the Marker resource's computed group opacity is zero, and skips direct Marker children whose own non-inherited opacity is zero. The check is performed at compositing boundaries rather than multiplying opacity into descendants, preserving SVG group-opacity semantics for bounds. Nonzero opacity does not change geometric extents. Nested descendant compositing effects, masks, filters, and host-vertex integration remain open.
+
+**Progress: 2/4 tasks complete (50%); runtime validation pending.**
+- [x] Omit a fully transparent Marker resource from paint bounds.
+- [x] Omit fully transparent direct Marker child compositing groups.
+- [ ] Resolve zero-opacity groups nested below direct Marker children without flattening group compositing semantics.
+- [ ] Integrate supported Marker mask/filter regions and host-vertex placement bounds.

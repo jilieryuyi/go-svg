@@ -12854,3 +12854,28 @@ func TestMarkerClipPathNestedClipThroughUseRemainsFailClosed(t *testing.T) {
 		t.Fatalf("clipPath use target with an uncomposed clip must fail closed, supported=%v err=%v", supported, err)
 	}
 }
+
+
+func TestMarkerContentGeometryBoundsOmitsZeroOpacityResource(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{
+		"markerWidth":"20", "markerHeight":"20", "opacity":"0",
+	}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
+		"width":"10", "height":"10",
+	}}}
+	bounds, err := markerContentGeometryBounds(marker, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if err != nil { t.Fatal(err) }
+	if bounds.valid { t.Fatalf("zero-opacity Marker resource must have empty paint bounds, got %#v", bounds) }
+}
+
+func TestMarkerContentGeometryBoundsOmitsZeroOpacityDirectChild(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	transparent := &svgNode{name:"g", attrs:map[string]string{"opacity":"0"}}
+	transparent.children = []*svgNode{{name:"rect", attrs:map[string]string{"width":"10", "height":"10"}}}
+	visible := &svgNode{name:"rect", attrs:map[string]string{"x":"12", "y":"3", "width":"4", "height":"5"}}
+	marker.children = []*svgNode{transparent, visible}
+	bounds, err := markerContentGeometryBounds(marker, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX:12,minY:3,maxX:16,maxY:8,valid:true}
+	if bounds != want { t.Fatalf("zero-opacity child bounds = %#v, want %#v", bounds, want) }
+}
