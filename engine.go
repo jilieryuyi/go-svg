@@ -5084,14 +5084,14 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
 // winning stylesheet declaration. It is used when var() substitution turns
 // the winning value into a CSS-wide rollback keyword: the original cascade
 // context must remain available after substitution.
-func stylesheetWinningLayer(n *svgNode, key string) string {
+func stylesheetWinningLayer(n *svgNode, key string, excludedLayers map[string]bool) string {
 	root := n
 	for root != nil && root.parent != nil { root = root.parent }
 	var found, important bool
 	var bestLayer string
 	bestRank, bestID, bestClass, bestType, bestOrder := -1, -1, -1, -1, -1
 	for _, rule := range collectCSSRules(root) {
-		if !matchCSSSelector(n, rule.selector) { continue }
+		if excludedLayers[rule.layer] || !matchCSSSelector(n, rule.selector) { continue }
 		value, ok := rule.declarations[key]
 		if !ok { continue }
 		if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, value, false) { continue }
@@ -5806,34 +5806,46 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			_, sheetOK, sheetImportant, _, _, _, _, sheetLayerRank := stylesheetProperty(n, "clip")
 			inlineValue, inlineOK, inlineImportant := cssDeclarationValue(n.attrs["style"], "clip")
 			inlineWins := inlineOK && (!sheetImportant || inlineImportant && sheetLayerRank <= -1)
-			excluded := ""
+			excludedLayers := make(map[string]bool)
 			if inlineWins && inlineValue == rawValue {
-				excluded = ""
+				excludedLayers["\\x00unlayered"] = true
 			} else if sheetOK {
-				excluded = stylesheetWinningLayer(n, "clip")
+				excludedLayers[stylesheetWinningLayer(n, "clip", nil)] = true
 			}
-			layered, layeredOK, _, _, _, _, _, _ := stylesheetPropertyExcludingLayers(n, "clip", map[string]bool{excluded: true})
-			if layeredOK {
+			for {
+				layered, layeredOK, _, _, _, _, _, _ := stylesheetPropertyExcludingLayers(n, "clip", excludedLayers)
+				if !layeredOK {
+					// With no remaining author declaration, the presentation
+					// attribute is the next lower-priority source.
+					if hint, exists := n.attrs["clip"]; exists && svgPresentationAttributeApplies(n, "clip") {
+						if _, _, valid := parseSVG11ClipValue(hint); valid { s.clip = strings.TrimSpace(hint) }
+					}
+					break
+				}
 				if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, layered, 0); valid {
 					layered = resolved
+				} else {
+					layered = "unset"
 				}
-				if strings.EqualFold(strings.TrimSpace(layered), "revert") ||
-					strings.EqualFold(strings.TrimSpace(layered), "revert-layer") ||
-					strings.EqualFold(strings.TrimSpace(layered), "initial") ||
-					strings.EqualFold(strings.TrimSpace(layered), "unset") {
+				layeredKeyword := strings.ToLower(strings.TrimSpace(layered))
+				if layeredKeyword == "revert-layer" {
+					// Substitution can reveal another rollback keyword at each
+					// lower layer. Keep walking until a concrete value or the
+					// presentation hint is reached.
+					nextLayer := stylesheetWinningLayer(n, "clip", excludedLayers)
+					excludedLayers[nextLayer] = true
+					continue
+				}
+				switch layeredKeyword {
+				case "revert", "initial", "unset":
 					s.clip = "auto"
-				} else if strings.EqualFold(strings.TrimSpace(layered), "inherit") {
+				case "inherit":
 					s.clip = parent.clip
 					if s.clip == "" { s.clip = "auto" }
-				} else if _, _, valid := parseSVG11ClipValue(layered); valid {
-					s.clip = strings.TrimSpace(layered)
+				default:
+					if _, _, valid := parseSVG11ClipValue(layered); valid { s.clip = strings.TrimSpace(layered) }
 				}
-			} else {
-				// Once all author declarations in the relevant layer are
-				// removed, the presentation hint remains the lower origin.
-				if hint, exists := n.attrs["clip"]; exists && svgPresentationAttributeApplies(n, "clip") {
-					if _, _, valid := parseSVG11ClipValue(hint); valid { s.clip = strings.TrimSpace(hint) }
-				}
+				break
 			}
 		} else {
 			switch keyword {
