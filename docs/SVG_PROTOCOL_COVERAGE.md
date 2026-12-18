@@ -11459,3 +11459,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1630 — non-scaling stroke with transforms, use, and markers
 
 `engine_viewport_test.go`: `TestSVGNonScalingStrokeTransformAndPaintBoundsScope` verifies affine host-point mapping and the distinct stroke-width handling, and confirms the current bounds estimator conservatively rejects non-scaling strokes, marker-bearing strokes, and `<use>` instances whose referenced geometry has non-scaling stroke. Marker rendering is separately dispatched; this test does not claim full marker/non-scaling-stroke visual conformance. Evidence state: authored regression only; execution and independent raster comparison pending.
+
+
+## 2026-12-18 — L1631: marker property cascade
+
+`engine_viewport_test.go`: `TestSVGMarkerPropertiesResolveThroughPresentationAndCSSCascade` checks presentation-attribute `marker-start`, CSS `marker-mid` through `var()`, CSS `marker-end`, inherited child values, and explicit `none`. This confirms computed style only; the renderer still lacks a verified marker resource painting/placement implementation. Marker geometry, orient, markerUnits, reference points, viewBox, clipping, and context paint remain uncovered. Evidence state: authored regression only; execution and independent-renderer comparison pending.
