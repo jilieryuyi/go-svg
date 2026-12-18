@@ -72,6 +72,15 @@ Added `TestSVGFilterNestedEnableBackgroundScopesPreserveBackdropInputs` to the c
 
 Status: test committed at `e9c06db9a4792fb8a01f47c69fc592608520dce3`. The Go test has not been executed; the pixel-equivalence assertion remains unverified. No production change was made.
 
-## Next slice — L1333
 
-Audit background snapshot publication timing around nested containers with filters: distinguish pixels painted before entering the child, earlier siblings inside the child, and the child's own filtered output. Verify both backdrop channels and confirm that a nested `new` scope is published to its parent only after successful completion. Add failure/retry coverage only where existing nested `feImage` cleanup tests do not already cover the same resource-restoration invariant.
+## L1333 — nested accumulate contribution publication
+
+Reviewed `renderNodeWithBackgroundCapture`: a nested accumulate container with backdrop-reading descendants is rendered into a private layer; only after successful completion is that layer composited into the destination and accumulated into the enclosing `new` backdrop. The private scope allows descendant filters to read the preceding sibling backdrop without publishing partial container output to the parent.
+
+Added `TestSVGFilterNestedContainerPublishesCompletedBackdropContribution` to `filter_test.go`. It compares an accumulate group against the equivalent flattened sibling sequence. A descendant filter consumes `BackgroundImage`; a later parent-level sibling consumes `BackgroundAlpha`. Pixel equality checks both intra-container visibility and publication of the completed nested contribution.
+
+Status: test committed at `835b3bc2725815af3b72a42fc84509644a26b4cb`. Go execution and pixel-equivalence remain unverified; no production code was changed.
+
+## Next slice — L1334
+
+Add a distinct case where the nested container itself has a filter that reads backdrop inputs, then verify whether the filtered container result—not its unfiltered child layer—is what becomes visible to later parent siblings. Keep this separate from the descendant-filter case in L1333, and inspect the container filter rendering path before deciding expected pixels.
