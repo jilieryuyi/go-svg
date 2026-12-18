@@ -5474,3 +5474,36 @@ func TestCSSMalformedLayerOrderListDoesNotRegisterPrefix(t *testing.T) {
 		t.Fatalf("recovered layer order = %d, want 0; malformed list prefix may have been registered", rules[0].layerOrder)
 	}
 }
+
+
+// L1811: escaped dots inside CSS identifiers are distinct from nesting dots;
+// equivalent dotted and nested spellings share identity, while sibling
+// parents and escaped-segment boundaries remain isolated.
+func TestCSSLayerEscapedDotIdentityAndParentIsolation(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{
+		name: "style",
+		text: "@layer outer\\.escaped.inner { rect { fill: red; } } " +
+			"@layer outer\\.escaped { @layer inner { circle { fill: blue; } } } " +
+			"@layer outer { @layer escaped.inner { path { fill: green; } } } " +
+			"@layer other { @layer inner { ellipse { fill: black; } } }",
+		parent: root,
+	}
+	root.children = []*svgNode{style}
+	rules := collectCSSRules(root)
+	if len(rules) != 4 {
+		t.Fatalf("collectCSSRules() returned %d rules, want 4: %#v", len(rules), rules)
+	}
+	if rules[0].layer != rules[1].layer || rules[0].layerOrder != rules[1].layerOrder {
+		t.Fatalf("escaped dotted and nested paths differ: (%q,%d) != (%q,%d)",
+			rules[0].layer, rules[0].layerOrder, rules[1].layer, rules[1].layerOrder)
+	}
+	if rules[0].layer == rules[2].layer || rules[0].layerOrder == rules[2].layerOrder {
+		t.Fatalf("escaped dot was confused with a nesting boundary: escaped path=(%q,%d), nested path=(%q,%d)",
+			rules[0].layer, rules[0].layerOrder, rules[2].layer, rules[2].layerOrder)
+	}
+	if rules[2].layer == rules[3].layer || rules[2].layerOrder == rules[3].layerOrder {
+		t.Fatalf("same child name under different parents was aliased: left=(%q,%d), right=(%q,%d)",
+			rules[2].layer, rules[2].layerOrder, rules[3].layer, rules[3].layerOrder)
+	}
+}

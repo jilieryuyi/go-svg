@@ -18321,3 +18321,10 @@ Added grouped tests for exact/over-budget path construction and for repeated nam
 Audited the layer-order statement path for syntax failure after a valid prefix. The parser validates every comma-separated name before registering any layer; added a grouped regression for a valid first member followed by an invalid dotted member, then a valid layer block. The invalid list must register nothing, and the following valid layer must receive order zero.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified. Tests remain in gradient_test.go.
+
+
+## L1811 — escaped-dot layer identity and parent isolation (2026-12-19)
+
+Added a grouped identity regression for CSS cascade layers. It verifies that an escaped dot inside an identifier is not treated as a nesting separator, that an equivalent dotted path and nested-block spelling share one identity/order, and that the same child name under distinct parent layers remains isolated. Source review found the path encoding already uses length-prefixed segments; this increment locks the behavior with regression coverage rather than changing implementation.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Tests remain grouped in gradient_test.go; runtime-unverified.

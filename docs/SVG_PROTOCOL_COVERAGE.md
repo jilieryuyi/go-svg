@@ -12473,3 +12473,10 @@ Added a grouped boundary regression for @layer first, second; at the document-wi
 Added a grouped regression proving that a syntactically invalid later member invalidates the complete CSS layer-order list. The earlier valid-looking member must not be registered; parsing must recover at the next valid layer block, which receives the first global layer order. No implementation change was indicated by source inspection. Test remains in gradient_test.go.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1811 — escaped identifier dots and nested layer identity (2026-12-19)
+
+Added a regression covering three distinct identity boundaries: escaped dot within one identifier versus a nesting dot, equivalent dotted and nested syntax, and repeated child names under different parent layers. The equivalent spellings must reuse the same layer/order; distinct segment structures and parent paths must remain separate. Existing length-prefixed segment encoding was confirmed by source audit; no production change was required.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.

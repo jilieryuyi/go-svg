@@ -3466,3 +3466,10 @@ The SVG stylesheet layer-order parser validates all comma-separated names before
 Layer-order list parsing validates all names before creating any layer path. A malformed later member therefore invalidates the entire statement rather than publishing a valid prefix. Added a regression that follows the invalid list with a valid layer block and checks that the recovered layer receives order zero.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1811 — CSS cascade-layer escaped-dot identity
+
+CSS layer names are sequences of identifiers separated by unescaped nesting dots. An escaped dot belongs to its identifier and must not alias a nested path. Equivalent dotted and nested declarations share the same canonical layer identity, while the same child name beneath different parents is distinct. The existing length-prefixed segment encoding supports this distinction; a regression test now records the contract.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
