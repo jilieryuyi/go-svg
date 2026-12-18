@@ -10242,3 +10242,12 @@ Existing helper-level tests already cover odd-length dasharray repetition, zero 
 No production change was justified by this audit. The next narrow gap is the visible interaction of zero-length dash on-segments with round/square linecaps and closed-path seam joins; the existing helper tests alone do not establish raster cap/join behavior.
 
 **Evidence status: test authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
+
+
+## Active SVG protocol coverage — L1433 zero-dash cap integration (2026-12-18)
+
+Existing tests already cover zero-length subpaths, line/polyline caps, closed zero-length subpaths, closed-path seam join semantics, and zero-entry dash segmentation. Added `TestSVGPathLengthZeroDashCapsAcrossGeometry` to cover the missing combination: `pathLength=0`, a zero-length on-entry (`stroke-dasharray="0 4"`), and all three linecap values on path, rect, circle, ellipse, line, polyline, and polygon. Each fixture compares CSS `path-length: 0px` with the XML `pathLength="0"` presentation mapping pixel-for-pixel.
+
+No production change was made because the newly authored matrix has not yet been executed; a speculative fix would risk changing established zero-length cap behavior.
+
+**Evidence status: 21 render comparisons authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
