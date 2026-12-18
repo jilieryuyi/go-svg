@@ -42191,3 +42191,39 @@ func TestSVGFilterNestedEnableBackgroundScopesPreserveBackdropInputs(t *testing.
 		t.Fatal("nested backdrop fixture produced only transparent pixels")
 	}
 }
+
+
+// L1333: a nested accumulate container with backdrop-reading descendants is
+// rendered privately, then published as one completed contribution. Its
+// descendants must still see preceding siblings, and later parent siblings
+// must see the completed nested contribution through both backdrop channels.
+func TestSVGFilterNestedContainerPublishesCompletedBackdropContribution(t *testing.T) {
+	render := func(nested bool) []byte {
+		t.Helper()
+		children := `<rect x="1" y="1" width="2" height="2" fill="#d02010" opacity="0.5"/>
+			<rect x="1" y="1" width="2" height="2" fill="#2040e0" filter="url(#read-image)"/>`
+		if nested {
+			children = "<g>" + children + "</g>"
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+			<defs>
+				<filter id="read-image"><feComposite in="BackgroundImage" in2="SourceGraphic" operator="in"/></filter>
+				<filter id="read-alpha"><feComposite in="BackgroundAlpha" in2="SourceGraphic" operator="in"/></filter>
+			</defs>
+			<g enable-background="new">` + children + `
+				<rect x="5" y="1" width="2" height="2" fill="#2040e0" filter="url(#read-alpha)"/>
+			</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 8, Height: 5})
+		if err != nil {
+			t.Fatalf("Render nested=%t backdrop publication fixture: %v", nested, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	nested := render(true)
+	flat := render(false)
+	if !bytes.Equal(nested, flat) {
+		t.Fatal("nested accumulate container changed descendant BackgroundImage visibility or parent BackgroundAlpha after container completion")
+	}
+}
