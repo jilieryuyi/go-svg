@@ -9331,6 +9331,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			clone := *target
 			clone.attrs = make(map[string]string, len(target.attrs)+2)
 			for key, value := range target.attrs { clone.attrs[key] = value }
+			delete(clone.attrs, "requiredFeatures")
 			delete(clone.attrs, "requiredExtensions")
 			delete(clone.attrs, "systemLanguage")
 			instance := &clone
