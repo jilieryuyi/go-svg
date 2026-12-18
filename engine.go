@@ -719,6 +719,42 @@ func foreignTextRunMetricsAtSize(value string, faces []foreignFontFace, fontSize
 	return metrics, nil
 }
 
+// foreignTextRunXHeightsAtSize reports x-height only for faces that actually
+// supplied glyphs in this run. The map key is the original face index so
+// callers can apply the metric to the matching glyph placements. A face that
+// does not implement the optional x-height contract uses the CSS 0.5em
+// fallback; provider/metric errors other than unsupported capability remain
+// fatal and are not silently converted into fallback values.
+func foreignTextRunXHeightsAtSize(value string, faces []foreignFontFace, fontSize float64) (map[int]float64, error) {
+	if len(faces) == 0 || len(faces) > maxForeignFontFamilies {
+		return nil, errors.New("invalid foreignObject x-height face sequence")
+	}
+	measurement, err := measureForeignTextRunAtSize(value, faces, 0, fontSize, true)
+	if err != nil {
+		return nil, err
+	}
+	used := make(map[int]bool, len(measurement.placements))
+	xHeights := make(map[int]float64, len(measurement.placements))
+	for _, placement := range measurement.placements {
+		if placement.faceIndex < 0 || placement.faceIndex >= len(faces) {
+			return nil, errors.New("foreignObject glyph references an invalid fallback face")
+		}
+		if used[placement.faceIndex] {
+			continue
+		}
+		used[placement.faceIndex] = true
+		xHeight, lookupErr := lookupForeignFontXHeightAtSize(faces[placement.faceIndex], fontSize)
+		if lookupErr != nil {
+			if errors.Is(lookupErr, ErrUnsupportedElement) {
+				continue
+			}
+			return nil, lookupErr
+		}
+		xHeights[placement.faceIndex] = xHeight
+	}
+	return xHeights, nil
+}
+
 type foreignFontProviderAdapter struct { provider FontProvider; budget *temporarySurfaceBudget }
 
 func (p foreignFontProviderAdapter) Resolve(family, weight, style string) (foreignFontFace, bool, error) {
