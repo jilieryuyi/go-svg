@@ -9444,3 +9444,12 @@ Evidence state: **Regression authored — runtime unverified**. No Go formatting
 Introduced a shared CSS author-declaration candidate model in `engine.go`. Candidates retain value, importance, layer identity/rank, inline-versus-stylesheet source, specificity, and source order. Both custom-property winner selection and stylesheet property selection now use the shared candidate collector and ranking comparator. This is a foundation only: `clip` still has its dedicated post-substitution rollback loop, and other properties do not yet share a generic resolver. Presentation hints and non-author origins remain outside the candidate stream.
 
 Existing custom-property cascade and clip rollback regressions cover the migrated paths, including L1375's variable-substituted `revert-layer` cases. No new test was added for this behavior-preserving refactor. **Runtime unverified:** no Go formatter, tests, vet, or browser comparison has been run. Next L1377: build a generic post-substitution rollback resolver over the shared candidate stream, migrate `clip` first, and preserve presentation-hint fallback semantics.
+
+
+## Active SVG protocol coverage — L1377 plan (2026-12-18)
+
+L1376 introduced the shared CSS author-declaration candidate model and ranking comparator in `engine.go`. L1377 is the implementation phase for generic post-`var()` rollback, beginning with migration of `clip`. The resolver contract must preserve candidate source, importance, layer identity/rank, specificity, and source order; apply `revert` / `revert-layer` after substitution; remove the complete winning layer; correctly compare inline and stylesheet candidates during rollback; and preserve presentation-hint fallback only after author declarations are exhausted. Property-specific computed-value invalidation and inheritance remain caller-controlled. User/UA origins are not modeled and must not be implied by this work.
+
+Planned tests remain grouped in `clip_test.go` and existing cascade/style test files. No additional test file is planned. Acceptance requires focused tests, full `go test ./...`, `go vet ./...`, gofmt, and independent renderer comparison. Remote GitHub edits alone are authored evidence, not runtime-verified conformance.
+
+Status: **Planned — implementation not yet started.**
