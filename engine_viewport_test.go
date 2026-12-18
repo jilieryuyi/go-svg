@@ -19611,3 +19611,30 @@ func TestForeignObjectWhiteSpaceKeywordNormalization(t *testing.T) {
 		})
 	}
 }
+
+
+// L1714: white-space is inherited; CSS-wide inherit/unset use the parent
+// computed value, while initial resets it to the property's initial value.
+func TestForeignObjectWhiteSpaceCSSWideKeywords(t *testing.T) {
+	for _, tc := range []struct {
+		name, authored, parent, want string
+	}{
+		{name: "inherit", authored: " inherit ", parent: "pre-wrap", want: "pre-wrap"},
+		{name: "uppercase inherit", authored: " INHERIT ", parent: "pre-line", want: "pre-line"},
+		{name: "unset", authored: " UnSeT ", parent: "nowrap", want: "nowrap"},
+		{name: "initial", authored: " INITIAL ", parent: "pre", want: "normal"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parent := foreignLayoutMetrics{
+				fontSize: 16, rootFontSize: 16, xHeight: 8,
+				lineHeight: 19.2, lineHeightScale: 1.2,
+				whiteSpace: tc.parent, style: map[string]string{"white-space": tc.parent},
+			}
+			child := &foreignLayoutNode{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": tc.authored}}
+			got, err := foreignNodeMetrics(child, parent, nil)
+			if err != nil { t.Fatalf("foreignNodeMetrics: %v", err) }
+			if got.whiteSpace != tc.want { t.Errorf("whiteSpace=%q, want %q", got.whiteSpace, tc.want) }
+			if got.style["white-space"] != tc.want { t.Errorf("computed style white-space=%q, want %q", got.style["white-space"], tc.want) }
+		})
+	}
+}
