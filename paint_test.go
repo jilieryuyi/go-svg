@@ -3480,3 +3480,59 @@ func TestSVGPathLengthCalibrationMetadataInheritsWithDashStyle(t *testing.T) {
   t.Fatalf("inherited dash values = %v offset %v, want [10 5] offset 3", computed.dashArray, computed.dashOffset)
  }
 }
+
+
+// L1403: pathLength zero is valid. Positive absolute dash distances become
+// infinite while zero entries remain zero; percentage entries are unaffected.
+func TestSVGPathLengthZeroUsesInfiniteCalibration(t *testing.T) {
+ render := func(pathLength, dashArray, lineCap string) *image.RGBA {
+  t.Helper()
+  source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+   <path d="M2 6 H22" pathLength="` + pathLength + `" fill="none"
+    stroke="black" stroke-width="2" stroke-dasharray="` + dashArray + `"
+    stroke-linecap="` + lineCap + `"/>
+  </svg>`)
+  img, err := Render(source, Options{Width:24, Height:12})
+  if err != nil { t.Fatalf("Render(pathLength=%q dasharray=%q): %v", pathLength, dashArray, err) }
+  return img
+ }
+ alpha := func(img *image.RGBA, x int) uint8 {
+  return color.NRGBAModel.Convert(img.At(x,6)).(color.NRGBA).A
+ }
+ t.Run("positive entries become infinite", func(t *testing.T) {
+  got := render("0", "4 4", "butt")
+  solid := render("", "none", "butt")
+  for x:=2; x<22; x++ {
+   if alpha(got,x) != alpha(solid,x) { t.Fatalf("alpha at x=%d = %d, want solid-stroke alpha %d",x,alpha(got,x),alpha(solid,x)) }
+  }
+ })
+ t.Run("zero on entry remains a cap event", func(t *testing.T) {
+  got := render("0", "0 4", "round")
+  if alpha(got,2)==0 { t.Fatal("zero-length on-entry lost its round-cap event") }
+  if alpha(got,8)!=0 { t.Fatal("infinite gap unexpectedly painted the rest of the path") }
+ })
+ t.Run("percentage entries are not calibrated", func(t *testing.T) {
+  got := render("0", "10% 10%", "butt")
+  without := render("", "10% 10%", "butt")
+  for x:=2; x<22; x++ {
+   if alpha(got,x)!=alpha(without,x) { t.Fatalf("percentage dash changed at x=%d with pathLength=0",x) }
+  }
+ })
+}
+func TestSVGPathLengthZeroScaleAndZeroGeometry(t *testing.T) {
+ paths := []pathSubpath{{points: []pathPoint{{x:1,y:1},{x:1,y:1}}}}
+ if got:=svgPathLengthScale("0",paths); !math.IsInf(got,1) { t.Fatalf("zero pathLength scale = %v, want +Inf",got) }
+ if got:=svgPathLengthScale("10",paths); got!=0 { t.Fatalf("positive pathLength on zero geometry scale = %v, want 0",got) }
+ if got:=svgPathLengthScale("-1",paths); got!=1 { t.Fatalf("negative pathLength scale = %v, want fallback 1",got) }
+}
+func TestSVGPathLengthCSSPropertyOverridesPresentationAttribute(t *testing.T) {
+ source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="10">
+  <path d="M1 5 H29" pathLength="10" style="path-length: 5px"
+   fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+ </svg>`)
+ img, err := Render(source, Options{Width:30,Height:10})
+ if err != nil { t.Fatalf("Render CSS path-length override: %v",err) }
+ alpha := func(x int) uint8 { return color.NRGBAModel.Convert(img.At(x,5)).(color.NRGBA).A }
+ if alpha(10)==0 { t.Fatal("CSS path-length did not override the pathLength presentation attribute") }
+ if alpha(14)!=0 { t.Fatal("CSS path-length override did not end the first calibrated dash") }
+}
