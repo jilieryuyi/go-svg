@@ -17088,3 +17088,30 @@ func TestClipPathMultipleChildrenUnionWithNestedTransforms(t *testing.T) {
 		}
 	}
 }
+
+
+// L1581: clip-rule on a compound path controls holes in the clipping area.
+func TestClipPathCompoundPathHonorsEvenOddClipRule(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+		<defs>
+			<clipPath id="evenOddCompoundClip">
+				<path clip-rule="evenodd" d="M1 1 H15 V15 H1 Z M5 5 H11 V11 H5 Z"/>
+			</clipPath>
+		</defs>
+		<rect width="16" height="16" fill="navy" clip-path="url(#evenOddCompoundClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 16})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{3, 3}, {12, 12}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{B: 128, A: 255}) {
+			t.Errorf("even-odd clip filled region at (%d,%d) = %#v, want opaque navy", point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{8, 8}, {0, 8}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("even-odd clip excluded region at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
