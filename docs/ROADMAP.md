@@ -15754,3 +15754,17 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [ ] Run focused and full Go tests, then compare supported cases with an independent SVG renderer.
 
 **Next:** resolve the symbol/use clip path first, then classify image/foreignObject support. This is a scoped SVG 1.1 clip workstream, not an overall protocol-coverage percentage. All runtime and external-renderer checks remain pending.
+
+
+## Active SVG 1.1 protocol audit — clip applicability (2026-12-18)
+
+**Status: source audit complete; implementation gap confirmed; 0/1 implementation tasks complete.**
+
+- [x] Trace `clip` applicability for `svg`, `symbol`, `image`, and `foreignObject`.
+- [x] Confirm referenced `symbol` is promoted to an `svg` instance and reaches the nested viewport clip wrapper.
+- [x] Confirm `image` applies the legacy clip rectangle during transformed image sampling.
+- [ ] Implement the SVG 1.1 `clip:rect()` intersection for positive-size `foreignObject` content in `foreignObjectViewportDeviceClip`.
+- [ ] Add focused CSS cascade, transform, empty-rectangle, and invalid-value regressions to an existing foreignObject/viewport test file.
+- [ ] Run focused tests, `go test ./...`, `go vet ./...`, and independent-renderer comparison when the local Go environment is available.
+
+Do not count this audit as protocol coverage completion. The confirmed foreignObject gap and evidence state are recorded in `SVG11_STATIC_CLAUSE_LEDGER.md` (L1493) and `SVG_PROTOCOL_COVERAGE.md`. GitHub Actions runner-allocation failures remain temporarily waived as requested; they are not test-pass evidence.
