@@ -13764,3 +13764,14 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Records the renderer-facing contract conservatively: rendering must not error or produce paint; it does not assert a guessed fallback bounding-box transform.
 - Status: **Authored — unverified**; local Go execution remains pending.
 - Next L1261: place wholly empty and valid-geometry consumers side by side and verify instance isolation.
+
+
+## 2026-12-18 — empty and valid shared-reference consumers (L1261)
+
+- Added `TestEmptyAndValidSharedReferenceConsumersRemainIsolated` to `clip_test.go`.
+- Reuses one referenced subtree through a valid consumer and a zero-scale empty consumer, both with objectBoundingBox clipping.
+- Compares the valid-only baseline against empty-first and empty-last traversal orders pixel by pixel.
+- Anchors the valid consumer's normalized half-clip boundary and one-time group-opacity result.
+- Tests remain consolidated in `clip_test.go`; no additional test file was created.
+- Status: **Authored — unverified**; local Go tests and independent renderer checks have not been run.
+- Next L1262: vary zero-scale transform composition and nested-use placement only where it exercises a distinct instance-local bounds/state path.
