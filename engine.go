@@ -5080,6 +5080,41 @@ func markerCascadeProperty(n *svgNode, key, inherited string) string {
  }
 }
 
+// stylesheetWinningLayer returns the author cascade layer that supplied the
+// winning stylesheet declaration. It is used when var() substitution turns
+// the winning value into a CSS-wide rollback keyword: the original cascade
+// context must remain available after substitution.
+func stylesheetWinningLayer(n *svgNode, key string) string {
+	root := n
+	for root != nil && root.parent != nil { root = root.parent }
+	var found, important bool
+	var bestLayer string
+	bestRank, bestID, bestClass, bestType, bestOrder := -1, -1, -1, -1, -1
+	for _, rule := range collectCSSRules(root) {
+		if !matchCSSSelector(n, rule.selector) { continue }
+		value, ok := rule.declarations[key]
+		if !ok { continue }
+		if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, value, false) { continue }
+		ri := rule.important[key]
+		rank := 1 << 30
+		if rule.layer != "" {
+			rank = rule.layerOrder
+			if ri { rank = (1 << 30) - rule.layerOrder }
+		} else if ri { rank = -1 }
+		better := !found || ri && !important || ri == important &&
+			(rank > bestRank || rank == bestRank &&
+			(rule.ids > bestID || rule.ids == bestID &&
+			(rule.classes > bestClass || rule.classes == bestClass &&
+			(rule.types > bestType || rule.types == bestType && rule.order >= bestOrder))))
+		if better {
+			found, important, bestLayer = true, ri, rule.layer
+			bestRank, bestID, bestClass, bestType, bestOrder = rank, rule.ids, rule.classes, rule.types, rule.order
+		}
+	}
+	if !found { return "" }
+	return bestLayer
+}
+
 func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int,int){
  return stylesheetPropertyExcludingLayers(n,key,nil)
 }
