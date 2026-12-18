@@ -11347,3 +11347,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Added a `clipPathUnits="userSpaceOnUse"` clip on a `use` instance of a symbol.
 - Covered visible overflow constrained by a narrow clip, visible overflow allowed by a wider clip, and hidden overflow remaining clipped even when the clip region extends beyond the viewport.
 - Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
+
+
+## L1563 — objectBoundingBox clipPath on use-instance overflow (2026-12-18)
+
+- Added a rendered-pixel regression for `clipPathUnits="objectBoundingBox"` applied to a `use` instance of a symbol whose own viewport overflow is visible.
+- The case checks paint inside the normalized clip, rejection outside the clip, and that visible symbol overflow does not escape the instance's clipPath.
+- Test remains grouped in `engine_viewport_test.go`; no new test file was created.
+- Evidence: **Implemented — unverified**. The source change is committed; focused/full Go tests and independent SVG renderer comparison remain outstanding.
+- Next: continue auditing clipPath coordinate-system interactions on nested `use` instances, including transformed instances and nested clip composition; do not count this isolated case as complete clipPath conformance.
