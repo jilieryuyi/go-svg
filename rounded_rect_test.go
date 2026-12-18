@@ -193,6 +193,57 @@ func TestRoundedRectPathLengthRadiusResolutionEquivalence(t *testing.T) {
 
 // L1446: percentage dash components remain viewport-relative under
 // pathLength calibration, while absolute components are calibrated.
+// L1448: rendered dash-offset percentages and calc() retain their
+// viewport-relative contribution when pathLength calibrates absolute lengths.
+func TestRoundedRectPathLengthDashOffsetRendering(t *testing.T) {
+	const width, height = 20.0, 20.0
+	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01)
+	if err != nil {
+		t.Fatalf("roundedRectPath(reference): %v", err)
+	}
+	scale := svgPathLengthScale("4", []pathSubpath{{points: points, closed: true}})
+	if !finiteMatrixValue(scale) || scale <= 0 {
+		t.Fatalf("pathLength dash scale = %v, want finite positive", scale)
+	}
+	render := func(pathLengthAttr, dashArray, dashOffset string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+			<rect x="0" y="0" width="20" height="20" rx="6" ry="4" fill="none"
+				stroke="black" stroke-width="1.5" stroke-linecap="butt"
+				stroke-dasharray="` + dashArray + `" stroke-dashoffset="` + dashOffset + `" ` + pathLengthAttr + `/>
+		</svg>`
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 20, 20
+		img, renderErr := Render([]byte(svg), opts)
+		if renderErr != nil {
+			t.Fatalf("Render pathLength=%q dasharray=%q dashoffset=%q: %v", pathLengthAttr, dashArray, dashOffset, renderErr)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		if len(got.Pix) != len(want.Pix) {
+			t.Fatalf("%s: raster sizes differ", name)
+		}
+		for i := range got.Pix {
+			if got.Pix[i] != want.Pix[i] {
+				t.Fatalf("%s: pixel buffer differs at byte %d (got %d, want %d)", name, i, got.Pix[i], want.Pix[i])
+			}
+		}
+	}
+	scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
+	assertSame("percentage offset remains viewport-relative",
+		render(`pathLength="4"`, "2 2", "10%"),
+		render("", scaledDash+" "+scaledDash, "10%"))
+
+	// calc(10% + 2px) resolves to 4 user units here: 2 units are
+	// viewport-relative and only the remaining 2 units are calibrated.
+	mixedOffset := strconv.FormatFloat(2*scale+2, 'g', 17, 64)
+	assertSame("mixed calc offset preserves percentage contribution",
+		render(`pathLength="4"`, "2 2", "calc(10% + 2px)"),
+		render("", scaledDash+" "+scaledDash, mixedOffset))
+}
+
 func TestRoundedRectPathLengthPercentageDashComponents(t *testing.T) {
 	const (
 		width, height = 20, 20
