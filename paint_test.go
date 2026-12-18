@@ -4806,3 +4806,47 @@ func TestSVGPathLengthMixedDashComponentsAcrossGeometry(t *testing.T) {
 		})
 	}
 }
+
+
+// L1432: odd dash lists are repeated before pathLength calibration, and
+// negative dashoffset phase must be identical for CSS and XML presentation
+// forms on every supported geometry host.
+func TestSVGPathLengthOddDashNegativeOffsetAcrossGeometry(t *testing.T) {
+	fixtures := []struct {
+		name, element string
+	}{
+		{name: "path", element: `<path d="M5 15 H27"/>`},
+		{name: "rect", element: `<rect x="5" y="5" width="22" height="20"/>`},
+		{name: "circle", element: `<circle cx="16" cy="15" r="10"/>`},
+		{name: "ellipse", element: `<ellipse cx="16" cy="15" rx="11" ry="8"/>`},
+		{name: "line", element: `<line x1="5" y1="15" x2="27" y2="15"/>`},
+		{name: "polyline", element: `<polyline points="5,15 12,5 20,24 27,15"/>`},
+		{name: "polygon", element: `<polygon points="5,5 27,5 27,24 5,24"/>`},
+	}
+	render := func(t *testing.T, element, calibration string) *image.RGBA {
+		t.Helper()
+		element = strings.Replace(element, "/>", calibration+` fill="none" stroke="black" stroke-width="2"
+			stroke-dasharray="2 1 3" stroke-dashoffset="-2"/>`, 1)
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="34" height="30">` + element + `</svg>`)
+		img, err := Render(source, Options{Width: 34, Height: 30})
+		if err != nil {
+			t.Fatalf("Render %s with %s: %v", element, calibration, err)
+		}
+		return img
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			fromAttribute := render(t, fixture.element, `pathLength="1"`)
+			fromCSS := render(t, fixture.element, `style="path-length: 1px"`)
+			for y := 0; y < 30; y++ {
+				for x := 0; x < 34; x++ {
+					got := color.NRGBAModel.Convert(fromCSS.At(x, y)).(color.NRGBA)
+					want := color.NRGBAModel.Convert(fromAttribute.At(x, y)).(color.NRGBA)
+					if got != want {
+						t.Fatalf("CSS path-length differs from presentation mapping at (%d,%d): got %#v want %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
