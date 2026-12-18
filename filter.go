@@ -90,7 +90,7 @@ func cssStartsIdent(raw string) bool {
 			return false
 		}
 		rest := raw[firstSize:]
-		second, secondSize := utf8.DecodeRuneInString(rest)
+		second, _ := utf8.DecodeRuneInString(rest)
 		if second == '-' {
 			return true
 		}
