@@ -11763,3 +11763,45 @@ func TestRenderedZeroLengthMarkerMidAutoMatchesExplicitBisector(t *testing.T) {
 		t.Fatal("zero-length marker-mid auto raster differs from the explicit 45-degree nearest-tangent bisector")
 	}
 }
+
+
+// L1482: zero-length vertices at a closed-subpath seam must inherit
+// tangents only within that subpath, with endpoint-specific orientation.
+func TestMarkerAutoOrientationAcrossClosedSeamZeroLengthRuns(t *testing.T) {
+	paths, err := parsePath("M0 0 L0 0 L10 0 L10 10 L0 0 L0 0 Z")
+	if err != nil {
+		t.Fatalf("parsePath(closed seam zero-length runs): %v", err)
+	}
+	if len(paths) != 1 || !paths[0].closed {
+		t.Fatalf("paths = %#v, want one closed subpath", paths)
+	}
+	sub := paths[0]
+	start := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, 0, sub.closed, 0)
+	if math.Abs(start-0) > 1e-9 {
+		t.Errorf("closed seam marker-start angle = %v, want first non-zero outgoing tangent 0", start)
+	}
+	end := markerOrientation("auto", sub.vertices, sub.incoming, sub.outgoing, len(sub.vertices)-1, sub.closed, 2)
+	if math.Abs(end-(-135)) > 1e-9 {
+		t.Errorf("closed seam marker-end angle = %v, want closing incoming tangent -135", end)
+	}
+}
+
+// L1482: a zero-length subpath must not borrow a tangent from the next
+// subpath when marker orientation is resolved.
+func TestMarkerAutoOrientationDoesNotLeakAcrossSubpaths(t *testing.T) {
+	paths, err := parsePath("M4 4 L4 4 L4 4 M8 8 L8 18")
+	if err != nil {
+		t.Fatalf("parsePath(multiple subpaths): %v", err)
+	}
+	if len(paths) != 2 {
+		t.Fatalf("got %d subpaths, want 2", len(paths))
+	}
+	zero := paths[0]
+	if got := markerOrientation("auto", zero.vertices, zero.incoming, zero.outgoing, 1, zero.closed, 1); math.Abs(got) > 1e-9 {
+		t.Errorf("all-zero first subpath marker angle = %v, want default positive X 0; must not inherit next subpath", got)
+	}
+	vertical := paths[1]
+	if got := markerOrientation("auto", vertical.vertices, vertical.incoming, vertical.outgoing, 0, vertical.closed, 0); math.Abs(got-90) > 1e-9 {
+		t.Errorf("second subpath marker-start angle = %v, want independent vertical tangent 90", got)
+	}
+}
