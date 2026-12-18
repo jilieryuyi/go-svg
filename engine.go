@@ -7868,7 +7868,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return paintBounds(bounds)
 	}
 	if n.name != "g" && n.name != "svg" && n.name != "symbol" && n.name != "clipPath" && n.name != "mask" {
-		bounds, err := nodeGeometryBounds(n, ids, useStack, budget)
+		bounds, err := nodeGeometryBoundsWithStyle(n, ids, useStack, budget, shapeStyle)
 		if err != nil {
 			return floatBounds{}, err
 		}
@@ -8220,11 +8220,22 @@ func svgSubtreeHasSupportedPaintBounds(n *svgNode, parent svgStyle, ids map[stri
 }
 
 func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, budgets ...*temporarySurfaceBudget) (floatBounds,error) {
-	var b floatBounds
 	var budget *temporarySurfaceBudget
 	if len(budgets) > 0 {
 		budget = budgets[0]
 	}
+	return nodeGeometryBoundsWithStyle(n, ids, useStack, budget, svgStyle{fontSize: 16})
+}
+
+func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds,error) {
+	var b floatBounds
+	computedStyle := styleFor(n, parentStyle)
+	selectedXHeight, xHeightErr := svgComputedFontXHeight(computedStyle, budget)
+	if xHeightErr != nil {
+		return b, xHeightErr
+	}
+	computedStyle.xHeight = selectedXHeight
+	rootFontSize := rootComputedFontSize(n)
 	if useStack == nil {
 		useStack = make(map[string]bool)
 	}
@@ -8235,18 +8246,18 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	case "image":
 		viewportWidth, viewportHeight := 0.0, 0.0
 		if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
-		return nodeGeometryBoundsWithViewport(n, nil, useStack, viewportWidth, viewportHeight, 16, 16, budget)
+		return nodeGeometryBoundsWithViewport(n, nil, useStack, viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, budget, svgBoundsOptions{parentStyle: computedStyle})
 	case "rect", "foreignObject":
 		viewportWidth, viewportHeight := 0.0, 0.0
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
 		}
-		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, 16, 16)
-		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, 16, 16)
-		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, 16, 16)
-		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, 16, 16)
-		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, 16, 16)
-		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, 16, 16)
+		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		// For rect, negative width/height compute to auto and use zero.
 		if w < 0 { w = 0 }
 		if h < 0 { h = 0 }
@@ -8259,14 +8270,14 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
 		}
-		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, 16, 16)
-		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, 16, 16)
+		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		rx, ry := 0.0, 0.0
 		if n.name == "circle" {
-			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, 16, 16)
+			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, 16, 16)
+			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		}
 		if rx > 0 && ry > 0 {
 			b.addPoint(cx-rx, cy-ry)
@@ -8277,9 +8288,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		if budget != nil {
 			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
 		}
-		computedStyle := svgComputedStyleForNode(n)
-		rootFontSize := rootComputedFontSize(n)
-		endpoints := svgLineEndpoints(n, viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize)
+		endpoints := svgLineEndpoints(n, viewportWidth, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 		b.addPoint(endpoints[0].x, endpoints[0].y)
 		b.addPoint(endpoints[1].x, endpoints[1].y)
 	case "polygon","polyline":
@@ -8302,18 +8311,18 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 			if target!=nil {
 				leaveUseReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
 				defer leaveUseReference()
-				tb,err:=nodeGeometryBounds(target,ids,useStack,budget)
+				tb,err:=nodeGeometryBoundsWithStyle(target,ids,useStack,budget,computedStyle)
 				if err!=nil{return b,err}
 				viewportWidth, viewportHeight := 0.0, 0.0
 				if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
-				parentStyle := styleFor(n, svgStyle{fontSize:16})
+				parentStyle := computedStyle
 				targetTransform, transformErr := nodeTransformWithContext(target, ids, useStack,
 					viewportWidth, viewportHeight, parentStyle.fontSize, rootComputedFontSize(n),
 					budget, parentStyle, floatBounds{}, false)
 				if transformErr != nil { return b, transformErr }
 				tm := targetTransform
-				useX := svgViewportLength(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, 16, 16)
-				useY := svgViewportLength(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, 16, 16)
+				useX := svgViewportLength(svgUseGeometryAttribute(n, "x"), 0, viewportWidth, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
+				useY := svgViewportLength(svgUseGeometryAttribute(n, "y"), 0, viewportHeight, computedStyle.fontSize, rootFontSize, computedStyle.xHeight)
 				useMatrix, composeErr := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: useX, f: useY}, tm)
 				if composeErr != nil {
 					return b, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
@@ -8325,7 +8334,7 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 		}
 	case "g","svg","symbol":
 		for _,child:=range n.children {
-			cb,err:=nodeGeometryBounds(child,ids,useStack,budget);if err!=nil{return b,err}
+			cb,err:=nodeGeometryBoundsWithStyle(child,ids,useStack,budget,computedStyle);if err!=nil{return b,err}
 			viewportWidth, viewportHeight := 0.0, 0.0
 			if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
 			parentStyle := styleFor(n, svgStyle{fontSize:16})
