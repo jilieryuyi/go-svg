@@ -9437,3 +9437,10 @@ Audited the cascade rollback architecture. `styleFor` has a dedicated post-subst
 Extended `TestNestedSVGClipRevertAndRevertLayerCascade` in `clip_test.go` with custom-property and consumer-fallback cases that produce `revert-layer` after substitution. No production refactor was made: a safe shared resolver must retain declaration source, origin, importance, layer, specificity, and source order rather than copying clip-specific branches.
 
 Evidence state: **Regression authored — runtime unverified**. No Go formatting, tests, vet, or browser comparison has been run. Next L1376: introduce a shared cascade candidate model and post-substitution rollback resolver; migrate `clip` first, then other style consumers.
+
+
+## Active SVG protocol coverage — L1376 update (2026-12-18)
+
+Introduced a shared CSS author-declaration candidate model in `engine.go`. Candidates retain value, importance, layer identity/rank, inline-versus-stylesheet source, specificity, and source order. Both custom-property winner selection and stylesheet property selection now use the shared candidate collector and ranking comparator. This is a foundation only: `clip` still has its dedicated post-substitution rollback loop, and other properties do not yet share a generic resolver. Presentation hints and non-author origins remain outside the candidate stream.
+
+Existing custom-property cascade and clip rollback regressions cover the migrated paths, including L1375's variable-substituted `revert-layer` cases. No new test was added for this behavior-preserving refactor. **Runtime unverified:** no Go formatter, tests, vet, or browser comparison has been run. Next L1377: build a generic post-substitution rollback resolver over the shared candidate stream, migrate `clip` first, and preserve presentation-hint fallback semantics.
