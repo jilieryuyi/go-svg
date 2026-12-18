@@ -15929,3 +15929,15 @@ This increment targets horizontal alignment of letterboxed meet content. It does
 
 This covers vertical meet alignment only; it does not establish all preserveAspectRatio combinations or overall SVG conformance. The known CI/module-path issue remains deferred.
 
+## 2026-12-18 — L1526: slice alignment and nested use transforms
+
+**Status: focused regressions authored/committed; runtime-unverified.**
+
+- [x] Add `xMinYMin slice` to the consolidated objectBoundingBox/use-instance matrix.
+- [x] Add `xMaxYMax slice`, retaining the existing `xMidYMid slice` control.
+- [x] Add nested `use` with an outer translation and inside/outside pixel assertions.
+- [x] Update the static clause ledger, conformance plan, and protocol coverage document.
+- [ ] Execute focused/full Go tests and vet; compare slice viewport clipping and nested transform composition with an independent renderer.
+
+No new test file was added. These cases do not yet establish all SVG 1.1 conformance or 100% protocol coverage. Keep the known CI/module-path issue deferred.
+
