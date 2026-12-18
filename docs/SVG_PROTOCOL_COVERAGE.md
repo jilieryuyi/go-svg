@@ -12199,3 +12199,10 @@ Extended the CSS whitespace correction beyond custom properties. Added cssTrimWh
 Extended CSS-only whitespace handling into @namespace declaration parsing and namespace-selector-list normalization, media-query token splitting, and @layer block prelude parsing. Media query members now split only on CSS Syntax whitespace; NBSP cannot silently turn an invalid combined token into a valid media type/modifier pair. Namespace and layer preludes likewise preserve non-ASCII whitespace for grammar validation. Added TestCSSAtRulePreludesUseOnlyCSSWhitespace in gradient_test.go; it covers NBSP media-query token boundaries, preservation of NBSP inside namespace and layer identifiers, and valid TAB separation.
 
 **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+
+### CSS declaration tokenization, comment removal, and recovery (2026-12-19)
+
+Audited declaration parsing and corrected the stale comment-removal contract: CSS comments are removed without inserting whitespace, so adjacent tokens may join. Updated stripCSSComments documentation to match the implementation and specification. Fixed stripCSSImportantDeclaration to trim only CSS Syntax whitespace, preserving NBSP and other non-ASCII characters in custom-property values. Added focused regressions in gradient_test.go for comment-joined property/value tokens, comment-like text inside strings, malformed-string recovery at a top-level semicolon, mismatched-delimiter recovery, preservation of subsequent valid declarations, and NBSP preservation in declaration values.
+
+**Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
