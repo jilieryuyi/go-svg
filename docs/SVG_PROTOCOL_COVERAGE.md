@@ -12136,3 +12136,8 @@ Focused regression coverage now exercises inherit, unset, initial, and revert on
 ### revert-layer stylesheet integration (2026-12-19)
 
 Added a layered stylesheet regression in which a later layer's custom-property `revert-layer` declaration rolls back to the prior layer's value. Test: TestCSSCustomPropertyRevertLayerUsesPreviousLayer in gradient_test.go. Runtime execution and broader important-layer interactions remain pending.
+
+
+### Cascade-layer rollback extensions (2026-12-19)
+
+Added regression cases for nested sibling layers and important declarations. The important case asserts reversed layer precedence for !important custom-property declarations and verifies revert-layer reveals the next eligible important layer. Tests: TestCSSCustomPropertyRevertLayerInNestedLayers and TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder in gradient_test.go. Runtime execution remains pending.
