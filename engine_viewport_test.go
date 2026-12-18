@@ -15387,6 +15387,12 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 			inside: [2]int{10,8}, outside: [2]int{20,8},
 		},
 		{
+			name: "referenced svg viewport instance",
+			defs: `<svg id="shape" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10"/></svg>`,
+			target: `<use href="#shape" x="5" y="3" width="20" height="10" clip-path="url(#half)"/>`,
+			inside: [2]int{10,8}, outside: [2]int{20,8},
+		},
+		{
 			name: "nested use instance",
 			defs: `<rect id="shape" width="20" height="10"/><use id="inner" href="#shape" x="4" y="3"/>`,
 			target: `<use href="#inner" x="10" y="5" clip-path="url(#half)"/>`,
@@ -15415,19 +15421,26 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 			}
 		})
 	}
-	 t.Run("zero-width referenced geometry", func(t *testing.T) {
-		src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
-			<defs><rect id="shape" width="0" height="10"/>
-				<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath>
-			</defs><use href="#shape" clip-path="url(#half)"/>
-		</svg>`
-		img, err := Render([]byte(src), Options{Width:20, Height:12})
-		if err != nil { t.Fatalf("Render() error = %v", err) }
-		for y:=0; y<12; y++ { for x:=0; x<20; x++ {
-			if got:=color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA); got.A != 0 {
-				t.Fatalf("pixel (%d,%d) = %#v, want transparent for zero-width object bbox",x,y,got)
-			}
-		} }
+	 t.Run("degenerate referenced geometry", func(t *testing.T) {
+		for _, tc := range []struct { name, shape string }{
+			{name: "zero width", shape: `<rect id="shape" width="0" height="10" fill="red"/>`},
+			{name: "zero height", shape: `<rect id="shape" width="10" height="0" fill="red"/>`},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				src := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+					<defs>` + tc.shape + `
+						<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width="0.5" height="1"/></clipPath>
+					</defs><use href="#shape" clip-path="url(#half)"/>
+				</svg>`
+				img, err := Render([]byte(src), Options{Width:20, Height:12})
+				if err != nil { t.Fatalf("Render() error = %v", err) }
+				for y:=0; y<12; y++ { for x:=0; x<20; x++ {
+					if got:=color.NRGBAModel.Convert(img.At(x,y)).(color.NRGBA); got.A != 0 {
+						t.Fatalf("pixel (%d,%d) = %#v, want transparent for %s object bbox",x,y,got,tc.name)
+					}
+				} }
+			})
+		}
 	})
 
 }
