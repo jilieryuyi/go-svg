@@ -4519,7 +4519,7 @@ func TestCSSNestedSelectorListSplittingBudget(t *testing.T) {
 	if budget != 0 {
 		t.Fatalf("selector-list scan should exhaust budget, remaining=%d", budget)
 	}
-	for _, raw := range []string{`.a\\000062,.c`, `.a[data-x="a,b"],.c`} {
+	for _, raw := range []string{`.a\000062,.c`, `.a[data-x="a,b"],.c`} {
 		budget = 8
 		if _, ok := splitCSSSelectorListWithinBudget(raw, &budget); ok || budget != 0 {
 			t.Fatalf("escaped/quoted selector-list scan should fail closed on budget exhaustion: input=%q remaining=%d", raw, budget)
