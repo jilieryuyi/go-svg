@@ -243,3 +243,12 @@ Added `TestSVG11ClipComputedCustomPropertiesAndExplicitInherit` to the existing 
 This pass targets the computed-style contract directly through `styleFor`, isolating CSS cascade/substitution semantics from raster edge antialiasing. It does not replace the existing end-to-end raster tests. Runtime execution is pending; if a case fails, verify whether the issue is custom-property resolution, CSS-wide keyword handling, or clip grammar parsing before changing production behavior.
 
 Next L1352: add an end-to-end nested SVG fixture combining inherited clip via explicit `inherit`, custom-property substitution, and a non-zero viewBox origin; compare final painted bounds against the computed clip rectangle and geometry prepass.
+
+
+## L1352 — end-to-end computed clip values and nested viewport raster bounds (2026-12-18)
+
+Added `TestNestedSVGClipRectComputedValuesMatchRasterBounds` to the existing `filter_test.go`. The end-to-end cases exercise a parent-defined custom property consumed by a nested SVG through `var()`, and explicit `clip:inherit` of the parent's otherwise non-inherited legacy clip property. Both use a non-zero-origin viewBox, non-uniform viewport mapping, visible overflow, and a full-image pixel scan to ensure final raster output stays within the mapped user-space clip rectangle.
+
+The expected mapped region is approximately device coordinates (12.8, 6.4) through (19.2, 9.6); assertions allow raster edge rounding while rejecting paint outside a conservative pixel envelope. This is a raster-bound contract test, not yet a direct assertion of the geometry-prepass bounds. Runtime execution remains pending.
+
+Next L1353: inspect geometry-prepass treatment of nested SVG legacy clip rectangles. Add a direct prepass-versus-raster bound comparison where the existing geometry API permits it; otherwise document the prepass limitation and test affected downstream consumers (filter region, objectBoundingBox, and surface allocation) without inventing a new public API.
