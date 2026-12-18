@@ -5553,3 +5553,37 @@ func TestSVGStrokeDashPhaseRestartsForEachSubpath(t *testing.T) {
 		t.Fatalf("second subpath origin should be in the initial dash: alpha=%d", got)
 	}
 }
+
+// L1454: pathLength calibration must preserve per-subpath dash resets, and
+// degenerate closed subpaths must not perturb later painted geometry.
+func TestSVGPathLengthDashPhaseRestartsAcrossDegenerateClosedSubpaths(t *testing.T) {
+	render := func(paths string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="40">
+			<path d="` + paths + `" pathLength="100" fill="none" stroke="black"
+				stroke-width="2" stroke-linecap="butt" stroke-dasharray="10 10"
+				stroke-dashoffset="0"/>
+		</svg>`)
+		img, err := Render(source, Options{Width:72, Height:40})
+		if err != nil { t.Fatalf("Render(%q): %v", paths, err) }
+		return img
+	}
+	base := render("M4 8 L64 8 M4 28 L64 28")
+	withMoveOnly := render("M4 8 L64 8 M20 18 M4 28 L64 28")
+	withZeroClosed := render("M4 8 L64 8 M20 18 Z M4 28 L64 28")
+	withDegenerateClose := render("M4 8 L64 8 M20 18 L20 18 Z M4 28 L64 28")
+	for name, candidate := range map[string]*image.RGBA{
+		"move-only": withMoveOnly,
+		"zero-length-closed": withZeroClosed,
+		"degenerate-close": withDegenerateClose,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if !bytes.Equal(base.Pix, candidate.Pix) {
+				t.Fatalf("%s subpath changed pathLength-calibrated dash output", name)
+			}
+		})
+	}
+	if base.RGBAAt(4,28).A == 0 {
+		t.Fatal("second calibrated subpath did not restart at the initial dash phase")
+	}
+}
