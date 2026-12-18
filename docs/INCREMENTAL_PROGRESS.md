@@ -26,6 +26,8 @@ Last updated: 2026-12-19
 
 ### L1723 — selected-font pair kerning in layout
 
+- Follow-up boundary hardening: collapsed whitespace and explicit line breaks reset the previous-glyph pair; spaces and tabs cannot carry kerning context into the next visible character. Added a regression with deliberately large `A ` and ` V` kerning values to prove no cross-space adjustment is applied.
+
 - Added same-face pair kerning for adjacent characters within one text node, using the configured font fallback chain.
 - Kerning participates in both soft-wrap candidate width and accumulated line width; tabs and line starts reset pair application.
 - Added a custom-font regression: `A` + `V` advances 10px each with -4px kerning and must fit a 16px line.
