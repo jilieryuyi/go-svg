@@ -15571,6 +15571,12 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 			inside: [2]int{12, 8}, outside: [2]int{19, 8},
 		},
 		{
+			name: "nested symbol nonzero viewBox origin none with outer scale",
+			defs: `<symbol id="shape" viewBox="5 7 10 10" preserveAspectRatio="none"><rect x="5" y="7" width="10" height="10"/></symbol><use id="inner" href="#shape" x="10%" y="10%" width="20" height="10"/>`,
+			target: `<use href="#inner" x="10" y="5" transform="translate(2 1) scale(1.2)" clip-path="url(#half)"/>`,
+			inside: [2]int{25, 12}, outside: [2]int{34, 12},
+		},
+		{
 			name: "nested use instance",
 			defs: `<rect id="shape" width="20" height="10"/><use id="inner" href="#shape" x="4" y="3"/>`,
 			target: `<use href="#inner" x="10" y="5" clip-path="url(#half)"/>`,
