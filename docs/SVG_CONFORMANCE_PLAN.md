@@ -10237,3 +10237,10 @@ Corrected `systemLanguage` prefix matching to the SVG 1.1 §5.8.5 / SVG 2 direct
 Status: **Authored — unverified**; no local Go test execution has been performed.
 
 Next L1284: audit empty/malformed conditional-test attributes and token parsing.
+
+
+## Active SVG protocol coverage — L1284 correction (2026-12-18)
+
+A normative reread of SVG 1.1 §5.8.5 found that the L1283 language-prefix correction had the direction reversed. Corrected the predicate and regressions: user preference `en` matches a listed `systemLanguage="en-US"`; user preference `en-US` does not match a listed `systemLanguage="en"`. Added boundary tests for empty/malformed language lists, invalid/no preferences, and conditional feature/extension token lists.
+
+Status: **Authored — unverified**; local Go test execution remains outstanding. Next L1285: audit conditional test-attribute applicability for referenced resource roots and descendants.
