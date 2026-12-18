@@ -13930,3 +13930,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - This is a recorded unsupported capability, not positive conformance coverage.
 - Status: **Authored — unverified**; local Go execution remains outstanding.
 - Next L1279: nested SVG viewport/viewBox and overflow clipping inside ClipPath resources.
+
+
+## 2026-12-18 — nested SVG viewport audit inside ClipPath (L1279)
+
+- Audited the existing nested-viewport regressions before adding more files or duplicating cases.
+- Existing grouped coverage in `clip_test.go` already exercises nested SVG viewBox/preserveAspectRatio composition, overflow inheritance and explicit overrides, percentage viewport geometry, non-zero viewBox origins, shared ClipPath consumers, degenerate viewports, and viewport-state restoration on failure/retry (L1225-L1240).
+- The audit found no justification for another near-duplicate viewport test; keep these cases together in `clip_test.go`.
+- This is an inventory/coverage audit, not a claim that the authored tests have passed. Local Go and independent-renderer execution remain outstanding.
+- Next L1280: audit SVG `switch` traversal/conditional child selection inside ClipPath resources; distinguish implemented behavior from deterministic unsupported behavior before counting coverage.
