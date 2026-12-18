@@ -183,3 +183,13 @@ Progress for L1712:
 - Two outer hosts provide distinct values; red/blue pixel expectations distinguish correct consuming-instance evaluation from template fallback and cross-instance leakage.
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; not executed locally.
+
+
+## 2026-12-19 — L1741 Nested Use override for href-inherited gradient stops
+
+- Added `TestGradientHrefInheritedStopNestedUseHostOverridesOuterProperty` to the existing `gradient_test.go`.
+- The derived gradient inherits template stops through `href`; the inner `<use>` declares green `--instance-paint`, overriding red and blue declarations on the two outer hosts.
+- Both output regions are expected to be green, covering nearest-host precedence across nested Use and gradient-template inheritance.
+- Existing tests cover missing-variable fallback and invalid computed values directly; cyclic-variable coverage remains an explicit audit item.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; not executed locally.
