@@ -15609,3 +15609,14 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 
 **Progress:** 0/6 tasks complete (0%). This is L1490 task progress, not total SVG protocol coverage. Tests will be classified as authored/source-reviewed/runtime-unverified until actually executed.
 
+
+
+### L1490 implementation increment — CSS-wide keywords and layer rollback
+
+- [x] Added `TestMarkerClipCSSWideKeywordsAndLayerRollback` to the existing `marker_test.go`.
+- [x] Covered explicit inheritance, initial/unset defaults, author revert, non-inheritance, lower named-layer restoration, and presentation-hint fallback after `revert-layer`.
+- [x] Kept the regression grouped in the existing Marker test file.
+- [x] Updated the Marker cascade and SVG protocol coverage ledgers.
+- [ ] Execute the focused test and the full Go test/vet suites; runtime behavior remains unverified.
+
+**Progress:** 4/5 implementation/documentation tasks complete (80%); validation remains pending. This is L1490 task progress, not total SVG protocol coverage. No production code change was made because source inspection found the existing cascade resolver already implements the expected rollback sequence; the new test now locks that behavior down.
