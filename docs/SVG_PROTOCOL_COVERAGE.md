@@ -8579,3 +8579,12 @@ Added `TestClipPathTextChildReportsUnsupportedElement` to `clip_test.go` to lock
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1277: verify image and foreignObject ClipPath child alpha geometry; L1278: audit nested svg viewport and switch children.
+
+
+## L1277 — embedded image as ClipPath child geometry (2026-12-18)
+
+Added `TestClipPathEmbeddedImageUsesImageAlphaAsGeometry` to `clip_test.go`. The fixture uses the existing deterministic embedded PNG helper, clips a green target with the image, and checks interior plus all four exterior edges. The renderer's image dispatch uses `drawSVGImage`, so embedded raster alpha is available as mask geometry. External image URLs remain explicitly unsupported and are not implied by this test.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1278: audit `foreignObject` as ClipPath child geometry and verify whether its HTML alpha is rendered into the clip mask.
