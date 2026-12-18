@@ -2274,3 +2274,72 @@ func TestSVGColorUsesSharedPostSubstitutionCascadeResolver(t *testing.T) {
 		}
 	})
 }
+
+
+// L1386: stroke line-cap, line-join, and miter-limit use the same
+// post-substitution cascade rollback as stroke geometry properties.
+func TestSVGStrokeStylePropertiesUsePostSubstitutionCascadeResolver(t *testing.T) {
+	t.Run("var fallback restores lower author layer", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer base, override; " +
+				"@layer base { #target { stroke-linecap: round; stroke-linejoin: bevel; stroke-miterlimit: 7; } } " +
+				"@layer override { #target { stroke-linecap: var(--missing, revert-layer); stroke-linejoin: var(--missing, revert-layer); stroke-miterlimit: var(--missing, revert-layer); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		got := styleFor(node, svgStyle{lineCap: "butt", lineJoin: "miter", miterLimit: 4})
+		if got.lineCap != "round" || got.lineJoin != "bevel" || got.miterLimit != 7 {
+			t.Fatalf("stroke style after revert-layer = (%q, %q, %v), want (round, bevel, 7)",
+				got.lineCap, got.lineJoin, got.miterLimit)
+		}
+	})
+
+	t.Run("invalid raw values are discarded before cascade", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer base, override; " +
+				"@layer base { #target { stroke-linecap: square; stroke-linejoin: round; stroke-miterlimit: 6; } } " +
+				"@layer override { #target { stroke-linecap: diagonal; stroke-linejoin: sharp; stroke-miterlimit: 0; } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		got := styleFor(node, svgStyle{lineCap: "butt", lineJoin: "miter", miterLimit: 4})
+		if got.lineCap != "square" || got.lineJoin != "round" || got.miterLimit != 6 {
+			t.Fatalf("stroke style after invalid raw declarations = (%q, %q, %v), want (square, round, 6)",
+				got.lineCap, got.lineJoin, got.miterLimit)
+		}
+	})
+
+	t.Run("invalid substituted values compute as unset", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer base, override; " +
+				"@layer base { #target { stroke-linecap: square; stroke-linejoin: bevel; stroke-miterlimit: 8; } } " +
+				"@layer override { #target { stroke-linecap: var(--missing); stroke-linejoin: var(--missing); stroke-miterlimit: var(--missing); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		got := styleFor(node, svgStyle{lineCap: "round", lineJoin: "round", miterLimit: 5})
+		if got.lineCap != "round" || got.lineJoin != "round" || got.miterLimit != 5 {
+			t.Fatalf("invalid computed stroke style = (%q, %q, %v), want inherited (round, round, 5)",
+				got.lineCap, got.lineJoin, got.miterLimit)
+		}
+	})
+
+	t.Run("presentation hints return after author layer exhaustion", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer only { #target { stroke-linecap: var(--missing, revert-layer); stroke-linejoin: var(--missing, revert-layer); stroke-miterlimit: var(--missing, revert-layer); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+			"id": "target", "stroke-linecap": "square", "stroke-linejoin": "bevel", "stroke-miterlimit": "9",
+		}, parent: root}
+		got := styleFor(node, svgStyle{lineCap: "butt", lineJoin: "miter", miterLimit: 4})
+		if got.lineCap != "square" || got.lineJoin != "bevel" || got.miterLimit != 9 {
+			t.Fatalf("presentation stroke hints = (%q, %q, %v), want (square, bevel, 9)",
+				got.lineCap, got.lineJoin, got.miterLimit)
+		}
+	})
+}
