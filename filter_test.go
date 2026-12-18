@@ -43221,3 +43221,33 @@ func TestNestedSVGClipDoesNotShrinkObjectBoundingBoxForMask(t *testing.T) {
 		})
 	}
 }
+
+
+// L1355: clip:auto remains a final viewport clip even when overflow is
+// visible. SourceGraphic outside the nested viewport must still contribute
+// through Gaussian blur to pixels inside that viewport.
+func TestNestedSVGAutoClipIsAppliedAfterFilterEffects(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<filter id="blur" filterUnits="userSpaceOnUse" x="-3" y="0" width="4" height="4">
+				<feGaussianBlur stdDeviation="1"/>
+			</filter>
+		</defs>
+		<svg x="4" y="2" width="8" height="4" viewBox="0 0 8 4"
+			preserveAspectRatio="none" overflow="visible" filter="url(#blur)">
+			<rect x="-2" y="1" width="1" height="2" fill="red"/>
+		</svg>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render filtered nested SVG with clip:auto: %v", err) }
+	inside := img.RGBAAt(4, 3)
+	if inside.A == 0 || inside.R < 180 || inside.A >= 250 {
+		t.Fatalf("outside-viewport source blur at viewport edge = %#v, want partial red", inside)
+	}
+	if got := img.RGBAAt(3, 3); got.A != 0 {
+		t.Fatalf("clip:auto failed to exclude output outside viewport: %#v", got)
+	}
+	if got := img.RGBAAt(12, 3); got.A != 0 {
+		t.Fatalf("filtered output escaped far viewport edge: %#v", got)
+	}
+}
