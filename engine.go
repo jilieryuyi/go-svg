@@ -1886,7 +1886,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			line=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,top:cursorY,width:0,height:metrics.lineHeight}
 			return nil
 		}
-		pendingCollapsedSpace := false
+		var pendingCollapsedSpace *foreignLayoutMetrics
 		var appendTextWithMetrics func(string, foreignLayoutMetrics) error
 		appendTextWithMetrics=func(raw string, textMetrics foreignLayoutMetrics)error{
 			raw = strings.ReplaceAll(raw, "\r\n", "\n")
@@ -1895,22 +1895,23 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			collapsesWhitespace := textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap"||textMetrics.whiteSpace=="pre-line"
 				for _,r:=range raw {
 					if collapsesWhitespace && strings.ContainsRune(" \t\r\n\f",r) && !(textMetrics.whiteSpace=="pre-line" && r=='\n') {
-						if line.text!="" { pendingCollapsedSpace=true }
+						if line.text!="" && pendingCollapsedSpace==nil { pending:=textMetrics; pendingCollapsedSpace=&pending }
 						continue
 					}
 					if r=='\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap"||textMetrics.whiteSpace=="pre-line") {
-						pendingCollapsedSpace=false
+						pendingCollapsedSpace=nil
 						if err:=flush(true);err!=nil{return err}
 						lineAfterExplicitBreak=true
 						continue
 					}
-				if pendingCollapsedSpace {
-					spaceAdvance:=textMetrics.fontSize*0.5
-					if textMetrics.whiteSpace!="nowrap"&&line.width>0&&line.width+spaceAdvance>contentWidth { if err:=flush(false);err!=nil{return err} } else {
-						if err:=appendForeignTextRun(&line," ",textMetrics,&runCount);err!=nil{return err}
+				if pendingCollapsedSpace!=nil {
+					spaceMetrics:=*pendingCollapsedSpace
+					spaceAdvance:=spaceMetrics.fontSize*0.5
+					if spaceMetrics.whiteSpace!="nowrap"&&line.width>0&&line.width+spaceAdvance>contentWidth { if err:=flush(false);err!=nil{return err} } else {
+						if err:=appendForeignTextRun(&line," ",spaceMetrics,&runCount);err!=nil{return err}
 						line.width+=spaceAdvance
 					}
-					pendingCollapsedSpace=false
+					pendingCollapsedSpace=nil
 				}
 				advance:=textMetrics.fontSize*0.5
 				if r=='\t' { advance*=4 }
@@ -1955,7 +1956,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			case foreignLayoutInline:
 				if err:=appendInline(child,metrics);err!=nil{return nil,err}
 			case foreignLayoutBlock:
-				pendingCollapsedSpace=false
+				pendingCollapsedSpace=nil
 				if line.text!="" {if err:=flush(false);err!=nil{return nil,err}}
 				childBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,foreignLayoutClip{x:box.effectiveClipX,y:box.effectiveClipY,width:box.effectiveClipWidth,height:box.effectiveClipHeight});if err!=nil{return nil,err}
 				box.children=append(box.children,childBox)
@@ -1966,7 +1967,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			case foreignLayoutNone:
 				continue
 			case foreignLayoutNestedSVG:
-				pendingCollapsedSpace=false
+				pendingCollapsedSpace=nil
 				if line.text!="" { if err:=flush(false);err!=nil{return nil,err} }
 				nestedBox,err:=layout(child,box.x+padding[3],cursorY,contentWidth,metrics,foreignLayoutClip{x:box.effectiveClipX,y:box.effectiveClipY,width:box.effectiveClipWidth,height:box.effectiveClipHeight})
 				if err!=nil{return nil,err}
@@ -1979,7 +1980,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				line=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,top:cursorY,width:0,height:metrics.lineHeight}
 			}
 		}
-		pendingCollapsedSpace=false
+		pendingCollapsedSpace=nil
 		if line.text!=""||len(box.lines)==0||lineAfterExplicitBreak {if err:=flush(lineAfterExplicitBreak);err!=nil{return nil,err}}
 		contentHeight:=cursorY-(box.y+padding[0])
 		if contentHeight<0 {contentHeight=0}

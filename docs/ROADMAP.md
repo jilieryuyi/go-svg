@@ -17680,3 +17680,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and regression changes committed; runtime validation pending.
 - **Next:** verify mixed-inline segment-break behavior and `pre-wrap` wrapping boundaries.
+
+ 
+### Incremental implementation checkpoint — L1711 (2026-12-19)
+
+- Fixed collapsed whitespace at inline boundaries to retain the computed style of the text node that supplied the whitespace, rather than incorrectly borrowing the following inline run's style.
+- Pending collapsed whitespace now carries a bounded copy of its computed metrics until it is emitted or discarded at a segment/block boundary.
+- Added a grouped regression for a 20px inline run followed by a 10px inline run; the separator must remain a 20px run.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and regression changes committed; runtime validation pending.
+- **Next:** audit whitespace ownership across nested inline wrappers and line-wrap boundaries.

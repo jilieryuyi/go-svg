@@ -3226,3 +3226,12 @@ ForeignObject text processing now normalizes CRLF, CR, and form-feed to a single
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Classification:** implementation and regression source committed; runtime-unverified.
 - **No new test file.**
+
+ 
+## L1711 — foreignObject collapsed whitespace style ownership
+
+Collapsed whitespace now carries the computed style of its originating text node across inline boundaries. The following inline run no longer determines the separator's font metrics. A grouped regression covers a 20px preceding inline, its separator, and a 10px following inline.
+
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Classification:** implementation and regression source committed; runtime-unverified.
+- **No new test file.**

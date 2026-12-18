@@ -19453,3 +19453,22 @@ func TestForeignObjectWhitespaceNormalizesSegmentBreaks(t *testing.T) {
 		})
 	}
 }
+
+ 
+// L1711: a collapsed inter-inline space retains the style of the text node
+// that supplied it, rather than inheriting the following inline run's style.
+func TestForeignObjectCollapsedSpaceRetainsPrecedingInlineStyle(t *testing.T) {
+	root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",style:map[string]string{"font-size":"10px"},children:[]*foreignLayoutNode{
+		{kind:foreignLayoutInline,tag:"span",style:map[string]string{"font-size":"20px"},children:[]*foreignLayoutNode{{kind:foreignLayoutText,text:"A "}}},
+		{kind:foreignLayoutInline,tag:"span",style:map[string]string{"font-size":"10px"},children:[]*foreignLayoutNode{{kind:foreignLayoutText,text:"B"}}},
+	}}
+	box,err:=layoutForeignObject(root,200,100)
+	if err!=nil { t.Fatalf("layoutForeignObject: %v",err) }
+	if len(box.lines)!=1 { t.Fatalf("line count=%d, want 1",len(box.lines)) }
+	line:=box.lines[0]
+	if got,want:=line.text,"A B";got!=want { t.Fatalf("line text=%q, want %q",got,want) }
+	if len(line.runs)!=3 { t.Fatalf("run count=%d, want 3: %#v",len(line.runs),line.runs) }
+	if line.runs[0].fontSize!=20 { t.Errorf("first run font-size=%v, want 20",line.runs[0].fontSize) }
+	if line.runs[1].text!=" "||line.runs[1].fontSize!=20 { t.Errorf("collapsed separator run=%#v, want a 20px space",line.runs[1]) }
+	if line.runs[2].text!="B"||line.runs[2].fontSize!=10 { t.Errorf("following run=%#v, want 10px B",line.runs[2]) }
+}

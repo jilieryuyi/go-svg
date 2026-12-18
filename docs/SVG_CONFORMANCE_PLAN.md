@@ -11980,3 +11980,11 @@ Normalize CRLF, CR, and form-feed before whitespace processing. The normalized s
 
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source committed; runtime and independent-renderer validation pending.
+
+ 
+## L1711 — foreignObject collapsed whitespace style ownership
+
+Pending collapsed whitespace now retains the computed metrics of the text node that supplied it across inline boundaries. This prevents a separator at the end of a larger-font inline from being emitted using the following smaller-font inline's metrics. A grouped regression verifies run text and font sizes.
+
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source committed; runtime and independent-renderer validation pending.

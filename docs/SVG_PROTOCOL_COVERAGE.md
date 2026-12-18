@@ -11959,3 +11959,8 @@ Added bounded `pre-line` handling for collapsed horizontal whitespace and preser
 ### L1710 — foreignObject segment-break normalization
 
 Added CRLF/CR/form-feed normalization before whitespace processing, with collapse in `normal` and explicit line preservation in `pre`, `pre-wrap`, and `pre-line`. **Source authored; runtime-unverified.**
+
+ 
+### L1711 — foreignObject inline-boundary whitespace style
+
+Preserved the originating computed metrics for collapsed spaces emitted across inline boundaries. Added a regression for mixed 20px/10px inline runs. **Source authored; runtime-unverified.**
