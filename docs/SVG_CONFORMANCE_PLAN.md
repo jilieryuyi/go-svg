@@ -12329,3 +12329,10 @@ Added attribute-selector regressions for CSS hexadecimal escapes, escaped quotes
 The attribute parser now debits the caller's shared budget once for its complete source span. Nested decoding is bounded by a local allowance derived from that already-charged span, avoiding duplicate caller-budget deductions. Compound specificity no longer pre-debits the attribute span separately. Escape regression fixtures were repaired.
 
 **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1788 — budgeted attribute boundary scanning
+
+Attribute-selector boundary detection now has a budget-aware implementation. It charges inspected source bytes and additional bytes consumed when skipping escapes. Specificity uses this implementation, while the old helper remains as a compatibility wrapper. A grouped regression checks exhaustion and valid escape boundaries.
+
+**Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; renderer comparison 0%; acceptance 0%. Runtime-unverified.
