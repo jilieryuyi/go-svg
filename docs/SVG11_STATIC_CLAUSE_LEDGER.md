@@ -1598,3 +1598,6 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 
 
 | STROKE-DASH-DB-027 | SVG 2 dash positions at exact offset boundaries | An offset equal to the cumulative end of an on-entry retains a zero-length dash at the subpath origin | `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGStrokeDashOffsetAtDashEndRetainsZeroLengthStartDash`, `TestSVGStrokeDashOffsetAtDashEndOnZeroLengthSubpath` | Implemented — runtime unverified | Execute and compare zero-length cap events with independent renderer |
+
+
+L1402 follow-up note: the all-zero dash-pattern fallback returns a single solid path run; existing regression `TestSVGStrokeDashAllZeroPatternFallsBackToSolidPath` covers the expected contract. Runtime verification remains outstanding.
