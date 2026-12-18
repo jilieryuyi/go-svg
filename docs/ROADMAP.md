@@ -16374,3 +16374,16 @@ Added pixel coverage for a referenced SVG viewBox aligned with `xMidYMid meet` i
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
 
 Regression is grouped in `engine_viewport_test.go`; no new test file or production code was added. `slice`, overflow clipping, and independent renderer evidence remain open.
+
+
+## 2026-12-18 — L1604: referenced SVG slice alignment in use-instance clipping
+
+Added render coverage for referenced SVG viewports using `xMidYMin slice` and `xMidYMax slice`, with two separately positioned `<use>` instances and objectBoundingBox half-width clipping. Pixel assertions target visible and excluded regions. Runtime validation remains outstanding.
+
+**Progress: 2/3 tasks complete (67%).**
+
+- [x] Cover top- and bottom-aligned slice cases.
+- [x] Cover per-instance objectBoundingBox clipping.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Tests remain in `engine_viewport_test.go`. Horizontal slice alignment and full overflow interaction audit remain open.
