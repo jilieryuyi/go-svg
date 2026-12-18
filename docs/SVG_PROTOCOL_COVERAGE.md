@@ -8656,3 +8656,12 @@ Normative recheck corrected the L1283 prefix direction. SVG 1.1 §5.8.5 says a u
 Added grouped direct tests for exact/multiple language tags, empty/malformed tags, invalid/no preferences, and all-of, empty, and partial token-list behavior for `requiredFeatures` and `requiredExtensions`.
 
 Status: **Authored — unverified**. The L1283 opposite-direction statement is superseded. Next L1285: audit applicability and referenced resource-root exceptions.
+
+
+## L1285 — conditional attributes on referenced resource roots (2026-12-18)
+
+Added coverage for SVG 1.1 §5.8.6: conditional attributes on the referenced `clipPath` resource root do not disable the referencing paint operation, and the existing `use` target-root test now includes all three test attributes (`requiredFeatures`, `requiredExtensions`, `systemLanguage`) under the clearer name `TestUseReferenceIgnoresTargetRootConditionalAttributes`. Child geometry remains independently subject to rendering checks.
+
+Regression locations: `clip_test.go`, `TestClipPathConditionalAttributesDoNotDisableReference`; `use_test.go`, `TestUseReferenceIgnoresTargetRootConditionalAttributes`.
+
+Status: **Authored — unverified**. Next L1286: audit mask, pattern, and gradient resource-root applicability.
