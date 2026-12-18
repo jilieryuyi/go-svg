@@ -6884,7 +6884,7 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  path:=append([]pathPoint(nil),pts...)
  if closed&&path[0]!=path[len(path)-1]{path=append(path,path[0])}
  // SVG defines an all-zero dash pattern as an undashed (solid) stroke.
- if total<=0{return path}
+ if total<=0{return [][]pathPoint{path}}
  phase:=math.Mod(offset,total);if phase<0{phase+=total}
  // Select the first dash entry whose cumulative end is at or beyond the
  // offset. Equality is significant: ending exactly at an on-entry produces
