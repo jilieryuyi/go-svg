@@ -1328,11 +1328,11 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | CLIP-DB-033 | §14.3.2 ClipPath child graphics elements | SVG 1.1 permits text graphics as clipping geometry, but renderer dispatch currently returns `ErrUnsupportedElement`; regression locks down explicit deterministic failure and is not counted as implemented support | `clip_test.go`: `TestClipPathTextChildReportsUnsupportedElement` | Authored — unverified; unsupported | Decide whether to implement text layout/clipping or retain a documented limitation; audit image and foreignObject children |
 
 
-## L1277 — embedded raster image as ClipPath child geometry
+## L1277 — image child excluded by SVG 1.1 ClipPath content model
 
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-034 | §14.3.2 ClipPath child graphics, image geometry | An embedded PNG child contributes its rendered alpha to the ClipPath mask; the test verifies the target interior and all four exterior edges. Coverage is limited to embedded raster sources; external URLs remain unsupported | `clip_test.go`: `TestClipPathEmbeddedImageUsesImageAlphaAsGeometry` | Authored — unverified | Run focused/full tests; audit foreignObject child behavior and alpha composition |
+| CLIP-DB-034 | §14.3.5 ClipPath content model | SVG 1.1 ClipPath children do not include image; the renderer rejects image children rather than counting implementation-specific behavior as SVG 1.1 conformance | `clip_test.go`: `TestClipPathImageChildIsRejectedBySVG11ContentModel` | Authored — unverified; rejected by implementation | Confirm error-processing compatibility against SVG 1.1 and keep any SVG 2 extension separately scoped |
 
 
 ## L1278 — foreignObject as ClipPath child (unsupported capability)
@@ -1785,15 +1785,15 @@ No production change; shared source dispatch was already present. Evidence statu
 | Referenced circle, ellipse, rect and path compute `path-length` in the instance context; the host custom property is a fallback and declarations on the referenced geometry retain cascade priority | Shared geometry stroke helper and use-instance custom-property scopes; `paint_test.go`: `TestSVGPathLengthUseReferencedGeometryInstances`, `TestSVGPathLengthUseReferencedGeometryCascadePriority` | Authored — unverified | Execute tests; independently compare transformed circle/ellipse distance and cascade behavior with a reference renderer |
 
 
-## L1279 — nested SVG viewport as ClipPath child
+## L1279 — nested SVG child excluded by SVG 1.1 ClipPath content model
 
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-036 | §14.3.2 ClipPath child graphics; §7.7 nested viewport/viewBox mapping | A nested SVG child establishes its viewport and viewBox transform; overflow from child geometry is clipped before the nested viewport contributes alpha to the parent ClipPath | `clip_test.go`: `TestClipPathNestedSVGViewportMapsAndClipsChildGeometry` | Authored — unverified | Execute and compare with an independent SVG renderer; extend to meet/slice and transformed ancestors only after the baseline passes |
+| CLIP-DB-036 | §14.3.5 ClipPath content model | Nested svg is a container element and is not an allowed SVG 1.1 ClipPath child; reject it instead of treating nested viewport rendering as SVG 1.1 coverage | `clip_test.go`: `TestClipPathNestedSVGChildIsRejectedBySVG11ContentModel` | Authored — unverified; rejected by implementation | If nested svg support is desired, track it as a separately scoped extension and test against SVG 2, not the SVG 1.1 denominator |
 
 
-## L1281 — conditional processing in ClipPath child traversal
+## L1281 — conditional processing on the ClipPath resource
 
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-037 | §5.8 Conditional Processing; §14.3.2 ClipPath child graphics | A switch in a ClipPath selects the first eligible child; systemLanguage and requiredFeatures predicates skip ineligible children, including nested switches | `clip_test.go`: `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified | Execute tests and compare conditional selection and language matching against SVG 1.1 reference behavior |
+| CLIP-DB-037 | §5.8 Conditional Processing; §14.3.5 ClipPath attributes/content model | systemLanguage and requiredFeatures are evaluated on the clipPath resource; switch is not an allowed child in the SVG 1.1 ClipPath content model | `clip_test.go`: `TestClipPathConditionalProcessingAppliesToResource`, `TestClipPathSwitchChildIsRejectedBySVG11ContentModel` | Authored — unverified | Execute matching/nonmatching language and feature cases; verify resource-level skip behavior against an independent renderer |
