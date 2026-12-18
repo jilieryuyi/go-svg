@@ -932,6 +932,26 @@ func TestForeignObjectViewportClipIntersectsLegacyClipRect(t *testing.T) {
 	}
 }
 
+func TestForeignObjectViewportClipScalesLegacyClipRect(t *testing.T) {
+	node := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "30",
+	}}
+	transform := matrix{a: 2, d: 3, e: 5, f: 7}
+	got, err := foreignObjectViewportDeviceClip(node, 100, 100, 16, 16,
+		"rect(5, 30, 25, 10)", transform, image.Rect(0, 0, 200, 200))
+	if err != nil {
+		t.Fatalf("foreignObjectViewportDeviceClip() error = %v", err)
+	}
+	if len(got) != 4 {
+		t.Fatalf("scaled clip polygon has %d vertices, want 4: %#v", len(got), got)
+	}
+	for _, point := range got {
+		if point.x < 45-1e-9 || point.x > 85+1e-9 || point.y < 82-1e-9 || point.y > 142+1e-9 {
+			t.Errorf("scaled clip vertex outside expected rectangle: %+v", point)
+		}
+	}
+}
+
 func TestForeignObjectViewportClipEmptyAndInvalidValues(t *testing.T) {
 	node := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 		"x": "10", "y": "20", "width": "40", "height": "30",
