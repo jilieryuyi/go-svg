@@ -15922,3 +15922,27 @@ func TestNestedSVGViewportMinAndMaxMeetAlignment(t *testing.T) {
 		}
 	}
 }
+
+// L1549: a fractional nested viewport edge must partially cover the boundary
+// pixel rather than making a binary pixel-center inclusion decision.
+func TestNestedSVGViewportFractionalBoundaryUsesPartialCoverage(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30">
+		<svg x="10.25" y="5" width="10" height="10" overflow="hidden">
+			<rect x="-10" y="0" width="30" height="10" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 30})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	boundary := img.RGBAAt(10, 10)
+	if boundary.R != 255 || boundary.G != 0 || boundary.B != 0 || boundary.A < 160 || boundary.A > 220 {
+		t.Errorf("fractional viewport boundary pixel = %#v, want partially covered red", boundary)
+	}
+	if got := img.RGBAAt(11, 10); got != (color.RGBA{R: 255, A: 255}) {
+		t.Errorf("interior viewport pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(9, 10); got != (color.RGBA{}) {
+		t.Errorf("outside viewport pixel = %#v, want transparent", got)
+	}
+}
