@@ -12417,3 +12417,8 @@ Extended the existing consolidated viewport/protocol test file with quoted-strin
 Added a public-render equivalence regression for `marker-start`, `marker-mid`, and `marker-end`. Each compares a literal UTF-8 fragment identifier with its percent-encoded UTF-8 form and checks every output pixel. This verifies the shared decoding path at all three rendering consumers without changing production code.
 
 **Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+## L1832 — Marker context-paint inheritance boundary
+
+Audited `renderMarkers`: the Marker resource is styled from its own tree and receives only `context-fill`/`context-stroke` channels from the referencing graphics element. Added a grouped style-cascade regression proving Marker-owned `fill` remains independent while descendant `context-fill` and `context-stroke` resolve to the referencing element's paint and retain context-paint metadata.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
