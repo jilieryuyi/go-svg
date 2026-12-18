@@ -4234,6 +4234,47 @@ func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 		assertSame("anonymous layer rollback", got, direct("5"))
 	})
 
+
+	t.Run("repeated named layer across style elements remains one layer", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>@layer foundation;</style>
+			<style>@layer foundation { g { --pl: 5px; } }</style>
+			<style>@layer foundation { g { --pl: 7px; } }</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render repeated named layer fixture: %v", err) }
+		assertSame("repeated named layer", got, direct("7"))
+	})
+	t.Run("layer order statement before later style element rules controls precedence", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>@layer foundation, theme;</style>
+			<style>@layer theme { g { --pl: 7px; } }</style>
+			<style>@layer foundation { g { --pl: 5px; } }</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render cross-style layer order fixture: %v", err) }
+		assertSame("cross-style layer order", got, direct("7"))
+	})
+	t.Run("important earlier layer beats later important and unlayered normal", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>
+				@layer foundation, theme;
+				@layer foundation { g { --pl: 5px !important; } }
+				@layer theme { g { --pl: 7px !important; } }
+			</style>
+			<style>g { --pl: 9px; }</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render mixed importance layer fixture: %v", err) }
+		assertSame("important earlier layer", got, direct("5"))
+	})
+
 }
 
 func TestSVGPathLengthInheritedCustomProperties(t *testing.T) {
