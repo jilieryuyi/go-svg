@@ -6306,7 +6306,7 @@ func cssVarFunctionTokenAt(raw string, start int) (int, bool) {
 // Fallback references participate in the graph even when the primary reference
 // is currently available, as required by CSS custom-property cycle detection.
 func cssCustomPropertyDependencyCycle(n *svgNode, name string, visiting, visited map[string]bool, depth int) bool {
-	if depth > 64 { return false }
+	if depth > 64 { return true }
 	if visiting[name] { return true }
 	if visited[name] { return false }
 	value, exists := cssCustomPropertyValue(n, name)
