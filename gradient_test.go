@@ -4372,3 +4372,36 @@ func TestCSSHasTraversalBudgetFailClosed(t *testing.T) {
 	}
 	if budget > 0 { t.Fatalf("expected relationship backtracking to exhaust budget, remaining=%d", budget) }
 }
+
+
+// L1777: nested logical and filtered-nth selector evaluation shares one budget.
+func TestCSSNestedSelectorEvaluationBudget(t *testing.T) {
+	root := &svgNode{name: "ul", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	first := &svgNode{name: "li", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "eligible"}, parent: root}
+	second := &svgNode{name: "li", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "eligible"}, parent: root}
+	root.children = []*svgNode{first, second}
+
+	for _, selector := range []string{":is(.eligible)", ":where(.eligible)", ":not(.missing)", ":nth-child(1 of .eligible)"} {
+		t.Run(selector, func(t *testing.T) {
+			budget := 1
+			if matchCSSSelectorWithinBudget(first, selector, nil, &budget) {
+				t.Fatalf("%s unexpectedly matched after exhausting the shared nested-evaluation budget", selector)
+			}
+			if budget != 0 {
+				t.Fatalf("%s should consume the available budget, remaining=%d", selector, budget)
+			}
+		})
+	}
+
+	for _, selector := range []string{":is(.eligible)", ":where(.eligible)", ":not(.missing)", ":nth-child(1 of .eligible)"} {
+		t.Run("sufficient budget "+selector, func(t *testing.T) {
+			budget := 100
+			if !matchCSSSelectorWithinBudget(first, selector, nil, &budget) {
+				t.Fatalf("%s should match when the shared budget is sufficient", selector)
+			}
+			if budget >= 100 {
+				t.Fatalf("%s did not debit the shared budget", selector)
+			}
+		})
+	}
+}
