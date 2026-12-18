@@ -4275,6 +4275,36 @@ func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 		assertSame("important earlier layer", got, direct("5"))
 	})
 
+
+	t.Run("nested layer order statement governs declarations across style elements", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>@layer framework { @layer base, theme; }</style>
+			<style>@layer framework.theme { g { --pl: 7px; } }</style>
+			<style>@layer framework.base { g { --pl: 5px; } }</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render nested layer order fixture: %v", err) }
+		assertSame("nested layer order", got, direct("7"))
+	})
+	t.Run("nested important revert-layer exposes next important sublayer", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>
+				@layer framework {
+					@layer theme, base;
+					@layer theme { g { --pl: revert-layer !important; } }
+				}
+			</style>
+			<style>@layer framework.base { g { --pl: 5px !important; } }</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render nested important rollback fixture: %v", err) }
+		assertSame("nested important revert-layer", got, direct("5"))
+	})
+
 }
 
 func TestSVGPathLengthInheritedCustomProperties(t *testing.T) {
