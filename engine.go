@@ -4491,6 +4491,8 @@ func cssHasMatchesWithinBudget(anchor *svgNode, argument string, outerBoundary *
 	withinOuter := func(node *svgNode) bool {
 		if outerBoundary == nil { return true }
 		for current := node; current != nil; current = current.parent {
+			if budget==nil||*budget<=0{return false}
+			*budget--
 			if current == outerBoundary { return true }
 		}
 		return false
