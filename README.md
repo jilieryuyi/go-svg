@@ -51,7 +51,8 @@ Set one output dimension to zero to derive it from the SVG viewport aspect ratio
 ## Development direction
 
 The staged implementation plan, current phase status, CI release gates, and
-acceptance criteria are maintained in [docs/ROADMAP.md](docs/ROADMAP.md). The
+acceptance criteria are maintained in [docs/ROADMAP.md](docs/ROADMAP.md). The concise current progress and per-increment validation status are
+summarized in [docs/INCREMENTAL_PROGRESS.md](docs/INCREMENTAL_PROGRESS.md). The
 current clause-level implementation status and next work items are tracked in
 [docs/SVG11_STATIC_CLAUSE_LEDGER.md](docs/SVG11_STATIC_CLAUSE_LEDGER.md) and
 [docs/SVG_PROTOCOL_COVERAGE.md](docs/SVG_PROTOCOL_COVERAGE.md). The broader SVG 1.1 /
