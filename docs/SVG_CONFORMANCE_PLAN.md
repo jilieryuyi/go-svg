@@ -10588,3 +10588,9 @@ Source-audited resolveCSSCustomPropertiesWithFallbacks: local declarations in th
 Added TestSVGPathLengthNestedUseHostsMatchDirectGeometry in paint_test.go. It renders a nested use chain and requires pixel-for-pixel equality with direct geometry using the equivalent pathLength for three cases: nearest inner-host variable, outer-host fallback when the inner declaration is absent, and cyclic inner variable resolved through var() fallback.
 
 **Status: authored / runtime-unverified.** Next L1410 covers transformed nested use hosts and vector-effect non-scaling-stroke; no conformance acceptance until tests and independent renderer comparisons execute.
+
+## L1410 — transformed nested use path-length and vector-effect (2026-12-18)
+
+Added TestSVGPathLengthNestedUseTransformMatchesDirectPath in paint_test.go. It compares a curved path rendered through two nested use instances and an affine shear/translation against direct path geometry with the same pathLength. The matrix covers vector-effect none and non-scaling-stroke.
+
+**Status: authored / runtime-unverified.** Execute the focused paint tests and compare with a browser renderer before accepting transformed use-instance calibration.
