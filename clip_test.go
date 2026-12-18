@@ -8382,6 +8382,15 @@ func TestClipPathSwitchSelectsFirstEligibleChild(t *testing.T) {
 				<rect x="8" width="8" height="16" />`,
 			languages: []string{"en-US"}, wantStart: 0, wantEnd: 8,
 		},
+		{
+			name: "nested switch selects its own first eligible child",
+			children: `<switch>
+					<rect x="0" width="8" height="16" requiredFeatures="urn:renderer:unsupported"/>
+					<rect x="8" width="8" height="16"/>
+				</switch>
+				<rect x="16" width="8" height="16"/>`,
+			wantStart: 8, wantEnd: 16,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
