@@ -16833,3 +16833,41 @@ func TestNestedUseMixedClipUnitsRespectSymbolOverflow(t *testing.T) {
 		}
 	}
 }
+
+
+// L1572: nested use clipping keeps mixed coordinate systems when the outer
+// instance is rotated. The object-bounding-box clip selects the left half of
+// the inner symbol geometry before the outer user-space clip intersects it.
+func TestNestedUseMixedClipUnitsComposeAfterRotation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="25">
+		<defs>
+			<clipPath id="rotatedInnerBBoxClip" clipPathUnits="objectBoundingBox">
+				<rect x="0" y="0" width="0.5" height="1"/>
+			</clipPath>
+			<clipPath id="rotatedOuterUserClip" clipPathUnits="userSpaceOnUse">
+				<rect x="10" y="5" width="8" height="10"/>
+			</clipPath>
+			<symbol id="rotatedMixedInner" viewBox="0 0 10 10" overflow="visible">
+				<rect width="20" height="10" fill="navy"/>
+			</symbol>
+			<symbol id="rotatedMixedOuter" viewBox="0 0 10 10" overflow="visible">
+				<use href="#rotatedMixedInner" width="10" height="10"
+					clip-path="url(#rotatedInnerBBoxClip)"/>
+			</symbol>
+		</defs>
+		<use href="#rotatedMixedOuter" x="10" y="5" width="10" height="10"
+			transform="translate(30 0) rotate(90)" clip-path="url(#rotatedOuterUserClip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 40, Height: 25})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	if got := img.RGBAAt(20, 14); got != (color.RGBA{B: 128, A: 255}) {
+		t.Errorf("rotated mixed-unit intersection pixel = %#v, want opaque navy", got)
+	}
+	for _, point := range [][2]int{{20, 11}, {20, 19}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("rotated mixed-unit exclusion at (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
