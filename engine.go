@@ -5119,17 +5119,43 @@ func stylesheetProperty(n *svgNode,key string)(string,bool,bool,int,int,int,int,
  return stylesheetPropertyExcludingLayers(n,key,nil)
 }
 
-func stylesheetPropertyExcludingLayers(n *svgNode,key string, excludedLayers map[string]bool)(string,bool,bool,int,int,int,int,int){
- root:=n;for root!=nil&&root.parent!=nil{root=root.parent};rules:=collectCSSRules(root);if excludedLayers==nil{excludedLayers=make(map[string]bool)}
- for {
-  found,imp:=false,false;value:="";bi,bc,bt,bo:=-1,-1,-1,-1;bestLayerRank:=-1;bestLayer:=""
-  for _,r:=range rules{if excludedLayers[r.layer]||!matchCSSSelector(n,r.selector){continue};v,ok:=r.declarations[key];if !ok{continue};if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, v, false) { continue };ri:=r.important[key];layerRank:=1<<30;if r.layer!=""{layerRank=r.layerOrder;if ri{layerRank=(1<<30)-r.layerOrder}}else if ri{layerRank=-1};better:=!found||ri&&!imp||ri==imp&&(layerRank>bestLayerRank||layerRank==bestLayerRank&&(r.ids>bi||r.ids==bi&&(r.classes>bc||r.classes==bc&&(r.types>bt||r.types==bt&&r.order>=bo))));if better{value,found,imp,bestLayerRank,bi,bc,bt,bo,bestLayer=v,true,ri,layerRank,r.ids,r.classes,r.types,r.order,r.layer}}
-  if !found{return "",false,false,-1,-1,-1,-1,-1}
-  keyword:=strings.ToLower(strings.TrimSpace(value))
-  switch keyword{case "revert": return "revert",true,imp,bi,bc,bt,bo,bestLayerRank;case "revert-layer": if excludedLayers[bestLayer]{return "",false,false,-1,-1,-1,-1,-1};excludedLayers[bestLayer]=true;continue}
-  return value,true,imp,bi,bc,bt,bo,bestLayerRank
+func stylesheetPropertyExcludingLayers(n *svgNode, key string, excludedLayers map[string]bool) (string, bool, bool, int, int, int, int, int) {
+ if excludedLayers == nil { excludedLayers = make(map[string]bool) }
+ candidates := cssCascadeCandidates(n, key)
+ // This helper intentionally selects stylesheet declarations only. Inline
+ // declarations are compared by styleProperty and the clip rollback resolver.
+ kept := candidates[:0]
+ for _, candidate := range candidates {
+  if candidate.inline || excludedLayers[candidate.layer] { continue }
+  if isSVGGeometryLengthProperty(key) && !validSVGGeometryLengthValue(key, candidate.value, false) { continue }
+  kept = append(kept, candidate)
  }
+ candidates = kept
+ for len(candidates) > 0 {
+  best := 0
+  for i := 1; i < len(candidates); i++ {
+   if cssCascadeCandidateWins(candidates[i], candidates[best]) { best = i }
+  }
+  winner := candidates[best]
+  keyword := strings.ToLower(strings.TrimSpace(winner.value))
+  switch keyword {
+  case "revert":
+   return "revert", true, winner.important, winner.ids, winner.classes, winner.types, winner.ruleOrder, winner.layerRank
+  case "revert-layer":
+   layer := winner.layer
+   remaining := candidates[:0]
+   for _, candidate := range candidates {
+    if candidate.layer != layer { remaining = append(remaining, candidate) }
+   }
+   candidates = remaining
+   continue
+  default:
+   return winner.value, true, winner.important, winner.ids, winner.classes, winner.types, winner.ruleOrder, winner.layerRank
+  }
+ }
+ return "", false, false, -1, -1, -1, -1, -1
 }
+
 // svgGeometryPresentationAttributeApplies enforces the SVG 2 §6.6
 // element matrix for geometry attributes. CSS declarations remain independent
 // of this XML-attribute eligibility check.
