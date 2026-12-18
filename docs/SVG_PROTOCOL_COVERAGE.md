@@ -10316,3 +10316,10 @@ The existing `TestSVGPathLengthUsesAggregateSubpathDistance` covers two drawable
 Added `TestSVGPathLengthDashOffsetRestartsAfterClosedSubpath` to `paint_test.go`. A single path combines a closed square (40 units) and an open subpath (10 units), with `pathLength="5"`, dasharray `1 1`, and nonzero dashoffset `0.5`. Its raster is compared against separate path elements using the explicit aggregate scale (`10 10` dash lengths and offset 5), checking both total-length calibration and phase restart at the closed-to-open subpath boundary.
 
 **Evidence status: test authored / runtime-unverified.** Go formatting/tests, vet, race/fuzz, and browser-reference comparisons remain outstanding. Next: audit all geometry and stroke consumers before declaring pathLength coverage complete.
+
+
+## Active SVG protocol coverage — L1442 rounded rectangle pathLength (2026-12-18)
+
+Added `TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter` to the existing `rounded_rect_test.go`. The test uses a high-precision perimeter derived from `roundedRectPath` as an independent dash-length oracle and compares calibrated `pathLength="1"` / dasharray `0.25 0.25` rendering against explicit perimeter-derived dash lengths on the same rounded rectangle.
+
+The consumer audit reviewed `rect`, `circle`/`ellipse`, `line`, `polygon`/`polyline`, and `path` integration with `svgStrokeStyleWithPathLength`. Rounded rectangle geometry was the newly identified missing direct fixture. **Evidence status: test authored / runtime-unverified**; no production change. Next: test rounded-rectangle radius resolution and transformed/non-scaling stroke combinations.
