@@ -4075,14 +4075,24 @@ func decodeCSSIdentifier(raw string) (string,bool) {
 func cssNameByte(c byte) bool { return c=='-'||c=='_'||c>='0'&&c<='9'||c>='a'&&c<='z'||c>='A'&&c<='Z'||c>=0x80 }
 type cssSelectorPart struct { compound string; combinator byte }
 func parseCSSSelector(s string)([]cssSelectorPart,bool){
+	budget:=maxCSSHasTraversalNodes
+	return parseCSSSelectorWithinBudget(s,&budget)
+}
+
+// parseCSSSelectorWithinBudget charges inspected selector bytes, including
+// bytes consumed by escapes and strings, against the caller's shared budget.
+func parseCSSSelectorWithinBudget(s string,budget *int)([]cssSelectorPart,bool){
+	if budget==nil{return nil,false}
 	var parts []cssSelectorPart
 	var b strings.Builder
 	quote:=byte(0);bracket,paren:=0,0
 	flush:=func(comb byte){v:=cssTrimWhitespace(b.String());b.Reset();if v!=""{parts=append(parts,cssSelectorPart{v,comb})}}
 	for i:=0;i<len(s);i++{
+		if *budget<=0{return nil,false}
+		*budget--
 		c:=s[i]
-		if quote!=0{if c=='\\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return nil,false};b.WriteString(s[i:next]);i=next-1;continue};b.WriteByte(c);if c==quote{quote=0};continue}
-		if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return nil,false};b.WriteString(s[i:next]);i=next-1;continue}
+		if quote!=0{if c=='\\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return nil,false};extra:=next-i-1;if extra>*budget{return nil,false};*budget-=extra;b.WriteString(s[i:next]);i=next-1;continue};b.WriteByte(c);if c==quote{quote=0};continue}
+		if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return nil,false};extra:=next-i-1;if extra>*budget{return nil,false};*budget-=extra;b.WriteString(s[i:next]);i=next-1;continue}
 		if bracket>0&&(c=='"'||c=='\''){quote=c;b.WriteByte(c);continue}
 		if c=='['{bracket++}
 		if c==']'{bracket--;if bracket<0{return nil,false}}
@@ -4926,11 +4936,13 @@ func matchCSSSelectorWithin(n *svgNode, selector string, boundary *svgNode) bool
 }
 
 func matchCSSSelectorWithinBudget(n *svgNode, selector string, boundary *svgNode, budget *int) bool {
-	parts, ok := parseCSSSelector(selector)
+	parts, ok := parseCSSSelectorWithinBudget(selector,budget)
 	if !ok { return false }
 	within := func(node *svgNode) bool {
 		if boundary == nil { return true }
 		for current := node; current != nil; current = current.parent {
+			if budget==nil||*budget<=0{return false}
+			*budget--
 			if current == boundary { return true }
 		}
 		return false
