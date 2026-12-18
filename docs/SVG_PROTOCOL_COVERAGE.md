@@ -11535,3 +11535,9 @@ Added a bounds helper that maps a Marker content-space `clip:rect()` through the
 Added a conservative Marker content-space clipPath bounds primitive for `userSpaceOnUse`, including direct geometry child transforms and the clipPath transform. The helper enforces direct geometry references for clipPath `<use>`; objectBoundingBox and unsupported child forms are rejected. The axis-aligned extent may overestimate disjoint/non-rectangular clips and is not exact clip coverage.
 
 **Progress: 2/4 tasks complete (50%); runtime validation pending.** The helper is not yet connected to descendant computed clip-path references; mask/filter/opacity and host placement remain incomplete.
+
+## 2026-12-18 — L1645: Marker child clip-path bounds integration
+
+Marker content geometry measurement now resolves direct child `clip-path:url(#...)` references and intersects the child's local bounds with a supported `userSpaceOnUse` clipPath AABB before applying the child transform. Missing/cyclic and unsupported references fail closed. The AABB can overestimate non-rectangular/disjoint clip regions; nested descendant clip propagation, objectBoundingBox mapping, mask/filter/opacity and host integration remain incomplete.
+
+**Progress: 3/4 tasks complete (75%); runtime validation pending.**
