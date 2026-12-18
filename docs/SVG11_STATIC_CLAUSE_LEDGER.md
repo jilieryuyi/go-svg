@@ -1347,3 +1347,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-036 | §14.3.2 ClipPath child graphics; nested SVG viewport and overflow clipping | Existing grouped tests cover nested `svg` viewport/viewBox and preserveAspectRatio composition, overflow inheritance and overrides, percentage geometry, degenerate dimensions, shared consumers, and viewport/reference cleanup on error/retry | `clip_test.go`: L1225-L1240, including `TestSharedClipPathNestedViewportOverflowInheritanceMatrix`, `TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers`, `TestThreeLevelNestedClipPathDegenerateViewportIsolation`, `TestThreeLevelNestedClipPathPercentageGeometryAndViewportOrigins`, and `TestNestedClipPathPercentageViewportOverflowInheritancePixelEdges` | Authored — unverified; inventory audited | Execute the grouped tests and compare representative edge pixels with an independent renderer; avoid duplicate fixtures unless a concrete uncovered case is found |
+
+
+## L1280 — switch conditional-processing container as ClipPath child (unsupported capability)
+
+| ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-037 | §5._switch conditional processing and §14.3.2 ClipPath child graphics traversal | A `switch` child currently has no claimed conditional-selection implementation; a referenced ClipPath must return `ErrUnsupportedElement` rather than silently treating the container as empty geometry | `clip_test.go`: `TestClipPathSwitchChildReportsUnsupportedElement` | Authored — unverified; unsupported | Implement first-eligible-child selection for supported conditional attributes and define behavior for unsupported feature/extension predicates |
