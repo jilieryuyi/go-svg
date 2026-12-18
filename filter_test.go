@@ -41818,3 +41818,63 @@ func TestSVGFilterInvalidCustomIdentFallbackRendering(t *testing.T) {
 		})
 	}
 }
+
+
+// L1325: escaped reserved keywords are still reserved after CSS decoding;
+// malformed escapes are rejected, and namespaced lookalike attributes must
+// not alias the unqualified SVG filter attributes.
+func TestSVGFilterCustomIdentEscapeAndAttributeNamespaceBoundaries(t *testing.T) {
+	t.Run("escaped reserved keyword is rejected", func(t *testing.T) {
+		for _, raw := range []string{\`\\69 nitial\`, \`\\69 nh erit\`, \`\\64 efault\`} {
+			if got, valid := parseSVGFilterCustomIdent(raw); valid {
+				t.Errorf("parseSVGFilterCustomIdent(%q) = %q, valid; want reserved keyword rejected", raw, got)
+			}
+		}
+	})
+	t.Run("escaped leading characters remain valid", func(t *testing.T) {
+		for _, tc := range []struct{ raw, want string }{
+			{raw: \`\\31 layer\`, want: "1layer"},
+			{raw: \`\\2d layer\`, want: "-layer"},
+			{raw: \`\\5f layer\`, want: "_layer"},
+		} {
+			got, valid := parseSVGFilterCustomIdent(tc.raw)
+			if !valid || got != tc.want {
+				t.Errorf("parseSVGFilterCustomIdent(%q) = (%q, %v), want (%q, true)", tc.raw, got, valid, tc.want)
+			}
+		}
+	})
+	t.Run("malformed escapes are rejected", func(t *testing.T) {
+		for _, raw := range []string{\`layer\\\`, "layer\\\nname", "layer\\\rname", "layer\\\fname"} {
+			if got, valid := parseSVGFilterCustomIdent(raw); valid {
+				t.Errorf("parseSVGFilterCustomIdent(%q) = %q, valid; want invalid", raw, got)
+			}
+		}
+	})
+	t.Run("namespaced in does not alias unqualified in", func(t *testing.T) {
+		source := \`<svg xmlns="http://www.w3.org/2000/svg" xmlns:ext="urn:extension">
+			<filter>
+				<feFlood flood-color="#00ff00"/>
+				<feOffset ext:in="SourceGraphic" dx="0" dy="0"/>
+			</filter>
+		</svg>\`
+		root, err := parseSVG(strings.NewReader(source))
+		if err != nil {
+			t.Fatalf("parseSVG() error = %v", err)
+		}
+		node := root.children[0].children[1]
+		if _, ok := node.attrs["in"]; ok {
+			t.Fatal("namespaced ext:in unexpectedly populated unqualified in")
+		}
+		if got := node.attrs["{urn:extension}in"]; got != "SourceGraphic" {
+			t.Fatalf("namespaced attribute = %q, want preserved raw value", got)
+		}
+		plan, err := svgFilterDependencyPlan(root.children[0])
+		if err != nil {
+			t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+		}
+		want := []svgFilterDependency{{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT", InputSlot: "in"}}
+		if !reflect.DeepEqual(plan, want) {
+			t.Fatalf("dependency plan = %#v, want %#v", plan, want)
+		}
+	})
+}
