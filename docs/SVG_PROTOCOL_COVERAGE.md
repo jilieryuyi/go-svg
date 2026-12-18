@@ -10611,3 +10611,10 @@ A closed subpath's first and final Marker vertices share coordinates but have di
 Added a grouped computed-style regression in the existing `marker_test.go` for the Marker `clip` property. Coverage includes explicit inheritance, the non-inherited `auto` initial behavior for `initial`/`unset` and absent declarations, author `revert` behavior, `revert-layer` to a lower named layer, and `revert-layer` fallback to the presentation attribute only after author candidates are exhausted.
 
 **Evidence: implementation/source reviewed / regression authored / runtime-unverified.** The focused test, full Go suites, and independent renderer validation remain outstanding. This increment does not establish 100% SVG protocol coverage.
+
+
+### SVG 1.1 clip parser maintenance — duplicate declaration removal
+
+A follow-up source audit found duplicate declarations of the SVG 1.1 clip length/rectangle types and parser in `engine.go`. The redundant block was removed in commit `4eb1a5f` on `main`, leaving a single parser implementation. This addresses source integrity/buildability, not additional protocol coverage.
+
+**Evidence: source defect identified and correction committed / runtime-unverified.** Focused and full Go test execution plus `go vet` remain outstanding.
