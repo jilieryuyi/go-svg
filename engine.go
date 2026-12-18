@@ -4723,7 +4723,6 @@ func skipCSSAtRule(raw string) (string, bool) {
 			if overDepth > 0 {
 				overDepth--
 			} else if len(delimiters) == 0 || (delimiters[len(delimiters)-1] == '(') != (ch == ')') {
-				invalid = true
 				delimiters = nil
 				overDepth = 0
 			} else {
