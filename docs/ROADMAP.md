@@ -15677,3 +15677,17 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [ ] Compare meet alignment and transformed tile phase with an independent SVG renderer.
 
 **Progress:** 10/12 authored/source tasks complete (about 83%); execution and external comparison remain pending. This is the L1491 follow-up workstream only, not total SVG protocol coverage.
+
+
+## 2026-12-18 — L1491 follow-up: preserveAspectRatio modes and contextual tiles
+
+**Status: additional raster regressions authored; runtime-unverified.**
+
+- [x] Add `slice` coverage to verify clipping after overflow/cropping alignment.
+- [x] Add `none` coverage to verify independent X/Y viewBox scales are respected by clip masking.
+- [x] Extend the existing clip test fixture to exercise contextual Pattern tiles (`objectBoundingBox` tile units with `userSpaceOnUse` content units).
+- [x] Keep all scenarios grouped in `TestPatternSVG11ClipCascade` in `pattern_test.go`.
+- [ ] Run focused tests; verify the contextual tile and transformed phase pixel oracles against actual output.
+- [ ] Complete independent renderer comparison for meet/slice/none and contextual tile clipping.
+
+**Progress:** 13/15 authored/source tasks complete (about 87%); execution and independent conformance checks remain pending. This measures only this Pattern clip workstream, not overall SVG coverage.
