@@ -584,3 +584,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Runtime execution and independent-renderer comparison remain pending.
 
 **Progress:** source audit 100%; implementation change 0% (existing resolver reused); regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+## L1829 — Marker URL fragment escaping and Unicode identifiers
+
+- Reused the shared CSS `url()` tokenizer and SVG fragment decoder; no duplicate parser was introduced.
+- Added Marker-focused cases for quoted URL whitespace, percent-encoded UTF-8, CSS hexadecimal escapes, literal plus, encoded slash, malformed percent escapes, invalid UTF-8, empty fragments, external documents, trailing tokens, and unterminated quotes.
+- Added a render-level regression proving a percent-encoded Unicode Marker ID resolves to the intended Marker.
+- Runtime test execution and independent browser comparison remain pending.
+
+**Progress:** parser audit 100%; new production changes 0% (shared implementation reused); regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
