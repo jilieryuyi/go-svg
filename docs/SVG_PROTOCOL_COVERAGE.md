@@ -12835,3 +12835,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [x] Malformed middle/trailing coordinate pairs reject the entire shape.
 - [x] Fill, stroke, marker-start, marker-mid, and marker-end produce no paint for invalid lists.
 - [ ] Runtime tests and independent browser comparison.
+
+
+### Basic-shape geometry length resolution (L1847)
+
+- [x] Percentage lengths resolve against the expected viewport axis.
+- [x] Overflowing and non-finite values use the supplied invalid-value fallback.
+- [x] Negative circle radius disables circle paint.
+- [x] Circle percentages use the normalized viewport diagonal.
+- [x] Ellipse percentages use their corresponding viewport axes.
+- [x] Rectangle corner radii exercise auto-copy and box clamping.
+- [x] Line endpoints resolve independent x/y viewport percentages.
+- [x] Negative rectangle dimensions and non-finite width do not paint.
+- [ ] Runtime tests and independent browser comparison.
+- [ ] Full SVG 1.1 dimension error handling audit.
