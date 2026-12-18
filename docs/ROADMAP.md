@@ -18440,3 +18440,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Covered percentage bases, non-finite/overflow fallback, negative dimensions/radius suppression, circle normalized-diagonal radius, ellipse axis percentages, rectangle radius auto/clamping, and line percentage endpoints.
 - No production behavior changed; the test assertions are not yet runtime-verified.
 - L1848 will deepen rectangle rx/ry and zero/negative dimension semantics against the SVG 1.1 clause text before any implementation change.
+
+
+## SVG protocol progress — rectangle corner radii (L1848)
+
+- Added consolidated tests for rx/ry omitted, one-sided, auto, invalid/negative, percentage, and clamped values.
+- Added pixel-level checks for single-radius corner copying, negative-radius square fallback, and zero-dimension fill/stroke suppression.
+- Kept SVG 2 `auto` behavior explicitly separate from SVG 1.1 conformance accounting.
+- No production change; runtime verification remains pending.
+- L1849: audit CSS geometry declaration cascade versus XML presentation attributes for negative rx/ry and malformed computed values; add focused cascade regressions.
