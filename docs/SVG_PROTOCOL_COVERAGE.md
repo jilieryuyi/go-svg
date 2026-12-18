@@ -9911,3 +9911,6 @@ Added two grouped regressions to `paint_test.go`:
 - `TestSVGStrokeDashTrailingZeroEntryDoesNotDuplicateClosedSeam`: trailing zero on-entry intervals are retained inside the contour but not emitted again at the terminal seam.
 
 No additional test file was created. Evidence remains **authored / runtime-unverified**; compare the resulting cap geometry against a browser renderer before marking this clause complete. Normative basis: SVG 2 Painting §13.5.6 dash positions, especially the `position < pathlength` loop condition. See https://www.w3.org/TR/2026/CR-SVG2-20261006/painting.html.
+
+
+L1402 follow-up: fixed a zero-entry ordering defect in `splitDashRuns`. When a positive dash ended immediately before a zero-length gap and a zero-length on-entry, the previous implementation evaluated the zero-dash event before flushing the positive run, causing the event to be lost. The implementation now flushes the preceding run first and then emits the independent zero-length dash. Added `TestSVGStrokeZeroDashAfterZeroGapRetainsIndependentCapEvent` to the existing `paint_test.go` group. Runtime verification remains outstanding.
