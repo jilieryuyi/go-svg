@@ -12419,3 +12419,8 @@ When a style element exhausts its shared CSS traversal budget, its emitted rules
 ## L1800 — top-level and nested CSS layer-order statements (2026-12-19)
 
 Added grouped regression coverage for `@layer first, second;` and nested `@layer child-first, child-second;` statements. The test checks that first-declaration order, rather than later block encounter order, controls both top-level and nested layer ordering. The implementation path already registers statement names in source order; this increment locks the behavior with a regression. Runtime and browser validation remain pending.
+
+
+## L1801 — important and unlayered cascade precedence (2026-12-19)
+
+Added grouped regression cases for two core cascade rules: normal unlayered author declarations outrank named-layer normal declarations; important declarations reverse named-layer order, with the earliest named layer outranking later and unlayered important declarations (including inline important). Runtime and renderer validation remain pending.
