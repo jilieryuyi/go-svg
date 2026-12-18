@@ -1533,3 +1533,11 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | Multiple visible child silhouettes use logical OR | Covered (targeted) — unverified | `clip_test.go`: `TestClipPathVisibleChildrenAreUnionedAndInvisibleChildrenSkipped` | Execute two-lobe pixel checks |
 | display:none child excluded | Covered (targeted) — unverified | Same grouped test | Execute |
 | visibility:hidden child excluded | Covered (targeted) — unverified | Same grouped test | Execute inherited visibility and child override matrix |
+
+
+## L1286 — child-level nested clipping
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| clip-path on an individual ClipPath child | Covered (targeted) — unverified | `clip_test.go`: `TestClipPathChildClipPathIntersectsBeforeSiblingUnion` | Execute full-pixel parity test |
+| clip-path on the ClipPath resource itself | Unsupported gap — audited | No positive regression yet | Implement aggregate-silhouette intersection without changing the referenced coordinate system |
