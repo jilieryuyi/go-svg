@@ -12886,3 +12886,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Audit `revert`/`revert-layer` and negative CSS geometry declaration behavior.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Geometry cascade rollback and negative CSS radii (L1851)
+
+- [x] Inline `revert` rolls back the author-origin declaration to the initial geometry value in the modeled cascade.
+- [x] Inline `revert-layer` removes the unlayered inline declaration and exposes the presentation hint when no named layer wins.
+- [x] Negative CSS `rx` remains a cascade candidate and computes to the initial radius.
+- [x] Negative CSS math radius (`calc(-4px)`) computes to the initial radius.
+- [x] Negative XML presentation-attribute radii remain invalid at attribute parsing.
+- [ ] Execute focused Go regression tests.
+- [ ] Compare CSS-wide rollback and negative-value computed styles against an independent browser.
+- [ ] Add named-layer rollback coverage, including important declarations.
+
+Runtime and protocol conformance acceptance remain pending.
