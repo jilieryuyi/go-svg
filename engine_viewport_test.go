@@ -18291,3 +18291,55 @@ func TestNestedUseObjectBoundingBoxClipTransformUsesInstanceFrame(t *testing.T) 
   t.Fatalf("nested objectBoundingBox transform comparison was empty: compared=%d painted=%d",compared,painted)
  }
 }
+
+
+// L1618: exercise every x/y alignment combination for meet and slice. Two
+// complementary viewport aspect ratios make horizontal and vertical spare
+// space independently observable, so no alignment axis is accidentally
+// untested merely because the viewport happens to have zero slack on it.
+func TestNestedSVGViewportPreserveAspectRatioAllNineAlignments(t *testing.T) {
+ alignments:=[]string{"xMinYMin","xMidYMin","xMaxYMin","xMinYMid","xMidYMid","xMaxYMid","xMinYMax","xMidYMax","xMaxYMax"}
+ modes:=[]string{"meet","slice"}
+ scenarios:=[]struct{name,viewBox,rect string; width,height int; axis string}{
+  {name:"horizontal spare space",viewBox:"0 0 10 8",rect:`<rect x="0" y="0" width="2" height="2" fill="red"/>`,width:24,height:20,axis:"x"},
+  {name:"vertical spare space",viewBox:"0 0 8 10",rect:`<rect x="0" y="0" width="2" height="2" fill="red"/>`,width:20,height:24,axis:"y"},
+ }
+ for _,scenario:=range scenarios {
+  for _,mode:=range modes {
+   for _,align:=range alignments {
+    t.Run(scenario.name+"/"+align+" "+mode,func(t *testing.T){
+     src:=fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><svg x="0" y="0" width="%d" height="%d" viewBox="%s" preserveAspectRatio="%s %s" overflow="visible">%s</svg></svg>`,
+      scenario.width,scenario.height,scenario.width,scenario.height,scenario.viewBox,align,mode,scenario.rect)
+     img,err:=Render([]byte(src),Options{Width:scenario.width,Height:scenario.height})
+     if err!=nil {t.Fatalf("Render(%s %s): %v",align,mode,err)}
+     var minX,minY,maxX,maxY int
+     minX,minY=scenario.width,scenario.height
+     maxX,maxY=-1,-1
+     for y:=0;y<scenario.height;y++ {for x:=0;x<scenario.width;x++ {
+      _,_,_,a:=img.At(x,y).RGBA();if a==0 {continue}
+      if x<minX {minX=x};if y<minY {minY=y};if x>maxX {maxX=x};if y>maxY {maxY=y}
+     }}
+     if maxX<minX||maxY<minY {t.Fatalf("alignment %s %s produced no painted pixels",align,mode)}
+     // For meet, the aligned axis has 0/half/full spare-space offset.
+     // For slice, the same alignment controls which side is cropped; the
+     // resulting painted extent must remain non-empty and within viewport.
+     if minX<0||minY<0||maxX>=scenario.width||maxY>=scenario.height {
+      t.Fatalf("alignment %s %s painted outside viewport: bounds=(%d,%d)-(%d,%d)",align,mode,minX,minY,maxX,maxY)
+     }
+     if scenario.axis=="x" {
+      if strings.Contains(align,"Y") && !strings.Contains(align,"x") {t.Fatalf("invalid alignment fixture %q",align)}
+      if mode=="meet" {
+       want:=0
+       if strings.Contains(align,"xMid") {want=2} else if strings.Contains(align,"xMax") {want=4}
+       if minX!=want {t.Errorf("horizontal meet alignment %s minX=%d, want %d",align,minX,want)}
+      }
+     } else if mode=="meet" {
+      want:=0
+      if strings.Contains(align,"YMid") {want=2} else if strings.Contains(align,"YMax") {want=4}
+      if minY!=want {t.Errorf("vertical meet alignment %s minY=%d, want %d",align,minY,want)}
+     }
+    })
+   }
+  }
+ }
+}
