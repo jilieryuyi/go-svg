@@ -1107,15 +1107,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 - The prior positive fixture is not SVG 1.1 conformance evidence and must not contribute to the SVG 1.1 coverage denominator.
 - Evidence status: **Authored / source-reviewed / runtime-unverified**.
 
-## L1281 — conditional processing inside ClipPath
+## L1281 — conditional-processing attributes on ClipPath are inert
 
-- The existing `TestClipPathSwitchSelectsFirstEligibleChild` in `clip_test.go` covers systemLanguage filtering, requiredFeatures filtering, no eligible child, language-prefix direction, and nested switch selection.
-- This checkpoint records the existing test inventory; it does not claim runtime verification. The test is grouped with the ClipPath tests rather than split into another file.
+- SVG 1.1 §5.8.6 explicitly says `requiredFeatures`, `requiredExtensions`, and `systemLanguage` have no effect on `clipPath` resources.
+- The existing `TestClipPathConditionalAttributesDoNotDisableReference` verifies that mismatching resource-root test attributes do not suppress the referenced clip geometry.
+- Removed the earlier invalid assumption that a `switch` child is permitted inside an SVG 1.1 `clipPath`; the content model does not include `switch`.
 - Evidence status: **Authored / source-reviewed / runtime-unverified**.
 
 ## Next sequence
 
-1. L1282: audit SVG 1.1 ClipPath child graphics categories against renderer dispatch and the static clause ledger; distinguish supported geometry from text and foreignObject limitations.
-2. Add only a clause-specific positive regression where the renderer claims support and no existing fixture exercises that behavior.
-3. Keep SVG 2-only ClipPath transform cases outside the SVG 1.1 denominator.
+1. L1282: audit SVG 1.1 `use` direct-reference error handling, including missing fragments, external IRIs, text targets, and namespace boundaries.
+2. L1283: audit allowed descriptive and animation child elements; descriptions must not contribute geometry, and unsupported animation must not be mistaken for static geometry.
+3. Keep text clipping outside implemented coverage until glyph geometry and clipping alpha are actually produced.
 4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available; do not mark authored tests as verified before execution.
