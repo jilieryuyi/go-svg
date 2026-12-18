@@ -9091,3 +9091,56 @@ func TestSVGClipComputedInheritanceAndInvalidValues(t *testing.T) {
 		})
 	}
 }
+
+// L1361: inspect computed values for cascade rollback keywords directly.
+// Raster output alone cannot distinguish several cases when a nested SVG's
+// own viewport or an ancestor clip masks the descendant's computed clip.
+func TestSVGClipComputedRevertAndRevertLayer(t *testing.T) {
+	const hint = "rect(1px, 7px, 6px, 2px)"
+	const lower = "rect(2px, 6px, 5px, 3px)"
+	root := &svgNode{name: "svg", children: []*svgNode{
+		{name: "style", text: `
+			#sheet-revert { clip: revert; }
+			#sheet-layer-base { clip: rect(2px, 6px, 5px, 3px); }
+			@layer base, override;
+			@layer base { #sheet-layer-rollback { clip: rect(2px, 6px, 5px, 3px); } }
+			@layer override { #sheet-layer-rollback { clip: revert-layer; } }
+			@layer base { #inline-layer-rollback { clip: rect(2px, 6px, 5px, 3px); } }
+			#sheet-important-revert { clip: revert !important; }
+			@layer important-base, important-override;
+			@layer important-base { #sheet-important-layer { clip: rect(2px, 6px, 5px, 3px) !important; } }
+			@layer important-override { #sheet-important-layer { clip: revert-layer !important; } }
+			@layer important-base { #inline-important-layer { clip: rect(2px, 6px, 5px, 3px) !important; } }
+		`},
+	}}
+	for _, child := range root.children {
+		child.parent = root
+	}
+	cases := []struct {
+		name, id, inline string
+		want string
+	}{
+		{name: "stylesheet revert discards author presentation hint", id: "sheet-revert", want: "auto"},
+		{name: "inline revert discards author presentation hint", id: "plain", inline: "clip: revert", want: "auto"},
+		{name: "stylesheet revert-layer restores lower named layer", id: "sheet-layer-rollback", want: lower},
+		{name: "inline revert-layer restores lower named layer", id: "inline-layer-rollback", inline: "clip: revert-layer", want: lower},
+		{name: "inline revert-layer falls through to presentation hint", id: "plain", inline: "clip: revert-layer", want: hint},
+		{name: "important stylesheet revert-layer restores lower important layer", id: "sheet-important-layer", want: lower},
+		{name: "important inline revert-layer exposes important stylesheet", id: "inline-important-layer", inline: "clip: revert-layer !important", want: lower},
+		{name: "important stylesheet revert discards author value", id: "sheet-important-revert", want: "auto"},
+	}
+	parent := svgStyle{clip: "auto"}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"id": tc.id, "clip": hint}
+			if tc.inline != "" {
+				attrs["style"] = tc.inline
+			}
+			child := &svgNode{name: "svg", attrs: attrs, parent: root}
+			got := styleFor(child, parent).clip
+			if got != tc.want {
+				t.Fatalf("computed clip = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
