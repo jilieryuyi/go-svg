@@ -2724,3 +2724,60 @@ func TestSVGNonScalingStrokeDashSegmentationUsesAffineHostDistance(t *testing.T)
 		t.Fatalf("second host-space dash endpoints = %#v", runs[1])
 	}
 }
+
+
+// L1395: reflections preserve host-space dash distances and phase from the
+// transformed path's start point, even when the affine determinant is negative.
+func TestSVGNonScalingStrokeDashSegmentationUnderReflection(t *testing.T) {
+	local := []pathPoint{{x: 1, y: 2}, {x: 9, y: 2}}
+	reflection := matrix{a: -1, d: 1, e: 12}
+	host := transformFloatPoints(local, reflection)
+	runs := splitDashRuns(host, false, []float64{2, 2}, 1)
+	if len(runs) != 2 {
+		t.Fatalf("reflected host-space dash segmentation produced %d runs, want 2: %#v", len(runs), runs)
+	}
+	closePoint := func(got pathPoint, x, y float64) bool {
+		return math.Abs(got.x-x) < 1e-9 && math.Abs(got.y-y) < 1e-9
+	}
+	// Reflection maps the path from (11,2) toward (3,2). Positive offset
+	// consumes one unit of the initial dash, leaving a one-unit first run.
+	if !closePoint(runs[0][0], 11, 2) ||
+		!closePoint(runs[0][len(runs[0])-1], 10, 2) {
+		t.Fatalf("reflected first dash endpoints = %#v, want (11,2)..(10,2)", runs[0])
+	}
+	if !closePoint(runs[1][0], 8, 2) ||
+		!closePoint(runs[1][len(runs[1])-1], 6, 2) {
+		t.Fatalf("reflected second dash endpoints = %#v, want (8,2)..(6,2)", runs[1])
+	}
+}
+
+// Closed non-scaling-stroke paths merge the first and last dash runs when
+// both touch the path seam, preserving a continuous run across closure.
+func TestSVGNonScalingStrokeClosedDashRunMergesAcrossSeam(t *testing.T) {
+	closed := []pathPoint{
+		{x: 0, y: 0}, {x: 4, y: 0}, {x: 4, y: 4}, {x: 0, y: 4}, {x: 0, y: 0},
+	}
+	runs := splitDashRuns(closed, true, []float64{3, 2}, 0)
+	if len(runs) != 3 {
+		t.Fatalf("closed host-space dash segmentation produced %d runs, want 3: %#v", len(runs), runs)
+	}
+	first := runs[0]
+	if len(first) < 3 || first[0] != (pathPoint{x: 0, y: 3}) ||
+		first[len(first)-1] != (pathPoint{x: 0, y: 3}) {
+		t.Fatalf("seam-spanning dash run endpoints = %#v, want closed run at (0,3)", first)
+	}
+	// The merged run travels through the closing edge, the seam, and the
+	// initial top edge; it must contain the seam point exactly once inside.
+	seamCount := 0
+	for i, point := range first {
+		if point == (pathPoint{x: 0, y: 0}) {
+			seamCount++
+			if i == 0 || i == len(first)-1 {
+				t.Fatalf("seam point unexpectedly became a run endpoint: %#v", first)
+			}
+		}
+	}
+	if seamCount != 1 {
+		t.Fatalf("merged seam point occurs %d times, want exactly once: %#v", seamCount, first)
+	}
+}
