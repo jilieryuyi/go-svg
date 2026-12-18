@@ -10152,3 +10152,10 @@ Added render-equivalence coverage in paint_test.go for path-length var() resolut
 Added grouped render-equivalence regressions in paint_test.go for custom-property inherit/unset, initial and revert producing a guaranteed-invalid custom property when no lower modeled origin exists, revert-layer revealing a lower layer declaration, and path-length invalid at computed-value time after var() substitution. The latter explicitly checks that a defined but type-invalid custom property does not activate the var() fallback and does not revive the pathLength presentation hint; the non-inherited path-length property computes to its initial none state.
 
 **Evidence status: authored / runtime-unverified.** These fixtures have not been executed. The layer rollback case depends on the current @layer parser and needs runtime confirmation; user-origin cascade and browser parity remain unverified.
+
+
+## Active SVG protocol coverage — L1421 cascade layer rollback (2026-12-18)
+
+Audited the layer collector and corrected a compile-time-invalid call that passed one argument to the two-argument ensureLayer helper. Rule collection now reads the already-registered layer index from layerOrder. Added a render-equivalence case for !important custom-property declarations proving the first declared layer wins in reversed important-layer order and revert-layer then exposes the next important layer. Removed a stray invalid top-level declaration from the earlier layer fixture.
+
+**Evidence status: authored / runtime-unverified.** The focused Go tests could not be executed in this environment because the GitHub host could not be resolved for a local clone. Do not claim runtime success. Remaining validation: gofmt, focused and full Go tests, parser behavior for nested/anonymous layers, and browser parity.
