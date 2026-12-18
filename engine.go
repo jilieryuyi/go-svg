@@ -6887,7 +6887,14 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  if total<=0{return path}
  phase:=math.Mod(offset,total);if phase<0{phase+=total}
  idx:=0
- for phase>=dash[idx]&&dash[idx]>0{phase-=dash[idx];idx=(idx+1)%len(dash)}
+ for {
+  if dash[idx]==0 {
+   if phase==0{break}
+   idx=(idx+1)%len(dash);continue
+  }
+  if phase<dash[idx]{break}
+  phase-=dash[idx];idx=(idx+1)%len(dash)
+ }
  remain:=dash[idx]-phase;on:=idx%2==0
  var runs [][]pathPoint;var current []pathPoint
  segments := 0
@@ -6899,8 +6906,9 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
   if math.IsInf(dx,0)||math.IsInf(dy,0)||math.IsNaN(dx)||math.IsNaN(dy){return nil}  length:=math.Hypot(dx,dy);if math.IsNaN(length)||math.IsInf(length,0){return nil};if length==0{continue};pos:=0.0
   for pos<length{
    if remain<=0{
+    zeroDash:=on&&remain==0&&len(current)==0
     if len(current)>1{runs=append(runs,current);current=nil}
-    if on&&remain==0&&len(current)==0{
+    if zeroDash{
      at:=a
      if pos>0{t:=pos/length;at=pathPoint{a.x+dx*t,a.y+dy*t}}
      // A zero-length dash is represented as a two-point zero-length
