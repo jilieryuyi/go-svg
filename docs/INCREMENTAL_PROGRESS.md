@@ -464,3 +464,14 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - This pass is a regression-fixture and boundary audit; it does not yet remove the conservative double charging documented in L1785.
 
 **Progress:** regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1787 — remove duplicate attribute budget debit (2026-12-19)
+
+- Attribute parsing now charges the complete attribute selector source span once to the caller's shared budget.
+- Nested namespace, identifier, and string decoding use a bounded local allowance sized to that already-charged source span. This prevents the previous repeated deductions from consuming the caller budget multiple times for the same bytes, while bounding the internal decode passes by the attribute source length.
+- Removed the extra pre-charge in compound specificity; the attribute parser owns the single caller-budget debit.
+- Repaired the escape-boundary test literals for hexadecimal escapes, escaped quotes, and escaped identifier characters.
+- The local allowance is intentionally a per-attribute work bound, not a claim that internal scans are a single physical pass. Escape consumer scans are bounded by the same finite source slice.
+
+**Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
