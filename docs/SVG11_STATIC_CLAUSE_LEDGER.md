@@ -2134,3 +2134,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|---|
 | GEO-BOUNDS-DB-004 | CSS Custom Properties; CSS Display; computed-value invalidation | Direct/nested `var()` fallbacks resolving to `none` exclude geometry; missing variables without fallback invalidate the declaration; `initial`/`unset` do not become `none` | `engine.go`: `svgNodeDisplayNone` and shared custom-property resolver | `engine_viewport_test.go`: `TestHiddenGeometryUsesStylesheetDisplayCascade` | Authored — unverified | Execute matrix; verify empty custom-property token streams, CSS-wide keywords, and cascade rollback |
+
+
+## L1514 — computed display for subtree paint-bound eligibility
+
+| ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|---|
+| GEO-BOUNDS-DB-005 | CSS Cascade; CSS Custom Properties; SVG paint/geometry bounds | Subtree paint-bound eligibility must ignore computed-hidden descendants using the same display resolution as analytical geometry bounds | `engine.go`: `svgSubtreeHasGeometryOnlyPaintBounds` and `svgSubtreeHasSupportedPaintBounds` → `svgNodeDisplayNone` | `engine_viewport_test.go`: `TestHiddenSubtreePaintBoundsUseComputedDisplay` | Implemented/test authored — unverified | Audit objectBoundingBox callers and verify cascade/var behavior under executed tests |
