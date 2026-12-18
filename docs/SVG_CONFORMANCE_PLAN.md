@@ -10673,3 +10673,10 @@ Corrected the layer collector to use the layer's previously registered index rat
 Extend the grouped path-length custom-property regressions with nested-layer and anonymous-layer rollback. The nested case checks the parent's implicit sublayer after nested children; the anonymous case checks independent anonymous layer identities. Preserve the important-layer reverse-order case in the same test function.
 
 **Status: authored — runtime-unverified.** Next verify with focused Go tests, then inspect repeated named layer statements and cross-style-element ordering. Do not claim layer conformance based on source inspection alone.
+
+
+## L1423 — cross-stylesheet layer ordering and mixed importance (2026-12-18)
+
+Add regressions for repeated named layers across multiple style elements, early layer-order statements whose rules occur later, and mixed normal/important declarations across layers. CSS Cascade requires a named layer to retain one identity across style sheets; the first layer-order declaration establishes its position. For important declarations, layer order reverses, and important declarations outrank all normal declarations.
+
+**Status: authored — runtime-unverified.** Follow-up should execute tests and audit layer order statements nested inside parent layers, repeated nested names, and important revert-layer rollback.
