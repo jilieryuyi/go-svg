@@ -4853,3 +4853,48 @@ func TestParsePathOmitsCoincidentArcAfterClosepath(t *testing.T) {
 		})
 	}
 }
+
+
+// L1464: every drawing-command family starts a new implicit subpath at the
+// closepath current point when no intervening moveto is present.
+func TestParsePathRestartsImplicitSubpathAfterClosepath(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		end  pathPoint
+	}{
+		{name: "line absolute", data: "M0 0 L10 0 Z L20 0", end: pathPoint{20, 0}},
+		{name: "line relative", data: "M0 0 L10 0 Z l20 0", end: pathPoint{20, 0}},
+		{name: "horizontal absolute", data: "M0 0 L10 0 Z H20", end: pathPoint{20, 0}},
+		{name: "horizontal relative", data: "M0 0 L10 0 Z h20", end: pathPoint{20, 0}},
+		{name: "vertical absolute", data: "M0 0 L10 0 Z V20", end: pathPoint{0, 20}},
+		{name: "vertical relative", data: "M0 0 L10 0 Z v20", end: pathPoint{0, 20}},
+		{name: "cubic absolute", data: "M0 0 L10 0 Z C5 0 15 0 20 0", end: pathPoint{20, 0}},
+		{name: "cubic smooth absolute", data: "M0 0 L10 0 Z S15 0 20 0", end: pathPoint{20, 0}},
+		{name: "quadratic absolute", data: "M0 0 L10 0 Z Q10 0 20 0", end: pathPoint{20, 0}},
+		{name: "quadratic smooth absolute", data: "M0 0 L10 0 Z T20 0", end: pathPoint{20, 0}},
+		{name: "arc absolute", data: "M0 0 L10 0 Z A5 5 0 0 1 20 0", end: pathPoint{20, 0}},
+		{name: "arc relative", data: "M0 0 L10 0 Z a5 5 0 0 1 20 0", end: pathPoint{20, 0}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			paths, err := parsePath(tt.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tt.data, err)
+			}
+			if len(paths) != 2 {
+				t.Fatalf("subpath count = %d, want 2", len(paths))
+			}
+			if !paths[0].closed {
+				t.Fatal("first subpath should remain closed")
+			}
+			second := paths[1].points
+			if len(second) < 2 {
+				t.Fatalf("implicit subpath has %d points, want at least 2", len(second))
+			}
+			if second[0] != (pathPoint{0, 0}) || second[len(second)-1] != tt.end {
+				t.Fatalf("implicit subpath endpoints = %#v .. %#v, want (0,0) .. %#v", second[0], second[len(second)-1], tt.end)
+			}
+		})
+	}
+}

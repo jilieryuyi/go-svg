@@ -10782,3 +10782,10 @@ Added a parser-level boundary regression that combines 255 half-circle arc tesse
 Fixed a parser edge case: when an arc follows Z and its endpoint equals the current point, SVG omits that arc. The parser previously could materialize an implicit subpath containing only the synthetic start point. It now avoids creating that subpath for an omitted arc while retaining normal arc validation and point accounting. Added absolute and relative regressions to the existing path_parser_test.go; each asserts that the closed original subpath remains the only subpath.
 
 **Status: implementation and regressions authored / source-reviewed / runtime-unverified.** Next: verify implicit-start point accounting for non-omitted L/H/V/C/Q/T/A commands after Z, including exact-limit and first-over-limit cases.
+
+
+## L1464 — implicit subpath restart after closepath (2026-12-18)
+
+Added a table-driven regression for drawing commands immediately following Z without a new moveto. It covers absolute/relative L, H, V and A, plus C, S, Q and T, asserting that a second subpath is created at the closepath current point and reaches the requested endpoint. This checks the implicit-start geometry path across straight segments, cubic/quadratic flattening and arc tessellation.
+
+**Status: regression authored / source-reviewed / runtime-unverified.** Next: strengthen aggregate-budget boundary coverage when the implicit start is synthesized after Z, including exact-limit and one-point-over cases.

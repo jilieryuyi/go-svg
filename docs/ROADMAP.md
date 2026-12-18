@@ -15298,3 +15298,10 @@ Added a parser-level exact-boundary regression combining arc tessellation and ex
 Corrected coincident-endpoint arc handling after closepath: omitted arcs no longer create phantom implicit subpaths. Added absolute/relative regression coverage in path_parser_test.go.
 
 **Validation: source-reviewed; runtime-unverified.** Next: audit implicit-start point accounting for drawing commands after Z.
+
+
+## 2026-12-18 — SVG conformance L1464
+
+Added grouped parser regressions for implicit subpath restart after Z across line, horizontal, vertical, cubic, smooth cubic, quadratic, smooth quadratic, and arc commands (absolute and relative where applicable).
+
+**Validation: source-reviewed; runtime-unverified.** Next: test the aggregate point-budget boundary with a synthesized post-Z start point.

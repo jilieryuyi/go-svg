@@ -10496,3 +10496,10 @@ Added `TestParsePathAcceptsExactAggregatePointBudgetAfterArcs` in the existing p
 Fixed phantom-subpath creation for absolute and relative coincident-endpoint arcs immediately following Z. Added TestParsePathOmitsCoincidentArcAfterClosepath in the existing path parser test file. The omitted arc must not create an implicit subpath; the original closed geometry remains unchanged.
 
 **Evidence: implementation/regression authored and source-reviewed; runtime-unverified.**
+
+
+### L1464 — implicit subpath restart after closepath
+
+Added `TestParsePathRestartsImplicitSubpathAfterClosepath` in `path_parser_test.go`, covering L/H/V/A absolute and relative forms and C/S/Q/T after Z. The test asserts the original subpath remains closed and the following drawing command starts a distinct subpath at the closepath current point.
+
+**Evidence: regression authored/source-reviewed; runtime-unverified.**
