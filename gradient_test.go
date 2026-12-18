@@ -3908,3 +3908,29 @@ func TestCSSDeclarationRejectsMismatchedCurlyBlock(t *testing.T) {
 		t.Fatalf("declaration after malformed block = %q, want %q", got, want)
 	}
 }
+
+func TestCSSPropertyIdentifierRejectsUnescapedPunctuation(t *testing.T) {
+	cases := []string{
+		`--bad!: red`,
+			`--bad,token: red`,
+			`--bad{token}: red`,
+			`--bad#token: red`,
+	}
+	for _, declaration := range cases {
+		t.Run(declaration, func(t *testing.T) {
+			if got := cssDeclarations(declaration); len(got) != 0 {
+				t.Fatalf("cssDeclarations(%q) = %#v; want invalid identifier ignored", declaration, got)
+			}
+		})
+	}
+}
+
+func TestCSSPropertyIdentifierAllowsEscapedPunctuation(t *testing.T) {
+	got := cssDeclarations(`--good\!: blue; --comma\,name: green`)
+	if value, ok := got["--good!"]; !ok || value != "blue" {
+		t.Fatalf("escaped exclamation custom property = %q, present=%v; want blue", value, ok)
+	}
+	if value, ok := got["--comma,name"]; !ok || value != "green" {
+		t.Fatalf("escaped comma custom property = %q, present=%v; want green", value, ok)
+	}
+}
