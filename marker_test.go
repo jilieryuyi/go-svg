@@ -12623,3 +12623,28 @@ func TestMarkerResourcePaintBoundsEmptyContentClipSuppressesPaint(t *testing.T) 
 	if !ok { t.Fatal("empty clip is a valid no-paint result") }
 	if bounds.valid { t.Fatalf("empty content clip should suppress paint, got %#v", bounds) }
 }
+
+func TestMarkerClipPathBoundsInContentSpaceMeasuresGeometryAndTransform(t *testing.T) {
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"userSpaceOnUse", "transform":"translate(3 4)"}}
+	rect := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"x":"2","y":"5","width":"7","height":"6","transform":"translate(1 2)"}}
+	clip.children = []*svgNode{rect}
+	bounds, supported, err := markerClipPathBoundsInContentSpace(clip, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16})
+	if err != nil { t.Fatal(err) }
+	if !supported { t.Fatal("userSpaceOnUse geometry clipPath should be supported") }
+	want := floatBounds{minX:6,minY:11,maxX:13,maxY:17,valid:true}
+	if bounds != want { t.Fatalf("clipPath bounds = %#v, want %#v", bounds, want) }
+}
+
+func TestMarkerClipPathBoundsRejectsObjectBoundingBoxAndIndirectUse(t *testing.T) {
+	objectBox := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"objectBoundingBox"}}
+	if _, supported, err := markerClipPathBoundsInContentSpace(objectBox, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err != nil || supported {
+		t.Fatalf("objectBoundingBox clipPath should remain unsupported, supported=%v err=%v", supported, err)
+	}
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI}
+	indirect := &svgNode{name:"use", namespaceURI:svgNamespaceURI, attrs:map[string]string{"href":"#group"}}
+	clip.children = []*svgNode{indirect}
+	group := &svgNode{name:"g", namespaceURI:svgNamespaceURI}
+	if _, supported, err := markerClipPathBoundsInContentSpace(clip, map[string]*svgNode{"group":group}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err != nil || supported {
+		t.Fatalf("indirect clipPath use should remain unsupported, supported=%v err=%v", supported, err)
+	}
+}
