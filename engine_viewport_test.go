@@ -19638,3 +19638,27 @@ func TestForeignObjectWhiteSpaceCSSWideKeywords(t *testing.T) {
 		})
 	}
 }
+
+
+// L1714 follow-up: CSS-wide keywords are resolved against the accumulated
+// SVG host inheritance chain, including intermediate ancestors.
+func TestForeignObjectInheritedWhiteSpaceCSSWideKeywordsAcrossHostChain(t *testing.T) {
+	for _, tc := range []struct {
+		name, middle, leaf, want string
+	}{
+		{name: "inherit through intermediate ancestor", middle: " INHERIT ", leaf: "unset", want: "pre-wrap"},
+		{name: "initial resets inherited value", middle: "initial", leaf: "inherit", want: "normal"},
+		{name: "unset retains ancestor value", middle: "pre-line", leaf: " UnSeT ", want: "pre-line"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{"white-space": "pre-wrap"}}
+			group := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"white-space": tc.middle}, parent: root}
+			foreign := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{"white-space": tc.leaf}, parent: group}
+			host := styleFor(foreign, styleFor(group, styleFor(root, svgStyle{fontSize: 16, currentColor: color.Black})))
+			got, err := foreignObjectInheritedTextMetrics(foreign, host)
+			if err != nil { t.Fatalf("foreignObjectInheritedTextMetrics: %v", err) }
+			if got.whiteSpace != tc.want { t.Errorf("whiteSpace=%q, want %q", got.whiteSpace, tc.want) }
+			if got.style["white-space"] != tc.want { t.Errorf("computed style white-space=%q, want %q", got.style["white-space"], tc.want) }
+		})
+	}
+}
