@@ -14464,7 +14464,7 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 ## 2026-12-18 — SVG conformance L1355: same-layer rollback and var() fallback
 
 - Added `TestNestedSVGClipRevertLayerSameLayerAndVarFallback` to `clip_test.go`.
-- Covered removing multiple matching declarations from the winning layer, var() fallback to `revert-layer`, and var() fallback to `revert`.
+- Covered removing multiple matching declarations from the winning layer, stylesheet and inline var() fallbacks to `revert-layer`, and var() fallback to `revert`.
 - Static audit found a likely gap: clip var() substitution happens after the property cascade, while the clip computed-value path does not re-run cascade for fallback-produced `revert-layer`.
 - This is a suspected defect, not a runtime-confirmed failure. No production code changed in this stage.
 - Go tests, gofmt, and independent renderer comparison remain unverified.
