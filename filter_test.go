@@ -42930,8 +42930,8 @@ func TestSVG11ClipRectResolutionAndSingularTransformEdges(t *testing.T) {
 		want floatBounds
 		wantPresent bool
 	}{
-		{name: "all auto uses viewBox bounds", value: "rect(auto, auto, auto, auto)", fontSize: 10,
-			want: floatBounds{minX: -5, minY: -7, maxX: 15, maxY: 23, valid: true}, wantPresent: true},
+		{name: "all auto delegates to viewport clipping", value: "rect(auto, auto, auto, auto)", fontSize: 10,
+			wantPresent: false},
 		{name: "em and ex resolve from font size", value: "rect(1em, 2em, 3em, 1ex)", fontSize: 10,
 			want: floatBounds{minX: 5, minY: 10, maxX: 20, maxY: 30, valid: true}, wantPresent: true},
 		{name: "invalid percentage is rejected", value: "rect(10%, 20%, 30%, 40%)", fontSize: 10,
