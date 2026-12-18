@@ -8274,3 +8274,22 @@ func TestClipPathUseInheritsAndOverridesClipRulePerInstance(t *testing.T) {
 		}
 	}
 }
+
+
+// L1276: SVG 1.1 permits text graphics in clipping paths, but this renderer
+// does not implement text layout yet. Keep that capability gap explicit and
+// deterministic rather than silently treating text as empty clip geometry.
+func TestClipPathTextChildReportsUnsupportedElement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+		<defs>
+			<clipPath id="text-clip">
+				<text x="1" y="16">clip text</text>
+			</clipPath>
+		</defs>
+		<rect width="32" height="20" fill="green" clip-path="url(#text-clip)"/>
+	</svg>`)
+	_, err := Render(src, Options{Width: 32, Height: 20})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render(text child in ClipPath) error = %v, want ErrUnsupportedElement", err)
+	}
+}
