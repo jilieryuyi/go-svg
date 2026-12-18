@@ -10282,3 +10282,35 @@ func TestClipPathResourceClipPathIntersectsAggregateSilhouette(t *testing.T) {
 		})
 	}
 }
+
+
+// L1288: the resource-level clip applies after the OR of every child
+// silhouette, and CSS style declarations are honored like presentation attrs.
+func TestClipPathResourceClipPathIntersectsMultiChildUnion(t *testing.T) {
+	render := func(definitions, clipID string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+			<defs>` + definitions + `</defs>
+			<rect width="20" height="10" fill="green" clip-path="url(#` + clipID + `)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 20, Height: 10})
+		if err != nil {
+			t.Fatalf("Render(multi-child resource clip-path): %v", err)
+		}
+		return img
+	}
+	got := render(`
+		<clipPath id="intersection"><rect width="12" height="10"/></clipPath>
+		<clipPath id="resource" style="clip-path:url(#intersection)">
+			<rect width="5" height="10"/>
+			<rect x="10" width="5" height="10"/>
+		</clipPath>`, "resource")
+	want := render(`
+		<clipPath id="expected">
+			<rect width="5" height="10"/>
+			<rect x="10" width="2" height="10"/>
+		</clipPath>`, "expected")
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("resource-level clip-path did not intersect the OR-combined multi-child silhouette")
+	}
+}
