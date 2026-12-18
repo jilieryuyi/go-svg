@@ -14096,3 +14096,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - feImage remains on the next audit item because its referenced-resource behavior and child content model require a separate check; do not infer support merely from acceptance elsewhere.
 - Status: implemented, unverified; GitHub CI remains non-blocking per project direction. Focused Filter tests and the full Go suite still need execution in a local Go environment.
 - Next L1295: audit feImage descriptive/animation descendants and SVG 1.1/2 content-model differences, then verify namespace handling and preserve-aspect-ratio behavior.
+
+
+## 2026-12-18 — SVG conformance L1295: feImage child content model
+
+- Audited the existing feImage child validation: it intentionally accepts descriptive elements plus animate, set, and animateTransform, while rejecting animateMotion.
+- Added grouped render-equivalence coverage to filter_test.go for each accepted animation form and descriptive descendants, using an embedded raster image fixture.
+- Added a negative regression confirming animateMotion is rejected under feImage. This preserves the narrower primitive-specific content model rather than broadening all animation names indiscriminately.
+- No production-code change was required: the existing feImage branch already implements this distinction. The work closes a missing regression-coverage gap.
+- Status: tests added, not executed in this environment. GitHub CI remains non-blocking per project direction.
+- Next L1296: audit SVG namespace identity for Filter primitive descendants (especially foreign-namespace elements whose local names collide with animate, set, animateTransform, title, or desc), then check the SVG 1.1/2 compatibility boundary.
