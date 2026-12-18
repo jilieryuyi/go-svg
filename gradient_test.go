@@ -3310,3 +3310,13 @@ func TestGradientVarCommentsDoNotCorruptArgumentsOrValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L1745: var() must be a complete CSS function token, not an identifier suffix.
+func TestCSSVarFunctionRequiresIdentifierBoundary(t *testing.T) {
+	for _, raw := range []string{"myvar(--paint)", "prefix/**/var(--paint)", "-var(--paint)"} {
+		got, err := resolveCSSVariables(nil, raw)
+		if err != nil { t.Fatalf("resolveCSSVariables(%q) error = %v", raw, err) }
+		if got != raw { t.Errorf("resolveCSSVariables(%q) = %q, want unchanged input", raw, got) }
+	}
+}
