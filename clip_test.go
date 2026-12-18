@@ -8899,3 +8899,56 @@ func TestNestedSVGClipRevertLayerSameLayerAndVarFallback(t *testing.T) {
 		})
 	}
 }
+
+ 
+// L1357: var()-produced revert-layer keywords may occur in successive
+// author layers. Each rollback must remove only the current winning layer
+// and continue until a concrete lower-layer value is found.
+func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<style>${STYLESHEET}</style>
+		<svg id="nested" x="8" y="5" width="16" height="12"
+			viewBox="-4 -2 8 6" preserveAspectRatio="none"
+			transform="translate(1 0) rotate(7 0 0)"
+			clip="rect(1px, 6px, 5px, 2px)" style="clip: ${INLINE_CLIP}">
+			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
+		</svg>
+	</svg>`
+	render := func(stylesheet, inlineClip string) *image.RGBA {
+		t.Helper()
+		src := strings.NewReplacer("${STYLESHEET}", stylesheet,
+			"${INLINE_CLIP}", inlineClip).Replace(document)
+		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
+		if err != nil { t.Fatalf("Render(stylesheet=%q, inline clip=%q): %v", stylesheet, inlineClip, err) }
+		return img
+	}
+	rect := "rect(1px, 6px, 5px, 2px)"
+	base := render("@layer base { #nested { clip: "+rect+"; } }", "")
+	cases := []struct {
+		name, stylesheet, inlineClip string
+	}{
+		{name: "two successive stylesheet var rollbacks",
+			stylesheet: "@layer base, middle, top; "+
+				"@layer base { #nested { clip: "+rect+"; } } "+
+				"@layer middle { #nested { clip: var(--missing-middle, revert-layer); } } "+
+				"@layer top { #nested { clip: var(--missing-top, revert-layer); } }"},
+		{name: "inline then two successive stylesheet var rollbacks",
+			stylesheet: "@layer base, middle, top; "+
+				"@layer base { #nested { clip: "+rect+"; } } "+
+				"@layer middle { #nested { clip: var(--missing-middle, revert-layer); } } "+
+				"@layer top { #nested { clip: var(--missing-top, revert-layer); } }",
+			inlineClip: "var(--missing-inline, revert-layer)"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.stylesheet, tc.inlineClip)
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					if actual, expected := got.RGBAAt(x, y), base.RGBAAt(x, y); actual != expected {
+						t.Fatalf("rollback chain differs from base-layer raster at (%d,%d): got %#v, want %#v", x, y, actual, expected)
+					}
+				}
+			}
+		})
+	}
+}
