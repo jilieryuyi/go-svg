@@ -3048,3 +3048,41 @@ func TestGradientCurrentColorUsesNestedUseInstanceStyle(t *testing.T) {
 		})
 	}
 }
+
+
+// L1738: custom properties declared on distinct Use hosts remain scoped to
+// their own referenced gradient instances, alongside inherited currentColor.
+func TestGradientCustomPropertiesAreIsolatedAcrossUseInstances(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8" viewBox="0 0 20 8">
+		<defs>
+			<g id="custom-shape">
+				<linearGradient id="custom-instance-paint">
+					<stop offset="0" stop-color="var(--instance-paint)"/>
+					<stop offset="1" stop-color="var(--instance-paint)"/>
+				</linearGradient>
+				<rect width="10" height="8" fill="url(#custom-instance-paint)"/>
+			</g>
+		</defs>
+		<use href="#custom-shape" x="0" style="--instance-paint: #ff0000"/>
+		<use href="#custom-shape" x="10" style="--instance-paint: #0000ff"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(gradient custom properties in Use instances): %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		x int
+		want color.NRGBA
+	}{
+		{name: "first Use custom property", x: 4, want: color.NRGBA{R: 255, A: 255}},
+		{name: "second Use custom property", x: 15, want: color.NRGBA{B: 255, A: 255}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(img.At(tc.x, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("gradient stop color in Use instance = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
