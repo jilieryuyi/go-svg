@@ -10337,3 +10337,21 @@ Source audit traced geometry property resolution through the rounded rectangle p
 Added `TestRoundedRectPathLengthTransformedDashCalibration` in `rounded_rect_test.go`. The new raster oracle checks rounded rectangle pathLength dash calibration under nested non-uniform scale and rotation plus non-uniform scale, for ordinary and non-scaling strokes. Explicit dash lengths are derived from local outline distance or the composed host-space outline, respectively.
 
 **Evidence: authored / runtime-unverified.** No production change; execution and independent browser comparison remain outstanding. Next: consolidate pathLength coverage and mark evidence levels for each geometry and style consumer.
+
+
+## Active SVG protocol coverage — L1445 pathLength matrix (2026-12-18)
+
+| Area | Current evidence | Remaining qualification |
+|---|---|---|
+| Geometry consumers | Source dispatch and tests for path, line, polyline, polygon, rect, circle, ellipse; rounded rect has dedicated cases | Render tests authored, not runtime-verified |
+| Property applicability | Seven geometry types accepted; containers/resources and foreign namespace rejected | Runtime-unverified |
+| Cascade and values | Attribute/CSS precedence, invalid fallback, CSS var() and use host fallback tests | Runtime-unverified |
+| Dash semantics | dasharray, dashoffset, percentage preservation, calc() split, inherited metadata | Runtime-unverified |
+| Geometry distance | Curves, closed contours, multiple subpaths, local-space calibration | Runtime-unverified |
+| Transform modes | Path nested transforms and rounded-rect ordinary/non-scaling comparisons | Runtime-unverified; non-path transformed matrix still a gap |
+| Reference instances | use host custom-property fallback and line equivalence | Broader referenced path/shape rendering comparisons remain a gap |
+| External oracle | None recorded | Independent browser/reference comparison outstanding |
+
+The audit traced each geometry consumer to svgStrokeStyleWithPathLength and cross-checked the existing tests, including the all-geometry smoke fixture and use custom-property tests. pathLength applies to geometry elements, not to use as a container; tests should therefore validate the referenced geometry's computed value and instance context rather than treating use as a pathLength target.
+
+Evidence level: source-reviewed + tests-authored; runtime-unverified. No production code change. This matrix does not establish 100% verified protocol coverage. Next: add transformed circle/ellipse/line/polygon comparisons and broaden use path/shape instance equivalence, then execute Go and browser-reference validation.
