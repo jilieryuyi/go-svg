@@ -11350,3 +11350,15 @@ Added a regression with transforms distributed across the outer ancestor group, 
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; verify coordinate-space and matrix-order expectations.
 
 This regression is grouped in `engine_viewport_test.go`. It does not establish full transform/clipPath conformance; specification cross-checking and runtime validation remain open.
+
+## 2026-12-18 — L1616: nested viewport overflow and instance ClipPath intersection
+
+Added a three-constraint regression combining the referenced SVG viewport's overflow policy, the instantiated symbol viewport's overflow policy, and an outer use-instance ClipPath. Each constraint is rendered independently, then all three are enabled together beneath rotation and non-uniform scaling. The combined alpha mask must be contained by each individual mask, and each boundary must demonstrably exclude some otherwise-painted content.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Exercise referenced SVG viewport overflow independently.
+- [x] Exercise symbol viewport overflow and outer use-instance ClipPath as separate constraints; assert their combined intersection.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison; investigate each boundary separately if masks differ.
+
+Regression remains in `engine_viewport_test.go`. It is a targeted interaction test, not proof that every SVG clipping-order case is conformant.
