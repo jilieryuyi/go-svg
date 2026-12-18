@@ -9451,6 +9451,12 @@ func TestSVGCustomPropertyRollbackAcrossLayersAndComputedInvalidity(t *testing.T
 		})
 	}
 
+	invalidNode := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "invalid-chain"}, parent: root}
+	resolved, err := resolveCSSVariables(invalidNode, "var(--value, consumer-fallback)")
+	if err != nil || resolved != "consumer-fallback" {
+		t.Fatalf("invalid winning custom property substitution = (%q, %v), want (%q, nil)", resolved, err, "consumer-fallback")
+	}
+
 	parent := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "inherited-parent"}, parent: root}
 	child := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "inherited-child"}, parent: parent}
 	got, ok := cssCustomPropertyValue(child, "--inherited")
