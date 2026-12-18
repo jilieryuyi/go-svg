@@ -8272,10 +8272,102 @@ func drawFloatStrokeCap(dst *image.RGBA,end,adjacent pathPoint,c color.Color,wid
 }
 
 func parseFloatPoints(raw string) []pathPoint {
- fields:=strings.FieldsFunc(strings.TrimSpace(raw),func(r rune)bool{return r==','||r==' '||r=='\n'||r=='\t'||r=='\r'})
- out:=make([]pathPoint,0,len(fields)/2)
- for i:=0;i+1<len(fields);i+=2{x,e1:=strconv.ParseFloat(fields[i],64);y,e2:=strconv.ParseFloat(fields[i+1],64);if e1==nil&&e2==nil&&!math.IsNaN(x)&&!math.IsNaN(y)&&!math.IsInf(x,0)&&!math.IsInf(y,0){out=append(out,pathPoint{x,y})}}
- return out
+	points, ok := parseSVGPointList(raw)
+	if !ok {
+		return nil
+	}
+	return points
+}
+
+// parseSVGPointList parses the SVG 1.1 points grammar as coordinate pairs.
+// Unlike path data, each coordinate pair requires comma-wsp between x and y;
+// signs alone do not delimit adjacent point coordinates. Malformed input is
+// rejected as a whole so callers never render a silently truncated point list.
+func parseSVGPointList(raw string) ([]pathPoint, bool) {
+	skipWhitespace := func(i int) int {
+		for i < len(raw) && (raw[i] == ' ' || raw[i] == '\\n' || raw[i] == '\\r' || raw[i] == '\\t') {
+			i++
+		}
+		return i
+	}
+	parseNumber := func(i int) (float64, int, bool) {
+		start := i
+		if i < len(raw) && (raw[i] == '+' || raw[i] == '-') {
+			i++
+		}
+		digits := 0
+		for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {
+			i++
+			digits++
+		}
+		if i < len(raw) && raw[i] == '.' {
+			i++
+			for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {
+				i++
+				digits++
+			}
+		}
+		if digits == 0 {
+			return 0, start, false
+		}
+		if i < len(raw) && (raw[i] == 'e' || raw[i] == 'E') {
+			i++
+			if i < len(raw) && (raw[i] == '+' || raw[i] == '-') {
+				i++
+			}
+			exponentStart := i
+			for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {
+				i++
+			}
+			if exponentStart == i {
+				return 0, start, false
+			}
+		}
+		value, err := strconv.ParseFloat(raw[start:i], 64)
+		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+			return 0, start, false
+		}
+		return value, i, true
+	}
+	consumeSeparator := func(i int) (int, bool) {
+		start := i
+		i = skipWhitespace(i)
+		hadWhitespace := i > start
+		if i < len(raw) && raw[i] == ',' {
+			i++
+			return skipWhitespace(i), true
+		}
+		return i, hadWhitespace
+	}
+
+	i := skipWhitespace(0)
+	if i == len(raw) {
+		return nil, true
+	}
+	points := make([]pathPoint, 0, 8)
+	for {
+		x, next, ok := parseNumber(i)
+		if !ok {
+			return nil, false
+		}
+		i, ok = consumeSeparator(next)
+		if !ok || i >= len(raw) {
+			return nil, false
+		}
+		y, next, ok := parseNumber(i)
+		if !ok {
+			return nil, false
+		}
+		points = append(points, pathPoint{x: x, y: y})
+		i = skipWhitespace(next)
+		if i == len(raw) {
+			return points, true
+		}
+		i, ok = consumeSeparator(i)
+		if !ok || i >= len(raw) {
+			return nil, false
+		}
+	}
 }
 
 func adaptiveEllipseSegments(rx, ry float64, m matrix) int {
