@@ -12422,3 +12422,8 @@ Added a public-render equivalence regression for `marker-start`, `marker-mid`, a
 Audited `renderMarkers`: the Marker resource is styled from its own tree and receives only `context-fill`/`context-stroke` channels from the referencing graphics element. Added a grouped style-cascade regression proving Marker-owned `fill` remains independent while descendant `context-fill` and `context-stroke` resolve to the referencing element's paint and retain context-paint metadata.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+## L1833 — Marker resource rendering through `<use>`
+
+Added an end-to-end pixel-equivalence regression comparing a path carrying `marker-end` when painted directly versus when referenced from `<use>`. The test isolates whether the referenced graphics element's computed Marker value survives instance rendering and resolves the same Marker resource.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
