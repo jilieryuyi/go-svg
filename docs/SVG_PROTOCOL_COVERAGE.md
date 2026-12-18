@@ -8388,3 +8388,11 @@ The L1255 fixture's generated group start tag was also corrected so its optional
 Status: **Authored — unverified**. Local Go tests and independent renderer comparison remain outstanding.
 
 Next L1257: reuse the same referenced subtree through multiple nested consumers with distinct transforms and clip combinations, checking per-consumer geometry and compositing-surface isolation. Keep related cases grouped in `clip_test.go`.
+
+## L1257 — shared nested-use consumer isolation (2026-12-18)
+
+Added `TestSharedNestedUseConsumersKeepClipAndOpacityStateInstanceLocal` to `clip_test.go`. Two differently transformed `<use>` consumers share one nested referenced subtree, including an internal objectBoundingBox clip and an independent target-level objectBoundingBox clip. Pixel probes check the per-instance painted overlap, one-time group opacity, clipped regions, and that a later independent sibling remains opaque and unclipped.
+
+Status: **Authored — unverified**; local Go execution and independent renderer comparison remain outstanding.
+
+Next L1258: cover empty and degenerate descendant geometry around valid objectBoundingBox consumers, and establish the implementation's behavior for non-finite inputs without assuming malformed SVG is valid.
