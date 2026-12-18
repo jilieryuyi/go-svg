@@ -11032,3 +11032,15 @@ Expanded `TestNestedSVGViewportMappingMatchesRootViewportRaster` from corner/cen
 
 The matrix now checks 18 alignment/mode combinations plus `none`. It remains in the existing viewport test file. Runtime and independent-renderer validation are pending.
 
+
+
+
+## L1529 — referenced SVG viewport alignment in use-instance objectBoundingBox clipping (2026-12-18)
+
+**Progress: 2/3 tasks complete (about 67%); runtime execution and independent-renderer comparison remain pending.**
+
+- [x] Extend the existing `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` table with referenced nested-`svg` instances using horizontal and vertical `meet` alignment at minimum/maximum edges.
+- [x] Add `slice` alignment variants for referenced nested-`svg` instances; keep all cases in `engine_viewport_test.go` rather than creating another test file.
+- [ ] Execute focused/full Go tests and vet; compare the referenced-`svg` instance bounds and clipping pixels with an independent SVG renderer.
+
+The new cases distinguish content placement within a non-square `use` viewport and verify the objectBoundingBox clip against the referenced SVG viewport's aligned geometry. They extend L1522's `preserveAspectRatio="none"` case and complement the existing `symbol` alignment matrix; they do not claim full `use`, viewport, clipping, or global SVG conformance. Source and regression are committed on `main`; runtime evidence remains outstanding.
