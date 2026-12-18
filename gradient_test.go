@@ -3386,3 +3386,17 @@ func TestCSSVarAcyclicFallbackDependencyRemainsValid(t *testing.T) {
 	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
 	if got != "#123456" { t.Fatalf("resolved value = %q, want #123456", got) }
 }
+
+
+func TestCSSVarDependencyCycleBeyondGraphDepthLimitIsInvalid(t *testing.T) {
+	var declarations strings.Builder
+	const count = 70
+	for i := 0; i < count; i++ {
+		next := (i + 1) % count
+		fmt.Fprintf(&declarations, "--deep-%d: var(--deep-%d);", i, next)
+	}
+	n := &svgNode{attrs: map[string]string{"style": declarations.String()}}
+	got, err := resolveCSSVariables(n, "var(--deep-0, 42px)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	if got != "42px" { t.Fatalf("resolved value = %q, want fallback 42px for over-depth cycle", got) }
+}
