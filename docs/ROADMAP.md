@@ -17078,3 +17078,13 @@ Audited the filter interpolation resolver, inherited definition-tree style, prem
 - [x] Audit inherited interpolation and color-space conversion paths across Filter primitives.
 - [x] Add rendered feDropShadow coverage for default, filter-level, and primitive-level interpolation.
 - [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
+
+
+## 2026-12-19 — L1660: color-operation alpha-boundary audit
+
+Audited the per-primitive sRGB/linearRGB conversion boundaries and the unassociated-channel processing in `feColorMatrix` and `feComponentTransfer`, including arithmetic-composite values whose RGB channels can exceed alpha, zero-alpha stored RGB, alpha-changing matrix rows, and alpha transfer functions. Existing rendered coverage already exercises multi-primitive linearRGB named-result conversion, arithmetic-to-matrix chains with zero alpha, and named-result reuse. Added one consolidated unit regression in the existing `filter_test.go` covering over-alpha input clamping, transparent hidden RGB, matrix output-alpha premultiplication, and component-transfer alpha curves. No production defect was demonstrated by this audit.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit matrix/transfer input normalization, output alpha, and consecutive primitive color-space boundaries.
+- [x] Add focused alpha-boundary regression cases beside existing Filter tests.
+- [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
