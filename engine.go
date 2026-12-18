@@ -4215,12 +4215,21 @@ func decodeCSSIdentifierTokenWithinBudget(raw string,budget *int)(string,bool) {
 	return decodeCSSIdentifierWithinBudget(raw,budget)
 }
 func cssAttributeSelectorEnd(s string,start int)(int,bool){
-	if start>=len(s)||s[start]!='['{return start,false}
+	budget:=len(s)-start
+	return cssAttributeSelectorEndWithinBudget(s,start,&budget)
+}
+func cssAttributeSelectorEndWithinBudget(s string,start int,budget *int)(int,bool){
+	if budget==nil||start>=len(s)||s[start]!='['{return start,false}
+	if *budget<=0{return start,false};*budget--
 	quote:=byte(0)
 	for i:=start+1;i<len(s);i++{
+		if *budget<=0{return i,false};*budget--
 		c:=s[i]
-		if quote!=0{if c=='\\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return i,false};i=next-1;continue};if c==quote{quote=0};continue}
-		if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return i,false};i=next-1;continue}
+		if quote!=0{
+			if c=='\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return i,false};extra:=next-i-1;if extra>*budget{*budget=0;return i,false};*budget-=extra;i=next-1;continue}
+			if c==quote{quote=0};continue
+		}
+		if c=='\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return i,false};extra:=next-i-1;if extra>*budget{*budget=0;return i,false};*budget-=extra;i=next-1;continue}
 		if c=='"'||c=='\''{quote=c;continue}
 		if c==']'{return i+1,true}
 	}
@@ -4929,7 +4938,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 		case '#','.' :
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifierWithinBudget(s[st:i],budget);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
-			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if _,_,_,valid:=parseCSSAttributeFlagsWithinBudget(s[i:j],budget);!valid{return 0,0,0,false};classes++;i=j
+			j,valid:=cssAttributeSelectorEndWithinBudget(s,i,budget);if !valid{return 0,0,0,false};if _,_,_,valid:=parseCSSAttributeFlagsWithinBudget(s[i:j],budget);!valid{return 0,0,0,false};classes++;i=j
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAtWithinBudget(s,i,budget);if !valid{return 0,0,0,false};i=next
 			switch name {
