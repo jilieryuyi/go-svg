@@ -12444,3 +12444,8 @@ Added grouped regressions for anonymous nested layers under the same named paren
 ## L1805 — important revert-layer in nested and anonymous layers (2026-12-19)
 
 Added grouped custom-property regressions for `revert-layer !important` in a nested child layer and for important declarations in two independent anonymous layers. The nested case verifies rollback is scoped to the winning child layer and reveals an earlier important declaration in another layer; the anonymous case verifies important layer ordering is reversed and the first anonymous layer wins. Runtime/browser validation remains pending.
+
+
+## L1806 — recovery after malformed CSS layer syntax (2026-12-19)
+
+Added a grouped parser regression containing an invalid dotted layer path and an invalid layer-order list, followed by valid layer blocks. The test asserts malformed constructs are skipped and later valid rules are still collected. This records parser recovery behavior only; runtime validation remains pending.
