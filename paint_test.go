@@ -3235,7 +3235,7 @@ func TestSVGManualClosureRemainsOpenAtStrokeSeam(t *testing.T) {
 	if !bytes.Equal(closedButt.Pix, closedRound.Pix) {
 		t.Fatal("closed path seam unexpectedly used stroke-linecap")
 	}
-	openButt, openRound := render("M3 3 H12 V12 H3", "butt"), render("M3 3 H12 V12 H3", "round")
+	openButt, openRound := render("M3 3 H12 V12 H3 V3", "butt"), render("M3 3 H12 V12 H3 V3", "round")
 	if bytes.Equal(openButt.Pix, openRound.Pix) {
 		t.Fatal("manually closed open subpath ignored its endpoint linecaps")
 	}
