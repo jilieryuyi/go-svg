@@ -2050,3 +2050,12 @@ The render path now passes the already-computed `s.clip` value into `foreignObje
 | TEST-DB-001 | Go test source integrity for SVG 1.1 clip parser | Remove a second identical `TestSVG11ClipValueParser` declaration while preserving the complete parser input table and assertions | `clip_test.go`: duplicate declaration removed; source scan reports 212 test functions and no duplicate names | Source-level duplicate scan complete; runtime-unverified | Run gofmt, focused clip tests, full Go tests, and vet after resolving the deferred module-path issue. |
 
 **Evidence boundary:** a source scan confirms one declaration remains and no duplicate test function names remain in `clip_test.go`; this is not a substitute for Go compilation or test execution.
+
+
+## L1498 — SVG 1.1 clip length units and applicability cross-check (2026-12-18)
+
+| ID | Clause area | Atomic behavior / source path | Regression evidence | Evidence state | Remaining verification |
+|---|---|---|---|---|---|
+| CLIP-DB-063 | SVG 1.1 §§7.10, 14.3.3 | Resolve unitless, px, physical, em/ex clip lengths in the active user coordinate system; apply legacy clip in nested SVG, foreignObject, Pattern, and Marker rendering contexts | `engine_viewport_test.go`: `TestForeignObjectViewportClipResolvesLengthUnits`, `TestForeignObjectViewportClipRejectsEmptyAndReversedRectangles`; Pattern tests in `pattern_test.go`; Marker tests in `marker_test.go` | Source cross-check and regression authorship complete; runtime-unverified | Run focused suites, gofmt, full tests, vet, and independent renderer comparisons. Audit remaining cascade and coordinate-system edge cases. |
+
+The SVG 1.1 Recommendation specifies that viewport-establishing elements, Pattern, and Marker are the applicable `clip` targets; unitless values represent current user coordinates, while supported unit identifiers include em, ex, px, pt, pc, cm, mm, and in. Percentages are not part of the `clip` property value grammar. This entry records a bounded source audit, not full SVG 1.1 coverage completion.
