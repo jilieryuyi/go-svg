@@ -12897,7 +12897,8 @@ Runtime and protocol conformance acceptance remain pending.
 - [x] Negative XML presentation-attribute radii resolve as `auto`; when both radii are auto the used radii are zero.
 - [ ] Execute focused Go regression tests.
 - [ ] Compare CSS-wide rollback and negative-value computed styles against an independent browser.
-- [x] Verify `revert` restores the initial `auto` radius and `revert-layer` exposes the presentation hint.\n- [ ] Add named-layer rollback coverage, including important declarations.
+- [x] Verify `revert` restores the initial `auto` radius and `revert-layer` exposes the presentation hint.
+- [ ] Add named-layer rollback coverage, including important declarations.
 
 Runtime and protocol conformance acceptance remain pending.
 
