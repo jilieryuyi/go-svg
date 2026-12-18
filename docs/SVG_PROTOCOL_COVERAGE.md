@@ -11464,3 +11464,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## 2026-12-18 — L1631: marker property cascade
 
 `engine_viewport_test.go`: `TestSVGMarkerPropertiesResolveThroughPresentationAndCSSCascade` checks presentation-attribute `marker-start`, CSS `marker-mid` through `var()`, CSS `marker-end`, inherited child values, and explicit `none`. This confirms computed style only; the renderer still lacks a verified marker resource painting/placement implementation. Marker geometry, orient, markerUnits, reference points, viewBox, clipping, and context paint remain uncovered. Evidence state: authored regression only; execution and independent-renderer comparison pending.
+
+
+## L1632 — referenced Marker resources and display suppression
+
+`marker_test.go`: `TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone` compares normal rendering with a referenced Marker carrying `display:none` and a referenced Marker beneath a `display:none` ancestor. The regression protects the SVG 2 resource-reference behavior; execution and independent-renderer comparison pending.
