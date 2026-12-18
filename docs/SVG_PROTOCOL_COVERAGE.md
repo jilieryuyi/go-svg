@@ -10320,6 +10320,6 @@ Added `TestSVGPathLengthDashOffsetRestartsAfterClosedSubpath` to `paint_test.go`
 
 ## Active SVG protocol coverage — L1442 rounded rectangle pathLength (2026-12-18)
 
-Added `TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter` to the existing `rounded_rect_test.go`. The test uses a high-precision perimeter derived from `roundedRectPath` as an independent dash-length oracle and compares calibrated `pathLength="1"` / dasharray `0.25 0.25` rendering against explicit perimeter-derived dash lengths on the same rounded rectangle.
+Added `TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter` to the existing `rounded_rect_test.go`. The test uses a perimeter derived from `roundedRectPath` using the renderer's pathLength sampling tolerance as an independent dash-length oracle and compares calibrated `pathLength="1"` / dasharray `0.25 0.25` rendering against explicit perimeter-derived dash lengths on the same rounded rectangle.
 
 The consumer audit reviewed `rect`, `circle`/`ellipse`, `line`, `polygon`/`polyline`, and `path` integration with `svgStrokeStyleWithPathLength`. Rounded rectangle geometry was the newly identified missing direct fixture. **Evidence status: test authored / runtime-unverified**; no production change. Next: test rounded-rectangle radius resolution and transformed/non-scaling stroke combinations.
