@@ -9417,3 +9417,14 @@ Audited `color`, `fill`, and `stroke` after custom-property substitution. Fixed 
 Added `TestSVGInvalidSubstitutedPaintPreservesInheritedState` and `TestSVGPaintCustomPropertyFallbackAndCurrentColor` to `clip_test.go`.
 
 Evidence state: **Implementation and regression authored — runtime unverified**. No Go formatting, tests, vet, or browser comparison has been executed. Paint grammar and paint-server fallback coverage remain incomplete; cascade-aware substituted `revert` / `revert-layer` remains a separate open item.
+
+
+## Active SVG protocol coverage — L1374 update (2026-12-18)
+
+Audited paint-server fallback behavior after custom-property substitution. Existing parsing and resource resolution retain `url()` fallback paints for missing resources, wrong resource types, and cyclic/unusable gradients. Added integration coverage in the existing `context_paint_test.go`:
+- `TestContextFillCustomPropertyPreservesMissingPaintServerFallback`
+- `TestContextStrokeCustomPropertyPreservesWrongTypePaintServerFallback`
+
+No production change was made because this audit did not establish a production defect in the existing resolver. The new cases verify the substitution-to-context-paint integration when executed.
+
+Evidence state: **Regression authored — runtime unverified**. No Go formatting, tests, vet, or browser comparison has been run. Next L1375: implement a shared cascade-aware rollback path for `revert` and `revert-layer` produced by `var()` substitution, preserving declaration source, origin, importance, and layer semantics.
