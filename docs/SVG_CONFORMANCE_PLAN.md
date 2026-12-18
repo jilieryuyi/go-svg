@@ -10744,3 +10744,9 @@ Add a public-render regression with pathLength calibration and two visible subpa
 Add a single renderer fixture that forces the tighter pathLength measurement parse beyond the sampling cap while retaining display-tolerance geometry. Keep a closed visible subpath followed by an open visible subpath, then insert move-only and degenerate closed subpaths between them. Compare complete pixels and require visible output in both later subpaths.
 
 **Status: authored / source-reviewed / runtime-unverified.** The fixture combines the L1452 fallback trigger with L1453/L1454 phase-reset and degenerate-geometry assertions. Browser interoperability and runtime behavior remain unverified. Next: execute focused Go tests, inspect any failures, and extend transform/vector-effect parity if the combined oracle is stable.
+
+## L1456 — fallback coordinate calibration across vector effects (2026-12-18)
+
+Extend the combined L1455 fixture to compute retained display-polyline length independently in local and non-uniformly transformed host coordinates, including closed-subpath closure. Compare pathLength-calibrated rendering with explicit dash distances for ordinary transformed strokes and `non-scaling-stroke`; retain degenerate-subpath pixel parity and visible-region assertions.
+
+**Status: authored / source-reviewed / runtime-unverified.** The test now checks both coordinate-distance oracles against the same cap-triggered fallback fixture. Actual renderer execution and browser interoperability remain unverified. Next: run focused tests and formatting, then investigate any mismatch before adding further coverage.
