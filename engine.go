@@ -5982,17 +5982,28 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.strokeWidth = number(v, 1) }
 	}
 	if v, ok := property("opacity"); ok {
-		if strings.EqualFold(v, "inherit") { s.opacity = parent.opacity
-		} else if strings.EqualFold(v, "initial") || strings.EqualFold(v, "unset") { s.opacity = 1
-		} else { s.opacity = parseOpacity(v, 1) }
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "inherit": s.opacity = parent.opacity
+		case "initial", "unset", "revert", "revert-layer": s.opacity = 1
+		default: s.opacity = parseOpacity(v, 1)
+		}
 	}
 	if v, ok := property("fill-opacity"); ok {
-		if strings.EqualFold(v, "initial") { s.fillOpacity = 1
-		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.fillOpacity = parseOpacity(v, 1) }
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial", "revert", "revert-layer": s.fillOpacity = 1
+		case "inherit", "unset": s.fillOpacity = parent.fillOpacity
+		default: s.fillOpacity = parseOpacity(v, parent.fillOpacity)
+		}
 	}
 	if v, ok := property("stroke-opacity"); ok {
-		if strings.EqualFold(v, "initial") { s.strokeOpacity = 1
-		} else if !strings.EqualFold(v, "inherit") && !strings.EqualFold(v, "unset") { s.strokeOpacity = parseOpacity(v, 1) }
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+		switch strings.ToLower(strings.TrimSpace(v)) {
+		case "initial", "revert", "revert-layer": s.strokeOpacity = 1
+		case "inherit", "unset": s.strokeOpacity = parent.strokeOpacity
+		default: s.strokeOpacity = parseOpacity(v, parent.strokeOpacity)
+		}
 	}
 	if v, ok := property("fill-rule"); ok {
 		switch strings.ToLower(strings.TrimSpace(v)) {
