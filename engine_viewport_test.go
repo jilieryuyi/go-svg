@@ -16134,7 +16134,7 @@ func TestNestedSVGViewportOverflowInvalidValuesAndVarFallback(t *testing.T) {
 
 // L1554: author stylesheet and inline overflow declarations participate in
 // the cascade above presentation attributes on nested SVG viewport elements.
-func TestNestedSVGViewportOverflowStylesheetCascade(t *testing.T) {
+func TestNestedSVGViewportOverflowStylesheetCascadeAdditionalCases(t *testing.T) {
 	for _, tc := range []struct {
 		name        string
 		css         string
