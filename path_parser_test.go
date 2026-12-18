@@ -4985,3 +4985,94 @@ func TestParsePathRepeatedClosepathAndMovetoAccounting(t *testing.T) {
 		t.Fatalf("relative moveto after closepath = %#v, want one closed subpath at (2,3)", paths[1])
 	}
 }
+
+
+// L1469: additional coordinate pairs after moveto are implicit lineto
+// segments; relative pairs advance from the endpoint of the previous pair.
+func TestParsePathMovetoAdditionalPairsBecomeLineto(t *testing.T) {
+	tests := []struct {
+		name, data, expanded string
+	}{
+		{name: "absolute repeated pairs", data: "M0 0 10 10 20 5", expanded: "M0 0 L10 10 L20 5"},
+		{name: "relative repeated pairs", data: "m5 5 10 10 10 -5", expanded: "M5 5 l10 10 l10 -5"},
+		{name: "relative moveto after close", data: "M1 2 L3 4 Z m5 6 7 8", expanded: "M1 2 L3 4 Z M6 8 L13 16"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.data, err)
+			}
+			want, err := parsePath(tc.expanded)
+			if err != nil {
+				t.Fatalf("parsePath(expanded %q): %v", tc.expanded, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("implicit lineto geometry = %#v, expanded geometry = %#v", got, want)
+			}
+			gotBounds, err := exactPathBounds(tc.data)
+			if err != nil {
+				t.Fatalf("exactPathBounds(%q): %v", tc.data, err)
+			}
+			wantBounds, err := exactPathBounds(tc.expanded)
+			if err != nil {
+				t.Fatalf("exactPathBounds(%q): %v", tc.expanded, err)
+			}
+			if gotBounds != wantBounds {
+				t.Fatalf("implicit bounds = %#v, expanded bounds = %#v", gotBounds, wantBounds)
+			}
+		})
+	}
+}
+
+// L1469: SVG path comma-wsp may separate numeric arguments, while leading,
+// trailing, doubled, command-adjacent, and nonnumeric commas are invalid.
+func TestParsePathCommaWSPSeparatorMatrix(t *testing.T) {
+	valid := []struct {
+		name, data, expanded string
+	}{
+		{name: "comma between moveto coordinates", data: "M0,0 L10,10", expanded: "M0 0 L10 10"},
+		{name: "comma with whitespace", data: "M0 , 0 L10 , 10", expanded: "M0 0 L10 10"},
+		{name: "comma before signed number", data: "M0, +2 L-3, -4", expanded: "M0 2 L-3 -4"},
+		{name: "comma after decimal", data: "M1.,.5 L2.,3.", expanded: "M1 0.5 L2 3"},
+		{name: "comma in repeated groups", data: "M0,0 10,10 20,0", expanded: "M0 0 L10 10 L20 0"},
+	}
+	for _, tc := range valid {
+		t.Run("valid/"+tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.data, err)
+			}
+			want, err := parsePath(tc.expanded)
+			if err != nil {
+				t.Fatalf("parsePath(expanded %q): %v", tc.expanded, err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("comma-wsp geometry = %#v, expanded geometry = %#v", got, want)
+			}
+		})
+	}
+	invalid := []struct {
+		name, data string
+	}{
+		{name: "leading comma", data: "M,0 0"},
+		{name: "trailing comma", data: "M0 0,"},
+		{name: "doubled comma", data: "M0,,0"},
+		{name: "comma before command", data: "M0 0, L1 1"},
+		{name: "comma after command", data: "M0 0 L,1 1"},
+		{name: "comma before closepath", data: "M0 0 L1 1," + "Z"},
+		{name: "comma before exponent", data: "M0, e2"},
+		{name: "comma before flag", data: "M0 0 A5 5 0, 0 1 10 10"},
+	}
+	for _, tc := range invalid {
+		t.Run("invalid/"+tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.data)
+			if err == nil {
+				t.Fatalf("parsePath(%q) accepted invalid comma-wsp syntax: %#v", tc.data, got)
+			}
+			if got != nil {
+				t.Fatalf("parsePath(%q) returned partial geometry: %#v", tc.data, got)
+			}
+		})
+	}
+}
