@@ -6302,6 +6302,55 @@ func cssVarFunctionTokenAt(raw string, start int) (int, bool) {
 	return i, true
 }
 
+// cssCustomPropertyDependencyCycle checks the complete var() dependency graph.
+// Fallback references participate in the graph even when the primary reference
+// is currently available, as required by CSS custom-property cycle detection.
+func cssCustomPropertyDependencyCycle(n *svgNode, name string, visiting, visited map[string]bool, depth int) bool {
+	if depth > 64 { return false }
+	if visiting[name] { return true }
+	if visited[name] { return false }
+	value, exists := cssCustomPropertyValue(n, name)
+	if !exists { visited[name] = true; return false }
+	visiting[name] = true
+	for i := 0; i < len(value); i++ {
+		if value[i] == '\\' { i++; continue }
+		if value[i] == '"' || value[i] == '\'' {
+			quote := value[i]
+			for i++; i < len(value); i++ {
+				if value[i] == '\\' { i++; continue }
+				if value[i] == quote { break }
+			}
+			continue
+		}
+		if value[i] == '/' && i+1 < len(value) && value[i+1] == '*' {
+			end := strings.Index(value[i+2:], "*/")
+			if end < 0 { break }
+			i += end + 3
+			continue
+		}
+		open, ok := cssVarFunctionTokenAt(value, i)
+		if !ok { continue }
+		close, balanced := cssVarFunctionEnd(value, open)
+		if !balanced { continue }
+		dependency, _, _, valid := cssVarArguments(value[open+1:close])
+		if valid {
+			dependency, valid = decodeCSSPropertyName(dependency)
+			if valid && strings.HasPrefix(dependency, "--") && len(dependency) > 2 &&
+				cssCustomPropertyDependencyCycle(n, dependency, visiting, visited, depth+1) {
+				delete(visiting, name)
+				return true
+			}
+		}
+	}
+	delete(visiting, name)
+	visited[name] = true
+	return false
+}
+
+func cssCustomPropertyHasDependencyCycle(n *svgNode, name string) bool {
+	return cssCustomPropertyDependencyCycle(n, name, make(map[string]bool), make(map[string]bool), 0)
+}
+
 // resolveCSSVariables substitutes var() functions, including nested fallback
 // expressions. The stack detects cycles across custom-property references.
 func resolveCSSVariables(n *svgNode, raw string) (string, error) {
@@ -6346,7 +6395,7 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
    }
    replacement, exists := cssCustomPropertyValue(n, name)
    var resolved string
-   if exists && !stack[name] {
+   if exists && !stack[name] && !cssCustomPropertyHasDependencyCycle(n, name) {
     stack[name] = true
     resolvedValue, resolveErr := resolveCSSVariablesWithStack(n, replacement, stack, depth+1)
     delete(stack, name)
