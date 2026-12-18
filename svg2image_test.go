@@ -1144,3 +1144,59 @@ func TestRenderPathLengthCalibratesCurvedAndArcDashPatterns(t *testing.T) {
 		})
 	}
 }
+
+
+// L1845: SVG 1.1 points lists are parsed as complete coordinate pairs. Invalid
+// separators, malformed numbers, non-finite values, and trailing coordinates
+// invalidate the whole list instead of silently retaining a valid prefix.
+func TestSVGPointListGrammarAndMalformedInput(t *testing.T) {
+	valid := []struct {
+		name string
+		raw  string
+		want []pathPoint
+	}{
+		{name: "comma separated pairs", raw: "0,0 10,10", want: []pathPoint{{0, 0}, {10, 10}}},
+		{name: "whitespace separated coordinates", raw: "0 0 10 10", want: []pathPoint{{0, 0}, {10, 10}}},
+		{name: "comma whitespace and signed values", raw: " +1 , -2 , +3 , -4 ", want: []pathPoint{{1, -2}, {3, -4}}},
+		{name: "decimal and exponent values", raw: ".5,1. 2e1,-3E-1", want: []pathPoint{{0.5, 1}, {20, -0.3}}},
+		{name: "empty list", raw: " \t\n ", want: nil},
+	}
+	for _, tc := range valid {
+		t.Run("valid/"+tc.name, func(t *testing.T) {
+			got, ok := parseSVGPointList(tc.raw)
+			if !ok || !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("parseSVGPointList(%q) = %#v, %v; want %#v, true", tc.raw, got, ok, tc.want)
+			}
+		})
+	}
+	invalid := []struct {
+		name string
+		raw  string
+	}{
+		{name: "odd coordinate count", raw: "0 0 10"},
+		{name: "sign adjacency is not a separator", raw: "0-1 2 3"},
+		{name: "leading comma", raw: ",0 0"},
+		{name: "trailing comma", raw: "0 0,"},
+		{name: "doubled comma", raw: "0,,0"},
+		{name: "missing y coordinate", raw: "0,"},
+		{name: "missing second pair coordinate", raw: "0 0 10,"},
+		{name: "malformed numeric token", raw: "0 0 1e+ 2"},
+		{name: "non-finite coordinate", raw: "0 0 +Inf 2"},
+		{name: "overflowing exponent", raw: "0 0 1e999 2"},
+		{name: "unexpected unit suffix", raw: "0 0 10px 20"},
+	}
+	for _, tc := range invalid {
+		t.Run("invalid/"+tc.name, func(t *testing.T) {
+			got, ok := parseSVGPointList(tc.raw)
+			if ok {
+				t.Fatalf("parseSVGPointList(%q) accepted malformed points: %#v", tc.raw, got)
+			}
+			if got != nil {
+				t.Fatalf("parseSVGPointList(%q) returned partial points: %#v", tc.raw, got)
+			}
+			if got := parseFloatPoints(tc.raw); got != nil {
+				t.Fatalf("parseFloatPoints(%q) retained malformed prefix: %#v", tc.raw, got)
+			}
+		})
+	}
+}
