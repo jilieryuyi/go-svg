@@ -7972,3 +7972,70 @@ func TestClipPathUserSpaceTransformComposesWithTargetTransform(t *testing.T) {
 		}
 	}
 }
+
+
+// L1269: a ClipPath rotation and target translation do not commute. Compare
+// the transformed resource with its explicitly rotated user-space geometry
+// so an incorrect transform multiplication order changes the raster.
+func TestClipPathRotationComposesWithTranslatedTargetInUserSpace(t *testing.T) {
+	render := func(clipGeometry string) *image.RGBA {
+		t.Helper()
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="64"
+			viewBox="0 0 80 64" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="clip" clipPathUnits="userSpaceOnUse" ` + clipGeometry + `>
+					<rect x="20" y="20" width="20" height="10"/>
+				</clipPath>
+			</defs>
+			<rect x="20" y="20" width="40" height="30" fill="red"
+				transform="translate(10 5)" clip-path="url(#clip)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 80, Height: 64})
+		if err != nil {
+			t.Fatalf("Render(%s): %v", clipGeometry, err)
+		}
+		return img
+	}
+
+	transformed := render(`transform="rotate(90 30 25)"`)
+	explicit := render("")
+	// Rotation around (30,25) maps [20,40]x[20,30] to
+	// [25,35]x[15,35]. The target translation then moves it to
+	// [35,45]x[20,40].
+	explicitSrc := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="64"
+		viewBox="0 0 80 64" preserveAspectRatio="none">
+		<defs><clipPath id="clip" clipPathUnits="userSpaceOnUse">
+			<rect x="25" y="15" width="10" height="20"/>
+		</clipPath></defs>
+		<rect x="20" y="20" width="40" height="30" fill="red"
+			transform="translate(10 5)" clip-path="url(#clip)"/>
+	</svg>`
+	explicit, err := Render([]byte(explicitSrc), Options{Width: 80, Height: 64})
+	if err != nil {
+		t.Fatalf("Render(explicit rotated clip geometry): %v", err)
+	}
+	for y := 0; y < transformed.Bounds().Dy(); y++ {
+		for x := 0; x < transformed.Bounds().Dx(); x++ {
+			got := color.NRGBAModel.Convert(transformed.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(explicit.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("rotated ClipPath differs from explicit user-space geometry at (%d,%d): got %#v, want %#v",
+					x, y, got, want)
+			}
+		}
+	}
+	for _, point := range [][2]int{{36, 25}, {44, 35}} {
+		got := color.NRGBAModel.Convert(transformed.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+			t.Errorf("rotated clip interior at (%d,%d) = %#v, want opaque red",
+				point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{34, 25}, {46, 25}, {40, 19}, {40, 41}} {
+		got := color.NRGBAModel.Convert(transformed.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("rotated clip exterior at (%d,%d) = %#v, want transparent",
+				point[0], point[1], got)
+		}
+	}
+}
