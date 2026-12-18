@@ -17144,3 +17144,15 @@ Audited the host-transform tangent path used by Marker auto orientation. Marker 
 - [ ] Run focused Marker tests, full Go tests, vet, race checks, and independent-renderer comparison.
 
 **Validation note:** Regression source is committed but not compiled or executed. This is source-level coverage, not proof of raster parity or complete Marker conformance.
+
+
+## 2026-12-19 — L1678: Marker child effect-region composition audit
+
+Audited direct child paint-bound composition for ClipPath, Mask, and Filter. The current estimator supports direct Mask ∩ ClipPath bounds and applies both restrictions in the Marker child/host mapping path. It deliberately fails closed for Filter + Mask and Filter + ClipPath because Filter output can expand beyond source geometry and the estimator does not yet model the complete SVG effect ordering. Added focused source-level tests for the supported intersection and the unsupported Filter + Mask combination; existing tests already cover Filter + ClipPath rejection and raster-level effect composition.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Trace effect-region ordering and identify combinations that are currently supported versus fail-closed.
+- [x] Add a direct bounds regression for Mask ∩ ClipPath and a fail-closed regression for Filter + Mask.
+- [ ] Run focused Marker tests, full Go tests, vet, race checks, and compare effect ordering against SVG 1.1 / independent renderers.
+
+**Validation note:** No production behavior was changed. The new tests are committed but not compiled or executed. Filter + Mask and Filter + ClipPath remain intentionally unsupported by the Marker bounds estimator until correct post-filter clipping/masking semantics can be implemented and verified.
