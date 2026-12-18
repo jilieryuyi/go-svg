@@ -16755,3 +16755,16 @@ This is a consistency refactor and coverage expansion, not resource-aware Marker
 - [x] Trace Marker placement and viewport mapping dependencies.
 - [x] Centralize the Marker paint guard shared by stroke and `<use>` bounds classification; expand group/`<use>` tests.
 - [ ] Extract and validate shared placement/viewport geometry, then implement resource-aware Marker extents.
+
+
+## 2026-12-18 — L1636: shared Marker placement transform
+
+Extracted `markerPlacementMatrices` in `marker.go` and routed `renderMarkers` through it. The helper owns the vertex translation, orientation rotation, markerUnits scale, and the distinction between ordinary host-transform composition and non-scaling-stroke placement in already transformed host space. It validates finite geometry/transform inputs and rejects negative unit scales.
+
+Added focused tests in the existing consolidated `marker_test.go`: translated/scaled placement, non-uniform host transform composition, quarter-turn orientation, non-scaling-stroke no-double-transform behavior, and invalid geometry rejection. The helper returns both the placement-local and destination-space matrices so a future bounds walker can consume exactly the renderer's transform rather than reimplementing it.
+
+This increment does not yet estimate Marker child paint extents or viewport clipping. Resource-aware bounds remain fail-closed. Runtime test execution is pending.
+
+- [x] Extract shared placement matrix calculation and use it in the renderer.
+- [x] Add consolidated matrix composition/orientation/non-scaling/error tests.
+- [ ] Extract shared Marker viewport/viewBox/ref mapping and derive conservative child paint bounds; validate against raster output.
