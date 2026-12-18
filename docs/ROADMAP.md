@@ -14057,3 +14057,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added grouped empty-merge and all-children-excluded regressions to filter_test.go.
 - Status: implemented, unverified; focused local Go tests and independent browser comparison remain outstanding.
 - Next: L1291 audit component-transfer partial/empty function sets and lighting child cardinality.
+
+
+## 2026-12-18 — SVG conformance L1291: component-transfer function cardinality
+
+- Audited Filter Effects Level 1 §9.7: zero or more feFunc children are permitted; unspecified channels use identity; the last duplicate function of a channel wins.
+- Confirmed existing parser/executor already implements these rules, including conditional filtering before duplicate resolution.
+- Added grouped tests to filter_test.go for empty/partial function sets, duplicate functions, and an ineligible later duplicate.
+- Confirmed lighting parser enforces exactly one effective light source after conditional filtering; retained this content-model validation.
+- Status: implemented, unverified; Go test execution and browser/WPT comparison remain pending.
+- Next: L1292 audit descriptive children and animation/set descendants in structured Filter primitives.
