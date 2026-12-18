@@ -12036,3 +12036,10 @@ The foreignObject XHTML inline metrics resolver now computes `inherit`, `unset`,
 The SVG 2 presentation-attribute mapping now includes `font-kerning`. The existing foreignObject host-chain regression supplies it as an XML presentation attribute and verifies that the inherited XHTML layout receives `none`.
 
 **Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.
+
+
+## L1735 — SVG 1.1 presentation-attribute applicability matrix
+
+Added grouped table-driven regressions for the SVG 1.1 Appendix M.2 presentation-attribute element set and the property-specific applies-to constraints. The matrix covers SVG/XHTML namespace boundaries, included and excluded element classes, the SVG 1.1 kerning versus SVG 2 font-kerning distinction, and representative clip, filter, lighting, stop, flood, and marker properties.
+
+**Evidence:** regression source committed; runtime execution and independent-renderer comparison pending. This increment audits and locks down existing applicability logic; it does not claim full SVG text rendering support.
