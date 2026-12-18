@@ -1757,6 +1757,17 @@ func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 			want: rounded4,
 		},
 		{
+			name: "inline important custom property revert-layer inherits ancestor value",
+			styles: []string{`svg { --corner: 4px !important; }`},
+			inline: "--corner: revert-layer !important; rx: var(--corner); ry: var(--corner)",
+			want: rounded4,
+		},
+		{
+			name: "invalid computed custom property does not use var fallback after substitution",
+			styles: []string{`rect { --corner: red; rx: var(--corner, 4px); ry: 4px; }`},
+			want: rounded4,
+		},
+		{
 			name: "inline important custom property revert-layer preserves unlayered stylesheet important",
 			styles: []string{`rect { --corner: 4px !important; }`},
 			inline: "--corner: revert-layer !important; rx: var(--corner); ry: var(--corner)",
