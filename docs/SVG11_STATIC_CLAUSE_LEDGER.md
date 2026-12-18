@@ -1902,3 +1902,10 @@ No production change; shared source dispatch was already present. Evidence statu
 |---|---|---|---|---|---|
 | CLIP-DB-055 | `clip-path` URL value parsing and local resource resolution | Malformed, unresolved local, and external resource-level IRIs do not create an empty intersection mask; the valid outer ClipPath geometry remains rendered | `clip_test.go`: `TestClipPathResourceInvalidIRILeavesResourceGeometryUnclipped` | Authored — unverified | Confirm exact SVG 1.1/CSS invalid-value and external-reference behavior before claiming normative conformance |
 | CLIP-DB-056 | Renderer handling of unsupported `clipPathUnits` | Invalid units in a nested resource intersection produce the renderer's explicit unsupported-value error, unwind all surfaces/stacks, and allow retry after correction | `clip_test.go`: `TestClipPathNestedInvalidUnitsRestoresBudgetAndStack` | Authored — unverified; implementation policy | Explicit error is this renderer's policy; do not describe it as the only SVG-mandated recovery |
+
+
+## L1298 — skewY resource transform coverage
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-057 | Coordinate transformations applied to ClipPath resources | Resource-level objectBoundingBox intersection follows a vertical skew together with the target translation; inside/outside pixel probes distinguish the transformed half-clip | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew/skewY_resource` | Authored — unverified | Execute pixel probes and compare against an independent SVG renderer |
