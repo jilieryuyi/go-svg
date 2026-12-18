@@ -41030,3 +41030,11 @@ func TestSVGFilterDoesNotEvaluateDisconnectedNonPrimaryTree(t *testing.T) {
 		t.Fatal("disconnected non-primary tree changed the rendered primary tree")
 	}
 }
+
+
+func TestSVGFilterIgnoresDisconnectedFeImageReferenceCycle(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f"><feImage href="#f" result="orphan"/><feFlood flood-color="#20c040"/></filter></defs><rect x="2" y="2" width="6" height="5" fill="blue" filter="url(#f)"/></svg>`)
+	if _, err := Render(svg, Options{Width: 12, Height: 10}); err != nil {
+		t.Fatalf("Render(Filter with a disconnected feImage cycle): %v", err)
+	}
+}
