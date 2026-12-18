@@ -10911,3 +10911,9 @@ The `defer` token remains rejected by nested-SVG viewport parsing in this increm
 
 **Evidence: source tests committed; runtime-unverified.**
 
+### L1528 — root/nested viewport alignment equivalence
+
+The root-versus-nested viewport raster regression now exercises all nine alignment positions for both `meet` and `slice`, with a fractional non-zero viewBox origin. This strengthens the prior corner/center-only comparison without adding a test file.
+
+**Evidence: expanded source matrix committed; runtime-unverified.**
+
