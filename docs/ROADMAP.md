@@ -15127,3 +15127,16 @@ This supplements the existing nonzero-offset same-path subpath-reset test and cl
 **Validation status: authored / runtime-unverified.** Formatting, focused/full Go tests, vet, race/fuzz checks, and browser-reference comparisons remain outstanding; the environment cannot resolve github.com for a local clone.
 
 Next: perform a consolidated pathLength consumer audit (path, line, polyline, polygon, rect, circle, ellipse; dasharray/dashoffset; normal/non-scaling stroke; transforms; referenced instances). Mark each behavior as directly tested, indirectly tested, or unverified before declaring this feature complete.
+
+
+## 2026-12-18 — SVG conformance L1442 checkpoint
+
+The L1441 consumer audit found one concrete geometry gap: the cross-geometry pathLength fixtures exercised ordinary rectangular geometry but did not exercise a rectangle with rounded corners. The renderer builds rounded rectangles through `roundedRectPath`, then passes the flattened closed outline to `svgStrokeStyleWithPathLength`; therefore the corner curves must contribute to the calibrated perimeter.
+
+Added `TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter` in the existing `rounded_rect_test.go`. It derives an independent high-precision perimeter from `roundedRectPath`, then compares a rounded `<rect>` using `pathLength="1"` and dasharray `0.25 0.25` against the same rounded rectangle using explicit perimeter-derived dash lengths. This checks the complete rounded outline, including cubic corner transitions, without adding a new test file.
+
+Source audit also confirmed that `rect`, `circle`/`ellipse`, `line`, `polygon`/`polyline`, and `path` all pass geometry paths to the shared pathLength stroke calibration helper. Existing tests cover ordinary variants, all major shape families, nested transforms, non-scaling stroke, CSS/presentation mapping, `<use>` inheritance, and mixed dash values. This is a coverage audit, not proof of full SVG 2 conformance.
+
+**Validation status: authored / runtime-unverified.** No production change. Go formatting and runtime tests, vet, race/fuzz, and browser-reference comparisons remain outstanding because local GitHub access cannot resolve DNS.
+
+Next L1443: audit rounded-rectangle CSS geometry inputs (rx/ry inheritance, clamping, percentage resolution, and transformed/non-scaling stroke) for pathLength consistency; add only non-duplicative cases. Then produce a coverage matrix distinguishing verified runtime behavior from source-reviewed and authored-only behavior.
