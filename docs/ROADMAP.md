@@ -13713,3 +13713,11 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - A later independent clipped sibling remains as a state-isolation sentinel.
 - Status: **Authored — unverified**; focused Go execution and independent renderer comparison remain outstanding.
 - Next L1255: combine nested group opacity with clipPath on the outer use target versus clipPath inside the referenced content, checking operation ordering and overlapping pixel results.
+
+## 2026-12-18 — nested-use target/content clip intersection (L1255)
+
+- Added `TestNestedUseGroupOpacityIntersectsTargetAndReferencedContentClips` to `clip_test.go`.
+- Compares target-level clipping with clipping attached inside nested referenced content, including each clip alone and both together.
+- The combined case asserts the geometric intersection, excludes pixels admitted by only one clip, and checks that overlapping descendants retain one-time 50% group-opacity compositing.
+- Status: **Authored — unverified**; Go execution and renderer cross-check remain pending.
+- Next L1256: exercise distinct objectBoundingBox frames for target-level and referenced-content clips under transformed nested-use instances, including non-zero geometry origins.
