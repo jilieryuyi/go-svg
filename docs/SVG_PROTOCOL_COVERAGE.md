@@ -10641,3 +10641,10 @@ Extended the existing TestPatternSVG11ClipCascade raster matrix with initial, un
 Extended the existing Pattern clip raster matrix with a non-square viewBox using xMinYMin meet and a translated patternTransform case. The first checks clip mapping after preserveAspectRatio alignment; the second checks that tile placement transforms do not redefine the clip's Pattern content coordinate space.
 
 **Evidence: regression authored / source path reviewed / runtime-unverified.** The translated tile-phase pixel expectation must be confirmed by executing the test; focused/full tests, vet, and independent renderer comparison remain outstanding.
+
+
+### SVG 1.1 clip conformance — preserveAspectRatio modes and contextual Pattern
+
+Expanded the existing raster test matrix with `preserveAspectRatio="slice"` and `none`, covering overflow crop and non-uniform X/Y mapping. The fixture now also supports explicit Pattern tile/content unit combinations and includes a contextual Pattern (`objectBoundingBox` tile units with `userSpaceOnUse` content units) to exercise the deferred tile-render path.
+
+**Evidence: test authored / implementation paths reviewed / runtime-unverified.** Focused and full Go tests, vet, and independent renderer comparisons remain pending. In particular, contextual raster pixel expectations require execution before being treated as conformance evidence.
