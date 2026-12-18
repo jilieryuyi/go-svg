@@ -7846,9 +7846,9 @@ func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map
 	if id == "" || filter == nil || filter.name != "filter" { return floatBounds{}, false, fmt.Errorf("%w: invalid Marker filter reference", ErrUnsupportedTransform) }
 	// Filter href inheritance can change both the region and primitive graph.
 	// Until inherited resources are resolved here, do not silently use defaults.
-	if strings.TrimSpace(filter.attrs["href"]) != "" || strings.TrimSpace(filter.attrs["xlink:href"]) != "" {
-		return floatBounds{}, false, nil
-	}
+	var inheritErr error
+	filter, inheritErr = resolveSVGFilterInheritance(filter, ids)
+	if inheritErr != nil { return floatBounds{}, false, inheritErr }
 	if !bounds.valid { return bounds, true, nil }
 	units := strings.TrimSpace(filter.attrs["filterUnits"])
 	if units != "" && units != "objectBoundingBox" { return floatBounds{}, false, nil }
@@ -7893,9 +7893,9 @@ func markerUserSpaceFilterBounds(n *svgNode, bounds floatBounds, ids map[string]
 	if id == "" || filter == nil || filter.name != "filter" {
 		return floatBounds{}, false, fmt.Errorf("%w: invalid Marker filter reference", ErrUnsupportedTransform)
 	}
-	if strings.TrimSpace(filter.attrs["href"]) != "" || strings.TrimSpace(filter.attrs["xlink:href"]) != "" {
-		return floatBounds{}, false, nil
-	}
+	var inheritErr error
+	filter, inheritErr = resolveSVGFilterInheritance(filter, ids)
+	if inheritErr != nil { return floatBounds{}, false, inheritErr }
 	if !bounds.valid { return bounds, true, nil }
 	if strings.TrimSpace(filter.attrs["filterUnits"]) != "userSpaceOnUse" { return floatBounds{}, false, nil }
 	coord := func(key string, fallback, percentageBase float64) (float64, bool) {
