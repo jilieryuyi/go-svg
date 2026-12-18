@@ -3362,3 +3362,14 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** implementation 100% for the scoped glyph-advance path; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and regression committed to `main`; runtime-unverified.
 - **Next:** inspect kerning across adjacent glyphs and fallback-face transitions; then reconcile line-break candidate widths with shaped run advances without introducing unbounded repeated font lookups.
+
+
+## L1723 — same-face kerning in foreignObject line width
+
+- Added layout-time pair kerning for adjacent characters in the same text node when the configured fallback chain resolves both characters to the same font face.
+- Kerning is included in the candidate width used for soft-wrap decisions and in the accumulated line width. Tab breaks the pair sequence; the first glyph on an empty line receives no preceding-pair adjustment.
+- Added a custom-font regression where `A` and `V` each advance 10px and the face supplies -4px kerning; the pair must fit a 16px line.
+- Scope is same-text-node, same-face pair kerning. Cross-inline shaping, ligatures, script shaping, and cluster-level positioning remain open.
+- **Progress:** implementation 100% for scoped pair path; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and test committed directly to `main`; runtime-unverified.
+- **Next:** verify fallback-face transitions break kerning pairs and then examine kerning continuity across adjacent inline text runs without crossing style boundaries.
