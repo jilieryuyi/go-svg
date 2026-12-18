@@ -43431,3 +43431,50 @@ func TestSVGFilterPrimitiveRequiredInputBoundsProjectsAnisotropicKernelsThroughA
 		})
 	}
 }
+
+
+// L1655: displacement vectors are expressed in primitive user space and
+// must be projected through the complete affine transform before requesting
+// the primary input footprint. The map input remains the output footprint.
+func TestSVGFilterPrimitiveRequiredInputBoundsDisplacementProjectsAffineSupport(t *testing.T) {
+	output := image.Rect(20, 14, 21, 15)
+	tests := []struct {
+		name string
+		transform matrix
+		want image.Rectangle
+	}{
+		{
+			name: "nonuniform scale and skew",
+			transform: matrix{a:2, b:1, c:-1, d:3},
+			want: image.Rect(13, 5, 28, 24),
+		},
+		{
+			name: "quarter turn",
+			transform: matrix{a:0, b:1, c:-1, d:0},
+			want: image.Rect(17, 11, 24, 18),
+		},
+		{
+			name: "horizontal reflection and vertical scale",
+			transform: matrix{a:-2, d:3},
+			want: image.Rect(15, 7, 26, 22),
+		},
+	}
+	primitive := &svgNode{name:"feDisplacementMap", attrs:map[string]string{"scale":"4"}}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, tt.transform)
+			if err != nil || !ok || got != tt.want {
+				t.Fatalf("primary input bounds = %v, supported=%v, err=%v; want %v", got, ok, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterPrimitiveDisplacementSecondaryInputRemainsOutputRegion(t *testing.T) {
+	output := image.Rect(20, 14, 28, 19)
+	primitive := &svgNode{name:"feDisplacementMap", attrs:map[string]string{"scale":"40"}}
+	got, ok, err := filterPrimitiveSecondaryInputBounds(primitive, output)
+	if err != nil || !ok || got != output {
+		t.Fatalf("secondary map input bounds = %v, supported=%v, err=%v; want exact output region %v", got, ok, err, output)
+	}
+}
