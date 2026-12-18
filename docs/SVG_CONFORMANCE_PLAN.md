@@ -10509,3 +10509,14 @@ Status: regression tests authored; runtime-unverified. Next L1403 audits pathLen
 
 
 L1402 follow-up: source review found that a zero-length on-entry following a zero-length gap could be dropped when the previous positive dash was still buffered. Reordered the flush/event decision in `splitDashRuns` and added a regression for `stroke-dasharray="2 0 0 2"`. This case must retain distinct positive and zero-length dash intervals. Tests remain runtime-unverified.
+
+
+L1402 follow-up — dash-entry state transition correction (2026-12-18)
+
+Refined the state machine after isolated Go checks showed that an exhausted positive on-entry could be mistaken for a zero-length dash at the next segment boundary. Positive entries are now finalized and advanced immediately when their remaining length reaches zero; only genuine zero-length on-entries and the exact initial offset boundary emit zero-length dash geometry. The focused standalone harness passed the relevant copied-logic cases. Full package tests and browser conformance comparison are still unverified.
+
+Next L1403:
+1. Audit `pathLength` scaling of `stroke-dasharray` and `stroke-dashoffset`.
+2. Verify that dash distances are measured on the equivalent path in the correct coordinate space under transform, including non-scaling-stroke distinctions.
+3. Add grouped tests for positive, zero, odd-length, and negative-offset dash patterns with `pathLength`.
+4. Compare against browser rendering before changing path-distance calculations.
