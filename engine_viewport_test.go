@@ -15308,7 +15308,7 @@ func TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots(t *testing.T) {
 		{name: "inline display none", groupAttrs: `style="display:none"`},
 		{name: "stylesheet display none", style: `#hidden { display:none }`},
 		{name: "stylesheet custom-property fallback", style: `#hidden { display:var(--missing, none) }`},
-		{name: "inherited custom property", rootAttrs: `--hidden-display:none`, style: `#hidden { display:var(--hidden-display) }`},
+		{name: "inherited custom property", rootAttrs: `style="--hidden-display:none"`, style: `#hidden { display:var(--hidden-display) }`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
