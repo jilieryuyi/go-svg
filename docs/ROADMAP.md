@@ -17325,3 +17325,13 @@ Tests added to the existing `filter_test.go`:
 - [x] Keep the regression in `rounded_rect_test.go` and record clause-ledger entry L1451.
 - [ ] Verify percentage-valued declarations inherited across nested SVG boundaries retain percentage semantics; audit and fix cascade storage if required. Run focused/full Go validation and independent-renderer comparison.
 - **Progress: 4/5 tasks complete (80%); inherited-across-boundary semantics and runtime/reference validation remain outstanding.**
+
+
+### Inherited percentage stroke-dashoffset across nested SVG viewports (2026-12-19)
+
+- [x] Retain the raw percentage-bearing dash-offset in computed style during inheritance.
+- [x] Re-resolve the inherited value after each nested SVG establishes its user-space viewport; refresh the pathLength percentage/absolute split.
+- [x] Add two-level nested-viewBox Render equivalence tests for ordinary and `non-scaling-stroke`.
+- [x] Record clause-ledger entry L1452 and keep related regressions in `rounded_rect_test.go`.
+- [ ] Audit inherited percentage `stroke-dasharray` list components; run focused/full Go validation and independent-renderer comparison.
+- **Progress: 4/5 tasks complete (80%); dasharray inheritance and runtime/reference validation remain outstanding.**
