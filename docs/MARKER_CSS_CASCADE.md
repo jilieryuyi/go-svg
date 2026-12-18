@@ -408,3 +408,7 @@ The shorthand's CSS-wide keywords are tested against all three longhands so that
 ## Increment L1828 — Nested var() fallback and cycles
 
 Marker computed values use the shared CSS custom-property resolver. The resolver recursively substitutes nested fallback functions, tracks custom-property dependency cycles, and uses a fallback when the referenced value is unresolved or cyclic. Marker-specific regression cases now exercise nested custom-property fallbacks, nested fallback expressions, and cyclic references. No production resolver change was required based on this source audit. Runtime execution remains pending.
+
+## Increment L1829 — Marker URL and fragment decoding boundaries
+
+Marker URL references use the shared `parseCSSURLFunction` and `parseGradientReference` path. The parser decodes CSS escapes while tokenizing the URL, then percent-decodes local fragment identifiers as UTF-8 while preserving literal plus signs. Marker-specific regressions now cover quoted and whitespace-surrounded URL forms, CSS hex escapes, encoded Unicode and slash characters, malformed percent escapes, invalid UTF-8, empty and external references, trailing tokens, and unterminated quotes. A render-level test exercises lookup of a percent-encoded Unicode Marker ID. No duplicate URL parser was added.
