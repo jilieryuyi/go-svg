@@ -1407,25 +1407,23 @@ func TestRectangleCornerRadiusAutoInvalidAndDegenerateCases(t *testing.T) {
 // presentation attributes. Invalid declarations are discarded without
 // erasing a valid presentation-attribute value.
 func TestRectangleCornerRadiusCSSGeometryCascade(t *testing.T) {
-	render := func(rect string) *image.RGBA {
+	render := func(rect string) image.Image {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + rect + `</svg>`)
 		img, err := Render(src, Options{Width: 32, Height: 32})
 		if err != nil {
 			t.Fatalf("Render(%s): %v", rect, err)
 		}
-		rgba, ok := img.(*image.RGBA)
-		if !ok {
-			t.Fatalf("Render returned %T, want *image.RGBA", img)
-		}
-		return rgba
+		return img
 	}
-	assertSame := func(name string, got, want *image.RGBA) {
+	assertSame := func(name string, got, want image.Image) {
 		t.Helper()
 		for y := 0; y < 32; y++ {
 			for x := 0; x < 32; x++ {
-				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
-					t.Fatalf("%s differs at (%d,%d): got %v, want %v", name, x, y, a, b)
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d): got (%d,%d,%d,%d), want (%d,%d,%d,%d)", name, x, y, gr, gg, gb, ga, wr, wg, wb, wa)
 				}
 			}
 		}
