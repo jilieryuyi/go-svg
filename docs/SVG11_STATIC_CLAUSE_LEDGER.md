@@ -2398,3 +2398,8 @@ The renderer's Marker extents depend on flattened path placement vertices, tange
 ## L1638 — VP-018: Marker child paint bounds mapping primitive
 
 `markerPaintBoundsInHostSpace` maps a child paint AABB through the renderer's shared Marker content matrix and optionally intersects it with a finite host-space viewport clip. The caller selects clipping based on computed Marker overflow behavior; invalid inputs fail closed. Tests cover rotated mapping, overflow-visible versus clipped results, and invalid/empty inputs. This does not yet traverse Marker child styles/resources or implement clip-path extents, so host bounds remain conservative. Runtime validation pending.
+
+
+## L1639 — VP-019: Marker viewport clip bounds in host space
+
+`markerViewportBoundsInHostSpace` maps the viewport rectangle through the placement matrix only. It intentionally does not apply viewBox/refX/refY, which belong to content mapping. Tests cover rotated/non-uniform placement and invalid dimensions/transforms. This is a reusable clip-bound primitive, not full Marker resource bounds; subtree traversal, overflow/clip-path integration, and raster validation remain pending.
