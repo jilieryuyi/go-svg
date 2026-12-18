@@ -8470,3 +8470,26 @@ func TestConditionalProcessingTokenAndLanguageBoundaries(t *testing.T) {
 		}
 	}
 }
+
+
+// L1285: test attributes on a referenced clipPath resource root do not
+// suppress the referencing graphics element; its child geometry still paints.
+func TestClipPathConditionalAttributesDoNotDisableReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<clipPath id="conditional-root" requiredFeatures="urn:renderer:unsupported"
+				requiredExtensions="urn:renderer:unsupported" systemLanguage="fr">
+				<rect width="10" height="12"/>
+			</clipPath>
+		</defs>
+		<rect width="20" height="12" fill="green" clip-path="url(#conditional-root)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 12, Languages: []string{"en"}})
+	if err != nil { t.Fatalf("Render(conditional clipPath resource root): %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(5, 6)).(color.NRGBA)
+	if inside.G < 200 || inside.R > 40 || inside.A < 240 {
+		t.Fatalf("inside clip pixel = %#v, want opaque green", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(15, 6)).(color.NRGBA)
+	if outside.A != 0 { t.Fatalf("outside clip pixel = %#v, want transparent", outside) }
+}
