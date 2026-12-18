@@ -12274,7 +12274,9 @@ func TestMarkerRenderClipUsesSelectedFontXHeight(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render(Marker selected-font clip): %v", err)
 	}
-	inside := color.NRGBAModel.Convert(img.At(45, 35)).(color.NRGBA)
+	// 45px from the Marker origin lies between the 0.5em fallback edge (40px)
+	// and the selected 0.62em edge (49.6px), so this pixel distinguishes them.
+	inside := color.NRGBAModel.Convert(img.At(65, 55)).(color.NRGBA)
 	if inside.R < 240 || inside.G > 20 || inside.B > 20 || inside.A < 240 {
 		t.Fatalf("inside Marker clip pixel = %#v, want opaque red", inside)
 	}
