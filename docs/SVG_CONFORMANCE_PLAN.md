@@ -10452,3 +10452,10 @@ L1324 clarification: a syntactically invalid `in2` is discarded and then follows
 Added consolidated parser and dependency-plan regressions for escaped reserved custom-ident values, escaped leading code points, malformed escapes, and namespace-qualified lookalike filter attributes. Confirmed the parser preserves unrelated namespaced attributes under expanded-name keys and does not let them masquerade as unqualified SVG filter inputs.
 
 No production code change was indicated. Test execution remains unverified. Next L1326: compare case-sensitive result identity and CSS escape-equivalent names across duplicate resolution, dependency planning, runtime lookup, and named input-region propagation, including reserved built-in names.
+
+
+## Active SVG protocol coverage — L1326 update (2026-12-18)
+
+Added consolidated rendered regressions for Filter result-name case sensitivity, exact-case lookup, CSS escape equivalence, duplicate-result precedence, and built-in input-name precedence. Cross-checked dependency planning, runtime lookup, and region lookup; their key semantics are aligned after XML-boundary normalization.
+
+No production change was identified. Test execution remains unverified. Next L1327: exercise escaped whitespace and non-ASCII result identifiers end-to-end, including named input-region propagation and internal key collision resistance.
