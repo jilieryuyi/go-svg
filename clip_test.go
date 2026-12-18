@@ -8859,8 +8859,8 @@ func TestNestedSVGClipRevertLayerSameLayerAndVarFallback(t *testing.T) {
 		return img
 	}
 	rect := "rect(1px, 6px, 5px, 2px)"
-	lowerLayer := render("@layer base { #nested { clip: "+rect+"; } }", "auto")
-	initialAuto := render("#nested { clip: auto; }", "auto")
+	lowerLayer := render("@layer base { #nested { clip: "+rect+"; } }", "")
+	initialAuto := render("#nested { clip: auto; }", "")
 	cases := []struct {
 		name, stylesheet, inlineClip string
 		want *image.RGBA
@@ -8869,7 +8869,7 @@ func TestNestedSVGClipRevertLayerSameLayerAndVarFallback(t *testing.T) {
 			stylesheet: "@layer base, override; "+
 				"@layer base { #nested { clip: "+rect+"; } } "+
 				"@layer override { #nested { clip: "+rect+"; } #nested { clip: revert-layer; } }",
-			want: lowerLayer},
+			inlineClip: "", want: lowerLayer},
 		{name: "var fallback revert-layer restores lower named layer",
 			stylesheet: "@layer base, override; "+
 				"@layer base { #nested { clip: "+rect+"; } } "+
@@ -8877,7 +8877,7 @@ func TestNestedSVGClipRevertLayerSameLayerAndVarFallback(t *testing.T) {
 			want: lowerLayer},
 		{name: "var fallback revert returns to initial value",
 			stylesheet: "#nested { clip: var(--missing-clip, revert); }",
-			inlineClip: "auto", want: initialAuto},
+			inlineClip: "", want: initialAuto},
 		{name: "inline var fallback revert-layer restores named layer",
 			stylesheet: "@layer base { #nested { clip: "+rect+"; } }",
 			inlineClip: "var(--missing-clip, revert-layer)", want: lowerLayer},
