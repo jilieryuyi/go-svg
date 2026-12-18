@@ -12861,3 +12861,14 @@ Runtime and protocol conformance acceptance remain pending.
 - [x] A single rx or ry renders the corresponding rounded corners.
 - [x] Zero-width and zero-height rectangles do not paint fill or stroke.
 - [ ] Execute the regression group and compare representative cases with a browser.
+
+
+### Rectangle rx/ry CSS geometry cascade (L1849)
+
+- [x] CSS `rx/ry` declarations override XML presentation attributes.
+- [x] Malformed CSS declarations are discarded without suppressing valid presentation attributes.
+- [ ] Runtime regression execution.
+- [ ] Independent browser comparison.
+- [ ] Computed-value invalidation coverage for `var()`, CSS-wide keywords, and negative values.
+
+Runtime and protocol conformance acceptance remain pending.
