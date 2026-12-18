@@ -11489,3 +11489,8 @@ Source audit of `marker.go` confirms Marker painted extents depend on path place
 ## L1636 — Shared Marker placement matrices
 
 The Marker renderer and future resource-aware bounds implementation now have a shared placement-matrix entry point. It includes selected path vertex, computed orientation, markerUnits scale, and ordinary versus non-scaling host-transform handling. Tests are consolidated in `marker_test.go`. Marker viewport/viewBox/ref mapping and child paint extents remain outstanding; no 100% coverage claim is made. Runtime tests pending.
+
+
+## L1637 — Shared Marker viewport content mapping
+
+Marker rendering now uses a shared viewport-content transform that reuses nested SVG viewBox mapping and applies refX/refY afterward. The consolidated Marker tests cover viewBox origin, scaling, reference translation, zero extents, and malformed viewBox values. Resource-aware Marker child bounds and overflow/clip extents remain outstanding; protocol coverage is not claimed complete. Runtime tests pending.
