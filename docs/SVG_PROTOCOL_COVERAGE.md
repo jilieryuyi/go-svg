@@ -10634,3 +10634,10 @@ Added TestPatternSVG11ClipCascade to the existing pattern_test.go. It verifies r
 Extended the existing TestPatternSVG11ClipCascade raster matrix with initial, unset, and revert reset behavior; revert-layer fallback to the presentation attribute; and a Pattern viewBox case checking clip coordinates through the content transform. The tests remain grouped in pattern_test.go.
 
 **Evidence: regression authored / source-reviewed / runtime-unverified.** Focused and full Go tests, vet, and independent renderer comparison remain outstanding.
+
+
+### SVG 1.1 clip conformance — Pattern viewBox alignment and tile transform
+
+Extended the existing Pattern clip raster matrix with a non-square viewBox using xMinYMin meet and a translated patternTransform case. The first checks clip mapping after preserveAspectRatio alignment; the second checks that tile placement transforms do not redefine the clip's Pattern content coordinate space.
+
+**Evidence: regression authored / source path reviewed / runtime-unverified.** The translated tile-phase pixel expectation must be confirmed by executing the test; focused/full tests, vet, and independent renderer comparison remain outstanding.
