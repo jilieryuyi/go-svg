@@ -40555,3 +40555,30 @@ func TestSVGFilterFeImageRejectsUnsupportedAnimationChild(t *testing.T) {
 		t.Fatal("feImage unexpectedly accepted animateMotion outside its supported content model")
 	}
 }
+
+
+// L1296: local-name collisions from foreign namespaces must not inherit the
+// SVG feImage descriptive/animation exceptions.
+func TestSVGFilterFeImageRejectsForeignNamespaceChildren(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatalf("encode feImage fixture: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	for _, tc := range []struct {
+		name, child string
+	}{
+		{name: "foreign animateTransform", child: `<f:animateTransform xmlns:f="urn:foreign" attributeName="transform"/>`},
+		{name: "foreign title", child: `<f:title xmlns:f="urn:foreign">not SVG descriptive content</f:title>`},
+		{name: "default foreign animate", child: `<animate xmlns="urn:foreign" attributeName="opacity"/>`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+				<filter id="f"><feImage href="` + href + `">` + tc.child + `</feImage></filter>
+			</defs><rect width="6" height="6" filter="url(#f)"/></svg>`)
+			if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+				t.Fatalf("foreign-namespace child %q unexpectedly passed SVG feImage validation", tc.name)
+			}
+		})
+	}
+}
