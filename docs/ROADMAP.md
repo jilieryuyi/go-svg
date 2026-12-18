@@ -17501,3 +17501,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Updated protocol coverage and clause ledger as L1691.
 - **Status:** regression source committed; runtime and independent renderer validation remain unverified.
 - **Next:** exercise dashoffset phase (positive and negative), odd-length dash arrays, and mixed absolute/percentage dash components; separately make the tighter-measurement budget fallback observable and testable without weakening the renderer's document-complexity limits.
+
+
+### Incremental checkpoint — sampling tolerance and dashoffset (2026-12-19)
+
+- Wired `svgGeometrySamplingTolerance(n, s)` into the tighter pathLength measurement pass; ordinary display tessellation remains at its existing transform-adjusted tolerance.
+- Added `TestRenderPathLengthScalesPositiveAndNegativeDashOffset` for positive and negative offsets with proportionally scaled pathLength/dasharray values.
+- Updated protocol coverage and clause ledger as L1692.
+- **Status:** implementation and test source committed; Go execution remains unverified.
+- **Next:** test odd-length dash arrays and mixed absolute/percentage dash components; expose and test the precision-pass budget fallback without turning a measurement-only precision failure into a render failure.
