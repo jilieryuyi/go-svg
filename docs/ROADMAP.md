@@ -17704,3 +17704,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** implementation 100% for L1712–L1714; L1715 exercises the existing formatter path. Regression authoring 100%. Runtime execution 0%, independent-renderer comparison 0%, and formal acceptance 0% for these increments.
 - **Status:** source, tests, clause ledger, and incremental progress are committed directly to `main`; all remain runtime-unverified.
 - **Next:** audit white-space behavior across nested inline mode transitions and line-break opportunities, then reconcile the next SVG 1.1 static-clause gaps against current source before implementing further features.
+
+
+### Incremental implementation checkpoint — L1716 (2026-12-19)
+
+- Corrected foreignObject `pre-wrap` line breaking: preserved spaces/tabs provide soft-wrap opportunities, while an unbreakable word is not split at arbitrary character boundaries solely to fit the line width.
+- Preserved the separator whitespace on the preceding line when wrapping at that opportunity.
+- Added two focused regression cases to `engine_viewport_test.go`; no new test file.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and tests committed to `main`; runtime-unverified.
+- **Next:** exercise opportunities across adjacent inline nodes and transitions between `pre-wrap` and collapsing modes; retain bounded semantics and fail closed outside the supported XHTML subset.
