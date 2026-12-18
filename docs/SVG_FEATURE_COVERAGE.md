@@ -1659,3 +1659,8 @@ Budget-exhausted style elements no longer leak partial layer registrations into 
 ### CSS layer-order statements at top-level and nested scopes (L1800)
 
 Grouped regression coverage now checks source-order registration for top-level and nested comma-separated layer-order statements, independently of subsequent block encounter order. Runtime and independent-renderer validation remain pending.
+
+
+### Important and unlayered CSS layer cascade precedence (L1801)
+
+Grouped tests cover normal unlayered precedence and reversed important-layer ordering, including comparison against unlayered stylesheet and inline important declarations. Runtime/browser validation remains pending.
