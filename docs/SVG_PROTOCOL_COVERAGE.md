@@ -10396,3 +10396,11 @@ Added two grouped tests to the existing `path_parser_test.go`:
 Source review confirms the current renderer keeps its already successful display geometry if the optional tighter pathLength measurement parse fails. The tests currently qualify the arc sampler and tolerance inputs, not the complete renderer fallback branch.
 
 **Evidence: authored / source-reviewed / runtime-unverified.** No production behavior was changed in this checkpoint.
+
+### L1450 — renderer-level pathLength measurement fallback
+
+Added `TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap` to the existing `paint_test.go`. The fixture combines a visible straight subpath with a very large elliptical arc. It first asserts that the ordinary display-tolerance parse succeeds and the tighter pathLength measurement parse returns `ErrDocumentTooComplex`. It then exercises public `Render` with and without pathLength, asserting successful rendering, pixel-identical solid-stroke output, and retained visible geometry.
+
+This closes the renderer-branch gap identified in L1449 at source/test level. It does not yet independently verify dash calibration from the fallback geometry or transformed/non-scaling-stroke variants.
+
+**Evidence: authored / source-reviewed / runtime-unverified.** No production change was necessary.
