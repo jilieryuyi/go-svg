@@ -1632,3 +1632,6 @@ L1403 verification note: `TestSVGPathLengthCalibrationMetadataInheritsWithDashSt
 
 
 | PATHLENGTH-DASH-004 | Mixed calc() dash length-percentage components | For linear calc() expressions, isolate the absolute component using a zero percentage basis and preserve the viewport-relative remainder; carry the split through inherited and odd-length dash lists | `engine.go`: `svgStrokeLengthPathLengthParts`, dash cascade; `path.go`: dash and offset calibration; `paint_test.go`: `TestSVGPathLengthCalcScalesOnlyAbsoluteDashContribution` | Implemented — runtime unverified | Model nonlinear min/max/clamp length-percentage component behavior and compare browser output |
+
+
+L1403 verification note: dashoffset calc() component metadata now has a direct parser/style regression in `TestSVGPathLengthDashOffsetCalcPreservesPercentagePart`.
