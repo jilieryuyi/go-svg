@@ -1950,7 +1950,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 							if err:=flush(false);err!=nil{return err}
 						}
 					} else if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre" {
-						if collapsesWhitespace && strings.HasSuffix(line.text," ") {
+						if collapsesWhitespace && strings.HasSuffix(line.text," ") && len(line.runs)>0 && line.runs[len(line.runs)-1].whiteSpace!="pre-wrap" {
 							line.width-=trimForeignLayoutLineSpace(&line)
 						}
 						if err:=flush(false);err!=nil{return err}
