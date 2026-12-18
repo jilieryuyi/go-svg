@@ -16226,3 +16226,8 @@ Resolved explicit `clip-path: inherit` through the parent node and added rendere
 ## 2026-12-18 — L1591: ClipPath important cascade
 
 Added rendered coverage for reversed important layer order, named-layer vs inline/unlayered important precedence, multi-layer `revert-layer`, and invalid winning IRI behavior. No production change in this pass; existing cascade machinery received targeted regression coverage. Status: committed on `main`, pending Go test execution and independent renderer comparison.
+
+
+## 2026-12-18 — L1592: ClipPath inheritance and nested layer rollback
+
+Added nested SVG explicit-inherit, `unset`, `<use>` inheritance-context, same-layer multi-declaration rollback, and nested named-layer rollback regression coverage. No production change in this pass. Tests and rendering expectations are committed on `main`, pending Go execution and independent renderer comparison.
