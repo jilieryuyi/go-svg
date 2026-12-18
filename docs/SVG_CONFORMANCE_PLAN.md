@@ -10523,3 +10523,14 @@ Next L1403:
 
 
 L1402 follow-up: updated the pre-existing zero-entry matrix expectation for `[0, 0, 2, 2]`. SVG 2's dash-position algorithm emits a zero-length on interval at the start of each repeated pattern period, so the expected output contains two zero-length intervals (at distances 0 and 4) and two positive intervals. This fixes an under-specified old test expectation rather than weakening the protocol requirement.
+
+
+## L1403 progress — pathLength percentage exclusion (2026-12-18)
+
+Implemented per-entry pathLength scaling metadata for stroke dashes. Absolute number/length entries and absolute dash offsets are calibrated by actualPathLength / authorPathLength; percentage entries and percentage offsets remain viewport-relative and are not scaled. Odd-length dash lists duplicate the metadata consistently with their repeated values. Added grouped rendering regressions for percentage-only dash arrays, percentage offsets, and mixed absolute/percentage entries.
+
+Remaining L1403:
+1. Decompose mixed `calc()` length-percentage values so only their absolute component is calibrated.
+2. Verify pathLength distance measurement under transforms and non-scaling-stroke.
+3. Audit zero and invalid pathLength semantics against SVG 2.
+4. Compare against browser rendering; repository test execution remains outstanding.
