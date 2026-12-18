@@ -12099,3 +12099,10 @@ Added `TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope` to the e
 Source audit found that `resolveCSSVariablesWithStack` recognized only the literal byte spelling `var(`, although CSS function names are identifier tokens and may contain valid CSS escapes. Added `cssVarFunctionTokenAt` to scan an escaped identifier, decode it with the existing CSS identifier decoder, and recognize the `var` function token before parsing its balanced argument list. Added `TestGradientStopRecognizesEscapedVarFunctionIdentifier`, using `v\\61 r(--paint)` in inherited gradient stop paint and a host custom property. This is a production parser correction plus a focused regression test.
 
 **Evidence:** production and regression sources committed; Go execution and independent-renderer comparison pending.
+
+
+## L1744 — CSS comments in custom-property substitution
+
+Extended the `var()` scanner so balanced-function detection ignores parentheses inside CSS comments, and argument splitting strips comments before validating the custom-property name and locating the top-level fallback comma. The computed-value substitution path removes comments outside quoted strings from custom-property values. Added `TestGradientVarCommentsDoNotCorruptArgumentsOrValues`, covering a trailing comment in a host custom-property value and parentheses/commas/nested `var()` text inside a fallback comment. Existing `stripCSSComments` is reused rather than introducing a duplicate tokenizer helper.
+
+**Evidence:** source changes and regression test committed; Go execution and independent-renderer comparison pending.
