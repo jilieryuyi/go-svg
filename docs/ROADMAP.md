@@ -18458,3 +18458,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Covered malformed CSS geometry declarations being discarded while valid presentation-attribute values remain effective.
 - No production behavior changed in this increment; runtime execution and independent-browser comparison remain pending.
 - Next: audit computed-value invalidation for `var()`, CSS-wide keywords, and negative geometry values before extending the cascade matrix.
+
+
+## SVG protocol progress — computed rectangle geometry values (L1850)
+
+- Added a single grouped render regression in the existing `svg2image_test.go`.
+- Covered successful custom-property substitution, var() fallback, unresolved and cyclic var() invalidation, and the non-inherited `initial`/`unset` behavior of rectangle rx.
+- Assertions compare every output pixel with explicit used-value reference images.
+- No production behavior changed in this increment; execute the regression group and browser comparison before treating the behavior as verified.
+- Next: audit CSS cascade rollback (`revert`/`revert-layer`) and invalid negative geometry declarations against the SVG/CSS specifications.
