@@ -15387,3 +15387,10 @@ Added compact arc-flag token-boundary tests: adjacent large-arc/sweep flags, fla
 Added one consolidated marker-metadata regression covering open polyline start/mid/end tangents, closed-path closing/first-segment directions, explicit moveto isolation, and the existing implicit post-close continuation boundary rule. The tests assert marker vertex/tangent arrays remain aligned and that independent moveto subpaths do not share direction metadata.
 
 **Status:** test source authored; runtime-unverified. No parser change made because this audit has not yet established a confirmed implementation defect. Next: inspect zero-length segments and curve/arc endpoint tangent fallbacks, then validate closepath marker semantics against SVG 1.1 §11. 
+
+
+### L1474 follow-up — closed endpoint tangent correction
+
+Source audit found that closepath copied the closing-segment direction into the initial vertex's incoming tangent but left the coincident final vertex's outgoing tangent empty. SVG 1.1 §11.6.3 treats the closed subpath's final vertex as the same position as its initial vertex. The parser now copies the first segment's outgoing direction to the repeated closing endpoint as well. The regression asserts both coincident endpoint records carry the first-segment outgoing tangent.
+
+**Status:** source fix and regression committed; runtime-unverified. Normative reference: https://www.w3.org/TR/SVG11/painting.html#MarkerProperties
