@@ -10166,3 +10166,10 @@ Audited the layer collector and corrected a compile-time-invalid call that passe
 Added render-equivalence subtests to the existing grouped path-length custom-property test. Nested-layer coverage verifies that reverting the parent layer's implicit sublayer exposes the last nested sublayer. Anonymous-layer coverage verifies that reverting the second anonymous layer exposes the first. The existing important-layer rollback test remains alongside these cases.
 
 **Evidence status: authored / runtime-unverified.** The cases were source-reviewed after insertion, including raw-string delimiters, but no Go tests or browser comparison have been run. Nested/anonymous layer semantics and parser behavior remain unconfirmed at runtime.
+
+
+## Active SVG protocol coverage — L1423 cross-stylesheet layer ordering (2026-12-18)
+
+Added three render-equivalence subtests to the existing grouped custom-property/path-length test: repeated named layers across separate style elements merge into one layer; a prior @layer order statement controls precedence even when the layer's rules appear in later style elements; and important declarations in the earlier layer beat later-layer important declarations while also beating an unlayered normal declaration.
+
+**Evidence status: authored / runtime-unverified.** Source was re-read and raw-string delimiters checked. No Go tests or browser parity checks have been executed.
