@@ -1550,3 +1550,12 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 | STROKE-DASH-DB-011 | SVG stroke-dasharray all-zero list | An all-zero dash list is treated as an undashed solid stroke | `paint_test.go`: `TestSVGStrokeDashAllZeroPatternFallsBackToSolidPath` | Implemented — runtime unverified | Verify end-to-end rendering for odd/even all-zero lists |
 | STROKE-DASH-DB-012 | SVG zero-length dash and stroke-linecap | Zero-length on entries are retained as zero-length subpaths for round/square cap painting | `paint_test.go`: `TestSVGStrokeZeroLengthDashUsesLineCap`; `TestSVGStrokeDashZeroEntriesAdvanceSafely` | Implemented — primitive test authored, runtime unverified | Verify full SVG render, path endpoints, offset, closed seam, and non-scaling stroke |
 | STROKE-DASH-DB-013 | SVG dash pattern zero-entry traversal | Zero entries are advanced individually rather than silently skipped; zero gaps keep adjacent dashes as separate capped runs | `paint_test.go`: `TestSVGStrokeDashZeroEntriesAdvanceSafely` | Implemented — runtime unverified | Compare adjacent cap behavior against independent SVG renderers |
+
+
+## L1398 — zero-length subpaths, initial dash phase, and path-distance boundaries
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| STROKE-DASH-DB-014 | SVG stroke of zero-length subpaths; stroke-linecap | Zero-length subpath paints centered round/square caps and no butt cap, exercised through Render | `paint_test.go`: `TestSVGStrokeDashOnZeroLengthSubpathRespectsLineCap` | Implemented — runtime unverified | Execute full render fixtures and compare output |
+| STROKE-DASH-DB-015 | SVG dash positions at initial phase and zero-length geometry | Retains the zero-length dash at distance zero when the initial dash phase is on; omits it when phase is in a gap | `paint_test.go`: `TestSVGStrokeZeroDashAtOriginDependsOnDashOffset`; `TestSVGStrokeDashZeroLengthGeometryUsesInitialPhase` | Implemented — runtime unverified | Validate offset sign/phase and renderer output |
+| STROKE-DASH-DB-016 | SVG dash positions at segment boundaries and terminal path distance | Retains an interior zero-length dash at a segment boundary but does not start a new dash at the terminal path distance | `paint_test.go`: `TestSVGStrokeZeroDashAtSegmentBoundaryAndPathEnd` | Implemented — runtime unverified | Execute with curve/close segments and independent renderer |
