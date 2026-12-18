@@ -11641,3 +11641,8 @@ The Marker Filter-region subset now fails closed for href-inherited Filter resou
 ### Active Filter Effects gap — displacement primitive coordinate mapping
 
 The renderer now resolves feDisplacementMap scale in the effective Filter primitiveUnits coordinate system and maps both selected channel offsets through the full affine transform. The clipped reverse-input analyzer uses the same transform for primary-input bounds. Remaining acceptance work: href-inherited and local unit overrides, non-square transformed-target pixel fixtures, extreme-input/resource-budget tests, executed Go tests, and independent-renderer comparison.
+
+
+### 2026-12-19 — VP-053 inherited displacement primitiveUnits
+
+Added Render-level regressions for href-inherited objectBoundingBox primitiveUnits and a local userSpaceOnUse override on a non-square target. The focused source tests are committed in filter_test.go; runtime execution and independent renderer comparison remain pending. This improves regression coverage but does not yet establish runtime conformance.
