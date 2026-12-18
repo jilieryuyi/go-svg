@@ -265,3 +265,9 @@ A follow-up source audit found that dependency traversal must preserve the eleme
 - Added TestCSSCustomPropertyWideKeywordSemantics and TestCSSCustomPropertyUnsetWithoutInheritedValueUsesFallback to existing gradient_test.go.
 - `revert-layer` still needs stylesheet-layer integration coverage; source behavior is present but not marked fully validated.
 - **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+
+
+### L1748 follow-up — revert-layer stylesheet integration
+
+- Added TestCSSCustomPropertyRevertLayerUsesPreviousLayer using two actual parsed stylesheet cascade layers. The winning later-layer `revert-layer` declaration must reveal the previous layer's custom-property value.
+- This closes the previously noted stylesheet-layer integration test gap at source/test-authoring level. Runtime execution remains pending.
