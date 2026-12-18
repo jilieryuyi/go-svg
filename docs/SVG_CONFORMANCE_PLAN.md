@@ -12045,3 +12045,8 @@ Validate that unlayered style-attribute `revert-layer` reveals the last named la
 ### L1751 — verify fallback references always participate in dependency cycles
 
 Add regression coverage for the CSS rule that var() references inside fallback arguments participate in the custom-property dependency graph even when the primary reference succeeds. Pair the cyclic case with an acyclic unused fallback case to prevent over-invalidation. Tests remain consolidated in gradient_test.go; runtime and independent-renderer checks remain pending.
+
+
+### L1752 — nested component values in var() fallback
+
+Validate repeated var() substitution in one declaration and ensure commas inside nested function component values do not split the outer var() arguments. Keep regression tests consolidated in gradient_test.go. Media-query conditional rule evaluation remains unsupported/unverified in the current stylesheet parser and should be treated as an explicit conformance gap, not silently counted as covered. Runtime and independent-renderer checks remain pending.
