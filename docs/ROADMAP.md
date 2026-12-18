@@ -14334,3 +14334,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - No production change was made because the current graph planner and runtime lookup already resolve the tested duplicate references consistently.
 - Status: tests committed; execution unverified. No Go test or CI pass is claimed.
 - Next L1320: audit omitted, empty, invalid, forward, and unresolved input fallback separately for `in2` and `feMergeNode`; confirm the common input default rules before changing behavior.
+
+
+## 2026-12-18 — SVG conformance L1320: secondary filter input fallback
+
+- Added a single grouped render regression to the existing `filter_test.go` covering unresolved `in2`, forward `in2`, and omitted `in2`.
+- Pixel assertions distinguish fallback behavior: unresolved/forward references use the immediately preceding primitive output, while an omitted `in2` uses the built-in source input.
+- Cross-checked the behavior against Filter Effects Level 1: forward and non-existent result references are treated as if no result were specified; `in2` uses the `in` attribute value definition. See the [Filter Effects Level 1 input definition](https://drafts.csswg.org/filter-effects-1/#element-attrdef-filter-primitive-in).
+- Existing dependency-plan tests already cover the graph edges; this step adds rendered output checks without creating another test file.
+- No production change was indicated by this audit. Tests committed; execution remains unverified.
+- Next L1321: audit the same omitted/empty/invalid/forward/unresolved matrix for primary `in` and nested `feMergeNode in`, then verify subregion propagation remains aligned with runtime fallback.
