@@ -15252,3 +15252,11 @@ Added `TestSVGPathLengthDashPhaseRestartsAcrossDegenerateClosedSubpaths` to `pai
 **Validation: authored / source-reviewed / runtime-unverified.** Tests have not been executed.
 
 Next L1455: combine the measurement-cap fallback fixture with a per-subpath dash-reset oracle, then inspect parser and renderer behavior for any discrepancy. Run focused Go tests and formatting checks when a runtime is available.
+
+## 2026-12-18 — SVG conformance L1455 combined fallback and dash phase
+
+Added `TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths` to `paint_test.go`. It combines a cap-exceeding arc measurement fixture with closed/open visible subpaths, inserts move-only and degenerate closed subpaths, compares full pixel output, and asserts both later subpaths remain visibly dashed.
+
+**Validation: authored / source-reviewed / runtime-unverified.** Tests and browser comparison have not been run.
+
+Next L1456: add combined-fixture coordinate calibration parity for ordinary transformed strokes and `non-scaling-stroke`, then execute focused Go tests and formatting checks when available.
