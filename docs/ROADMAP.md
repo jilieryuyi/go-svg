@@ -13875,3 +13875,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Scope: SVG 1.1 §14.3.2 clipping geometry/inheritance.
 - Status: **Authored — unverified**; local Go execution remains outstanding.
 - Next L1273: test a descendant's explicit clip-rule override without changing a sibling's inherited rule.
+
+
+## 2026-12-18 — descendant clip-rule override isolation (L1273)
+
+- Added `TestClipPathDescendantClipRuleOverrideIsIsolatedFromSibling` to `clip_test.go`.
+- Confirms a child geometry's explicit `clip-rule="nonzero"` overrides the ClipPath resource's inherited `evenodd` without changing its sibling.
+- Verifies inherited evenodd hole, overridden nonzero center, painted ring, and transparent exterior.
+- Status: **Authored — unverified**; local Go execution remains outstanding.
+- Next L1274: nested group-level clip-path intersection inside a ClipPath subtree.
