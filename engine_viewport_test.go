@@ -18464,37 +18464,43 @@ func TestNestedSVGViewportSliceAlignmentCropsExactEdges(t *testing.T) {
 func TestPreserveAspectRatioNoneUsesNonUniformScaleAndViewBoxOrigin(t *testing.T) {
 	tests := []struct {
 		name, source string
+		width, height int
 		want image.Rectangle
 	}{
 		{
 			name: "root none",
+			width: 20, height: 24,
 			source: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none"><rect x="10" y="20" width="2" height="2" fill="red"/></svg>`,
 			want: image.Rect(0, 0, 4, 6),
 		},
 		{
 			name: "root none meet token ignored",
+			width: 20, height: 24,
 			source: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none meet"><rect x="10" y="20" width="2" height="2" fill="red"/></svg>`,
 			want: image.Rect(0, 0, 4, 6),
 		},
 		{
 			name: "root none slice token ignored",
+			width: 20, height: 24,
 			source: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none slice"><rect x="10" y="20" width="2" height="2" fill="red"/></svg>`,
 			want: image.Rect(0, 0, 4, 6),
 		},
 		{
 			name: "nested none",
+			width: 50, height: 50,
 			source: `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><svg x="7" y="9" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none"><rect x="10" y="20" width="2" height="2" fill="red"/></svg></svg>`,
 			want: image.Rect(7, 9, 11, 15),
 		},
 		{
 			name: "nested none slice token ignored",
+			width: 50, height: 50,
 			source: `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><svg x="7" y="9" width="20" height="24" viewBox="10 20 10 8" preserveAspectRatio="none slice"><rect x="10" y="20" width="2" height="2" fill="red"/></svg></svg>`,
 			want: image.Rect(7, 9, 11, 15),
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			img, err := Render([]byte(tt.source), Options{Width: 50, Height: 50})
+			img, err := Render([]byte(tt.source), Options{Width: tt.width, Height: tt.height})
 			if err != nil {
 				t.Fatalf("Render: %v", err)
 			}
