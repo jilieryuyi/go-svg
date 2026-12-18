@@ -11116,3 +11116,15 @@ Both cases remain in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the
 - [ ] Execute focused/full Go tests and vet; compare transformed instance bounds and clip mapping with an independent SVG renderer.
 
 The case remains in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in `engine_viewport_test.go`. This targets scale composition for a nested symbol instance; rotation, arbitrary affine matrices, and full SVG transform conformance remain separate work.
+
+
+
+## L1536 — nested symbol clipping under quarter-turn transform (2026-12-18)
+
+**Progress: 2/3 tasks complete (about 67%); runtime execution and independent-renderer comparison remain pending.**
+
+- [x] Add a nested symbol/use regression with non-zero viewBox origin and `preserveAspectRatio="none"`.
+- [x] Apply an outer translation plus a 90-degree rotation and assert pixels on the retained and clipped sides of the objectBoundingBox region.
+- [ ] Execute focused/full Go tests and vet; compare the rotated instance bounds and clip mapping with an independent SVG renderer.
+
+The case remains in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in `engine_viewport_test.go`. It specifically exercises axis exchange under quarter-turn rotation; arbitrary rotation angles and general affine composition remain open.
