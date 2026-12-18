@@ -7808,9 +7808,9 @@ func markerClipPathResourceHasNestedClipPath(clip *svgNode, ids map[string]*svgN
 	return false
 }
 
-func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, useStack map[string]bool, objectBounds ...floatBounds){
+func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget,
-	parentStyle svgStyle) (floatBounds, bool, error) {
+	parentStyle svgStyle, objectBounds ...floatBounds) (floatBounds, bool, error) {
 	var bounds floatBounds
 	if markerClipPathResourceHasNestedClipPath(clip, ids) {
 		return bounds, false, nil
