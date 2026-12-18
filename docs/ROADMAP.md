@@ -17253,3 +17253,13 @@ Tests added to the existing `filter_test.go`:
 - [x] Add distant-light affine direction coverage.
 - [ ] Execute focused/full Go validation plus independent-renderer comparison.
 - **Progress: 4/4 implementation and regression-source tasks complete; runtime validation remains outstanding.** Tests remain in filter_test.go.
+
+
+### VP-056 — Lighting reverse input dependency parity
+
+- [x] Audit clipped reverse dependency analysis and identify that Lighting fell through to the raw filter transform despite forward execution using effective primitiveUnits.
+- [x] Add conservative Sobel sampling support bounds using transformed kernelUnitLength axes plus the bilinear sample fringe.
+- [x] Route diffuse/specular Lighting dependency analysis through the same effective target/primitiveUnits transform as forward rendering.
+- [x] Add non-square objectBoundingBox and href inheritance/local override regressions in filter_test.go.
+- [ ] Execute focused/full Go validation and compare with an independent SVG renderer.
+- **Progress: 4/4 implementation and regression-source tasks complete; runtime validation remains outstanding.** No new test file.
