@@ -9719,3 +9719,50 @@ func TestSVGRemainingStylePropertiesResolveCustomProperties(t *testing.T) {
 		})
 	}
 }
+
+
+// L1373: invalid paint tokens after successful var() substitution must
+// compute as unset and preserve the full inherited paint/context state.
+func TestSVGInvalidSubstitutedPaintPreservesInheritedState(t *testing.T) {
+	parent := svgStyle{
+		fill: color.RGBA{R: 10, G: 20, B: 30, A: 255}, fillRef: "parent-fill",
+		stroke: color.RGBA{R: 40, G: 50, B: 60, A: 255}, strokeRef: "parent-stroke",
+		currentColor: color.RGBA{R: 70, G: 80, B: 90, A: 255},
+		fillPaintContext: true, fillPaintBounds: floatBounds{minX: 1, minY: 2, maxX: 3, maxY: 4},
+		fillPaintTransform: matrix{a: 2, d: 3}, fillPaintUserTransform: matrix{a: 4, d: 5},
+		strokePaintContext: true, strokePaintBounds: floatBounds{minX: 5, minY: 6, maxX: 7, maxY: 8},
+		strokePaintTransform: matrix{a: 6, d: 7}, strokePaintUserTransform: matrix{a: 8, d: 9},
+	}
+	node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+		"style": "--bad-paint: definitely-not-a-paint; fill: var(--bad-paint); stroke: var(--bad-paint); color: var(--bad-paint)",
+	}}
+	got := styleFor(node, parent)
+	if got.fill != parent.fill || got.fillRef != parent.fillRef ||
+		got.stroke != parent.stroke || got.strokeRef != parent.strokeRef ||
+		got.currentColor != parent.currentColor {
+		t.Fatalf("invalid substituted paint did not inherit colors/references: fill=%v/%q stroke=%v/%q currentColor=%v",
+			got.fill, got.fillRef, got.stroke, got.strokeRef, got.currentColor)
+	}
+	if !got.fillPaintContext || got.fillPaintBounds != parent.fillPaintBounds ||
+		got.fillPaintTransform != parent.fillPaintTransform || got.fillPaintUserTransform != parent.fillPaintUserTransform {
+		t.Fatalf("invalid fill did not preserve inherited context metadata: %+v", got)
+	}
+	if !got.strokePaintContext || got.strokePaintBounds != parent.strokePaintBounds ||
+		got.strokePaintTransform != parent.strokePaintTransform || got.strokePaintUserTransform != parent.strokePaintUserTransform {
+		t.Fatalf("invalid stroke did not preserve inherited context metadata: %+v", got)
+	}
+}
+
+func TestSVGPaintCustomPropertyFallbackAndCurrentColor(t *testing.T) {
+	parent := svgStyle{
+		fill: color.Black, stroke: color.Black, currentColor: color.RGBA{R: 12, G: 34, B: 56, A: 255},
+	}
+	node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+		"style": "fill: var(--missing, currentColor); stroke: var(--missing, currentColor)",
+	}}
+	got := styleFor(node, parent)
+	want := color.RGBA{R: 12, G: 34, B: 56, A: 255}
+	if got.fill != want || got.stroke != want {
+		t.Fatalf("paint fallback currentColor mismatch: fill=%v stroke=%v want=%v", got.fill, got.stroke, want)
+	}
+}
