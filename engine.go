@@ -7876,6 +7876,48 @@ func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map
 	return region, true, nil
 }
 
+// markerUserSpaceFilterBounds returns a conservative output region for a
+// directly attached userSpaceOnUse Filter. Numeric coordinates are interpreted
+// in Marker content user space; percentages are resolved against the active
+// viewport. The default region expands the source bbox by ten percent on each
+// side, matching the Filter region defaults.
+func markerUserSpaceFilterBounds(n *svgNode, bounds floatBounds, ids map[string]*svgNode, viewportWidth, viewportHeight float64) (floatBounds, bool, error) {
+	raw := strings.TrimSpace(nodeProperty(n, "filter"))
+	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
+		return bounds, true, nil
+	}
+	id := parseGradientReference(raw)
+	filter := ids[id]
+	if id == "" || filter == nil || filter.name != "filter" {
+		return floatBounds{}, false, fmt.Errorf("%w: invalid Marker filter reference", ErrUnsupportedTransform)
+	}
+	if strings.TrimSpace(filter.attrs["href"]) != "" || strings.TrimSpace(filter.attrs["xlink:href"]) != "" {
+		return floatBounds{}, false, nil
+	}
+	if !bounds.valid { return bounds, true, nil }
+	if strings.TrimSpace(filter.attrs["filterUnits"]) != "userSpaceOnUse" { return bounds, true, nil }
+	coord := func(key string, fallback, percentageBase float64) (float64, bool) {
+		value := strings.TrimSpace(filter.attrs[key])
+		if value == "" { return fallback, true }
+		if strings.HasSuffix(value, "%") {
+			v := number(strings.TrimSpace(strings.TrimSuffix(value, "%")), math.NaN())
+			if !finiteMatrixValue(v) || !finiteMatrixValue(percentageBase) { return 0, false }
+			return v * percentageBase / 100, true
+		}
+		v := number(value, math.NaN())
+		return v, finiteMatrixValue(v)
+	}
+	x, okX := coord("x", bounds.minX-0.1*bounds.width(), viewportWidth)
+	y, okY := coord("y", bounds.minY-0.1*bounds.height(), viewportHeight)
+	w, okW := coord("width", 1.2*bounds.width(), viewportWidth)
+	h, okH := coord("height", 1.2*bounds.height(), viewportHeight)
+	if !okX || !okY || !okW || !okH || w < 0 || h < 0 { return floatBounds{}, false, nil }
+	if w == 0 || h == 0 { return floatBounds{minX:x, minY:y, maxX:x, maxY:y, valid:true}, true, nil }
+	region := floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}
+	if !region.usable() { return floatBounds{}, false, nil }
+	return region, true, nil
+}
+
 func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64,
 	budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds, error) {
@@ -7968,6 +8010,10 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		if maskRegion.valid { transformedChildBounds = intersectFloatBounds(transformedChildBounds, maskRegion) }
 		filterBounds, filterSupported, filterErr := markerObjectBoundingBoxFilterBounds(child, childBounds, ids)
 		if filterErr != nil { return floatBounds{}, filterErr }
+		if filterSupported {
+			filterBounds, filterSupported, filterErr = markerUserSpaceFilterBounds(child, childBounds, ids, contentWidth, contentHeight)
+			if filterErr != nil { return floatBounds{}, filterErr }
+		}
 		if !filterSupported { return floatBounds{}, fmt.Errorf("%w: unsupported Marker filter coordinate system", ErrUnsupportedTransform) }
 		if filterBounds != childBounds {
 			transformedChildBounds = floatBounds{}
