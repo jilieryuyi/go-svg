@@ -14655,3 +14655,83 @@ func TestSVGImageNegativeCalculatedDimensionUsesIntrinsicAspectRatio(t *testing.
 		t.Fatalf("image negative calculated width resolved to (%g,%g), want intrinsic ratio size (20,10)", width, height)
 	}
 }
+
+
+// L1503: analytical bounds use the same selected-font x-height as painting
+// for basic SVG geometry. This prevents transform-box/objectBoundingBox users
+// from measuring a different shape than the renderer actually paints.
+func TestSVGGeometryBoundsUseSelectedFontXHeight(t *testing.T) {
+	const fontSize = 20.0
+	const xHeight = 12.4 // 0.62em from the selected face
+	face := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'x': true},
+		xHeightRatio: 0.62,
+	}
+	budget := &temporarySurfaceBudget{}
+	budget.fontProvider = foreignFontProviderAdapter{
+		provider: mappedForeignLayoutFontProvider{"ViewportFace": face},
+		budget: budget,
+	}
+	defer func() {
+		if err := budget.closeForeignFontFaces(); err != nil {
+			t.Errorf("close selected font faces: %v", err)
+		}
+	}()
+	parentStyle := svgStyle{
+		fontSize: fontSize,
+		fontFamily: "ViewportFace",
+		fontWeight: "normal",
+		fontStyle: "normal",
+	}
+	cases := []struct {
+		name string
+		node *svgNode
+		want floatBounds
+	}{
+		{
+			name: "rect position and dimensions",
+			node: &svgNode{name: "rect", attrs: map[string]string{
+				"x": "1ex", "y": "2ex", "width": "3ex", "height": "4ex",
+			}},
+			want: floatBounds{minX: xHeight, minY: 2*xHeight, maxX: 4*xHeight, maxY: 6*xHeight, valid: true},
+		},
+		{
+			name: "circle center and radius",
+			node: &svgNode{name: "circle", attrs: map[string]string{
+				"cx": "3ex", "cy": "4ex", "r": "1ex",
+			}},
+			want: floatBounds{minX: 2*xHeight, minY: 3*xHeight, maxX: 4*xHeight, maxY: 5*xHeight, valid: true},
+		},
+		{
+			name: "ellipse center and radii",
+			node: &svgNode{name: "ellipse", attrs: map[string]string{
+				"cx": "3ex", "cy": "4ex", "rx": "1ex", "ry": "2ex",
+			}},
+			want: floatBounds{minX: 2*xHeight, minY: 2*xHeight, maxX: 4*xHeight, maxY: 6*xHeight, valid: true},
+		},
+		{
+			name: "line endpoints",
+			node: &svgNode{name: "line", attrs: map[string]string{
+				"x1": "1ex", "y1": "2ex", "x2": "3ex", "y2": "4ex",
+			}},
+			want: floatBounds{minX: xHeight, minY: 2*xHeight, maxX: 3*xHeight, maxY: 4*xHeight, valid: true},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := nodeGeometryBoundsWithViewport(
+				tc.node, nil, nil, 200, 100, fontSize, fontSize, budget,
+				svgBoundsOptions{parentStyle: parentStyle},
+			)
+			if err != nil {
+				t.Fatalf("nodeGeometryBoundsWithViewport(): %v", err)
+			}
+			if !got.valid || math.Abs(got.minX-tc.want.minX) > 1e-9 ||
+				math.Abs(got.minY-tc.want.minY) > 1e-9 ||
+				math.Abs(got.maxX-tc.want.maxX) > 1e-9 ||
+				math.Abs(got.maxY-tc.want.maxY) > 1e-9 {
+				t.Fatalf("geometry bounds = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
