@@ -17889,3 +17889,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** regression committed directly to `main`; runtime-unverified. GitHub Actions failures remain waived as requested.
 - **Next:** continue gradient href shadow-tree review, especially inherited stop styles and custom-property/currentColor resolution across nested `<use>` hosts; distinguish actual CSS inheritance from resource-template inheritance.
+
+
+### Incremental protocol checkpoint — L1737 (2026-12-19)
+
+- Added `TestGradientCurrentColorUsesNestedUseInstanceStyle` to the existing `gradient_test.go`; no new test file.
+- The fixture defines a gradient inside a referenced `<g>` subtree, then renders two `<use>` instances with different inherited `color` values. Both gradient stops use `currentColor`; each instance must paint with its own host color.
+- This closes an explicit regression-coverage gap in the use-instance gradient style path. No production behavior change is claimed before execution.
+- **Progress:** scoped protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source committed directly to `main`; runtime-unverified. GitHub Actions failures remain waived as requested.
+- **Next:** review custom-property inheritance and fallback behavior across nested use hosts and gradient href template chains; make production changes only when a concrete mismatch is established.
