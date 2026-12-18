@@ -2592,3 +2592,14 @@ Added `TestMarkerRootFilterPrimitivePercentagesUseMarkerViewport`. The root Filt
 - Status: **Authored / committed / runtime-unverified**. The test has not been compiled or executed.
 - Implementation review: `svgFilterPrimitiveRegion` resolves userSpaceOnUse percentages from the supplied `viewportWidth` and `viewportHeight`, so the Marker viewport context introduced for VP-041 is also consumed by primitive subregion resolution.
 - Follow-up: exercise transformed content, nested `<svg>` viewport changes, non-zero viewBox origins, and error-path restoration; do not infer full Filter Effects conformance from these targeted cases.
+
+
+## L1673 — VP-044: Marker Filter percentage coordinates with non-zero viewBox origin
+
+Marker rendering now scopes all four viewport values (width, height, origin X, origin Y) through the existing render-budget `pushViewport` helper while its synthetic effect group is rendered. `svgFilterRegion` and `svgFilterPrimitiveRegion` resolve percentage x/y coordinates from the active userSpaceOnUse viewport origin plus the percentage of its extent; percentage width/height continue to use only the extent. The default userSpaceOnUse Filter region also starts from the active viewport origin.
+
+Added `TestMarkerRootFilterPercentagesRespectNonZeroViewBoxOrigin`, with subtests for Filter region and primitive subregion. The Marker viewBox is `10 20 4 2`; both cases verify the left-half grayscale output and transparent pixels outside the half-width region.
+
+- Status: **Authored / committed / runtime-unverified**. The test has not been compiled or executed locally.
+- Scope: this addresses percentage-coordinate origin propagation for Marker root Filters; it does not claim complete SVG Filter Effects or nested viewport conformance.
+- Follow-up: inspect viewport origin handling in nested `<svg>` and referenced SVG documents, then test transformed Marker content and viewport restoration on all error paths.
