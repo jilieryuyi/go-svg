@@ -10293,3 +10293,10 @@ This extends L1436's element-level transform case into nested group transform st
 Added `TestSVGPathLengthNestedTransformDashCoordinates` to `paint_test.go`. A diagonal path inside nested translation and non-uniform scale distinguishes local path length from transformed host-space path length. For ordinary strokes, the expected explicit dash length is derived from the local geometry length divided by `pathLength`; for `vector-effect="non-scaling-stroke"`, it is derived from the composed host geometry length. Each calibrated render is compared pixel-for-pixel with a render using the corresponding explicit dash length. This is an independent coordinate-space oracle, unlike the previous CSS-vs-presentation equivalence checks.
 
 **Evidence status: test authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
+
+
+## Active SVG protocol coverage — L1439 rotated nested-transform dash coordinates (2026-12-18)
+
+Extended the existing `TestSVGPathLengthNestedTransformDashCoordinates` in `paint_test.go`; no new test file was created. The test now covers nested non-uniform scaling and a rotation composed before that scale, in both ordinary and `vector-effect="non-scaling-stroke"` modes. The ordinary-stroke reference derives dash length from local geometry; the non-scaling reference derives it from the complete composed host-space transform. Both are checked pixel-for-pixel against explicit dash lengths.
+
+**Evidence status: test authored / runtime-unverified.** A local clone/test run could not start because github.com DNS resolution failed in the execution environment. Formatting, Go tests, vet, race/fuzz checks, and browser-reference comparisons remain outstanding.
