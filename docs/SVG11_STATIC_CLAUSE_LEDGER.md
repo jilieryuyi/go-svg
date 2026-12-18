@@ -2536,3 +2536,11 @@ Added raster regression tests to the existing `marker_test.go`:
 
 - Status: **Implemented / committed / runtime-unverified**. This commit has not yet been compiled or tested in this environment. Pixel expectations and interaction with CSS selectors, nested resource references, background capture, and marker overflow still require execution.
 - Follow-up: add combined root ClipPath+Mask+Filter coverage and check marker opacity is applied exactly once; run focused and full Go tests when runtime access is available.
+
+
+## L1667 — VP-038: Marker root effects honor stylesheet selectors and custom properties
+
+Added `TestMarkerRootClipPathUsesMarkerStylesheetAndCustomProperties` to the consolidated Marker test file. The fixture declares the Marker root ClipPath through a class selector and resolves its URL through a CSS custom property, rather than using a presentation attribute. This guards the synthetic content-group bridge against accidentally losing the original Marker selector/cascade result or its computed custom-property fallback context.
+
+- Status: **Authored / committed / runtime-unverified**. The test has not been executed.
+- Follow-up: add equivalent stylesheet-origin coverage for root Mask and Filter, and exercise CSS-wide keywords / invalid custom-property substitution at the Marker root. Confirm root filter region percentages resolve in the Marker content viewport.
