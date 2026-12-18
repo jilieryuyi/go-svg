@@ -16768,3 +16768,17 @@ This increment does not yet estimate Marker child paint extents or viewport clip
 - [x] Extract shared placement matrix calculation and use it in the renderer.
 - [x] Add consolidated matrix composition/orientation/non-scaling/error tests.
 - [ ] Extract shared Marker viewport/viewBox/ref mapping and derive conservative child paint bounds; validate against raster output.
+
+
+## 2026-12-18 — L1637: shared Marker viewport content mapping
+
+Added `markerViewportContentMatrix`, which delegates viewport and viewBox mapping to the shared `nestedSVGViewportMatrix` implementation and then applies the Marker `refX/refY` translation in mapped content coordinates. The Marker renderer now consumes this helper rather than independently composing the reference-point offset. The call supplies computed Marker font size and root font size, preserving viewport-relative length and CSS sizing behavior.
+
+Consolidated tests in `marker_test.go` cover non-zero viewBox origins with `preserveAspectRatio="none"`, the order of viewBox scaling followed by reference-point translation, zero viewBox extents, and invalid viewBox propagation.
+
+This extracts viewport/viewBox/ref mapping, but it does not yet calculate Marker child paint extents or reproduce overflow/clip compositing bounds. Marker-aware resource bounds remain fail-closed. Runtime tests and raster comparison are pending.
+
+- [x] Reuse nested SVG viewBox mapping for Marker content.
+- [x] Centralize post-viewBox refX/refY translation.
+- [x] Add consolidated mapping and invalid/zero viewBox tests.
+- [ ] Derive child paint bounds and overflow/clip extents from the shared mapping; validate against raster output.
