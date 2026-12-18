@@ -2691,10 +2691,12 @@ Added two tests to the existing `marker_test.go`:
 
 ## L1680 — VP-051: Marker Filter href inheritance
 
-Compared Marker bounds estimation with the ordinary Filter renderer and Filter region calculation. The Marker estimator rejects direct `href` and `xlink:href` references because it does not resolve inherited region attributes or primitive children. The ordinary renderer/region path also currently operates on the selected Filter node rather than a shared effective inherited-resource view, so enabling only the bounds path would risk divergence between painted output and estimated bounds.
+Implemented `resolveSVGFilterInheritance` as a shared effective-resource view and integrated it into `applySVGFilter`, `svgFilterRegion`, `markerObjectBoundingBoxFilterBounds`, and `markerUserSpaceFilterBounds`.
 
-Added `TestMarkerContentGeometryBoundsRejectsValidXLinkFilterInheritance` to the existing `marker_test.go`. It uses a non-cyclic derived Filter whose base supplies `filterUnits="userSpaceOnUse"`, explicit region geometry, and a GaussianBlur primitive; the estimator must continue to return `ErrUnsupportedTransform` rather than silently omit inherited behavior.
+The resolver follows same-document fragment references through arbitrary supported depth, applies `href`-over-`xlink:href` presence precedence, rejects malformed/missing/non-Filter/cyclic/over-depth references, merges attributes from base to derived Filter with local values taking precedence, and inherits the first primitive-bearing child list in the chain without merging primitive lists. This matches SVG 1.1's stated rule that unspecified attributes are inherited and filter nodes are inherited only when the referencing Filter defines no filter nodes. <Cite ref="turn278543search25"/> <Cite ref="turn278543search1"/>
 
-- Scope: valid resource-inheritance gap identification and fail-closed regression; no production change and no new test file.
-- Status: **Audit and regression source committed; runtime-unverified**. Full effective-resource resolution is still required in both rendering and bounds paths.
-- Next: design one shared Filter inheritance resolver with cycle/depth checks, local-attribute precedence, inherited primitive selection, and use it consistently in filter region calculation, primitive graph validation, rendering, and Marker bounds.
+Added/updated tests in existing `filter_test.go` and `marker_test.go` for attribute precedence, primitive-list inheritance versus local selection, href precedence (including explicitly empty href), invalid targets, cycles, and inherited userSpaceOnUse Marker regions.
+
+- Scope: shared resource resolution used by renderer, region calculation, and Marker bounds; no new test files.
+- Status: **Implementation committed; runtime-unverified**. Focused Go tests, full test suite, vet, race checks, and independent-renderer comparisons remain outstanding.
+- Next: run focused Filter and Marker tests, repair any failures, then expand conformance around inherited primitiveUnits and primitive subregions.
