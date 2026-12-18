@@ -129,3 +129,12 @@ Progress for L1712:
 - Validate that the accumulated line advance plus pair adjustment is finite and non-negative.
 - Add a regression where adjacent glyphs resolve to different faces in the declared fallback chain; no cross-face kerning may be applied.
 - Scope remains pair kerning, not full shaping. Runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+
+## 2026-12-19 — L1735 SVG 1.1 presentation-attribute applicability
+
+- Added grouped protocol regressions in engine_viewport_test.go for the SVG 1.1 Appendix M.2 element set and selected property-specific applies-to rules.
+- Explicitly distinguishes SVG 1.1 kerning from SVG 2 font-kerning, and verifies namespace gating plus clip/filter/lighting/stop/flood/marker applicability.
+- No production behavior change was needed; the audit converts the current mapping contract into regression coverage.
+- **Progress:** audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed to main; tests have not been executed in this environment.
