@@ -12161,3 +12161,8 @@ Added coverage for multiple var() occurrences in one value and nested functional
 ### SVG media-query subset (2026-12-19)
 
 The stylesheet collector now evaluates exact `@media all` and `@media screen` blocks in its screen-rendering context, recursively parsing their contents while retaining any enclosing cascade layer. Print media and unsupported compound/feature queries are conservatively inactive. Regression tests cover activation, exclusion, unknown feature handling, and layer order. This is explicitly a limited subset; viewport-dependent media features and full media-query list parsing are not covered. Runtime execution remains pending.
+
+
+### Media-query list and modifier subset (2026-12-19)
+
+The current SVG screen-context evaluator recognizes comma-separated media query lists as OR alternatives and supports an optional `not` or `only` modifier on the recognized media types `all`, `screen`, and `print`. Unknown types and feature expressions remain inactive. This is a deliberately restricted parser: it does not evaluate media features, media range syntax, or general media-query grammar. Tests: TestCSSMediaQueryListUsesORSemantics, TestCSSMediaQueryModifiers, and TestCSSMediaQueryListAppliesMatchingRuleBody. Runtime execution remains pending.
