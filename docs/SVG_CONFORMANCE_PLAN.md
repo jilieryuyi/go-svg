@@ -12107,7 +12107,7 @@ Continue the CSS whitespace audit through selector and pseudo-class parsing. CSS
 
 ## L1759 — CSS at-rule prelude whitespace semantics (2026-12-19)
 
-Audit and correct CSS whitespace handling in at-rule prelude parsing. Restrict trimming and token splitting in @namespace declarations, namespace selector lists, media-query members, and @layer block preludes to the five CSS Syntax whitespace code points. Preserve NBSP and other non-ASCII whitespace so they remain part of tokens and cause grammar validation to reject malformed preludes rather than silently normalizing them. Keep regression coverage in gradient_test.go.
+Audit and correct CSS whitespace handling in at-rule prelude parsing. Restrict trimming and token splitting in @namespace declarations, namespace selector lists, media-query members, and @layer block preludes to the five CSS Syntax whitespace code points. Preserve NBSP and other non-ASCII code points inside identifiers instead of silently trimming them or treating them as separators; media-type matching must still reject unknown combined identifiers. Keep regression coverage in gradient_test.go.
 
 - **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** implementation and regression committed directly to main; runtime-unverified.
