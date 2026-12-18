@@ -1604,3 +1604,6 @@ L1402 follow-up note: the all-zero dash-pattern fallback returns a single solid 
 
 
 | STROKE-DASH-DB-028 | SVG 2 dash positions at closed-path start/end with zero entries | Leading/trailing zero-length on entries are retained only at positions inside the finite subpath interval; terminal seam is not duplicated; full-period positive/negative offsets are equivalent | `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGStrokeDashZeroEntriesAtClosedPathSeam`, `TestSVGStrokeDashTrailingZeroEntryDoesNotDuplicateClosedSeam` | Implemented — runtime unverified | Execute and compare cap output at the closed seam with a browser/reference renderer |
+
+
+| STROKE-DASH-DB-029 | SVG 2 zero-length gap followed by zero-length dash | A zero-length on-entry immediately following a zero-length gap remains a distinct dash interval even when a preceding positive dash ends at the same path distance | `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGStrokeZeroDashAfterZeroGapRetainsIndependentCapEvent` | Implemented — runtime unverified | Execute interval regression and compare round/square cap geometry against browser |
