@@ -18944,16 +18944,27 @@ func TestSVGMarkerPaintBoundsFailClosedAcrossPositionsAndUse(t *testing.T) {
 		})
 	}
 
-	inherited := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1,
-		lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16,
-		markerStart: "url(#inherited)"}
-	child := &svgNode{name: "path", attrs: map[string]string{"d": "M0 0L10 0", "stroke": "black"}}
-	if _, ok := svgStrokeBoundsExpansion(child, inherited); ok {
-		t.Fatal("inherited marker-start must reject ordinary local-space bounds")
-	}
-	child.attrs["style"] = "marker-start:none"
-	if _, ok := svgStrokeBoundsExpansion(child, inherited); !ok {
-		t.Fatal("explicit marker-start:none should restore ordinary stroke bounds eligibility")
+	for _, property := range []string{"marker-start", "marker-mid", "marker-end"} {
+		t.Run("inherited-"+property, func(t *testing.T) {
+			inherited := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1,
+				lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
+			switch property {
+			case "marker-start":
+				inherited.markerStart = "url(#inherited)"
+			case "marker-mid":
+				inherited.markerMid = "url(#inherited)"
+			case "marker-end":
+				inherited.markerEnd = "url(#inherited)"
+			}
+			child := &svgNode{name: "path", attrs: map[string]string{"d": "M0 0L10 0", "stroke": "black"}}
+			if _, ok := svgStrokeBoundsExpansion(child, inherited); ok {
+				t.Fatalf("inherited %s must reject ordinary local-space bounds", property)
+			}
+			child.attrs["style"] = property + ":none"
+			if _, ok := svgStrokeBoundsExpansion(child, inherited); !ok {
+				t.Fatalf("explicit %s:none should restore ordinary stroke bounds eligibility", property)
+			}
+		})
 	}
 
 	group := &svgNode{name: "g", children: []*svgNode{{name: "path", attrs: map[string]string{
@@ -18967,8 +18978,8 @@ func TestSVGMarkerPaintBoundsFailClosedAcrossPositionsAndUse(t *testing.T) {
 
 
 // L1631: marker properties participate in the inherited SVG style cascade.
-// Rendering marker resources remains a separate conformance gap; this test
-// only locks down the computed values consumed by a future marker painter.
+// Marker resource painting is implemented in marker.go; this test locks down
+// the computed values consumed by that renderer.
 func TestSVGMarkerPropertiesResolveThroughPresentationAndCSSCascade(t *testing.T) {
 	root := &svgNode{name: "path", attrs: map[string]string{
 		"marker-start": "url(#root-start)",
