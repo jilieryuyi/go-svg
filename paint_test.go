@@ -3014,3 +3014,80 @@ func TestSVGStrokeDashZeroLengthGeometryUsesInitialPhase(t *testing.T) {
 		t.Fatalf("zero-length geometry gap-phase = %#v, want no dash", off)
 	}
 }
+
+
+// L1399: dash phase restarts at the beginning of each subpath in one path
+// element; it does not continue from the previous subpath's terminal distance.
+func TestSVGStrokeDashPhaseRestartsForEachSubpath(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="14">
+		<path d="M2 3 H14 M2 9 H14" fill="none" stroke="black"
+			stroke-width="2" stroke-dasharray="3 3" stroke-dashoffset="1"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 18, Height: 14})
+	if err != nil {
+		t.Fatalf("Render multiple dashed subpaths: %v", err)
+	}
+	alpha := func(x, y int) uint8 {
+		return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A
+	}
+	for x := 0; x < 18; x++ {
+		if upper, lower := alpha(x, 3), alpha(x, 9); upper != lower {
+			t.Errorf("subpath dash phase differs at x=%d: first alpha=%d, second alpha=%d", x, upper, lower)
+		}
+	}
+	if alpha(2, 3) == 0 || alpha(5, 3) != 0 || alpha(8, 3) == 0 {
+		t.Fatalf("unexpected initial dash phase: samples x=2:%d x=5:%d x=8:%d",
+			alpha(2, 3), alpha(5, 3), alpha(8, 3))
+	}
+}
+
+// A repeated vertex is a zero-length segment inside a non-zero subpath. It
+// must not restart dash phase or consume path distance.
+func TestSVGStrokeZeroLengthSegmentPreservesDashPhase(t *testing.T) {
+	plain := []pathPoint{{x: 1, y: 4}, {x: 9, y: 4}}
+	withZeroSegment := []pathPoint{{x: 1, y: 4}, {x: 1, y: 4}, {x: 9, y: 4}}
+	want := splitDashRuns(plain, false, []float64{2, 2}, 1)
+	got := splitDashRuns(withZeroSegment, false, []float64{2, 2}, 1)
+	if len(got) != len(want) {
+		t.Fatalf("zero-length segment produced %d runs, want %d: %#v", len(got), len(want), got)
+	}
+	for i := range want {
+		if len(got[i]) != len(want[i]) {
+			t.Fatalf("run %d has %d points, want %d: got=%#v want=%#v", i, len(got[i]), len(want[i]), got[i], want[i])
+		}
+		for j := range want[i] {
+			if got[i][j] != want[i][j] {
+				t.Errorf("run %d point %d = %#v, want %#v", i, j, got[i][j], want[i][j])
+			}
+		}
+	}
+}
+
+// The same zero-length subpath cap contract must survive normal and
+// non-scaling stroke rendering, without affecting a neighboring subpath.
+func TestSVGZeroLengthSubpathLineCapsAcrossStrokeModes(t *testing.T) {
+	for _, mode := range []string{"none", "non-scaling-stroke"} {
+		for _, capStyle := range []string{"round", "square", "butt"} {
+			t.Run(mode+"/"+capStyle, func(t *testing.T) {
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+					<path transform="scale(2)" d="M3 3 L3 3 M1 2 H5"
+						fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"
+						stroke-linecap="` + capStyle + `" vector-effect="` + mode + `"/>
+				</svg>`)
+				img, err := Render(source, Options{Width: 14, Height: 12})
+				if err != nil {
+					t.Fatalf("Render zero-length subpath (%s): %v", mode, err)
+				}
+				painted := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA).A > 0
+				want := capStyle != "butt"
+				if painted != want {
+					t.Errorf("zero-length subpath center painted=%v, want %v", painted, want)
+				}
+				// The independent horizontal subpath remains visible in both modes.
+				if alpha := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA).A; alpha == 0 {
+					t.Errorf("neighboring non-zero subpath disappeared (alpha=%d)", alpha)
+				}
+			})
+		}
+	}
+}
