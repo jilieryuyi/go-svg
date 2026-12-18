@@ -9295,7 +9295,6 @@ func TestSVGClipComputedRevertLayerExposesInlineDeclaration(t *testing.T) {
 func TestSVGClipComputedInlineVarRevertLayerChain(t *testing.T) {
 	const hint = "rect(1px, 7px, 6px, 2px)"
 	const base = "rect(2px, 6px, 5px, 3px)"
-	const top = "rect(3px, 5px, 4px, 4px)"
 	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
 		{name: "style", namespaceURI: svgNamespaceURI, text: `
 			@layer base, top;
@@ -9323,9 +9322,9 @@ func TestSVGClipComputedInlineVarRevertLayerChain(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			attrs := map[string]string{"id": tc.id, "clip": hint}
 			if tc.id == "inline-chain" {
-				attrs["style"] = "clip: var(--inline-rollback, revert-layer)"
+				attrs["style"] = "--inline-rollback: revert-layer; clip: var(--inline-rollback)"
 			} else {
-				attrs["style"] = "clip: var(--inline-rollback, revert-layer)"
+				attrs["style"] = "--inline-rollback: revert-layer; clip: var(--inline-rollback)"
 			}
 			child := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: attrs, parent: root}
 			got := styleFor(child, parent).clip
@@ -9334,5 +9333,4 @@ func TestSVGClipComputedInlineVarRevertLayerChain(t *testing.T) {
 			}
 		})
 	}
-	_ = top
 }
