@@ -40368,3 +40368,71 @@ func TestSVGFilterStructuredChildrenRejectUnknownNestedElements(t *testing.T) {
 		})
 	}
 }
+
+
+// L1293: script elements are accepted as inert SVG content in the structured
+// Filter positions that share the descriptive/animation child model. A static
+// renderer must never execute script text or let it affect filter pixels.
+func TestSVGFilterStructuredScriptChildrenAreInert(t *testing.T) {
+	cases := []struct { name, primitive, reference string }{
+		{
+			name: "merge node",
+			primitive: `<feMerge><feMergeNode in="SourceGraphic"><script>throw new Error('must remain inert')</script></feMergeNode></feMerge>`,
+			reference: `<feMerge><feMergeNode in="SourceGraphic"/></feMerge>`,
+		},
+		{
+			name: "component transfer function",
+			primitive: `<feComponentTransfer><feFuncR type="linear" slope="0.5"><script>throw new Error('must remain inert')</script></feFuncR></feComponentTransfer>`,
+			reference: `<feComponentTransfer><feFuncR type="linear" slope="0.5"/></feComponentTransfer>`,
+		},
+		{
+			name: "lighting source",
+			primitive: `<feDiffuseLighting><fePointLight x="4" y="4" z="8"><script>throw new Error('must remain inert')</script></fePointLight></feDiffuseLighting>`,
+			reference: `<feDiffuseLighting><fePointLight x="4" y="4" z="8"/></feDiffuseLighting>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			build := func(primitive string) []byte {
+				return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs><filter id="f">` + primitive + `</filter></defs><rect x="2" y="2" width="8" height="6" fill="#c08040" filter="url(#f)"/></svg>`)
+			}
+			got, err := Render(build(tc.primitive), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(with inert script): %v", err) }
+			want, err := Render(build(tc.reference), Options{Width: 16, Height: 12})
+			if err != nil { t.Fatalf("Render(reference): %v", err) }
+			if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("script descendants changed static Filter output") }
+		})
+	}
+}
+
+// Foreign namespace elements with SVG Filter local names must not be treated
+// as Filter instructions. Metadata is the intentional exception: its nested
+// XML payload is descriptive data and remains inert regardless of namespace.
+func TestSVGFilterForeignNamespaceChildrenDoNotAliasSVGElements(t *testing.T) {
+	invalid := []struct { name, primitive string }{
+		{name: "foreign merge node", primitive: `<feMerge><f:feMergeNode xmlns:f="urn:foreign"/></feMerge>`},
+		{name: "foreign descriptive title", primitive: `<feMerge><f:title xmlns:f="urn:foreign"/></feMerge>`},
+		{name: "foreign transfer function", primitive: `<feComponentTransfer><f:feFuncR xmlns:f="urn:foreign"/></feComponentTransfer>`},
+		{name: "foreign light source", primitive: `<feDiffuseLighting><f:fePointLight xmlns:f="urn:foreign"/></feDiffuseLighting>`},
+		{name: "default foreign namespace merge node", primitive: `<feMerge><feMergeNode xmlns="urn:foreign"/></feMerge>`},
+	}
+	for _, tc := range invalid {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f">` + tc.primitive + `</filter></defs><rect x="2" y="2" width="5" height="5" fill="red" filter="url(#f)"/></svg>`)
+			if _, err := Render(src, Options{Width: 12, Height: 10}); err == nil {
+				t.Fatal("foreign namespace element unexpectedly acted as an SVG Filter child")
+			}
+		})
+	}
+}
+
+func TestSVGFilterMetadataPreservesForeignFilterLikeDescendantsAsInertData(t *testing.T) {
+	build := func(metadata string) []byte {
+		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs><filter id="f"><feMerge>` + metadata + `<feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="2" y="2" width="8" height="6" fill="#c08040" filter="url(#f)"/></svg>`)
+	}
+	got, err := Render(build(`<metadata><f:feMergeNode xmlns:f="urn:foreign"><f:feFuncR/></f:feMergeNode></metadata>`), Options{Width: 16, Height: 12})
+	if err != nil { t.Fatalf("Render(metadata foreign XML): %v", err) }
+	want, err := Render(build(""), Options{Width: 16, Height: 12})
+	if err != nil { t.Fatalf("Render(reference): %v", err) }
+	if !bytes.Equal(got.Pix, want.Pix) { t.Fatal("foreign metadata descendants changed static Filter output") }
+}
