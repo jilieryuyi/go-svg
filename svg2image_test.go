@@ -1446,6 +1446,41 @@ func TestRectangleCornerRadiusCSSGeometryCascade(t *testing.T) {
 // L1850: CSS geometry values are finalized after cascade, including custom
 // property substitution and CSS-wide keywords. A failed var() substitution
 // computes to the property's initial value rather than exposing an XML hint.
+func TestRectangleCornerRadiusCustomPropertyInheritanceKeywords(t *testing.T) {
+	render := func(rectStyle string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><g style="--corner: 6px">` +
+			`<rect x="4" y="4" width="24" height="24" rx="2" ry="2" style="` + rectStyle + `" fill="red"/>` +
+			`</g></svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil { t.Fatalf("Render(%q): %v", rectStyle, err) }
+		return img
+	}
+	want6Src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="4" y="4" width="24" height="24" rx="6" ry="6" fill="red"/></svg>`)
+	want6, err := Render(want6Src, Options{Width: 32, Height: 32})
+	if err != nil { t.Fatal(err) }
+	want4Src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="4" y="4" width="24" height="24" rx="4" ry="4" fill="red"/></svg>`)
+	want4, err := Render(want4Src, Options{Width: 32, Height: 32})
+	if err != nil { t.Fatal(err) }
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y := 0; y < 32; y++ { for x := 0; x < 32; x++ {
+			gr, gg, gb, ga := got.At(x,y).RGBA()
+			wr, wg, wb, wa := want.At(x,y).RGBA()
+			if gr != wr || gg != wg || gb != wb || ga != wa {
+				t.Fatalf("%s differs at (%d,%d)", name, x, y)
+			}
+		} }
+	}
+	for _, tc := range []struct{name, style string; want image.Image}{
+		{name:"inherit", style:"--corner: inherit; rx: var(--corner); ry: var(--corner)", want:want6},
+		{name:"unset inherits custom property", style:"--corner: unset; rx: var(--corner); ry: var(--corner)", want:want6},
+		{name:"initial makes custom property unavailable and uses fallback", style:"--corner: initial; rx: var(--corner, 4px); ry: var(--corner, 4px)", want:want4},
+	} {
+		t.Run(tc.name, func(t *testing.T) { assertSame(tc.name, render(tc.style), tc.want) })
+	}
+}
+
 func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 	render := func(rect string) image.Image {
 		t.Helper()
