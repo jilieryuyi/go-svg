@@ -15809,3 +15809,30 @@ func TestNestedSVGViewportWithViewBoxAndElementTransform(t *testing.T) {
 		}
 	}
 }
+
+// L1545: nested use instances compose rotation and non-uniform scale at
+// separate levels, while the referenced geometry retains its local clip.
+func TestNestedUseInstancesComposeRotationScaleAndClip(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+		<defs>
+			<clipPath id="local"><rect x="0" y="0" width="10" height="10"/></clipPath>
+			<g id="shape"><rect x="0" y="0" width="16" height="16" fill="blue" clip-path="url(#local)"/></g>
+			<use id="scaled" href="#shape" transform="scale(2 1)"/>
+		</defs>
+		<use href="#scaled" x="30" y="20" transform="rotate(90 30 20)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 100})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{29, 21}, {29, 39}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{B: 255, A: 255}) {
+			t.Errorf("nested transformed clipped pixel %v = %#v, want opaque blue", point, got)
+		}
+	}
+	for _, point := range [][2]int{{31, 21}, {29, 41}, {50, 20}, {20, 20}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("unexpected nested use pixel %v = %#v, want transparent", point, got)
+		}
+	}
+}
