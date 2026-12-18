@@ -9763,9 +9763,43 @@ func TestForeignObjectLayoutWhitespaceAndLengthValidation(t *testing.T) {
 	box,err:=layoutForeignObject(tree,200,100);if err!=nil{t.Fatalf("layout: %v",err)}
 	line:=box.children[0].lines[0]
 	if line.text!="a b" {t.Fatalf("collapsed whitespace=%q, want %q",line.text,"a b")}
-	if _,ok:=parseForeignCSSLength("12em",false);ok {t.Fatal("em length unexpectedly accepted")}
+	if _,ok:=parseForeignCSSLength("12em",false);ok {t.Fatal("legacy context-free parser unexpectedly accepted em")}
 	if _,ok:=parseForeignCSSLength("-2px",false);ok {t.Fatal("negative length unexpectedly accepted")}
 	if _,ok:=parseForeignCSSLength("12pt",false);!ok {t.Fatal("absolute point length rejected")}
+	for _,tc:=range []struct{raw string;want float64}{
+		{"2em",40},{"2ex",20},{"1.5rem",30},{"12pt",16},
+	} {
+		got,ok:=parseForeignCSSLengthWithFont(tc.raw,false,20,8,20)
+		if !ok||math.Abs(got-tc.want)>1e-9 {t.Errorf("parseForeignCSSLengthWithFont(%q)=(%v,%v), want %v",tc.raw,got,ok,tc.want)}
+	}
+	if got,ok:=parseForeignCSSLengthWithFont("2ex",false,20,math.NaN(),20);!ok||got!=20 {
+		t.Fatalf("missing x-height fallback=(%v,%v), want 20",got,ok)
+	}
+	if got,ok:=parseForeignCSSLengthWithFont("1.5em",false,20,8,20);!ok||got!=30 {
+		t.Fatalf("font-relative size=(%v,%v), want 30",got,ok)
+	}
+}
+
+func TestForeignObjectLayoutResolvesFontRelativeBoxLengths(t *testing.T) {
+	root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",children:[]*foreignLayoutNode{
+		{kind:foreignLayoutBlock,tag:"div",style:map[string]string{
+			"font-size":"1.5em","width":"2ex","padding":"1em",
+		}},
+	}}
+	box,err:=layoutForeignObjectWithMetrics(root,200,100,foreignLayoutMetrics{
+		fontSize:20,lineHeight:24,whiteSpace:"normal",
+	})
+	if err!=nil {t.Fatalf("layout relative lengths: %v",err)}
+	if len(box.children)!=1 {t.Fatalf("children=%d, want 1",len(box.children))}
+	div:=box.children[0]
+	// 1.5em font-size inherits 20px => 30px. Until glyph-selected
+	// x-height is available during layout, 2ex uses the specified 0.5em fallback.
+	if math.Abs(div.width-60)>1e-9 {
+		t.Fatalf("box width=%v, want 2ex (30px) plus horizontal 2em padding (60px)",div.width)
+	}
+	if math.Abs(div.height-60)>1e-9 {
+		t.Fatalf("box height=%v, want 2em vertical padding (60px)",div.height)
+	}
 }
 
 func TestForeignObjectLayoutRejectsInvalidViewportAndBounds(t *testing.T) {
