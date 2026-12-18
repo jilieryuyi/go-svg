@@ -10805,3 +10805,10 @@ The consolidated `TestHiddenGeometryUsesStylesheetDisplayCascade` regression cov
 Added cases for `display:var(--missing, none)`, nested fallback substitution, missing variables without fallback, and `display:initial`/`unset`. Hidden cases continue to assert that geometry bounds return empty before the closed font provider is queried.
 
 **Evidence: regression authored/committed; runtime-unverified.** The test is an audit of the shared CSS custom-property resolver. Do not treat expected outcomes as verified until the Go test suite is executed.
+
+
+## L1514 — subtree paint-bounds computed display
+
+Both subtree paint-bound capability gates now use the shared computed-display predicate, so CSS stylesheet cascade and custom-property substitution are applied consistently with analytical geometry bounds. Regression coverage checks stylesheet-selected `display:none`, direct fallback, and nested fallback on a subtree containing foreignObject.
+
+**Evidence: implementation and regression committed; runtime-unverified.** ObjectBoundingBox caller interactions, focused/full Go tests, vet, and independent renderer comparison remain open.
