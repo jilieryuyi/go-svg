@@ -13921,3 +13921,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Positive coverage is limited to embedded raster images; external image references remain unsupported.
 - Status: **Authored — unverified**; local Go execution remains outstanding.
 - Next L1278: audit foreignObject child rendering in ClipPath masks.
+
+
+## 2026-12-18 — foreignObject ClipPath capability audit (L1278)
+
+- Confirmed bounded XHTML parsing/layout exists, but positive-size foreignObject painting returns `ErrUnsupportedElement`.
+- Added `TestClipPathForeignObjectChildReportsUnsupportedElement` to `clip_test.go` to lock down explicit failure in ClipPath resources.
+- This is a recorded unsupported capability, not positive conformance coverage.
+- Status: **Authored — unverified**; local Go execution remains outstanding.
+- Next L1279: nested SVG viewport/viewBox and overflow clipping inside ClipPath resources.
