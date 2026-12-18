@@ -5127,3 +5127,32 @@ func TestCSSLayerBudgetRollbackAcrossStyleElements(t *testing.T) {
 		t.Fatalf("later stylesheet inherited rejected layer registrations: layer=%q order=%d", rules[0].layer, rules[0].layerOrder)
 	}
 }
+
+
+// L1800: layer-order statements establish first-declaration order for both
+// top-level and nested layers, regardless of the later block encounter order.
+func TestCSSLayerOrderStatementsPrecedeBlockOrder(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer first, second; @layer second { rect { fill: red; } } @layer first { circle { fill: blue; } } @layer outer { @layer child-first, child-second; @layer child-second { path { fill: green; } } @layer child-first { ellipse { fill: black; } } }", parent: root}
+	root.children = []*svgNode{style}
+
+	rules := collectCSSRules(root)
+	if len(rules) != 4 {
+		t.Fatalf("collectCSSRules() returned %d rules, want 4", len(rules))
+	}
+	orders := make(map[string]int, len(rules))
+	for _, rule := range rules {
+		orders[rule.selector] = rule.layerOrder
+	}
+	want := map[string]int{
+		"rect": 0 + 1,
+		"circle": 0,
+		"path": 3,
+		"ellipse": 2,
+	}
+	for selector, expected := range want {
+		if got, ok := orders[selector]; !ok || got != expected {
+			t.Errorf("layer order for %q = %d (present=%v), want %d; all=%v", selector, got, ok, expected, orders)
+		}
+	}
+}
