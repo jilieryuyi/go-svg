@@ -10582,3 +10582,9 @@ L1403 CSS variable test correction: distinguish invalid-at-computed-value `var()
 Source-audited resolveCSSCustomPropertiesWithFallbacks: local declarations in the referenced instance are searched before inherited use-host scopes; host scopes are ordered nearest-to-farthest and bounded to their owning instance. Added a grouped resolver regression covering nearest inner host, outer host fallback, document ancestor fallback, instance-local precedence, and cyclic-variable var() fallback in paint_test.go.
 
 **Status: authored / runtime-unverified.** No production change was required by this audit. Next, add an end-to-end nested use raster comparison and verify transformed/non-scaling-stroke behavior before accepting this clause.
+
+## L1409 — nested use path-length render equivalence (2026-12-18)
+
+Added TestSVGPathLengthNestedUseHostsMatchDirectGeometry in paint_test.go. It renders a nested use chain and requires pixel-for-pixel equality with direct geometry using the equivalent pathLength for three cases: nearest inner-host variable, outer-host fallback when the inner declaration is absent, and cyclic inner variable resolved through var() fallback.
+
+**Status: authored / runtime-unverified.** Next L1410 covers transformed nested use hosts and vector-effect non-scaling-stroke; no conformance acceptance until tests and independent renderer comparisons execute.
