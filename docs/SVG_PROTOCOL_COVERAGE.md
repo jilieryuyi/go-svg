@@ -10577,3 +10577,12 @@ Added grouped tests for cubic and quadratic derivative fallback at both endpoint
 ### Path conformance L1476 — smooth cubic Marker tangents
 
 Fixed the `S` command branch to populate marker start/end tangent metadata, including the same coincident-control fallback sequence used by `C`. Added grouped regression cases for reflected-control fallback, coincident second-control fallback, and endpoint-chord fallback. Source and tests are committed but not runtime-verified; end-to-end Marker raster and independent-renderer comparison remain outstanding.
+
+
+### Path conformance L1477 — smooth quadratic Marker tangents
+
+Added grouped tests to the existing `path_parser_test.go` for smooth quadratic `T` endpoint metadata: reflected-control continuity after `Q`, coincident reflected-control fallback to the endpoint chord, and reflection reset after an intervening line command. Added a direct Marker-orientation check at the Q/T junction and final T endpoint to ensure the consumer uses analytic parser tangents rather than flattened chords.
+
+The current T parser branch passed source inspection; no production change was justified. The regression source is committed but has not been executed. End-to-end raster comparison with an independent SVG renderer remains outstanding.
+
+**Evidence: regression authored / source-reviewed / runtime-unverified.** This is not accepted or 100% verified coverage.
