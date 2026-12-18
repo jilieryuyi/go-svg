@@ -9523,7 +9523,7 @@ func TestSVGInlineCustomPropertyKeywordsAndInheritedVarReferences(t *testing.T) 
 	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI}
 	parent := &svgNode{
 		name: "g", namespaceURI: svgNamespaceURI,
-		attrs: map[string]string{"style": "--parent-token: parent-value; --inline-revert: parent-revert"},
+		attrs: map[string]string{"style": "--parent-token: parent-value; --inline-revert: parent-revert; --inline-inherit: parent-inherit; --inline-unset: parent-unset"},
 		parent: root,
 	}
 	child := &svgNode{
@@ -9537,8 +9537,8 @@ func TestSVGInlineCustomPropertyKeywordsAndInheritedVarReferences(t *testing.T) 
 		ok bool
 	}{
 		{name: "inline revert is guaranteed-invalid", property: "--inline-revert", want: "", ok: false},
-		{name: "inline inherit uses parent value", property: "--inline-inherit", want: "", ok: false},
-		{name: "inline unset inherits when parent has no value", property: "--inline-unset", want: "", ok: false},
+		{name: "inline inherit uses parent value", property: "--inline-inherit", want: "parent-inherit", ok: true},
+		{name: "inline unset inherits parent value", property: "--inline-unset", want: "parent-unset", ok: true},
 		{name: "inline initial is guaranteed-invalid", property: "--inline-initial", want: "", ok: false},
 		{name: "inline nested token stream is retained", property: "--child-token", want: "var(--parent-token)", ok: true},
 	}
