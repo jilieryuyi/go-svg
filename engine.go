@@ -2025,6 +2025,9 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					}
 				}
 				if line.width==0 { kern=0 }
+				if !finiteMatrixValue(line.width+kern) || line.width+kern<0 {
+					return errors.New("invalid foreignObject kerning-adjusted line advance")
+				}
 				if err:=appendForeignTextRun(&line,string(r),textMetrics,&runCount);err!=nil{return err}
 				line.width+=advance+kern
 				previousRune=r
