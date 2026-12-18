@@ -3934,3 +3934,33 @@ func TestCSSPropertyIdentifierAllowsEscapedPunctuation(t *testing.T) {
 		t.Fatalf("escaped comma custom property = %q, present=%v; want green", value, ok)
 	}
 }
+
+func TestCSSDeclarationEscapedDelimitersRemainInTokens(t *testing.T) {
+	style := `--semi: one\;two; --colon\:name: green; fill: blue`
+	got := cssDeclarations(style)
+	if value, ok := got["--semi"]; !ok || value != `one\;two` {
+		t.Fatalf("escaped semicolon value = %q, present=%v; want literal escaped separator", value, ok)
+	}
+	if value, ok := got["--colon:name"]; !ok || value != "green" {
+		t.Fatalf("escaped colon property = %q, present=%v; want decoded custom-property name", value, ok)
+	}
+	if value, ok := got["fill"]; !ok || value != "blue" {
+		t.Fatalf("declaration after escaped delimiters = %q, present=%v; want blue", value, ok)
+	}
+}
+
+func TestCSSDeclarationEOFAndMalformedStringRecovery(t *testing.T) {
+	style := "--broken: \"unterminated\n; --valid: green; --also-valid: blue"
+	got := cssDeclarations(style)
+	if _, ok := got["--broken"]; ok {
+		t.Fatalf("unterminated string declaration unexpectedly survived: %#v", got)
+	}
+	if got["--valid"] != "green" || got["--also-valid"] != "blue" {
+		t.Fatalf("valid declarations after string recovery = %#v; want green and blue", got)
+	}
+
+	got = cssDeclarations(`--unclosed: { nested: value`)
+	if _, ok := got["--unclosed"]; ok {
+		t.Fatalf("unclosed component-value block at EOF unexpectedly survived: %#v", got)
+	}
+}
