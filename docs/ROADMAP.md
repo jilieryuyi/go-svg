@@ -17213,3 +17213,12 @@ Tests added to the existing `filter_test.go`:
 - [ ] Audit displacement/convolve and lighting lengths; add depth-boundary and cross-path consistency coverage.
 
 **Validation:** Source and tests committed to `main`; Go tests, vet, race checks, and external renderer comparisons have not been run.
+
+
+### feDisplacementMap primitiveUnits affine mapping
+
+- Resolved the scalar displacement scale in the effective Filter primitive coordinate system.
+- The X/Y channel offsets are transformed together through the complete affine linear matrix, preserving non-uniform scale and axis coupling.
+- Applied the same primitive-unit matrix to clipped reverse primary-input dependency analysis; the secondary map input remains pointwise.
+- Added non-uniform and axis-coupling regressions to the existing filter test file.
+- Status: implementation and regression source committed; runtime verification pending. Remaining: inherited/local unit override integration, transformed non-square targets, extreme finite inputs, and independent-renderer comparison.
