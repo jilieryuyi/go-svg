@@ -2716,3 +2716,19 @@ Tests added to the existing `filter_test.go`:
 - Scope: inherited primitive subregions and feOffset geometry; no new test files.
 - Status: **Source committed; runtime-unverified**.
 - Remaining: audit geometric length parameters for Gaussian blur, morphology, drop shadow, displacement/convolve and lighting primitives, including affine transforms. Unsupported transforms must not silently produce device-space approximations.
+
+
+## L1682 — VP-052: primitive-unit scaling for Gaussian blur and morphology
+
+The Filter Effects definition of `primitiveUnits` covers primitive length values as well as primitive subregions. Implemented a shared conversion from the effective Filter's primitive coordinate system to device-axis lengths. `feGaussianBlur.stdDeviation` and `feMorphology.radius` now apply that transform during execution. The reverse input-region analysis applies the same conversion before calculating the upstream dependency footprint.
+
+The current raster kernels are separable/axis-aligned. Exact axis-aligned and axis-swapped transforms are supported; isotropic Gaussian blur additionally supports uniform orthogonal rotation. General sheared kernels and rotated anisotropic kernels are not approximated: they return `ErrUnsupportedTransform` because the current raster operators cannot represent their oriented footprint. This is deliberately fail-closed and remains a conformance limitation to resolve with a general affine kernel implementation.
+
+The previous feOffset reverse-dependency conversion was nested under the feConvolveMatrix-only branch and therefore unreachable for feOffset. It now has a dedicated branch, using the same effective primitive-unit matrix as feOffset execution.
+
+Tests in the existing `filter_test.go`:
+- `TestFilterPrimitiveDeviceRadiiCoordinateTransforms`
+- `TestInheritedObjectBoundingBoxUnitsScaleBlurAndMorphology`
+
+- Status: **Source committed; runtime-unverified**.
+- Remaining: drop-shadow dx/dy/stdDeviation; displacement scale; convolve kernelUnitLength; lighting geometric parameters; reference-depth and rendered-output/input-bounds consistency.
