@@ -1490,3 +1490,47 @@ func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L1851: CSS-wide rollback distinguishes reverting the author origin from
+// reverting only the unlayered inline layer. Negative CSS radius values remain
+// cascade winners and compute to the initial (square-corner) value.
+func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
+	render := func(style string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="4" y="4" width="24" height="24" rx="8" ry="8" style="` + style + `" fill="red"/></svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(style=%q): %v", style, err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 32; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d): got (%d,%d,%d,%d), want (%d,%d,%d,%d)", name, x, y, gr, gg, gb, ga, wr, wg, wb, wa)
+				}
+			}
+		}
+	}
+
+	square := render("rx: 0px")
+	rounded8 := render("")
+	for _, tc := range []struct {
+		name, style string
+		want image.Image
+	}{
+		{name: "revert author origin", style: "rx: revert", want: square},
+		{name: "revert inline layer", style: "rx: revert-layer", want: rounded8},
+		{name: "negative CSS radius", style: "rx: -4px", want: square},
+		{name: "negative CSS math radius", style: "rx: calc(-4px)", want: square},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assertSame(tc.name, render(tc.style), tc.want)
+		})
+	}
+}
