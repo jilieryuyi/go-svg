@@ -11522,3 +11522,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test is grouped in the existing `engine_viewport_test.go`; no new test file was added.
 - **Status: Implemented — unverified.** Source and test are committed on `main`; local Go execution, `go vet ./...`, and independent SVG renderer comparison remain outstanding.
 - Next: execute L1569–L1584 as a focused batch when the required Go toolchain is available, correct any runtime failures, and compare the clipPath fixtures against an independent renderer. Do not promote these entries to verified or claim a global coverage percentage until the acceptance evidence is complete.
+
+
+## L1585 — ClipPath descendant failure cleanup (2026-12-18)
+
+- Added a direct `renderNode` regression with a referenced clipPath containing a disallowed group descendant, forcing failure after clipPath resource entry.
+- Asserts `ErrUnsupportedElement`, empty use/clip reference stacks after return, zero outstanding temporary-surface pixels, and byte-for-byte unchanged destination.
+- Kept the test in `engine_viewport_test.go`; no new test file.
+- **Status: Implemented — unverified.** Committed on `main`; Go execution and independent renderer checks remain pending.
+- Next: batch-run L1584–L1585 and nearby clipPath cases; if cleanup assertions pass, continue the `<use>` + clipPath interaction matrix and invalid/missing/wrong-type resource cases.
