@@ -18342,3 +18342,48 @@ func TestNestedSVGViewportPreserveAspectRatioAllNineAlignments(t *testing.T) {
   }
  }
 }
+
+
+// L1619: mixed objectBoundingBox/userSpaceOnUse ClipPaths must remain
+// independent constraints when a nested use chain crosses a slice-mapped
+// referenced SVG viewport under a rotated, non-uniformly-scaled host.
+func TestNestedUseMixedClipUnitsSliceViewportAndTransformedHostIntersect(t *testing.T) {
+ render:=func(innerClip,outerClip bool) image.Image {
+  inner,outer:="",""
+  if innerClip {inner=` clip-path="url(#innerBBox)"`}
+  if outerClip {outer=` clip-path="url(#outerUserSpace)"`}
+  src:=`<svg xmlns="http://www.w3.org/2000/svg" width="110" height="90"><defs>`+
+   `<clipPath id="innerBBox" clipPathUnits="objectBoundingBox"><rect x="0.1" y="0.1" width="0.7" height="0.8"/></clipPath>`+
+   `<clipPath id="outerUserSpace" clipPathUnits="userSpaceOnUse"><path d="M4 1 H18 V12 H4 Z"/></clipPath>`+
+   `<svg id="sliceViewport" viewBox="-5 3 30 12" preserveAspectRatio="xMaxYMin slice" overflow="visible"><rect x="-8" y="0" width="40" height="20" fill="teal"/></svg>`+
+   `<symbol id="innerSymbol" viewBox="0 0 24 12" overflow="visible"><use href="#sliceViewport" x="1" y="0" width="22" height="12" transform="translate(0.5 0)" `+inner+`/></symbol>`+
+   `<symbol id="outerSymbol" viewBox="0 0 24 12" overflow="visible"><use href="#innerSymbol" x="0" y="0" width="24" height="12"/></symbol>`+
+   `</defs><g transform="translate(38 18) rotate(14) scale(1.25 0.8)"><use href="#outerSymbol" x="0" y="0" width="24" height="12" `+outer+`/></g></svg>`
+  img,err:=Render([]byte(src),Options{Width:110,Height:90})
+  if err!=nil {t.Fatalf("Render(innerClip=%v, outerClip=%v): %v",innerClip,outerClip,err)}
+  return img
+ }
+ unrestricted:=render(false,false)
+ innerOnly:=render(true,false)
+ outerOnly:=render(false,true)
+ combined:=render(true,true)
+ alphaAt:=func(img image.Image,x,y int)uint8{_,_,_,a:=img.At(x,y).RGBA();return uint8(a>>8)}
+ var retained,innerExcluded,outerExcluded int
+ for y:=combined.Bounds().Min.Y;y<combined.Bounds().Max.Y;y++ {
+  for x:=combined.Bounds().Min.X;x<combined.Bounds().Max.X;x++ {
+   base:=alphaAt(unrestricted,x,y)
+   in:=alphaAt(innerOnly,x,y)
+   out:=alphaAt(outerOnly,x,y)
+   both:=alphaAt(combined,x,y)
+   if both>in||both>out {
+    t.Fatalf("mixed-unit nested clips escaped an individual constraint at (%d,%d): combined=%d inner=%d outer=%d",x,y,both,in,out)
+   }
+   if both>0 {retained++}
+   if base>0&&in==0 {innerExcluded++}
+   if base>0&&out==0 {outerExcluded++}
+  }
+ }
+ if retained==0||innerExcluded==0||outerExcluded==0 {
+  t.Fatalf("mixed-unit slice intersection did not exercise all regions: retained=%d innerExcluded=%d outerExcluded=%d",retained,innerExcluded,outerExcluded)
+ }
+}
