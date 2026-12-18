@@ -11687,3 +11687,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Regression is grouped in `engine_viewport_test.go`; no new test file or production code.
 - **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
 - Follow-up: add rotated/non-uniformly scaled ancestor cases with verified sample coordinates and expand alignment coverage beyond `xMinYMid` / `xMidYMax`.
+
+## L1612 — Rotated and non-uniformly scaled nested slice/ClipPath intersection (2026-12-18)
+
+- Added a grouped render regression for a two-level `<use>` chain under `translate + rotate + non-uniform scale`.
+- The inner referenced SVG uses `preserveAspectRatio="xMaxYMid slice"` with visible overflow; independent userSpaceOnUse ClipPaths constrain the inner and outer use instances.
+- The test renders the unrestricted, inner-only, outer-only, and combined masks. It asserts that the combined result never paints outside either individual clip and that retained paint plus both excluded regions are non-empty.
+- Regression remains in `engine_viewport_test.go`; no new test file or production code.
+- **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison remain outstanding.
+- Follow-up: execute and correct pixel/mask expectations; add `xMin`/`xMid`/`xMax` and vertical alignment variants under rotation, then audit clip coordinate systems and nested viewport transforms against SVG 1.1/SVG 2.
