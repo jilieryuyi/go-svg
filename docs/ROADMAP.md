@@ -18067,3 +18067,10 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 The CSS property/custom-property identifier decoder previously rejected whitespace and selected delimiters but accepted several other punctuation characters directly. CSS identifier syntax permits name code points (hyphen, underscore, ASCII letters/digits, and non-ASCII code points) and requires punctuation to be escaped. The decoder now uses the existing `isCSSIdentByte` predicate for unescaped code points while retaining its CSS escape decoding path. Added grouped regressions to `gradient_test.go` for invalid unescaped punctuation and valid escaped exclamation/comma characters.
 
 **Progress:** source audit 100%; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1764 — CSS escaped delimiters and EOF recovery audit (2026-12-19)
+
+Audited CSS declaration splitting, property/value boundary detection, and malformed-input recovery. Escaped punctuation is skipped as token content rather than treated as a declaration separator; an escaped colon in a custom-property name is decoded only after the declaration boundary is identified. Unterminated strings recover at a raw newline and the next declaration separator, while an unclosed component-value block at EOF is rejected by the balanced-value check. Added grouped regression coverage in the existing `gradient_test.go` for escaped semicolon/colon handling, preservation of following declarations, newline recovery, and EOF rejection. This checkpoint records verified parser behavior and test authoring; no additional parser change was warranted by this audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
