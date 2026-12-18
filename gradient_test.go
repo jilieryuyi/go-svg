@@ -5105,3 +5105,25 @@ func TestCSSLayerDuplicateAndAnonymousIdentity(t *testing.T) {
 		t.Fatalf("anonymous layer order unexpectedly shared: %d", rules[2].layerOrder)
 	}
 }
+
+
+// L1799: a resource-rejected stylesheet must not leak partial cascade-layer
+// registrations into later style elements in the same SVG document.
+func TestCSSLayerBudgetRollbackAcrossStyleElements(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	var oversized strings.Builder
+	for i := 0; i < 600; i++ {
+		fmt.Fprintf(&oversized, "@layer layer%04d%s;", i, strings.Repeat("x", 72))
+	}
+	first := &svgNode{name: "style", text: oversized.String(), parent: root}
+	second := &svgNode{name: "style", text: "@layer surviving { rect { fill: red; } }", parent: root}
+	root.children = []*svgNode{first, second}
+
+	rules := collectCSSRules(root)
+	if len(rules) != 1 {
+		t.Fatalf("collectCSSRules() returned %d rules after rejecting oversized stylesheet, want 1", len(rules))
+	}
+	if rules[0].layer == "" || rules[0].layerOrder != 0 {
+		t.Fatalf("later stylesheet inherited rejected layer registrations: layer=%q order=%d", rules[0].layer, rules[0].layerOrder)
+	}
+}
