@@ -104,7 +104,7 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - This is a bounded first slice of L1502-D. It does not yet cover ordinary shape geometry, `use` positioning, Pattern, Marker, clip paths, or CSS math consumers; those remain explicitly open.
 - The test is authored but not executed. No runtime or pixel-render validation is claimed.
 
-## 2026-12-18 basic-shape and use x-height integration (commit `7545f31`)
+## 2026-12-18 basic-shape and use x-height integration (code commit `2e0fdc8`, test commit `7545f31`)
 
 - Threaded the selected computed font x-height into ordinary SVG rect position/size lengths, circle/ellipse centers and radii, rounded-rectangle corner radii, line endpoints, and `use` instance x/y plus use-level referenced-viewport width/height overrides.
 - Extended the existing geometry helpers with optional x-height parameters so existing internal callers retain their previous 0.5em behavior until their own selected-font context is available.
