@@ -3501,3 +3501,10 @@ Layer names share a document-wide registry across style elements. Repeated named
 The flattened order groups each parent's nested layers before the parent's own implicit declaration layer. Child order follows first registration within that parent, including children first encountered in later stylesheets; later top-level siblings follow the complete parent group.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+ 
+## L1816 — important declaration ordering
+
+Important declarations reverse author cascade-layer order: an earlier nested named layer outranks its parent implicit layer, later named layers, and unlayered author declarations. Within one identical layer, ordinary specificity and source-order tie-breaking continue to apply, including across style elements.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.

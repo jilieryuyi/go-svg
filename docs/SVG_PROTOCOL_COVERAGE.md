@@ -12508,3 +12508,10 @@ Coverage now includes cross-stylesheet identity reuse for identical named nested
 Added an integration case for parent grouping across stylesheet boundaries. It checks that a late-discovered child remains within its parent group, siblings follow first-registration order, the parent's own implicit layer follows all nested children, and later top-level siblings remain after the complete parent group.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+ 
+## L1816 — important cascade integration
+
+Added combined coverage for important order reversal across nested, parent, later top-level, unlayered, and inline declarations. Also covered source-order resolution for important declarations in the same named layer across stylesheet boundaries.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.

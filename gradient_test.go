@@ -5595,3 +5595,35 @@ func TestCSSLayerFlatteningGroupsLateChildrenBeforeParentAndNextSibling(t *testi
 	for selector, order := range want { if actual, ok := got[selector]; !ok || actual != order { t.Errorf("layer order for %q = %d (present=%v), want %d; all=%v", selector, actual, ok, order, got) } }
 	if got["rect"] == got["ellipse"] || got["ellipse"] == got["path"] || got["path"] == got["circle"] { t.Fatalf("flattened layer order is not strictly grouped: %v", got) }
 }
+
+ 
+// L1816: important layer reversal, parent/child precedence, unlayered
+// placement, and source order within one layer are checked together.
+func TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers(t *testing.T) {
+ t.Run("earliest nested important layer wins across all later buckets", func(t *testing.T) {
+  root := &svgNode{name:"svg", attrs:map[string]string{}}
+  first := &svgNode{name:"style", text:"@layer outer { @layer early { rect { fill: blue !important; } } rect { fill: red !important; } }", parent:root}
+  second := &svgNode{name:"style", text:"@layer later { rect { fill: green !important; } } rect { fill: black !important; }", parent:root}
+  target := &svgNode{name:"rect", attrs:map[string]string{"style":"fill: white !important"}, parent:root}
+  root.children = []*svgNode{first, second, target}
+  candidates := cssCascadeCandidates(target,"fill")
+  var winner cssCascadeCandidate
+  for _, candidate := range candidates { if winner.value == "" || cssCascadeCandidateWins(candidate,winner) { winner = candidate } }
+  if winner.value != "blue" || winner.layer == "" || !strings.Contains(winner.layer,"early") {
+   t.Fatalf("important winner = %#v, want earliest nested layer blue",winner)
+  }
+ })
+ t.Run("later stylesheet declaration wins within the same layer", func(t *testing.T) {
+  root := &svgNode{name:"svg", attrs:map[string]string{}}
+  first := &svgNode{name:"style", text:"@layer shared { rect { fill: red !important; } }", parent:root}
+  second := &svgNode{name:"style", text:"@layer shared { rect { fill: blue !important; } }", parent:root}
+  target := &svgNode{name:"rect", attrs:map[string]string{}, parent:root}
+  root.children = []*svgNode{first,second,target}
+  candidates := cssCascadeCandidates(target,"fill")
+  var winner cssCascadeCandidate
+  for _, candidate := range candidates { if winner.value == "" || cssCascadeCandidateWins(candidate,winner) { winner = candidate } }
+  if winner.value != "blue" || winner.layer == "" {
+   t.Fatalf("same-layer important winner = %#v, want later stylesheet blue",winner)
+  }
+ })
+}
