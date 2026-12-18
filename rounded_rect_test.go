@@ -189,3 +189,71 @@ func TestRoundedRectPathLengthRadiusResolutionEquivalence(t *testing.T) {
 		})
 	}
 }
+
+
+// L1444: rounded-rectangle pathLength calibration uses local geometry for
+// ordinary strokes and composed host geometry for non-scaling strokes.
+func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
+	const width, height = 48, 40
+	const x, y, w, h, rx, ry = 3.0, 4.0, 12.0, 8.0, 3.0, 2.0
+	points, err := roundedRectPath(x, y, w, h, rx, ry, 0.01)
+	if err != nil {
+		t.Fatalf("roundedRectPath(reference): %v", err)
+	}
+	localLength := svgPathLengthScale("1", []pathSubpath{{points: points, closed: true}})
+	if localLength <= 0 || math.IsNaN(localLength) || math.IsInf(localLength, 0) {
+		t.Fatalf("local rounded rectangle perimeter = %v, want finite positive", localLength)
+	}
+	cases := []struct {
+		name, wrappers string
+		transform func(pathPoint) pathPoint
+	}{
+		{
+			name: "nested non-uniform scale",
+			wrappers: `<g transform="translate(5 5)"><g transform="scale(2 0.75)">%s</g></g>`,
+			transform: func(p pathPoint) pathPoint { return pathPoint{x: p.x * 2, y: p.y * 0.75} },
+		},
+		{
+			name: "rotation followed by non-uniform scale",
+			wrappers: `<g transform="translate(15 5)"><g transform="scale(2 0.75)"><g transform="rotate(30)">%s</g></g></g>`,
+			transform: func(p pathPoint) pathPoint {
+				a := math.Pi / 6
+				return pathPoint{x: 2 * (p.x*math.Cos(a) - p.y*math.Sin(a)), y: 0.75 * (p.x*math.Sin(a) + p.y*math.Cos(a))}
+			},
+		},
+	}
+	for _, tc := range cases {
+		hostPoints := make([]pathPoint, len(points))
+		for i, p := range points { hostPoints[i] = tc.transform(p) }
+		hostLength := svgPathLengthScale("1", []pathSubpath{{points: hostPoints, closed: true}})
+		for _, mode := range []struct {
+			name, vectorEffect string
+			length float64
+		}{
+			{name: "ordinary stroke", vectorEffect: "none", length: localLength},
+			{name: "non-scaling stroke", vectorEffect: "non-scaling-stroke", length: hostLength},
+		} {
+			t.Run(tc.name+"/"+mode.name, func(t *testing.T) {
+				render := func(calibration, dashArray string) *image.RGBA {
+					t.Helper()
+					rect := `<rect x="3" y="4" width="12" height="8" rx="3" ry="2" fill="none"
+						stroke="black" stroke-width="1.5" stroke-linecap="butt"
+						stroke-dasharray="` + dashArray + `" vector-effect="` + mode.vectorEffect + `"` + calibration + `/>`
+					source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40">` +
+						strings.Replace(tc.wrappers, "%s", rect, 1) + `</svg>`)
+					opts := DefaultOptions()
+					opts.Width, opts.Height = width, height
+					img, err := Render(source, opts)
+					if err != nil { t.Fatalf("Render %s: %v", mode.name, err) }
+					return img
+				}
+				calibrated := render(` pathLength="4"`, "1 1")
+				explicitDash := strconv.FormatFloat(mode.length/4, 'g', 17, 64)
+				explicit := render("", explicitDash+" "+explicitDash)
+				if !bytes.Equal(calibrated.Pix, explicit.Pix) {
+					t.Fatalf("rounded rectangle pathLength raster differs from explicit %.12g-unit dash oracle", mode.length/4)
+				}
+			})
+		}
+	}
+}
