@@ -8532,7 +8532,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	if ref!="" {
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
-		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
+		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,ids,useStack,clipStack,budget) }
+		if !conditionalProcessingMatches(clip, budget.preferredLanguages) {
+			return nil
+		}
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
@@ -8608,10 +8611,10 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// Carry clipping context through descendants so each geometry node's
 		// own clip-rule declaration is honored without affecting normal paints.
 		clipStyle.clipGeometry=true
-		if !conditionalProcessingMatches(clip, budget.preferredLanguages) {
-			return nil
-		}
 		for _,child:=range clip.children {
+			if child.namespaceURI != svgNamespaceURI {
+				return fmt.Errorf("%w: non-SVG child in SVG 1.1 clipPath", ErrUnsupportedElement)
+			}
 			switch child.name {
 			case "desc", "title", "metadata":
 				continue
