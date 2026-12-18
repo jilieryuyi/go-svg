@@ -10244,3 +10244,10 @@ Next L1284: audit empty/malformed conditional-test attributes and token parsing.
 A normative reread of SVG 1.1 §5.8.5 found that the L1283 language-prefix correction had the direction reversed. Corrected the predicate and regressions: user preference `en` matches a listed `systemLanguage="en-US"`; user preference `en-US` does not match a listed `systemLanguage="en"`. Added boundary tests for empty/malformed language lists, invalid/no preferences, and conditional feature/extension token lists.
 
 Status: **Authored — unverified**; local Go test execution remains outstanding. Next L1285: audit conditional test-attribute applicability for referenced resource roots and descendants.
+
+
+## Active SVG protocol coverage — L1285 update (2026-12-18)
+
+Added regressions for SVG 1.1 §5.8.6 resource-root exceptions. A referenced `clipPath` carrying unsupported conditional attributes must still provide clipping geometry; the `use` target-root regression now exercises all three SVG 1.1 conditional attributes. Conditional processing remains applicable to independently rendered descendants.
+
+Status: **Authored — unverified**; local Go test execution remains outstanding. Next L1286: audit conditional attributes on mask, pattern, and gradient resource roots.
