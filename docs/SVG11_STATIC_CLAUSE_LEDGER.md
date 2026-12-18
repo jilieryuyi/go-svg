@@ -1692,3 +1692,8 @@ L1433 audit: zero-length subpath and zero-length dash cap behavior already had l
 | PATHLENGTH-SEAM-008 | Zero-length dash event at a closed-contour origin under zero calibration | Preserve the distinction between a zero-length dash endpoint cap and the closed contour's seam join; butt omits the zero-length cap while round/square render it | `paint_test.go`: `TestSVGPathLengthZeroDashAtClosedSeam` | 6 render cases authored — runtime unverified | Run both closed path and polygon cases against the renderer and browser references |
 
 L1434 adds a targeted seam integration matrix: closed `path` and `polygon` × `butt`/`round`/`square`, with `pathLength=0` and `stroke-dasharray="0 4"`. The test checks CSS-vs-attribute pixel equivalence and verifies the zero-length dash cap distinction at the contour origin.
+
+
+| PATHLENGTH-MIXED-009 | Zero path-length calibration with mixed absolute/percentage dash values | Scale only the absolute contribution; percentage contribution remains viewport-relative and zero dash entries remain cap events | `paint_test.go`: `TestSVGPathLengthZeroMixedDashComponents` | 3 render cases authored — runtime unverified | Validate mixed calc dasharray and dashoffset in transformed and non-scaling-stroke contexts |
+
+L1435 combines zero calibration with mixed dash entries: percentage-only `0 10%` must remain pixel-identical with and without `pathLength`; `0 calc(10% + 2px)` must retain the round-cap zero event while its positive absolute gap becomes infinite; `calc(10% + 2px) 10%` must keep the finite contour covered by the infinite on-entry.
