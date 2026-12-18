@@ -12401,3 +12401,7 @@ Selector-list splitting, namespace rewriting (including nested logical and filte
 ## L1796 — CSS layer-name parsing resource bounds (2026-12-19)
 
 Layer block names and comma-separated layer-order statements now use the active stylesheet budget. Identifier decoding, including escaped names and nested path segments, is charged to that budget; failed parsing cannot leave partially registered layer names. The 4096-entry layer registry cap remains active. Grouped tests cover exact-budget and over-budget layer-name/list parsing. Namespace prelude source scanning remains bounded by its up-front source-span charge; runtime and browser validation are pending.
+
+## L1797 — CSS cascade-layer flattening depth safety (2026-12-19)
+
+Layer tree flattening now uses an explicit post-order stack instead of recursive calls, preserving child-before-parent cascade order while avoiding input-controlled call-stack growth. A grouped regression test builds a 1024-segment named layer path and verifies that its CSS rule receives a flattened layer order. Total layer count remains capped at 4096. Runtime and browser validation remain pending.
