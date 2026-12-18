@@ -17962,3 +17962,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; implementation authored 100%; regression authored 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
 - **Next:** review token boundary edge cases for escaped identifiers (including escaped trailing whitespace and non-ASCII escapes), and audit CSS comments in `var()` argument tokenization before extending the parser further.
+
+
+### Incremental protocol checkpoint — L1744 (2026-12-19)
+
+- **Finding:** comments could interfere with `var()` balanced-parenthesis scanning and fallback comma detection; comments embedded in custom-property values also needed to be removed at computed-value substitution without altering quoted strings.
+- **Implementation:** function-end scanning skips comment contents; argument parsing reuses existing `stripCSSComments`; computed-value substitution skips comments outside strings. Duplicate comment-stripping logic was removed in favor of the existing helper.
+- **Regression:** `TestGradientVarCommentsDoNotCorruptArgumentsOrValues` covers comment text containing `)`, `,`, and nested `var(...)`, plus a trailing comment in a custom-property value.
+- **Scope:** production parser change and one regression in existing `gradient_test.go`; no new files.
+- **Progress:** source audit 100%; implementation authored 100%; regression authored 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
+- **Next:** inspect CSS escape handling across multi-byte UTF-8 and escaped line continuations; add conformance cases only where the current tokenizer differs from CSS Syntax.
