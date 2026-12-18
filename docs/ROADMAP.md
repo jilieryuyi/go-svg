@@ -14004,3 +14004,15 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Child geometry continues through ordinary rendering/conditional checks; this is distinct from the resource-root exception.
 - Status: **Authored — unverified**. Local Go tests remain outstanding.
 - Next L1286: cover conditional attributes on other referenced resource roots (`mask`, `pattern`, and gradients) and distinguish resource-root applicability from rendered descendant behavior.
+
+
+## 2026-12-18 — Mask, Pattern, and Gradient conditional resource roots (L1286)
+
+- Completed the L1285 follow-up audit for referenced `mask`, `pattern`, `linearGradient`, and `radialGradient` resource roots.
+- Added `TestMaskConditionalAttributesDoNotDisableReference` in `mask_test.go`; it also verifies that conditional processing still excludes an ineligible Mask child.
+- Added `TestPatternConditionalAttributesDoNotDisableReference` in `pattern_test.go`; it verifies the resource root remains usable while an ineligible tile child is skipped.
+- Added `TestGradientConditionalAttributesDoNotDisableReference` in `gradient_test.go`; it verifies the gradient stop list remains available when all three test attributes are present on the resource root.
+- Existing resource construction already bypasses conditional evaluation on these paint-server roots while rendered Mask/Pattern descendants go through `renderNode`. No production-code change was needed.
+- Tests are grouped in the existing module suites; no new test files were created.
+- Status: **Authored — unverified**. The current environment did not execute local Go tests; do not report these regressions as passing or increase verified protocol coverage.
+- Next L1287: audit conditional-processing applicability on referenced `marker` and `filter` resource roots, including whether descendant graphics/primitive processing remains independently conditional.
