@@ -1183,3 +1183,19 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. L1289: audit clipPathUnits defaulting, invalid unit values, and objectBoundingBox zero/degenerate geometry.
 3. Revisit the full ClipPath feature matrix for text, use shadow-tree inheritance, and external resource behavior; keep unsupported features out of positive coverage.
 4. Run focused `go test`, `gofmt`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1288 — multi-child resource intersection and CSS style
+
+- Added `TestClipPathResourceClipPathIntersectsMultiChildUnion` in the existing `clip_test.go`.
+- The resource contains two disjoint rectangles; its CSS `style="clip-path:url(...)"` clips their already-OR-combined silhouette.
+- The expected output contains the first rectangle unchanged and only the intersecting portion of the second rectangle.
+- The implementation uses `styleProperty`, so the presentation attribute and CSS declaration follow the same property resolution path.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1289: audit and test ClipPath transform ordering relative to resource-level nested clipping; include translation and non-uniform scale.
+2. L1290: audit recursive ClipPath reference handling, resource cycles, and combined reference-depth accounting.
+3. L1291: audit clipPathUnits default and invalid values, plus zero-area objectBoundingBox behavior.
+4. Run focused tests and full Go validation when local execution is available.
