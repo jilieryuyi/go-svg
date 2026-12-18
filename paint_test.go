@@ -4092,6 +4092,60 @@ func TestSVGPathLengthStylesheetCascadePrecedence(t *testing.T) {
 	})
 }
 
+
+
+func TestSVGPathLengthInheritedCustomProperties(t *testing.T) {
+	render := func(parentStyle, stylesheet, pathStyle string) *image.RGBA {
+		t.Helper()
+		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>\` + stylesheet + \`</style>
+			<g style="\` + parentStyle + \`">
+				<path id="target" d="M2 6 H34" style="\` + pathStyle + \`"
+				 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+			</g>
+		</svg>\`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render inherited custom-property fixture: %v", err) }
+		return img
+	}
+	direct := func(pathLength string) *image.RGBA {
+		t.Helper()
+		source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<path d="M2 6 H34" pathLength="\` + pathLength + \`"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>\`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render direct pathLength baseline: %v", err) }
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 36; x++ {
+				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+					t.Fatalf("%s differs at (%d,%d): got %#v want %#v", name, x, y, a, b)
+				}
+			}
+		}
+	}
+
+	t.Run("inline ancestor custom property inherits", func(t *testing.T) {
+		assertSame("ancestor custom property", render("--pl: 5px", "", "path-length: var(--pl)"), direct("5"))
+	})
+	t.Run("stylesheet ancestor custom property inherits", func(t *testing.T) {
+		assertSame("stylesheet inherited custom property", render("", \`g { --pl: 5px; }\`, "path-length: var(--pl)"), direct("5"))
+	})
+	t.Run("var fallback supplies missing inherited property", func(t *testing.T) {
+		assertSame("var fallback", render("", "", "path-length: var(--missing, 5px)"), direct("5"))
+	})
+	t.Run("local cyclic custom property uses var fallback", func(t *testing.T) {
+		assertSame("cyclic var fallback", render("--pl: var(--cycle); --cycle: var(--pl)", "", "path-length: var(--pl, 5px)"), direct("5"))
+	})
+	t.Run("local custom property overrides inherited value", func(t *testing.T) {
+		assertSame("local custom property", render("--pl: 9px", "", "--pl: 3px; path-length: var(--pl)"), direct("3"))
+	})
+}
+
 func TestSVGComputedPathLengthCSSWideKeywords(t *testing.T) {
 	t.Run("initial and unset use initial none", func(t *testing.T) {
 		for _, keyword := range []string{"initial", "unset"} {
