@@ -1446,3 +1446,9 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 |---|---|---|---|---|---|
 | CSS-CASCADE-DB-049 | CSS Cascade Level 5 §§6.1, 6.4.3, 7.3.5; CSS Variables Level 1 §3; SVG 1.1 legacy `clip` | Apply `revert` / `revert-layer` after custom-property substitution using a shared candidate stream; preserve declaration metadata; remove complete layers; honor inline-vs-stylesheet and reversed important-layer order; reach presentation hints only after author rollback; apply property-specific invalid-at-computed-value semantics | `engine.go`: `cssCascadeCandidates`, shared resolver (planned), `styleFor`; `clip_test.go` | Planned — not implemented | Confirm exact computed-value fallback and preserve clip parsing/inheritance; do not imply non-author origins are modeled |
 undefined
+
+## L1377 — generic post-substitution candidate rollback foundation
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CSS-CASCADE-DB-050 | CSS Cascade Level 5 `revert-layer`; CSS Variables Level 1 §3 | Generic author-candidate rollback after substitution; preserve source/layer/importance/specificity/order metadata; invalid substitution computes to `unset` without revealing lower declarations | `engine.go`: `resolveCSSCascadeCandidates`; `clip_test.go`: `TestCSSCascadeCandidateResolver*` | Implemented — runtime unverified; not yet wired to a style consumer | Migrate `clip` in L1378; preserve parse-time invalid-declaration filtering and presentation-hint fallback |
