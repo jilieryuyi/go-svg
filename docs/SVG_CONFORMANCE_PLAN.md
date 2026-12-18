@@ -11647,3 +11647,13 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Regression remains in `engine_viewport_test.go`; no new test file or production change.
 - **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
 - Follow-up: add transformed nested `<use>` composition and complete the horizontal/vertical slice × overflow × instance-clip matrix.
+
+
+## L1608 — Referenced SVG YMax slice overflow under transformed ancestor (2026-12-18)
+
+- Added paired `overflow="hidden"` / `overflow="visible"` cases for a `<use>` instance referencing an SVG with `preserveAspectRatio="xMidYMax slice"`.
+- The instance is placed under an ancestor combining translation and non-uniform scale; assertions sample paint outside the transformed viewport, inside it, and beyond the transformed instance.
+- This checks that slice mapping, overflow clipping, and ancestor transforms compose without leaking paint across the transformed viewport boundary.
+- Regression remains grouped in `engine_viewport_test.go`; no new test file or production change.
+- **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
+- Follow-up: add a two-level nested `<use>` chain with distinct slice/overflow policies, then complete the alignment × transform × clip interaction matrix.
