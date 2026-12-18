@@ -730,3 +730,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1232: combine overflow inheritance/reset with nested percentage viewports and transformed shared consumers, with explicit pixel-edge expectations.
 2. L1233: cover viewport-origin restoration across nested ClipPath recursion and descendant render errors, followed by successful reuse.
 3. Run focused clip tests, `go test ./...`, and `go vet ./...` when local Go execution is available. Keep related tests grouped in `clip_test.go`.
+
+## L1253 — group opacity compositing versus descendant opacity
+
+- Added `TestNestedUseObjectBoundingBoxGroupOpacityCompositesOverlappingSiblingsOnce` to the existing `clip_test.go`.
+- Overlapping opaque siblings inside a 50%-opacity group must produce one half-alpha composite; applying 50% opacity independently to each child intentionally produces a higher overlap alpha.
+- A later non-painting descendant extends the compound geometry and fixes the objectBoundingBox half-clip boundary independently of opacity.
+- A later independent clipped sibling checks state isolation.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1254: exercise group opacity and objectBoundingBox clipping through differently transformed nested `<use>` instances; verify per-instance bounds and compositing-surface isolation.
+2. L1255: cover nested group opacity combined with clipPath-on-target versus clipPath-inside-referenced-content ordering, with pixel-level overlap assertions.
+3. Run the focused clip tests and broader Go validation when a local Go execution environment is available. Keep related tests grouped in `clip_test.go`.
