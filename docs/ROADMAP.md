@@ -16147,3 +16147,7 @@ Fixed binary pixel-center clipping in the nested viewport compositor by adding 4
 ## 2026-12-18 — L1550: transformed nested viewport edge coverage
 
 Added rotation and skew regressions to the existing `engine_viewport_test.go` module test file. Each case requires both partial-alpha boundary pixels and fully covered interior pixels. Status: implementation and regression source authored; local Go execution and independent-renderer comparison remain pending. Next: validate coverage values against a named renderer, then review the 4×4 sampler's error/performance trade-offs and transformed overflow defaults.
+
+## 2026-12-18 — L1551: nested SVG overflow default and visible behavior
+
+Added a table-driven regression to the existing `engine_viewport_test.go` module group. It checks actual rendered pixels for omitted overflow (default clipping), explicit visible, auto, and hidden. Status: test source committed; execution and independent-renderer comparison remain pending. Next: cover CSS-wide keywords and stylesheet declarations, then combine overflow behavior with meet/slice and affine transforms.
