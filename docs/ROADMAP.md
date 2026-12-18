@@ -18212,3 +18212,15 @@ Added grouped regressions in gradient_test.go covering boundary-walk exhaustion,
 **Progress:** source audit 100% for the targeted :has() boundary/ancestor paths; implementation 100% for this increment; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
 
 - **Next:** audit CSS selector parsing and namespace-resolution scans for repeated rescanning and unmetered ancestry/tree-boundary work; add adversarial deep-tree, wide-sibling, escaped-namespace, and oversized-selector-list tests in gradient_test.go. Then run focused CSS selector tests, go test ./..., and go vet ./... when a local Go environment is available. CI remains non-blocking under the temporary waiver, but no test result may be inferred from that waiver.
+
+## L1790 — bound CSS namespace-qualified selector scans (2026-12-19)
+
+Audited namespace-qualified compound parsing and specificity calculation and found the shared selector budget was not charged while scanning the namespace prefix and decoding the local name. Added cssQualifiedNameEndWithinBudget, which charges namespace-prefix bytes, the closing delimiter, wildcard local names, and decoded local identifiers against the caller budget. Routed both compound matching and specificity calculation through the budget-aware helper; retained the standalone wrapper for non-budgeted callers.
+
+Added grouped regressions in gradient_test.go for namespace scan exhaustion, valid qualified-name decoding, and budget enforcement in specificity and compound matching. No new test file.
+
+**Known limits:** selector-list parsing is already budgeted on the main :is/:where/:not/:has paths, but a full audit is still needed for all stylesheet preprocessing, namespace rewriting, attribute-map iteration, and nested pseudo evaluation. Runtime execution and independent browser comparison remain pending.
+
+**Progress:** targeted namespace scan audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Committed directly to main; runtime-unverified.
+
+- **Next:** audit compound matching for unmetered identifier/attribute scans and namespace wildcard map iteration; check nested :not/:is/:where specificity calls for budget bypasses. Add adversarial grouped cases in gradient_test.go, then run focused selector tests and the full Go test/vet suite when local execution is available.
