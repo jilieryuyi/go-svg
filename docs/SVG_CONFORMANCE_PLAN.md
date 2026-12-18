@@ -10932,3 +10932,10 @@ Unified `svgSubtreeHasGeometryOnlyPaintBounds` and `svgSubtreeHasSupportedPaintB
 A further audit found that `renderNode` still used a raw `nodeProperty(display)` check before clip-path handling and descendant traversal. Replaced it with the shared `svgNodeDisplayNone(n, parent)` predicate, so raster traversal now applies stylesheet/cascade and custom-property substitution consistently with analytical geometry and subtree paint-bound gates. Added `TestRenderNodeSkipsComputedHiddenSubtree` in the existing `engine_viewport_test.go`; it checks direct `none`, a `var()` fallback, and nested fallback, asserting no errors, pixel changes, or temporary-surface allocations for hidden subtrees.
 
 **Status: implementation and regression committed — runtime unverified.** ObjectBoundingBox target bounds and clip resource traversal still require a separate audit; focused/full tests and vet remain outstanding.
+
+
+## L1516 — computed display on clipPath resources
+
+The clip-path resource branch previously treated a referenced `clipPath` as active regardless of the resource element's own computed `display`. That could create an empty clipping mask and suppress the target even when the resource was removed from the rendering tree by `display:none`. The renderer now evaluates the resource with `svgNodeDisplayNone(clip, inheritedSVGStyleForNode(clip.parent))`; when hidden, it renders the target through the ordinary content path without applying that clip. Added `TestDisplayNoneClipPathDoesNotSuppressTarget` to the existing viewport test file, covering stylesheet `display:none`, a `var()` fallback, and an inherited custom property.
+
+**Status: implementation and regression committed — runtime unverified.** The next audit remains objectBoundingBox bounds for referenced `use` instances, including hidden referenced targets and nested reference chains. No Go test or vet execution is claimed.
