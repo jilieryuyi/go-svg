@@ -18476,3 +18476,13 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added grouped render regressions for `revert`, inline `revert-layer`, negative `rx`/`ry`, and negative `calc()` radius values, including the required `auto` radius-copy behavior.
 - Runtime execution and independent browser comparison remain pending.
 - Next: expand rollback tests to stylesheet named layers and verify the CSS geometry property's value-range behavior against browser computed styles.
+
+
+## SVG protocol progress — named layers and element-attached style priority (L1852)
+
+- Corrected the CSS cascade comparator: at equal importance, declarations attached through an element's `style` attribute take precedence over stylesheet rules before layer ordering is compared.
+- Corrected `revert-layer` for element-attached declarations so it removes the style-attribute candidate stream without incorrectly deleting unlayered or named stylesheet rules.
+- Applied the same element-attached rollback distinction to custom-property resolution.
+- Added grouped render regressions for named-layer rollback, reversed important-layer order, inline normal/important precedence, and inline `revert-layer` falling back to stylesheet layers.
+- Focused Go execution and independent browser comparison remain pending.
+- Next: audit `revert-layer` between normal and important sublevels, nested layer ordering, and multiple stylesheet declarations of a shared named layer.
