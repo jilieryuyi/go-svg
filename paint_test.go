@@ -2591,21 +2591,21 @@ func TestSVGPathLengthWithNonScalingStrokeUsesHostSpaceDashDistances(t *testing.
 	// The transformed centerline spans x=2..22, so each 2-unit author dash
 	// occupies 4 host pixels, followed by a 4-pixel gap.
 	for _, x := range []int{3, 4, 11, 12, 19, 20} {
-		if got := alpha(nonScaling, x, 4); got == 0 {
+		if got := alpha(nonScaling, x, 8); got == 0 {
 			t.Errorf("non-scaling calibrated dash pixel x=%d is transparent", x)
 		}
 	}
 	for _, x := range []int{7, 8, 15, 16} {
-		if got := alpha(nonScaling, x, 4); got != 0 {
+		if got := alpha(nonScaling, x, 8); got != 0 {
 			t.Errorf("non-scaling calibrated gap pixel x=%d alpha=%d, want 0", x, got)
 		}
 	}
 	// The normal stroke's width is scaled with the transform; the
 	// non-scaling stroke keeps its specified two-pixel width.
-	if got := alpha(nonScaling, 4, 2); got != 0 {
+	if got := alpha(nonScaling, 4, 6); got != 0 {
 		t.Errorf("non-scaling stroke extends above its fixed-width footprint: alpha=%d", got)
 	}
-	if got := alpha(normal, 4, 2); got == 0 {
+	if got := alpha(normal, 4, 6); got == 0 {
 		t.Errorf("ordinary transformed stroke did not scale its width")
 	}
 }
@@ -2623,7 +2623,7 @@ func TestSVGPathLengthDashOffsetWithNonScalingStroke(t *testing.T) {
 		t.Fatalf("Render non-scaling stroke with pathLength dash offset: %v", err)
 	}
 	alpha := func(x int) uint8 {
-		return color.NRGBAModel.Convert(img.At(x, 4)).(color.NRGBA).A
+		return color.NRGBAModel.Convert(img.At(x, 8)).(color.NRGBA).A
 	}
 	// The calibrated offset is two host pixels. It shifts the first dash
 	// boundary from x=2 to x=4 (the SVG dash offset sign convention).
