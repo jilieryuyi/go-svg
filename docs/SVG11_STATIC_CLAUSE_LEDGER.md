@@ -3015,3 +3015,10 @@ Evidence state: **Authored — unverified**. Source is committed in svg2image_te
 Added a Render test asserting actual dash and gap sample positions for a 30-unit path with pathLength=10 and stroke-dasharray="2 2". This checks the expected author-distance scaling and phase against concrete coordinates rather than only comparing two proportionally equivalent parameter sets.
 
 Evidence state: **Authored — unverified**. Source is committed in svg2image_test.go; Go execution and independent renderer comparison remain pending.
+
+
+## L1692 — Path measurement tolerance and dashoffset calibration (2026-12-19)
+
+The high-precision path-length measurement pass now obtains its tolerance from `svgGeometrySamplingTolerance`, so the helper is part of the active rendering path. Added paired Render tests for positive and negative dashoffset values to verify that offset scaling remains consistent with pathLength and dasharray scaling.
+
+Evidence state: **Authored — unverified**. Source committed in path.go and svg2image_test.go; Go execution and independent renderer comparison remain pending. Measurement-budget fallback behavior is not yet independently verified.
