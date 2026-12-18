@@ -41616,3 +41616,67 @@ func TestSVGFilterSecondaryInputFallbackMatchesUnspecifiedInput(t *testing.T) {
 		})
 	}
 }
+
+
+// L1321: primary inputs and nested merge-node inputs must share the
+// specification's unspecified/forward-reference fallback behavior.
+func TestSVGFilterPrimaryAndMergeInputFallbackRendering(t *testing.T) {
+	cases := []struct {
+		name string
+		primitives string
+		want color.RGBA
+	}{
+		{
+			name: "first primary input omitted uses SourceGraphic",
+			primitives: `<feOffset dx="0" dy="0"/>`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "subsequent primary input omitted uses current",
+			primitives: `<feFlood flood-color="#00ff00"/><feOffset dx="0" dy="0"/>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "unresolved primary input uses current",
+			primitives: `<feFlood flood-color="#00ff00"/><feOffset in="missing" dx="0" dy="0"/>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "forward primary input uses current",
+			primitives: `<feFlood flood-color="#00ff00" result="prior"/><feOffset in="later" dx="0" dy="0" result="shifted"/><feFlood flood-color="#0000ff" result="later"/><feOffset in="shifted" dx="0" dy="0"/>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "merge node input omitted uses current",
+			primitives: `<feFlood flood-color="#00ff00"/><feMerge><feMergeNode/></feMerge>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "unresolved merge node input uses current",
+			primitives: `<feFlood flood-color="#00ff00"/><feMerge><feMergeNode in="missing"/></feMerge>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "forward merge node input uses current",
+			primitives: `<feFlood flood-color="#00ff00" result="prior"/><feMerge result="merged"><feMergeNode in="later"/></feMerge><feFlood flood-color="#0000ff" result="later"/><feOffset in="merged" dx="0" dy="0"/>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f">` + tc.primitives + `</filter></defs>
+				<rect x="1" y="1" width="6" height="6" fill="red" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(source, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			if got := img.RGBAAt(4, 4); got != tc.want {
+				t.Fatalf("rendered center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
