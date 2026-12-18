@@ -2762,9 +2762,9 @@ func TestSVGNonScalingStrokeClosedDashRunMergesAcrossSeam(t *testing.T) {
 		t.Fatalf("closed host-space dash segmentation produced %d runs, want 3: %#v", len(runs), runs)
 	}
 	first := runs[0]
-	if len(first) < 3 || first[0] != (pathPoint{x: 0, y: 3}) ||
-		first[len(first)-1] != (pathPoint{x: 0, y: 3}) {
-		t.Fatalf("seam-spanning dash run endpoints = %#v, want closed run at (0,3)", first)
+	if len(first) < 3 || first[0] != (pathPoint{x: 0, y: 1}) ||
+		first[len(first)-1] != (pathPoint{x: 3, y: 0}) {
+		t.Fatalf("seam-spanning dash run endpoints = %#v, want (0,1)..(3,0)", first)
 	}
 	// The merged run travels through the closing edge, the seam, and the
 	// initial top edge; it must contain the seam point exactly once inside.
