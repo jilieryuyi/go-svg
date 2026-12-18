@@ -1755,3 +1755,17 @@ Source review traced geometry cascade resolution, `svgCornerRadii`, `svgRectCorn
 Added `TestRoundedRectPathLengthTransformedDashCalibration` to `rounded_rect_test.go`. Pixel comparisons cover nested non-uniform scaling and rotation followed by non-uniform scaling, each under ordinary and `non-scaling-stroke`. The explicit dash oracle uses local rounded-outline perimeter for ordinary stroke and the composed transformed perimeter for non-scaling stroke. This complements the existing path transform tests with direct `<rect rx ry>` coverage.
 
 No production change. **Status: authored / runtime-unverified**; the fixture's transform coordinate assumptions still require execution and browser-reference comparison. Next: consolidate pathLength evidence by geometry and style consumer.
+
+
+## L1445 — pathLength evidence matrix (2026-12-18)
+
+The shared svgStrokeStyleWithPathLength dispatch is source-reviewed for rect (including rounded rect), circle, ellipse, line, polygon, polyline, and path. The property applicability test covers the seven geometry types and rejects containers, resources, and foreign-namespace paths. A render-level smoke test covers line, polyline, polygon, plain rect, circle, and ellipse; dedicated rounded-rect tests cover perimeter, radius semantics, and transform/stroke modes.
+
+Evidence inventory:
+- Geometry dispatch and property applicability: source-reviewed; tests authored for all geometry families.
+- CSS/presentation cascade, invalid fallback, var() resolution, dasharray/dashoffset, percentage and calc() handling: source-reviewed; tests authored.
+- Closed/multiple subpaths, curve measurement, local-space ordinary stroke, transformed non-scaling stroke, zero/invalid calibration: source-reviewed; tests authored.
+- use custom-property fallback: source-reviewed; tests authored for host fallback and direct-vs-instance line equivalence.
+- Go runtime and independent browser conformance: not verified.
+
+No production change in this audit. All listed test evidence remains authored / runtime-unverified; do not equate test presence with pass status or claim 100% verified SVG 1.1 coverage. Next: add focused reference-instance and transformed non-path geometry comparisons, then run focused and full validation when dependencies are available.
