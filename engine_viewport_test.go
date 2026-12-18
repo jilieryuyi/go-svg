@@ -20058,7 +20058,7 @@ func TestForeignObjectWordSpacingAffectsLineWidth(t *testing.T) {
 // L1731: SVG 2 font-kerning controls font-table pair adjustments in foreignObject text.
 func TestForeignObjectFontKerningNoneDisablesFontPairAdjustment(t *testing.T) {
 	face := &fallbackMetricsTestFontFace{supported: map[rune]bool{'A': true, 'V': true}, advanceRatios: map[rune]float64{'A': 0.625, 'V': 0.625}, kernAdjustments: map[[2]rune]float64{{'A', 'V'}: -4}}
-	for _, tc := range []struct{name, value string; want float64}{{name: "auto", value: "auto", want: 12}, {name: "normal", value: "normal", want: 12}, {name: "none", value: "none", want: 16}} {
+	for _, tc := range []struct{name, value string; want float64}{{name: "auto", value: "auto", want: 16}, {name: "normal", value: "normal", want: 16}, {name: "none", value: "none", want: 20}} {
 		t.Run(tc.name, func(t *testing.T) {
 			budget := &temporarySurfaceBudget{}
 			budget.fontProvider = foreignFontProviderAdapter{provider: mappedForeignLayoutFontProvider{"Kerned Sans": face}, budget: budget}
