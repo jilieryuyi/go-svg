@@ -5445,3 +5445,49 @@ func TestParsePathDegenerateCurveAndArcEndpointTangents(t *testing.T) {
 		}
 	})
 }
+
+
+// L1476: smooth cubic commands contribute the same analytic endpoint
+// tangent metadata as explicit cubic commands, including coincident controls.
+func TestParsePathSmoothCubicMarkerEndpointTangents(t *testing.T) {
+	tests := []struct {
+		name, data string
+		startOut, endIn pathPoint
+	}{
+		{
+			name: "reflected first control falls through to second control",
+			data: "M0 0 C5 0 10 0 10 0 S15 0 20 0",
+			startOut: pathPoint{5, 0},
+			endIn: pathPoint{5, 0},
+		},
+		{
+			name: "coincident second control falls through to first control",
+			data: "M0 0 C5 0 5 0 10 0 S20 0 20 0",
+			startOut: pathPoint{5, 0},
+			endIn: pathPoint{5, 0},
+		},
+		{
+			name: "both smooth controls collapse and endpoint chord is fallback",
+			data: "M0 0 C5 0 10 0 10 0 S10 0 15 0",
+			startOut: pathPoint{5, 0},
+			endIn: pathPoint{5, 0},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			paths, err := parsePath(tc.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.data, err)
+			}
+			if len(paths) != 1 || len(paths[0].vertices) != 3 ||
+				len(paths[0].incoming) != 3 || len(paths[0].outgoing) != 3 {
+				t.Fatalf("unexpected smooth cubic marker metadata: %#v", paths)
+			}
+			p := paths[0]
+			if p.outgoing[1] != tc.startOut || p.incoming[2] != tc.endIn {
+				t.Fatalf("S endpoint tangents outgoing=%#v incoming=%#v, want %#v / %#v",
+					p.outgoing[1], p.incoming[2], tc.startOut, tc.endIn)
+			}
+		})
+	}
+}
