@@ -3547,3 +3547,12 @@ Added a grouped render regression in `marker_test.go`. It compares the raster pr
 **Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1841 — cover a Marker-bearing path referenced through nested `<use>` instances, comparing the nested shadow-tree result with an equivalent explicitly expanded tree. Then continue the remaining SVG 1.1 feature-family audit.
+
+
+## L1841 — Marker placement through nested Use shadow trees
+
+Added a grouped raster-equivalence regression in `marker_test.go`. The referenced group contains a nested `<use>` that instantiates a Marker-bearing path; the outer `<use>` adds translation and rotation. The rendered nested shadow-tree instance is compared pixel-for-pixel with the equivalent explicitly expanded nested groups, covering Marker anchor and auto-orientation propagation across both Use levels.
+
+**Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1842 — isolate Marker viewport clipping through nested Use instances, including pixels that cross the viewport edge after the nested transforms. Then continue the remaining SVG 1.1 feature-family audit.
