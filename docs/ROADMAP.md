@@ -14838,3 +14838,9 @@ Focused regressions were added to the existing `paint_test.go`:
 Audited nested use custom-property fallback ordering for SVG 2 path-length. Added TestSVGPathLengthNestedUseHostCustomPropertyResolution to the existing paint_test.go, covering nearest host, outer host, document ancestor, instance-local override, and cyclic-variable fallback. The existing resolver already implements the required nearest-to-farthest scope order and host-boundary stopping, so no production change was justified by this source audit.
 
 **Validation status: authored / runtime-unverified.** The new test and prior L1407 end-to-end use fixture have not been executed. Next L1409 adds a true nested use raster comparison, then transform and non-scaling-stroke coverage. Do not treat this as completed conformance until runtime and independent-browser checks pass.
+
+## 2026-12-18 — SVG conformance L1409 checkpoint
+
+Added an end-to-end nested use rendering matrix to the existing paint_test.go. It compares nested use output pixel-for-pixel with direct geometry for nearest inner-host path-length, outer-host fallback, and cyclic inner variable fallback. No new files or production changes were needed.
+
+**Validation status: authored / runtime-unverified.** Transform and non-scaling-stroke combinations remain for L1410; no test execution or browser comparison is claimed.
