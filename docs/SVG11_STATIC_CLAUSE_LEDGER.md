@@ -1811,3 +1811,17 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-042 | §14.3.5 and Appendix F.2 Error processing | Direct SVG href and legacy XLink fallback resolve to permitted local SVG shape targets; percent-encoded fragments decode; missing, external, foreign-namespace, indirect, and empty-authoritative href cases fail closed as unsupported by this renderer | `clip_test.go`: `TestClipPathUseRequiresDirectGeometryReference`, `TestClipPathUseReferenceHrefVariants` | Authored — unverified | Compare external IRI support and first-error document behavior with the full SVG 1.1 reference processing model; this renderer currently reports an error instead of partial output |
+
+
+## L1285 — ClipPath child visibility and logical OR
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-043 | §14.3.5 child visibility and multiple-child composition | Visible child silhouettes are logically OR-combined; children with display:none or visibility:hidden do not contribute to the clipping path | `engine.go`; `clip_test.go`: `TestClipPathVisibleChildrenAreUnionedAndInvisibleChildrenSkipped` | Authored — unverified | Execute pixel checks for both visible lobes and both excluded children; audit visibility inheritance and overrides |
+
+
+## L1286 — clipping references on ClipPath and its children
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-044 | §14.3.5 nested clipping semantics | A clip-path on the ClipPath resource intersects the aggregate silhouette; a clip-path on one child intersects that child's silhouette before sibling OR composition | Planned | Verify resource-level and child-level intersection independently; avoid treating simple nested target clipping as complete coverage |
