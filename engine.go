@@ -10000,7 +10000,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if rx == 0 || ry == 0 { break }
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),adaptiveEllipseSegments(rx,ry,m))
 		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:cx-rx,minY:cy-ry,maxX:cx+rx,maxY:cy+ry,valid:true})
-		renderStrokePaint(dst,local,true,s,m,gradients,patterns)
+		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
+		renderStrokePaint(dst, local, true, strokeStyle, m, gradients, patterns)
 		// SVG 2 defines circle and ellipse through four quarter-arc
 		// segments. Use those semantic vertices and analytic tangents for
 		// markers; adaptive polygon samples are only for raster painting.
