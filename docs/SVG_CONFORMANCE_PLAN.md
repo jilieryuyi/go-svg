@@ -11587,3 +11587,15 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Tests remain grouped in `engine_viewport_test.go`; no new files.
 - **Status: Implemented — unverified.**
 - Follow-up: verify CSS-wide `unset` inheritance semantics for clip-path in nested SVG/use instances, and broaden layer rollback to repeated declarations in the same layer and nested layer blocks.
+
+
+## L1592 — ClipPath inheritance and nested layer rollback (2026-12-18)
+
+- Added nested SVG explicit-inherit resolution coverage.
+- Added `clip-path: unset` non-inherited-property coverage (the renderer currently preserves the winning keyword for initial-value handling).
+- Added `<use>` referenced-descendant inheritance-context render coverage.
+- Added same-layer multi-declaration `revert-layer` rollback coverage.
+- Added nested named-layer rollback coverage to ensure a sibling nested layer remains eligible.
+- Tests grouped in `engine_viewport_test.go`; no new files or production changes.
+- **Status: Implemented — unverified.**
+- Follow-up: verify all use-shadow-tree inheritance cases with executable tests and independent renderer; audit nested layer identity/ranking with normal and important declarations.
