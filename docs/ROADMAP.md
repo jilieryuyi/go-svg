@@ -14675,3 +14675,15 @@ The computed-property application preserves each property's inheritance and init
 **Validation status: authored/runtime-unverified.** GitHub Actions remains waived per the development policy. Local gofmt, focused/full tests, vet, race testing, and independent renderer comparison have not been run in this environment.
 
 Next L1385: close the concrete SVG stroke-value grammar gaps exposed by the normative review: support `stroke-width` and `stroke-dashoffset` length-percentage values, and length-percentage entries in `stroke-dasharray`; resolve percentages against the normalized current viewport diagonal, preserve signed dash offsets versus non-negative widths/dashes, and audit `pathLength` scaling. Keep the new parsing and rendering regressions grouped in the existing stroke/style test file. After that, continue the `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` cascade audit.
+
+
+## 2026-12-18 — SVG conformance L1385 implementation checkpoint
+
+- Added normalized SVG viewport diagonal resolution and applied it to stroke-width, stroke-dasharray, and stroke-dashoffset length-percentage values.
+- Added parsing for dash-list length-percentage components, including calc() components containing whitespace.
+- Preserved the property's sign rules: stroke-width and dash entries are non-negative; stroke-dashoffset accepts signed values.
+- Propagated root and nested SVG viewport context into computed styles.
+- Added consolidated tests in paint_test.go; no new test file was added.
+- Runtime validation is still outstanding: no gofmt, Go tests, vet, race run, or independent renderer comparison has been executed.
+
+Next L1385 continuation: add render-level nested viewport tests, audit pathLength scaling, and correct relative font-unit bases. After these are covered, move to the stroke-linecap/stroke-linejoin/stroke-miterlimit cascade audit.
