@@ -3951,6 +3951,18 @@ func cssIdentifierStartsValid(raw string) bool {
 	return nameStart(raw[0]) || validEscape(0)
 }
 
+// cssTrimWhitespace trims only the five CSS Syntax whitespace code points.
+func cssTrimWhitespace(value string) string {
+	return strings.Trim(value, " \t\n\r\f")
+}
+
+// cssWhitespaceFields splits tokens only at CSS Syntax whitespace.
+func cssWhitespaceFields(value string) []string {
+	return strings.FieldsFunc(value, func(r rune) bool {
+		return r == ' ' || r == '\t' || r == '\n' || r == '\r' || r == '\f'
+	})
+}
+
 // lowerASCII applies CSS property-name case folding without changing non-ASCII
 // code points; CSS property names are ASCII-case-insensitive, not Unicode-folded.
 func lowerASCII(value string) string {
@@ -4063,7 +4075,7 @@ func parseCSSSelector(s string)([]cssSelectorPart,bool){
 	var parts []cssSelectorPart
 	var b strings.Builder
 	quote:=byte(0);bracket,paren:=0,0
-	flush:=func(comb byte){v:=strings.TrimSpace(b.String());b.Reset();if v!=""{parts=append(parts,cssSelectorPart{v,comb})}}
+	flush:=func(comb byte){v:=cssTrimWhitespace(b.String());b.Reset();if v!=""{parts=append(parts,cssSelectorPart{v,comb})}}
 	for i:=0;i<len(s);i++{
 		c:=s[i]
 		if quote!=0{if c=='\\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return nil,false};b.WriteString(s[i:next]);i=next-1;continue};b.WriteByte(c);if c==quote{quote=0};continue}
@@ -4169,7 +4181,7 @@ func decodeCSSString(raw string) (string,bool) {
 	return out.String(),true
 }
 func decodeCSSIdentifierToken(raw string)(string,bool){
-	raw=strings.TrimSpace(raw)
+	raw=cssTrimWhitespace(raw)
 	end,ok:=cssIdentifierEnd(raw,0)
 	if !ok||end!=len(raw){return "",false}
 	return decodeCSSIdentifier(raw)
@@ -4198,9 +4210,9 @@ func decodeCSSNamespaceName(raw string) (string, bool) {
 }
 
 func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
-	s=strings.TrimSpace(s)
+	s=cssTrimWhitespace(s)
 	if !strings.HasPrefix(s,"[")||!strings.HasSuffix(s,"]"){return "","","","",false}
-	inner:=strings.TrimSpace(s[1:len(s)-1])
+	inner:=cssTrimWhitespace(s[1:len(s)-1])
 	quote:=byte(0);operator:=-1;operatorText:=""
 	for i:=0;i<len(inner);i++{
 		ch:=inner[i]
@@ -4212,14 +4224,14 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 	}
 	if quote!=0{return "","","","",false}
 	if operator<0{
-		raw:=strings.TrimSpace(inner)
+		raw:=cssTrimWhitespace(inner)
 		if raw==""{return "","","","",false}
 		name,ok=decodeCSSNamespaceName(raw)
 		return name,"","","",ok
 	}
-	rawName:=strings.TrimSpace(inner[:operator])
+	rawName:=cssTrimWhitespace(inner[:operator])
 	name,ok=decodeCSSNamespaceName(rawName);if !ok||name==""{return "","","","",false}
-	rest:=strings.TrimSpace(inner[operator+len(operatorText):])
+	rest:=cssTrimWhitespace(inner[operator+len(operatorText):])
 	if rest==""{return "","","","",false}
 	if rest[0]=='"'||rest[0]=='\''{
 		q:=rest[0];end:=-1
@@ -4229,11 +4241,11 @@ func parseCSSAttributeFlags(s string)(name,op,value,flag string,ok bool){
 		}
 		if end<0{return "","","","",false}
 		value,ok=decodeCSSString(rest[1:end]);if !ok{return "","","","",false}
-		tail:=strings.Fields(rest[end+1:])
+		tail:=cssWhitespaceFields(rest[end+1:])
 		if len(tail)>1{return "","","","",false}
 		if len(tail)==1{flag=tail[0]}
 	}else{
-		fields:=strings.Fields(rest)
+		fields:=cssWhitespaceFields(rest)
 		if len(fields)==0||len(fields)>2{return "","","","",false}
 		value,ok=decodeCSSIdentifierToken(fields[0]);if !ok{return "","","","",false}
 		if len(fields)==2{flag=fields[1]}
@@ -4499,7 +4511,7 @@ func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok 
 			if ch==')'{depth--;if depth==0{break}}
 		}
 		if j>=len(s)||depth!=0{return "","",start,false}
-		argument=strings.TrimSpace(s[i+1:j]);i=j+1
+		argument=cssTrimWhitespace(s[i+1:j]);i=j+1
 	}
 	switch name {
 	case "root","first-child","last-child","only-child","first-of-type","last-of-type","empty":
@@ -4523,7 +4535,7 @@ func addCSSSpecificity(current, increment int) (int, bool) {
 }
 
 func cssSpecificity(selector string)(ids,classes,types int,ok bool) {
-	parts,valid:=parseCSSSelector(strings.TrimSpace(selector));if !valid{return 0,0,0,false}
+	parts,valid:=parseCSSSelector(cssTrimWhitespace(selector));if !valid{return 0,0,0,false}
 	for _,part:=range parts {
 		a,b,c,valid:=cssCompoundSpecificity(part.compound);if !valid{return 0,0,0,false}
 		if ids,valid=addCSSSpecificity(ids,a);!valid{return 0,0,0,false}
