@@ -11681,3 +11681,8 @@ Corrected the L1455 follow-up: zero-percent-basis evaluation can select a differ
 ## 2026-12-19 — L1457: exact CSS math branch decomposition
 
 Replaced local numerical differentiation with the parser's retained percentage coefficient from the actually selected min()/max()/clamp() branch. This avoids averaging across a branch transition and makes the percentage contribution exact at equality boundaries according to the parser's deterministic branch selection. Added helper and nested viewport Render cases for exact min/max/clamp transitions and nested calc(). Runtime and independent-renderer validation remain pending.
+
+
+## 2026-12-19 — L1458: shared CSS math parse result
+
+Consolidated CSS math parsing into parseSVGCSSMathValue. Both used-length resolution and pathLength percentage extraction now consume the same typed parse result, preventing divergent parsing or branch selection. Added focused consistency tests for mixed calc and selected min/max/clamp branches. Runtime and independent-renderer validation remain pending.

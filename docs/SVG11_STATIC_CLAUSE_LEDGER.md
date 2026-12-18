@@ -2931,3 +2931,10 @@ The L1456 finite-difference approach could average two branches when the viewpor
 
 - **Status: production change and regression source committed; runtime-unverified.**
 - Independent-renderer parity remains an open validation item.
+
+
+## L1458 — shared CSS math parse result
+
+Both used-length resolution and pathLength percentage decomposition now consume one validated typed CSS math parse result. This guarantees shared comment handling, syntax validation, and selected min()/max()/clamp() branch. Added consistency tests in the existing stroke_test.go.
+
+- **Status: source and regression tests committed; runtime-unverified.**

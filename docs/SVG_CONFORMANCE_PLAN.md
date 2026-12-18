@@ -11792,3 +11792,11 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Added svgCSSMathLengthPercentagePart to obtain the selected branch's percentage contribution directly from the parsed CSS math value.
 - Added exact min/max/clamp equality-boundary cases and nested Render oracles.
 - **Status: implemented — unverified.** Runtime tests, vet, and independent SVG renderer comparison remain outstanding.
+
+
+## L1458 — shared CSS math parse result (2026-12-19)
+
+- Consolidated tokenization, comment stripping, parser configuration, and expression validation in parseSVGCSSMathValue.
+- svgCSSMathLength and svgCSSMathLengthPercentagePart now share the same typed parser result.
+- Added focused consistency tests in the existing stroke_test.go.
+- **Status: implemented — unverified.** Go tests, vet, and independent renderer comparison remain outstanding.

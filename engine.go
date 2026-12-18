@@ -7005,10 +7005,9 @@ func svgReResolveInheritedDashOffset(style *svgStyle) {
 // length-percentage components (including whitespace inside calc()).
 
 // svgStrokeLengthPathLengthParts resolves a dash length and separates the
-// percentage-derived portion that pathLength must not calibrate. For CSS math
-// expressions, the local response to a change in the actual viewport basis
-// identifies the active percentage contribution, including piecewise
-// min()/max()/clamp() branches.
+// percentage-derived portion that pathLength must not calibrate. CSS math
+// expressions retain the selected branch's percentage coefficient so the
+// split remains exact at min()/max()/clamp() transition points.
 func svgStrokeLengthPathLengthParts(raw string, parent svgStyle) (value, unscaled float64, valid bool) {
 	value = svgStrokeLength(raw, math.NaN(), parent)
 	if !finiteMatrixValue(value) {
@@ -10055,56 +10054,36 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 // from the selected CSS math branch. The parser retains the selected branch's
 // absolute and percentage terms, so this remains exact even at min()/max()/clamp()
 // transition points where numerical differentiation is ambiguous.
-func svgCSSMathLengthPercentagePart(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (float64, bool) {
-	raw = strings.ToLower(strings.TrimSpace(raw))
-	var commentsOK bool
-	raw, commentsOK = stripSVGMathComments(raw)
-	if !commentsOK {
-		return 0, false
-	}
-	raw = strings.TrimSpace(raw)
-	if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") &&
-		!strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") {
-		return 0, false
-	}
-	usedXHeight := 0.0
-	if len(xHeight) > 0 && validateForeignFontXHeight(xHeight[0], fontSize) == nil {
-		usedXHeight = xHeight[0]
-	}
-	p := svgCSSMathParser{raw: raw, reference: reference, fontSize: fontSize, rootFontSize: rootFontSize, xHeight: usedXHeight}
-	v, ok := p.expression()
-	p.spaces()
-	if !ok || p.pos != len(p.raw) || v.dimension == svgCSSMathNumber || !finiteMatrixValue(v.value) || !finiteMatrixValue(v.percentage) {
-		return 0, false
-	}
-	part := v.percentage * reference / 100
-	return part, finiteMatrixValue(part)
+// parseSVGCSSMathValue parses a CSS length-percentage math expression once
+// and returns its typed components for both resolution and pathLength splitting.
+func parseSVGCSSMathValue(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (svgCSSMathValue, bool) {
+ raw = strings.ToLower(strings.TrimSpace(raw))
+ var commentsOK bool
+ raw, commentsOK = stripSVGMathComments(raw)
+ if !commentsOK { return svgCSSMathValue{}, false }
+ raw = strings.TrimSpace(raw)
+ if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") && !strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") { return svgCSSMathValue{}, false }
+ usedXHeight := 0.0
+ if len(xHeight)>0 && validateForeignFontXHeight(xHeight[0],fontSize)==nil { usedXHeight=xHeight[0] }
+ p:=svgCSSMathParser{raw:raw,reference:reference,fontSize:fontSize,rootFontSize:rootFontSize,xHeight:usedXHeight}
+ v,ok:=p.expression(); p.spaces()
+ if !ok || p.pos!=len(p.raw) || v.dimension==svgCSSMathNumber || !finiteMatrixValue(v.value) || !finiteMatrixValue(v.percentage) { return svgCSSMathValue{},false }
+ return v,true
 }
 
-// svgCSSMathLength evaluates CSS Values math functions for a length-valued
-// property. Percentages resolve against the containing SVG viewport axis.
+func svgCSSMathLengthPercentagePart(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (float64, bool) {
+ v,ok:=parseSVGCSSMathValue(raw,reference,fontSize,rootFontSize,xHeight...)
+ if !ok { return 0,false }
+ part:=v.percentage*reference/100
+ return part,finiteMatrixValue(part)
+}
+
 func svgCSSMathLength(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (float64, bool) {
-	raw = strings.ToLower(strings.TrimSpace(raw))
-	var commentsOK bool
-	raw, commentsOK = stripSVGMathComments(raw)
-	if !commentsOK { return 0, false }
-	raw = strings.TrimSpace(raw)
-	if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") &&
-		!strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") { return 0, false }
-	usedXHeight := 0.0
-	if len(xHeight) > 0 && validateForeignFontXHeight(xHeight[0], fontSize) == nil { usedXHeight = xHeight[0] }
-	p := svgCSSMathParser{raw:raw, reference:reference, fontSize:fontSize, rootFontSize:rootFontSize, xHeight:usedXHeight}
-	v, ok := p.expression()
-	p.spaces()
-	if !ok || p.pos != len(p.raw) || v.dimension == svgCSSMathNumber || !finiteMatrixValue(v.value) {
-		return 0, false
-	}
-	// Preserve negative results for the consuming property to handle.
-	// Some SVG geometry properties (notably rx/ry) treat a negative computed
-	// result as invalid and use their initial value, rather than clamping it.
-	resolved := v.resolved(reference)
-	if !finiteMatrixValue(resolved) { return 0, false }
-	return resolved, true
+ v,ok:=parseSVGCSSMathValue(raw,reference,fontSize,rootFontSize,xHeight...)
+ if !ok { return 0,false }
+ resolved:=v.resolved(reference)
+ if !finiteMatrixValue(resolved) { return 0,false }
+ return resolved,true
 }
 
 // svgExLengthScale uses a selected-font x-height when supplied. If it is
