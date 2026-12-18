@@ -3341,3 +3341,13 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** existing implementation path 100% for this case; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** test-only checkpoint committed to `main`; runtime-unverified.
 - **Next:** inspect font-size changes at whitespace boundaries, then test line-height aggregation and width accounting independently; do not infer full CSS Text conformance from this focused subset.
+
+
+## L1721 — pre-wrap whitespace across font-size boundaries
+
+- Added a focused adjacent-inline regression with a preserved separator authored at 16px and following text authored at 24px.
+- Asserts two-line content, per-line deterministic advances (16px and 12px), and run font-size ownership on each line.
+- This validates the current approximate layout advance model only; it does not establish glyph-accurate font shaping or general CSS Text conformance.
+- **Progress:** existing implementation path 100% for the focused case; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** test committed to `main`; runtime-unverified.
+- **Next:** audit the width model against actual selected-font glyph advances and kerning, then determine which SVG/CSS requirements are implementable without breaking deterministic fallback behavior.
