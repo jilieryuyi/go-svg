@@ -6,12 +6,9 @@ import "math"
 // radii follow SVG rect semantics: either omitted radius inherits the other,
 // both radii are clamped to half the corresponding side, and a zero radius
 // on either axis produces square corners.
-func roundedRectPath(x, y, width, height, rx, ry, tolerance float64) []pathPoint {
-	if width <= 0 || height <= 0 {
-		return []pathPoint{{x, y}, {x + width, y}, {x + width, y + height}, {x, y + height}}
-	}
-	if rx <= 0 || ry <= 0 {
-		return []pathPoint{{x, y}, {x + width, y}, {x + width, y + height}, {x, y + height}}
+func roundedRectPath(x, y, width, height, rx, ry, tolerance float64) ([]pathPoint, error) {
+	if width <= 0 || height <= 0 || rx <= 0 || ry <= 0 {
+		return []pathPoint{{x, y}, {x + width, y}, {x + width, y + height}, {x, y + height}}, nil
 	}
 	rx = math.Min(rx, width/2)
 	ry = math.Min(ry, height/2)
@@ -21,40 +18,40 @@ func roundedRectPath(x, y, width, height, rx, ry, tolerance float64) []pathPoint
 
 	const k = 0.5522847498307936
 	points := []pathPoint{{x: x + rx, y: y}}
-	appendCurve := func(p1, p2, p3 pathPoint) {
+	appendCurve := func(p1, p2, p3 pathPoint) error {
 		p0 := points[len(points)-1]
-		flattenCubic(&points, p0, p1, p2, p3, tolerance, 0)
+		return flattenCubic(&points, p0, p1, p2, p3, tolerance, 0, maxSVGPathPoints)
 	}
 
 	// Top edge and top-right corner.
 	points = append(points, pathPoint{x: x + width - rx, y: y})
-	appendCurve(
+	if err := appendCurve(
 		pathPoint{x: x + width - rx + k*rx, y: y},
 		pathPoint{x: x + width, y: y + ry - k*ry},
 		pathPoint{x: x + width, y: y + ry},
-	)
+	); err != nil { return nil, err }
 	// Right edge and bottom-right corner.
 	points = append(points, pathPoint{x: x + width, y: y + height - ry})
-	appendCurve(
+	if err := appendCurve(
 		pathPoint{x: x + width, y: y + height - ry + k*ry},
 		pathPoint{x: x + width - rx + k*rx, y: y + height},
 		pathPoint{x: x + width - rx, y: y + height},
-	)
+	); err != nil { return nil, err }
 	// Bottom edge and bottom-left corner.
 	points = append(points, pathPoint{x: x + rx, y: y + height})
-	appendCurve(
+	if err := appendCurve(
 		pathPoint{x: x + rx - k*rx, y: y + height},
 		pathPoint{x: x, y: y + height - ry + k*ry},
 		pathPoint{x: x, y: y + height - ry},
-	)
+	); err != nil { return nil, err }
 	// Left edge and top-left corner.
 	points = append(points, pathPoint{x: x, y: y + ry})
-	appendCurve(
+	if err := appendCurve(
 		pathPoint{x: x, y: y + ry - k*ry},
 		pathPoint{x: x + rx - k*rx, y: y},
 		pathPoint{x: x + rx, y: y},
-	)
-	return points
+	); err != nil { return nil, err }
+	return points, nil
 }
 
 
