@@ -15868,3 +15868,27 @@ func TestNestedSVGViewportMeetAndSliceAlignment(t *testing.T) {
 		}
 	}
 }
+
+// L1547: descendants extending beyond a nested svg viewport must be clipped
+// at the viewport boundary even when their own geometry continues outside.
+func TestNestedSVGViewportClipsOverflowingDescendants(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40">
+		<svg x="10" y="10" width="20" height="20" viewBox="0 0 20 20" overflow="hidden">
+			<rect x="12" y="4" width="16" height="12" fill="green"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 60, Height: 40})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{22, 15}, {29, 15}, {22, 21}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 128, A: 255}) && got != (color.RGBA{G: 255, A: 255}) {
+			t.Errorf("inside nested viewport pixel %v = %#v, want opaque green", point, got)
+		}
+	}
+	for _, point := range [][2]int{{30, 15}, {31, 15}, {22, 22}, {9, 15}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("overflow outside nested viewport at %v = %#v, want transparent", point, got)
+		}
+	}
+}
