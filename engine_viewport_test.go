@@ -18251,3 +18251,43 @@ func TestNestedUseViewportOverflowAndInstanceClipPathsIntersect(t *testing.T) {
   t.Fatalf("viewport/ClipPath intersection did not exercise all boundaries: retained=%d innerExcluded=%d symbolExcluded=%d clipExcluded=%d",retained,innerExcluded,symbolExcluded,clipExcluded)
  }
 }
+
+
+// L1617: objectBoundingBox is mapped from the complete nested-use instance
+// geometry before the clipPath resource's own transform is applied. Moving
+// the clip by one quarter of the normalized bbox must move its raster mask by
+// the corresponding quarter of the instantiated width.
+func TestNestedUseObjectBoundingBoxClipTransformUsesInstanceFrame(t *testing.T) {
+ render := func(clipTransform string) image.Image {
+  transform := ""
+  if clipTransform != "" { transform = ` transform="` + clipTransform + `"` }
+  src := `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="60"><defs>` +
+   `<clipPath id="instanceClip" clipPathUnits="objectBoundingBox"` + transform + `><rect x="0" y="0" width="0.5" height="1"/></clipPath>` +
+   `<symbol id="innerFrame" viewBox="0 0 20 10"><g transform="translate(0 0)"><rect width="20" height="10" fill="orange"/></g></symbol>` +
+   `<symbol id="outerFrame" viewBox="0 0 20 10"><use href="#innerFrame" width="20" height="10"/></symbol>` +
+   `</defs><g transform="translate(5 4)"><use href="#outerFrame" x="20" y="20" width="40" height="20" clip-path="url(#instanceClip)"/></g></svg>`
+  img, err := Render([]byte(src), Options{Width:90, Height:60})
+  if err != nil { t.Fatalf("Render(clipPath transform=%q): %v",clipTransform,err) }
+  return img
+ }
+ base:=render("")
+ shifted:=render("translate(0.25 0)")
+ alphaAt:=func(img image.Image,x,y int) uint8 { _,_,_,a:=img.At(x,y).RGBA(); return uint8(a>>8) }
+ var compared,painted int
+ // The target's instantiated bbox is 40 user units wide; a normalized
+ // translation of 0.25 therefore shifts the clip by 10 device pixels.
+ for y:=0;y<60;y++ {
+  for x:=15;x<70;x++ {
+   a:=alphaAt(base,x,y)
+   b:=alphaAt(shifted,x+10,y)
+   if a!=b {
+    t.Fatalf("objectBoundingBox clip transform did not follow nested instance frame: base(%d,%d)=%d shifted(%d,%d)=%d",x,y,a,x+10,y,b)
+   }
+   if a>0 { painted++ }
+   compared++
+  }
+ }
+ if compared==0 || painted==0 {
+  t.Fatalf("nested objectBoundingBox transform comparison was empty: compared=%d painted=%d",compared,painted)
+ }
+}
