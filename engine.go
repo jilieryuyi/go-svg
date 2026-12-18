@@ -5957,7 +5957,13 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 			parsedNamespaces, remaining, ok := parseCSSNamespacePreludeWithinBudget(raw, &namespaceBudget)
 			if ok {
 				stylesheetBudget := maxCSSHasTraversalNodes
+				styleRuleStart := len(out)
 				parseSheet(remaining, parsedNamespaces, "", &stylesheetBudget)
+				if stylesheetBudget <= 0 {
+					// Do not publish a partially parsed stylesheet when its shared
+					// recursive scan budget is exhausted.
+					out = out[:styleRuleStart]
+				}
 			}
 		}
 		for _, child := range node.children { walk(child) }
