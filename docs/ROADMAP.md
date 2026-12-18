@@ -14852,3 +14852,7 @@ Added a transformed nested-use regression for SVG 2 path-length. A curved path i
 ## 2026-12-18 — SVG conformance L1411 checkpoint
 
 Added an aggregate path-distance regression for multiple subpaths and moveto-only subpaths to paint_test.go. It checks that author pathLength calibration uses drawable geometry distance, not the number of subpaths or moveto commands. Tests remain runtime-unverified; browser comparison is pending.
+
+## 2026-12-18 — SVG conformance L1412 checkpoint
+
+Refined pathLength centerline sampling for rounded rectangles and circles/ellipses to 0.01 output-pixel tolerance, matching the tighter path renderer measurement pass. Default raster sampling remains unchanged when path-length is absent. Added a sagitta-bound test in paint_test.go. Runtime verification is outstanding.
