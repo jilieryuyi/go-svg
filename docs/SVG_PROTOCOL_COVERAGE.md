@@ -10700,3 +10700,10 @@ Extended the existing `engine_viewport_test.go` with `TestForeignObjectLegacyCli
 Added `TestForeignObjectViewportClipScalesLegacyClipRect` to the existing `engine_viewport_test.go`. It applies non-uniform x/y scaling plus translation to the foreignObject viewport and its SVG 1.1 `clip:rect()`, then verifies that the resulting device-space polygon remains inside the expected transformed clip rectangle. This complements the existing translation fixture and rotated viewport/surface-bound fixture without creating another test file.
 
 **Evidence: test source committed; runtime-unverified.** No Go test, gofmt, or vet pass is claimed. The existing module-path mismatch still prevents the GitHub Actions Go workflow from reaching package compilation. This is a geometry regression addition, not a new claim of protocol conformance.
+
+
+### Clip parser test declaration cleanup
+
+A source scan found two identical declarations of `TestSVG11ClipValueParser` in `clip_test.go`, which would cause a Go redeclaration error once package compilation reaches that file. Removed the duplicate declaration and retained the full table-driven parser cases in the remaining test. A source-level scan now finds 212 test functions in `clip_test.go` with no duplicate test names.
+
+**Evidence: source cleanup committed; not runtime-verified.** The current GitHub Actions failure still occurs earlier during module resolution, so it does not establish that the duplicate was the only compile issue or that the package builds.
