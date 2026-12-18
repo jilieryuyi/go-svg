@@ -234,3 +234,12 @@ Added `TestSVG11ClipRectResolutionAndSingularTransformEdges` to the existing `fi
 The em/ex case records the current implementation's resolved coordinates: with a viewBox origin of (-5,-7), `rect(1em, 2em, 3em, 1ex)` at 10px font size resolves to top=10, right=20, bottom=30, left=5. The test is intended to catch unit/origin regressions. Runtime execution is pending and must confirm these expectations before this item is marked verified.
 
 Next L1351: add end-to-end CSS `var()` and explicit `inherit` cases for `clip:rect()`; then reconcile computed-style resolution, geometry-prepass bounds, and final raster bounds. Review any failing expectation before changing implementation.
+
+
+## L1351 — computed clip values: var(), fallback, invalid-at-computed-value, inherit (2026-12-18)
+
+Added `TestSVG11ClipComputedCustomPropertiesAndExplicitInherit` to the existing `filter_test.go`. The test covers a locally defined custom property, a `var()` fallback, explicit `clip:inherit` from a parent group (the property is otherwise non-inherited), and an invalid custom-property substitution resetting the computed value to `auto`.
+
+This pass targets the computed-style contract directly through `styleFor`, isolating CSS cascade/substitution semantics from raster edge antialiasing. It does not replace the existing end-to-end raster tests. Runtime execution is pending; if a case fails, verify whether the issue is custom-property resolution, CSS-wide keyword handling, or clip grammar parsing before changing production behavior.
+
+Next L1352: add an end-to-end nested SVG fixture combining inherited clip via explicit `inherit`, custom-property substitution, and a non-zero viewBox origin; compare final painted bounds against the computed clip rectangle and geometry prepass.
