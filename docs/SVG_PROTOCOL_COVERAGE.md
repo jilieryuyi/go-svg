@@ -8502,3 +8502,14 @@ Specification scope: SVG 2 ClipPath element transform behavior; not counted as a
 Status: **Authored — unverified**; local Go execution and independent SVG 2 renderer comparison remain pending.
 
 Next L1270: compare non-uniform ClipPath transformation under objectBoundingBox units with equivalent explicit userSpaceOnUse geometry.
+
+
+## L1270 — non-uniform objectBoundingBox ClipPath transform (2026-12-18)
+
+Added `TestClipPathObjectBoundingBoxNonUniformTransformMatchesUserSpace` to `clip_test.go`. It applies `scale(0.5 0.75)` to normalized clip geometry on a non-square target, compares the entire raster with the equivalent explicit userSpaceOnUse rectangle, and checks absolute interior/exterior points.
+
+Specification scope: SVG 2 ClipPath element transform behavior; not counted as an SVG 1.1 requirement.
+
+Status: **Authored — unverified**; local Go execution and independent SVG 2 renderer comparison remain pending.
+
+Next L1271: test malformed and unsupported ClipPath transform values for deterministic failure behavior and state cleanup.
