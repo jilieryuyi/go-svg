@@ -9330,3 +9330,75 @@ func TestSVGClipComputedInlineVarRevertLayerChain(t *testing.T) {
 		})
 	}
 }
+
+
+// L1366: CSS-wide keywords declared as custom-property values are handled by
+// the custom-property cascade itself. They must not be confused with a
+// revert-layer token produced later by var() fallback in the consuming
+// property. Invalid-at-computed-value inline declarations compute as unset;
+// they do not reveal a lower-priority clip declaration or presentation hint.
+func TestSVGClipDistinguishesCustomPropertyRollbackFromVarFallback(t *testing.T) {
+	const hint = "rect(1px, 15px, 14px, 1px)"
+	const base = "rect(3px, 13px, 12px, 3px)"
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: `
+			@layer base, top;
+			@layer base {
+				#custom-sheet-rollback { --clip-value: rect(3px, 13px, 12px, 3px); }
+				#custom-inline-rollback { --clip-value: rect(3px, 13px, 12px, 3px); }
+			}
+			@layer top {
+				#custom-sheet-rollback { --clip-value: revert-layer; }
+			}
+			#invalid-inline-clip { clip: rect(4px, 12px, 11px, 4px); }
+		`},
+	}}
+	for _, child := range root.children {
+		child.parent = root
+	}
+	cases := []struct {
+		name, id, inline, want string
+	}{
+		{
+			name: "stylesheet custom-property revert-layer exposes its lower custom-property value",
+			id: "custom-sheet-rollback",
+			inline: "clip: var(--clip-value)",
+			want: base,
+		},
+		{
+			name: "inline custom-property revert-layer exposes lower custom-property value",
+			id: "custom-inline-rollback",
+			inline: "--clip-value: revert-layer; clip: var(--clip-value)",
+			want: base,
+		},
+		{
+			name: "custom-property rollback with no lower value makes consuming inline clip unset",
+			id: "custom-no-fallback",
+			inline: "--clip-value: revert-layer; clip: var(--clip-value)",
+			want: "auto",
+		},
+		{
+			name: "invalid inline var substitution does not expose stylesheet clip or presentation hint",
+			id: "invalid-inline-clip",
+			inline: "clip: var(--missing-clip)",
+			want: "auto",
+		},
+		{
+			name: "var fallback keyword rolls back the consuming clip property",
+			id: "custom-var-fallback",
+			inline: "clip: var(--missing-clip, revert-layer)",
+			want: base,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			child := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+				"id": tc.id, "clip": hint, "style": tc.inline,
+			}, parent: root}
+			got := styleFor(child, svgStyle{clip: "auto"}).clip
+			if got != tc.want {
+				t.Fatalf("computed clip = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
