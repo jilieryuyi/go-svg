@@ -5060,28 +5060,51 @@ func TestSVGPathLengthNestedTransformMatrixAcrossStrokeModes(t *testing.T) {
 // comparing calibrated dashes with explicitly computed user/host-space lengths.
 func TestSVGPathLengthNestedTransformDashCoordinates(t *testing.T) {
 	const width, height = 48, 32
-	const wrappers = "<g transform=\"translate(4 3)\"><g transform=\"scale(2 0.75)\">%s</g></g>"
-	const geometry = "d=\"M2 8 L14 20\" fill=\"none\" stroke=\"black\" stroke-width=\"1\""
-	render := func(t *testing.T, path, vectorEffect string) *image.RGBA {
+	const geometry = "d=\\\"M2 8 L14 20\\\" fill=\\\"none\\\" stroke=\\\"black\\\" stroke-width=\\\"1\\\""
+	render := func(t *testing.T, wrappers, path, vectorEffect string) *image.RGBA {
 		t.Helper()
-		element := "<path " + path + " vector-effect=\"" + vectorEffect + "\"/>"
-		source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"32\">" + strings.Replace(wrappers, "%s", element, 1) + "</svg>")
+		element := "<path " + path + " vector-effect=\\\"" + vectorEffect + "\\\"/>"
+		source := []byte("<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"48\\\" height=\\\"32\\\">" + strings.Replace(wrappers, "%s", element, 1) + "</svg>")
 		img, err := Render(source, Options{Width: width, Height: height})
 		if err != nil { t.Fatalf("Render vector-effect=%q path=%q: %v", vectorEffect, path, err) }
 		return img
 	}
-	// Local length is 12*sqrt(2); transformed host length is sqrt(24^2+9^2).
-	localDash := 2 * math.Sqrt2
-	hostDash := math.Sqrt(24*24+9*9) / 6
-	for _, tc := range []struct { name, vectorEffect string; expectedDash float64 }{
-		{name: "ordinary stroke local distance", vectorEffect: "none", expectedDash: localDash},
-		{name: "non-scaling stroke host distance", vectorEffect: "non-scaling-stroke", expectedDash: hostDash},
-	} {
+	// Rotate the local diagonal before the non-uniform scale. This makes the
+	// composed host-space length differ from the unrotated scale-only case.
+	angle := math.Pi / 6
+	rotatedX := 12 * (math.Cos(angle) - math.Sin(angle))
+	rotatedY := 12 * (math.Sin(angle) + math.Cos(angle))
+	rotatedHostDash := math.Hypot(2*rotatedX, 0.75*rotatedY) / 6
+	cases := []struct {
+		name, wrappers string
+		hostDash float64
+	}{
+		{
+			name: "nested non-uniform scale",
+			wrappers: "<g transform=\\\"translate(4 3)\\\"><g transform=\\\"scale(2 0.75)\\\">%s</g></g>",
+			hostDash: math.Hypot(24, 9) / 6,
+		},
+		{
+			name: "rotation followed by nested non-uniform scale",
+			wrappers: "<g transform=\\\"translate(8 5)\\\"><g transform=\\\"scale(2 0.75)\\\"><g transform=\\\"rotate(30)\\\">%s</g></g></g>",
+			hostDash: rotatedHostDash,
+		},
+	}
+	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			calibrated := render(t, geometry+" pathLength=\"6\" stroke-dasharray=\"1 1\"", tc.vectorEffect)
-			dash := strconv.FormatFloat(tc.expectedDash, 'g', -1, 64)
-			explicit := render(t, geometry+" stroke-dasharray=\""+dash+" "+dash+"\"", tc.vectorEffect)
-			if !bytes.Equal(calibrated.Pix, explicit.Pix) { t.Fatalf("calibrated dashes differ from explicit %.12g-unit dashes", tc.expectedDash) }
+			for _, mode := range []struct { name, vectorEffect string; expectedDash float64 }{
+				{name: "ordinary stroke local distance", vectorEffect: "none", expectedDash: 2 * math.Sqrt2},
+				{name: "non-scaling stroke composed host distance", vectorEffect: "non-scaling-stroke", expectedDash: tc.hostDash},
+			} {
+				t.Run(mode.name, func(t *testing.T) {
+					calibrated := render(t, tc.wrappers, geometry+" pathLength=\\\"6\\\" stroke-dasharray=\\\"1 1\\\"", mode.vectorEffect)
+					dash := strconv.FormatFloat(mode.expectedDash, 'g', -1, 64)
+					explicit := render(t, tc.wrappers, geometry+" stroke-dasharray=\\\""+dash+" "+dash+"\\\"", mode.vectorEffect)
+					if !bytes.Equal(calibrated.Pix, explicit.Pix) {
+						t.Fatalf("calibrated dashes differ from explicit %.12g-unit dashes", mode.expectedDash)
+					}
+				})
+			}
 		})
 	}
 }
