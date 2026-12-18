@@ -11915,3 +11915,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No production change was made; the audited use path captures computed host fill/stroke and preserves their paint-server metadata.
 - **Validation:** source authored; gofmt, focused/full Go tests, vet and independent browser parity remain pending.
 - **Next:** inspect CSS custom-property substitution and invalid-at-computed-value fallback in use context paints, then review paint-server context cache keys.
+
+
+## L1384 — custom-property substitution before use context paint capture
+
+- **Status:** Regression test authored; runtime unverified.
+- Audited the paint cascade path: use-host fill/stroke resolve custom properties against the host's inherited fallback scopes before the renderer captures computed paints as context-fill/context-stroke.
+- Added one Render regression in existing `marker_test.go`: sibling use instances define different host fill/stroke custom properties; one instance uses direct custom-property values and the other uses nested `var()` fallback values. Referenced descendants consume both context paint keywords and exact RGBA samples assert per-instance values.
+- No production change was made; the reviewed cascade and use-context path already carry computed paint values and references.
+- **Validation:** source authored; gofmt, focused/full Go tests, vet and independent browser parity remain pending.
+- **Next:** cover invalid-at-computed-value host paint declarations (which must not use the var() fallback after a successful substitution) and verify inherited context paint behavior; then review Pattern cache key inputs.

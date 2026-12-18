@@ -3174,3 +3174,8 @@ The use renderer seeds each referenced instance with the computed use-host style
 ## L1383 — currentColor-backed use context paint evidence
 
 Existing coverage includes solid context paints, sibling instance isolation, nested-use frame retention, and Gradient/Pattern paint-server preservation. Added exact Render pixel assertions for two sibling use instances whose computed fill and stroke both derive from distinct host `currentColor` values; referenced descendants consume `context-fill` and `context-stroke`. Evidence: **test source authored — runtime unverified**; no browser parity claim.
+
+
+## L1384 — custom-property use context paint evidence
+
+Added exact Render pixel assertions for two sibling use instances whose host fill/stroke are resolved from distinct custom properties. One instance uses direct values; the other exercises nested `var()` fallback. Referenced geometry consumes context-fill and context-stroke, verifying computed paints remain isolated per instance. Evidence: **test source authored — runtime unverified**; no browser parity claim.

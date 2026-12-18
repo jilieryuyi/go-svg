@@ -11920,3 +11920,8 @@ Added a grouped Render regression in existing `paint_test.go`. Two instances of 
 ### L1383 — currentColor-backed use context paints
 
 Added a grouped Render regression in existing `marker_test.go`. Two instances of the same referenced group set different host `color` values while `fill` and `stroke` are both `currentColor`; referenced descendants consume `context-fill` and `context-stroke`. Exact pixel assertions verify both paint channels retain each instance's computed host color. Source authored; runtime and browser parity pending.
+
+
+### L1384 — use-host custom properties in context paints
+
+Added a grouped Render regression in existing `marker_test.go`. Two sibling use hosts provide independent custom properties for fill and stroke; the second instance exercises nested `var()` fallbacks. Referenced geometry consumes `context-fill` and `context-stroke`, with exact RGBA assertions for all four pixels. Source authored; runtime and browser parity pending.
