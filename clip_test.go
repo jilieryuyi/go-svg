@@ -8087,3 +8087,34 @@ func TestClipPathObjectBoundingBoxNonUniformTransformMatchesUserSpace(t *testing
 		}
 	}
 }
+
+
+// L1271: ClipPath resource transforms use the same strict affine-transform
+// validation as graphics elements; malformed, non-finite, and unknown
+// transform functions must fail deterministically at the Render boundary.
+func TestClipPathTransformRejectsMalformedAndUnsupportedValues(t *testing.T) {
+	tests := []struct {
+		name      string
+		transform string
+	}{
+		{name: "malformed argument", transform: "translate(nope 2)"},
+		{name: "wrong arity", transform: "rotate(10 2)"},
+		{name: "non-finite matrix", transform: "matrix(1 0 0 1 0 NaN)"},
+		{name: "unsupported function", transform: "perspective(2)"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+				<defs><clipPath id="clip" clipPathUnits="userSpaceOnUse"
+					transform="` + tc.transform + `">
+					<rect width="10" height="10"/>
+				</clipPath></defs>
+				<rect width="16" height="12" fill="red" clip-path="url(#clip)"/>
+			</svg>`)
+			_, err := Render(src, Options{Width: 20, Height: 16})
+			if !errors.Is(err, ErrUnsupportedTransform) {
+				t.Fatalf("Render() error = %v, want ErrUnsupportedTransform", err)
+			}
+		})
+	}
+}
