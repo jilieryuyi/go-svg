@@ -10984,3 +10984,9 @@ Extended the existing `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` table
 
 **Status: regression source authored and committed on `main`; runtime-unverified.** This adds evidence for the referenced-SVG viewport and second degenerate axis only. It does not claim the implementation is conformant or that SVG coverage is 100%. Next: run focused tests and the full Go suite/vet when a working local Go environment is available, then compare viewport and degenerate cases with an independent SVG renderer.
 
+## L1523 — preserveAspectRatio meet/slice for referenced symbol instances
+
+Extended the consolidated objectBoundingBox/use-instance pixel matrix with `symbol viewBox` cases using `xMidYMid meet` and `xMidYMid slice`. The sample points distinguish the first and second halves of the measured instance bounds. Cases remain in `engine_viewport_test.go`; no test file was added.
+
+**Status: regression source authored and committed; runtime-unverified.** Next verify that analytical geometry bounds agree with raster viewport clipping for letterboxed meet and cropped slice instances, then compare against an independent SVG renderer. Do not mark conformance or overall SVG coverage as complete.
+
