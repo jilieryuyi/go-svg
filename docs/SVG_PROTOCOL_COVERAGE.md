@@ -12057,3 +12057,10 @@ Added one grouped regression for SVG 2 gradient `href` precedence over legacy `x
 Added an end-to-end rendering regression in the existing `gradient_test.go` for a gradient defined inside a referenced `<g>` subtree. Two `<use>` instances supply different inherited `color` values; the gradient stops use `stop-color="currentColor"` and must resolve independently against each instance host rather than leaking the original definition context or the other instance's style.
 
 **Evidence:** end-to-end regression source committed; runtime execution and independent-renderer comparison pending.
+
+
+## L1738 — Gradient custom-property isolation across Use instances
+
+Added an end-to-end regression in the existing `gradient_test.go`: a referenced group contains a gradient whose stops use `var(--instance-paint)`, and two `<use>` hosts provide different values for that custom property. Each instance must render with its own host value, with no cross-instance leakage. The existing style pipeline carries per-instance custom-property fallback scopes; this test makes the isolation observable at rendered pixels.
+
+**Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
