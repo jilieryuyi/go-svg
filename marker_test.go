@@ -12037,3 +12037,41 @@ func TestMarkerLegacyClipInteractsWithOverflowVisibility(t *testing.T) {
 		t.Fatal("overflow=hidden with clip:rect() painted beyond the Marker viewport")
 	}
 }
+
+// L1488 — Marker clip:rect() resolves auto edges and negative coordinates in
+// content user space; inverted and zero-area rectangles must paint nothing.
+func TestMarkerSVG11ClipRectEdgeCases(t *testing.T) {
+	tests := []struct {
+		name, clip string
+		wantOutside bool
+		wantInterior bool
+	}{
+		{name: "auto right and bottom use viewport edges", clip: "rect(0, auto, auto, 0)", wantInterior: true},
+		{name: "negative left edge expands clip outside viewport", clip: "rect(0, 8, 4, -2)", wantOutside: true, wantInterior: true},
+		{name: "absolute px lengths match unitless coordinates", clip: "rect(0px, 8px, 4px, -2px)", wantOutside: true, wantInterior: true},
+		{name: "inverted horizontal edges produce empty clip", clip: "rect(0, 2, 4, 4)"},
+		{name: "zero width produces empty clip", clip: "rect(0, 4, 4, 4)"},
+		{name: "zero height produces empty clip", clip: "rect(2, 8, 2, 0)"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+				<defs><marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4"
+					refX="0" refY="0" orient="0" overflow="visible" clip="` + tc.clip + `">
+					<rect x="0" y="0" width="8" height="4" fill="red"/>
+				</marker></defs>
+				<path d="M2 3 L4 3" fill="none" stroke="none" marker-end="url(#m)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 8})
+			if err != nil { t.Fatalf("Render(Marker clip=%q): %v", tc.clip, err) }
+			outside := img.At(9, 3).RGBA()
+			inside := img.At(5, 3).RGBA()
+			if got := outside.A != 0; got != tc.wantOutside {
+				t.Errorf("outside pixel alpha nonzero = %v, want %v (pixel %#v)", got, tc.wantOutside, outside)
+			}
+			if got := inside.A != 0; got != tc.wantInterior {
+				t.Errorf("interior pixel alpha nonzero = %v, want %v (pixel %#v)", got, tc.wantInterior, inside)
+			}
+		})
+	}
+}
