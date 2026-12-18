@@ -2980,3 +2980,10 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 The computed-style resolver rejects non-positive pathLength values, and the lower-level svgPathLengthScale helper now independently rejects zero, negative, non-finite, and positive-but-unrepresentable author lengths. This prevents helper callers from producing infinite dash intervals. A focused helper regression was added to the existing stroke_test.go.
 
 Evidence state: **Authored — unverified**. Source and regression are committed, but local Go execution and independent renderer comparison remain pending. Related pathLength/dash behavior is not Accepted until the multi-subpath, closed-path, transformed/non-scaling, mixed percentage/absolute, and CSS invalid-value matrix is reviewed and executed.
+
+
+## L1687 — pathLength multi-subpath and closed-path accounting (2026-12-19)
+
+Added helper-level cases for summed open subpaths, implicit closure, explicit closure without double counting, and mixed open/closed subpaths. These cases exercise the geometric-length aggregator used by pathLength dash calibration. They do not establish curve/arc measurement accuracy or end-to-end renderer conformance.
+
+Evidence state: **Authored — unverified**. Regression source is committed in stroke_test.go; Go execution and independent renderer comparison remain pending.
