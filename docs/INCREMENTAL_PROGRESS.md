@@ -443,3 +443,14 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - Attribute parsing remains protected by the enclosing attribute source-span charge introduced in L1783; its individual token decoding helpers are not yet all threaded with the same budget pointer.
 
 **Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1785 — shared budgets through CSS attribute decoding (2026-12-19)
+
+- Added `decodeCSSNamespaceNameWithinBudget` and `decodeCSSIdentifierTokenWithinBudget`.
+- Added `parseCSSAttributeFlagsWithinBudget`; namespace names, quoted string values, and unquoted identifier values now use budget-aware decoding helpers.
+- Routed compound specificity attribute parsing through the same active budget pointer, instead of invoking the standalone unbudgeted convenience parser.
+- Added grouped regressions in `gradient_test.go` for normal attribute decoding, namespace/value budget exhaustion, and escaped attribute values.
+- The attribute parser currently charges its complete source span and then charges nested decoding spans as well. This is conservative accounting (some bytes are charged more than once), not an exact single-pass byte counter; future refinement can avoid double charging while preserving bounded work.
+
+**Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
