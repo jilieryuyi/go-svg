@@ -2012,3 +2012,14 @@ The applicability audit confirms that `symbol` is instantiated as an `svg` node 
 **Evidence: source-reviewed only.** No Go tests, gofmt, vet, or independent-renderer comparison were run for this audit. Do not count this item as verified conformance.
 
 **Next:** implement the foreignObject legacy clip rectangle as an additional polygon intersection in `foreignObjectViewportDeviceClip`; preserve transformed geometry clipping and surface-bound clipping. Add table-driven regressions to an existing foreignObject/viewport test file rather than creating a new test file. Then update this ledger and the protocol inventory with the exact implementation and validation evidence.
+
+
+## L1494 — foreignObject legacy clip implementation (2026-12-18)
+
+| ID | SVG 1.1 clause area | Atomic behavior implemented | Regression location | Evidence state | Remaining verification |
+|---|---|---|---|---|---|
+| CLIP-DB-060 | SVG 1.1 §6.17 and §14.3.3 | Apply the non-inherited `clip:rect()` to the `foreignObject` viewport by resolving against its width/height, offsetting by its x/y viewport origin, transforming to device space, and intersecting with the geometry viewport and destination surface | `engine.go`: `foreignObjectViewportDeviceClip`; `engine_viewport_test.go`: `TestForeignObjectViewportClipIntersectsLegacyClipRect`, `TestForeignObjectViewportClipEmptyAndInvalidValues` | Implementation committed; focused helper tests authored; source-reviewed only | Add end-to-end CSS cascade/render tests (presentation attribute, inline style, stylesheet/custom property), run gofmt and Go tests/vet, and compare against an independent SVG renderer. |
+
+The render path now passes the already-computed `s.clip` value into `foreignObjectViewportDeviceClip`, so the new geometric intersection is downstream of the existing CSS cascade. The helper treats `auto` and invalid values as no additional clip, returns an empty polygon for a valid but empty rectangle, and retains transformed quadrilateral boundaries rather than expanding them to an axis-aligned bounding box.
+
+**Evidence boundary:** commits contain production code and test source only. No local Go execution, gofmt, vet, or browser/reference-renderer comparison was performed. Do not mark CLIP-DB-060 as conformance-verified until those checks pass.
