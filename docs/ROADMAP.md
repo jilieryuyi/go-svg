@@ -15788,3 +15788,18 @@ SVG 1.1 §7.10 defines unitless lengths in current user units, `px` as one user 
 - [ ] Add provider-backed tests with fonts whose lowercase x-height differs materially from 0.5em; run focused and full tests when Go package compilation is available.
 
 Do not count the `ex` unit as exact SVG 1.1 conformance until the selected-font x-height behavior is implemented and tested.
+
+
+## 2026-12-18 — Optional selected-font x-height capability (L1500)
+
+**Status: public extension and adapter implemented; runtime-unverified; not yet threaded into generic SVG length resolution.**
+
+- [x] Add optional `FontFaceXHeightAtSize` without changing the existing `FontFace`, `FontFaceAtSize`, or `FontMetrics` contracts.
+- [x] Validate explicit-size x-height values as finite, positive CSS-pixel distances no larger than the requested em size.
+- [x] Bridge the optional capability through the foreignObject font-face adapter.
+- [x] Add tests for provider-reported non-half-em x-height, closed faces, and invalid values in the existing `engine_viewport_test.go`.
+- [ ] Thread the selected element's first available font x-height into SVG `ex` conversion for geometry, nested viewport and clip parsing, including CSS math expressions.
+- [ ] Define fallback behavior when the face does not expose x-height: use a supported glyph-derived estimate where practical, otherwise the CSS-required 0.5em fallback.
+- [ ] Add end-to-end SVG render tests with deliberately different x-height ratios and run focused/full tests after the module-path CI blocker is scheduled.
+
+CSS Values and Units specifies `ex` as the used x-height of the first available font, with 0.5em required when determining x-height is impossible or impractical. The new API enables accurate provider-supplied values but does not yet alter existing `ex` conversion call sites. Do not mark the unit fully complete.
