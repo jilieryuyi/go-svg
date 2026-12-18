@@ -12438,3 +12438,43 @@ func TestMarkerViewportContentMatrixPreservesHiddenAndInvalidViewBox(t *testing.
 		}
 	})
 }
+
+
+// L1638: transformed Marker child paint bounds must use the renderer's
+// content matrix and apply viewport clipping only when overflow requires it.
+func TestMarkerPaintBoundsMapAndClipInHostSpace(t *testing.T) {
+	content := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 20, valid: true}
+	viewWorld := matrix{a: 0, b: 1, c: -1, d: 0, e: 100, f: 0}
+	viewport := floatBounds{minX: 85, minY: 2, maxX: 95, maxY: 8, valid: true}
+
+	visible, ok := markerPaintBoundsInHostSpace(content, viewWorld, viewport, false)
+	if !ok {
+		t.Fatal("overflow-visible bounds mapping unexpectedly failed")
+	}
+	wantVisible := floatBounds{minX: 80, minY: 0, maxX: 100, maxY: 10, valid: true}
+	if visible != wantVisible {
+		t.Errorf("overflow-visible bounds = %#v, want %#v", visible, wantVisible)
+	}
+
+	clipped, ok := markerPaintBoundsInHostSpace(content, viewWorld, viewport, true)
+	if !ok {
+		t.Fatal("viewport-clipped bounds mapping unexpectedly failed")
+	}
+	if clipped != viewport {
+		t.Errorf("clipped bounds = %#v, want %#v", clipped, viewport)
+	}
+}
+
+func TestMarkerPaintBoundsRejectInvalidInputsAndAllowEmptyContent(t *testing.T) {
+	content := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 10, valid: true}
+	if _, ok := markerPaintBoundsInHostSpace(content, matrix{a: math.NaN(), d: 1}, floatBounds{}, false); ok {
+		t.Fatal("non-finite content matrix must be rejected")
+	}
+	if _, ok := markerPaintBoundsInHostSpace(content, identity(), floatBounds{}, true); ok {
+		t.Fatal("invalid viewport clip must be rejected when clipping is requested")
+	}
+	got, ok := markerPaintBoundsInHostSpace(floatBounds{}, identity(), floatBounds{}, false)
+	if !ok || got.valid {
+		t.Fatalf("empty content bounds = %#v, ok = %v; want empty successful result", got, ok)
+	}
+}
