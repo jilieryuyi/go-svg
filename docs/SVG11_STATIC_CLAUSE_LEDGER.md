@@ -3529,3 +3529,12 @@ When layer rollback exhausts local declarations, the inherited custom property's
 Successive important revert-layer declarations remove their respective named-layer candidates. After named layers are exhausted, an unlayered important author declaration remains ahead of the lower-priority SVG presentation attribute hint.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+ 
+## L1839 — Marker viewport clipping after descendant filter expansion
+
+Added a grouped render regression in `marker_test.go`. A Marker descendant applies `feOffset` so its filtered output extends beyond the Marker viewport; the test requires the in-viewport portion to remain painted and the expanded portion outside the viewport to remain transparent. This closes a composition boundary not isolated by the earlier descendant-filter and viewBox-clipping tests.
+
+**Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** audit Marker resource overflow and viewport clipping under transformed hosts and nested `<use>` instances; then return to the remaining unaudited SVG 1.1 feature families. Keep SVG 1.1 requirements distinct from SVG 2/CSS extensions.
