@@ -9453,3 +9453,11 @@ L1376 introduced the shared CSS author-declaration candidate model and ranking c
 Planned tests remain grouped in `clip_test.go` and existing cascade/style test files. No additional test file is planned. Acceptance requires focused tests, full `go test ./...`, `go vet ./...`, gofmt, and independent renderer comparison. Remote GitHub edits alone are authored evidence, not runtime-verified conformance.
 
 Status: **Planned — implementation not yet started.**
+
+## Active SVG protocol coverage — L1377 implementation (2026-12-18)
+
+Added `resolveCSSCascadeCandidates` in `engine.go` as a reusable post-substitution rollback primitive over the L1376 candidate model. It preserves the winning candidate's declaration metadata, invokes a caller-supplied substitution callback before interpreting `revert` / `revert-layer`, removes every candidate in the winning layer, and returns invalid-at-computed-value substitution as `unset` without exposing a lower declaration. Author-only origin scope is explicit; user/UA origins are not modeled.
+
+Added three focused regressions to the existing `clip_test.go` module group for var()-produced layer rollback, metadata preservation, and invalid substitution. This is a shared resolver foundation only: `styleFor`'s legacy `clip` path has not yet been migrated, and no other style consumer uses the helper. **Runtime unverified:** gofmt, focused/full tests, vet, and browser comparison have not run.
+
+Next L1378: migrate `clip` to the shared resolver while preserving parse-time invalid-declaration filtering, inline-versus-stylesheet ordering, property-specific CSS-wide keyword behavior, and presentation-hint fallback. Keep all related regressions in `clip_test.go`.
