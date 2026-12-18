@@ -18629,3 +18629,60 @@ func TestNestedSVGViewportOverflowDefaultsAndOverrides(t *testing.T) {
 		})
 	}
 }
+
+
+// L1625: percentages in nested SVG descendants use that SVG's current user
+// viewport (the viewBox when present), while nested x/y/width/height use the
+// containing viewport. Returning from a nested SVG must restore the parent
+// percentage basis for following siblings.
+func TestNestedSVGPercentageGeometryUsesCurrentViewportAndRestoresParent(t *testing.T) {
+	tests := []struct {
+		name, source string
+		want image.Rectangle
+	}{
+		{
+			name: "viewBox establishes descendant percentage basis",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80"><svg x="10%" y="25%" width="50%" height="50%" viewBox="10 20 40 20" preserveAspectRatio="none"><rect x="10%" y="25%" width="50%" height="50%" fill="red"/></svg></svg>`,
+			want: image.Rect(15, 30, 40, 50),
+		},
+		{
+			name: "nested viewport without viewBox uses viewport dimensions",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80"><svg x="10%" y="12.5%" width="50%" height="50%"><rect x="10%" y="25%" width="50%" height="50%" fill="red"/></svg></svg>`,
+			want: image.Rect(15, 20, 40, 40),
+		},
+		{
+			name: "child viewport percentages use parent viewBox dimensions",
+			source: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80"><svg x="0" y="0" width="80" height="60" viewBox="10 20 40 30" preserveAspectRatio="none"><svg x="25%" y="50%" width="50%" height="50%" viewBox="100 200 20 10" preserveAspectRatio="none"><rect x="10%" y="20%" width="50%" height="50%" fill="red"/></svg></svg></svg>`,
+			want: image.Rect(14, 6, 34, 21),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			img, err := Render([]byte(tt.source), Options{Width: 100, Height: 80})
+			if err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			bounds := image.Rectangle{}
+			found := false
+			for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+				for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+					if img.RGBAAt(x, y).A == 0 {
+						continue
+					}
+					pixel := image.Rect(x, y, x+1, y+1)
+					if !found {
+						bounds, found = pixel, true
+					} else {
+						bounds = bounds.Union(pixel)
+					}
+				}
+			}
+			if !found {
+				t.Fatal("expected percentage-positioned rectangle, got transparent image")
+			}
+			if bounds != tt.want {
+				t.Fatalf("painted bounds = %v, want %v", bounds, tt.want)
+			}
+		})
+	}
+}

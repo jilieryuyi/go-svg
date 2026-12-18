@@ -2329,3 +2329,8 @@ Added `TestNestedSVGViewBoxComposesWithAncestorAndDescendantTransforms` to asser
 ## L1624 — VP-006: nested SVG overflow default and explicit values
 
 Source audit: `nestedSVGViewportClipsOverflow` applies the nested SVG default clip when overflow is unspecified, resolves CSS variables, treats `visible`/`initial`/`unset` as non-clipping, and treats `hidden`/`clip`/`scroll` as clipping. Added `TestNestedSVGViewportOverflowDefaultsAndOverrides` to exercise these branches with raster samples. Evidence state: authored — unverified; no production fix is claimed.
+
+
+## L1625 — VP-007 / VP-008: percentage basis and viewport context restoration
+
+Source audit: `renderTree` pushes a nested SVG viewport context using its viewBox dimensions and origin (or viewport dimensions and zero origin), then restores the prior width, height, and origin with a deferred scope. Added `TestNestedSVGPercentageGeometryUsesCurrentViewportAndRestoresParent` for nested and non-nested viewBox percentage bases. Evidence state: authored — unverified; no production fix is claimed.

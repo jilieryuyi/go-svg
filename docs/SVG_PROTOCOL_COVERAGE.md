@@ -11429,3 +11429,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1624 — nested SVG viewport overflow defaults and values
 
 `engine_viewport_test.go`: `TestNestedSVGViewportOverflowDefaultsAndOverrides` covers unspecified nested viewport clipping, `visible` via attribute/CSS, `auto`, CSS-wide `initial`/`unset`, and clipping values `hidden`, `clip`, and `scroll`. It samples inside and outside the nested viewport while remaining inside the root canvas. Evidence state: authored regression only; execution and independent-renderer comparison pending. This is not a claim that the complete overflow model is conformant.
+
+
+## L1625 — nested viewport percentage basis and restoration
+
+`engine_viewport_test.go`: `TestNestedSVGPercentageGeometryUsesCurrentViewportAndRestoresParent` covers descendant percentages with a non-zero-origin viewBox, percentages without a viewBox, and nested child viewport geometry resolved against the parent viewBox while child geometry resolves against the child's own viewBox. It asserts exact painted pixel bounds. Evidence state: authored regression only; execution and independent SVG renderer comparison pending.

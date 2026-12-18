@@ -16627,3 +16627,14 @@ Added a table-driven raster regression for nested SVG viewport overflow. It chec
 - [x] Audit computed overflow handling for nested SVG viewport defaults and explicit values.
 - [x] Add pixel checks for visible and clipping values, including CSS declaration handling.
 - [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1625: percentage geometry and nested viewport restoration
+
+Added three exact raster-bound cases in `engine_viewport_test.go`: descendant percentages against a non-zero-origin viewBox, percentage geometry in a nested viewport without a viewBox, and a child nested SVG whose x/y/width/height percentages are based on its parent viewBox dimensions while its own descendants use its own viewBox. These cases target viewport context push/restore and the distinction between containing-viewport geometry and descendant user-space percentages.
+
+**Progress: 2/3 tasks complete (67%); focused/full test execution and independent-renderer comparison remain pending.**
+
+- [x] Audit nested SVG viewport context setup and deferred restoration of dimensions/origin.
+- [x] Add percentage-coordinate and nested viewBox basis regression cases.
+- [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.
