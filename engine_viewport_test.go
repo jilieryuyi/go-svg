@@ -11452,6 +11452,7 @@ func (f invalidVerticalMetricsTestFace) MetricsAtSize(float64) (FontMetrics,erro
 type fallbackMetricsTestFontFace struct {
 	supported map[rune]bool
 	advanceRatios map[rune]float64
+	kernAdjustments map[[2]rune]float64
 	metrics FontMetrics
 	metricCalls int
 	xHeightRatio float64
@@ -11473,7 +11474,7 @@ func (f *fallbackMetricsTestFontFace) GlyphAtSize(value rune, size float64) (Gly
 	if ratio <= 0 { ratio = 0.5 }
 	return Glyph{Mask: mask, Bounds: mask.Bounds(), Advance: size * ratio}, true, nil
 }
-func (f *fallbackMetricsTestFontFace) KernAtSize(rune, rune, float64) float64 { return 0 }
+func (f *fallbackMetricsTestFontFace) KernAtSize(left, right rune, _ float64) float64 { return f.kernAdjustments[[2]rune{left, right}] }
 func (f *fallbackMetricsTestFontFace) MetricsAtSize(float64) (FontMetrics, error) {
 	f.metricCalls++
 	return f.metrics, nil
@@ -19889,5 +19890,34 @@ func TestForeignObjectLayoutUsesSelectedFontGlyphAdvances(t *testing.T) {
 	if box.lines[0].width != 16 || box.lines[1].width != 16 {
 		t.Errorf("line widths=(%v,%v), want selected glyph advances (12+4,16)", box.lines[0].width, box.lines[1].width)
 	}
+	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
+}
+
+
+// L1723: same-face kerning is included in the line-break width calculation.
+func TestForeignObjectLayoutAppliesSelectedFontKerning(t *testing.T) {
+	face := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'A': true, 'V': true},
+		advanceRatios: map[rune]float64{'A': 0.625, 'V': 0.625},
+		kernAdjustments: map[[2]rune]float64{{'A','V'}: -4},
+	}
+	budget := &temporarySurfaceBudget{}
+	budget.fontProvider = foreignFontProviderAdapter{
+		provider: mappedForeignLayoutFontProvider{"Kerned Sans": face},
+		budget: budget,
+	}
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: map[string]string{"font-family": "Kerned Sans"}, children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "AV"},
+		}},
+	}}
+	box, err := layoutForeignObjectWithMetricsAndBudget(root, 16, 100, foreignLayoutMetrics{
+		fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: "pre-wrap",
+		style: map[string]string{"font-family": "Kerned Sans"},
+	}, budget)
+	if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
+	if len(box.lines)!=1 { t.Fatalf("line count=%d, want one line after -4px kerning: %#v", len(box.lines), box.lines) }
+	if box.lines[0].width!=16 { t.Errorf("line width=%v, want 16 (10 + 10 - 4)", box.lines[0].width) }
+	if box.lines[0].text!="AV" { t.Errorf("line text=%q, want AV", box.lines[0].text) }
 	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
 }
