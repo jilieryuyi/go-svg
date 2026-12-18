@@ -17899,3 +17899,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** scoped protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source committed directly to `main`; runtime-unverified. GitHub Actions failures remain waived as requested.
 - **Next:** review custom-property inheritance and fallback behavior across nested use hosts and gradient href template chains; make production changes only when a concrete mismatch is established.
+
+
+### Incremental protocol checkpoint — L1738 (2026-12-19)
+
+- Added `TestGradientCustomPropertiesAreIsolatedAcrossUseInstances` to the existing `gradient_test.go`; no new test file.
+- The referenced group contains a gradient with `stop-color="var(--instance-paint)"`; two `<use>` hosts supply different custom-property values and must render independently.
+- Source audit confirms the renderer carries custom-property fallback scopes through use-instance style state. This checkpoint adds end-to-end regression coverage; no production fix is claimed without runtime evidence.
+- **Progress:** scoped protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** regression committed directly to `main`; runtime-unverified. GitHub Actions failures remain waived as requested.
+- **Next:** review custom-property inheritance across nested `<use>` chains and referenced gradient href chains, including host-boundary shadowing and fallback evaluation at the consuming stop.
