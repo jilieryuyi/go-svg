@@ -9096,3 +9096,14 @@ Added `TestSVGFilterResultNameIdentityRendering` to `filter_test.go`. Actual ren
 Review of `svgFilterDependencyPlan`, runtime `lookup`, and named input-region lookup found consistent exact-key behavior: built-ins are resolved first, custom result keys are case-sensitive, duplicate registration overwrites in execution order, and XML normalization decodes CSS escapes before the keys reach these paths. No production change was indicated. Test execution remains **unverified**.
 
 Next L1327: render-test escaped whitespace and non-ASCII result names and verify region propagation uses the same protected storage keys without collisions.
+
+
+## L1330 — rendered collision coverage for backdrop and paint inputs (2026-12-18)
+
+Added `TestSVGFilterBackdropAndPaintBuiltinsCannotBeShadowedByResults` to the consolidated `filter_test.go`. Public Render fixtures register a lime `feFlood` result under each reserved identifier, then consume the same identifier in a following `feOffset`. Pixel checks distinguish the correct source from the colliding named result for `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, and `StrokePaint`.
+
+Combined with L1326 (`SourceGraphic`) and L1329 (`SourceAlpha`), all six built-in input identifiers now have runtime collision regressions. L1328 covers the six exact spellings in dependency planning and named input-region resolution, and confirms case-sensitive matching.
+
+Status: committed at `5f645172ee1c56e975df7d38534b28a024e3d3d2`; Go execution and independent-renderer comparison remain unverified. This is targeted regression coverage, not a claim of 100% SVG conformance.
+
+Next L1331: audit built-in input availability and scope transitions (backdrop enable-background inheritance/reset, none-valued fill/stroke, and nested filter/feImage scope restoration).
