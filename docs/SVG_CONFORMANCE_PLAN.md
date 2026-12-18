@@ -10207,3 +10207,12 @@ Next: L1280 inspect SVG `switch` conditional child traversal inside ClipPath res
 Added `TestClipPathSwitchChildReportsUnsupportedElement` to `clip_test.go`. A `switch` child inside a referenced ClipPath is required to return `ErrUnsupportedElement` rather than silently yielding an empty mask. This records an explicit conditional-processing gap; no support for `requiredFeatures`, `requiredExtensions`, or `systemLanguage` is claimed. Status: **Authored — unverified**.
 
 Next: L1281 implement bounded SVG `switch` selection for supported conditional attributes, define deterministic unsupported-predicate behavior, and keep related tests grouped in `clip_test.go`.
+
+
+## Active SVG protocol coverage — L1281 update (2026-12-18)
+
+Implemented the missing `requiredFeatures` check in `conditionalProcessingMatches`. The renderer conservatively rejects every non-empty feature requirement because it does not yet advertise complete SVG feature groups. `requiredExtensions` remains unsupported, while `systemLanguage` is evaluated against `Options.Languages`. The existing switch traversal now has grouped regression coverage for first-eligible-child selection and fallback in `clip_test.go`.
+
+Status: **Authored — unverified**; local Go tests have not been run. This is partial conditional-processing support, not full SVG conditional-processing conformance.
+
+Next L1282: inspect conditional-processing propagation through referenced `use` shadow trees and nested `switch` containers.
