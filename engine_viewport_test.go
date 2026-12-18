@@ -16383,3 +16383,55 @@ func TestNestedSVGViewportOverflowWithUseSymbolInstances(t *testing.T) {
 		})
 	}
 }
+
+// L1560: use may reference an svg element directly (not only symbol). The
+// referenced SVG establishes an instance viewport whose dimensions are
+// supplied by use, and its overflow remains independent of ancestor clipping.
+func TestNestedSVGViewportOverflowWithUseReferencedSVG(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		targetOverflow string
+		outerOverflow  string
+		useWidth       string
+		sampleX        int
+		wantPaint      bool
+	}{
+		{name: "referenced-svg-hidden", targetOverflow: "hidden", useWidth: "10", sampleX: 22, wantPaint: false},
+		{name: "referenced-svg-visible", targetOverflow: "visible", useWidth: "10", sampleX: 22, wantPaint: true},
+		{name: "use-width-overrides-target-viewport", targetOverflow: "hidden", useWidth: "20", sampleX: 25, wantPaint: true},
+		{name: "ancestor-hidden-clips-referenced-svg", targetOverflow: "visible", outerOverflow: "hidden", useWidth: "10", sampleX: 22, wantPaint: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			outerOpen, outerClose := "", ""
+			if tc.outerOverflow != "" {
+				outerOpen = `<svg x="10" y="5" width="10" height="10" overflow="` + tc.outerOverflow + `">`
+				outerClose = `</svg>`
+			}
+			useX := "10"
+			if tc.outerOverflow != "" { useX = "0" }
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="25">
+				<defs>
+					<svg id="referenced" viewBox="0 0 10 10" overflow="` + tc.targetOverflow + `">
+						<rect x="0" y="0" width="20" height="10" fill="blue"/>
+					</svg>
+				</defs>
+				` + outerOpen + `
+					<use href="#referenced" x="` + useX + `" y="5" width="` + tc.useWidth + `" height="10"/>
+				` + outerClose + `
+			</svg>`)
+			img, err := Render(src, Options{Width: 50, Height: 25})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := img.RGBAAt(tc.sampleX, 10)
+			if tc.wantPaint {
+				if got != (color.RGBA{B: 255, A: 255}) {
+					t.Errorf("sample pixel (%d,10) = %#v, want opaque blue", tc.sampleX, got)
+				}
+			} else if got != (color.RGBA{}) {
+				t.Errorf("sample pixel (%d,10) = %#v, want transparent", tc.sampleX, got)
+			}
+			if inside := img.RGBAAt(12, 10); inside != (color.RGBA{B: 255, A: 255}) {
+				t.Errorf("inside referenced instance pixel = %#v, want opaque blue", inside)
+			}
+		})
+	}
+}
