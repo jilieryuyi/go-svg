@@ -14773,3 +14773,11 @@ Inspected the affine matrix implementation and SVG transform-list parser. The ma
 **Validation status: authored / runtime-unverified.** The new matrix regression and the L1392 raster fixtures have not been executed. The latest Actions run still fails before package tests because the CLI imports the unavailable module path `github.com/jilieryuyi/svg2image`. No gofmt, focused package test, vet, race run, or independent renderer comparison has been performed.
 
 Next L1394: isolate a valid package-level test invocation that avoids the unrelated `cmd/svg2image` package, execute transform and paint regressions if an execution path is available, and correct pixel assertions from actual output. Then compare selected rotated/non-uniform vector-effect cases with an independent SVG renderer.
+
+## 2026-12-18 — SVG conformance L1394 implementation checkpoint
+
+Extended the non-scaling-stroke dash-distance matrix to affine shear. Added `TestSVGNonScalingStrokeDashSegmentationUsesAffineHostDistance` to the existing `paint_test.go`. The test transforms a vertical local segment with a shear matrix, then verifies that dash segmentation uses the transformed host-space segment length and yields the expected exact run endpoints. This is a focused geometry-level regression, avoiding fragile raster-edge samples while directly exercising the host-space dash segmentation used by `affineStrokePaintPolygon`.
+
+**Validation status: authored / runtime-unverified.** The new shear regression, transform composition test, and L1392 raster fixtures have not been executed. GitHub Actions currently fails before package tests because the CLI imports the unavailable module path `github.com/jilieryuyi/svg2image`. No gofmt, focused/full Go tests, vet, race run, or independent renderer comparison has been performed.
+
+Next L1395: audit affine reflection and negative-determinant transforms, verify dash direction/phase and closed-subpath seam behavior for non-scaling strokes, then add regression coverage for the supported behavior. Continue to keep runtime and external-renderer evidence separate from source-level reasoning.
