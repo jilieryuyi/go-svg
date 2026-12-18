@@ -1168,15 +1168,20 @@ func appendForeignTextRun(line *foreignLayoutLine, text string, metrics foreignL
 	return nil
 }
 
-func trimForeignLayoutLineSpace(line *foreignLayoutLine) {
-	if line == nil || !strings.HasSuffix(line.text, " ") { return }
+func trimForeignLayoutLineSpace(line *foreignLayoutLine) float64 {
+	if line == nil || !strings.HasSuffix(line.text, " ") { return 0 }
 	line.text = strings.TrimSuffix(line.text, " ")
+	removedAdvance := 0.0
 	for len(line.runs) > 0 {
 		last := &line.runs[len(line.runs)-1]
+		if strings.HasSuffix(last.text, " ") && removedAdvance == 0 {
+			removedAdvance = last.fontSize * 0.5
+		}
 		last.text = strings.TrimSuffix(last.text, " ")
 		if last.text != "" { break }
 		line.runs = line.runs[:len(line.runs)-1]
 	}
+	return removedAdvance
 }
 
 type foreignLayoutPaintKind uint8
@@ -1918,8 +1923,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				if textMetrics.whiteSpace=="pre-wrap"&&line.width>0&&line.width+advance>contentWidth { if err:=flush(false);err!=nil{return err} }
 				if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre"&&line.width>0&&line.width+advance>contentWidth {
 					if collapsesWhitespace && strings.HasSuffix(line.text," ") {
-						trimForeignLayoutLineSpace(&line)
-						line.width-=textMetrics.fontSize*0.5
+						line.width-=trimForeignLayoutLineSpace(&line)
 					}
 					if err:=flush(false);err!=nil{return err}
 				}
