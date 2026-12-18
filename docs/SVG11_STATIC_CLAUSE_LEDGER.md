@@ -1610,3 +1610,6 @@ L1402 follow-up note: the all-zero dash-pattern fallback returns a single solid 
 
 
 | STROKE-DASH-DB-030 | SVG 2 dash-position state transitions at segment boundaries | Exhausted positive dash entries are advanced immediately and must not be re-emitted as zero-length dash events; genuine zero-length on entries remain separate cap events | `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGStrokeDashZeroEntriesAtClosedPathSeam`, `TestSVGStrokeDashTrailingZeroEntryDoesNotDuplicateClosedSeam`, `TestSVGStrokeZeroDashAfterZeroGapRetainsIndependentCapEvent` | Implemented — isolated logic harness passed; repository tests unverified | Run full package tests and compare round/square cap output against a browser |
+
+
+L1402 verification note: the existing `TestSVGStrokeDashZeroEntriesAdvanceSafely` case for `[0, 0, 2, 2]` now expects the zero-length on interval at the second pattern period boundary (distance 4), consistent with the SVG 2 position algorithm. The prior test expectation omitted this valid interval.
