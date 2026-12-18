@@ -12432,3 +12432,8 @@ Added an end-to-end pixel-equivalence regression comparing a path carrying `mark
 Audited `renderMarkers`: Marker resources share the active SVG reference stack with `<use>` and other resource types. Re-entering an active Marker ID is skipped, preventing self and mutual Marker cycles from recursing indefinitely. Added render-level regressions for a self-referencing Marker and a two-Marker cycle; each also checks that unrelated path painting remains visible.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+## L1835 — Invalid Marker reference fallback
+
+Added render-level pixel-equivalence checks for missing fragment targets, targets resolving to non-Marker elements, malformed URL tokens, and external-document URLs. Each case is compared against the same path rendered without a Marker property, locking down graceful fallback to ordinary stroke painting.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
