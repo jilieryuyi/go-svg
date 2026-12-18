@@ -799,3 +799,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1258: test empty and degenerate descendant geometry alongside valid objectBoundingBox consumers; establish explicit behavior for non-finite input according to parser/render contracts.
 2. L1259: test nested consumers where one instance has empty geometry and another has valid geometry, ensuring bounds are not shared or contaminated.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
+
+## L1258 — empty and contained degenerate geometry
+
+- Added `TestNestedUseObjectBoundsIgnoreEmptyAndContainedDegenerateDescendants` to `clip_test.go`.
+- Compares baseline output with an equivalent nested-use tree containing an empty group, empty path, zero-area rectangle, and zero-length path, all inside the established geometric frame.
+- Performs a full pixel comparison and explicit checks for the valid half-clip and group-opacity result.
+- The test avoids assuming outlying zero-area geometry is ignored by bounding-box calculation.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1259: place an empty/degenerate nested-use consumer beside a valid consumer of the same referenced content; ensure no cross-instance bounds or compositing contamination.
+2. L1260: test objectBoundingBox clipping when a referenced instance's complete geometry is empty, recording the renderer's defined behavior without imposing a guessed fallback mapping.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
