@@ -17981,3 +17981,34 @@ func TestTransformedReferencedSVGSliceOverflowIntersectsUseClipPath(t *testing.T
   })
  }
 }
+
+
+// L1611: nested instance ClipPaths intersect with a slice-mapped referenced
+// SVG viewport. The inner and outer clips remain independent constraints;
+// visible overflow on the referenced SVG cannot escape either clip or the
+// enclosing symbol's hidden viewport.
+func TestNestedUseSliceOverflowIntersectsInnerAndOuterClipPaths(t *testing.T) {
+ src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="25">
+  <defs>
+   <clipPath id="innerSliceClip" clipPathUnits="userSpaceOnUse"><rect x="2" y="0" width="8" height="10"/></clipPath>
+   <clipPath id="outerSliceClip" clipPathUnits="userSpaceOnUse"><rect x="10" y="5" width="8" height="10"/></clipPath>
+   <svg id="sliceTarget" viewBox="0 0 10 10" preserveAspectRatio="xMinYMid slice" overflow="visible">
+    <rect x="0" y="0" width="20" height="10" fill="olive"/>
+   </svg>
+   <symbol id="sliceOuter" viewBox="0 0 20 10" overflow="hidden">
+    <use href="#sliceTarget" x="0" y="0" width="20" height="10" clip-path="url(#innerSliceClip)"/>
+   </symbol>
+  </defs>
+  <use href="#sliceOuter" x="10" y="5" width="20" height="10" clip-path="url(#outerSliceClip)"/>
+ </svg>`)
+ img,err:=Render(src,Options{Width:40,Height:25})
+ if err!=nil { t.Fatalf("Render(nested slice with intersecting clips) error = %v",err) }
+ if got:=img.RGBAAt(13,10); got!=(color.RGBA{R:128,G:128,A:255}) {
+  t.Errorf("nested clip intersection pixel = %#v, want opaque olive",got)
+ }
+ for _,x:=range []int{11,19,22} {
+  if got:=img.RGBAAt(x,10); got!=(color.RGBA{}) {
+   t.Errorf("pixel outside nested slice/clip intersection at (%d,10) = %#v, want transparent",x,got)
+  }
+ }
+}
