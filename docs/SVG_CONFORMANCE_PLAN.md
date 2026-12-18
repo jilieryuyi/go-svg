@@ -10823,7 +10823,7 @@ Updated `nodeGeometryBoundsWithViewport` to pass the computed x-height through r
 
 **Status: implementation and focused regressions authored; runtime-unverified.**
 
-- [x] Pass the computed x-height into nested SVG `clip:rect()` bounds resolution.
+- [x] Reuse the render-computed container style for nested SVG clip and viewport mapping, passing its selected-font x-height into `clip:rect()` bounds resolution.
 - [x] Extend `foreignObjectViewportDeviceClip` with an optional x-height input and pass the element's computed metric into SVG 1.1 clip resolution.
 - [x] Resolve the Marker element's selected-font x-height before rendering its content, and use that metric for Marker `clip:rect()`.
 - [x] Extend Pattern clip masking to accept the Pattern content style's x-height; retain the existing bounded 0.5em fallback when no valid metric is available.
@@ -10832,4 +10832,4 @@ Updated `nodeGeometryBoundsWithViewport` to pass the computed x-height through r
 - [ ] Add provider-backed Render pixel fixtures for nested SVG and Marker clipping with a non-half-em x-height.
 - [ ] Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons when the Go module-path blocker is scheduled for repair.
 
-This is a consumer-propagation slice, not full `ex` conformance. Tests are authored but have not been executed. The known CI import/module-path issue remains deferred as requested; no CI workflow changes were made. Do not mark the x-height workstream accepted until the remaining font-chain audit, runtime validation, and reference comparison are complete.
+The nested SVG clip path now uses the same computed container style that established its viewport; Pattern tile creation resolves its own selected font metric before applying the clip. This is a consumer-propagation slice, not full `ex` conformance. Tests are authored but have not been executed. The known CI import/module-path issue remains deferred as requested; no CI workflow changes were made. Do not mark the x-height workstream accepted until the remaining font-chain audit, runtime validation, and reference comparison are complete.
