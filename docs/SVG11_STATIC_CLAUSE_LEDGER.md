@@ -1635,3 +1635,6 @@ L1403 verification note: `TestSVGPathLengthCalibrationMetadataInheritsWithDashSt
 
 
 L1403 verification note: dashoffset calc() component metadata now has a direct parser/style regression in `TestSVGPathLengthDashOffsetCalcPreservesPercentagePart`.
+
+
+L1403 applicability note: the `path-length` CSS property and `pathLength` presentation mapping share one explicit applies-to predicate for the seven SVG geometry hosts.
