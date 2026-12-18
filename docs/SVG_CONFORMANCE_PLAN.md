@@ -10631,3 +10631,10 @@ Audit all roundedRectPath/flattenCubic call sites and verify the shared maxSVGPa
 Continue the L1415 shared geometry-sampling gate audit by validating the computed SVG 2 path-length value. The sampling tolerance must switch to 0.01 output pixels only when the property resolves to a valid non-negative CSS length; otherwise ordinary 0.25-pixel sampling remains in force. Cover the XML pathLength presentation hint, inline CSS precedence, custom-property substitution, valid zero, and invalid negative/percentage values. Keep the tests in the existing paint_test.go module file.
 
 **Status: authored — runtime-unverified.** CSS-wide keyword rollback, stylesheet selector precedence, inherited custom-property resolution/cycles, and independent browser comparison remain open. Next L1417 audits CSS-wide keywords and full declaration-source precedence before extending geometry behavior.
+
+
+## L1417 — path-length CSS-wide keyword semantics (2026-12-18)
+
+Add compact regressions for initial/unset, revert/revert-layer, explicit inherit, and the non-inherited default of SVG 2 path-length. Keep them in paint_test.go. Distinguish explicit inherit from default inheritance and avoid claiming full cascade-layer/origin conformance based only on isolated keyword cases.
+
+**Status: authored — runtime-unverified.** Next, exercise actual stylesheet declarations and precedence against presentation hints and inline declarations, including invalid-at-computed-value var() behavior and parent custom-property scopes.
