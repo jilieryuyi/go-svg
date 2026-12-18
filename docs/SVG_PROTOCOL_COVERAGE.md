@@ -12678,3 +12678,13 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+### Marker context-paint inheritance boundary (L1832)
+
+- [x] Audit Marker resource style initialization and referencing-element context paint transfer.
+- [x] Verify Marker-owned inherited fill remains distinct from context paint.
+- [x] Verify descendant `context-fill` resolves to referencing element fill.
+- [x] Verify descendant `context-stroke` resolves to referencing element stroke.
+- [x] Verify context-paint metadata survives computed style resolution.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
