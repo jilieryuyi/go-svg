@@ -23,7 +23,7 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 |---|---|---|---:|
 | L1502-A | Trace all SVG/CSS `ex` consumers and classify which render paths have a selected font available (ordinary SVG text, foreignObject text, nested SVG, Pattern, Marker, clip, CSS math). | Complete | 100% |
 | L1502-B | Define selected-font semantics for fallback chains: use the actual face selected for the glyph/property; distinguish unsupported x-height from provider errors; use 0.5em only when measurement is unavailable/impractical. | Complete | 100% |
-| L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | In progress | 65% |
+| L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | In progress | 70% |
 | L1502-D | Thread x-height into SVG geometry, nested viewport, Pattern/Marker clip, and other SVG length call sites only where the rendering context can identify the selected font; retain fallback elsewhere. | Pending | 0% |
 | L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | In progress | 45% |
 | L1502-F | Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when a usable Go environment is available; compare representative output with an independent SVG renderer. Record exact commands and outcomes. | Pending | 0% |
@@ -81,6 +81,13 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - The same integration test checks selected x-height for width and fixed height, so the previously found fixed-height fallback-only call site is now covered.
 - Updated the parser comment to reflect that Render layout now supplies selected x-height rather than always using 0.5em.
 - Tests remain authored but unexecuted.
+
+## 2026-12-18 lazy fallback resolution correction (commit `0de6393`)
+
+- Changed foreignObject x-height selection to resolve font families sequentially and stop as soon as the first face actually supplies lowercase `x`.
+- This avoids resolving unused backup families and prevents an error in a later, unused provider entry from incorrectly failing layout. It also avoids opening resources that cannot contribute to the selected x-height.
+- Added a regression test with a deliberately failing unused fallback provider; the primary face's 0.38em x-height is selected and the unused family must not be resolved.
+- This is a layout-level regression test, not a Render pixel test. Runtime validation remains pending.
 
 ## Guardrails
 
