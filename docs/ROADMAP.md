@@ -17048,3 +17048,13 @@ Audited reverse dependency propagation for `feMerge`, `feBlend`, and `feDisplace
 - [x] Audit Merge/Blend/Displacement dependency fan-in and shared-producer union behavior.
 - [x] Add a colocated cross-primitive regression for repeated dependency paths and independent secondary-input bounds.
 - [ ] Run focused filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
+
+
+## 2026-12-19 — L1657: Tile and ConvolveMatrix input-domain audit
+
+Audited reverse input-region propagation for `feTile` and all supported `feConvolveMatrix` edge modes. `feTile` and convolution `edgeMode=wrap` correctly require the complete resolved producer domain; `duplicate`, `mirror`, and `none` remain bounded by transformed kernel support and are clipped to the producer subregion. Added a consolidated table-driven regression in the existing `filter_test.go` covering these five cases and the preserved requested output region. No production-code change was justified by this audit.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit complete-domain versus local-kernel sampling semantics.
+- [x] Add consolidated Tile/ConvolveMatrix edge-mode dependency tests.
+- [ ] Run focused filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
