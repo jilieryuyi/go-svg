@@ -826,3 +826,25 @@ func TestSVGPathLengthRejectsNonPositiveValues(t *testing.T) {
   })
  }
 }
+
+
+// PathLength is a strictly positive finite author length. The low-level
+// calibration helper must remain defensive even when called without the
+// computed-style preflight used by the renderer.
+func TestSVGPathLengthScaleRejectsInvalidAuthorLengths(t *testing.T) {
+	paths := []pathSubpath{{points: []pathPoint{{x: 0, y: 0}, {x: 3, y: 4}}}}
+	for _, raw := range []string{"", "0", "-1", "NaN", "Infinity", "1e-320"} {
+		t.Run(raw, func(t *testing.T) {
+			if got := svgPathLengthScale(raw, paths); got != 1 {
+				t.Fatalf("svgPathLengthScale(%q) = %v, want uncalibrated scale 1", raw, got)
+			}
+		})
+	}
+	if got := svgPathLengthScale("2", paths); got != 2.5 {
+		t.Fatalf("svgPathLengthScale(2) = %v, want 2.5", got)
+	}
+	zeroGeometry := []pathSubpath{{points: []pathPoint{{x: 1, y: 1}}}}
+	if got := svgPathLengthScale("2", zeroGeometry); got != 0 {
+		t.Fatalf("zero-length geometry scale = %v, want 0", got)
+	}
+}
