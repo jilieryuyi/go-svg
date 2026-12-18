@@ -8105,12 +8105,22 @@ func svgExpandFloatBoundsForStroke(bounds floatBounds, padding float64) (floatBo
 // supported ordinary stroke. The caller must transform padded geometry bounds
 // with the same element transform used for the underlying geometry.
 // Non-scaling strokes and markers need viewport/resource-aware bounds.
+// svgStyleHasMarkerPaint reports whether computed style can paint any Marker
+// resource. Keep this check shared by stroke and <use> bounds classification:
+// Marker extents are not yet represented by the local geometry bounds model.
+func svgStyleHasMarkerPaint(style svgStyle) bool {
+	for _, value := range []string{style.markerStart, style.markerMid, style.markerEnd} {
+		value = strings.TrimSpace(value)
+		if value != "" && !strings.EqualFold(value, "none") {
+			return true
+		}
+	}
+	return false
+}
+
 func svgStrokeBoundsExpansion(n *svgNode, parent svgStyle) (float64, bool) {
 	style := styleFor(n, parent)
-	if style.nonScalingStroke ||
-		(style.markerStart != "" && !strings.EqualFold(style.markerStart, "none")) ||
-		(style.markerMid != "" && !strings.EqualFold(style.markerMid, "none")) ||
-		(style.markerEnd != "" && !strings.EqualFold(style.markerEnd, "none")) {
+	if style.nonScalingStroke || svgStyleHasMarkerPaint(style) {
 		return 0, false
 	}
 	if style.stroke == nil {
@@ -8212,10 +8222,7 @@ func svgSubtreeHasSupportedPaintBounds(n *svgNode, parent svgStyle, ids map[stri
 		}
 		return true
 	case "use":
-		if style.nonScalingStroke ||
-			(style.markerStart != "" && !strings.EqualFold(style.markerStart, "none")) ||
-			(style.markerMid != "" && !strings.EqualFold(style.markerMid, "none")) ||
-			(style.markerEnd != "" && !strings.EqualFold(style.markerEnd, "none")) {
+		if style.nonScalingStroke || svgStyleHasMarkerPaint(style) {
 			return false
 		}
 		href, ok := n.attrs["href"]
