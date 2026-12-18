@@ -1349,18 +1349,18 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | CLIP-DB-036 | §14.3.2 ClipPath child graphics; nested SVG viewport and overflow clipping | Existing grouped tests cover nested `svg` viewport/viewBox and preserveAspectRatio composition, overflow inheritance and overrides, percentage geometry, degenerate dimensions, shared consumers, and viewport/reference cleanup on error/retry | `clip_test.go`: L1225-L1240, including `TestSharedClipPathNestedViewportOverflowInheritanceMatrix`, `TestThreeLevelNestedClipPathPreserveAspectRatioSharedConsumers`, `TestThreeLevelNestedClipPathDegenerateViewportIsolation`, `TestThreeLevelNestedClipPathPercentageGeometryAndViewportOrigins`, and `TestNestedClipPathPercentageViewportOverflowInheritancePixelEdges` | Authored — unverified; inventory audited | Execute the grouped tests and compare representative edge pixels with an independent renderer; avoid duplicate fixtures unless a concrete uncovered case is found |
 
 
-## L1280 — switch conditional-processing container as ClipPath child (unsupported capability)
+## L1280 — switch excluded by SVG 1.1 ClipPath content model
 
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-037 | §5._switch conditional processing and §14.3.2 ClipPath child graphics traversal | A `switch` child currently has no claimed conditional-selection implementation; a referenced ClipPath must return `ErrUnsupportedElement` rather than silently treating the container as empty geometry | `clip_test.go`: `TestClipPathSwitchChildReportsUnsupportedElement` | Authored — unverified; unsupported | Implement first-eligible-child selection for supported conditional attributes and define behavior for unsupported feature/extension predicates |
+| CLIP-DB-037 | §14.3.5 ClipPath content model | switch is not an allowed SVG 1.1 ClipPath child; reject it instead of implementing first-eligible-child traversal as if it were valid content | `clip_test.go`: `TestClipPathSwitchChildIsRejectedBySVG11ContentModel` | Authored — unverified; rejected by implementation | Keep switch traversal outside the SVG 1.1 ClipPath child coverage denominator; verify error-processing compatibility |
 
 
-## L1281 — switch conditional-processing selection
+## L1281 — conditional processing on ClipPath resource
 
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-037 | §5.8 conditional processing and §14.3.2 ClipPath child graphics traversal | A switch renders only its first eligible child. `systemLanguage` uses caller preferences; non-empty `requiredFeatures` and `requiredExtensions` remain ineligible because no complete feature-group or extension capability is advertised | `clip_test.go`: `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified; partial conditional-processing behavior implemented | Verify requiredFeatures URI support only when complete feature groups are implemented; audit referenced `use` roots and nested switch |
+| CLIP-DB-038 | §5.8 conditional processing; §14.3.5 ClipPath attributes | systemLanguage and requiredFeatures are evaluated on the clipPath resource itself; mismatched resources contribute an empty clipping path | `engine.go`; `clip_test.go`: `TestClipPathConditionalProcessingAppliesToResource` | Authored — unverified | Execute language/feature match and mismatch cases; compare against SVG 1.1 reference behavior |
 
 
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
