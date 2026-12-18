@@ -16270,3 +16270,16 @@ Corrected the render-time `clip-path` path to substitute CSS custom properties u
 - [ ] Execute focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison.
 
 Production change, regression, and tracking updates are committed directly on `main`. This increment does not establish 100% SVG protocol coverage.
+
+
+## 2026-12-18 — L1596: three-level nested use custom-property inheritance
+
+Added a three-boundary `<use>` shadow-tree regression for a leaf geometry whose `clip-path` contains nested `var()` fallbacks. The test covers an outer instance supplying the primary custom property, a sibling supplying only the nested fallback property, and a third instance supplying an independent primary value. Pixel assertions verify clipping at each instance boundary and that values do not leak between sibling instances.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Add a three-level nested `<use>` chain ending in leaf geometry with nested `var()` fallback syntax.
+- [x] Assert primary custom-property inheritance, nested fallback inheritance, and sibling isolation using pixels.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison.
+
+Test is grouped in `engine_viewport_test.go`; no new test file or production change was required for this increment. Runtime behavior remains unverified and no 100% protocol coverage claim is made.
