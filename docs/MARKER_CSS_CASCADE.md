@@ -322,3 +322,7 @@ Regressions now cover both longhand and shorthand declarations where `var()` pro
 2. Cover important declarations, anonymous/nested layers, and interactions between shorthand and longhand declarations.
 3. Route actual Marker rendering/computed-style consumers through the computed-value entry point where required, then validate inheritance and `<use>` instances.
 4. Run focused Marker tests, the full Go test/vet suites, and independent-renderer comparisons.
+
+### L1821 implementation clarification
+
+The computed-value entry point `computedMarkerProperty` is the existing implementation in `marker.go`, and it already resolves custom properties with fallback scopes while preserving candidate cascade metadata. L1821 adds shorthand-focused regression coverage to that implementation; no duplicate resolver remains in `engine.go`.
