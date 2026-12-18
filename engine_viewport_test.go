@@ -19441,7 +19441,7 @@ func TestForeignObjectWhitespaceNormalizesSegmentBreaks(t *testing.T) {
 		t.Run(tc.name,func(t *testing.T) {
 			root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",children:[]*foreignLayoutNode{
 				{kind:foreignLayoutInline,tag:"span",style:map[string]string{"white-space":tc.mode},children:[]*foreignLayoutNode{
-					{kind:foreignLayoutText,text:"a\\r\\nb\\rc\\fd"},
+					{kind:foreignLayoutText,text:"a\r\nb\rc\fd"},
 				}},
 			}}
 			box,err:=layoutForeignObject(root,200,200)
