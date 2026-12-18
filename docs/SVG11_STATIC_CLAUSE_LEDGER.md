@@ -2106,3 +2106,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 
 
 | CSS-EX-FO-001 | Selected-font `ex` in foreignObject viewport geometry | ForeignObject x/y/width/height and geometry constraints must use the same selected x-height as its clip and content pipeline | `engine_viewport_test.go`: `TestForeignObjectRenderGeometryUsesSelectedFontXHeight` | Source and test committed — runtime unverified | Execute focused/root tests and compare viewport pixels with an independent renderer |
+
+
+## L1510 — hidden geometry must not resolve font metrics
+
+| ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|---|
+| GEO-BOUNDS-DB-001 | SVG display property; objectBoundingBox geometry traversal; CSS font metrics | A subtree with computed `display:none` contributes no geometry and must be skipped before selected-font metric lookup | `engine.go`: `nodeGeometryBoundsWithStyle`; `engine_viewport_test.go`: `TestHiddenGeometryDoesNotResolveUnavailableFont` | `engine_viewport_test.go` | Authored — unverified | Execute focused/full tests; verify stylesheet cascade variants and ensure hidden descendants never trigger resource/provider work |
