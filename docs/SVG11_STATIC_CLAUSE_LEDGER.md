@@ -2059,3 +2059,12 @@ The render path now passes the already-computed `s.clip` value into `foreignObje
 | CLIP-DB-063 | SVG 1.1 §§7.10, 14.3.3 | Resolve unitless, px, physical, em/ex clip lengths in the active user coordinate system; apply legacy clip in nested SVG, foreignObject, Pattern, and Marker rendering contexts | `engine_viewport_test.go`: `TestForeignObjectViewportClipResolvesLengthUnits`, `TestForeignObjectViewportClipRejectsEmptyAndReversedRectangles`; Pattern tests in `pattern_test.go`; Marker tests in `marker_test.go` | Source cross-check and regression authorship complete; runtime-unverified | Run focused suites, gofmt, full tests, vet, and independent renderer comparisons. Audit remaining cascade and coordinate-system edge cases. |
 
 The SVG 1.1 Recommendation specifies that viewport-establishing elements, Pattern, and Marker are the applicable `clip` targets; unitless values represent current user coordinates, while supported unit identifiers include em, ex, px, pt, pc, cm, mm, and in. Percentages are not part of the `clip` property value grammar. This entry records a bounded source audit, not full SVG 1.1 coverage completion.
+
+
+## L1499 — SVG `ex` unit selected-font x-height precision gap (2026-12-18)
+
+| ID | Clause area | Source evidence | Current behavior | Status | Required follow-up |
+|---|---|---|---|---|---|
+| UNITS-DB-001 | SVG 1.1 §7.10; CSS length unit `ex` | `engine.go` resolves `ex` using `fontSize * 0.5`; `font.go` exposes ascent/descent/lineGap but no x-height metric | Deterministic half-em approximation | Partial; not exact conformance | Add optional selected-font x-height capability without breaking existing providers; pass resolved x-height into SVG length conversion and add provider-backed tests with differing x-height ratios. |
+
+The L1498 unit tests validate the current fallback arithmetic only. They must not be interpreted as proving selected-font x-height conformance.
