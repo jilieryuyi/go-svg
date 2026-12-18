@@ -11276,3 +11276,16 @@ Added a two-level `<use>` regression where an outer symbol instantiates a refere
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Regression remains grouped in `engine_viewport_test.go`; no new test file or production code was added. Transformed outer instances and clipPath intersection remain open.
+
+
+## 2026-12-18 — L1610: transformed slice overflow and instance ClipPath
+
+Added a regression for a referenced SVG using `xMidYMax slice` beneath a translated, non-uniformly scaled ancestor. A `userSpaceOnUse` ClipPath on the `<use>` instance is checked independently from the referenced SVG's `overflow` policy, with visible/hidden cases and interior/clip-boundary samples.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover transformed referenced-SVG slice mapping under translation and non-uniform scale.
+- [x] Check that the instance ClipPath constrains visible overflow independently of the referenced viewport policy.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Regression remains in `engine_viewport_test.go`; no new test file or production code was added. Two-level `<use>` clip intersections, rotated ancestors, and additional slice alignments remain open.
