@@ -17692,3 +17692,15 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Next:** audit whitespace ownership across nested inline wrappers and line-wrap boundaries.
 
 - Follow-up hardening: when a collapsed separator is trimmed at a wrap boundary, its removed advance is now measured using the separator run's own font size, not the following character's font size. Regression coverage forces a 20px separator to be trimmed before a 10px glyph.
+
+
+### Incremental implementation checkpoint — L1712–L1715 (2026-12-19)
+
+- L1712: implemented XHTML `<br>` as a forced line break in bounded foreignObject layout, including nested inline, leading/consecutive/trailing empty lines, hidden breaks, malformed-node rejection, and the break element's own computed line metrics.
+- L1713: normalized supported `white-space` keywords by trimming surrounding whitespace and ASCII case-folding in XHTML descendant and inherited SVG host style paths.
+- L1714: implemented `inherit`/`unset` as inherited computed white-space values and `initial` as `normal`; host-chain handling trims CSS-wide keywords and grouped tests cover intermediate SVG ancestors.
+- L1715: added a behavioral regression contrasting `normal` wrapping with `nowrap` no-soft-wrap behavior while both collapse horizontal whitespace.
+- All related regression cases remain grouped in `engine_viewport_test.go`; no new test file was created.
+- **Progress:** implementation 100% for L1712–L1714; L1715 exercises the existing formatter path. Regression authoring 100%. Runtime execution 0%, independent-renderer comparison 0%, and formal acceptance 0% for these increments.
+- **Status:** source, tests, clause ledger, and incremental progress are committed directly to `main`; all remain runtime-unverified.
+- **Next:** audit white-space behavior across nested inline mode transitions and line-break opportunities, then reconcile the next SVG 1.1 static-clause gaps against current source before implementing further features.
