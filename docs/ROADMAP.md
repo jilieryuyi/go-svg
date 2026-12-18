@@ -18328,3 +18328,10 @@ Audited the layer-order statement path for syntax failure after a valid prefix. 
 Added a grouped identity regression for CSS cascade layers. It verifies that an escaped dot inside an identifier is not treated as a nesting separator, that an equivalent dotted path and nested-block spelling share one identity/order, and that the same child name under distinct parent layers remains isolated. Source review found the path encoding already uses length-prefixed segments; this increment locks the behavior with regression coverage rather than changing implementation.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Tests remain grouped in gradient_test.go; runtime-unverified.
+
+
+## L1812 — escaped CSS identifier budget and list boundaries (2026-12-19)
+
+Audited CSS layer identifier tokenization and its shared resource accounting. Added grouped regressions for a hexadecimal escape with its optional whitespace terminator, a simple escaped comma inside one identifier, comma-list splitting that must ignore escaped commas, exact source-byte budget consumption, and a trailing invalid escape. The parser charges the complete raw spelling before decoding; source audit did not indicate a production change for these cases.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified; test remains grouped in gradient_test.go.

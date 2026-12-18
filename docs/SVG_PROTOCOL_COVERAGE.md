@@ -12480,3 +12480,10 @@ Added a grouped regression proving that a syntactically invalid later member inv
 Added a regression covering three distinct identity boundaries: escaped dot within one identifier versus a nesting dot, equivalent dotted and nested syntax, and repeated child names under different parent layers. The equivalent spellings must reuse the same layer/order; distinct segment structures and parent paths must remain separate. Existing length-prefixed segment encoding was confirmed by source audit; no production change was required.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1812 — escaped layer identifier tokenization and budget
+
+Added regressions for hexadecimal CSS escapes, simple escaped punctuation, escaped comma handling in layer-order lists, exact source-byte budget accounting, and rejection of a trailing backslash. Escaped punctuation remains part of one identifier; only unescaped commas separate list members. Existing parser accounting charges the raw source spelling before decoding.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.

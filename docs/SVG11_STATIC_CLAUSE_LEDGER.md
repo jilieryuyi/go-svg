@@ -3473,3 +3473,10 @@ Layer-order list parsing validates all names before creating any layer path. A m
 CSS layer names are sequences of identifiers separated by unescaped nesting dots. An escaped dot belongs to its identifier and must not alias a nested path. Equivalent dotted and nested declarations share the same canonical layer identity, while the same child name beneath different parents is distinct. The existing length-prefixed segment encoding supports this distinction; a regression test now records the contract.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1812 — CSS layer escaped-token boundaries
+
+A CSS escape is part of its identifier token, including hexadecimal escapes and their optional whitespace terminator. Escaped commas do not split a comma-separated layer-name list. The full raw token spelling is charged to the stylesheet budget, and incomplete trailing escapes are rejected. Added focused regression coverage for these rules.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
