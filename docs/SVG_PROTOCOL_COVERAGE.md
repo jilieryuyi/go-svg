@@ -8362,3 +8362,11 @@ Added `TestNestedUseObjectBoundingBoxGroupOpacityCompositesOverlappingSiblingsOn
 Status: **Authored — unverified**. Focused Go execution and independent renderer comparison have not been performed.
 
 Next L1254: repeat group-opacity/objectBoundingBox behavior through differently transformed nested `<use>` instances, checking per-instance geometric bounds and compositing isolation. Keep tests grouped in `clip_test.go`.
+
+## L1254 — instance-local bounds and group opacity through nested use (2026-12-18)
+
+Added `TestNestedUseGroupOpacityObjectBoundsAreInstanceLocal` to `clip_test.go`. The same referenced subtree is painted through unscaled and translated/scaled nested-`<use>` instances. Pixel assertions verify that objectBoundingBox clipping maps independently for each instance, that both overlapping group-opacity regions retain approximately half alpha, and that content outside each instance's normalized half-bound remains transparent. A later independent clipped sibling checks state isolation.
+
+Status: **Authored — unverified**. Focused Go execution and independent renderer comparison have not been performed.
+
+Next L1255: compare clipPath on the outer use target with clipPath inside the referenced content beneath nested group opacity; assert ordering through overlap and boundary pixels. Keep tests grouped in `clip_test.go`.
