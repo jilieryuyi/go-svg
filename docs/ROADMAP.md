@@ -14739,3 +14739,13 @@ Added a render-level transformed-path regression: a scaled path with `pathLength
 **Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed. `vector-effect="non-scaling-stroke"` interaction is not yet claimed as conformant and remains a separate audit item.
 
 Next L1391: inspect the complete stroke pipeline for `vector-effect="non-scaling-stroke"`, transformed dasharray/dashoffset, and pathLength ordering. Add pixel-level comparisons for scaled and rotated paths, then resolve any mismatch before marking the interaction covered. Continue consolidating tests in existing module files.
+
+## 2026-12-18 — SVG conformance L1391 implementation checkpoint
+
+Traced `vector-effect="non-scaling-stroke"` through style resolution and stroke rasterization. The current renderer transforms the path centerline into host/output coordinates before splitting dash runs, while retaining the computed stroke width for host-space stroke construction. `pathLength` calibration is applied to dasharray and dashoffset from the original parsed local-user-space path length before the non-scaling branch transforms the centerline. This ordering is consistent with the intended separation between author-distance calibration and non-scaling host-space stroke construction for the tested uniform-scale case.
+
+Added grouped pixel regressions in the existing `paint_test.go` for calibrated dash intervals under `scale(2)`, fixed versus transform-scaled stroke width, and calibrated dashoffset with `non-scaling-stroke`. No new test file was added.
+
+**Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed. Rotated and non-uniformly scaled paths remain open; this checkpoint does not claim complete vector-effect conformance.
+
+Next L1392: exercise non-scaling-stroke with rotation and non-uniform transforms, including dash phase and stroke width. Check transform-list order and the rasterizer's host-space geometry with pixel fixtures; compare representative output against an independent SVG renderer before closing this area.
