@@ -15027,3 +15027,14 @@ Added `TestSVGPathLengthOddDashNegativeOffsetAcrossGeometry` to `paint_test.go`.
 **Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
 
 Next L1433: inspect SVG stroke dash semantics for zero-length on-segments with non-butt linecaps, especially round/square cap rendering, and for closed-subpath seam joins. Add only public-render regressions that establish behavior beyond the current `splitDashRuns` helper coverage. Continue keeping tests in `paint_test.go`; no new test file unless the subsystem genuinely warrants separation.
+
+
+## 2026-12-18 — SVG conformance L1433 checkpoint
+
+The audit found that `paint_test.go` already covers zero-length subpaths for round/square/butt caps, line/polyline behavior, closed zero-length subpaths, closed-path seam linecap-vs-linejoin behavior, and several zero-dash segmentation edge cases. Those tests do not combine zero-length dash cap events with `pathLength=0` calibration across every supported geometry host.
+
+Added `TestSVGPathLengthZeroDashCapsAcrossGeometry` to the existing `paint_test.go`: seven geometry hosts × three linecap values (`butt`, `round`, `square`), with `stroke-dasharray="0 4"` and zero path-length calibration. It compares CSS `path-length: 0px` against `pathLength="0"` pixel-for-pixel. The matrix covers the shared zero-length dash event without duplicating the existing helper-level tests.
+
+**Validation status: authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
+
+Next L1434: inspect zero-length dash rendering for cap geometry (round disk vs square cap vs butt omission) at public render output, then test closed-contour seam behavior where a zero-length dash event lands exactly at the seam under pathLength calibration. Make a production fix only if a standards-backed mismatch is demonstrated.
