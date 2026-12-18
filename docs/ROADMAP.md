@@ -16796,3 +16796,17 @@ This is a bounds-mapping primitive, not yet an end-to-end Marker resource estima
 - [x] Add optional viewport intersection for clipping semantics.
 - [x] Add consolidated transform/clip/failure tests.
 - [ ] Connect style-aware Marker child subtree bounds, overflow computation, and clip-path behavior to the host bounds estimator; compare with raster output.
+
+
+## 2026-12-18 — L1639: Marker viewport clip bounds in host space
+
+Added `markerViewportBoundsInHostSpace`, which maps the local Marker viewport rectangle through the placement matrix into host coordinates. This deliberately excludes viewBox and refX/refY: those map Marker child content, while the viewport clipping rectangle is established by the viewport placement itself. The helper rejects non-finite transforms/dimensions and non-positive viewport sizes.
+
+Consolidated `marker_test.go` coverage verifies a rotated/non-uniformly-scaled placement and invalid dimensions/transforms. Together with L1638, the code now has separate primitives for child content mapping and viewport clip bounds, avoiding the incorrect assumption that the transformed content AABB itself is the viewport clip.
+
+The helpers are not yet wired into a resource-aware host paint-bounds estimator. Marker child subtree paint traversal, overflow cascade integration, clip-path intersection, and raster comparison remain outstanding; Marker-bearing geometry remains conservatively excluded. Runtime tests pending.
+
+- [x] Separate viewport clip rectangle from viewBox/ref-adjusted content mapping.
+- [x] Map viewport corners through placement into host coordinates.
+- [x] Add consolidated transform and invalid-input tests.
+- [ ] Integrate child subtree bounds with overflow and clip semantics and compare against raster output.
