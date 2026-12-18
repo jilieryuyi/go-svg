@@ -17536,3 +17536,28 @@ func TestClipPathNestedLayerRevertLayerPreservesSiblingNestedLayer(t *testing.T)
   t.Fatalf("nested layer rollback visible halves = (%d,%d), want first nested layer",img.RGBAAt(3,6).A,img.RGBAAt(12,6).A)
  }
 }
+
+
+// L1593: explicit clip-path inheritance inside a referenced subtree must use
+// each use instance's inherited style context. A clipped instance must not
+// leak its clip to an unclipped sibling, and opposite clips stay instance-local.
+func TestClipPathUseInstanceInheritanceIsIsolatedAcrossSiblings(t *testing.T) {
+ src := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"36\" height=\"8\">" +
+  "<defs><clipPath id=\"left\"><rect width=\"4\" height=\"8\"/></clipPath>" +
+  "<clipPath id=\"right\"><rect x=\"8\" width=\"4\" height=\"8\"/></clipPath>" +
+  "<g id=\"shape\"><rect width=\"12\" height=\"8\" fill=\"teal\" style=\"clip-path:inherit\"/></g></defs>" +
+  "<use href=\"#shape\" x=\"0\" clip-path=\"url(#left)\"/>" +
+  "<use href=\"#shape\" x=\"12\"/>" +
+  "<use href=\"#shape\" x=\"24\" clip-path=\"url(#right)\"/></svg>"
+ img, err := Render([]byte(src), Options{Width:36,Height:8})
+ if err != nil { t.Fatalf("Render() error = %v",err) }
+ cases := []struct { x int; want bool }{
+  {1,true},{3,true},{5,false},{10,false},
+  {13,true},{18,true},{23,true},
+  {25,false},{29,true},{31,true},{34,false},
+ }
+ for _, tc := range cases {
+  got := img.RGBAAt(tc.x,4).A != 0
+  if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
+ }
+}
