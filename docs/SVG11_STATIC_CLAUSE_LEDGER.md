@@ -2032,3 +2032,12 @@ The render path now passes the already-computed `s.clip` value into `foreignObje
 | CLIP-DB-061 | SVG 1.1 §14.3.3 and §6.17 | Carry the computed non-inherited `clip:rect()` through presentation attributes, inline style, stylesheet declarations, and stylesheet custom-property substitution into the foreignObject device-space clip; verify XHTML pixels are bounded by the clip | `engine_viewport_test.go`: `TestForeignObjectLegacyClipRectRenderCascade`; legacy helper call sites updated for the new `clipValue` argument | Integration regressions authored/committed; runtime-unverified | Resolve the deferred module-path/CI issue when scheduled, then run focused and full Go tests, gofmt, vet, and independent renderer comparison. Confirm all cascade fixtures pass on an executable runner. |
 
 **Evidence boundary:** test source exists, but no test pass is claimed. The observed Go workflow stopped before compiling the test package because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image` while `go.mod` declares `github.com/jilieryuyi/go-svg`. This known module-path issue is deferred per instruction; no focused test, full test, or vet pass has been established.
+
+
+## L1496 — foreignObject clip non-uniform affine scale regression (2026-12-18)
+
+| ID | SVG 1.1 clause area | Atomic behavior under test | Regression location | Evidence state | Remaining verification |
+|---|---|---|---|---|---|
+| CLIP-DB-062 | SVG 1.1 §14.3.3 and §6.17 | Transform the foreignObject viewport and legacy `clip:rect()` with independent x/y scale factors and translation; assert the resulting device-space polygon remains within the expected transformed clip rectangle | `engine_viewport_test.go`: `TestForeignObjectViewportClipScalesLegacyClipRect` | Test source committed; runtime-unverified | Execute alongside translation, rotation, cascade, empty-rect, and invalid-value tests; run gofmt, full Go tests, vet, and independent renderer comparison after the deferred module-path issue is addressed. |
+
+**Evidence boundary:** the assertion is authored from the affine transform geometry; no runtime pass is claimed. This extends geometric source coverage only.
