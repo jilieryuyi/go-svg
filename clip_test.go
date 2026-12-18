@@ -8945,6 +8945,13 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 				"@layer middle { #nested { clip: var(--missing-middle, revert-layer); } } "+
 				"@layer top { #nested { clip: var(--missing-top, revert-layer); } }",
 			inlineClip: "var(--missing-inline, revert-layer)"},
+		{name: "inline var rollback removes unlayered stylesheet declarations",
+			stylesheet: "@layer base { #nested { clip: "+rect+"; } } "+
+				"#nested { clip: auto; }",
+			inlineClip: "var(--missing-inline, revert-layer)"},
+		{name: "stylesheet var rollback removes unlayered stylesheet declarations",
+			stylesheet: "@layer base { #nested { clip: "+rect+"; } } "+
+				"#nested { clip: var(--missing-sheet, revert-layer); }"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
