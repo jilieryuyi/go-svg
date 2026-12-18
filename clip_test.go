@@ -9107,7 +9107,8 @@ func TestSVGClipComputedRevertAndRevertLayer(t *testing.T) {
 			@layer override { #sheet-layer-rollback { clip: revert-layer; } }
 			@layer base { #inline-layer-rollback { clip: rect(2px, 6px, 5px, 3px); } }
 			#sheet-important-revert { clip: revert !important; }
-			@layer important-base, important-override;
+		#inline-important-unlayered { clip: rect(2px, 6px, 5px, 3px) !important; }
+			@layer important-override, important-base;
 			@layer important-base { #sheet-important-layer { clip: rect(2px, 6px, 5px, 3px) !important; } }
 			@layer important-override { #sheet-important-layer { clip: revert-layer !important; } }
 			@layer important-base { #inline-important-layer { clip: rect(2px, 6px, 5px, 3px) !important; } }
@@ -9126,7 +9127,8 @@ func TestSVGClipComputedRevertAndRevertLayer(t *testing.T) {
 		{name: "inline revert-layer restores lower named layer", id: "inline-layer-rollback", inline: "clip: revert-layer", want: lower},
 		{name: "inline revert-layer falls through to presentation hint", id: "plain", inline: "clip: revert-layer", want: hint},
 		{name: "important stylesheet revert-layer restores lower important layer", id: "sheet-important-layer", want: lower},
-		{name: "important inline revert-layer exposes important stylesheet", id: "inline-important-layer", inline: "clip: revert-layer !important", want: lower},
+		{name: "named important stylesheet outranks inline important revert-layer", id: "inline-important-layer", inline: "clip: revert-layer !important", want: lower},
+		{name: "inline important revert-layer rolls back unlayered stylesheet", id: "inline-important-unlayered", inline: "clip: revert-layer !important", want: hint},
 		{name: "important stylesheet revert discards author value", id: "sheet-important-revert", want: "auto"},
 	}
 	parent := svgStyle{clip: "auto"}
