@@ -10682,12 +10682,45 @@ func (f *testPublicFontFace) MetricsAtSize(fontSize float64) (FontMetrics,error)
  if f.closed { return FontMetrics{},errors.New("closed") }
  return FontMetrics{Ascent:fontSize*0.75,Descent:fontSize*0.2,LineGap:fontSize*0.05},nil
 }
+func (f *testPublicFontFace) XHeightAtSize(fontSize float64) (float64,error) {
+ if f.closed { return 0,errors.New("closed") }
+ return fontSize*0.62,nil
+}
 func (f *testPublicFontFace) Close() error { f.closed=true;return nil }
 
 type testPublicFontProvider struct { face *testPublicFontFace }
 func (p testPublicFontProvider) Resolve(family,weight,style string)(FontFace,bool,error) {
 	if family!="Example Sans" { return nil,false,nil }
 	return p.face,true,nil
+}
+
+func TestPublicFontProviderBridgeExposesSelectedFontXHeight(t *testing.T) {
+	publicFace := &testPublicFontFace{}
+	provider := foreignFontProviderAdapter{provider: testPublicFontProvider{face: publicFace}}
+	face, found, err := provider.Resolve("Example Sans", "normal", "normal")
+	if err != nil || !found { t.Fatalf("resolve public face: found=%v err=%v", found, err) }
+	got, err := lookupForeignFontXHeightAtSize(face, 20)
+	if err != nil { t.Fatalf("lookup selected-font x-height: %v", err) }
+	if math.Abs(got-12.4) > 1e-9 { t.Fatalf("x-height=%v, want 12.4 CSS px", got) }
+	publicFace.Close()
+	if _, err := lookupForeignFontXHeightAtSize(face, 20); err == nil { t.Fatal("closed face x-height lookup unexpectedly succeeded") }
+}
+
+func TestValidateForeignFontXHeight(t *testing.T) {
+	for _, tc := range []struct{name string; xHeight, fontSize float64; valid bool}{
+		{"valid", 8, 16, true},
+		{"zero", 0, 16, false},
+		{"negative", -1, 16, false},
+		{"greater than em", 17, 16, false},
+		{"infinite", math.Inf(1), 16, false},
+		{"nan", math.NaN(), 16, false},
+		{"invalid font size", 8, 0, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validateForeignFontXHeight(tc.xHeight, tc.fontSize)
+			if (err == nil) != tc.valid { t.Fatalf("validation error=%v, valid=%v", err, tc.valid) }
+		})
+	}
 }
 
 func TestPublicFontProviderBridgePreservesGlyphContract(t *testing.T) {
