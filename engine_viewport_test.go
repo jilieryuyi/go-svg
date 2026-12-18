@@ -19050,7 +19050,7 @@ func TestNestedSVGClipRectIntersectsOverflowViewport(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
 				<svg x="2" y="1" width="20" height="10" viewBox="0 0 10 10"
 					preserveAspectRatio="` + tc.preserve + `" overflow="` + tc.overflow + `"
-					style="clip: rect(0px, 11px, 10px, -1px)">
+					style="clip: rect(0px, 30px, 10px, -1px)">
 					<rect x="-1" y="0" width="12" height="10" fill="red"/>
 				</svg>
 			</svg>`)
@@ -19068,6 +19068,60 @@ func TestNestedSVGClipRectIntersectsOverflowViewport(t *testing.T) {
 				}
 			} else if gotOutside != (color.RGBA{}) {
 				t.Errorf("overflow-hidden outside pixel = %#v, want transparent", gotOutside)
+			}
+		})
+	}
+}
+
+
+// L1697: overflow values on nested SVG elements control whether descendants
+// may paint outside that element's viewport. The sample point is deliberately
+// outside the 10x10 nested viewport but remains inside the root SVG canvas.
+func TestNestedSVGOverflowViewportClippingValues(t *testing.T) {
+	for _, tc := range []struct {
+		name, parentOverflow, overflow string
+		wantOutside bool
+	}{
+		{name: "visible", overflow: "visible", wantOutside: true},
+		{name: "hidden", overflow: "hidden"},
+		{name: "auto", overflow: "auto", wantOutside: true},
+		{name: "scroll", overflow: "scroll"},
+		{name: "clip", overflow: "clip"},
+		{name: "default", wantOutside: false},
+		{name: "invalid computes visible", overflow: "not-a-value", wantOutside: true},
+		{name: "inherit hidden", parentOverflow: "hidden", overflow: "inherit"},
+		{name: "inherit visible", parentOverflow: "visible", overflow: "inherit", wantOutside: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parent := ""
+			if tc.parentOverflow != "" {
+				parent = ` overflow="` + tc.parentOverflow + `"`
+			}
+			overflow := ""
+			if tc.overflow != "" {
+				overflow = ` overflow="` + tc.overflow + `"`
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+				<g` + parent + `>
+					<svg x="2" y="1" width="10" height="10"` + overflow + `>
+						<rect x="0" y="0" width="20" height="10" fill="red"/>
+					</svg>
+				</g>
+			</svg>`)
+			img, err := Render(src, Options{Width: 24, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := img.RGBAAt(15, 5)
+			if tc.wantOutside {
+				if got != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("outside-viewport pixel = %#v, want opaque red", got)
+				}
+			} else if got != (color.RGBA{}) {
+				t.Errorf("outside-viewport pixel = %#v, want transparent", got)
+			}
+			if inside := img.RGBAAt(5, 5); inside != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("inside-viewport pixel = %#v, want opaque red", inside)
 			}
 		})
 	}

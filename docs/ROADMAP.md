@@ -17547,3 +17547,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No new test file created.
 - **Status:** regression source committed; Go runtime execution and independent-renderer comparison remain unverified.
 - **Next:** audit root SVG overflow and nested SVG clip edge behavior (fractional boundaries, transformed viewports, and all four rect() sides), then continue the SVG 1.1 static-clause gap audit.
+
+
+### Incremental checkpoint — nested SVG overflow value matrix (2026-12-19)
+
+- Corrected the L1696 clip rectangle fixture so its right edge does not accidentally exclude the outside-viewport sample in the meet mapping.
+- Added L1697 Render regression matrix in the existing engine_viewport_test.go: explicit visible, hidden, auto, scroll, clip, omitted/default, invalid-at-computed-value, and inherited overflow from visible/hidden parents.
+- The sample is outside the nested viewport but inside the root output canvas, separating viewport overflow behavior from root-surface clipping.
+- No new test file created.
+- **Status:** regression source committed; Go runtime execution remains unverified.
+- **Next:** cover fractional viewport edges and transformed nested viewports, then audit root SVG overflow against the root canvas boundary and continue the SVG 1.1 static-clause gap audit.

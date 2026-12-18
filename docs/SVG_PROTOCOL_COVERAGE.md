@@ -11807,3 +11807,15 @@ Tests are consolidated in the existing `engine_viewport_test.go`; no new test fi
 
 - **Status: regression source committed; runtime-unverified.**
 - **Next:** validate fractional clip boundaries and transformed nested viewports, then continue the SVG 1.1 static-clause audit.
+
+
+### L1697 — Nested SVG overflow value computation and viewport clipping (2026-12-19)
+
+Corrected the preceding L1696 clip rectangle fixture: the clip's right edge now remains beyond the outside-viewport sample for all three preserveAspectRatio mappings, so the sample specifically tests viewport clipping rather than being excluded by clip:rect() itself.
+
+Added a Render-level matrix for nested SVG overflow: visible, hidden, auto, scroll, clip, omitted/default, invalid computed value, and inherit from visible and hidden parents. The test samples outside the nested viewport but inside the root output canvas and also verifies an interior pixel.
+
+All cases are in the existing engine_viewport_test.go.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Next:** fractional viewport boundaries, transformed nested viewports, and root SVG overflow behavior.
