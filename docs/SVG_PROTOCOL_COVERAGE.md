@@ -11987,3 +11987,10 @@ The bounded layout path carries the previous glyph across adjacent text fragment
 ForeignObject text layout now adds the resolved letter-spacing value between adjacent glyphs. normal maps to zero; positive and negative CSS lengths are accepted through the bounded length resolver, including supported font-relative units. Spacing participates in line-wrap measurement and is suppressed when a line has no preceding glyph.
 
 **Evidence:** implementation and grouped regression source authored; runtime execution and independent-renderer comparison pending. The implementation is limited to the renderer's current rune-based text layout and does not claim full grapheme-cluster shaping.
+
+
+## L1728 — letter-spacing at whitespace boundaries
+
+Separated character-spacing continuity from kerning-pair continuity. Letter spacing is now retained around preserved space characters, while kerning pairs still reset at whitespace. Deferred collapsed whitespace contributes spacing only if the space is emitted rather than discarded at a line boundary.
+
+**Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.

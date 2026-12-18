@@ -20021,3 +20021,15 @@ func TestForeignObjectLetterSpacingAffectsLineWidth(t *testing.T) {
 		})
 	}
 }
+// L1728: letter-spacing also applies around preserved whitespace, without bridging kerning.
+func TestForeignObjectLetterSpacingIncludesWhitespaceBoundaries(t *testing.T) {
+	face := &fallbackMetricsTestFontFace{supported: map[rune]bool{'A': true, 'V': true, ' ': true}, advanceRatios: map[rune]float64{'A': 0.625, 'V': 0.625, ' ': 0.25}, kernAdjustments: map[[2]rune]float64{{'A', 'V'}: -4}}
+	budget := &temporarySurfaceBudget{}
+	budget.fontProvider = foreignFontProviderAdapter{provider: mappedForeignLayoutFontProvider{"Kerned Sans": face}, budget: budget}
+	style := map[string]string{"font-family": "Kerned Sans", "letter-spacing": "2px"}
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: style, children: []*foreignLayoutNode{{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "A V"}}}}}
+	box, err := layoutForeignObjectWithMetricsAndBudget(root, 100, 100, foreignLayoutMetrics{fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: "pre-wrap", style: style}, budget)
+	if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
+	if len(box.lines) != 1 || box.lines[0].width != 28 || box.lines[0].text != "A V" { t.Fatalf("lines=%#v, want A V width 28", box.lines) }
+	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
+}

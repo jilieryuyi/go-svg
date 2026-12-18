@@ -1967,8 +1967,10 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 		var previousRune rune
 		var previousRuneMetrics foreignLayoutMetrics
 		previousRuneValid := false
+		previousCharacterValid := false
 		flush:=func(force bool) error {
 			previousRuneValid = false
+			previousCharacterValid = false
 			if force || line.text!="" || len(box.lines)==0 {
 				align := strings.ToLower(strings.TrimSpace(metrics.style["text-align"]))
 				offset := 0.0
@@ -2014,6 +2016,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					}
 					if r=='\n'&&(textMetrics.whiteSpace=="pre"||textMetrics.whiteSpace=="pre-wrap"||textMetrics.whiteSpace=="pre-line") {
 						previousRuneValid=false
+						previousCharacterValid=false
 						pendingCollapsedSpace=nil
 						if err:=flush(true);err!=nil{return err}
 						lineAfterExplicitBreak=true
@@ -2023,8 +2026,12 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					spaceMetrics:=*pendingCollapsedSpace
 					spaceAdvance,advanceErr:=foreignLayoutGlyphAdvance(' ',spaceMetrics,budget);if advanceErr!=nil{return advanceErr}
 					if spaceMetrics.whiteSpace!="nowrap"&&line.width>0&&line.width+spaceAdvance>contentWidth { if err:=flush(false);err!=nil{return err} } else {
+						spaceSpacing:=float64(0)
+						if previousCharacterValid { spaceSpacing,advanceErr=foreignLayoutLetterSpacing(spaceMetrics);if advanceErr!=nil{return advanceErr} }
+						if !finiteMatrixValue(line.width+spaceAdvance+spaceSpacing)||line.width+spaceAdvance+spaceSpacing<0{return errors.New("invalid foreignObject letter-spacing-adjusted space advance")}
 						if err:=appendForeignTextRun(&line," ",spaceMetrics,&runCount);err!=nil{return err}
-						line.width+=spaceAdvance
+						line.width+=spaceAdvance+spaceSpacing
+						previousCharacterValid=true
 					}
 					pendingCollapsedSpace=nil
 				}
@@ -2038,6 +2045,8 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					if previousRuneValid {
 						kern,advanceErr=foreignLayoutGlyphKerning(previousRune,r,textMetrics,budget)
 						if advanceErr!=nil{return advanceErr}
+					}
+					if previousCharacterValid {
 						letterSpacing,advanceErr=foreignLayoutLetterSpacing(textMetrics)
 						if advanceErr!=nil{return advanceErr}
 					}
@@ -2065,6 +2074,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				previousRune=r
 				previousRuneMetrics=textMetrics
 				previousRuneValid=r!='\t'&&r!=' '
+				previousCharacterValid=r!='\t'
 				lineAfterExplicitBreak=false
 			}
 			return nil

@@ -17810,3 +17810,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; runtime-unverified.
 - **Next:** verify inheritance and nested inline boundaries, then audit word-spacing and the SVG kerning presentation attribute separately.
+
+
+### Incremental implementation checkpoint — L1728 (2026-12-19)
+
+- Corrected letter-spacing state so preserved spaces receive inter-character spacing on both adjacent boundaries while kerning remains disabled across whitespace.
+- Collapsed pending whitespace now receives spacing only when it is actually emitted into the line; leading/trailing collapsed whitespace does not create phantom spacing.
+- Added a grouped whitespace-boundary regression in engine_viewport_test.go. No new test file.
+- **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next:** verify nested-inline inheritance and line-wrap interactions, then continue the word-spacing audit.
