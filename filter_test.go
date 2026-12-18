@@ -41757,7 +41757,7 @@ func TestSVGFilterEscapedWhitespaceCustomIdentAcrossDependencyAndRegion(t *testi
 	if err != nil {
 		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
 	}
-	want := []svgFilterDependency{{PrimitiveIndex: 1, SourceIndex: 0, InputName: decoded, InputSlot: "in"}}
+	want := []svgFilterDependency{{PrimitiveIndex: 1, SourceIndex: 0, InputName: filterIdentStorageValue(decoded), InputSlot: "in"}}
 	if !reflect.DeepEqual(plan, want) {
 		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
 	}
