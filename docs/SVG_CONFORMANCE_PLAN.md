@@ -12279,3 +12279,12 @@ Budgeted compound-selector matching now parses pseudo-class names and nested arg
 **Remaining gaps:** specificity-only recursive parsing still uses convenience paths; recursive specificity accounting and parser helper scans require follow-up. Runtime execution and browser comparison remain outstanding.
 
 **Progress:** source audit 100% for budgeted compound pseudo parsing; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1782 — recursive CSS specificity budget accounting
+
+Introduced shared-budget variants for selector specificity, compound specificity, and maximum specificity across selector lists. Nested `:is()`, `:not()`, `:where()`, filtered `:nth-child(An+B of S)`, and relative `:has()` specificity paths now propagate the same budget rather than restarting convenience wrappers. Grouped regressions are in `gradient_test.go`.
+
+**Remaining gaps:** attribute parser internals, nth-expression parsing, and `:has()` pseudo-detection still contain helper scans that are not individually metered. Runtime execution and browser comparison are outstanding.
+
+**Progress:** source audit 100% for addressed specificity entry points/recursive logical-pseudo paths; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
