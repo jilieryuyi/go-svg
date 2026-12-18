@@ -3036,3 +3036,10 @@ Evidence state: **Authored — unverified**. Parser-level repetition/limit tests
 Added an integration test for mixed percentage and absolute dash array/offset values expressed with CSS `calc()`. It compares calibrated rendering with the equivalent explicitly resolved absolute values, verifying that viewport-relative percentage portions are not multiplied by the pathLength scale.
 
 Evidence state: **Authored — unverified**. This validates renderer behavior for the supported CSS length-percentage extension; it is not counted as a separate SVG 1.1 core feature.
+
+
+## L1695 — Best-effort pathLength measurement fallback (2026-12-19)
+
+The renderer now isolates the high-precision path-length parse from its ordinary display geometry. If the measurement parse fails, including due to the bounded path point budget, it falls back to the successfully parsed render geometry instead of failing the render. Tests in `stroke_test.go` cover both the precise path and the fallback branch.
+
+Evidence state: **Authored — unverified**. This is an implementation robustness checkpoint supporting pathLength measurement, not a standalone SVG syntax clause. The failure branch is tested through an injected parser error; no full-scale budget stress test is claimed.
