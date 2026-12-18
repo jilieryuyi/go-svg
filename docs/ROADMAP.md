@@ -17038,3 +17038,13 @@ Fixed reverse input-bound analysis for `feDisplacementMap`: the maximum displace
 - [x] Project primary displacement support through the full affine transform.
 - [x] Preserve exact output-footprint dependency for the secondary map input and add colocated regressions.
 - [ ] Run focused filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
+
+
+## 2026-12-19 — L1656: multi-input Filter dependency fan-in audit
+
+Audited reverse dependency propagation for `feMerge`, `feBlend`, and `feDisplacementMap`. Existing graph propagation already unions repeated paths to a shared producer and clips each produced input to its own primitive subregion. Added a cross-primitive regression in the existing `filter_test.go`: one shared producer feeds the displacement primary input and a merge node, while the displacement map feeds both the displacement secondary input and a downstream Blend. The expected regions verify that primary displacement expands under skew/nonuniform affine transforms, while the map input remains the exact output footprint. This slice adds regression coverage; no further production-code change was justified by the audit.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit Merge/Blend/Displacement dependency fan-in and shared-producer union behavior.
+- [x] Add a colocated cross-primitive regression for repeated dependency paths and independent secondary-input bounds.
+- [ ] Run focused filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
