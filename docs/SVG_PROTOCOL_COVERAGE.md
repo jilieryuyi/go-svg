@@ -8599,3 +8599,12 @@ This is an **unsupported capability**, not implemented SVG 1.1 conformance cover
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1279: audit nested `svg` children for viewport/viewBox and overflow clipping behavior inside ClipPath resources.
+
+
+## L1279 — nested SVG viewport and viewBox audit inside ClipPath (2026-12-18)
+
+Reviewed the existing grouped regressions in `clip_test.go` rather than creating duplicate test files. L1225-L1240 already cover nested SVG viewport composition, viewBox and preserveAspectRatio mappings, overflow inheritance/overrides, percentage dimensions and origins, degenerate viewports, shared ClipPath consumers, and viewport/reference cleanup after failures and retries.
+
+This entry records an inventory audit only. The existing tests remain **Authored — unverified** until local Go execution and independent-renderer comparison are completed.
+
+Next L1280: inspect `switch` conditional-processing traversal when used as ClipPath child content, then add a focused grouped regression or record the precise unsupported behavior.
