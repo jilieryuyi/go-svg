@@ -17345,3 +17345,13 @@ Tests added to the existing `filter_test.go`:
 - [x] Add ordinary and `non-scaling-stroke` Render equivalence coverage for an inherited odd percentage list; keep it in `rounded_rect_test.go` and record L1453.
 - [ ] Cover mixed `calc()` percentage/absolute dash-list components across nested viewport inheritance; run focused/full Go validation and independent-renderer comparison.
 - **Progress: 4/5 tasks complete (80%); mixed-expression follow-up and runtime/reference validation remain outstanding.**
+
+
+### Mixed calc() dasharray inheritance across nested SVG viewports (2026-12-19)
+
+- [x] Add inherited odd-length dash list mixing percentage-only and `calc(percentage + absolute length)` entries.
+- [x] Resolve percentage components against the deepest nested viewBox and retain the percentage contribution outside pathLength calibration.
+- [x] Calibrate only absolute components using independently measured local/host-space rounded-outline geometry; cover ordinary and `non-scaling-stroke`.
+- [x] Add pixel-equivalence oracle in `rounded_rect_test.go` and record ledger entry L1454.
+- [ ] Audit nested math functions `min()`, `max()`, and `clamp()` within dash-list calc expressions; run focused/full Go validation and independent-renderer comparison.
+- **Progress: 4/5 tasks complete (80%); nested math-function review and runtime/reference validation remain outstanding.**
