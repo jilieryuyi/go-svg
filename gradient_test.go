@@ -2922,3 +2922,32 @@ func TestGradientStopColorUnsetUsesInitialInsteadOfGradientAncestor(t *testing.T
 		t.Fatalf("stop-color: unset = %#v, want opaque black initial value", got)
 	}
 }
+
+
+// L1286: conditional attributes on a referenced gradient resource root do
+// not suppress its paint operation; the gradient's stop list remains usable.
+func TestGradientConditionalAttributesDoNotDisableReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="4"
+		viewBox="0 0 16 4">
+		<defs>
+			<linearGradient id="conditional-gradient" x1="0" y1="0" x2="1" y2="0"
+				requiredFeatures="urn:renderer:unsupported"
+				requiredExtensions="urn:renderer:unsupported" systemLanguage="fr">
+				<stop offset="0" stop-color="red"/>
+				<stop offset="1" stop-color="blue"/>
+			</linearGradient>
+		</defs>
+		<rect width="16" height="4" fill="url(#conditional-gradient)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 4, Languages: []string{"en"}})
+	if err != nil {
+		t.Fatalf("Render(conditional gradient resource root): %v", err)
+	}
+	left, right := img.RGBAAt(1, 2), img.RGBAAt(14, 2)
+	if left.R <= left.B || left.A < 240 {
+		t.Errorf("gradient start = %#v, want opaque red-dominant color", left)
+	}
+	if right.B <= right.R || right.A < 240 {
+		t.Errorf("gradient end = %#v, want opaque blue-dominant color", right)
+	}
+}
