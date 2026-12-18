@@ -13491,3 +13491,32 @@ func TestMarkerRootFilterUserSpacePercentagesUseMarkerViewBox(t *testing.T) {
 		t.Fatalf("outside Marker Filter region pixel = %#v, want transparent", outside)
 	}
 }
+
+
+func TestMarkerRootFilterUserSpacePercentagesUseMarkerViewportWithoutViewBox(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6" viewBox="0 0 10 6">
+		<defs>
+			<filter id="half-width" filterUnits="userSpaceOnUse"
+				x="0%" y="0%" width="50%" height="100%">
+				<feColorMatrix type="saturate" values="0"/>
+			</filter>
+			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="2"
+				refX="0" refY="0" orient="0" filter="url(#half-width)">
+				<rect x="0" y="0" width="4" height="2" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M2 3 L2 3" fill="none" stroke="none" marker-end="url(#m)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 10, 6
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	inside := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+	if inside.A < 240 || inside.R != inside.G || inside.G != inside.B {
+		t.Fatalf("inside Marker Filter region pixel = %#v, want opaque grayscale", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(5, 3)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("outside Marker Filter region pixel = %#v, want transparent", outside)
+	}
+}
