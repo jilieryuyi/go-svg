@@ -3438,3 +3438,10 @@ Audited the author cascade path for custom properties, including declaration-lev
 Audited the boundary between SVG presentation attributes and author CSS declarations, including computed-value substitution for `var()` inside a presentation attribute. Added grouped regressions confirming that a matching stylesheet declaration outranks the presentation hint and that a presentation attribute's variable reference resolves against the declaring element's local custom-property environment. Existing `<use>` instance isolation and nested inheritance tests remain in place. Tests are kept in `gradient_test.go`; no implementation change was required by this focused audit.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1769 — stylesheet cascade on SVG Use hosts (2026-12-19)
+
+Audited the `<use>` instance rendering path, including per-instance custom-property fallback scopes, nested Use propagation, referenced-root cloning, and context paint setup. Existing regression coverage already exercises direct inline-host isolation, nested Use inheritance, inherited gradient stops, and currentColor context. Added a focused rendered regression where stylesheet selectors assign distinct custom properties to two `<use>` hosts; the referenced gradient instances must resolve each host's computed value independently. No implementation change was indicated by this source audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: test committed directly to `main`; runtime-unverified.
