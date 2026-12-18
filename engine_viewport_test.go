@@ -17022,3 +17022,36 @@ func TestClipPathChildrenRespectDisplayAndVisibility(t *testing.T) {
 		})
 	}
 }
+
+
+// L1577-L1578: display and visibility inherited from an ancestor inside a
+// clipPath must suppress descendant clipping geometry as well.
+func TestClipPathNestedChildrenInheritDisplayAndVisibility(t *testing.T) {
+	tests := []struct {
+		name, groupAttrs string
+	}{
+		{name: "inherited display none", groupAttrs: `display="none"`},
+		{name: "inherited visibility hidden", groupAttrs: `visibility="hidden"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+				<defs><clipPath id="inheritedHiddenClipChild">
+					<g ` + tt.groupAttrs + `><g><rect width="10" height="10"/></g></g>
+				</clipPath></defs>
+				<rect width="16" height="16" fill="olive" clip-path="url(#inheritedHiddenClipChild)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 16})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 16; x++ {
+					if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+						t.Fatalf("ancestor %s unexpectedly contributed clip geometry at (%d,%d): %#v", tt.name, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
