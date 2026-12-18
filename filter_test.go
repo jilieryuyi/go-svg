@@ -14601,7 +14601,7 @@ func TestSVGDisplacementMapUsesSelectedChannelsForIndependentAxes(t *testing.T) 
 		filter := ""
 		if withFilter {
 			filter = `<defs><filter id="shift" x="0" y="0" width="3" height="3" filterUnits="userSpaceOnUse">
-				<feFlood flood-color="#ff0000" result="map"/>
+				<feFlood x="-100%" y="-100%" width="300%" height="300%" flood-color="#ff0000" result="map"/>
 				<feDisplacementMap in="SourceGraphic" in2="map" scale="2" xChannelSelector="R" yChannelSelector="A"/>
 			</filter></defs>`
 		}
@@ -44033,7 +44033,7 @@ func TestDisplacementMapInheritedPrimitiveUnitsScaleTargetAxes(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
 		<defs>
 			<filter id="base" primitiveUnits="objectBoundingBox" x="-100%" y="-100%" width="300%" height="300%">
-				<feFlood flood-color="#ff0000" result="map"/>
+				<feFlood x="-100%" y="-100%" width="300%" height="300%" flood-color="#ff0000" result="map"/>
 				<feDisplacementMap in="SourceGraphic" in2="map" scale="0.5" xChannelSelector="R" yChannelSelector="R"/>
 			</filter>
 			<filter id="derived" href="#base"/>
@@ -44065,7 +44065,7 @@ func TestDisplacementMapLocalPrimitiveUnitsOverrideBase(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
 		<defs>
 			<filter id="base" primitiveUnits="objectBoundingBox" x="-100%" y="-100%" width="300%" height="300%">
-				<feFlood flood-color="#ff0000" result="map"/>
+				<feFlood x="-100%" y="-100%" width="300%" height="300%" flood-color="#ff0000" result="map"/>
 				<feDisplacementMap in="SourceGraphic" in2="map" scale="0.5" xChannelSelector="R" yChannelSelector="R"/>
 			</filter>
 			<filter id="derived" href="#base" primitiveUnits="userSpaceOnUse"/>
