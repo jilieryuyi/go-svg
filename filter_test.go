@@ -42758,13 +42758,16 @@ func TestSVGObjectBoundingBoxClipUseTransformedNonZeroViewBox(t *testing.T) {
 	if err != nil { t.Fatalf("Render transformed non-zero viewBox use instance: %v", err) }
 	for y := 0; y < 40; y++ {
 		for x := 0; x < 80; x++ {
-			want := x >= 22 && x < 52 && y >= 10 && y < 25
 			got := img.RGBAAt(x, y)
-			if want && (got.G < 200 || got.A < 240) {
+			// The transformed viewport spans x=20..50 and y=10.5..25.5.
+			// Keep assertions away from antialiased boundary pixels.
+			insideCore := x >= 22 && x < 48 && y >= 12 && y < 24
+			outsideGuard := x < 18 || x >= 52 || y < 8 || y >= 28
+			if insideCore && (got.G < 200 || got.A < 240) {
 				t.Fatalf("pixel (%d,%d) = %#v; want visible transformed instance", x, y, got)
 			}
-			if !want && got.A != 0 {
-				t.Fatalf("pixel (%d,%d) = %#v; want transparent outside transformed instance", x, y, got)
+			if outsideGuard && got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v; want transparent well outside transformed instance", x, y, got)
 			}
 		}
 	}

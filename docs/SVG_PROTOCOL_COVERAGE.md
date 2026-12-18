@@ -9224,7 +9224,7 @@ Next L1345: cover non-zero viewBox origins, preserveAspectRatio modes, nested vi
  
 ## L1345 — nested viewport mapping and transformed use instances (2026-12-18)
 
-Added `TestNestedSVGViewportMatrixNonZeroViewBoxPreserveAspectRatio` for non-zero viewBox origins across meet/slice/none and alignment, plus `TestSVGObjectBoundingBoxClipUseTransformedNonZeroViewBox` for a transformed symbol use instance under an objectBoundingBox clip.
+Added `TestNestedSVGViewportMatrixNonZeroViewBoxPreserveAspectRatio` for non-zero viewBox origins across meet/slice/none and alignment, plus `TestSVGObjectBoundingBoxClipUseTransformedNonZeroViewBox` for a transformed symbol use instance under an objectBoundingBox clip, with assertions separated from antialiased edge pixels.
 
 Static review confirms the viewport mapping computes alignment scale/offset and subtracts the viewBox origin before composing with the parent transform. No production-code defect was established. Runtime execution remains pending.
 
