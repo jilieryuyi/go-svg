@@ -758,3 +758,16 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1255: compare clipPath on the outer use target with clipPath inside referenced content beneath nested group opacity; verify operation ordering and overlap/boundary pixels.
 2. L1256: cover nested target/content clips with different objectBoundingBox frames and transformed instances, including non-zero geometry origins.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
+
+## L1255 — nested-use target/content clip intersection
+
+- Added `TestNestedUseGroupOpacityIntersectsTargetAndReferencedContentClips` to `clip_test.go`.
+- Compares target-level clip, referenced-content clip, and their combined intersection.
+- Pixel probes verify that content outside either clip is excluded and that the surviving overlap receives one group-opacity composite.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1256: exercise distinct objectBoundingBox frames for target-level and referenced-content clips under transformed nested-use instances, including non-zero geometry origins.
+2. L1257: cover multiple nested consumers sharing the same referenced content while maintaining independent target/content clip bounds and compositing surfaces.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available. Keep related cases consolidated in `clip_test.go`.
