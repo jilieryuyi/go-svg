@@ -277,6 +277,21 @@ func markerPlacementMatrices(vertex pathPoint, angleDegrees, unitScale float64, 
 	return placement, viewportWorld, nil
 }
 
+// markerViewportContentMatrix maps Marker content coordinates through the
+// shared nested-SVG viewport/viewBox algorithm, then applies refX/refY in the
+// mapped Marker content coordinate system.
+func markerViewportContentMatrix(markerSVG *svgNode, viewportWorld matrix, width, height, refX, refY, fontSize, rootFontSize float64) (matrix, bool, error) {
+	viewWorld, visible, err := nestedSVGViewportMatrix(markerSVG, viewportWorld, width, height, width, height, fontSize, rootFontSize)
+	if err != nil || !visible {
+		return viewWorld, visible, err
+	}
+	viewWorld, err = multiplyFiniteMatrices(viewWorld, matrix{a: 1, d: 1, e: -refX, f: -refY})
+	if err != nil {
+		return matrix{}, false, fmt.Errorf("%w: invalid Marker reference point transform", ErrUnsupportedTransform)
+	}
+	return viewWorld, true, nil
+}
+
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
@@ -359,12 +374,9 @@ if nonScalingMarker {
 				delete(markerSVG.attrs,"x");delete(markerSVG.attrs,"y")
 				markerSVG.attrs["width"]=strconv.FormatFloat(width,'g',-1,64)
 				markerSVG.attrs["height"]=strconv.FormatFloat(height,'g',-1,64)
-				viewWorld,visible,mapErr:=nestedSVGViewportMatrix(&markerSVG,viewportWorld,width,height,width,height)
+				viewWorld,visible,mapErr:=markerViewportContentMatrix(&markerSVG,viewportWorld,width,height,refX,refY,markerStyle.fontSize,rootFontSize)
 				if mapErr!=nil { release();leaveMarkerReference();return mapErr }
 				if visible {
-					// refX/refY are in marker content coordinates, after viewBox mapping.
-					viewWorld,mapErr=multiplyFiniteMatrices(viewWorld,matrix{a:1,d:1,e:-refX,f:-refY})
-					if mapErr!=nil { release();leaveMarkerReference();return ErrUnsupportedTransform }
 					// Marker content inherits from the marker's own tree, not from
 					// the referencing graphics element. Only context paint is
 					// transferred across this boundary.
