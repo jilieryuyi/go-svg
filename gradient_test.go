@@ -4331,6 +4331,9 @@ func TestCSSHasRelativeCombinatorChains(t *testing.T) {
 		{"descendant sibling chain", ":has(.foo + .bar)", anchor, true},
 		{"adjacent chain requires immediate first match", ":has(+ .bar + .baz)", anchor, false},
 		{"missing final sibling", ":has(+ .foo + .missing)", anchor, false},
+		{"nested is stays within anchor", ":has(:is(.outside .target))", anchor, false},
+		{"nested where stays within anchor", ":has(:where(.outside .target))", anchor, false},
+		{"nested is positive", ":has(:is(.child))", anchor, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -4338,5 +4341,20 @@ func TestCSSHasRelativeCombinatorChains(t *testing.T) {
 				t.Fatalf("matchCSSSelector(%q) = %v, want %v", tc.selector, got, tc.want)
 			}
 		})
+	}
+}
+
+
+// L1776: CSS :has() traversal budget also counts selector relationship backtracking.
+func TestCSSHasTraversalBudgetFailClosed(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	anchor := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{anchor}
+	for i := 0; i <= maxCSSHasTraversalNodes; i++ {
+		child := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "present"}, parent: anchor}
+		anchor.children = append(anchor.children, child)
+	}
+	if cssHasMatches(anchor, "> .missing") {
+		t.Fatal(":has() must fail closed when candidate traversal exceeds its node budget")
 	}
 }
