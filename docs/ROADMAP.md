@@ -14048,3 +14048,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added grouped regressions to filter_test.go for merge-node omission, component-transfer identity fallback, and eligible lighting-source selection.
 - Status: implemented but unverified; focused Go tests and independent reference comparison remain outstanding. GitHub CI failures remain non-blocking per project direction.
 - Next: L1290 audit nested child content models and no-eligible-child behavior.
+
+
+## 2026-12-18 — SVG conformance L1290: empty feMerge
+
+- Normative audit confirmed Filter Effects Level 1 §9.16 permits any number of feMergeNode children, including zero.
+- Removed the incorrect non-empty-child rejection from Filter validation and execution. An empty effective merge produces transparent black.
+- Added grouped empty-merge and all-children-excluded regressions to filter_test.go.
+- Status: implemented, unverified; focused local Go tests and independent browser comparison remain outstanding.
+- Next: L1291 audit component-transfer partial/empty function sets and lighting child cardinality.
