@@ -952,6 +952,69 @@ func TestForeignObjectViewportClipScalesLegacyClipRect(t *testing.T) {
 	}
 }
 
+func TestForeignObjectViewportClipResolvesLengthUnits(t *testing.T) {
+	node := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "30",
+	}}
+	tests := []struct {
+		name string
+		clip string
+		fontSize float64
+		want []foreignLayoutPoint
+	}{
+		{
+			name: "font-relative em and physical point",
+			clip: "rect(1em, 30px, 2em, 5pt)",
+			fontSize: 10,
+			want: []foreignLayoutPoint{{x: 10 + 5*96.0/72, y: 30}, {x: 40, y: 30}, {x: 40, y: 40}, {x: 10 + 5*96.0/72, y: 40}},
+		},
+		{
+			name: "physical millimeter and centimeter",
+			clip: "rect(1mm, 1cm, 2mm, 2mm)",
+			fontSize: 16,
+			want: []foreignLayoutPoint{{x: 10 + 2*96.0/25.4, y: 20 + 96.0/25.4}, {x: 10 + 96.0/2.54, y: 20 + 96.0/25.4}, {x: 10 + 96.0/2.54, y: 20 + 2*96.0/25.4}, {x: 10 + 2*96.0/25.4, y: 20 + 2*96.0/25.4}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := foreignObjectViewportDeviceClip(node, 100, 100, tc.fontSize, 16,
+				tc.clip, identity(), image.Rect(0, 0, 100, 100))
+			if err != nil {
+				t.Fatalf("foreignObjectViewportDeviceClip() error = %v", err)
+			}
+			if len(got) != len(tc.want) {
+				t.Fatalf("clip polygon = %#v, want %#v", got, tc.want)
+			}
+			for i := range got {
+				if math.Abs(got[i].x-tc.want[i].x) > 1e-8 || math.Abs(got[i].y-tc.want[i].y) > 1e-8 {
+					t.Errorf("clip vertex %d = %+v, want %+v", i, got[i], tc.want[i])
+				}
+			}
+		})
+	}
+}
+
+func TestForeignObjectViewportClipRejectsEmptyAndReversedRectangles(t *testing.T) {
+	node := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "30",
+	}}
+	for _, clip := range []string{
+		"rect(20, 5, 25, 10)", // right is left of the left edge
+		"rect(35, 50, 40, 45)", // entirely to the right of the viewport
+	} {
+		t.Run(clip, func(t *testing.T) {
+			got, err := foreignObjectViewportDeviceClip(node, 100, 100, 16, 16,
+				clip, identity(), image.Rect(0, 0, 100, 100))
+			if err != nil {
+				t.Fatalf("foreignObjectViewportDeviceClip() error = %v", err)
+			}
+			if len(got) != 0 {
+				t.Fatalf("non-intersecting clip polygon = %#v, want empty", got)
+			}
+		})
+	}
+}
+
 func TestForeignObjectViewportClipEmptyAndInvalidValues(t *testing.T) {
 	node := &svgNode{name: "foreignObject", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 		"x": "10", "y": "20", "width": "40", "height": "30",
