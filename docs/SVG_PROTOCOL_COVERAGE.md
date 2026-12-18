@@ -11636,3 +11636,8 @@ Direct Marker child Filters with objectBoundingBox filterUnits now use their dec
 ## 2026-12-19 — L1652 Filter-region validation hardening
 
 The Marker Filter-region subset now fails closed for href-inherited Filter resources and negative region dimensions, and validates computed region usability. Percentage objectBoundingBox coordinates and missing references are covered by focused tests. Primitive-level pixel bounds remain outside this subset.
+
+
+### Active Filter Effects gap — displacement primitive coordinate mapping
+
+The renderer now resolves feDisplacementMap scale in the effective Filter primitiveUnits coordinate system and maps both selected channel offsets through the full affine transform. The clipped reverse-input analyzer uses the same transform for primary-input bounds. Remaining acceptance work: href-inherited and local unit overrides, non-square transformed-target pixel fixtures, extreme-input/resource-budget tests, executed Go tests, and independent-renderer comparison.
