@@ -10187,3 +10187,10 @@ Added two render-equivalence regressions to the existing grouped custom-property
 Added three regressions in paint_test.go: a dotted nested layer path and an equivalent nested @layer block share one layer identity across style elements; a later layer beats a higher-specificity selector in an earlier layer; and selector specificity decides between declarations within the same layer before source order. These cases extend nested layer identity and cascade ordering coverage.
 
 **Evidence status: authored / runtime-unverified.** Source re-read and raw-string delimiters checked; no Go tests or browser parity checks executed.
+
+
+## Active SVG protocol coverage — L1426 escaped CSS layer identity (2026-12-18)
+
+Audited CSS escaped identifier decoding and layer path identity. An escaped dot is part of one CSS identifier segment, while an unescaped dot separates nested layer names; the existing length-prefixed path encoding preserves this distinction. Corrected the stale parser comment and added four render-equivalence cases to the existing `paint_test.go`, covering both normal declaration order and reversed important-layer order. No new test file was added and no production cascade behavior was changed.
+
+**Evidence status: authored / runtime-unverified.** The new cases have not been executed. No Go formatting, focused/full tests, vet, race/fuzz checks, or browser parity checks are claimed. Next: verify reopened named nested layers across style elements, same-layer declaration/source-order behavior, and `revert-layer` rollback boundaries.
