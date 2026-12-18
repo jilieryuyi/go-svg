@@ -9951,38 +9951,38 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 // bounds the result to the destination surface. Ancestor clips remain enforced
 // by the surrounding renderNode layer.
 func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, clipValue string, transform matrix, bounds image.Rectangle) ([]foreignLayoutPoint, error) {
- geometry, err := foreignObjectViewportGeometry(n, viewportWidth, viewportHeight, fontSize, rootFontSize)
- if err != nil { return nil, err }
- if geometry.width == 0 || geometry.height == 0 || bounds.Empty() { return nil, nil }
- transformed, err := transformForeignLayoutClip(geometry, transform)
- if err != nil { return nil, err }
- device := append([]foreignLayoutPoint(nil), transformed[:]...)
+	geometry, err := foreignObjectViewportGeometry(n, viewportWidth, viewportHeight, fontSize, rootFontSize)
+	if err != nil { return nil, err }
+	if geometry.width == 0 || geometry.height == 0 || bounds.Empty() { return nil, nil }
+	transformed, err := transformForeignLayoutClip(geometry, transform)
+	if err != nil { return nil, err }
+	device := append([]foreignLayoutPoint(nil), transformed[:]...)
 
- // The legacy clip rectangle is expressed in the foreignObject's newly
- // established viewport, whose local origin is the element's x/y position.
- // Resolve against the viewport's own width and height, then map the
- // resulting rectangle through the same element transform as its content.
- if clipBounds, applies := svg11ClipBounds(clipValue, nil, geometry.width, geometry.height, fontSize); applies {
-  if !clipBounds.valid { return nil, nil }
-  localClip := foreignLayoutClip{
-   x: geometry.x + clipBounds.minX,
-   y: geometry.y + clipBounds.minY,
-   width: clipBounds.maxX - clipBounds.minX,
-   height: clipBounds.maxY - clipBounds.minY,
-  }
-  clipDevice, clipErr := transformForeignLayoutClip(localClip, transform)
-  if clipErr != nil { return nil, clipErr }
-  device, err = intersectForeignLayoutPolygons(device, clipDevice[:])
-  if err != nil || len(device) == 0 { return device, err }
- }
+	// The legacy clip rectangle is expressed in the foreignObject's newly
+	// established viewport, whose local origin is the element's x/y position.
+	// Resolve against the viewport's own width and height, then map the
+	// resulting rectangle through the same element transform as its content.
+	if clipBounds, applies := svg11ClipBounds(clipValue, nil, geometry.width, geometry.height, fontSize); applies {
+	 if !clipBounds.valid { return nil, nil }
+	 localClip := foreignLayoutClip{
+	  x: geometry.x + clipBounds.minX,
+	  y: geometry.y + clipBounds.minY,
+	  width: clipBounds.maxX - clipBounds.minX,
+	  height: clipBounds.maxY - clipBounds.minY,
+	 }
+	 clipDevice, clipErr := transformForeignLayoutClip(localClip, transform)
+	 if clipErr != nil { return nil, clipErr }
+	 device, err = intersectForeignLayoutPolygons(device, clipDevice[:])
+	 if err != nil || len(device) == 0 { return device, err }
+	}
 
- surface := []foreignLayoutPoint{
-  {x:float64(bounds.Min.X),y:float64(bounds.Min.Y)},
-  {x:float64(bounds.Max.X),y:float64(bounds.Min.Y)},
-  {x:float64(bounds.Max.X),y:float64(bounds.Max.Y)},
-  {x:float64(bounds.Min.X),y:float64(bounds.Max.Y)},
- }
- return intersectForeignLayoutPolygons(device, surface)
+	surface := []foreignLayoutPoint{
+	 {x:float64(bounds.Min.X),y:float64(bounds.Min.Y)},
+	 {x:float64(bounds.Max.X),y:float64(bounds.Min.Y)},
+	 {x:float64(bounds.Max.X),y:float64(bounds.Max.Y)},
+	 {x:float64(bounds.Min.X),y:float64(bounds.Max.Y)},
+	}
+	return intersectForeignLayoutPolygons(device, surface)
 }
 
 func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
