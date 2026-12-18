@@ -12350,3 +12350,10 @@ A style element that exhausts its cumulative stylesheet budget is rejected atomi
 Verify that comma-separated `@layer` order statements establish the order of named layers at both the top level and inside a parent layer, even when their blocks appear later in reverse order.
 
 **Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: test committed directly to `main`; runtime-unverified.
+
+
+## L1801 — CSS layer cascade precedence
+
+Verify that normal unlayered author declarations outrank named-layer normal declarations, and that important declarations reverse named-layer order so the earliest named layer outranks later and unlayered important declarations, including inline important declarations.
+
+**Progress:** implementation review 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: regression committed directly to `main`; runtime-unverified.
