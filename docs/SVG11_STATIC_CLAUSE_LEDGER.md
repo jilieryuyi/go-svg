@@ -1434,3 +1434,8 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | CSS/SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-047 | CSS Cascade Level 5 `revert-layer`; CSS Variables Level 1 §3 | Discard all declarations in the winning layer; CSS-wide keyword in a `var()` fallback (stylesheet and inline declarations) behaves as if directly specified | `clip_test.go`: `TestNestedSVGClipRevertLayerSameLayerAndVarFallback` | Authored — unverified; likely var()-fallback cascade gap | Re-run cascade after substitution while preserving the winning declaration's layer and origin context |
+## L1356 — computed-value rollback after clip var() substitution
+
+| ID | CSS/SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-048 | CSS Cascade Level 5 revert / revert-layer; CSS Variables Level 1 §3 | Preserve winning stylesheet layer or inline context after var() substitution, then apply clip rollback and retain presentation-hint fallback | engine.go: stylesheetWinningLayer, styleFor; clip_test.go: TestNestedSVGClipRevertLayerSameLayerAndVarFallback | Implemented — runtime unverified | Nested rollback chains and invalid-at-computed-value semantics |
