@@ -15,8 +15,7 @@ Last updated: 2026-12-19
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and reference-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | In progress | Continue clause-by-clause reconciliation against source and grouped tests; historical gaps must be marked superseded when later implementation exists. |
-| CSS selector parsing and matching | In progress through L1778 | Shared selector budget covers structural pseudo-class sibling scans and sibling candidate collection; parser/scanner byte work and some ancestor-boundary scans remain unmetered. |
+| SVG 1.1 static clause audit | In progress through L1712 | Each clause must be reconciled against current source and tests; historical gaps must be marked superseded when later implementation exists. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS. Continue only with explicit, bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% remains the target, not a measured current result | Maintain clause-level evidence and explicit unsupported/partial status. |
@@ -25,28 +24,357 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
-### L1779 — CSS selector parser and ancestor traversal budget audit (planned)
+### L1723 — selected-font pair kerning in layout
 
-**Starting point:** L1778 added shared budget debits to structural pseudo-class sibling scans, adjacent/general-sibling matching, and `:has()` sibling candidate collection. The L1778 record explicitly leaves parser/scanner byte work and some ancestor-boundary checks unmetered.
+- Follow-up boundary hardening: collapsed whitespace and explicit line breaks reset the previous-glyph pair; spaces and tabs cannot carry kerning context into the next visible character. Added a regression with deliberately large `A ` and ` V` kerning values to prove no cross-space adjustment is applied.
 
-**Plan:**
-1. Trace selector tokenization, escape decoding, compound-selector parsing, nested selector lists, and malformed-input recovery. Identify every loop whose work scales with selector bytes, tokens, nesting depth, or selector-list size.
-2. Trace ancestor traversal for descendant and child combinators and relative `:has()` matching. Ensure the same mutable evaluation budget reaches every nested selector operation and that failed/exhausted evaluations terminate deterministically.
-3. Add grouped adversarial tests to the existing `gradient_test.go`: long escaped identifiers, deeply nested functional pseudo-classes, large selector lists, long ancestor chains, malformed closing delimiters, and budget exhaustion at each boundary.
-4. Avoid charging the same work twice accidentally; document what each debit represents and distinguish byte/token/node costs.
-5. Make a production change only where the audit demonstrates an unmetered path or inconsistent budget propagation. Keep normal selectors within the established budget and preserve existing match semantics.
-6. Update `SVG_CONFORMANCE_PLAN.md`, `SVG_PROTOCOL_COVERAGE.md`, and this progress log with exact scope and evidence. Do not mark the selector module accepted based on source inspection or authored tests alone.
+- Added same-face pair kerning for adjacent characters within one text node, using the configured font fallback chain.
+- Kerning participates in both soft-wrap candidate width and accumulated line width; tabs and line starts reset pair application.
+- Added a custom-font regression: `A` + `V` advances 10px each with -4px kerning and must fit a 16px line.
+- Scope excludes cross-inline shaping, ligatures, and complex-script shaping.
+- Implementation: 100% for scoped path; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
 
-**Acceptance gates:**
-- Source audit: pending.
-- Implementation: pending; no production change claimed yet.
-- Regression authoring: pending.
-- Runtime execution: 0% (not run in this remote editing pass).
-- Independent browser comparison: 0% (not run).
-- Acceptance: 0%.
+### L1722 — selected-font glyph advances in layout
 
-**Status:** planned next increment on `main`; L1778 remains the latest implemented selector-budget checkpoint. This entry is a plan, not a claim that L1779 implementation has begun or passed tests.
+- Replaced fixed half-em advances for normal text and whitespace with explicit-size glyph advances from the render-scoped font fallback chain when configured.
+- Missing glyphs contribute zero advance consistently with the current painter omission behavior; half-em remains the no-provider fallback.
+- Tab remains a separate 2em approximation; shaping/kerning and CSS tab-size are not claimed.
+- Added a grouped regression using custom non-half-em advances for letters and space.
+- Implementation: 100% for scoped path; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
 
-## Earlier progress history
+### L1721 — pre-wrap whitespace across font-size boundaries
 
-Earlier L1712–L1770 increment details remain in the Git history. Their implementation and regression-authoring claims are not equivalent to runtime execution or formal conformance acceptance; preserve that distinction during subsequent audits.
+- Added an adjacent-inline regression with a 16px preserved separator and 24px following text.
+- Checks line content, advances, and each line's text-run font-size ownership.
+- Scope is the existing approximate layout width model, not glyph-accurate shaping.
+- Existing implementation path: 100% for the focused case; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+### L1720 — consecutive whitespace and normal-to-pre-wrap transition
+
+- Added tests for consecutive preserved spaces and tabs under constrained `pre-wrap`, checking both resulting lines and deterministic advances.
+- Added a `normal` to `pre-wrap` adjacent-inline transition test, ensuring the collapsed separator remains the wrap boundary.
+- All tests remain grouped in `engine_viewport_test.go`.
+- Existing implementation path: 100% for covered cases; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+### L1718 — foreignObject pre-wrap opportunities across inline nodes
+
+- Added grouped tests where a preserved space or tab is emitted by a separate adjacent inline span and still triggers a soft wrap for following content.
+- Checks line text and the tab-expanded width; all cases remain in `engine_viewport_test.go`.
+- Existing implementation path: 100% for covered cases; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+### L1717 — foreignObject pre-wrap whitespace across inline modes
+
+- Prevented a following `normal` inline run from trimming a preserved trailing space owned by a preceding `pre-wrap` run.
+- Trimming now consults the final text run's computed white-space mode.
+- Added a grouped adjacent-inline regression checking preserved text, width, and run ownership.
+- Implementation: 100%; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+### L1716 — foreignObject pre-wrap soft wrap opportunities
+
+- `pre-wrap` no longer breaks an unbreakable word at arbitrary character boundaries to fit the line width.
+- Preserved spaces/tabs act as soft-wrap opportunities; wrapping after a separator retains that whitespace in the preceding line.
+- Grouped regression tests cover an overflowing unbreakable word and a preserved-space wrap in `engine_viewport_test.go`.
+- Implementation: 100%; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+### L1715 — foreignObject nowrap soft-wrapping behavior
+
+- Added a behavioral contrast: `normal` collapses spaces and wraps at a whitespace opportunity; `nowrap` collapses spaces but suppresses soft wrapping.
+- Grouped regression is in `engine_viewport_test.go`.
+- Behavior implementation: 100% (existing code path); regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+### L1714 — foreignObject white-space CSS-wide keywords
+
+- `inherit` and `unset` retain the parent computed white-space mode; `initial` resets it to `normal`.
+- CSS-wide keyword matching trims surrounding whitespace and ignores ASCII case.
+- The SVG-host inherited-property walk now trims values before recognizing CSS-wide keywords.
+- Grouped tests cover padded and mixed-case values on XHTML nodes and across root SVG, intermediate group, and foreignObject host inheritance in `engine_viewport_test.go`.
+- Implementation: 100%; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+### L1713 — foreignObject white-space keyword normalization
+
+- Normalize case and surrounding whitespace for supported CSS white-space keywords in both XHTML descendant styles and inherited SVG host styles.
+- Store the normalized computed value for downstream layout.
+- Grouped regression coverage in engine_viewport_test.go exercises all five supported values.
+- Implementation: 100%; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+### L1712 — XHTML line breaks in foreignObject
+
+- Added a dedicated internal line-break node for XHTML `<br>`.
+- Forced breaks work in nested inline wrappers and preserve leading, consecutive, and trailing empty lines.
+- The break's computed font and line-height metrics contribute to the line box it terminates.
+- `display:none` suppresses the break; malformed non-empty `br` and unsupported non-inline display fail explicitly.
+- Production source: `engine.go`.
+- Grouped regression tests: `engine_viewport_test.go` cover nested, leading, consecutive, trailing, hidden, malformed, and own-metric cases.
+- Clause record: `SVG11_STATIC_CLAUSE_LEDGER.md`, L1712.
+
+Progress for L1712:
+- Implementation: 100% (source committed).
+- Regression authoring: 100% (source committed; expanded cases).
+- Runtime execution: 0% (not run).
+- Independent renderer comparison: 0% (not run).
+- Acceptance: 0% (pending validation).
+
+## Next actions
+
+1. Audit host inheritance through intermediate ancestors, then whitespace ownership and line-breaking opportunities across nested inline wrappers and transitions among `normal`, `nowrap`, `pre`, `pre-wrap`, and `pre-line`.
+2. Reconcile the next apparent SVG 1.1 static-clause gaps against current source and later ledger entries before implementing anything.
+3. Prefer end-to-end Render oracles for observable semantics; retain helper tests for parser/math/geometry boundaries.
+4. Keep all related foreignObject layout tests in `engine_viewport_test.go`, and keep stroke/path tests in `stroke_test.go`.
+5. Revisit formal acceptance only after local Go tests, vet, and independent SVG renderer comparisons have actually run.
+
+
+
+### L1724 — fallback-face kerning boundary and advance validation
+
+- Validate that the accumulated line advance plus pair adjustment is finite and non-negative.
+- Add a regression where adjacent glyphs resolve to different faces in the declared fallback chain; no cross-face kerning may be applied.
+- Scope remains pair kerning, not full shaping. Runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
+
+## 2026-12-19 — L1735 SVG 1.1 presentation-attribute applicability
+
+- Added grouped protocol regressions in engine_viewport_test.go for the SVG 1.1 Appendix M.2 element set and selected property-specific applies-to rules.
+- Explicitly distinguishes SVG 1.1 kerning from SVG 2 font-kerning, and verifies namespace gating plus clip/filter/lighting/stop/flood/marker applicability.
+- No production behavior change was needed; the audit converts the current mapping contract into regression coverage.
+- **Progress:** audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed to main; tests have not been executed in this environment.
+
+
+## 2026-12-19 — L1736 SVG gradient href/XLink precedence
+
+- Added a grouped regression in `gradient_test.go` for SVG 2 gradient `href` precedence over legacy `xlink:href`.
+- Verifies modern href wins over conflicting XLink, XLink is used only when modern href is absent, and an empty-but-present modern href suppresses legacy fallback.
+- Existing production resolver already branches on attribute presence; this increment adds protocol regression coverage without changing runtime behavior.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed to `main`; tests have not been executed in this environment.
+
+
+## 2026-12-19 — L1737 Gradient currentColor in nested use instances
+
+- Added an end-to-end regression to `gradient_test.go` for gradients declared inside a referenced `<g>` subtree.
+- Two `<use>` instances provide different inherited `color` values; `stop-color="currentColor"` must resolve independently for each instance.
+- No production change claimed; this increment adds targeted coverage for the existing use-instance style recomputation path.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed to `main`; tests have not been executed in this environment.
+
+
+## 2026-12-19 — L1738 Gradient custom-property isolation across Use instances
+
+- Added an end-to-end regression in `gradient_test.go` for `var(--instance-paint)` used by gradient stops inside a referenced group.
+- Two `<use>` hosts provide distinct custom-property values; each rendered instance must retain its own value without leaking into the other.
+- Existing renderer state includes use-host custom-property fallback scopes; this increment adds observable regression coverage without asserting an unverified production fix.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed to `main`; tests have not been executed in this environment.
+
+
+## 2026-12-19 — L1739 Gradient custom-property inheritance through nested Use
+
+- Added `TestGradientCustomPropertyFlowsThroughNestedUseInstances` to `gradient_test.go`.
+- The SVG fixture has two nested `<use>` levels. The outer hosts set different `--instance-paint` values; the inner referenced leaf renders a gradient stop that consumes the inherited variable.
+- Expected red/blue pixel samples verify that each nested instance retains the correct outer host scope.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; runtime not executed.
+
+
+## 2026-12-19 — L1740 Gradient href inherited-stop scope in nested Use
+
+- Added `TestGradientHrefInheritedStopsUseConsumingNestedUseScope` to the existing `gradient_test.go`.
+- The derived gradient inherits stops through `href`; inherited stops consume `var(--instance-paint, #00ff00)` in a leaf rendered through two `<use>` levels.
+- Two outer hosts provide distinct values; red/blue pixel expectations distinguish correct consuming-instance evaluation from template fallback and cross-instance leakage.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; not executed locally.
+
+
+## 2026-12-19 — L1741 Nested Use override for href-inherited gradient stops
+
+- Added `TestGradientHrefInheritedStopNestedUseHostOverridesOuterProperty` to the existing `gradient_test.go`.
+- The derived gradient inherits template stops through `href`; the inner `<use>` declares green `--instance-paint`, overriding red and blue declarations on the two outer hosts.
+- Both output regions are expected to be green, covering nearest-host precedence across nested Use and gradient-template inheritance.
+- Existing tests cover missing-variable fallback and invalid computed values directly; cyclic-variable coverage remains an explicit audit item.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; not executed locally.
+
+
+## 2026-12-19 — L1742 Nested var() fallback in inherited gradient stops
+
+- Added `TestGradientHrefInheritedStopNestedVarFallbackUsesInstanceScope` to `gradient_test.go`.
+- The derived gradient inherits template stops through `href`; its stop variable resolves through a nested fallback chain, with different inner fallback values on sibling outer `<use>` hosts.
+- Expected red/blue pixels verify per-instance fallback resolution through nested Use boundaries and the gradient template chain.
+- Existing `TestGradientCustomPropertyCaseAndCycleFallback` already covers self-cycle fallback at the reference site; this increment extends coverage to the inherited-stop instance path.
+- **Progress:** protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; not executed locally.
+
+
+## 2026-12-19 — L1743 Escaped CSS var() function identifiers
+
+- Identified a parser gap: `resolveCSSVariablesWithStack` matched only literal `var(` and did not recognize valid escaped CSS function identifiers.
+- Added `cssVarFunctionTokenAt` in `engine.go`; it scans identifier escapes and delegates decoding to the existing `decodeCSSPropertyName` before recognizing the `var` function.
+- Added `TestGradientStopRecognizesEscapedVarFunctionIdentifier` to the existing `gradient_test.go`, covering `v\\61 r(--paint)` in gradient stop paint.
+- This increment includes a production parser change and a focused regression; no new files.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; test not executed.
+
+
+## 2026-12-19 — L1744 CSS comments in var() parsing
+
+- Updated balanced `var()` scanning to ignore parentheses inside CSS comments and argument parsing to remove comments before custom-property name/fallback parsing.
+- Reused the existing `stripCSSComments` helper; removed a temporary duplicate helper during source review.
+- Updated computed-value substitution to discard comments outside quoted strings in custom-property values.
+- Added `TestGradientVarCommentsDoNotCorruptArgumentsOrValues` in the existing `gradient_test.go`.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; Go tests not executed.
+
+
+## 2026-12-19 — L1745 CSS var() function-token boundary
+
+- Audited `cssVarFunctionTokenAt`: the byte-wise scanner could recognize the `var` suffix inside a longer CSS function identifier such as `myvar(--paint)`, although CSS tokenization treats the whole spelling as one function token.
+- Added identifier-boundary validation, including comments immediately preceding the candidate because CSS comments are removed before tokenization.
+- Added `TestCSSVarFunctionRequiresIdentifierBoundary` to the existing `gradient_test.go`; no new test file.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to `main`; Go tests not executed.
+
+
+## 2026-12-19 — L1746 CSS var() component-value block nesting
+
+- Extended balanced var() function scanning and fallback-comma detection to track CSS parentheses, square-bracket blocks, and curly-brace blocks independently.
+- Closing tokens only close a matching top-level block; a mismatched close token inside a nested block no longer terminates the outer var() function.
+- Added TestCSSVarBalancedComponentValueBlocks and TestCSSVarClosingParenInsideComponentBlockDoesNotEndFunction to the existing gradient_test.go; no new test file.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; Go tests not executed.
+
+
+## 2026-12-19 — L1747 CSS custom-property dependency cycles
+
+- Added a bounded dependency-graph preflight for custom properties before substitution; chains beyond the resolver's supported depth are treated as invalid rather than assumed acyclic. It traverses references in both primary values and fallback branches, and detects cycles independent of which fallback would be selected during substitution.
+- A cyclic custom property now becomes invalid at computed-value time; fallback is selected at the consuming var() reference rather than allowing an internal fallback to make a cyclic property appear valid.
+- Added TestCSSVarCycleFallbackDoesNotBreakDependencyCycle, TestCSSVarCycleInFallbackDependencyInvalidatesProperty, TestCSSVarAcyclicFallbackDependencyRemainsValid, and TestCSSVarDependencyCycleBeyondGraphDepthLimitIsInvalid to existing gradient_test.go.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; Go tests not executed.
+
+
+### L1747 scope correction — inherited computed custom properties
+
+A follow-up source audit found that dependency traversal must preserve the element where a custom-property value was computed. Inherited custom properties carry computed values and must not be rebound against descendant declarations. Added source-node tracking to custom-property lookup and cycle detection, and added TestCSSCustomPropertyInheritedValueKeepsDefinitionScope to gradient_test.go.
+
+
+## 2026-12-19 — L1748 CSS custom-property CSS-wide keywords
+
+- Added focused checks for custom-property `inherit`, `unset`, `initial`, and `revert` behavior.
+- Verified inherited keywords obtain the ancestor's computed custom-property value, while `initial` and author-origin `revert` resolve to the guaranteed-invalid value in the current author-only cascade model.
+- Verified `unset` with no inherited declaration activates the consuming var() fallback.
+- Added TestCSSCustomPropertyWideKeywordSemantics and TestCSSCustomPropertyUnsetWithoutInheritedValueUsesFallback to existing gradient_test.go.
+- `revert-layer` still needs stylesheet-layer integration coverage; source behavior is present but not marked fully validated.
+- **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+
+
+### L1748 follow-up — revert-layer stylesheet integration
+
+- Added TestCSSCustomPropertyRevertLayerUsesPreviousLayer using two actual parsed stylesheet cascade layers. The winning later-layer `revert-layer` declaration must reveal the previous layer's custom-property value.
+- This closes the previously noted stylesheet-layer integration test gap at source/test-authoring level. Runtime execution remains pending.
+
+
+### L1749 — nested and important cascade-layer rollback cases
+
+- Added TestCSSCustomPropertyRevertLayerInNestedLayers to verify rollback between sibling sublayers nested under a parent layer.
+- Added TestCSSCustomPropertyImportantRevertLayerUsesReverseLayerOrder to verify important declarations use reversed layer precedence and rollback exposes the next eligible important layer.
+- Tests remain consolidated in gradient_test.go. Runtime execution remains pending.
+
+
+### L1750 — unlayered, anonymous-layer, and origin rollback distinctions
+
+- Added TestCSSCustomPropertyRevertLayerFromUnlayeredStyleRevealsLastLayer: inline unlayered `revert-layer` rolls back unlayered author declarations and exposes the last named layer.
+- Added TestCSSCustomPropertyRevertDoesNotExposeLowerAuthorLayer: author-origin `revert` does not incorrectly fall through to a lower-priority author layer; with user/UA origins unmodeled, the custom property becomes guaranteed-invalid.
+- Added TestCSSCustomPropertyRevertLayerAcrossAnonymousLayers: separate anonymous layers remain distinct rollback units.
+- Tests remain in gradient_test.go. Runtime execution remains pending.
+
+
+### L1751 — fallback dependency graph with available primary values
+
+- Added TestCSSVarFallbackDependencyCreatesCycleEvenWhenPrimaryExists: a self-reference inside an otherwise-unused fallback still participates in the custom-property dependency graph and invalidates the property.
+- Added TestCSSVarUnusedAcyclicFallbackDependencyDoesNotInvalidateProperty: an unused but acyclic fallback dependency does not invalidate the primary computed value.
+- Both cases are consolidated in gradient_test.go. Runtime execution remains pending.
+
+
+### L1752 — nested fallback component values and repeated substitution
+
+- Added TestCSSVarMultipleSubstitutionsPreserveNestedFallbackComponents: checks multiple var() substitutions in one value and preserves nested functional fallback content.
+- Added TestCSSVarFallbackCommaInsideNestedFunctionIsNotArgumentSeparator: checks commas inside nested functions are not mistaken for the top-level var() fallback separator.
+- Both regression cases stay in gradient_test.go. Runtime execution remains pending.
+
+
+### L1753 — initial SVG media-type evaluation
+
+- Implemented deterministic handling for exact `@media all` and `@media screen` blocks in the SVG screen-rendering context; matching blocks recurse through the existing stylesheet parser and preserve the active cascade layer.
+- Exact `@media print` and unsupported/compound feature queries remain inactive rather than being treated as matching.
+- Added four regression tests in gradient_test.go: screen/all activation, print exclusion, conservative feature-query handling without viewport data, and layer preservation through media nesting.
+- Runtime execution and browser comparison remain pending; this is partial media-query support, not full Media Queries conformance.
+
+
+### L1754 — media-query lists and modifiers
+
+- Extended the restricted SVG media evaluator to support comma-separated query lists with OR semantics.
+- Added media-type modifiers: `only screen`, `only print`, `not print`, `not screen`, and corresponding supported-type behavior.
+- Unknown media types and feature expressions remain non-matching; compound feature evaluation is still not implemented.
+- Added three focused tests to gradient_test.go for OR semantics, modifiers/unsupported forms, and actual stylesheet application through a matching list member.
+- Runtime tests and browser comparison remain pending.
+
+
+## 2026-12-19 — CSS declaration curly-block checkpoint
+
+Implemented balanced curly-brace component-value tracking in CSS declaration parsing, including declaration boundary detection, property/value colon detection, and `!important` recognition. Added three grouped regressions in `gradient_test.go`. Source and test changes are committed to `main`; execution and independent-renderer comparison have not been performed. Do not count this slice as accepted conformance yet.
+
+
+## L1763 — CSS identifier unescaped code-point validation (2026-12-19)
+
+The CSS property/custom-property identifier decoder previously rejected whitespace and selected delimiters but accepted several other punctuation characters directly. CSS identifier syntax permits name code points (hyphen, underscore, ASCII letters/digits, and non-ASCII code points) and requires punctuation to be escaped. The decoder now uses the existing `isCSSIdentByte` predicate for unescaped code points while retaining its CSS escape decoding path. Added grouped regressions to `gradient_test.go` for invalid unescaped punctuation and valid escaped exclamation/comma characters.
+
+**Progress:** source audit 100%; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1764 — CSS escaped delimiters and EOF recovery audit (2026-12-19)
+
+Audited CSS declaration splitting, property/value boundary detection, and malformed-input recovery. Escaped punctuation is skipped as token content rather than treated as a declaration separator; an escaped colon in a custom-property name is decoded only after the declaration boundary is identified. Unterminated strings recover at a raw newline and the next declaration separator, while an unclosed component-value block at EOF is rejected by the balanced-value check. Added grouped regression coverage in the existing `gradient_test.go` for escaped semicolon/colon handling, preservation of following declarations, newline recovery, and EOF rejection. This checkpoint records verified parser behavior and test authoring; no additional parser change was warranted by this audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1765 — CSS comment token boundaries and EOF (2026-12-19)
+
+Audited comment removal in CSS declaration preprocessing. Added regression cases proving that comment-like text inside quoted strings is preserved, escaped slash/star delimiters do not begin comments, ordinary comments are removed without injecting whitespace between adjacent value tokens, and an unterminated comment consumes the remainder of the stylesheet while leaving preceding declarations intact. Tests are grouped in the existing `gradient_test.go`; no parser implementation change was required by this focused audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1766 — CSS var() nested fallback tokens and escaped names (2026-12-19)
+
+Extended the CSS custom-property boundary audit with grouped regressions for commas inside quoted fallback tokens, commas nested in functions, nested fallback functions, and matching CSS-escaped custom-property names between declarations and var() references. The cases are kept in the existing `gradient_test.go`. No implementation change was justified by this focused source audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1767 — custom-property important cascade and inheritance (2026-12-19)
+
+Audited the author cascade path for custom properties, including declaration-level `!important`, stylesheet-versus-inline precedence, and inheritance after local declarations are considered. Added grouped regression coverage for stylesheet-important over inline-normal, inline-important over same unlayered stylesheet-important, and a child's normal local declaration overriding an inherited important ancestor value. Existing inheritance-scope and CSS-wide keyword tests remain complementary. Tests stay in `gradient_test.go`; this audit found no confirmed implementation defect requiring a parser change.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1768 — SVG presentation hints and custom-property scope (2026-12-19)
+
+Audited the boundary between SVG presentation attributes and author CSS declarations, including computed-value substitution for `var()` inside a presentation attribute. Added grouped regressions confirming that a matching stylesheet declaration outranks the presentation hint and that a presentation attribute's variable reference resolves against the declaring element's local custom-property environment. Existing `<use>` instance isolation and nested inheritance tests remain in place. Tests are kept in `gradient_test.go`; no implementation change was required by this focused audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1769 — stylesheet cascade on SVG Use hosts (2026-12-19)
+
+Audited the `<use>` instance rendering path, including per-instance custom-property fallback scopes, nested Use propagation, referenced-root cloning, and context paint setup. Existing regression coverage already exercises direct inline-host isolation, nested Use inheritance, inherited gradient stops, and currentColor context. Added a focused rendered regression where stylesheet selectors assign distinct custom properties to two `<use>` hosts; the referenced gradient instances must resolve each host's computed value independently. No implementation change was indicated by this source audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: test committed directly to `main`; runtime-unverified.
+
+
+## L1770 — SVG CSS selector tree and structural matching (2026-12-19)
+
+Audited selector matching used by SVG style rules, focusing on document-root detection, descendant/child/adjacent/general-sibling combinators, and structural/logical pseudo-classes (`:root`, `:first-child`, `:last-child`, `:nth-child()`, `:is()`, `:where()`, and `:not()`). The `<use>` render path clones the referenced root while retaining source-tree parent/child links; descendants are evaluated against their source-tree relationships. This pass did not establish a sufficiently certain conformance defect in the shadow-tree selector boundary to justify changing that behavior. Added a concentrated selector-matching regression matrix in `gradient_test.go` covering root, ancestry, sibling order, and logical pseudo-classes. No implementation change.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
