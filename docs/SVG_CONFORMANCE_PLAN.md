@@ -12161,3 +12161,10 @@ Audited CSS declaration splitting, property/value boundary detection, and malfor
 Audited comment removal in CSS declaration preprocessing. Added regression cases proving that comment-like text inside quoted strings is preserved, escaped slash/star delimiters do not begin comments, ordinary comments are removed without injecting whitespace between adjacent value tokens, and an unterminated comment consumes the remainder of the stylesheet while leaving preceding declarations intact. Tests are grouped in the existing `gradient_test.go`; no parser implementation change was required by this focused audit.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1766 — CSS var() nested fallback tokens and escaped names (2026-12-19)
+
+Extended the CSS custom-property boundary audit with grouped regressions for commas inside quoted fallback tokens, commas nested in functions, nested fallback functions, and matching CSS-escaped custom-property names between declarations and var() references. The cases are kept in the existing `gradient_test.go`. No implementation change was justified by this focused source audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
