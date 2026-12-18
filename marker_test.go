@@ -12285,3 +12285,34 @@ func TestMarkerRenderClipUsesSelectedFontXHeight(t *testing.T) {
 		t.Fatalf("outside Marker clip pixel = %#v, want transparent", outside)
 	}
 }
+
+
+// L1632 — SVG 2 keeps marker resources available for reference even when
+// the marker element or an ancestor is display:none in the source tree.
+func TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone(t *testing.T) {
+	render := func(definition string) []byte {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+			<defs>` + definition + `</defs>
+			<path d="M4 6 L8 6" fill="none" stroke="none" marker-end="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 24, Height: 12})
+		if err != nil { t.Fatalf("Render(marker definition %q): %v", definition, err) }
+		rgba, ok := img.(*image.RGBA)
+		if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
+		return append([]byte(nil), rgba.Pix...)
+	}
+	marker := `<marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="0"><rect width="6" height="6" fill="red"/></marker>`
+	visible := render(marker)
+	if bytes.Equal(visible, make([]byte, len(visible))) {
+		t.Fatal("visible referenced marker produced an empty image")
+	}
+	markerHidden := render(strings.Replace(marker, `id="m"`, `id="m" style="display:none"`, 1))
+	if !bytes.Equal(markerHidden, visible) {
+		t.Fatal("referenced marker with display:none must render identically to the visible resource")
+	}
+	ancestorHidden := render(`<g style="display:none">` + marker + `</g>`)
+	if !bytes.Equal(ancestorHidden, visible) {
+		t.Fatal("referenced marker beneath a display:none ancestor must remain available")
+	}
+}
