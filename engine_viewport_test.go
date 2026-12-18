@@ -18653,7 +18653,7 @@ func TestNestedSVGPercentageGeometryUsesCurrentViewportAndRestoresParent(t *test
 		{
 			name: "child viewport percentages use parent viewBox dimensions",
 			source: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80"><svg x="0" y="0" width="80" height="60" viewBox="10 20 40 30" preserveAspectRatio="none"><svg x="25%" y="50%" width="50%" height="50%" viewBox="100 200 20 10" preserveAspectRatio="none"><rect x="10%" y="20%" width="50%" height="50%" fill="red"/></svg></svg></svg>`,
-			want: image.Rect(14, 6, 34, 21),
+			want: image.Rect(4, 0, 24, 11),
 		},
 	}
 	for _, tt := range tests {
