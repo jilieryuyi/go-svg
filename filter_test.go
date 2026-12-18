@@ -517,6 +517,7 @@ func TestFilterPrimitiveDeviceRadiiCoordinateTransforms(t *testing.T) {
 		{name:"isotropic rotated blur", transform:matrix{b:2,c:-2}, x:.5,y:.5,allowRotation:true,wantX:1,wantY:1},
 		{name:"anisotropic rotation rejected", transform:matrix{b:2,c:-1}, x:.5,y:1,allowRotation:true,wantErr:true},
 		{name:"shear rejected", transform:matrix{a:1,c:.5,d:1}, x:1,y:1,wantErr:true},
+		{name:"zero radius remains a no-op under shear", transform:matrix{a:1,c:.5,d:1}, x:0,y:0,wantX:0,wantY:0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name,func(t *testing.T) {
