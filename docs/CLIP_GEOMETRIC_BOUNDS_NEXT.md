@@ -1222,3 +1222,20 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. L1292: cover rotation/skew transform composition and resource-level clip references with objectBoundingBox.
 3. L1293: audit mixed child-level/resource-level cycles and exact reference-depth budget boundaries.
 4. Run focused tests and full Go validation when local Go execution is available.
+
+
+## L1291 — clipPathUnits defaults and invalid values
+
+- Added `TestClipPathUnitsDefaultAndInvalidValue` to the existing `clip_test.go`.
+- Pixel-for-pixel comparison confirms omitted `clipPathUnits` behaves like explicit `userSpaceOnUse`.
+- An unknown enumeration value is rejected by the current renderer rather than silently mapped to another coordinate system.
+- SVG 1.1 defines `userSpaceOnUse` as the default when `clipPathUnits` is omitted. The `objectBoundingBox` mode establishes the content coordinate system from the clipped element's geometric bounding box.
+- Existing L1166 coverage already checks degenerate objectBoundingBox target bounds and verifies that a following sibling still renders.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1292: test resource-level clip-path intersections under rotation/skew and objectBoundingBox, including target transform combinations.
+2. L1293: test mixed child-level/resource-level cycles and reference-depth budget boundaries.
+3. L1294: compare invalid clipPathUnits error recovery and invalid nested clip references with SVG 1.1 error-processing requirements.
+4. Run focused tests and full Go validation when local Go execution is available.
