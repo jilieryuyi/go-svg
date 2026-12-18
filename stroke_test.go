@@ -904,3 +904,41 @@ func TestSVGPathLengthScaleSumsSubpathsAndClosedGeometry(t *testing.T) {
 		})
 	}
 }
+
+
+// pathLength calibration measures flattened curves and arcs. The measured
+// polyline must converge to the analytic curve length as the sampling
+// tolerance is tightened; this guards against accidentally measuring only
+// endpoints or using the raster tessellation tolerance.
+func TestSVGPathLengthCurveAndArcMeasurementTolerance(t *testing.T) {
+	cases := []struct {
+		name string
+		data string
+		wantLength float64
+	}{
+		{name: "quadratic arch", data: "M0 0 Q50 100 100 0", wantLength: 147.89428575445976},
+		{name: "cubic arch", data: "M0 0 C0 100 100 100 100 0", wantLength: 200},
+		{name: "quarter circle arc", data: "M10 0 A10 10 0 0 1 0 10", wantLength: 5 * math.Pi},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			measuredLength := func(tolerance float64) float64 {
+				paths, err := parsePathWithTolerance(tc.data, tolerance)
+				if err != nil {
+					t.Fatalf("parsePathWithTolerance(%q, %g): %v", tc.data, tolerance, err)
+				}
+				return svgPathLengthScale("1", paths)
+			}
+			coarse := measuredLength(0.1)
+			fine := measuredLength(0.001)
+			coarseError := math.Abs(coarse-tc.wantLength)
+			fineError := math.Abs(fine-tc.wantLength)
+			if fineError > 0.01 {
+				t.Fatalf("fine measured length %.9f differs from analytic %.9f by %.9f", fine, tc.wantLength, fineError)
+			}
+			if fineError > coarseError+1e-9 {
+				t.Fatalf("tightening tolerance increased length error: coarse %.9f (error %.9f), fine %.9f (error %.9f)", coarse, coarseError, fine, fineError)
+			}
+		})
+	}
+}
