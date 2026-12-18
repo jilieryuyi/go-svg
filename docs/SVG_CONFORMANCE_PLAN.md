@@ -10306,3 +10306,12 @@ Added namespace-boundary regressions: foreign-namespace elements whose local nam
 Status: Implemented — unverified. CI currently fails before compiling package tests because cmd/svg2image imports unresolved github.com/jilieryuyi/svg2image; this is an existing module-path issue and is not addressed in this phase.
 
 Next L1294: audit direct script/animation content models across the remaining supported filter primitives, identify primitive-specific exceptions (notably feImage/animateTransform), and centralize consistent inert-child validation without broadening unsupported nesting.
+
+
+## Active SVG protocol coverage — L1299 update (2026-12-18)
+
+Completed a per-element content-model audit for the remaining simple and structured Filter primitive parents against Filter Effects Module Level 1 §§9.5–9.21. Ordinary simple primitives accept descriptive, animate, script, and set children; feImage additionally accepts animateTransform. feMerge, feComponentTransfer, and the lighting parents keep their narrower structured content models. The implementation already enforced these boundaries; grouped regressions were added to filter_test.go to lock down inert rendering, unsupported-child rejection, and parent-versus-descendant distinctions.
+
+Status: Authored — unverified. No local Go tests or independent renderer comparisons have been run.
+
+Next L1300: verify expanded XML-name matching for all ordinary simple-primitive child positions and metadata's opaque foreign-XML exception; keep all related cases in filter_test.go.
