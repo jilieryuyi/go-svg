@@ -1360,7 +1360,7 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-038 | §5.8 conditional processing; §14.3.5 ClipPath attributes | systemLanguage and requiredFeatures are evaluated on the clipPath resource itself; mismatched resources contribute an empty clipping path | `engine.go`; `clip_test.go`: `TestClipPathConditionalProcessingAppliesToResource` | Authored — unverified | Execute language/feature match and mismatch cases; compare against SVG 1.1 reference behavior |
+| CLIP-DB-038 | §5.8.6 applicability of test attributes | requiredFeatures, requiredExtensions, and systemLanguage have no effect on clipPath resources; referenced clip geometry remains available despite mismatching resource-root test attributes | `clip_test.go`: `TestClipPathConditionalAttributesDoNotDisableReference` | Authored — unverified | Execute the existing regression and compare with SVG 1.1 §5.8.6 |
 
 
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
