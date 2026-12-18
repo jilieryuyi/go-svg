@@ -1037,3 +1037,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1275: review `<use>` inside ClipPath geometry for inherited and overridden `clip-rule`, and verify instance-local nested clipping only where current tests do not already cover the same path.
 2. L1276: consolidate the clause ledger's clip-rule and nested-clip entries, then choose the next uncovered SVG 1.1 ClipPath child category.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1275 — clip-rule inheritance and override through use instances
+
+- Audited the ClipPath fixture inventory: existing `<use>` tests primarily cover use instances as clipped targets and objectBoundingBox bounds; no fixture directly exercised `<use>` as child geometry of a ClipPath.
+- Added `TestClipPathUseInheritsAndOverridesClipRulePerInstance` to `clip_test.go`.
+- Two uses reference the same compound path: the first inherits `evenodd` from the ClipPath, while the second explicitly overrides to `nonzero`.
+- Checks the inherited hole, the overridden filled center, and the exterior to ensure style context survives use expansion and remains instance-local.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1276: inspect the clause ledger for remaining SVG 1.1 ClipPath child categories and identify whether text, images, or nested SVG elements are intentionally unsupported versus missing coverage.
+2. Add focused tests only for categories the renderer claims to support; keep unsupported behavior explicit and deterministic.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
