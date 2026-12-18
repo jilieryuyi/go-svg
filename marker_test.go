@@ -13361,6 +13361,8 @@ func TestMarkerRootClipPathCSSWideKeywords(t *testing.T) {
 		{name: "initial", declaration: "clip-path: initial", wantOutsidePaint: true},
 		{name: "unset", declaration: "clip-path: unset", wantOutsidePaint: true},
 		{name: "revert", declaration: "clip-path: revert", wantOutsidePaint: true},
+		{name: "revert-layer", declaration: "clip-path: revert-layer", wantOutsidePaint: true},
+		{name: "invalid-custom-property", declaration: "clip-path: var(--missing-clip)", wantOutsidePaint: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
