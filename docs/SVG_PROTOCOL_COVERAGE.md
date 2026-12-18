@@ -9125,3 +9125,12 @@ Reviewed `computedEnableBackground` and background scope setup in `engine.go`: a
 Added `TestSVGFilterNestedEnableBackgroundScopesPreserveBackdropInputs` in `filter_test.go`. It compares rendered output for omitted, `inherit`, and nested `new` child declarations while consuming both `BackgroundImage` and `BackgroundAlpha`.
 
 Status: committed; test execution and the asserted pixel equivalence remain unverified. Next L1333 audits nested snapshot publication timing and parent visibility of completed child contributions.
+
+
+## L1333 — nested accumulate backdrop publication (2026-12-18)
+
+Reviewed `renderNodeWithBackgroundCapture`: nested accumulate containers with backdrop-reading descendants render into a private layer and publish the completed contribution to the enclosing new-scope backdrop only after successful rendering.
+
+Added `TestSVGFilterNestedContainerPublishesCompletedBackdropContribution` to `filter_test.go`. It compares nested-container rendering with an equivalent flattened sibling sequence. A descendant consumes `BackgroundImage`, and a later parent-level sibling consumes `BackgroundAlpha`, covering both channels and the completed-container publication boundary.
+
+Status: committed; Go test execution and pixel equivalence remain unverified. Next L1334 tests a filter attached to the nested container itself and its visibility to later parent siblings.
