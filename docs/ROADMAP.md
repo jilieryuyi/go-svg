@@ -15968,3 +15968,15 @@ All additions stay in the existing viewport test file. This increment does not c
 
 No new test file was added. This is a broader regression matrix, not evidence that all viewport clauses or SVG 1.1 are fully implemented. Known CI/module-path issues remain deferred.
 
+
+
+
+## 2026-12-18 — L1529: referenced SVG viewport alignment in use-instance clipping
+
+**Status: regression source authored/committed; runtime-unverified (2/3 tasks complete).**
+
+- [x] Add referenced nested-`svg` objectBoundingBox clip cases for horizontal and vertical `meet` alignment at minimum/maximum positions.
+- [x] Add referenced nested-`svg` `slice` alignment cases in the existing `engine_viewport_test.go` table.
+- [ ] Execute focused/full Go tests and vet; compare the output against an independent SVG renderer.
+
+No new test file was created. This increment complements the referenced-SVG `none` viewport case and existing `symbol` alignment coverage. Runtime conformance and global SVG coverage remain unverified.
