@@ -1606,3 +1606,12 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | Exactly maxSVGReferenceDepth resource references | Added — unverified | `clip_test.go`: `TestClipPathResourceReferenceDepthBoundary` | Execute exact-limit case |
 | One resource reference beyond the limit | Added — unverified | Same grouped test | Execute and verify ErrDocumentTooComplex |
 | Deferred intermediate surface release on depth error | Source-reviewed | `engine.go`: deferred release callbacks for layer/mask/intersection surfaces | Add direct budget-accounting assertion if stable |
+
+
+## L1295 — mixed use/ClipPath reference-depth budget
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Alternating use + ClipPath chain at combined limit | Added — unverified | `clip_test.go`: `TestClipPathMixedUseReferenceDepthBoundary` | Execute exact-limit case |
+| One alternating reference pair beyond combined limit | Added — unverified | Same grouped test | Execute and verify ErrDocumentTooComplex |
+| Cross-kind budget includes mask/filter/pattern scopes | Source-reviewed | `engine.go`: `activeSVGReferenceDepth` | Add cross-kind tests where practical |
