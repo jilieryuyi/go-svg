@@ -9635,3 +9635,18 @@ Added consolidated tests in the existing `paint_test.go` for element-relative `e
 2. Keep length integration deterministic and bounded by the existing path token/point budgets.
 3. Cover closed subpaths, multiple subpaths, and curve-heavy geometry in the existing path/paint test files.
 4. Compare dash boundary positions with an independent SVG renderer before upgrading evidence from authored to verified.
+
+## Active SVG protocol coverage — L1389 implementation (2026-12-18)
+
+Improved path-length measurement for `pathLength`: paths with the attribute receive a second bounded parse using a tighter output-scale-aware tolerance for distance measurement, separate from the normal display tessellation. If the precise pass cannot complete within the existing path budget, the renderer falls back to the display geometry. The pass is guarded against invalid transform scales.
+
+Added `TestSVGPathLengthCurveMeasurementUsesTightTolerance` to the existing `paint_test.go`, covering cubic Bezier and elliptical-arc lengths against analytic values. No new test file was added.
+
+**Evidence status: authored / runtime-unverified.** Local formatting, focused/full tests, vet, race validation, and independent renderer comparison remain unexecuted.
+
+### Next L1390 plan
+
+1. Audit pathLength calibration for closed subpaths and multi-subpath distance accumulation against the normative model.
+2. Verify transformed geometry and `vector-effect="non-scaling-stroke"` do not apply the calibration in the wrong coordinate space.
+3. Add focused pixel regressions in the existing `paint_test.go` and path-related test file.
+4. Compare the resulting dash positions with an independent SVG renderer; do not claim full pathLength conformance from unit tests alone.
