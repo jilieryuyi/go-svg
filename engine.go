@@ -8769,7 +8769,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	}
 	if !conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
-	if strings.EqualFold(nodeProperty(n,"display"),"none") { return nil }
+	if svgNodeDisplayNone(n, parent) { return nil }
 	raw,_:=styleProperty(n,"clip-path")
 	raw=strings.TrimSpace(raw)
 	ref:=parseGradientReference(raw)
