@@ -10459,3 +10459,12 @@ No production code change was indicated. Test execution remains unverified. Next
 Added consolidated rendered regressions for Filter result-name case sensitivity, exact-case lookup, CSS escape equivalence, duplicate-result precedence, and built-in input-name precedence. Cross-checked dependency planning, runtime lookup, and region lookup; their key semantics are aligned after XML-boundary normalization.
 
 No production change was identified. Test execution remains unverified. Next L1327: exercise escaped whitespace and non-ASCII result identifiers end-to-end, including named input-region propagation and internal key collision resistance.
+
+
+## Active SVG protocol coverage — L1399 update (2026-12-18)
+
+The current implementation queue has moved beyond the earlier Filter Effects audit notes. L1399 audits stroke dash behavior across multiple subpaths and zero-length path segments. Source tracing confirms `parsePathWithTolerance` stores subpaths separately and `renderPathElement` calls `renderStrokePaint` for each subpath, so dash phase is reset at each subpath start. The shared affine stroke implementation also preserves zero-length two-point paths for round/square linecap handling in both ordinary and non-scaling stroke modes.
+
+Added three consolidated regressions to the existing `paint_test.go` for per-subpath phase reset, repeated-vertex phase preservation, and zero-length caps across ordinary/non-scaling stroke modes. No new test file and no production change were needed in this source audit.
+
+Status: Implemented — unverified. The new tests are authored but have not run; no independent renderer comparison is claimed. The next stage is L1400: trace line/polyline/polygon/path stroke entry points, add only missing cross-element regressions, and compare representative zero-length/multi-subpath cases with an independent renderer. GitHub CI's known pre-test CLI module import failure remains deferred and does not block protocol work.
