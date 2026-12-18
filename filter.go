@@ -157,6 +157,40 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 // from one output primitive and returns every input edge needed to compute it.
 // Built-in inputs retain SourceIndex=-1. The result is deterministic and is
 // intended for future region propagation, not for controlling allocations yet.
+// svgFilterPrimaryPrimitiveIndices returns the primitives reachable from the
+// last effective primitive. Filter Effects Level 1 permits disconnected
+// primitive trees; only the tree containing the final primitive is primary.
+func svgFilterPrimaryPrimitiveIndices(filter *svgNode) (map[int]bool, error) {
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		return nil, err
+	}
+	count := 0
+	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" ||
+			strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			continue
+		}
+		count++
+	}
+	primary := make(map[int]bool)
+	if count == 0 {
+		return primary, nil
+	}
+	primary[count-1] = true
+	for changed := true; changed; {
+		changed = false
+		for _, dependency := range plan {
+			if !primary[dependency.PrimitiveIndex] || dependency.SourceIndex < 0 || primary[dependency.SourceIndex] {
+				continue
+			}
+			primary[dependency.SourceIndex] = true
+			changed = true
+		}
+	}
+	return primary, nil
+}
+
 func svgFilterRequiredPrimitiveDependencies(filter *svgNode, outputPrimitive int) ([]svgFilterDependency, error) {
 	plan, err := svgFilterDependencyPlan(filter)
 	if err != nil {
@@ -471,12 +505,24 @@ func filterPrimitiveUsesPrimaryInput(primitive *svgNode) bool {
 }
 
 func filterNeedsSourceGraphic(filter *svgNode) bool {
+	primary, err := svgFilterPrimaryPrimitiveIndices(filter)
+	if err != nil {
+		// Preserve the conservative allocation behavior if dependency analysis
+		// cannot classify a graph; structural validation will report the error.
+		return true
+	}
 	first := true
+	primitiveIndex := 0
 	for _, primitive := range filter.children {
 		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" ||
 			strings.EqualFold(nodeProperty(primitive, "display"), "none") {
 			continue
 		}
+		if !primary[primitiveIndex] {
+			primitiveIndex++
+			continue
+		}
+		primitiveIndex++
 		inputs := filterPrimitiveInputValues(primitive)
 		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
 			// The secondary input defaults to SourceGraphic for every primitive,
@@ -881,8 +927,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		return nil
 	}
+	// Only the primary primitive tree contributes to the Filter result.
+	// Disconnected non-primary trees must not trigger rendering work, resource
+	// allocation, or primitive-specific evaluation errors.
+	primaryPrimitives, primaryErr := svgFilterPrimaryPrimitiveIndices(filter)
+	if primaryErr != nil {
+		return primaryErr
+	}
 	// Filters that begin with an input-independent primitive can avoid
-	// rendering SourceGraphic unless a later primitive explicitly references it.
+	// rendering SourceGraphic unless the primary tree explicitly references it.
 	needsSource := filterNeedsSourceGraphic(filter)
 	var source *image.RGBA
 	if needsSource {
@@ -1008,11 +1061,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// preceding primitive result, or SourceGraphic for the first one.
 		return current,nil
 	}
+	primitiveIndex := 0
 	for _,p:=range filter.children {
 		if p.name=="title"||p.name=="desc"||p.name=="metadata"{continue}
 		// display:none removes a renderable filter primitive from the rendering tree;
 		// it contributes no result and leaves the preceding filter input unchanged.
 		if strings.EqualFold(nodeProperty(p,"display"),"none") { continue }
+		if !primaryPrimitives[primitiveIndex] {
+			primitiveIndex++
+			continue
+		}
+		primitiveIndex++
 		primitiveErr := func() error {
 			var pendingRelease func()
 			defer func() { if pendingRelease != nil { pendingRelease() } }()
