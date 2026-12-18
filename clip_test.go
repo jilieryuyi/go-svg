@@ -9772,3 +9772,55 @@ func TestSVGPaintCustomPropertyFallbackAndCurrentColor(t *testing.T) {
 		t.Fatalf("paint fallback currentColor mismatch: fill=%v stroke=%v want=%v", got.fill, got.stroke, want)
 	}
 }
+
+
+func TestCSSCascadeCandidateResolverAppliesSubstitutionRollback(t *testing.T) {
+	const highRank = 100
+	const lowRank = 90
+	candidates := []cssCascadeCandidate{
+		{value: "var(--rollback)", layer: "high", layerRank: highRank, important: true},
+		{value: "red", layer: "low", layerRank: lowRank, important: true},
+	}
+	resolved, ok := resolveCSSCascadeCandidates(candidates, func(value string) (string, bool) {
+		if value == "var(--rollback)" {
+			return "revert-layer", true
+		}
+		return value, true
+	})
+	if !ok || resolved.value != "red" || resolved.layer != "low" {
+		t.Fatalf("resolved candidate = %#v, ok=%v; want lower layer red", resolved, ok)
+	}
+}
+
+func TestCSSCascadeCandidateResolverKeepsDeclarationMetadata(t *testing.T) {
+	candidate := cssCascadeCandidate{
+		value: "var(--paint)", important: true, layer: "theme",
+		layerRank: 17, inline: false, ids: 1, classes: 2, types: 3,
+		ruleOrder: 4, declarationOrder: 5,
+	}
+	resolved, ok := resolveCSSCascadeCandidates([]cssCascadeCandidate{candidate}, func(value string) (string, bool) {
+		if value != "var(--paint)" {
+			t.Fatalf("substitution input = %q", value)
+		}
+		return "blue", true
+	})
+	if !ok || resolved.value != "blue" || resolved.layer != "theme" ||
+		!resolved.important || resolved.layerRank != 17 || resolved.ids != 1 ||
+		resolved.classes != 2 || resolved.types != 3 || resolved.ruleOrder != 4 ||
+		resolved.declarationOrder != 5 {
+		t.Fatalf("resolved candidate lost cascade metadata: %#v, ok=%v", resolved, ok)
+	}
+}
+
+func TestCSSCascadeCandidateResolverInvalidSubstitutionComputesUnset(t *testing.T) {
+	candidates := []cssCascadeCandidate{
+		{value: "var(--missing)", layer: "high", layerRank: 10},
+		{value: "red", layer: "low", layerRank: 1},
+	}
+	resolved, ok := resolveCSSCascadeCandidates(candidates, func(string) (string, bool) {
+		return "", false
+	})
+	if !ok || resolved.value != "unset" || resolved.layer != "high" {
+		t.Fatalf("invalid substitution = %#v, ok=%v; want winning declaration computed as unset", resolved, ok)
+	}
+}
