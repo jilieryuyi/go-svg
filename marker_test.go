@@ -14006,3 +14006,29 @@ func TestMarkerCascadeRepeatedImportantRevertLayerReachesUnlayered(t *testing.T)
   t.Fatalf("marker-start after repeated important revert-layer = %q, want unlayered important url(#unlayered)",got)
  }
 }
+
+// L1820: CSS-wide keywords produced by var() substitution must retain the
+// winning Marker declaration's original cascade layer. An invalid substituted
+// value computes to unset and must not reveal a lower-priority declaration.
+func TestMarkerCascadeVarSubstitutionPreservesRollbackLayer(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", parent: root, text: "@layer high, low; @layer high { .shape { marker-start: var(--marker-value); } } @layer low { .shape { marker-start: url(#low); } }"}
+	root.children = []*svgNode{style}
+	node := &svgNode{name: "path", parent: root, attrs: map[string]string{
+		"class": "shape",
+		"style": "--marker-value: revert-layer",
+	}}
+	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)", nil); got != "url(#low)" {
+		t.Fatalf("var()-substituted revert-layer Marker value = %q, want lower-layer url(#low)", got)
+	}
+}
+
+func TestMarkerCascadeInvalidVarSubstitutionDoesNotRevealLowerLayer(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", parent: root, text: "@layer high, low; @layer high { .shape { marker-start: var(--missing); } } @layer low { .shape { marker-start: url(#low); } }"}
+	root.children = []*svgNode{style}
+	node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+	if got := computedMarkerProperty(node, "marker-start", "url(#inherited)", nil); got != "url(#inherited)" {
+		t.Fatalf("invalid computed Marker value = %q, want inherited url(#inherited) (not lower-layer url(#low))", got)
+	}
+}
