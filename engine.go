@@ -6169,66 +6169,68 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
 // cssVarFunctionEnd finds the closing parenthesis for a var() function while
 // respecting nested functions, strings, and CSS escapes.
 func cssVarFunctionEnd(raw string, open int) (int, bool) {
- depth := 0
- var quote byte
- escaped := false
- for i := open; i < len(raw); i++ {
-  ch := raw[i]
-  if quote != 0 {
-   if escaped { escaped = false; continue }
-   if ch == '\\' { escaped = true; continue }
-   if ch == quote { quote = 0 }
-   continue
-  }
-  if ch == '\\' { i++; continue }
-  if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
-   end := strings.Index(raw[i+2:], "*/")
-   if end < 0 { return -1, false }
-   i += end + 3
-   continue
-  }
-  if ch == '"' || ch == '\\'' { quote = ch; continue }
-  if ch == '(' { depth++ }
-  if ch == ')' {
-   depth--
-   if depth == 0 { return i, true }
-   if depth < 0 { return -1, false }
-  }
- }
- return -1, false
+	if open < 0 || open >= len(raw) || raw[open] != '(' { return -1, false }
+	stack := []byte{'('}
+	var quote byte
+	escaped := false
+	for i := open + 1; i < len(raw); i++ {
+		ch := raw[i]
+		if quote != 0 {
+			if escaped { escaped = false; continue }
+			if ch == '\\' { escaped = true; continue }
+			if ch == quote { quote = 0 }
+			continue
+		}
+		if ch == '\\' { i++; continue }
+		if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
+			end := strings.Index(raw[i+2:], "*/")
+			if end < 0 { return -1, false }
+			i += end + 3
+			continue
+		}
+		if ch == '"' || ch == '\'' { quote = ch; continue }
+		switch ch {
+		case '(', '[', '{':
+			stack = append(stack, ch)
+		case ')', ']', '}':
+			if len(stack) > 0 && ((stack[len(stack)-1] == '(' && ch == ')') || (stack[len(stack)-1] == '[' && ch == ']') || (stack[len(stack)-1] == '{' && ch == '}')) {
+				stack = stack[:len(stack)-1]
+				if len(stack) == 0 { return i, true }
+			}
+		}
+	}
+	return -1, false
 }
 
 func cssVarArguments(body string) (string, string, bool, bool) {
- body = stripCSSComments(body)
- var quote byte
- escaped := false
- depth := 0
- for i := 0; i < len(body); i++ {
-  ch := body[i]
-  if quote != 0 {
-   if escaped { escaped = false; continue }
-   if ch == '\\' { escaped = true; continue }
-   if ch == quote { quote = 0 }
-   continue
-  }
-  if ch == '\\' { i++; continue }
-  if ch == '/' && i+1 < len(body) && body[i+1] == '*' {
-   end := strings.Index(body[i+2:], "*/")
-   if end < 0 { return "", "", false, false }
-   i += end + 3
-   continue
-  }
-  if ch == '"' || ch == '\\'' { quote = ch; continue }
-  if ch == '(' { depth++ }
-  if ch == ')' { depth--; if depth < 0 { return "", "", false, false } }
-  if ch == ',' && depth == 0 {
-   return strings.TrimSpace(body[:i]), strings.TrimSpace(body[i+1:]), true, true
-  }
- }
- if quote != 0 || depth != 0 { return "", "", false, false }
- return strings.TrimSpace(body), "", false, true
+	body = stripCSSComments(body)
+	var quote byte
+	escaped := false
+	var stack []byte
+	for i := 0; i < len(body); i++ {
+		ch := body[i]
+		if quote != 0 {
+			if escaped { escaped = false; continue }
+			if ch == '\\' { escaped = true; continue }
+			if ch == quote { quote = 0 }
+			continue
+		}
+		if ch == '\\' { i++; continue }
+		if ch == '"' || ch == '\'' { quote = ch; continue }
+		switch ch {
+		case '(', '[', '{':
+			stack = append(stack, ch)
+		case ')', ']', '}':
+			if len(stack) > 0 && ((stack[len(stack)-1] == '(' && ch == ')') || (stack[len(stack)-1] == '[' && ch == ']') || (stack[len(stack)-1] == '{' && ch == '}')) {
+				stack = stack[:len(stack)-1]
+			}
+		case ',':
+			if len(stack) == 0 { return strings.TrimSpace(body[:i]), strings.TrimSpace(body[i+1:]), true, true }
+		}
+	}
+	if quote != 0 || len(stack) != 0 { return "", "", false, false }
+	return strings.TrimSpace(body), "", false, true
 }
-
 
 // cssVarFunctionHasIdentifierPrefix checks the preceding CSS token boundary.
 // Comments are removed before tokenization and do not create a boundary.
