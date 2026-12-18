@@ -4700,7 +4700,14 @@ func skipCSSAtRule(raw string) (string, bool) {
 		ch := raw[i]
 		if quote != 0 {
 			if ch == '\\' { next, ok := consumeCSSStringEscape(raw, i); if !ok { return raw, false }; i = next-1; continue }
-			if ch == quote { quote = 0 }
+			if ch == quote {
+				quote = 0
+			} else if ch == '\n' || ch == '\r' || ch == '\f' {
+				// A raw newline ends a bad-string token. Keep scanning so the
+				// malformed at-rule can recover at its next top-level boundary.
+				quote = 0
+				invalid = true
+			}
 			continue
 		}
 		if ch == '\\' { next, ok := consumeCSSIdentifierEscape(raw, i); if !ok { return raw, false }; i = next-1; continue }
@@ -4726,12 +4733,12 @@ func skipCSSAtRule(raw string) (string, bool) {
 				delimiters = delimiters[:len(delimiters)-1]
 			}
 		case ';':
-			if len(delimiters) == 0 && overDepth == 0 { return raw[i+1:], !invalid }
+			if len(delimiters) == 0 && overDepth == 0 { return raw[i+1:], true }
 		case '{':
 			if len(delimiters) == 0 && overDepth == 0 {
 				_, close, ok := cssRuleBlockBounds(raw)
 				if !ok && close < 0 { return raw, false }
-				return raw[close+1:], !invalid
+				return raw[close+1:], true
 			}
 		}
 	}
