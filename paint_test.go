@@ -3100,16 +3100,16 @@ func TestSVGZeroLengthLineAndPolylineCapsAcrossStrokeModes(t *testing.T) {
 		name string
 		markup string
 	}{
-		{name: "line", markup: `<line x1="3" y1="3" x2="3" y2="3"/>`},
-		{name: "polyline", markup: `<polyline points="3,3 3,3"/>`},
+		{name: "line", markup: `<line x1="3" y1="3" x2="3" y2="3"`},
+		{name: "polyline", markup: `<polyline points="3,3 3,3"`},
 	} {
 		for _, mode := range []string{"none", "non-scaling-stroke"} {
 			for _, capStyle := range []string{"round", "square", "butt"} {
 				t.Run(element.name+"/"+mode+"/"+capStyle, func(t *testing.T) {
 					source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
-						` + element.markup + `
-						<g fill="none" stroke="black" stroke-width="2" stroke-linecap="` + capStyle + `"
-							vector-effect="` + mode + `" transform="scale(2)"/>
+						` + element.markup + ` fill="none" stroke="black" stroke-width="2"
+							stroke-linecap="` + capStyle + `" vector-effect="` + mode + `"
+							transform="scale(2)"/>
 					</svg>`)
 					img, err := Render(source, Options{Width: 14, Height: 12})
 					if err != nil {
