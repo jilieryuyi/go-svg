@@ -244,6 +244,39 @@ func markerViewportLength(raw string, reference float64) (float64, error) {
 	return value, nil
 }
 
+// markerPlacementMatrices is the single source of truth for the Marker
+// placement transform. The returned viewportWorld maps Marker viewport
+// coordinates into the destination's user space; non-scaling-stroke markers
+// intentionally use host/device-space vertices and therefore do not prepend
+// the referencing element transform.
+func markerPlacementMatrices(vertex pathPoint, angleDegrees, unitScale float64, transform matrix, nonScaling bool) (matrix, matrix, error) {
+	if !finiteMatrixValue(vertex.x) || !finiteMatrixValue(vertex.y) ||
+		!finiteMatrixValue(angleDegrees) || !finiteMatrixValue(unitScale) || unitScale < 0 {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	radians := angleDegrees * math.Pi / 180
+	if !finiteMatrixValue(radians) {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	placement := matrix{a: 1, d: 1, e: vertex.x, f: vertex.y}.
+		mul(matrix{a: math.Cos(radians), b: math.Sin(radians), c: -math.Sin(radians), d: math.Cos(radians)}).
+		mul(matrix{a: unitScale, d: unitScale})
+	if !placement.finite() {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	if nonScaling {
+		return placement, placement, nil
+	}
+	if !transform.finite() {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	viewportWorld, err := multiplyFiniteMatrices(transform, placement)
+	if err != nil {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	return placement, viewportWorld, nil
+}
+
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
@@ -313,12 +346,9 @@ if nonScalingMarker {
                 var in,out []pathPoint
                 if nonScalingMarker { if pi<len(markerIncoming){in=markerIncoming[pi]};if pi<len(markerOutgoing){out=markerOutgoing[pi]} } else { if pi<len(incoming){in=incoming[pi]};if pi<len(outgoing){out=outgoing[pi]} }
                 angle:=markerOrientation(orient,orientationPoints,in,out,index,pi<len(closed)&&closed[pi],spec.position)
-                rad:=angle*math.Pi/180
                 vertex:=points[index];if nonScalingMarker {vertex=markerPaths[pi][index]}
-                placement:=matrix{a:1,d:1,e:vertex.x,f:vertex.y}.mul(matrix{a:math.Cos(rad),b:math.Sin(rad),c:-math.Sin(rad),d:math.Cos(rad)}).mul(matrix{a:unitScale,d:unitScale})
-                var viewportWorld matrix;var err error
-                if nonScalingMarker {viewportWorld=placement} else {viewportWorld,err=multiplyFiniteMatrices(transform,placement)}
-                if err!=nil{leaveMarkerReference();return ErrUnsupportedTransform}
+                _,viewportWorld,placementErr:=markerPlacementMatrices(vertex,angle,unitScale,transform,nonScalingMarker)
+                if placementErr!=nil{leaveMarkerReference();return placementErr}
 				// A marker establishes its own viewport. Render into an isolated
 				// surface so the viewport can clip overflow before compositing.
 				layer,release,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{leaveMarkerReference();return allocErr}
