@@ -9220,3 +9220,12 @@ Added `TestSVGObjectBoundingBoxClipUseViewportInstances` to cover two independen
 Static review found matching use-level width/height override and x/y placement handling in geometry measurement and raster traversal. This pass records the parity contract without claiming a proven implementation defect. Runtime execution remains pending.
 
 Next L1345: cover non-zero viewBox origins, preserveAspectRatio modes, nested viewport overflow clipping, and transformed use instances.
+
+ 
+## L1345 — nested viewport mapping and transformed use instances (2026-12-18)
+
+Added `TestNestedSVGViewportMatrixNonZeroViewBoxPreserveAspectRatio` for non-zero viewBox origins across meet/slice/none and alignment, plus `TestSVGObjectBoundingBoxClipUseTransformedNonZeroViewBox` for a transformed symbol use instance under an objectBoundingBox clip.
+
+Static review confirms the viewport mapping computes alignment scale/offset and subtracts the viewBox origin before composing with the parent transform. No production-code defect was established. Runtime execution remains pending.
+
+Next L1346: exercise nested viewport overflow hidden/visible clipping through objectBoundingBox clips and transformed referenced SVG instances.

@@ -42713,3 +42713,59 @@ func TestSVGObjectBoundingBoxClipUseViewportInstances(t *testing.T) {
 		})
 	}
 }
+
+
+// L1345: nested SVG viewport mapping must subtract non-zero viewBox origins
+// after resolving the selected preserveAspectRatio alignment and scaling mode.
+func TestNestedSVGViewportMatrixNonZeroViewBoxPreserveAspectRatio(t *testing.T) {
+	tests := []struct {
+		name, preserve string
+		want matrix
+	}{
+		{name: "meet centered", preserve: "xMidYMid meet", want: matrix{a: 2, d: 2, e: 20, f: 25}},
+		{name: "slice centered", preserve: "xMidYMid slice", want: matrix{a: 4, d: 4, e: 20, f: 35}},
+		{name: "none nonuniform", preserve: "none", want: matrix{a: 4, d: 2, e: 20, f: 25}},
+		{name: "meet max aligned", preserve: "xMaxYMax meet", want: matrix{a: 2, d: 2, e: 30, f: 25}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			node := &svgNode{name: "svg", attrs: map[string]string{
+				"x": "10", "y": "15", "width": "40", "height": "20",
+				"viewBox": "-5 -5 10 10", "preserveAspectRatio": tt.preserve,
+			}}
+			got, visible, err := nestedSVGViewportMatrix(node, identity(), 40, 20, 100, 100, 16, 16)
+			if err != nil { t.Fatalf("nestedSVGViewportMatrix() error = %v", err) }
+			if !visible { t.Fatal("nestedSVGViewportMatrix() visible = false, want true") }
+			if got != tt.want { t.Fatalf("nested viewport matrix = %#v, want %#v", got, tt.want) }
+		})
+	}
+}
+
+// L1345: transformed use instances must preserve independent viewport placement
+// and clipping when the referenced SVG has a non-zero viewBox origin.
+func TestSVGObjectBoundingBoxClipUseTransformedNonZeroViewBox(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+		<defs>
+			<symbol id="shape" viewBox="-5 -5 10 10" preserveAspectRatio="none">
+				<rect x="-5" y="-5" width="10" height="10" fill="#20c040"/>
+			</symbol>
+			<clipPath id="bbox-clip" clipPathUnits="objectBoundingBox"><rect width="1" height="1"/></clipPath>
+		</defs>
+		<use href="#shape" x="10" y="5" width="20" height="10"
+			transform="translate(5 3) scale(1.5)" clip-path="url(#bbox-clip)"/>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 80, Height: 40})
+	if err != nil { t.Fatalf("Render transformed non-zero viewBox use instance: %v", err) }
+	for y := 0; y < 40; y++ {
+		for x := 0; x < 80; x++ {
+			want := x >= 22 && x < 52 && y >= 10 && y < 25
+			got := img.RGBAAt(x, y)
+			if want && (got.G < 200 || got.A < 240) {
+				t.Fatalf("pixel (%d,%d) = %#v; want visible transformed instance", x, y, got)
+			}
+			if !want && got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v; want transparent outside transformed instance", x, y, got)
+			}
+		}
+	}
+}

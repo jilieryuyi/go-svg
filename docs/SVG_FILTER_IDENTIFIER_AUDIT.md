@@ -179,3 +179,12 @@ Added `TestSVGObjectBoundingBoxClipUseViewportInstances` in the existing `filter
 Static path review: the geometry prepass clones referenced `symbol`/`svg` definitions, applies use-level width/height overrides, enters the target reference scope, measures the nested viewport/viewBox subtree, and then applies the target transform plus use x/y. Raster traversal independently applies the same viewport overrides and use offset before entering the referenced subtree. No concrete transform-order defect was established in this review; this regression locks the per-instance viewport isolation contract. Runtime tests remain unexecuted.
 
 Next L1345: extend viewport parity coverage to non-zero viewBox origins, preserveAspectRatio meet/slice/none, nested viewport overflow clipping, and transformed use instances.
+
+ 
+## L1345 — non-zero viewBox origin, preserveAspectRatio, and transformed use
+
+Added two focused regressions in `filter_test.go`: `TestNestedSVGViewportMatrixNonZeroViewBoxPreserveAspectRatio` directly checks nested viewport matrices for centered `meet`, centered `slice`, non-uniform `none`, and max-aligned `meet` with a negative/non-zero viewBox origin; `TestSVGObjectBoundingBoxClipUseTransformedNonZeroViewBox` exercises a transformed symbol instance under an objectBoundingBox clip.
+
+The direct matrix expectations independently account for viewport x/y placement, alignment offsets, scale selection, and subtraction of the viewBox minimum. The render regression checks the resulting translated/scaled instance's painted bounds and ensures no paint leaks outside it. This pass adds no production-code change because static review of `nestedSVGViewportMatrix` found the expected viewBox-origin and preserveAspectRatio mapping sequence.
+
+Runtime tests remain unexecuted. Next L1346: add end-to-end objectBoundingBox clip checks for nested viewport overflow hidden/visible and compare clipped output for transformed referenced SVG instances.
