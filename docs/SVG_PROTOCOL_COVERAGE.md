@@ -10444,3 +10444,9 @@ Added `TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths` to the
 This combines the sampling-cap fallback trigger with subpath phase-reset assertions. It does not yet compare ordinary and `non-scaling-stroke` coordinate calibration in this combined fixture; L1452 remains the dedicated local/host distance parity test.
 
 **Evidence: authored / source-reviewed / runtime-unverified.** Go tests have not been executed.
+
+### L1456 — fallback coordinate calibration and vector effects
+
+Expanded `TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths` in the existing `paint_test.go`. The test independently measures the retained display geometry in local space and under the fixture's non-uniform transform, explicitly including closed-subpath closure. It then compares pathLength-calibrated output against explicit dash distances for both ordinary transformed strokes and `non-scaling-stroke`. The combined fixture retains degenerate-subpath pixel parity and visible-output assertions for the closed and following open subpaths.
+
+**Evidence: authored / source-reviewed / runtime-unverified.** Go tests, formatting, and browser comparison have not been executed.
