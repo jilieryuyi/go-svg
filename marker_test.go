@@ -12394,3 +12394,47 @@ func TestMarkerPlacementMatricesRejectInvalidGeometry(t *testing.T) {
 		})
 	}
 }
+
+
+// L1637: Marker content mapping must reuse nested SVG viewBox mapping and
+// apply refX/refY only after that mapping has been established.
+func TestMarkerViewportContentMatrixAppliesViewBoxThenReferencePoint(t *testing.T) {
+	markerSVG := &svgNode{name: "svg", attrs: map[string]string{
+		"width": "200", "height": "100", "viewBox": "10 20 100 50",
+		"preserveAspectRatio": "none",
+	}}
+	got, visible, err := markerViewportContentMatrix(markerSVG, identity(), 200, 100, 5, 7, 16, 16)
+	if err != nil {
+		t.Fatalf("markerViewportContentMatrix() error = %v", err)
+	}
+	if !visible {
+		t.Fatal("marker viewport unexpectedly not visible")
+	}
+	want := matrix{a: 2, d: 2, e: -30, f: -54}
+	if got != want {
+		t.Errorf("mapped content matrix = %#v, want %#v", got, want)
+	}
+}
+
+func TestMarkerViewportContentMatrixPreservesHiddenAndInvalidViewBox(t *testing.T) {
+	t.Run("zero viewBox is non-rendering", func(t *testing.T) {
+		markerSVG := &svgNode{name: "svg", attrs: map[string]string{
+			"width": "20", "height": "10", "viewBox": "0 0 0 10",
+		}}
+		got, visible, err := markerViewportContentMatrix(markerSVG, identity(), 20, 10, 0, 0, 16, 16)
+		if err != nil {
+			t.Fatalf("markerViewportContentMatrix() error = %v", err)
+		}
+		if visible {
+			t.Fatalf("visible = true, matrix = %#v; want non-rendering viewport", got)
+		}
+	})
+	t.Run("invalid viewBox propagates", func(t *testing.T) {
+		markerSVG := &svgNode{name: "svg", attrs: map[string]string{
+			"width": "20", "height": "10", "viewBox": "0 0 nope 10",
+		}}
+		if _, _, err := markerViewportContentMatrix(markerSVG, identity(), 20, 10, 0, 0, 16, 16); err == nil {
+			t.Fatal("markerViewportContentMatrix() error = nil, want invalid viewBox error")
+		}
+	})
+}
