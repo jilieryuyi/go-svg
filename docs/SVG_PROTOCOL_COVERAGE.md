@@ -12349,3 +12349,5 @@ Extended the shared selector-evaluation budget to structural pseudo-class siblin
 **Progress:** source audit 100% for this increment; implementation 100% for the listed structural and sibling traversal paths; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
 
 L1786 adds regression coverage for CSS hexadecimal escapes, escaped quotes, escaped identifier characters, and malformed escape rejection; runtime and independent-renderer validation remain pending.
+
+L1787 removes duplicate caller-budget deductions for CSS attribute selectors by charging the complete attribute span once and bounding nested decoding against that charged span; runtime verification remains pending.
