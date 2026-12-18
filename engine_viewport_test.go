@@ -14983,3 +14983,52 @@ func TestForeignObjectRenderGeometryUsesSelectedFontXHeight(t *testing.T) {
 		t.Fatalf("outside selected-font foreignObject viewport = %#v, want transparent", outside)
 	}
 }
+
+
+// L1510: display:none geometry must be skipped before resolving font metrics.
+// A closed provider face makes accidental metric lookup observable as an error.
+func TestHiddenGeometryDoesNotResolveUnavailableFont(t *testing.T) {
+	budget := &temporarySurfaceBudget{
+		fontProvider: foreignFontProviderAdapter{
+			provider: selectedXHeightRenderTestFontProvider{
+				face: &selectedXHeightRenderTestFontFace{
+					testPublicFontFace: testPublicFontFace{closed: true},
+				},
+			},
+		},
+	}
+	cases := []struct {
+		name string
+		node *svgNode
+	}{
+		{
+			name: "presentation attribute",
+			node: &svgNode{name: "g", attrs: map[string]string{
+				"display": "none", "font-family": "Example Sans", "font-size": "20px",
+			}, children: []*svgNode{{
+				name: "rect", attrs: map[string]string{"width": "10", "height": "10"},
+			}}},
+		},
+		{
+			name: "inline style",
+			node: &svgNode{name: "g", attrs: map[string]string{
+				"style": "display:none", "font-family": "Example Sans", "font-size": "20px",
+			}, children: []*svgNode{{
+				name: "rect", attrs: map[string]string{"width": "10", "height": "10"},
+			}}},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := nodeGeometryBoundsWithStyle(
+				tc.node, nil, nil, budget, svgStyle{fontSize: 16},
+			)
+			if err != nil {
+				t.Fatalf("hidden geometry unexpectedly resolved font metrics: %v", err)
+			}
+			if got.valid {
+				t.Fatalf("display:none geometry bounds = %#v, want empty bounds", got)
+			}
+		})
+	}
+}
