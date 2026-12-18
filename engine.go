@@ -4056,6 +4056,11 @@ func cssIdentifierEnd(s string, i int) (int, bool) {
 	return i,i>start
 }
 func decodeCSSIdentifier(raw string) (string,bool) {
+	budget:=maxCSSHasTraversalNodes
+	return decodeCSSIdentifierWithinBudget(raw,&budget)
+}
+func decodeCSSIdentifierWithinBudget(raw string,budget *int) (string,bool) {
+	if budget==nil||len(raw)>*budget{if budget!=nil{*budget=0};return "",false};*budget-=len(raw)
 	var out strings.Builder
 	for i:=0;i<len(raw);{
 		if raw[i]!='\\'{r,size:=utf8.DecodeRuneInString(raw[i:]);if r==utf8.RuneError&&size==1{return "",false};out.WriteRune(r);i+=size;continue}
@@ -4174,6 +4179,11 @@ func consumeCSSStringEscape(s string,i int)(int,bool){
 	}
 }
 func decodeCSSString(raw string) (string,bool) {
+	budget:=maxCSSHasTraversalNodes
+	return decodeCSSStringWithinBudget(raw,&budget)
+}
+func decodeCSSStringWithinBudget(raw string,budget *int) (string,bool) {
+	if budget==nil||len(raw)>*budget{if budget!=nil{*budget=0};return "",false};*budget-=len(raw)
 	var out strings.Builder
 	for i:=0;i<len(raw);{
 		if raw[i]!='\\'{r,size:=utf8.DecodeRuneInString(raw[i:]);if r==utf8.RuneError&&size==1{return "",false};out.WriteRune(r);i+=size;continue}
@@ -4894,7 +4904,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 	if budget==nil{return 0,0,0,false};for i:=0;i<len(s);{if *budget<=0{return 0,0,0,false};*budget--;
 		switch s[i] {
 		case '#','.' :
-			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifier(s[st:i]);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
+			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifierWithinBudget(s[st:i],budget);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
 			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if j-i>*budget{*budget=0;return 0,0,0,false};*budget-=j-i;if _,_,_,valid:=parseCSSAttribute(s[i:j]);!valid{return 0,0,0,false};classes++;i=j
 		case ':':
