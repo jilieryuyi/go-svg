@@ -10770,7 +10770,7 @@ func TestSVGFilterCompositeArithmeticAcceptsLargeFiniteCoefficients(t *testing.T
 func TestSVGFilterCompositeArithmeticRejectsNonFiniteCoefficients(t *testing.T) {
 	for _, coefficient := range []string{"NaN", "Inf", "-Inf"} {
 		t.Run(coefficient, func(t *testing.T) {
-			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:f="urn:foreign" width="8" height="8">
 				<defs><filter id="f">
 					<feComposite in="SourceGraphic" in2="SourceGraphic" operator="arithmetic" k1="` + coefficient + `"/>
 				</filter></defs>
@@ -41403,6 +41403,21 @@ func TestSVGFilterCustomIdentEscapesAffectRenderedOutput(t *testing.T) {
 		{
 			name: "trailing NBSP survives feMergeNode lookup",
 			filter: `<feFlood flood-color="#00ff00" result="paint&#xA0;"/><feMerge><feMergeNode in="paint&#xA0;"/></feMerge>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "foreign namespace result and input do not alias SVG attributes",
+			filter: `<feFlood flood-color="#00ff00" f:result="paint"/><feFlood flood-color="#ff0000"/><feOffset f:in="paint" dx="0" dy="0"/>`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "duplicate result name resolves to latest preceding primitive",
+			filter: `<feFlood flood-color="#00ff00" result="paint"/><feFlood flood-color="#0000ff" result="paint"/><feOffset in="paint" dx="0" dy="0"/>`,
+			want: color.RGBA{B: 255, A: 255},
+		},
+		{
+			name: "whitespace-only input behaves as omitted",
+			filter: `<feFlood flood-color="#00ff00" result=" "/><feOffset in="   " dx="0" dy="0"/>`,
 			want: color.RGBA{G: 255, A: 255},
 		},
 	}
