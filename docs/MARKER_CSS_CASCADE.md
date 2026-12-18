@@ -264,3 +264,24 @@ Compared `markerCascadeProperty` with the generic `stylesheetProperty` / `styleP
 - These are structural differences, not yet demonstrated conformance defects. The new render tests cover the presentation-hint rollback boundary; no production cascade code was changed in this increment.
 
 Potential follow-up: build cross-property conformance fixtures for the shared cascade primitives (importance, layer order, inline style, and rollback) while keeping shorthand expansion and SVG presentation-hint handling explicitly Marker-aware.
+
+
+## Increment: SVG 1.1 clip CSS-wide keywords and layer rollback
+
+Added `TestMarkerClipCSSWideKeywordsAndLayerRollback` to the existing `marker_test.go`. The grouped computed-style matrix covers:
+
+- Explicit `inherit` taking the parent's computed clip.
+- `initial` and `unset` selecting the non-inherited initial value `auto`.
+- Author `revert` selecting `auto` rather than exposing the presentation attribute.
+- No declaration leaving Marker clip non-inherited.
+- `revert-layer` exposing a lower named author layer.
+- `revert-layer` exposing the SVG presentation hint only after all author-layer candidates are removed.
+
+The test is committed but has **not** been executed. This is authored/source-reviewed coverage, not runtime acceptance.
+
+## Next steps
+
+1. Run the focused Marker clip cascade test and inspect any failing cascade assumptions.
+2. Compare CSS-wide keyword behavior with the shared presentation-property cascade primitives; consolidate only if the property-specific SVG hint semantics remain intact.
+3. Continue the SVG 1.1 clip applicability audit for viewport-establishing elements, pattern, and marker without duplicating nested-SVG coverage.
+4. Run full Go test/vet suites and independent renderer comparisons when local execution is available.
