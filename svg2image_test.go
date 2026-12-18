@@ -1271,3 +1271,61 @@ func TestPolygonPolylinePointListRenderingRejectsMalformedGeometry(t *testing.T)
 		})
 	}
 }
+
+
+// L1847: basic-shape geometry lengths share SVG viewport bases and reject
+// negative/invalid dimensions without leaking paint.
+func TestBasicShapeGeometryLengthResolutionMatrix(t *testing.T) {
+	closeTo := func(got, want float64) bool { return math.Abs(got-want) < 1e-9 }
+	if got := svgViewportLength("25%", -1, 200, 16, 16); !closeTo(got, 50) {
+		t.Fatalf("25%% viewport length = %v, want 50", got)
+	}
+	if got := svgViewportLength("1e999", -1, 200, 16, 16); got != -1 {
+		t.Fatalf("overflowing geometry length = %v, want fallback -1", got)
+	}
+	if got := svgViewportLength("NaN", -1, 200, 16, 16); got != -1 {
+		t.Fatalf("non-finite geometry length = %v, want fallback -1", got)
+	}
+	if got := svgCircleRadius("-2", 200, 100, 16, 16); got != 0 {
+		t.Fatalf("negative circle radius = %v, want zero", got)
+	}
+	if got := svgCircleRadius("10%", 200, 100, 16, 16); !closeTo(got, svgViewportNormalizedDiagonal(200, 100)*0.1) {
+		t.Fatalf("percentage circle radius = %v, want normalized-diagonal percentage", got)
+	}
+	if rx, ry := svgEllipseRadii("10%", "20%", 200, 100, 16, 16); !closeTo(rx, 20) || !closeTo(ry, 20) {
+		t.Fatalf("percentage ellipse radii = (%v,%v), want (20,20)", rx, ry)
+	}
+	if rx, ry := svgRectCornerRadii("auto", "25%", 200, 100, 80, 40, 16, 16); !closeTo(rx, 20) || !closeTo(ry, 20) {
+		t.Fatalf("auto/clamped rect radii = (%v,%v), want (20,20)", rx, ry)
+	}
+	line := &svgNode{name: "line", attrs: map[string]string{"x1": "10%", "y1": "20%", "x2": "90%", "y2": "80%"}}
+	endpoints := svgLineEndpoints(line, 200, 100, 16, 16)
+	if len(endpoints) != 2 || !closeTo(endpoints[0].x, 20) || !closeTo(endpoints[0].y, 20) ||
+		!closeTo(endpoints[1].x, 180) || !closeTo(endpoints[1].y, 80) {
+		t.Fatalf("percentage line endpoints = %#v, want [(20,20),(180,80)]", endpoints)
+	}
+
+	invalidSVGs := []struct {
+		name string
+		elem string
+	}{
+		{name: "negative rectangle width", elem: `<rect x="2" y="2" width="-5" height="10" fill="red" stroke="blue" stroke-width="2"/>`},
+		{name: "negative rectangle height", elem: `<rect x="2" y="2" width="10" height="-5" fill="red" stroke="blue" stroke-width="2"/>`},
+		{name: "negative circle radius", elem: `<circle cx="10" cy="10" r="-4" fill="red" stroke="blue" stroke-width="2"/>`},
+		{name: "non-finite rectangle width", elem: `<rect x="2" y="2" width="NaN" height="10" fill="red"/>`},
+	}
+	for _, tc := range invalidSVGs {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">` + tc.elem + `</svg>`)
+			img, err := Render(src, Options{Width: 24, Height: 24})
+			if err != nil { t.Fatalf("Render(%s): %v", tc.name, err) }
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 24; x++ {
+					if got := img.At(x, y).(color.RGBA); got.A != 0 {
+						t.Fatalf("%s painted pixel (%d,%d): %#v; want transparent", tc.name, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
