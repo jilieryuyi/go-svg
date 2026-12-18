@@ -16036,3 +16036,45 @@ func TestNestedSVGViewportOverflowDefaultAndVisibleValues(t *testing.T) {
 		})
 	}
 }
+
+// L1552: CSS declarations and CSS-wide overflow keywords resolve before
+// nested viewport clipping is selected; inherit uses the parent computed value.
+func TestNestedSVGViewportOverflowCSSDeclarationsAndWideKeywords(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		rootOverflow  string
+		childOverflow string
+		wantOutside   bool
+	}{
+		{name: "style-visible", childOverflow: `style="overflow: visible"`, wantOutside: true},
+		{name: "style-hidden", childOverflow: `style="overflow: hidden"`, wantOutside: false},
+		{name: "initial", childOverflow: `overflow="initial"`, wantOutside: true},
+		{name: "unset", childOverflow: `overflow="unset"`, wantOutside: true},
+		{name: "inherit-visible", rootOverflow: `overflow="visible"`, childOverflow: `overflow="inherit"`, wantOutside: true},
+		{name: "inherit-hidden", rootOverflow: `overflow="hidden"`, childOverflow: `overflow="inherit"`, wantOutside: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rootAttr := ""
+			if tc.rootOverflow != "" {
+				rootAttr = " " + tc.rootOverflow
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"` + rootAttr + `>
+				<svg x="10" y="5" width="10" height="10" ` + tc.childOverflow + `>
+					<rect x="0" y="0" width="20" height="10" fill="blue"/>
+				</svg>
+			</svg>`)
+			img, err := Render(src, Options{Width: 40, Height: 30})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			outside := img.RGBAAt(22, 10)
+			if tc.wantOutside {
+				if outside != (color.RGBA{B: 255, A: 255}) {
+					t.Errorf("outside viewport pixel = %#v, want opaque blue", outside)
+				}
+			} else if outside != (color.RGBA{}) {
+				t.Errorf("outside viewport pixel = %#v, want transparent", outside)
+			}
+		})
+	}
+}
