@@ -3146,3 +3146,71 @@ func TestSVGPolygonRepeatedVertexPreservesDashedStroke(t *testing.T) {
 		t.Fatal("repeated zero-length polygon edge changed dashed stroke raster")
 	}
 }
+
+
+// L1401: SVG 2 linecaps also define the shape of zero-length closed
+// subpaths; this is distinct from the ordinary open-subpath endpoint rule.
+func TestSVGClosedZeroLengthSubpathLineCaps(t *testing.T) {
+	for _, mode := range []string{"none", "non-scaling-stroke"} {
+		for _, capStyle := range []string{"round", "square", "butt"} {
+			t.Run(mode+"/"+capStyle, func(t *testing.T) {
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12">
+					<path d="M3 3 L3 3 Z" transform="scale(2)" fill="none" stroke="black"
+						stroke-width="2" stroke-linecap="` + capStyle + `"
+						vector-effect="` + mode + `"/>
+				</svg>`)
+				img, err := Render(source, Options{Width: 14, Height: 12})
+				if err != nil {
+					t.Fatalf("Render closed zero-length subpath (%s): %v", mode, err)
+				}
+				painted := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA).A > 0
+				if want := capStyle != "butt"; painted != want {
+					t.Errorf("closed zero-length subpath painted=%v, want %v for %s cap", painted, want, capStyle)
+				}
+			})
+		}
+	}
+}
+
+// For a non-degenerate closed subpath, the seam is a join, not two capped
+// endpoints; changing stroke-linecap must not change its raster.
+func TestSVGClosedPathSeamUsesLineJoinNotLineCap(t *testing.T) {
+	render := func(capStyle string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+			<path d="M3 3 H12 V12 H3 Z" fill="none" stroke="black" stroke-width="3"
+				stroke-linejoin="miter" stroke-linecap="` + capStyle + `"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 16, Height: 16})
+		if err != nil {
+			t.Fatalf("Render closed path with %s linecap: %v", capStyle, err)
+		}
+		return img
+	}
+	if !bytes.Equal(render("butt").Pix, render("round").Pix) ||
+		!bytes.Equal(render("butt").Pix, render("square").Pix) {
+		t.Fatal("closed-path seam changed when only stroke-linecap changed")
+	}
+}
+
+// An explicit zero-length closepath segment must preserve the same closed
+// geometry, dash phase, and seam join as the implicit non-zero closepath edge.
+func TestSVGZeroLengthClosepathPreservesDashedClosedStroke(t *testing.T) {
+	render := func(data string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+			<path d="` + data + `" fill="none" stroke="black" stroke-width="2"
+				stroke-dasharray="3 2" stroke-dashoffset="1" stroke-linejoin="round"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 16, Height: 16})
+		if err != nil {
+			t.Fatalf("Render closed path %q: %v", data, err)
+		}
+		return img
+	}
+	implicitClose := render("M2 2 H12 V12 H2 Z")
+	explicitLineThenZeroClose := render("M2 2 H12 V12 H2 2 Z")
+	if !bytes.Equal(implicitClose.Pix, explicitLineThenZeroClose.Pix) {
+		t.Fatal("zero-length closepath changed dashed closed-stroke raster")
+	}
+}
