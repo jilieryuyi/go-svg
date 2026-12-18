@@ -11012,3 +11012,8 @@ Added a skewY/rotation/translation/non-uniform-scale regression combined with ob
 ## 2026-12-18 — Transform-origin interaction increment L1541
 
 Added a combined skewX/skewY/rotation/translation/non-uniform-scale regression with a fill-box center transform-origin and objectBoundingBox clipping. The test checks that the pivot remains at its translated location and that the original untransformed position stays transparent. Source/test evidence only; runtime and independent-renderer acceptance remain pending. No overall protocol coverage percentage is implied.
+
+
+## 2026-12-18 — Nested instance transform increment L1542
+
+Added a two-level use/reference fixture with x/y placement and translate transforms at both instance levels. Pixel assertions target the composed result and reject several uncomposed/intermediate locations. The source is committed but runtime-unverified; independent SVG renderer comparison remains pending. Rotation, scale, and clipping interactions in nested use trees remain open.
