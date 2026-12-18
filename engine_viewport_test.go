@@ -19776,3 +19776,54 @@ func TestForeignObjectPreWrapBreakOpportunityAcrossInlineNodes(t *testing.T) {
 		if box.lines[0].width!=40 { t.Errorf("first line width=%v, want 40", box.lines[0].width) }
 	})
 }
+
+
+// L1719: preserved consecutive spaces and tabs remain observable when
+// pre-wrap creates a soft-wrap opportunity between adjacent characters.
+func TestForeignObjectPreWrapConsecutiveWhitespaceWrapping(t *testing.T) {
+	makeRoot := func(value string) *foreignLayoutNode {
+		return &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+			{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{
+				{kind: foreignLayoutText, text: value},
+			}},
+		}}
+	}
+	t.Run("consecutive spaces", func(t *testing.T) {
+		box, err := layoutForeignObject(makeRoot("a  b"), 16, 100)
+		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+		if len(box.lines)!=2 || box.lines[0].text!="a " || box.lines[1].text!=" b" {
+			t.Fatalf("lines=%#v, want preserved spaces split at the soft-wrap opportunity", box.lines)
+		}
+		if box.lines[0].width!=16 || box.lines[1].width!=16 {
+			t.Errorf("line widths=(%v,%v), want (16,16)", box.lines[0].width, box.lines[1].width)
+		}
+	})
+	t.Run("consecutive tabs", func(t *testing.T) {
+		box, err := layoutForeignObject(makeRoot("a\t\tb"), 40, 100)
+		if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+		if len(box.lines)!=2 || box.lines[0].text!="a\t" || box.lines[1].text!="\tb" {
+			t.Fatalf("lines=%#v, want preserved tabs split at the soft-wrap opportunity", box.lines)
+		}
+		if box.lines[0].width!=40 || box.lines[1].width!=40 {
+			t.Errorf("line widths=(%v,%v), want (40,40)", box.lines[0].width, box.lines[1].width)
+		}
+	})
+}
+
+// L1720: a collapsed separator from normal remains the boundary opportunity
+// when the following inline switches to pre-wrap.
+func TestForeignObjectNormalToPreWrapInlineTransition(t *testing.T) {
+	root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", children: []*foreignLayoutNode{
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "normal"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "ab "},
+		}},
+		{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{
+			{kind: foreignLayoutText, text: "cd"},
+		}},
+	}}
+	box, err := layoutForeignObject(root, 24, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.lines)!=2 || box.lines[0].text!="ab " || box.lines[1].text!="cd" {
+		t.Fatalf("lines=%#v, want collapsed normal separator retained as transition break opportunity", box.lines)
+	}
+}
