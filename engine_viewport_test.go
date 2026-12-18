@@ -4790,6 +4790,41 @@ func TestComputedPreserveAspectRatioInvalidValuesUseInitial(t *testing.T) {
 	}
 }
 
+func TestComputedPreserveAspectRatioExplicitInheritAndInitial(t *testing.T) {
+	tests := []struct {
+		name string
+		parent string
+		child string
+		want string
+	}{
+		{name: "explicit inherit uses parent value", parent: `preserveAspectRatio="xMaxYMin slice"`, child: `style="preserveAspectRatio: inherit"`, want: "xMaxYMin slice"},
+		{name: "initial ignores parent value", parent: `preserveAspectRatio="xMaxYMin slice"`, child: `style="preserveAspectRatio: initial"`, want: "xMidYMid meet"},
+		{name: "unset uses non-inherited initial value", parent: `preserveAspectRatio="xMaxYMin slice"`, child: `style="preserveAspectRatio: unset"`, want: "xMidYMid meet"},
+		{name: "inherit resolves invalid parent to initial", parent: `preserveAspectRatio="xCenterYMid"`, child: `style="preserveAspectRatio: inherit"`, want: "xMidYMid meet"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			markup := `<svg xmlns="http://www.w3.org/2000/svg" ` + tt.parent + `><svg id="target" ` + tt.child + `/></svg>`
+			root, err := parseSVG(strings.NewReader(markup))
+			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+			got, err := computedPreserveAspectRatio(root.children[0])
+			if err != nil { t.Fatalf("computedPreserveAspectRatio() error = %v", err) }
+			if got != tt.want { t.Fatalf("computedPreserveAspectRatio() = %q, want %q", got, tt.want) }
+		})
+	}
+}
+
+func TestPreserveAspectRatioNoneIgnoresMeetOrSlice(t *testing.T) {
+	base := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><svg width="80" height="40" viewBox="0 0 20 20" preserveAspectRatio="none MODE"><rect width="20" height="20" fill="red"/></svg></svg>`
+	meet, err := Render([]byte(strings.Replace(base, "MODE", "meet", 1)), Options{Width: 80, Height: 40})
+	if err != nil { t.Fatalf("Render(none meet) error = %v", err) }
+	slice, err := Render([]byte(strings.Replace(base, "MODE", "slice", 1)), Options{Width: 80, Height: 40})
+	if err != nil { t.Fatalf("Render(none slice) error = %v", err) }
+	if !bytes.Equal(meet.Pix, slice.Pix) {
+		t.Fatal("preserveAspectRatio=none produced different pixels for meet and slice")
+	}
+}
+
 func TestComputedPreserveAspectRatioRevertLayerUsesInitial(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><svg id="target" preserveAspectRatio="xMaxYMax" style="preserveAspectRatio: revert-layer"/></svg>`))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
