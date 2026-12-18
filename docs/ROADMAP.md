@@ -16465,3 +16465,16 @@ Added a transformed `<use>` regression for a referenced SVG with `xMidYMax slice
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Tests remain grouped in `engine_viewport_test.go`. Two-level `<use>` clip intersections, rotated ancestors, and other slice alignments remain outstanding.
+
+
+## 2026-12-18 — L1611: nested slice mapping with two instance ClipPaths
+
+Added a two-level `<use>` case with an inner referenced SVG using `xMinYMid slice`. Separate ClipPaths constrain the inner and outer instances, while the outer symbol also applies hidden viewport overflow. Assertions target the intersection and areas excluded by clipping despite the referenced SVG allowing visible overflow.
+
+**Progress: 2/3 tasks complete (67%).**
+
+- [x] Cover nested referenced-SVG `xMinYMid slice` mapping.
+- [x] Verify independent inner/outer ClipPaths intersect with the outer hidden viewport.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Tests remain grouped in `engine_viewport_test.go`. Rotated/non-uniformly scaled ancestors and additional alignment modes remain outstanding.
