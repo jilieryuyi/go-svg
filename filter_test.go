@@ -42387,3 +42387,50 @@ func TestSVGFilterGroupClipPathLimitsBackdropPublication(t *testing.T) {
 		}
 	}
 }
+
+
+// L1338: nested container clips intersect before descendant backdrop
+// contributions are published to the enclosing background owner.
+func TestSVGFilterNestedGroupClipPathsLimitBackdropPublication(t *testing.T) {
+	svg := \`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<clipPath id="outer-clip">
+				<rect x="1" y="0" width="6" height="4"/>
+			</clipPath>
+			<clipPath id="inner-clip">
+				<rect x="3" y="1" width="2" height="2"/>
+			</clipPath>
+			<filter id="read-parent-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="probe-parent-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="1" width="8" height="2" fill="#d02010" opacity="0.5"/>
+			<g clip-path="url(#outer-clip)">
+				<g clip-path="url(#inner-clip)">
+					<rect x="0" y="1" width="8" height="2" fill="#20c040" filter="url(#read-parent-alpha)"/>
+				</g>
+			</g>
+			<rect x="0" y="1" width="8" height="2" fill="#2040e0" filter="url(#probe-parent-alpha)"/>
+		</g>
+	</svg>\`
+	img, err := Render([]byte(svg), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render nested group clip-path backdrop fixture: %v", err)
+	}
+	for y := 1; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 3 && x < 5 {
+				if got.A < 238 || got.A > 242 || got.B == 0 {
+					t.Fatalf("inside nested clip intersection at (%d,%d) = %#v; want backdrop contribution from clipped green content", x, y, got)
+				}
+			} else if got.A < 190 || got.A > 193 {
+				t.Fatalf("outside nested clip intersection at (%d,%d) = %#v; nested clipped-out green content leaked into parent backdrop", x, y, got)
+			}
+		}
+	}
+}

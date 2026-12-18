@@ -123,3 +123,10 @@ This isolates group clip-path publication from nested SVG viewport clipping (L13
 ## Next slice — L1338
 
 Audit clip-path application on nested containers that themselves contain backdrop-reading descendants. Verify whether the clip is applied before any descendant contribution becomes visible to the enclosing background owner; add a regression test only if a distinct boundary/ordering case is not already covered by L1337.
+
+
+## L1338 — nested container clip-path publication boundary
+
+Added `TestSVGFilterNestedGroupClipPathsLimitBackdropPublication` to the existing `filter_test.go`. The fixture nests two independently clipped containers around a backdrop-reading descendant and probes the enclosing `BackgroundAlpha` from a later sibling. Only the intersection of both clip regions may include the green descendant contribution; pixels outside that intersection must retain the earlier half-alpha red backdrop. This extends L1337 from one group clip to nested clip composition without adding another test file.
+
+Status: test committed; Go execution and pixel expectations remain unverified. No production change was made in this audit. Next L1339: audit clip-path resource reuse across multiple backdrop-reading descendants and verify that clip evaluation does not leak cached geometry or publication state between sibling targets.

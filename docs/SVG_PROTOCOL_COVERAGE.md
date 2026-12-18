@@ -9164,3 +9164,10 @@ Status: committed test; not executed, so pixel expectations remain unverified. N
 Added `TestSVGFilterGroupClipPathLimitsBackdropPublication` to `filter_test.go`. A filtered oversized child inside a clipped group reads the enclosing `BackgroundAlpha`; a later sibling probes the resulting parent snapshot inside and outside the clip. The outside region must retain only the preceding half-alpha red contribution, while the inside region additionally reflects the clipped green contribution.
 
 Status: test committed; not executed, so pixel expectations remain unverified. L1338 will audit clip-path ordering for nested containers with backdrop-reading descendants.
+
+
+## L1338 — nested clip-path backdrop publication (2026-12-18)
+
+Added `TestSVGFilterNestedGroupClipPathsLimitBackdropPublication` to `filter_test.go`. Two nested clipped groups contain a descendant filtered against the enclosing `BackgroundAlpha`; a later sibling probes the published backdrop. The regression distinguishes the nested clip intersection from all clipped-out pixels and verifies that only the intersection contributes the descendant's green content.
+
+Status: committed test; not executed, so pixel expectations remain unverified. Next L1339 audits clip-path resource reuse across multiple backdrop-reading descendants and sibling isolation.
