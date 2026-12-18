@@ -5865,6 +5865,43 @@ func rootComputedFontSize(n *svgNode) float64 {
 // resolveSVGColorCascade applies post-substitution rollback to the
 // inherited SVG color property. Invalid raw colors are discarded before
 // cascade; invalid substituted colors compute as unset.
+// resolveSVGVectorEffectCascade handles the non-inherited SVG vector-effect
+// property with post-substitution rollback and presentation-hint fallback.
+func resolveSVGVectorEffectCascade(n *svgNode, parent svgStyle) (string, bool) {
+	if n == nil || !svg11PropertyAppliesTo(n, "vector-effect") {
+		return "", false
+	}
+	valid := func(raw string) bool {
+		value := strings.ToLower(strings.TrimSpace(raw))
+		if value == "none" || value == "non-scaling-stroke" ||
+			value == "inherit" || value == "initial" || value == "unset" ||
+			value == "revert" || value == "revert-layer" ||
+			strings.Contains(value, "var(") {
+			return true
+		}
+		return false
+	}
+	candidates := cssCascadeCandidates(n, "vector-effect")
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		if valid(candidate.value) {
+			kept = append(kept, candidate)
+		}
+	}
+	if hint, exists := n.attrs["vector-effect"]; exists && svgPresentationAttributeApplies(n, "vector-effect") && valid(hint) {
+		kept = append(kept, cssCascadeCandidate{
+			value: hint, layer: "\x00presentation", layerRank: -1,
+		})
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(value string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0)
+	})
+	if !ok {
+		return "", false
+	}
+	return winner.value, true
+}
+
 func resolveSVGColorCascade(n *svgNode, parent svgStyle) (string, bool) {
 	if n == nil || !svg11PropertyAppliesTo(n, "color") {
 		return "", false
@@ -6159,13 +6196,14 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			}
 		}
 	}
-	if v, ok := property("vector-effect"); ok {
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
+	if v, ok := resolveSVGVectorEffectCascade(n, parent); ok {
 		switch strings.ToLower(strings.TrimSpace(v)) {
-		case "non-scaling-stroke": s.nonScalingStroke = true
-		case "inherit": s.nonScalingStroke = parent.nonScalingStroke
-		case "none", "initial", "unset", "revert", "revert-layer": s.nonScalingStroke = false
-		default: s.nonScalingStroke = false
+		case "inherit":
+			s.nonScalingStroke = parent.nonScalingStroke
+		case "non-scaling-stroke":
+			s.nonScalingStroke = true
+		default:
+			s.nonScalingStroke = false
 		}
 	}
 	if v, ok := property("stroke-width"); ok {
