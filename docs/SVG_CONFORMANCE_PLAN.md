@@ -10295,3 +10295,14 @@ Added grouped regressions to the existing filter_test.go: descriptive metadata w
 Status: Implemented — unverified. Local Go tests and browser/WPT comparison remain pending.
 
 Next L1293: audit script descendants and namespace-sensitive foreign content in Filter descriptive/animation positions; verify XML namespace handling does not accidentally treat foreign elements as SVG Filter instructions.
+
+
+## Active SVG protocol coverage — L1293 update (2026-12-18)
+
+Normative review of Filter Effects Level 1 content models found a real omission: lighting primitives permit script children, but parseSVGFilterLighting rejected them. Updated the parser to accept direct script children as inert static-renderer content. Added grouped tests for direct and nested scripts in feMerge, feComponentTransfer, feDiffuseLighting, feSpecularLighting, feMergeNode, feFuncR, and light-source positions; pixel output must match the equivalent script-free reference.
+
+Added namespace-boundary regressions: foreign-namespace elements whose local names collide with feMergeNode, title, feFuncR, or fePointLight must not be treated as SVG instructions. Foreign XML nested inside metadata remains inert descriptive data. The XML parser's namespace-qualified internal names already enforce this boundary; tests lock it down.
+
+Status: Implemented — unverified. CI currently fails before compiling package tests because cmd/svg2image imports unresolved github.com/jilieryuyi/svg2image; this is an existing module-path issue and is not addressed in this phase.
+
+Next L1294: audit direct script/animation content models across the remaining supported filter primitives, identify primitive-specific exceptions (notably feImage/animateTransform), and centralize consistent inert-child validation without broadening unsupported nesting.
