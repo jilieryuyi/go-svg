@@ -17870,3 +17870,24 @@ func TestUseReferencedSVGSliceVerticalAlignmentBeforeOverflowClip(t *testing.T) 
   if got!=tc.want { t.Errorf("slice alignment pixel (%d,%d) visible=%v, want %v",tc.x,tc.y,got,tc.want) }
  }
 }
+
+
+// L1607: visible overflow on a bottom-aligned slice may paint beyond the
+// referenced viewport, but the outer use-instance ClipPath remains effective.
+func TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><defs>` +
+  `<clipPath id="overflowWindow"><rect x="24" y="0" width="20" height="4"/></clipPath>` +
+  `<svg id="bottom" viewBox="0 0 10 10" width="10" height="10" preserveAspectRatio="xMidYMax slice" overflow="visible"><rect width="10" height="2" fill="purple"/></svg>` +
+  `</defs><use href="#bottom" x="24" y="10" width="20" height="10" clip-path="url(#overflowWindow)"/></svg>`
+ img,err:=Render([]byte(src),Options{Width:48,Height:24})
+ if err!=nil { t.Fatalf("Render(yMax slice visible overflow) error = %v",err) }
+ for _,tc:=range []struct{x,y int; want bool}{
+  {26,1,true},  // paint outside the referenced viewport, admitted by outer clip
+  {26,3,true},
+  {26,5,false}, // outside the outer use-instance clip
+  {26,11,false},// the source geometry is shifted above the viewport by yMax
+ } {
+  got:=img.RGBAAt(tc.x,tc.y).A!=0
+  if got!=tc.want { t.Errorf("visible overflow/instance clip pixel (%d,%d) visible=%v, want %v",tc.x,tc.y,got,tc.want) }
+ }
+}
