@@ -18116,3 +18116,12 @@ Audited the `<use>` instance rendering path, including per-instance custom-prope
 Audited selector matching used by SVG style rules, focusing on document-root detection, descendant/child/adjacent/general-sibling combinators, and structural/logical pseudo-classes (`:root`, `:first-child`, `:last-child`, `:nth-child()`, `:is()`, `:where()`, and `:not()`). The `<use>` render path clones the referenced root while retaining source-tree parent/child links; descendants are evaluated against their source-tree relationships. This pass did not establish a sufficiently certain conformance defect in the shadow-tree selector boundary to justify changing that behavior. Added a concentrated selector-matching regression matrix in `gradient_test.go` covering root, ancestry, sibling order, and logical pseudo-classes. No implementation change.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1771 — CSS :scope pseudo-class matching (2026-12-19)
+
+Extended the SVG stylesheet selector subset with the Selectors Level 4 `:scope` pseudo-class. In the current document-style matching context, the scope root is the SVG document element, so `:scope` matches the same node as `:root` while remaining a distinct accepted pseudo-class token. Added grouped tests to the existing `gradient_test.go` for root/descendant behavior, compound selectors, parser acceptance, and specificity parsing. No new test file was created.
+
+**Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified. This is one selector feature, not a claim of complete CSS Selectors or SVG conformance.
+
+- **Next:** continue selector conformance audit with relational `:has()` and pseudo-class argument grammar; implement only after defining relative-selector scope and cycle/complexity bounds. Keep all selector tests grouped in `gradient_test.go`.
