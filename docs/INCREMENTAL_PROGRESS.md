@@ -250,3 +250,8 @@ Progress for L1712:
 - Added TestCSSVarCycleFallbackDoesNotBreakDependencyCycle, TestCSSVarCycleInFallbackDependencyInvalidatesProperty, TestCSSVarAcyclicFallbackDependencyRemainsValid, and TestCSSVarDependencyCycleBeyondGraphDepthLimitIsInvalid to existing gradient_test.go.
 - **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; Go tests not executed.
+
+
+### L1747 scope correction — inherited computed custom properties
+
+A follow-up source audit found that dependency traversal must preserve the element where a custom-property value was computed. Inherited custom properties carry computed values and must not be rebound against descendant declarations. Added source-node tracking to custom-property lookup and cycle detection, and added TestCSSCustomPropertyInheritedValueKeepsDefinitionScope to gradient_test.go.
