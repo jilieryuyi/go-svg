@@ -4994,7 +4994,7 @@ func matchCSSCompoundWithinBudget(n *svgNode, s string, boundary *svgNode, budge
 				candidates,splitOK:=splitCSSSelectorListWithinBudget(arg,budget);if !splitOK{return false}
 				for _,candidate:=range candidates{
 					if name=="not" {
-						if _,_,_,valid:=cssSpecificity(candidate);!valid{return false}
+						if _,_,_,valid:=cssSpecificityWithinBudget(candidate,budget);!valid{return false}
 					}
 					if budget==nil||*budget<=0{return false}
 					if matchCSSSelectorWithinBudget(n, candidate, boundary, budget){matched=true}
