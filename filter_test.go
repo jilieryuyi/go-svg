@@ -43710,3 +43710,42 @@ func TestSVGFilterColorMatrixAndComponentTransferAlphaBoundaries(t *testing.T) {
 		}
 	})
 }
+
+
+// L1661: Arithmetic feComposite may produce RGB components above alpha.
+// Color-space conversion must preserve those component-wise values rather
+// than treating them as ordinary premultiplied colors and clipping to alpha.
+func TestSVGCompositeArithmeticColorSpaceConversionPreservesExtendedComponents(t *testing.T) {
+	t.Run("over-alpha component survives linearRGB round trip", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		src.Pix = []uint8{140, 32, 16, 128}
+		original := append([]uint8(nil), src.Pix...)
+		convertFilterSurfaceColorSpace(src, src, true)
+		linear := src.RGBAAt(0, 0)
+		if linear.A != 128 || linear.R <= linear.A {
+			t.Fatalf("linearRGB conversion of arithmetic over-alpha sample = %#v, want red > alpha and alpha unchanged", linear)
+		}
+		convertFilterSurfaceColorSpace(src, src, false)
+		got := src.RGBAAt(0, 0)
+		if got.A != original[3] || math.Abs(float64(int(got.R)-int(original[0]))) > 1 ||
+			math.Abs(float64(int(got.G)-int(original[1]))) > 1 || math.Abs(float64(int(got.B)-int(original[2]))) > 1 {
+			t.Fatalf("over-alpha arithmetic sample round trip = %#v, want approximately {%d %d %d %d}", got, original[0], original[1], original[2], original[3])
+		}
+	})
+
+	t.Run("zero-alpha arithmetic RGB is color-converted without inventing alpha", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+		src.Pix = []uint8{128, 64, 32, 0}
+		convertFilterSurfaceColorSpace(src, src, true)
+		got := src.RGBAAt(0, 0)
+		want := color.RGBA{R:55, G:13, B:4, A:0}
+		if got != want {
+			t.Fatalf("zero-alpha arithmetic sample in linearRGB = %#v, want %#v", got, want)
+		}
+		convertFilterSurfaceColorSpace(src, src, false)
+		roundTrip := src.RGBAAt(0, 0)
+		if roundTrip != (color.RGBA{R:128,G:64,B:32,A:0}) {
+			t.Fatalf("zero-alpha arithmetic sample round trip = %#v, want original hidden RGB", roundTrip)
+		}
+	})
+}
