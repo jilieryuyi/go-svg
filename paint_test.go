@@ -2343,3 +2343,56 @@ func TestSVGStrokeStylePropertiesUsePostSubstitutionCascadeResolver(t *testing.T
 		}
 	})
 }
+
+
+// L1387: pathLength calibrates author-specified stroke dash distances without
+// changing the path geometry or stroke width.
+func TestSVGPathLengthScalesStrokeDashDistances(t *testing.T) {
+	render := func(pathLength string) *image.RGBA {
+		t.Helper()
+		attribute := ""
+		if pathLength != "" {
+			attribute = `pathLength="` + pathLength + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="22" height="10">
+			<path d="M1 5 H21" ` + attribute + ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 22, Height: 10})
+		if err != nil {
+			t.Fatalf("Render(pathLength=%q): %v", pathLength, err)
+		}
+		return img
+	}
+	withoutCalibration := render("")
+	withCalibration := render("10")
+	pixel := func(img *image.RGBA, x int) color.NRGBA {
+		return color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
+	}
+	if got := pixel(withoutCalibration, 4); got.A != 0 {
+		t.Fatalf("uncalibrated dash at x=4 = %#v, want gap", got)
+	}
+	if got := pixel(withCalibration, 4); got.A == 0 {
+		t.Fatalf("pathLength-calibrated dash at x=4 is transparent, want extended dash")
+	}
+	if got := pixel(withCalibration, 6); got.A != 0 {
+		t.Fatalf("pathLength-calibrated gap at x=6 = %#v, want transparent", got)
+	}
+	if got := pixel(withCalibration, 10); got.A == 0 {
+		t.Fatalf("second calibrated dash at x=10 is transparent, want painted")
+	}
+}
+
+func TestSVGPathLengthScaleValidationAndMultipleSubpaths(t *testing.T) {
+	paths := []pathSubpath{
+		{points: []pathPoint{{x: 0, y: 0}, {x: 3, y: 0}}},
+		{points: []pathPoint{{x: 0, y: 4}, {x: 0, y: 8}}},
+	}
+	if got := svgPathLengthScale("3.5", paths); math.Abs(got-2) > 1e-9 {
+		t.Fatalf("combined pathLength scale = %v, want 2", got)
+	}
+	for _, raw := range []string{"", "0", "-1", "NaN", "Inf", "invalid"} {
+		if got := svgPathLengthScale(raw, paths); got != 1 {
+			t.Errorf("invalid pathLength %q scale = %v, want 1", raw, got)
+		}
+	}
+}
