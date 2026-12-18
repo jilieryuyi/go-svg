@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"image"
+	"math"
 	"strings"
 	"testing"
 )
@@ -62,5 +63,36 @@ func TestRoundedRectZeroRadiusRemainsSquare(t *testing.T) {
 	img := renderRectFixture(t, `<rect width="20" height="20" rx="0" ry="8" fill="red"/>`)
 	if got := img.RGBAAt(0, 0).A; got != 255 {
 		t.Fatalf("square corner alpha = %d, want 255", got)
+	}
+}
+
+func TestRoundedRectPathLengthSamplingPrecisionImproves(t *testing.T) {
+	polylineLength := func(points []pathPoint) float64 {
+		length := 0.0
+		for i := 1; i < len(points); i++ {
+			length += math.Hypot(points[i].x-points[i-1].x, points[i].y-points[i-1].y)
+		}
+		return length
+	}
+	coarse, err := roundedRectPath(0, 0, 100, 60, 20, 12, 0.25)
+	if err != nil { t.Fatalf("roundedRectPath(coarse): %v", err) }
+	fine, err := roundedRectPath(0, 0, 100, 60, 20, 12, 0.01)
+	if err != nil { t.Fatalf("roundedRectPath(fine): %v", err) }
+	reference, err := roundedRectPath(0, 0, 100, 60, 20, 12, 1e-5)
+	if err != nil { t.Fatalf("roundedRectPath(reference): %v", err) }
+	coarseError := math.Abs(polylineLength(coarse)-polylineLength(reference))
+	fineError := math.Abs(polylineLength(fine)-polylineLength(reference))
+	if len(fine) <= len(coarse) {
+		t.Fatalf("fine rounded rectangle has %d points, want more than coarse %d", len(fine), len(coarse))
+	}
+	if fineError >= coarseError {
+		t.Fatalf("fine pathLength error = %g, want less than coarse error %g", fineError, coarseError)
+	}
+}
+
+func TestRoundedRectPathRejectsUnreachableFlatteningTolerance(t *testing.T) {
+	_, err := roundedRectPath(0, 0, 20, 20, 8, 8, math.SmallestNonzeroFloat64)
+	if err != ErrDocumentTooComplex {
+		t.Fatalf("roundedRectPath() error = %v, want %v", err, ErrDocumentTooComplex)
 	}
 }
