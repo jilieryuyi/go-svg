@@ -12611,3 +12611,15 @@ Runtime and conformance acceptance remain pending.
 - [ ] Runtime tests and independent-renderer comparison.
 
 Runtime and conformance acceptance remain pending.
+
+### Marker specified-value validation (L1826)
+
+- [x] Validate Marker URL and none specified values.
+- [x] Accept CSS-wide keywords.
+- [x] Defer var() substitution until computed-value time.
+- [x] Discard invalid longhand declarations before cascade selection.
+- [x] Discard invalid shorthand declarations before cascade selection.
+- [x] Cover invalid important and inline shorthand declarations.
+- [ ] Runtime tests and independent-renderer comparison.
+
+Runtime and conformance acceptance remain pending.
