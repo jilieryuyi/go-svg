@@ -8631,3 +8631,12 @@ Next L1282: audit `use` shadow-tree conditional processing and nested `switch` b
 
 
 L1281 addendum: the `use` shadow-tree root clone now removes `requiredFeatures` as well as `requiredExtensions` and `systemLanguage`, preserving the SVG 2 exception for successful references to a conditionally tested target root. Descendant elements continue to be checked. Regression: `use_test.go`, `TestUseReferenceIgnoresTargetRootRequiredFeatures`. Authored — unverified.
+
+
+## L1282 — conditional processing below referenced use roots (2026-12-18)
+
+Added `TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing` to the existing `use_test.go` suite. It covers an unsupported `requiredFeatures` predicate on a descendant switch child, fallback to the next eligible child, and translated use-instance geometry. The target-root exception does not disable descendant checks.
+
+Status: **Authored — unverified**; local Go execution remains outstanding.
+
+Next L1283: nested switch-in-switch selection and language preference behavior across nested use instances.
