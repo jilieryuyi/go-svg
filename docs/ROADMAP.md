@@ -14180,3 +14180,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Added TestSVGFilterRootInertChildrenPreservePrimitiveGraph to filter_test.go. It compares pixel output when root animate/script/set nodes are interleaved between named-result primitives, and when a conditional primitive is excluded before a consumer references its result name.
 - No production change was needed in this audit. Status: tests committed, execution unverified. GitHub CI remains intentionally non-blocking.
 - Next L1303: audit Filter primitive tree semantics for disconnected primitive trees, last primitive selection, and the specified no-tree behavior; compare renderer behavior to Filter Effects Level 1 §9.3 and record deliberate implementation choices.
+
+
+## 2026-12-18 — SVG conformance L1303: Filter with no effective primitive tree
+
+- Compared execution against Filter Effects Module Level 1 §9.3. A Filter may contain multiple primitive trees; only the primary tree (the one whose subsequent primitive is the last primitive child) contributes, and implementations may ignore other disconnected trees. Crucially, when no primitive tree exists, the filtered target must not be rendered.
+- Found a real bug: applySVGFilter initialized the active result to SourceGraphic and, when there were no effective primitives, composited that source unchanged. The same pass-through occurred when every primitive was removed by conditional processing or display:none.
+- Fixed the preflight path to check for at least one effective primitive after structural validation and image-reference cycle validation, but before filter-region allocation/execution. If none remains, the target is not drawn. Performing the check after validation preserves rejection of malformed direct children instead of masking them behind an empty graph.
+- Added TestSVGFilterWithoutEffectivePrimitiveTreeDoesNotRenderTarget to filter_test.go for empty filters, descriptive/inert-only roots, all conditionally excluded primitives, and all display:none primitives.
+- Status: production fix and regression tests committed; test execution remains unverified in this workflow. CI remains non-blocking as requested.
+- Next L1304: audit multiple/disconnected primitive trees, primary-tree input dependencies, and whether the renderer's eager evaluation of non-primary trees causes observable errors or resource-limit failures despite those trees not contributing to final output.
