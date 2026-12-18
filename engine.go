@@ -6198,7 +6198,59 @@ func cssVarFunctionEnd(raw string, open int) (int, bool) {
  return -1, false
 }
 
+func stripCSSComments(raw string) (string, bool) {
+ var out strings.Builder
+ out.Grow(len(raw))
+ var quote byte
+ for i := 0; i < len(raw); {
+  ch := raw[i]
+  if quote != 0 {
+   out.WriteByte(ch)
+   if ch == '\\' && i+1 < len(raw) {
+    i++
+    out.WriteByte(raw[i])
+   } else if ch == quote {
+    quote = 0
+   }
+   i++
+   continue
+  }
+  if ch == '"' || ch == '\\'' {
+   quote = ch
+   out.WriteByte(ch)
+   i++
+   continue
+  }
+  if ch == '\\' {
+   out.WriteByte(ch)
+   if i+1 < len(raw) {
+    i++
+    out.WriteByte(raw[i])
+   }
+   i++
+   continue
+  }
+  if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
+   end := strings.Index(raw[i+2:], "*/")
+   if end < 0 {
+    return "", false
+   }
+   i += end + 4
+   continue
+  }
+  out.WriteByte(ch)
+  i++
+ }
+ if quote != 0 {
+  return "", false
+ }
+ return out.String(), true
+}
+
 func cssVarArguments(body string) (string, string, bool, bool) {
+ var commentsOK bool
+ body, commentsOK = stripCSSComments(body)
+ if !commentsOK { return "", "", false, false }
  var quote byte
  escaped := false
  depth := 0
