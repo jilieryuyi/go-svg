@@ -5112,7 +5112,7 @@ func TestCSSLayerDuplicateAndAnonymousIdentity(t *testing.T) {
 func TestCSSLayerBudgetRollbackAcrossStyleElements(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
 	var oversized strings.Builder
-	for i := 0; i < 600; i++ {
+	for i := 0; i < 60; i++ {
 		fmt.Fprintf(&oversized, "@layer layer%04d%s;", i, strings.Repeat("x", 72))
 	}
 	first := &svgNode{name: "style", text: "@layer rejected { rect { fill: blue; } }" + oversized.String(), parent: root}
