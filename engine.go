@@ -7743,11 +7743,13 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 	if width <= 0 || height <= 0 { return bounds, nil }
 
 	contentWidth, contentHeight := width, height
-	if _, _, viewWidth, viewHeight, present, viewErr := parseViewBox(marker.attrs["viewBox"]); viewErr != nil {
+	viewportClip := floatBounds{minX:0, minY:0, maxX:width, maxY:height, valid:true}
+	if viewX, viewY, viewWidth, viewHeight, present, viewErr := parseViewBox(marker.attrs["viewBox"]); viewErr != nil {
 		return bounds, viewErr
 	} else if present {
 		if viewWidth <= 0 || viewHeight <= 0 { return bounds, nil }
 		contentWidth, contentHeight = viewWidth, viewHeight
+		viewportClip = floatBounds{minX:viewX, minY:viewY, maxX:viewX+viewWidth, maxY:viewY+viewHeight, valid:true}
 	}
 	if budget == nil {
 		budget = &temporarySurfaceBudget{viewportWidth: contentWidth, viewportHeight: contentHeight}
@@ -7786,6 +7788,11 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		if addErr := bounds.addBoundsChecked(childBounds, childTransform); addErr != nil {
 			return floatBounds{}, addErr
 		}
+	}
+	// SVG 1.1 §14.3.3 applies overflow clipping to Marker viewports.
+	// Clip in content coordinates, respecting a non-zero viewBox origin.
+	if nestedSVGViewportClipsOverflow(marker) {
+		bounds = intersectFloatBounds(bounds, viewportClip)
 	}
 	return bounds, nil
 }

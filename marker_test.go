@@ -12898,3 +12898,30 @@ func TestMarkerContentGeometryBoundsOmitsNestedZeroOpacityGroup(t *testing.T) {
 	want := floatBounds{minX:14, minY:3, maxX:18, maxY:8, valid:true}
 	if bounds != want { t.Fatalf("nested zero-opacity group bounds = %#v, want %#v", bounds, want) }
 }
+
+
+func TestMarkerContentGeometryBoundsClipsHiddenOverflowToViewBox(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{
+		"markerWidth":"10", "markerHeight":"8", "viewBox":"10 20 10 8", "overflow":"hidden",
+	}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
+		"x":"5", "y":"18", "width":"20", "height":"14",
+	}}}
+	bounds, err := markerContentGeometryBounds(marker, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX:10, minY:20, maxX:20, maxY:28, valid:true}
+	if bounds != want { t.Fatalf("hidden Marker overflow bounds = %#v, want %#v", bounds, want) }
+}
+
+func TestMarkerContentGeometryBoundsVisibleOverflowIsNotClipped(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{
+		"markerWidth":"10", "markerHeight":"8", "viewBox":"10 20 10 8", "overflow":"visible",
+	}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
+		"x":"5", "y":"18", "width":"20", "height":"14",
+	}}}
+	bounds, err := markerContentGeometryBounds(marker, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX:5, minY:18, maxX:25, maxY:32, valid:true}
+	if bounds != want { t.Fatalf("visible Marker overflow bounds = %#v, want %#v", bounds, want) }
+}
