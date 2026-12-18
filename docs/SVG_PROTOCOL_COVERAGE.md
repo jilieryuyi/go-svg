@@ -10420,3 +10420,11 @@ Added `TestSVGPathLengthDashFallbackMultipleClosedSubpaths` to the existing `pai
 This covers multi-subpath aggregation and closure distance in the fallback fixture. It does not yet isolate dash-phase restart at each subpath origin.
 
 **Evidence: authored / source-reviewed / runtime-unverified.** Go tests have not been executed.
+
+### L1453 — subpath dash phase restart and zero-length subpath
+
+Added `TestSVGStrokeDashPhaseRestartsForEachSubpath` to the existing `paint_test.go`. It compares a two-subpath compound path with two equivalent independent path elements, verifies that the second subpath begins with the initial dash, and inserts a zero-length subpath between them to ensure it does not shift later visible dash output.
+
+This isolates dash phase restart and zero-length subpath behavior at the public renderer level. It is complementary to L1452's multi-subpath pathLength fallback and closure-distance fixture; a pathLength-calibrated per-subpath oracle remains open.
+
+**Evidence: authored / source-reviewed / runtime-unverified.** Go tests have not been executed.
