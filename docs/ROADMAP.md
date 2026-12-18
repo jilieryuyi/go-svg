@@ -15530,3 +15530,19 @@ Next L1485: audit marker viewport percentage reference dimensions under nested S
 **Progress:** 3/6 tasks complete (50%). The current render flow appears to preserve the active nested viewBox scope for marker percentage resolution; this remains a code-path audit plus an unexecuted regression, not a verified conformance claim.
 
 Next L1486: audit marker viewport dimensions and overflow/clipping interactions when marker content uses `viewBox` plus `preserveAspectRatio` (`meet`, `slice`, `none`), including non-square viewport dimensions and markerUnits scaling; add only uncovered grouped cases.
+
+## 2026-12-18 — SVG Marker conformance L1486: strokeWidth × viewBox viewport composition
+
+**Status: grouped render regression committed; runtime-unverified.**
+
+- [x] Audit existing grouped tests for `preserveAspectRatio` default/`meet`, `slice`, and `none`; retain existing `marker_test.go` coverage instead of duplicating mode tests.
+- [x] Audit existing Marker viewport clipping tests for default hidden/explicit visible overflow, transformed ancestors, and nested markers.
+- [x] Audit existing `markerUnits` tests for stroke-width footprint scaling, `userSpaceOnUse` independence, and non-scaling-stroke behavior.
+- [x] Add one grouped pixel-equivalence regression in `marker_test.go`: `strokeWidth` with stroke width 2 and a 4×4 Marker viewport must match `userSpaceOnUse` with an 8×8 viewport, while both use the same non-square 4×2 viewBox, `xMidYMid meet`, and hidden overflow clipping.
+- [ ] Execute the focused Marker test and inspect pixel output for the equivalence case.
+- [ ] Run `go test ./...`, `go vet ./...`, and the independent Marker renderer harness; record exact outcomes/tool versions.
+- [ ] If execution or renderer comparison finds a mismatch, fix the viewport transform/clipping composition and retain the smallest regression.
+
+**Progress:** 4/7 tasks complete (about 57%). This is L1486 task progress, not SVG protocol coverage. Existing code composes `unitScale` into the marker placement transform before applying the marker viewport mapping; the new pixel-equivalence test is intended to lock down that interaction, but has not been executed.
+
+Next L1487: audit Marker overflow defaults and CSS cascade interactions for `overflow:auto`, `hidden`, `clip`, and invalid declarations when combined with `clip:auto`/`clip:rect()`; add only gaps not already covered by the existing Marker overflow cascade and viewport clipping suites.
