@@ -9229,3 +9229,12 @@ Added `TestNestedSVGViewportMatrixNonZeroViewBoxPreserveAspectRatio` for non-zer
 Static review confirms the viewport mapping computes alignment scale/offset and subtracts the viewBox origin before composing with the parent transform. No production-code defect was established. Runtime execution remains pending.
 
 Next L1346: exercise nested viewport overflow hidden/visible clipping through objectBoundingBox clips and transformed referenced SVG instances.
+
+
+## L1346 — nested SVG overflow inside objectBoundingBox clip geometry (2026-12-18)
+
+Added `TestSVGObjectBoundingBoxClipNestedSVGOverflowParity` for default, explicit hidden, and visible overflow on a nested SVG used as objectBoundingBox clip geometry. Pixel assertions compare points inside and outside the nested viewport to ensure geometry-prepass and raster clip semantics agree.
+
+Static review found matching viewport clipping behavior in geometry measurement and raster surface composition. Runtime execution remains pending.
+
+Next L1347: test transformed viewport clipping, intersection with explicit `clip:rect()`, and overflow computed-value handling for CSS variables and CSS-wide keywords.

@@ -42772,3 +42772,22 @@ func TestSVGObjectBoundingBoxClipUseTransformedNonZeroViewBox(t *testing.T) {
 		}
 	}
 }
+
+
+// L1346: objectBoundingBox clip geometry and rasterization must agree on
+// the overflow behavior of nested SVG viewports inside clipPath definitions.
+func TestSVGObjectBoundingBoxClipNestedSVGOverflowParity(t *testing.T) {
+	tests := []struct { name, overflow string; wantOutside bool }{
+		{name: "default nested SVG overflow clips", overflow: "", wantOutside: false},
+		{name: "explicit hidden clips", overflow: " hidden", wantOutside: false},
+		{name: "visible does not clip", overflow: " visible", wantOutside: true},
+	}
+	for _, tt := range tests { t.Run(tt.name, func(t *testing.T) {
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><defs><clipPath id="nested-viewport-clip" clipPathUnits="objectBoundingBox"><svg x="0.25" y="0.25" width="0.5" height="0.5" viewBox="0 0 2 2" overflow="` + strings.TrimSpace(tt.overflow) + `"><rect x="-2" y="-2" width="6" height="6"/></svg></clipPath></defs><rect x="10" y="5" width="20" height="10" fill="#20c040" clip-path="url(#nested-viewport-clip)"/></svg>`
+		img, err := Render([]byte(svg), Options{Width: 40, Height: 20})
+		if err != nil { t.Fatalf("Render nested SVG overflow clip: %v", err) }
+		outside, inside, farOutside := img.RGBAAt(12, 10), img.RGBAAt(20, 10), img.RGBAAt(28, 10)
+		if inside.A < 240 || inside.G < 200 { t.Fatalf("inside nested viewport clip = %#v; want visible green", inside) }
+		if tt.wantOutside { if outside.A < 240 || farOutside.A < 240 { t.Fatalf("overflow=visible outside samples = %#v, %#v; want painted overflow", outside, farOutside) } } else if outside.A != 0 || farOutside.A != 0 { t.Fatalf("clipped overflow samples = %#v, %#v; want transparent", outside, farOutside) }
+	}) }
+}

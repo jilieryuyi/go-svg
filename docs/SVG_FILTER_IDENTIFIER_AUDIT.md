@@ -188,3 +188,12 @@ Added two focused regressions in `filter_test.go`: `TestNestedSVGViewportMatrixN
 The direct matrix expectations independently account for viewport x/y placement, alignment offsets, scale selection, and subtraction of the viewBox minimum. The render regression checks a fully covered interior region and a guard band well outside the translated/scaled instance, avoiding brittle assertions on antialiased edge pixels. This pass adds no production-code change because static review of `nestedSVGViewportMatrix` found the expected viewBox-origin and preserveAspectRatio mapping sequence.
 
 Runtime tests remain unexecuted. Next L1346: add end-to-end objectBoundingBox clip checks for nested viewport overflow hidden/visible and compare clipped output for transformed referenced SVG instances.
+
+
+## L1346 — nested SVG overflow parity inside objectBoundingBox clips
+
+Added `TestSVGObjectBoundingBoxClipNestedSVGOverflowParity` in the existing `filter_test.go`. It compares the nested SVG viewport's default overflow behavior, explicit `hidden`, and `visible` while the nested SVG is itself clip geometry in an objectBoundingBox clipPath. Interior and exterior pixels verify that hidden/default overflow are constrained to the nested viewport while visible overflow extends beyond it.
+
+Static path review: geometry bounds intersect nested SVG descendants with the physical viewport for default/hidden overflow; raster rendering isolates the nested SVG surface and composites it through the corresponding viewport rectangle. The visible case intentionally omits that viewport intersection. No production-code defect was established in this pass. Runtime tests remain unexecuted.
+
+Next L1347: cover transformed nested viewport clips (rotation/skew), nested viewport clips intersecting explicit clip:rect(), and overflow declarations resolved through CSS variables and CSS-wide keywords.
