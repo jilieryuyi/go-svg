@@ -309,3 +309,16 @@ This increment verifies the intended hand-off between Marker-specific candidate 
 2. Verify CSS-wide keyword substitution with important declarations and nested/anonymous layers.
 3. Continue checking Marker computed-value behavior and rendering through `<use>` and nested referenced groups.
 4. Run focused Marker tests, the full Go test/vet suites, and named independent-renderer comparisons when an execution environment is available.
+
+## Increment: computed Marker values with custom-property substitution
+
+Introduced `computedMarkerProperty` as the computed-value entry point for Marker longhands. It passes Marker shorthand and longhand candidates through the shared CSS cascade resolver, substituting `var()` before interpreting CSS-wide keywords while preserving the original candidate's layer and importance metadata.
+
+Regressions now cover both longhand and shorthand declarations where `var()` produces `revert-layer`, and where an unresolved variable makes the winning declaration invalid at computed-value time. The shorthand cases exercise all three Marker longhands. The tests and implementation are committed but have not been executed.
+
+## Updated next steps
+
+1. Audit shorthand value grammar and expansion, including invalid shorthand values and CSS-wide keywords.
+2. Cover important declarations, anonymous/nested layers, and interactions between shorthand and longhand declarations.
+3. Route actual Marker rendering/computed-style consumers through the computed-value entry point where required, then validate inheritance and `<use>` instances.
+4. Run focused Marker tests, the full Go test/vet suites, and independent-renderer comparisons.
