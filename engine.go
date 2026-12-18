@@ -453,6 +453,7 @@ const (
 	foreignLayoutText
 	foreignLayoutNestedSVG
 	foreignLayoutNone
+	foreignLayoutLineBreak
 )
 
 type foreignLayoutNode struct {
@@ -1945,6 +1946,11 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					if err:=appendInline(part,inlineMetrics);err!=nil{return err}
 				case foreignLayoutNone:
 					continue
+				case foreignLayoutLineBreak:
+					pendingCollapsedSpace = nil
+					if inlineMetrics.lineHeight > line.height { line.height = inlineMetrics.lineHeight }
+					if err := flush(true); err != nil { return err }
+					lineAfterExplicitBreak = true
 				case foreignLayoutNestedSVG:
 					return fmt.Errorf("%w: nested SVG foreignObject layout integration",ErrUnsupportedElement)
 				case foreignLayoutBlock:
@@ -1970,6 +1976,11 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				cursorY=childBox.flowEndY
 			case foreignLayoutNone:
 				continue
+			case foreignLayoutLineBreak:
+				pendingCollapsedSpace = nil
+				if metrics.lineHeight > line.height { line.height = metrics.lineHeight }
+				if err := flush(true); err != nil { return nil, err }
+				lineAfterExplicitBreak = true
 			case foreignLayoutNestedSVG:
 				pendingCollapsedSpace=nil
 				if line.text!="" { if err:=flush(false);err!=nil{return nil,err} }
@@ -2094,6 +2105,20 @@ func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 			default:
 				return nil, fmt.Errorf("unsupported foreignObject display value %q", raw)
 			}
+		}
+		// XHTML <br> generates a forced line break, not an empty inline box.
+		// It is handled by the inline formatter so nested inline wrappers retain
+		// source order and the same bounded line/run accounting as text.
+		if tag == "br" {
+			if kind != foreignLayoutInline {
+				return nil, fmt.Errorf("%w: XHTML br with non-inline display", ErrUnsupportedElement)
+			}
+			for _, part := range node.content {
+				if part.child != nil || strings.TrimSpace(part.text) != "" {
+					return nil, fmt.Errorf("%w: XHTML br must be empty", ErrUnsupportedElement)
+				}
+			}
+			return &foreignLayoutNode{kind:foreignLayoutLineBreak, source:node, tag:tag, style:style}, nil
 		}
 		out := &foreignLayoutNode{kind:kind, source:node, tag:tag, style:style}
 		for _, part := range node.content {
