@@ -6005,63 +6005,89 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		default: s.strokeOpacity = parseOpacity(v, parent.strokeOpacity)
 		}
 	}
+	resolveProperty := func(raw string) string {
+		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0); valid {
+			return strings.TrimSpace(resolved)
+		}
+		// All properties handled by this helper below are inherited; an invalid
+		// computed value therefore behaves as unset and inherits the parent.
+		return "unset"
+	}
 	if v, ok := property("fill-rule"); ok {
-		switch strings.ToLower(strings.TrimSpace(v)) {
+		switch strings.ToLower(resolveProperty(v)) {
 		case "initial": s.fillRule = "nonzero"
 		case "inherit", "unset": s.fillRule = parent.fillRule
-		default: s.fillRule = v
+		case "nonzero", "evenodd": s.fillRule = strings.ToLower(strings.TrimSpace(v))
+		default: s.fillRule = parent.fillRule
 		}
 	}
 	if v, ok := property("clip-rule"); ok {
-		switch strings.ToLower(strings.TrimSpace(v)) {
+		switch strings.ToLower(resolveProperty(v)) {
 		case "initial": s.clipRule = "nonzero"
 		case "inherit", "unset": s.clipRule = parent.clipRule
-		default: s.clipRule = v
+		case "nonzero", "evenodd": s.clipRule = strings.ToLower(strings.TrimSpace(v))
+		default: s.clipRule = parent.clipRule
 		}
 	}
 	// In a clipping context, clip-rule controls the fill algorithm for this
 	// geometry node. Keep it separate for ordinary SVG painting.
 	if s.clipGeometry && s.clipRule != "" { s.fillRule = s.clipRule }
 	if v, ok := property("stroke-linecap"); ok {
-		switch strings.ToLower(strings.TrimSpace(v)) {
+		resolved := resolveProperty(v)
+		switch strings.ToLower(resolved) {
 		case "initial": s.lineCap = "butt"
 		case "inherit", "unset": s.lineCap = parent.lineCap
-		default: s.lineCap = v
+		case "butt", "round", "square": s.lineCap = strings.ToLower(resolved)
+		default: s.lineCap = parent.lineCap
 		}
 	}
 	if v, ok := property("stroke-linejoin"); ok {
-		switch strings.ToLower(strings.TrimSpace(v)) {
+		resolved := resolveProperty(v)
+		switch strings.ToLower(resolved) {
 		case "initial": s.lineJoin = "miter"
 		case "inherit", "unset": s.lineJoin = parent.lineJoin
-		default: s.lineJoin = v
+		case "miter", "miter-clip", "round", "bevel", "arcs": s.lineJoin = strings.ToLower(resolved)
+		default: s.lineJoin = parent.lineJoin
 		}
 	}
 	if v, ok := property("stroke-miterlimit"); ok {
-		switch strings.ToLower(strings.TrimSpace(v)) {
+		resolved := resolveProperty(v)
+		switch strings.ToLower(resolved) {
 		case "initial": s.miterLimit = 4
 		case "inherit", "unset": s.miterLimit = parent.miterLimit
-		default: s.miterLimit = number(v, 4)
+		default:
+			parsed, err := strconv.ParseFloat(strings.TrimSpace(resolved), 64)
+			if err == nil && finiteMatrixValue(parsed) && parsed >= 1 { s.miterLimit = parsed } else { s.miterLimit = parent.miterLimit }
 		}
 	}
 	if v, ok := property("stroke-dasharray"); ok {
-		switch strings.ToLower(strings.TrimSpace(v)) {
+		resolved := resolveProperty(v)
+		switch strings.ToLower(resolved) {
 		case "initial": s.dashArray = nil
 		case "inherit", "unset": s.dashArray = append([]float64(nil), parent.dashArray...)
-		default: s.dashArray = parseDashArray(v)
+		case "none": s.dashArray = nil
+		default:
+			parsed := parseDashArray(resolved)
+			if len(parsed) == 0 { s.dashArray = append([]float64(nil), parent.dashArray...) } else { s.dashArray = parsed }
 		}
 	}
 	if v, ok := property("stroke-dashoffset"); ok {
-		switch strings.ToLower(strings.TrimSpace(v)) {
+		resolved := resolveProperty(v)
+		switch strings.ToLower(resolved) {
 		case "initial": s.dashOffset = 0
 		case "inherit", "unset": s.dashOffset = parent.dashOffset
-		default: s.dashOffset = number(v, 0)
+		default:
+			parsed, err := strconv.ParseFloat(strings.TrimSpace(resolved), 64)
+			if err == nil && finiteMatrixValue(parsed) { s.dashOffset = parsed } else { s.dashOffset = parent.dashOffset }
 		}
 	}
 	if v, ok := property("visibility"); ok {
-		switch strings.ToLower(strings.TrimSpace(v)) {
+		resolved := resolveProperty(v)
+		switch strings.ToLower(resolved) {
 		case "initial": s.visibility = "visible"
 		case "inherit", "unset": s.visibility = parent.visibility
-		default: s.visibility = v
+		case "visible", "hidden", "collapse": s.visibility = strings.ToLower(resolved)
+		default: s.visibility = parent.visibility
 		}
 	}
 	if v, ok := property("color-interpolation-filters"); ok {
