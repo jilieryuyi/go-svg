@@ -19587,3 +19587,27 @@ func TestForeignObjectBreakElementUsesOwnLineHeight(t *testing.T) {
 		t.Errorf("first line height=%v, want %v from br computed metrics", got, want)
 	}
 }
+
+
+// L1713: CSS keyword values are ASCII case-insensitive and surrounding
+// whitespace is insignificant. Normalize white-space before layout dispatch.
+func TestForeignObjectWhiteSpaceKeywordNormalization(t *testing.T) {
+	for _, tc := range []struct {
+		name, authored, want string
+	}{
+		{name: "uppercase pre", authored: " PRE ", want: "pre"},
+		{name: "mixed case pre-wrap", authored: " Pre-Wrap ", want: "pre-wrap"},
+		{name: "uppercase nowrap", authored: "NOWRAP", want: "nowrap"},
+		{name: "mixed case pre-line", authored: "Pre-Line", want: "pre-line"},
+		{name: "normal", authored: " NORMAL ", want: "normal"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "div", style: map[string]string{"white-space": tc.authored}}
+			parent := foreignLayoutMetrics{fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: "normal", style: map[string]string{}}
+			got, err := foreignNodeMetrics(root, parent, nil)
+			if err != nil { t.Fatalf("foreignNodeMetrics: %v", err) }
+			if got.whiteSpace != tc.want { t.Errorf("whiteSpace=%q, want %q", got.whiteSpace, tc.want) }
+			if got.style["white-space"] != tc.want { t.Errorf("computed style white-space=%q, want %q", got.style["white-space"], tc.want) }
+		})
+	}
+}
