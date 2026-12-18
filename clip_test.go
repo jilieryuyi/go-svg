@@ -9464,3 +9464,52 @@ func TestSVGCustomPropertyRollbackAcrossLayersAndComputedInvalidity(t *testing.T
 		t.Fatalf("inherited custom property = (%q, %t), want (%q, true)", got, ok, "parent-value")
 	}
 }
+
+
+// L1368: custom properties are inherited, but the CSS-wide keywords do not
+// all share inheritance semantics. In particular, revert reaches the
+// guaranteed-invalid initial value when no lower origin is modeled, whereas
+// inherit and unset use the parent's computed custom-property value.
+func TestSVGCustomPropertyCSSWideKeywordInheritanceSemantics(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: `
+			#custom-parent {
+				--revert: parent-revert;
+				--initial: parent-initial;
+				--inherit: parent-inherit;
+				--unset: parent-unset;
+			}
+			#custom-child {
+				--revert: revert;
+				--initial: initial;
+				--inherit: inherit;
+				--unset: unset;
+			}
+		`},
+	}}
+	for _, child := range root.children {
+		child.parent = root
+	}
+	parent := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "custom-parent"}, parent: root}
+	child := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "custom-child"}, parent: parent}
+
+	cases := []struct {
+		name string
+		want string
+		ok   bool
+	}{
+		{name: "revert reaches guaranteed-invalid initial value", want: "", ok: false},
+		{name: "initial is guaranteed-invalid", want: "", ok: false},
+		{name: "inherit uses parent computed value", want: "parent-inherit", ok: true},
+		{name: "unset inherits inherited custom property", want: "parent-unset", ok: true},
+	}
+	properties := []string{"--revert", "--initial", "--inherit", "--unset"}
+	for i, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := cssCustomPropertyValue(child, properties[i])
+			if got != tc.want || ok != tc.ok {
+				t.Fatalf("custom property = (%q, %t), want (%q, %t)", got, ok, tc.want, tc.ok)
+			}
+		})
+	}
+}
