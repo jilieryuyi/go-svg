@@ -16550,3 +16550,15 @@ Added a nested-use objectBoundingBox regression that compares a ClipPath resourc
 - [ ] Validate with focused/full tests, vet, and an independent SVG renderer; add rotated/non-uniform host cases after confirming the baseline.
 
 Tests remain grouped in `engine_viewport_test.go`; no production change or new test file. User-space and object-bounding-box coordinate interactions still require broader conformance review.
+
+## 2026-12-18 — L1618: preserveAspectRatio alignment matrix
+
+Added a nested-SVG regression matrix covering all nine alignment values under `meet` and `slice`. Horizontal and vertical viewport aspect-ratio fixtures ensure both alignment axes have observable spare space or cropping. Meet offsets are asserted; slice cases currently check bounded non-empty output pending exact crop-edge validation.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Exercise all nine x/y alignment combinations in meet mode.
+- [x] Exercise all nine combinations in slice mode with complementary aspect ratios.
+- [ ] Validate with focused/full tests, vet, and independent renderer; tighten slice crop-boundary assertions after confirming edge behavior.
+
+Tests remain grouped in `engine_viewport_test.go`; no production changes.
