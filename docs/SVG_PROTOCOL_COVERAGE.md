@@ -10707,3 +10707,10 @@ Added `TestForeignObjectViewportClipScalesLegacyClipRect` to the existing `engin
 A source scan found two identical declarations of `TestSVG11ClipValueParser` in `clip_test.go`, which would cause a Go redeclaration error once package compilation reaches that file. Removed the duplicate declaration and retained the full table-driven parser cases in the remaining test. A source-level scan now finds 212 test functions in `clip_test.go` with no duplicate test names.
 
 **Evidence: source cleanup committed; not runtime-verified.** The current GitHub Actions failure still occurs earlier during module resolution, so it does not establish that the duplicate was the only compile issue or that the package builds.
+
+
+### SVG 1.1 clip unit and applicability cross-check — L1498
+
+Cross-checked the `svg11ClipBounds` call sites and the separate Pattern/Marker rendering paths. The current source resolves legacy `clip` in nested SVG and foreignObject viewport rendering, Pattern content rasterization, and Marker viewport/content composition. Pattern's `applyPatternClipRect` masks the tile in content coordinates; Marker composition uses the mapped marker content transform and applies viewport clipping according to the SVG overflow rules, with `clip:auto` independently bounding the viewport.
+
+Extended the existing `engine_viewport_test.go` with helper regressions for font-relative `em/ex`, CSS absolute `pt/mm/cm`, mixed `auto` edges, reversed rectangles, and clip rectangles entirely outside the foreignObject viewport. These tests are source-authored and **runtime-unverified**. No coverage percentage or conformance pass is inferred from the source audit.
