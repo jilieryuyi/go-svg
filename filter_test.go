@@ -481,6 +481,28 @@ func TestSVGFilterHrefInheritanceLocalPrimitiveUnitsOverrideBase(t *testing.T) {
 	}
 }
 
+func TestSVGFilterHrefInheritanceTransformsOffsetWithObjectBoundingBoxUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs>
+			<filter id="base" primitiveUnits="objectBoundingBox">
+				<feOffset dx="0.5" in="SourceGraphic"/>
+			</filter>
+			<filter id="derived" href="#base"/>
+		</defs>
+		<rect width="8" height="8" fill="red" filter="url(#derived)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render inherited objectBoundingBox offset: %v", err) }
+	left := img.RGBAAt(1, 4)
+	shifted := img.RGBAAt(5, 4)
+	if left.A > 5 { t.Fatalf("pixel before objectBoundingBox offset = %#v, want transparent", left) }
+	if shifted.R < 240 || shifted.G > 5 || shifted.B > 5 || shifted.A < 240 {
+		t.Fatalf("pixel after objectBoundingBox offset = %#v, want opaque red", shifted)
+	}
+}
+
 func TestSVGFilterHrefInheritanceRendersBasePrimitiveNodes(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs>
