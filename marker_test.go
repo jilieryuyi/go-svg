@@ -13079,7 +13079,7 @@ func TestMarkerContentGeometryBoundsUsesDefaultUserSpaceFilterRegion(t *testing.
 	bounds, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter}, nil,
 		100, 80, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
 	if err != nil { t.Fatal(err) }
-	want := floatBounds{minX:-1, minY:-1, maxX:11, maxY:11, valid:true}
+	want := floatBounds{minX:-2, minY:-2, maxX:22, maxY:22, valid:true}
 	if bounds != want { t.Fatalf("default userSpaceOnUse filter region = %#v, want %#v", bounds, want) }
 }
 
