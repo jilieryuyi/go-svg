@@ -10953,3 +10953,10 @@ Audited `nodeGeometryBoundsForUseInstance` and its use of the computed style pas
 Expanded the L1517 regression in-place (no new test file) to cover four computed-display sources on the referenced root: inline `display:none`, stylesheet `display:none`, stylesheet `display:var(--missing, none)`, and an inherited custom property resolved by a stylesheet declaration. Every case checks both direct and nested `use` geometry bounds and raster output. The fixture locates `defs` and `use` nodes by element name so adding a stylesheet does not make child-index assumptions brittle.
 
 **Status: test authored and committed — runtime unverified.** The existing bounds path already applies the shared computed-display predicate to the referenced root; this stage strengthens evidence rather than introducing an unsupported production change. The objectBoundingBox clip mapping audit remains the next focused task. Go tests/vet were not run.
+
+
+## L1519 — objectBoundingBox clip mapping for use instances
+
+Added `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` to the existing viewport test file. It exercises a direct `use` and a nested `use` whose referenced shape is translated by instance `x/y`; an objectBoundingBox clip covering half the local bounding box must paint a point in the first half and leave a point in the second half transparent. This targets the mapping chain in `renderNode`: target geometry bounds → normalized objectBoundingBox matrix → clipPath transform.
+
+**Status: regression authored and committed — runtime unverified.** The inspected implementation measures use-instance bounds including referenced instance offsets and applies the resulting box before the clipPath transform. No production change is made absent a failing runtime result. Still open: compare additional transformed/viewBox instances and degenerate bounds; Go tests/vet have not been run.
