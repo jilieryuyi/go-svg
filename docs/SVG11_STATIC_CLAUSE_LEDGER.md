@@ -1697,3 +1697,8 @@ L1434 adds a targeted seam integration matrix: closed `path` and `polygon` × `b
 | PATHLENGTH-MIXED-009 | Zero path-length calibration with mixed absolute/percentage dash values | Scale only the absolute contribution; percentage contribution remains viewport-relative and zero dash entries remain cap events | `paint_test.go`: `TestSVGPathLengthZeroMixedDashComponents` | 3 render cases authored — runtime unverified | Validate mixed calc dasharray and dashoffset in transformed and non-scaling-stroke contexts |
 
 L1435 combines zero calibration with mixed dash entries: percentage-only `0 10%` must remain pixel-identical with and without `pathLength`; `0 calc(10% + 2px)` must retain the round-cap zero event while its positive absolute gap becomes infinite; `calc(10% + 2px) 10%` must keep the finite contour covered by the infinite on-entry.
+
+
+| PATHLENGTH-TRANSFORM-010 | Mixed dasharray/dashoffset with transformed geometry and vector effects | Ordinary stroke calibrates in local path space; non-scaling stroke calibrates against transformed host-space geometry; percentage contributions remain unscaled | `paint_test.go`: `TestSVGPathLengthMixedDashValuesAcrossTransformModes` | 2 render comparisons authored — runtime unverified | Add non-uniform scale/rotation and nested transform coverage; compare browser raster references |
+
+L1436 adds a mixed `calc()` dasharray and mixed `calc()` dashoffset to a transformed path, and checks CSS `path-length` against the XML `pathLength` presentation mapping for both `vector-effect:none` and `non-scaling-stroke`. Existing L1391 coverage already asserts host-space dash positions and fixed stroke width; this test composes mixed component parsing with that coordinate-space split.
