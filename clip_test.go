@@ -8846,22 +8846,23 @@ func TestNestedSVGClipRevertLayerSameLayerAndVarFallback(t *testing.T) {
 		<svg id="nested" x="8" y="5" width="16" height="12"
 			viewBox="-4 -2 8 6" preserveAspectRatio="none"
 			transform="translate(1 0) rotate(7 0 0)"
-			clip="rect(1px, 6px, 5px, 2px)">
+			clip="rect(1px, 6px, 5px, 2px)" style="clip: ${INLINE_CLIP}">
 			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
 		</svg>
 	</svg>`
-	render := func(stylesheet string) *image.RGBA {
+	render := func(stylesheet, inlineClip string) *image.RGBA {
 		t.Helper()
-		src := strings.ReplaceAll(document, "${STYLESHEET}", stylesheet)
+		src := strings.NewReplacer("${STYLESHEET}", stylesheet,
+			"${INLINE_CLIP}", inlineClip).Replace(document)
 		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
 		if err != nil { t.Fatalf("Render(stylesheet=%q): %v", stylesheet, err) }
 		return img
 	}
 	rect := "rect(1px, 6px, 5px, 2px)"
-	lowerLayer := render("@layer base { #nested { clip: "+rect+"; } }")
-	initialAuto := render("#nested { clip: auto; }")
+	lowerLayer := render("@layer base { #nested { clip: "+rect+"; } }", "auto")
+	initialAuto := render("#nested { clip: auto; }", "auto")
 	cases := []struct {
-		name, stylesheet string
+		name, stylesheet, inlineClip string
 		want *image.RGBA
 	}{
 		{name: "revert-layer removes all declarations in winning layer",
@@ -8876,11 +8877,14 @@ func TestNestedSVGClipRevertLayerSameLayerAndVarFallback(t *testing.T) {
 			want: lowerLayer},
 		{name: "var fallback revert returns to initial value",
 			stylesheet: "#nested { clip: var(--missing-clip, revert); }",
-			want: initialAuto},
+			inlineClip: "auto", want: initialAuto},
+		{name: "inline var fallback revert-layer restores named layer",
+			stylesheet: "@layer base { #nested { clip: "+rect+"; } }",
+			inlineClip: "var(--missing-clip, revert-layer)", want: lowerLayer},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := render(tc.stylesheet)
+			got := render(tc.stylesheet, tc.inlineClip)
 			painted := 0
 			for y := 0; y < 24; y++ {
 				for x := 0; x < 32; x++ {
