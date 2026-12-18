@@ -15891,6 +15891,8 @@ The test additions are source evidence only. Do not mark runtime validation or S
 
 ## 2026-12-18 — L1523: preserveAspectRatio meet/slice in use-instance object bounds
 
+**Progress: 3/4 checklist items complete (75%).** Test execution and independent-renderer comparison remain open.
+
 **Status: focused regressions authored/committed; runtime-unverified.**
 
 - [x] Add a `symbol viewBox` case using `xMidYMid meet` to the existing objectBoundingBox/use-instance matrix.
