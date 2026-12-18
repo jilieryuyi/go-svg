@@ -12347,3 +12347,5 @@ Extended the shared selector-evaluation budget to structural pseudo-class siblin
 **Known limits:** parser/scanner byte work and ancestor-boundary checks are not yet metered per inspected byte/node; sibling lookup currently charges each inspected sibling and may revisit the parent list from its start, which is bounded but can consume budget faster on wide trees. Runtime execution, independent browser comparison, and full SVG protocol acceptance have not been performed.
 
 **Progress:** source audit 100% for this increment; implementation 100% for the listed structural and sibling traversal paths; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+L1786 adds regression coverage for CSS hexadecimal escapes, escaped quotes, escaped identifier characters, and malformed escape rejection; runtime and independent-renderer validation remain pending.
