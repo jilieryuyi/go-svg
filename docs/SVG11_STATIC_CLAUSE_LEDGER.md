@@ -2994,3 +2994,10 @@ Evidence state: **Authored — unverified**. Regression source is committed in s
 Added analytic-length regression cases for quadratic and cubic Bézier curves and a quarter-circle elliptical arc. The test compares coarse and fine flattening tolerances and bounds fine-measurement error. This is helper-level geometric evidence, not complete rendering conformance.
 
 Evidence state: **Authored — unverified**. Source is committed in stroke_test.go; Go execution and independent renderer comparison remain pending.
+
+
+## L1689 — Render-level pathLength dash calibration for curves and arcs (2026-12-19)
+
+Added pixel-equivalence checks through Render for cubic Bézier and elliptical-arc strokes using proportionally equivalent pathLength/dasharray pairs. Evidence covers integration of geometry measurement with dash rendering, not full external-renderer conformance.
+
+Evidence state: **Authored — unverified**. Source is committed in svg2image_test.go; Go execution and independent renderer comparison remain pending.
