@@ -323,6 +323,22 @@ func markerPaintBoundsInHostSpace(contentBounds floatBounds, viewWorld matrix, v
 	return mapped, true
 }
 
+// markerViewportBoundsInHostSpace returns the Marker viewport rectangle
+// transformed by the placement matrix into host coordinates. It is kept
+// separate from content mapping because viewBox/refX/refY affect child content,
+// but do not change the viewport's host-space clipping rectangle.
+func markerViewportBoundsInHostSpace(viewportWorld matrix, width, height float64) (floatBounds, bool) {
+	if !viewportWorld.finite() || !finiteMatrixValue(width) || !finiteMatrixValue(height) || width <= 0 || height <= 0 {
+		return floatBounds{}, false
+	}
+	local := floatBounds{minX: 0, minY: 0, maxX: width, maxY: height, valid: true}
+	var mapped floatBounds
+	if err := mapped.addBoundsChecked(local, viewportWorld); err != nil {
+		return floatBounds{}, false
+	}
+	return mapped, true
+}
+
 func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
