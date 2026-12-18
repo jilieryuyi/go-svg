@@ -16123,3 +16123,8 @@ Added nested svg viewport/viewBox mapping with preserveAspectRatio=none and an e
 ## 2026-12-18 — L1545: nested use rotation, scale, and clipping
 
 Added a nested use interaction case with inner non-uniform scaling, outer rotation, and a local clip. Coordinate expectations are explicitly provisional pending test execution and independent-renderer comparison; retain this as a targeted regression, not a coverage-complete claim.
+
+
+## 2026-12-18 — L1546: nested SVG meet/slice alignment
+
+Added xMidYMid meet and slice viewport mapping regressions to the existing viewport test file. Remaining work includes all alignment keywords, viewport-edge clipping, and runtime/reference-renderer validation.
