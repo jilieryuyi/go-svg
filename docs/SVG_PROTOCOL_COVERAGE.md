@@ -9896,3 +9896,6 @@ Updated `engine.go:splitDashRuns` to select by cumulative end with inclusive equ
 - `TestSVGStrokeDashOffsetAtDashEndOnZeroLengthSubpath`: checks the same boundary on wholly zero-length geometry.
 
 **Evidence status: implementation + authored tests / runtime-unverified.** Focused execution and independent renderer comparison remain outstanding. Normative reference: https://www.w3.org/TR/SVG/latest/painting.html#Computing the shape of the stroke.
+
+
+L1402 follow-up: corrected the all-zero dash fallback return shape in `engine.go:splitDashRuns` to return one solid run (`[][]pathPoint{path}`), matching the function contract and the existing all-zero-pattern regression. This was found during source review after the closed-seam correction. Runtime compilation and tests remain unverified.
