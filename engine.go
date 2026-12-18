@@ -7017,7 +7017,10 @@ func svgStrokeLengthPathLengthParts(raw string, parent svgStyle) (value, unscale
 		return value, 0, true
 	}
 	lower := strings.ToLower(strings.TrimSpace(raw))
-	if !strings.HasPrefix(lower, "calc(") {
+	isMathExpression := strings.HasPrefix(lower, "calc(") ||
+		strings.HasPrefix(lower, "min(") || strings.HasPrefix(lower, "max(") ||
+		strings.HasPrefix(lower, "clamp(")
+	if !isMathExpression {
 		return value, value, true
 	}
 	fontSize, rootFontSize := parent.fontSize, parent.rootFontSize
