@@ -8285,7 +8285,7 @@ func parseFloatPoints(raw string) []pathPoint {
 // rejected as a whole so callers never render a silently truncated point list.
 func parseSVGPointList(raw string) ([]pathPoint, bool) {
 	skipWhitespace := func(i int) int {
-		for i < len(raw) && (raw[i] == ' ' || raw[i] == '\\n' || raw[i] == '\\r' || raw[i] == '\\t') {
+		for i < len(raw) && (raw[i] == ' ' || raw[i] == '\n' || raw[i] == '\r' || raw[i] == '\t') {
 			i++
 		}
 		return i
