@@ -14729,3 +14729,13 @@ Added grouped curve-length regressions in the existing `paint_test.go` for a cub
 **Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed. Independent dash-boundary comparison remains outstanding.
 
 Next L1390: review pathLength closed-subpath and multiple-subpath semantics against the normative distance model, then validate non-scaling-stroke interactions and transformed paths. Keep all regressions grouped in existing path/paint test files.
+
+## 2026-12-18 — SVG conformance L1390 implementation checkpoint
+
+Reviewed pathLength distance accumulation for closed and multiple subpaths. The existing distance helper adds the closing edge for closed subpaths when the final point differs from the start, and accumulates all subpath lengths before deriving one path-element calibration ratio. Added a grouped regression for a 3-4-5 closed triangle plus a second subpath, and clarified that calibration is computed from the parsed local user-space geometry before transformed raster geometry is built.
+
+Added a render-level transformed-path regression: a scaled path with `pathLength` must preserve the calibrated dash interval in local user units and then undergo the element transform. All tests remain in the existing `paint_test.go`; no new test file was added.
+
+**Validation status: authored / runtime-unverified.** No local gofmt, focused/full tests, vet, race run, or independent renderer comparison has been executed. `vector-effect="non-scaling-stroke"` interaction is not yet claimed as conformant and remains a separate audit item.
+
+Next L1391: inspect the complete stroke pipeline for `vector-effect="non-scaling-stroke"`, transformed dasharray/dashoffset, and pathLength ordering. Add pixel-level comparisons for scaled and rotated paths, then resolve any mismatch before marking the interaction covered. Continue consolidating tests in existing module files.
