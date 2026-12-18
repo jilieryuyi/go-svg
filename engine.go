@@ -6416,6 +6416,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case "initial", "revert":
 			s.dashOffset = 0
 			s.dashOffsetPathLengthScale = true
+			s.dashOffsetPathLengthUnscaled = 0
 		case "inherit", "unset":
 			s.dashOffset = parent.dashOffset
 			s.dashOffsetPathLengthScale = parent.dashOffsetPathLengthScale
@@ -6432,9 +6433,10 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 					s.dashOffsetPathLengthUnscaled = 0
 					s.dashOffsetPathLengthScale = !strings.Contains(v, "%")
 				}
-			} else {
+ 			} else {
 				s.dashOffset = parent.dashOffset
 				s.dashOffsetPathLengthScale = parent.dashOffsetPathLengthScale
+				s.dashOffsetPathLengthUnscaled = parent.dashOffsetPathLengthUnscaled
 			}
 		}
 	}
@@ -6720,7 +6722,7 @@ func svgStrokeLengthPathLengthParts(raw string, parent svgStyle) (value, unscale
 }
 
 func parseDashArrayWithViewport(raw string, parent svgStyle) []float64 {
-	values, _ := parseDashArrayWithViewportPathLength(raw, parent)
+	values, _, _ := parseDashArrayWithViewportPathLength(raw, parent)
 	return values
 }
 
@@ -6750,20 +6752,20 @@ func parseDashArrayWithViewportPathLength(raw string, parent svgStyle) ([]float6
 			depth++
 		case ')':
 			depth--
-			if depth < 0 { return nil, nil }
+			if depth < 0 { return nil, nil, nil }
 		case ',', ' ', '\t', '\n', '\r', '\f':
 			if depth == 0 {
-				if !flush(i) { return nil, nil }
+				if !flush(i) { return nil, nil, nil }
 				start = i + 1
 				for start < len(raw) && (raw[start] == ',' || raw[start] == ' ' || raw[start] == '\t' || raw[start] == '\n' || raw[start] == '\r' || raw[start] == '\f') { start++ }
 				i = start - 1
 			}
 		}
 	}
-	if depth != 0 || !flush(len(raw)) || len(values) == 0 { return nil, nil }
+	if depth != 0 || !flush(len(raw)) || len(values) == 0 { return nil, nil, nil }
 	sum := 0.0
-	for _, value := range values { sum += value; if !finiteMatrixValue(sum) { return nil, nil } }
-	if sum <= 0 { return nil, nil }
+	for _, value := range values { sum += value; if !finiteMatrixValue(sum) { return nil, nil, nil } }
+	if sum <= 0 { return nil, nil, nil }
 	if len(values)%2 == 1 {
 		values = append(values, values...)
 		scaleEntries = append(scaleEntries, scaleEntries...)
