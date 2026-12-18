@@ -9907,6 +9907,36 @@ func TestForeignObjectLayoutSelectedXHeightFallbackAndErrors(t *testing.T) {
 	if closeErr:=budget.closeForeignFontFaces();closeErr!=nil {t.Fatal(closeErr)}
 }
 
+func TestSVGImageSizingUsesSelectedFontXHeight(t *testing.T) {
+	const fontSize=20.0
+	const xHeight=12.4
+	node:=&svgNode{name:"image",attrs:map[string]string{
+		"x":"1ex","y":"2ex","width":"3ex","height":"4ex",
+		"min-width":"2ex","max-height":"5ex",
+	}}
+	x:=svgViewportLength(svgGeometryProperty(node,"x"),0,200,fontSize,fontSize,xHeight)
+	y:=svgViewportLength(svgGeometryProperty(node,"y"),0,100,fontSize,fontSize,xHeight)
+	if math.Abs(x-12.4)>1e-9||math.Abs(y-24.8)>1e-9 {
+		t.Fatalf("image origin=(%v,%v), want (12.4,24.8)",x,y)
+	}
+	width,height,err:=svgImageConcreteSize("3ex","4ex",200,100,fontSize,fontSize,0,0,false,false,false,xHeight)
+	if err!=nil {t.Fatalf("resolve explicit image size: %v",err)}
+	if math.Abs(width-37.2)>1e-9||math.Abs(height-49.6)>1e-9 {
+		t.Fatalf("image size=(%v,%v), want (37.2,49.6)",width,height)
+	}
+	minW,maxW,hasMin,hasMax:=svgGeometrySizeConstraintValues(node,"width",200,fontSize,fontSize,xHeight)
+	if !hasMin||hasMax||math.Abs(minW-24.8)>1e-9 {
+		t.Fatalf("image width constraints=(%v,%v,%v,%v), want min 24.8 and no max",minW,maxW,hasMin,hasMax)
+	}
+	minH,maxH,hasMin,hasMax:=svgGeometrySizeConstraintValues(node,"height",100,fontSize,fontSize,xHeight)
+	if hasMin||!hasMax||math.Abs(maxH-62)>1e-9 {
+		t.Fatalf("image height constraints=(%v,%v,%v,%v), want max 62 and no min",minH,maxH,hasMin,hasMax)
+	}
+	if svgDimensionIsNegative("calc(1ex - 2ex)",100,fontSize,fontSize,xHeight)!=true {
+		t.Fatal("negative image dimension calc() did not use selected x-height")
+	}
+}
+
 func TestSVGShapeGeometryUsesSelectedFontXHeight(t *testing.T) {
 	const fontSize=20.0
 	const xHeight=12.4 // 0.62em from the selected face
