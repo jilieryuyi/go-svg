@@ -16151,3 +16151,7 @@ Added rotation and skew regressions to the existing `engine_viewport_test.go` mo
 ## 2026-12-18 — L1551: nested SVG overflow default and visible behavior
 
 Added a table-driven regression to the existing `engine_viewport_test.go` module group. It checks actual rendered pixels for omitted overflow (default clipping), explicit visible, auto, and hidden. Status: test source committed; execution and independent-renderer comparison remain pending. Next: cover CSS-wide keywords and stylesheet declarations, then combine overflow behavior with meet/slice and affine transforms.
+
+## 2026-12-18 — L1552: nested SVG overflow CSS declarations and CSS-wide keywords
+
+Added regressions in the existing `engine_viewport_test.go` for style declarations, initial/unset, and inherited overflow from parent SVG values. Pixel assertions verify whether descendants paint outside the nested viewport. Status: source committed; execution and reference-renderer comparison pending. Next audit invalid computed values and stylesheet cascade interactions; retain default overflow behavior as a separate L1551 checkpoint.
