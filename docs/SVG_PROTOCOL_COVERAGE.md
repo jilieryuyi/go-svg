@@ -10854,3 +10854,10 @@ Added pixel-level regression coverage for `clipPathUnits="objectBoundingBox"` on
 Extended the objectBoundingBox clip pixel regression to include a transformed referenced group plus x/y and transform on the host `use`. This complements the direct and nested use cases from L1519.
 
 **Evidence: test authored/committed, runtime unverified.** The case targets transform composition and is not yet proof of conformance. Symbol/viewBox instances and degenerate geometry remain uncovered; no Go test or vet execution is claimed.
+
+
+## L1521 — symbol viewBox and degenerate target geometry
+
+Added pixel assertions for a `symbol viewBox` rendered through `use` with explicit viewport dimensions, plus a zero-width referenced geometry case for objectBoundingBox clipping.
+
+**Evidence: tests authored/committed, runtime unverified.** This extends but does not complete objectBoundingBox conformance. Referenced SVG viewport variants and broader degenerate geometry remain open; no Go test or vet execution is claimed.
