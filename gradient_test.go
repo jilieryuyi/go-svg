@@ -3773,8 +3773,11 @@ func TestCSSAtRulePreludesUseOnlyCSSWhitespace(t *testing.T) {
 	if !ok {
 		t.Fatal("parseCSSNamespacePrelude should recover after an invalid NBSP-separated namespace rule")
 	}
+	if _, exists := namespaces[nbsp+"svg"]; !exists {
+		t.Fatal("NBSP must remain part of the namespace prefix identifier")
+	}
 	if _, exists := namespaces["svg"]; exists {
-		t.Fatal("NBSP must not be trimmed into a valid separator before the namespace prefix")
+		t.Fatal("NBSP-prefixed namespace identifier must not alias the plain svg prefix")
 	}
 	if remaining != "rect{}" {
 		t.Fatalf("remaining stylesheet = %q, want rect{}", remaining)
@@ -3783,7 +3786,8 @@ func TestCSSAtRulePreludesUseOnlyCSSWhitespace(t *testing.T) {
 	root := &svgNode{name: "svg", attrs: map[string]string{}}
 	style := &svgNode{name: "style", text: "@layer" + nbsp + "{ rect { --layer-tone: #123456; } }", parent: root}
 	root.children = []*svgNode{style}
-	if rules := collectCSSRules(root); len(rules) != 0 {
-		t.Fatalf("NBSP-only @layer prelude unexpectedly created %d rule(s)", len(rules))
+	rules := collectCSSRules(root)
+	if len(rules) != 1 || rules[0].layer == "" {
+		t.Fatalf("NBSP layer-name prelude produced %#v; want one rule in a named layer", rules)
 	}
 }
