@@ -12427,3 +12427,8 @@ Audited `renderMarkers`: the Marker resource is styled from its own tree and rec
 Added an end-to-end pixel-equivalence regression comparing a path carrying `marker-end` when painted directly versus when referenced from `<use>`. The test isolates whether the referenced graphics element's computed Marker value survives instance rendering and resolves the same Marker resource.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+## L1834 — Recursive Marker reference termination
+
+Audited `renderMarkers`: Marker resources share the active SVG reference stack with `<use>` and other resource types. Re-entering an active Marker ID is skipped, preventing self and mutual Marker cycles from recursing indefinitely. Added render-level regressions for a self-referencing Marker and a two-Marker cycle; each also checks that unrelated path painting remains visible.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
