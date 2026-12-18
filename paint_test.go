@@ -3738,3 +3738,30 @@ func TestSVGPathLengthUsesUseHostCustomPropertyFallback(t *testing.T) {
 		t.Fatalf("instance-local path-length = (%v, %v), want (2, true)", got, ok)
 	}
 }
+
+func TestSVGPathLengthUseHostVariableMatchesDirectGeometry(t *testing.T) {
+	direct := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="30">
+		<line x1="5" y1="15" x2="25" y2="15" pathLength="1"
+		 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+	</svg>`)
+	instance := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="30">
+		<defs><line id="target" x1="5" y1="15" x2="25" y2="15"
+		 style="path-length: var(--pl)" fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></defs>
+		<use href="#target" style="--pl: 1px"/>
+	</svg>`)
+	want, err := Render(direct, Options{Width: 32, Height: 30})
+	if err != nil {
+		t.Fatalf("Render direct pathLength geometry: %v", err)
+	}
+	got, err := Render(instance, Options{Width: 32, Height: 30})
+	if err != nil {
+		t.Fatalf("Render use-host path-length variable: %v", err)
+	}
+	for y := 0; y < 30; y++ {
+		for x := 0; x < 32; x++ {
+			if before, after := want.RGBAAt(x, y), got.RGBAAt(x, y); before != after {
+				t.Fatalf("pixel (%d,%d): use-host variable=%#v, direct pathLength=%#v", x, y, after, before)
+			}
+		}
+	}
+}
