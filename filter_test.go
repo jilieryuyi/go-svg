@@ -10770,7 +10770,7 @@ func TestSVGFilterCompositeArithmeticAcceptsLargeFiniteCoefficients(t *testing.T
 func TestSVGFilterCompositeArithmeticRejectsNonFiniteCoefficients(t *testing.T) {
 	for _, coefficient := range []string{"NaN", "Inf", "-Inf"} {
 		t.Run(coefficient, func(t *testing.T) {
-			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:f="urn:foreign" width="8" height="8">
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 				<defs><filter id="f">
 					<feComposite in="SourceGraphic" in2="SourceGraphic" operator="arithmetic" k1="` + coefficient + `"/>
 				</filter></defs>
