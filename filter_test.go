@@ -41992,3 +41992,27 @@ func TestSVGFilterBuiltInInputKeywordMatchingIsCaseSensitive(t *testing.T) {
 		})
 	}
 }
+
+
+// L1329: result registration must not shadow SourceAlpha at runtime. The
+// built-in alpha input is derived from the original source, not from a
+// same-named feFlood result produced earlier in the filter chain.
+func TestSVGFilterSourceAlphaResultCannotShadowBuiltinInput(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f">
+			<feFlood flood-color="#00ff00" result="SourceAlpha"/>
+			<feOffset in="SourceAlpha" dx="0" dy="0"/>
+		</filter></defs>
+		<rect width="8" height="8" fill="red" opacity="0.5" filter="url(#f)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 8, 8
+	img, err := Render(source, options)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := img.RGBAAt(4, 4)
+	if got.A < 120 || got.A > 136 || got.R != 0 || got.G != 0 || got.B != 0 {
+		t.Fatalf("SourceAlpha collision pixel = %#v, want alpha-only source input near 128", got)
+	}
+}
