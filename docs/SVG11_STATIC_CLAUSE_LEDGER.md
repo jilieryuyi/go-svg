@@ -1776,3 +1776,6 @@ No production change in this audit. All listed test evidence remains authored / 
 Added TestSVGPathLengthTransformedNonPathGeometryDashCoordinates in paint_test.go. It covers line, polyline, and polygon under nested rotation/non-uniform scale/translation, comparing pathLength-calibrated dash patterns with explicit dash lengths. Ordinary stroke uses local segment/perimeter length; non-scaling stroke uses the transformed host-space length. This checks three non-path geometry consumers against independent geometric dash oracles.
 
 No production change; shared source dispatch was already present. Evidence status: authored / source-reviewed / runtime-unverified. No Go test or browser-reference result is claimed. Next: transformed circle/ellipse and referenced-instance equivalence.
+
+
+| PATH-USE-01 | SVG 2 path-length + use shadow tree | Referenced circle/ellipse/rect/path computes path-length in its instance context; host custom properties are fallback and target declarations retain cascade priority | Shared geometry stroke helper; use-instance custom-property scopes | `paint_test.go`: `TestSVGPathLengthUseReferencedGeometryInstances`, `TestSVGPathLengthUseReferencedGeometryCascadePriority` | Authored — unverified | Execute tests; independently compare transformed circle/ellipse distance and cascade behavior with a reference renderer |
