@@ -1615,3 +1615,13 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | Alternating use + ClipPath chain at combined limit | Added — unverified | `clip_test.go`: `TestClipPathMixedUseReferenceDepthBoundary` | Execute exact-limit case |
 | One alternating reference pair beyond combined limit | Added — unverified | Same grouped test | Execute and verify ErrDocumentTooComplex |
 | Cross-kind budget includes mask/filter/pattern scopes | Source-reviewed | `engine.go`: `activeSVGReferenceDepth` | Add cross-kind tests where practical |
+
+
+## L1296 — resource-level intersection allocation failure
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Nested intersection surface budget exhaustion | Added — unverified | `clip_test.go`: `TestClipPathResourceIntersectionBudgetFailureRestoresState` | Run test and verify intended allocation boundary |
+| ClipPath recursion stack unwind | Added — unverified | Same test | Runtime assertion |
+| Pixel reservation preserved on failure and reusable after release | Added — unverified | Same test | Runtime assertion |
+| Retry after restoring pixel budget | Added — unverified | Same test | Runtime assertion |
