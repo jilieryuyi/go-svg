@@ -3325,3 +3325,19 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** implementation path 100% for these cases; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** regression committed to `main`; runtime-unverified.
 - **Next:** audit multiple consecutive preserved spaces and mode changes in the opposite direction (`normal` to `pre-wrap`), including whitespace at the start/end of inline boundaries.
+
+
+## L1719 — consecutive preserved whitespace in pre-wrap
+
+- Added grouped regressions for consecutive spaces and consecutive tabs under constrained `pre-wrap` layout.
+- The cases assert that whitespace is preserved on both sides of the soft wrap and that the deterministic advance widths remain 16px for the space case and 40px for the tab case.
+- **Progress:** existing implementation path 100% for covered cases; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** test-only checkpoint committed to `main`; runtime-unverified.
+
+## L1720 — normal to pre-wrap inline transition
+
+- Added a regression for a collapsed trailing separator produced by a `normal` inline span followed by text in a `pre-wrap` span.
+- Confirms that the collapsed separator remains the line-break boundary when the following pre-wrap text exceeds the containing width.
+- **Progress:** existing implementation path 100% for this case; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** test-only checkpoint committed to `main`; runtime-unverified.
+- **Next:** inspect font-size changes at whitespace boundaries, then test line-height aggregation and width accounting independently; do not infer full CSS Text conformance from this focused subset.
