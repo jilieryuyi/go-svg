@@ -9312,7 +9312,7 @@ Next L1355: audit `revert-layer` when the current layer contains multiple declar
 
 Added `TestNestedSVGClipRevertLayerSameLayerAndVarFallback` to `clip_test.go`:
 - Two matching rules in the same winning layer are both discarded by `revert-layer`, exposing the lower named layer.
-- A missing custom property with fallback `revert-layer` should produce the same lower-layer result.
+- A missing custom property with fallback `revert-layer` should produce the same lower-layer result, both in a stylesheet declaration and an inline declaration.
 - A missing custom property with fallback `revert` should roll back to the initial value.
 
 Static implementation review confirms that stylesheet-level `revert-layer` excludes the entire winning layer. It also identifies a likely computed-value integration gap: `styleFor` resolves `var()` after `styleProperty` has already completed the cascade, then only handles `inherit`, `initial`, and `unset`; a fallback-produced `revert-layer` reaches the bounded `rect()/auto` parser and is not re-cascaded. The new fallback case is therefore a targeted regression test for a suspected defect, not a claimed passing test.
