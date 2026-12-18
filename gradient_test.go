@@ -5232,3 +5232,36 @@ func TestCSSNestedLayerParentAndChildCascadeOrder(t *testing.T) {
 		}
 	})
 }
+
+
+// L1803: dotted layer paths and nested block declarations share one named
+// layer identity, while revert-layer only rolls back the innermost layer.
+func TestCSSLayerDottedPathMatchesNestedBlocks(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer framework.theme { rect { fill: red; } } @layer framework { @layer theme { circle { fill: blue; } } }", parent: root}
+	root.children = []*svgNode{style}
+	rules := collectCSSRules(root)
+	if len(rules) != 2 {
+		t.Fatalf("collectCSSRules() returned %d rules, want 2", len(rules))
+	}
+	if rules[0].layer != rules[1].layer || rules[0].layerOrder != rules[1].layerOrder {
+		t.Fatalf("dotted and nested layer declarations differ: (%q,%d) != (%q,%d)", rules[0].layer, rules[0].layerOrder, rules[1].layer, rules[1].layerOrder)
+	}
+	if rules[0].layer != "framework.theme" {
+		t.Fatalf("canonical layer path = %q, want framework.theme", rules[0].layer)
+	}
+}
+
+func TestCSSCustomPropertyRevertLayerOnlyRollsBackInnermostNestedLayer(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	style := &svgNode{name: "style", text: "@layer framework { @layer theme { rect { --tone: #222222; } @layer dark { rect { --tone: revert-layer; } } } @layer base { rect { --tone: #111111; } } }", parent: root}
+	target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+	root.children = []*svgNode{style, target}
+	got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+	if err != nil {
+		t.Fatalf("resolveCSSVariables() error = %v", err)
+	}
+	if got != "#222222" {
+		t.Fatalf("resolved value = %q, want parent theme layer #222222 after innermost rollback", got)
+	}
+}
