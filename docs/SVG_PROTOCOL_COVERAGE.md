@@ -11007,3 +11007,8 @@ Added a source-level regression in the existing viewport test file for a non-com
 ## 2026-12-18 — Transform-list coverage increment L1540
 
 Added a skewY/rotation/translation/non-uniform-scale regression combined with objectBoundingBox clipping in the existing viewport test file. It asserts a transformed interior pixel and a negative sample at the original location. Evidence is source-level only; runtime execution and independent-renderer comparison remain pending. This complements, but does not complete, affine transform coverage.
+
+
+## 2026-12-18 — Transform-origin interaction increment L1541
+
+Added a combined skewX/skewY/rotation/translation/non-uniform-scale regression with a fill-box center transform-origin and objectBoundingBox clipping. The test checks that the pivot remains at its translated location and that the original untransformed position stays transparent. Source/test evidence only; runtime and independent-renderer acceptance remain pending. No overall protocol coverage percentage is implied.
