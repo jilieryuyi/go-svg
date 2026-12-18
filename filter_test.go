@@ -43024,3 +43024,67 @@ func TestSVG11ClipComputedCustomPropertiesAndExplicitInherit(t *testing.T) {
 		})
 	}
 }
+
+
+// L1352: exercise computed clip values through nested viewport mapping and
+// final rasterization. Both var() inherited from the parent and explicit
+// inherit must constrain the same non-zero-origin viewBox user-space region.
+func TestNestedSVGClipRectComputedValuesMatchRasterBounds(t *testing.T) {
+	tests := []struct {
+		name, parentStyle, childClip string
+	}{
+		{
+			name: "inherited custom property via var()",
+			parentStyle: "--nested-clip:rect(-2px, 2px, 2px, -2px)",
+			childClip: "var(--nested-clip)",
+		},
+		{
+			name: "explicit inherit of non-inherited clip",
+			parentStyle: "clip:rect(-2px, 2px, 2px, -2px)",
+			childClip: "inherit",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+				<g style="` + tt.parentStyle + `">
+					<svg x="8" y="4" width="16" height="8" viewBox="-5 -5 10 10"
+						preserveAspectRatio="none" overflow="visible"
+						style="clip:` + tt.childClip + `">
+						<rect x="-5" y="-5" width="10" height="10" fill="#20c040"/>
+					</svg>
+				</g>
+			</svg>`
+			img, err := Render([]byte(svg), Options{Width: 32, Height: 24})
+			if err != nil {
+				t.Fatalf("Render computed nested SVG clip: %v", err)
+			}
+			minX, minY, maxX, maxY := 32, 24, -1, -1
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					p := img.RGBAAt(x, y)
+					if p.A == 0 { continue }
+					if p.G < 180 {
+						t.Fatalf("unexpected painted color at (%d,%d): %#v", x, y, p)
+					}
+					if x < minX { minX = x }
+					if y < minY { minY = y }
+					if x > maxX { maxX = x }
+					if y > maxY { maxY = y }
+					// viewBox (-5,-5,10,10) maps clip (-2,-2)-(2,2)
+					// into the nested viewport at approximately (12.8,6.4)-(19.2,9.6).
+					if x < 12 || x > 19 || y < 5 || y > 10 {
+						t.Fatalf("pixel (%d,%d) escaped computed clip bounds: %#v", x, y, p)
+					}
+				}
+			}
+			if maxX < minX || maxY < minY {
+				t.Fatal("computed nested SVG clip painted no pixels")
+			}
+			if minX > 14 || maxX < 17 || minY > 7 || maxY < 8 {
+				t.Fatalf("painted bounds = (%d,%d)-(%d,%d), want substantial coverage of mapped clip rectangle",
+					minX, minY, maxX, maxY)
+			}
+		})
+	}
+}
