@@ -16400,3 +16400,16 @@ Added render coverage for a referenced nested SVG using `preserveAspectRatio="xM
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Tests remain in `engine_viewport_test.go`. Additional slice alignments and nested transforms remain open.
+
+
+## 2026-12-18 — L1606: vertical slice alignment before referenced viewport overflow clipping
+
+Added paired `<use>` render coverage for referenced SVGs using `xMidYMin slice` and `xMidYMax slice`. A short source rectangle exposes the Y alignment translation; hidden viewport overflow must clip the bottom-aligned instance after mapping. Pixel assertions cover both instances.
+
+**Progress: 2/3 tasks complete (67%).**
+
+- [x] Cover top- and bottom-aligned vertical slice mapping.
+- [x] Verify the mapped geometry is clipped by each referenced SVG viewport.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Tests remain in `engine_viewport_test.go`. Visible-overflow and transformed nested-use combinations remain open.
