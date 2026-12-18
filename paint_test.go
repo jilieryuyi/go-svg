@@ -2132,3 +2132,39 @@ func TestSVG11ViewportPropertyApplicability(t *testing.T) {
 		})
 	}
 }
+
+// L1381: fill and stroke interpret CSS-wide rollback keywords after custom
+// property substitution while preserving their inherited paint semantics.
+func TestSVGFillStrokeUseSharedPostSubstitutionCascadeResolver(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI}
+	root.children = []*svgNode{{
+		name: "style", namespaceURI: svgNamespaceURI, parent: root,
+		text: "@layer base, override; " +
+			"@layer base { #target { fill: red; stroke: blue; } } " +
+			"@layer override { #target { fill: var(--missing, revert-layer); stroke: var(--missing, revert-layer); } }",
+	}}
+	node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+	got := styleFor(node, svgStyle{fill: color.Black, stroke: color.Black})
+	fill := color.NRGBAModel.Convert(got.fill).(color.NRGBA)
+	stroke := color.NRGBAModel.Convert(got.stroke).(color.NRGBA)
+	if fill != (color.NRGBA{R: 255, A: 255}) {
+		t.Fatalf("fill after var()-produced revert-layer = %#v, want red", fill)
+	}
+	if stroke != (color.NRGBA{B: 255, A: 255}) {
+		t.Fatalf("stroke after var()-produced revert-layer = %#v, want blue", stroke)
+	}
+
+	t.Run("presentation hint returns after author layer exhaustion", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer only { #target { fill: var(--missing, revert-layer); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target", "fill": "green"}, parent: root}
+		got := styleFor(node, svgStyle{fill: color.Black})
+		green := color.NRGBAModel.Convert(got.fill).(color.NRGBA)
+		if green != (color.NRGBA{G: 128, A: 255}) && green != (color.NRGBA{G: 255, A: 255}) {
+			t.Fatalf("fill after author-layer exhaustion = %#v, want green", green)
+		}
+	})
+}
