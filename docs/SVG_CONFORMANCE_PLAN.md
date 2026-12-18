@@ -11251,3 +11251,14 @@ The cases are grouped in `engine_viewport_test.go`. Viewport-boundary clipping a
 - [ ] Execute focused/full Go tests and vet; compare default/hidden overflow clipping with an independent SVG renderer and verify the implementation's overflow policy.
 
 The regression stays in `engine_viewport_test.go`. This fixture sets overflow=hidden explicitly; default overflow behavior and clipping under transformed viewports remain open.
+
+
+## 2026-12-18 — L1548: nested SVG min/max meet alignment
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add xMinYMin meet and xMaxYMax meet nested viewports.
+- [x] Assert content placement and representative letterbox pixels for both alignment extremes.
+- [ ] Execute focused/full Go tests and vet; compare all sample positions against an independent SVG renderer.
+
+The test is grouped in `engine_viewport_test.go`. Intermediate alignment combinations, defer behavior, and slice alignment variants remain open.
