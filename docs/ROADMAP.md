@@ -16211,3 +16211,8 @@ Added a grouped regression for missing clipPath IDs, IDs resolving to non-clipPa
 ## 2026-12-18 — L1588: Cross-kind reference depth boundary
 
 Strengthened the existing alternating `use`/ClipPath/Mask/Filter/Pattern chain boundary test with pixel assertions at the deepest accepted depth and after a neighboring over-depth rejection. This guards against silent empty output being mistaken for successful traversal. Status: committed on `main`, pending Go execution and independent renderer comparison.
+
+
+## 2026-12-18 — L1589: ClipPath malformed IRI and CSS-wide fallback
+
+Added grouped regression cases for malformed/non-local target clip-path IRIs, empty fragments, and CSS-wide `initial`/`unset`. Pixel assertions ensure the target is not accidentally clipped away. Existing resource-level malformed IRI coverage remains separate. Status: committed on `main`, pending Go execution and independent renderer comparison.
