@@ -2359,3 +2359,8 @@ Source audit: `resolveSVGVectorEffectCascade` resolves `vector-effect` and custo
 ## L1630 — VP-013: non-scaling stroke transform and painted bounds
 
 Source audit: `affineStrokePaintPolygon` maps geometry into host coordinates and invokes the stroke rasterizer with identity transform for `non-scaling-stroke`; ordinary stroke follows the affine matrix. `svgStrokeBoundsExpansion` and `svgSubtreeHasSupportedPaintBounds` intentionally reject non-scaling stroke and marker-bearing geometry, including relevant `<use>` bounds. Added `TestSVGNonScalingStrokeTransformAndPaintBoundsScope`. Evidence state: authored — unverified; no production fix claimed. Marker visual interaction remains an explicit follow-up.
+
+
+## L1631 — VP-014: marker property cascade versus marker rendering
+
+Source audit: `styleFor` computes `marker-start`, `marker-mid`, and `marker-end` through `computedMarkerProperty`; `svgStrokeBoundsExpansion` declines marker-bearing geometry because resource-aware extents are not modeled. Added `TestSVGMarkerPropertiesResolveThroughPresentationAndCSSCascade` for presentation attributes, CSS custom properties, inheritance, and `none`. No marker painter/placement path was found in the inspected renderer code. Evidence state: cascade regression authored — unverified; marker rendering is not implemented/verified and remains open.
