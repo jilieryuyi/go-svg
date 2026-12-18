@@ -1866,3 +1866,10 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-050 | §7.4, §7.6, §7.11, §14.3.5 | A resource-level clipPath intersection using objectBoundingBox follows the referenced ClipPath's rotation/skew transform and the target's transform without losing the resource-local normalized bounds | `engine.go`; `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew` | Authored — unverified | Execute pixel probes; compare with independent reference renderers and include skewY/combined rotate+skew cases |
+
+
+## L1293 — mixed child-level and resource-level cycles
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-051 | §14.3.5; reference processing | Child-level clip-path references that recurse to the containing ClipPath, directly or through another resource's resource-level clip-path, terminate without exposing unclipped geometry | `engine.go`; `clip_test.go`: `TestClipPathMixedChildAndResourceCyclesTerminate` | Authored — unverified | Confirm SVG 1.1 error recovery semantics and add depth-budget boundary assertions |
