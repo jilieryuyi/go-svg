@@ -1496,12 +1496,12 @@ func TestRectangleCornerRadiusComputedCSSValues(t *testing.T) {
 // reverting only the unlayered inline layer. Negative CSS radius values remain
 // cascade winners and compute to the initial (square-corner) value.
 func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
-	render := func(style string) image.Image {
+	render := func(rx, ry, style string) image.Image {
 		t.Helper()
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="4" y="4" width="24" height="24" rx="8" ry="8" style="` + style + `" fill="red"/></svg>`)
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="4" y="4" width="24" height="24" rx="` + rx + `" ry="` + ry + `" style="` + style + `" fill="red"/></svg>`)
 		img, err := Render(src, Options{Width: 32, Height: 32})
 		if err != nil {
-			t.Fatalf("Render(style=%q): %v", style, err)
+			t.Fatalf("Render(rx=%q, ry=%q, style=%q): %v", rx, ry, style, err)
 		}
 		return img
 	}
@@ -1518,19 +1518,23 @@ func TestRectangleCornerRadiusCascadeRollbackAndNegativeCSS(t *testing.T) {
 		}
 	}
 
-	square := render("rx: 0px")
-	rounded8 := render("")
+	square := render("0", "0", "")
+	rounded4 := render("4", "4", "")
+	rounded8 := render("8", "8", "")
+	elliptical48 := render("4", "8", "")
 	for _, tc := range []struct {
-		name, style string
+		name, rx, ry, style string
 		want image.Image
 	}{
-		{name: "revert author origin", style: "rx: revert", want: square},
-		{name: "revert inline layer", style: "rx: revert-layer", want: rounded8},
-		{name: "negative CSS radius", style: "rx: -4px", want: square},
-		{name: "negative CSS math radius", style: "rx: calc(-4px)", want: square},
+		{name: "revert author origin computes rx to auto", rx: "4", ry: "8", style: "rx: revert", want: rounded8},
+		{name: "revert inline layer exposes presentation hint", rx: "4", ry: "8", style: "rx: revert-layer", want: elliptical48},
+		{name: "negative CSS rx computes to auto", rx: "8", ry: "4", style: "rx: -4px", want: rounded4},
+		{name: "negative CSS math rx computes to auto", rx: "8", ry: "4", style: "rx: calc(-4px)", want: rounded4},
+		{name: "negative CSS ry computes to auto", rx: "4", ry: "8", style: "ry: -4px", want: rounded4},
+		{name: "both negative CSS radii compute to auto", rx: "8", ry: "4", style: "rx: -4px; ry: -4px", want: square},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			assertSame(tc.name, render(tc.style), tc.want)
+			assertSame(tc.name, render(tc.rx, tc.ry, tc.style), tc.want)
 		})
 	}
 }
