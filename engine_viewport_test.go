@@ -16234,6 +16234,32 @@ func TestNestedSVGViewportOverflowWithPreserveAspectRatio(t *testing.T) {
 func TestNestedSVGViewportOverflowWithRotationAndSkew(t *testing.T) {
 	for _, transform := range []string{"rotate(25 15 15)", "skewX(20)"} {
 		t.Run(transform, func(t *testing.T) {
+			transformPoint := func(x, y float64) (float64, float64) {
+				if strings.HasPrefix(transform, "rotate") {
+					a := 25 * math.Pi / 180
+					dx, dy := x-15, y-15
+					return 15 + dx*math.Cos(a) - dy*math.Sin(a), 15 + dx*math.Sin(a) + dy*math.Cos(a)
+				}
+				return x + math.Tan(20*math.Pi/180)*y, y
+			}
+			polygon := [][2]float64{}
+			for _, p := range [][2]float64{{10, 10}, {20, 10}, {20, 20}, {10, 20}} {
+				x, y := transformPoint(p[0], p[1])
+				polygon = append(polygon, [2]float64{x, y})
+			}
+			insideViewport := func(x, y float64) bool {
+				sign := 0
+				for i, a := range polygon {
+					b := polygon[(i+1)%len(polygon)]
+					cross := (b[0]-a[0])*(y-a[1]) - (b[1]-a[1])*(x-a[0])
+					if math.Abs(cross) < 1e-9 { continue }
+					current := 1
+					if cross < 0 { current = -1 }
+					if sign != 0 && sign != current { return false }
+					sign = current
+				}
+				return true
+			}
 			render := func(overflow string) image.Image {
 				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="50" height="45">
 					<svg x="10" y="10" width="10" height="10" transform="` + transform + `" overflow="` + overflow + `">
@@ -16244,24 +16270,23 @@ func TestNestedSVGViewportOverflowWithRotationAndSkew(t *testing.T) {
 				if err != nil { t.Fatalf("Render(%s) error = %v", overflow, err) }
 				return img
 			}
-			clipped := render("hidden")
-			unclipped := render("visible")
+			clipped, unclipped := render("hidden"), render("visible")
 			extraPaint := 0
 			for y := 0; y < unclipped.Bounds().Dy(); y++ {
 				for x := 0; x < unclipped.Bounds().Dx(); x++ {
-					if x >= 10 && x < 20 && y >= 10 && y < 20 { continue }
+					if insideViewport(float64(x)+0.5, float64(y)+0.5) { continue }
 					visiblePixel := color.NRGBAModel.Convert(unclipped.At(x, y)).(color.NRGBA)
 					if visiblePixel.A == 0 { continue }
 					clippedPixel := color.NRGBAModel.Convert(clipped.At(x, y)).(color.NRGBA)
 					if clippedPixel.A != 0 {
-						t.Errorf("overflow=hidden paints outside untransformed viewport bounds at (%d,%d): %#v", x, y, clippedPixel)
+						t.Errorf("overflow=hidden paints outside transformed viewport at (%d,%d): %#v", x, y, clippedPixel)
 						return
 					}
 					extraPaint++
 				}
 			}
 			if extraPaint == 0 {
-				t.Errorf("overflow=visible produced no transformed paint outside the original viewport bounds")
+				t.Errorf("overflow=visible produced no paint outside the transformed viewport")
 			}
 		})
 	}
