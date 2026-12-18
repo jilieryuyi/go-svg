@@ -10997,3 +10997,8 @@ Added a case to the existing objectBoundingBox/use-instance matrix. The outer us
 Added a 30-degree rotation case to the existing objectBoundingBox/use-instance matrix. A non-zero-origin symbol with `preserveAspectRatio="none"` is instantiated through nested `use`; the outer use applies `translate(5 0) rotate(30)`. The test canvas is enlarged to contain the rotated geometry, and pixel samples target the retained and clipped sides.
 
 **Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. This single angle does not establish general rotation conformance.
+
+
+## 2026-12-18 — Transform-list coverage increment L1539
+
+Added a source-level regression in the existing viewport test file for a non-commuting translate/rotate/skewX/non-uniform-scale transform list combined with objectBoundingBox clipping. The test checks the analytically mapped interior center and a negative sample at the untransformed location. Status: authored/committed, not executed; independent-renderer comparison pending. Remaining affine gaps include skewY, transform-origin/transform-box interactions, nested instance transforms, and clip-boundary behavior. This increment does not change the global coverage assessment or establish 100% SVG protocol coverage.
