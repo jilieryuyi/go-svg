@@ -17492,3 +17492,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Updated protocol coverage and clause ledger as L1690.
 - **Status:** regression source committed; runtime and external renderer validation remain unverified.
 - **Next:** audit whether SVGGeometrySamplingTolerance is consistently applied by all render entry points; inspect path subdivision budget exhaustion and fallback behavior, then add transformed-curve assertions for actual dash phase/segment locations rather than ratio-only equivalence.
+
+
+### Incremental checkpoint — concrete pathLength dash phase (2026-12-19)
+
+- Added `TestRenderPathLengthDashPhaseUsesMeasuredAuthorDistance` to the existing svg2image_test.go.
+- The 30-unit path with pathLength=10 and dasharray="2 2" asserts concrete dash-covered and gap coordinates, checking the expected 3x distance calibration.
+- Updated protocol coverage and clause ledger as L1691.
+- **Status:** regression source committed; runtime and independent renderer validation remain unverified.
+- **Next:** exercise dashoffset phase (positive and negative), odd-length dash arrays, and mixed absolute/percentage dash components; separately make the tighter-measurement budget fallback observable and testable without weakening the renderer's document-complexity limits.
