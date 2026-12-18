@@ -12555,3 +12555,28 @@ func TestMarkerResourcePaintBoundsValidateViewportEvenForVisibleOverflow(t *test
 		t.Fatal("non-finite content transform must fail closed")
 	}
 }
+
+func TestMarkerContentGeometryBoundsMeasuresStyledChildSubtree(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{
+		"markerWidth":"12", "markerHeight":"8", "viewBox":"0 0 24 16",
+	}}
+	rect := &svgNode{name:"rect", attrs:map[string]string{
+		"x":"2", "y":"3", "width":"6", "height":"4", "transform":"translate(5 7)",
+	}}
+	marker.children = []*svgNode{rect}
+	bounds, err := markerContentGeometryBounds(marker, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16})
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX:7, minY:10, maxX:13, maxY:14, valid:true}
+	if bounds != want { t.Fatalf("Marker content bounds = %#v, want %#v", bounds, want) }
+}
+
+func TestMarkerContentGeometryBoundsHonorsEmptyAndInvalidViewports(t *testing.T) {
+	empty := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"0", "markerHeight":"8"}}
+	if bounds, err := markerContentGeometryBounds(empty, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err != nil || bounds.valid {
+		t.Fatalf("zero Marker viewport bounds = %#v, err %v; want empty without error", bounds, err)
+	}
+	invalid := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"-1", "markerHeight":"8"}}
+	if _, err := markerContentGeometryBounds(invalid, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err == nil {
+		t.Fatal("negative Marker viewport dimension must fail")
+	}
+}
