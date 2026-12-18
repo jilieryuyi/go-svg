@@ -17174,7 +17174,7 @@ Reviewed how Marker child bounds consume Filter output regions. The Marker estim
 
 Implemented a shared effective-Filter resolver and wired it into ordinary Filter execution, Filter-region calculation, and Marker Filter bounds. The resolver follows same-document `href` / `xlink:href` chains with modern `href` presence taking precedence, rejects malformed, missing, wrong-element, cyclic, and over-depth references, merges attributes from base to derived Filter (derived values win), and selects the first Filter in the chain that defines primitive nodes. Primitive lists are inherited as a whole and are not concatenated.
 
-Updated Marker regressions so valid `href` and `xlink:href` inheritance is now expected to produce the inherited userSpaceOnUse region; cyclic inheritance remains fail-closed. Added focused resolver tests for attribute precedence, primitive-list selection, invalid targets, cycles, and empty-`href` precedence.
+Updated Marker regressions so valid `href` and `xlink:href` inheritance is now expected to produce the inherited userSpaceOnUse region; cyclic inheritance remains fail-closed. Added focused resolver tests for attribute precedence, primitive-list selection, invalid targets, cycles, and empty-`href` precedence, plus a renderer integration test proving inherited `feFlood` primitives are actually executed.
 
 **Progress: 3/3 implementation tasks complete (100%); runtime validation pending.**
 - [x] Compare Marker bounds handling with Filter execution and region calculation.
