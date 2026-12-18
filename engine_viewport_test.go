@@ -20301,3 +20301,25 @@ func TestSVGMarkerContextPaintAndResourceInheritanceStaySeparate(t *testing.T) {
 		t.Fatalf("Marker child context paint flags = fill:%v stroke:%v, want both true", childStyle.fillPaintContext, childStyle.strokePaintContext)
 	}
 }
+
+// L1833: a referenced graphics element retains its computed Marker values
+// when instantiated through <use>.
+func TestSVGMarkerRenderingThroughUseMatchesDirectInstance(t *testing.T) {
+	marker := `<marker id="tip" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="5" refX="0" refY="0"><path d="M0 -2 L4 0 L0 2 Z" fill="red"/></marker>`
+	shape := `<path id="shape" d="M2 4 L8 4" fill="none" stroke="black" marker-end="url(#tip)"/>`
+	useSource := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="8"><defs>` + marker + shape + `</defs><use href="#shape"/></svg>`)
+	directSource := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="8"><defs>` + marker + `</defs>` + shape + `</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 18, 8
+	used, err := Render(useSource, options)
+	if err != nil { t.Fatalf("Render(<use>): %v", err) }
+	direct, err := Render(directSource, options)
+	if err != nil { t.Fatalf("Render(direct path): %v", err) }
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 18; x++ {
+			got := color.NRGBAModel.Convert(used.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(direct.At(x, y)).(color.NRGBA)
+			if got != want { t.Fatalf("pixel (%d,%d): <use>=%#v direct=%#v", x, y, got, want) }
+		}
+	}
+}
