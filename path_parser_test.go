@@ -5611,6 +5611,28 @@ func TestParsePathEllipticalArcMarkerEndpointTangents(t *testing.T) {
 	}
 }
 
+// A coincident-endpoint arc is omitted and must not insert a duplicate
+// Marker vertex or disturb the join tangent at the surrounding line segments.
+func TestParsePathCoincidentArcPreservesAdjacentMarkerJoin(t *testing.T) {
+	const data = "M0 0 L10 0 A5 5 0 0 1 10 0 L10 10"
+	paths, err := parsePath(data)
+	if err != nil {
+		t.Fatalf("parsePath(%q): %v", data, err)
+	}
+	if len(paths) != 1 || len(paths[0].vertices) != 3 {
+		t.Fatalf("coincident arc produced path geometry %#v; want exactly three Marker vertices", paths)
+	}
+	p := paths[0]
+	if p.incoming[1] != (pathPoint{10, 0}) || p.outgoing[1] != (pathPoint{0, 10}) {
+		t.Fatalf("adjacent Marker join tangents = %#v / %#v, want rightward / downward-coordinate-upward vectors",
+			p.incoming[1], p.outgoing[1])
+	}
+	angle := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 1, false, 1)
+	if math.Abs(angle-45) > 1e-9 {
+		t.Fatalf("coincident-arc middle Marker orientation = %.12f degrees, want 45", angle)
+	}
+}
+
 func TestMarkerOrientationUsesEllipticalArcEndpointTangents(t *testing.T) {
 	paths, err := parsePath("M0 0 A5 5 0 0 1 10 0")
 	if err != nil {
