@@ -1778,4 +1778,8 @@ Added TestSVGPathLengthTransformedNonPathGeometryDashCoordinates in paint_test.g
 No production change; shared source dispatch was already present. Evidence status: authored / source-reviewed / runtime-unverified. No Go test or browser-reference result is claimed. Next: transformed circle/ellipse and referenced-instance equivalence.
 
 
-| PATH-USE-01 | SVG 2 path-length + use shadow tree | Referenced circle/ellipse/rect/path computes path-length in its instance context; host custom properties are fallback and target declarations retain cascade priority | Shared geometry stroke helper; use-instance custom-property scopes | `paint_test.go`: `TestSVGPathLengthUseReferencedGeometryInstances`, `TestSVGPathLengthUseReferencedGeometryCascadePriority` | Authored — unverified | Execute tests; independently compare transformed circle/ellipse distance and cascade behavior with a reference renderer |
+## PATH-USE-01 — Referenced geometry path-length in use shadow trees
+
+| Atomic behavior | Implementation / regression evidence | Evidence state | Open qualification |
+|---|---|---|---|
+| Referenced circle, ellipse, rect and path compute `path-length` in the instance context; the host custom property is a fallback and declarations on the referenced geometry retain cascade priority | Shared geometry stroke helper and use-instance custom-property scopes; `paint_test.go`: `TestSVGPathLengthUseReferencedGeometryInstances`, `TestSVGPathLengthUseReferencedGeometryCascadePriority` | Authored — unverified | Execute tests; independently compare transformed circle/ellipse distance and cascade behavior with a reference renderer |
