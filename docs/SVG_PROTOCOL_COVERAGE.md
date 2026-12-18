@@ -12963,3 +12963,18 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Verify custom-property rollback with inheritance and invalid-at-computed-value fallback.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Malformed layer atomicity and custom-property computed values (L1856)
+
+- [x] Malformed dotted `@layer` block name does not publish nested rules or partial layer registrations.
+- [x] Malformed dotted name in a multi-layer order statement does not register valid prefixes.
+- [x] A following valid stylesheet starts with a clean layer-order state.
+- [x] Inline important custom-property `revert-layer` can expose an inherited ancestor value.
+- [x] Invalid-at-computed-value custom-property substitution does not incorrectly activate the `var()` fallback.
+- [ ] Execute focused Go regression tests.
+- [ ] Browser comparison for malformed layers and custom-property computed-value behavior.
+- [ ] Verify unmatched delimiters and malformed nested blocks do not leak registrations.
+- [ ] Verify inherited, initial, and unset values under mixed layer rollback.
+
+Runtime and protocol conformance acceptance remain pending.
