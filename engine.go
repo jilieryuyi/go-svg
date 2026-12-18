@@ -4288,6 +4288,11 @@ func cssNthMatches(position, a, b int) bool {
 	return delta%magnitude == 0
 }
 func parseCSSNthExpression(raw string) (int,int,bool) {
+	budget:=maxCSSHasTraversalNodes
+	return parseCSSNthExpressionWithinBudget(raw,&budget)
+}
+func parseCSSNthExpressionWithinBudget(raw string,budget *int) (int,int,bool) {
+	if budget==nil||len(raw)>*budget{return 0,0,false};*budget-=len(raw)
 	raw = cssTrimWhitespace(raw)
 	var compact strings.Builder
 	for i := 0; i < len(raw); i++ {
@@ -4418,7 +4423,13 @@ func cssHasRelativePartsWithinBudget(raw string,budget *int) (byte, string, bool
 }
 
 func cssContainsHasPseudo(raw string) bool {
-	return cssContainsHasPseudoDepth(raw, 0)
+	budget:=maxCSSHasTraversalNodes
+	return cssContainsHasPseudoWithinBudget(raw,0,&budget)
+}
+func cssContainsHasPseudoWithinBudget(raw string,depth int,budget *int) bool {
+	if budget==nil||depth>maxCSSNestingDepth||len(raw)>*budget{return true}
+	*budget-=len(raw)
+	return cssContainsHasPseudoDepth(raw,depth)
 }
 
 func cssContainsHasPseudoDepth(raw string, depth int) bool {
@@ -4470,7 +4481,7 @@ func cssHasMaxSpecificityWithinBudget(argument string,budget *int) (ids, classes
 	candidates,valid:=splitCSSSelectorListWithinBudget(argument,budget);if !valid{return 0,0,0,false}
 	for _,raw:=range candidates {
 		_,selector,valid:=cssHasRelativePartsWithinBudget(raw,budget)
-		if !valid||cssContainsHasPseudo(raw){return 0,0,0,false}
+		if !valid||cssContainsHasPseudoWithinBudget(raw,0,budget){return 0,0,0,false}
 		a,b,c,valid:=cssSpecificityWithinBudget(selector,budget)
 		if !valid{return 0,0,0,false}
 		if !ok||a>ids||a==ids&&(b>classes||b==classes&&c>types){ids,classes,types,ok=a,b,c,true}
@@ -4885,7 +4896,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 		case '#','.' :
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifier(s[st:i]);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
-			j,valid:=cssAttributeSelectorEnd(s,i);if !valid{return 0,0,0,false};if _,_,_,valid:=parseCSSAttribute(s[i:j]);!valid{return 0,0,0,false};classes++;i=j
+			j,valid:=cssAttributeSelectorEnd(s,i);if !valid||j-i>*budget{return 0,0,0,false};*budget-=j-i;if _,_,_,valid:=parseCSSAttribute(s[i:j]);!valid{return 0,0,0,false};classes++;i=j
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAtWithinBudget(s,i,budget);if !valid{return 0,0,0,false};i=next
 			switch name {
@@ -4898,10 +4909,10 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 			case "has":
 				a,b,c,valid:=cssHasMaxSpecificityWithinBudget(arg,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "nth-child","nth-last-child":
-				formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
+				if len(arg)>*budget{return 0,0,0,false};*budget-=len(arg);formula,filter,hasOf,valid:=splitCSSNthOfClause(arg);if !valid{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(formula);!valid{return 0,0,0,false};classes++
 				if hasOf{a,b,c,valid:=cssMaxSpecificityWithinBudget(filter,false,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}}
 			case "nth-of-type","nth-last-of-type":
-				if _,_,hasOf,valid:=splitCSSNthOfClause(arg);!valid||hasOf{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(arg);!valid{return 0,0,0,false};classes++
+				if len(arg)>*budget{return 0,0,0,false};*budget-=len(arg);if _,_,hasOf,valid:=splitCSSNthOfClause(arg);!valid||hasOf{return 0,0,0,false};if _,_,valid:=parseCSSNthExpression(arg);!valid{return 0,0,0,false};classes++
 			default:classes++
 			}
 		case '*': i++
