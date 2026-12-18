@@ -2980,3 +2980,33 @@ func TestRadialGradientConditionalAttributesDoNotDisableReference(t *testing.T) 
 		t.Errorf("radial gradient edge = %#v, want opaque blue-dominant color", edge)
 	}
 }
+
+
+// L1736: SVG 2 href takes precedence over legacy xlink:href for gradients.
+// A present-but-empty href is not absence and must not activate legacy fallback.
+func TestGradientHrefPrecedenceOverXLinkHref(t *testing.T) {
+	const doc = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<defs>
+		<linearGradient id="base" x1="0" y1="0" x2="1" y2="0">
+			<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient>
+		<linearGradient id="modern" href="#base" xlink:href="#missing"/>
+		<linearGradient id="legacy" xlink:href="#base"/>
+		<linearGradient id="empty-modern" href="" xlink:href="#base"/>
+	</defs></svg>`
+	root, err := parseSVG(strings.NewReader(doc))
+	if err != nil {
+		t.Fatalf("parse SVG: %v", err)
+	}
+	gradients := parseGradients(root)
+
+	if got := gradients["modern"]; got == nil || len(got.stops) != 2 {
+		t.Fatalf("SVG 2 href did not take precedence over xlink:href: gradient=%#v", got)
+	}
+	if got := gradients["legacy"]; got == nil || len(got.stops) != 2 {
+		t.Fatalf("legacy xlink:href fallback failed when href is absent: gradient=%#v", got)
+	}
+	if got := gradients["empty-modern"]; got == nil || len(got.stops) != 0 {
+		t.Fatalf("present empty href incorrectly activated xlink:href fallback: gradient=%#v", got)
+	}
+}
