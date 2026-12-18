@@ -5565,3 +5565,70 @@ func TestMarkerOrientationUsesSmoothQuadraticParserTangents(t *testing.T) {
 		t.Fatalf("T endpoint Marker angle = %.12f, want %.12f", end, wantEnd)
 	}
 }
+
+
+// L1478: elliptical-arc marker tangents are analytic endpoint derivatives,
+// independent of the adaptive points used to flatten the arc for rasterization.
+func TestParsePathEllipticalArcMarkerEndpointTangents(t *testing.T) {
+	tests := []struct {
+		name, data string
+		startOut, endIn pathPoint
+	}{
+		{
+			name: "semicircle clockwise sweep",
+			data: "M0 0 A5 5 0 0 1 10 0",
+			startOut: pathPoint{0, -5},
+			endIn: pathPoint{0, 5},
+		},
+		{
+			name: "semicircle counterclockwise sweep",
+			data: "M0 0 A5 5 0 0 0 10 0",
+			startOut: pathPoint{0, 5},
+			endIn: pathPoint{0, -5},
+		},
+		{
+			name: "undersized radii are corrected before tangent calculation",
+			data: "M0 0 A2 2 0 0 1 10 0",
+			startOut: pathPoint{0, -5},
+			endIn: pathPoint{0, 5},
+		},
+		{
+			name: "rotated semicircle rotates both endpoint tangents",
+			data: "M0 0 A5 5 90 0 1 10 0",
+			startOut: pathPoint{5, 0},
+			endIn: pathPoint{-5, 0},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			paths, err := parsePath(tc.data)
+			if err != nil {
+				t.Fatalf("parsePath(%q): %v", tc.data, err)
+			}
+			if len(paths) != 1 || len(paths[0].vertices) != 2 {
+				t.Fatalf("arc path geometry = %#v, want one segment with two marker vertices", paths)
+			}
+			p := paths[0]
+			if p.outgoing[0] != tc.startOut || p.incoming[1] != tc.endIn {
+				t.Fatalf("arc endpoint tangents = %#v / %#v, want %#v / %#v",
+					p.outgoing[0], p.incoming[1], tc.startOut, tc.endIn)
+			}
+		})
+	}
+}
+
+func TestMarkerOrientationUsesEllipticalArcEndpointTangents(t *testing.T) {
+	paths, err := parsePath("M0 0 A5 5 0 0 1 10 0")
+	if err != nil {
+		t.Fatalf("parsePath(): %v", err)
+	}
+	if len(paths) != 1 || len(paths[0].vertices) != 2 {
+		t.Fatalf("arc path geometry = %#v, want one two-vertex subpath", paths)
+	}
+	p := paths[0]
+	start := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 0, false, 0)
+	end := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 1, false, 2)
+	if math.Abs(start+90) > 1e-9 || math.Abs(end-90) > 1e-9 {
+		t.Fatalf("arc Marker orientations = %.12f / %.12f degrees, want -90 / 90", start, end)
+	}
+}
