@@ -13582,3 +13582,54 @@ func TestMarkerRootFilterPercentagesRespectNonZeroViewBoxOrigin(t *testing.T) {
 		})
 	}
 }
+
+
+func TestMarkerUserSpaceEffectBoundsRespectViewBoxOrigin(t *testing.T) {
+	bounds := floatBounds{minX:10, minY:20, maxX:14, maxY:22, valid:true}
+	filterNode := &svgNode{name:"rect", attrs:map[string]string{"filter":"url(#f)"}}
+	filter := &svgNode{name:"filter", attrs:map[string]string{
+		"filterUnits":"userSpaceOnUse", "x":"0%", "y":"0%", "width":"50%", "height":"100%",
+	}}
+	filterBounds, supported, err := markerUserSpaceFilterBounds(filterNode, bounds,
+		map[string]*svgNode{"f":filter}, 4, 2, 10, 20)
+	if err != nil || !supported {
+		t.Fatalf("Marker userSpaceOnUse Filter bounds: supported=%v err=%v", supported, err)
+	}
+	want := floatBounds{minX:10, minY:20, maxX:12, maxY:22, valid:true}
+	if filterBounds != want {
+		t.Fatalf("Marker Filter bounds = %#v, want %#v", filterBounds, want)
+	}
+
+	maskNode := &svgNode{name:"rect", attrs:map[string]string{"mask":"url(#m)"}}
+	mask := &svgNode{name:"mask", attrs:map[string]string{
+		"maskUnits":"userSpaceOnUse", "x":"0%", "y":"0%", "width":"50%", "height":"100%",
+	}}
+	maskBounds, supported, err := markerUserSpaceMaskRegionBounds(maskNode,
+		map[string]*svgNode{"m":mask}, 4, 2, 10, 20, identity())
+	if err != nil || !supported {
+		t.Fatalf("Marker userSpaceOnUse Mask bounds: supported=%v err=%v", supported, err)
+	}
+	if maskBounds != want {
+		t.Fatalf("Marker Mask bounds = %#v, want %#v", maskBounds, want)
+	}
+}
+
+func TestMarkerContentGeometryBoundsRestoresViewportOrigin(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{
+		"markerWidth":"4", "markerHeight":"2", "viewBox":"10 20 4 2",
+	}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{
+		"x":"10", "y":"20", "width":"2", "height":"1",
+	}}}
+	budget := &temporarySurfaceBudget{
+		viewportWidth:30, viewportHeight:40, viewportOriginX:7, viewportOriginY:8,
+	}
+	if _, err := markerContentGeometryBounds(marker, nil, nil, 30, 40, 16, 16, budget, svgStyle{fontSize:16, opacity:1}); err != nil {
+		t.Fatalf("markerContentGeometryBounds() error = %v", err)
+	}
+	if budget.viewportWidth != 30 || budget.viewportHeight != 40 ||
+		budget.viewportOriginX != 7 || budget.viewportOriginY != 8 {
+		t.Fatalf("Marker geometry leaked viewport state: width=%v height=%v origin=(%v,%v)",
+			budget.viewportWidth, budget.viewportHeight, budget.viewportOriginX, budget.viewportOriginY)
+	}
+}
