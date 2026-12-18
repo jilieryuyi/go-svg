@@ -2169,3 +2169,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Implementation/test path | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | USE-INSTANCE-DB-009 | SVG 2 Use Element; CSS Display; CSS Custom Properties | A referenced root computing to display:none is omitted from direct and nested use geometry/raster traversal, whether display comes from inline style, stylesheet, var() fallback, or inherited custom properties | `engine.go`: `nodeGeometryBoundsForUseInstance` → `nodeGeometryBoundsWithViewport`; `engine_viewport_test.go`: `TestUseInstanceGeometrySkipsComputedHiddenReferencedRoots` | Test authored/committed — runtime unverified | Audit objectBoundingBox clip mapping for transformed/nested use instances; execute tests |
+
+
+## L1519 — objectBoundingBox clipping of use instances
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-OBJECT-BBOX-008 | SVG 1.1 Clipping Paths; SVG Use Element | A half-width objectBoundingBox clip maps against direct and nested use-instance geometry, including instance x/y offsets | `engine.go`: `renderNode` objectBoundingBox mapping; `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regression authored/committed — runtime unverified | Validate transforms/viewBox and degenerate geometry; execute tests |
