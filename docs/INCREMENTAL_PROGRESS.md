@@ -308,3 +308,12 @@ A follow-up source audit found that dependency traversal must preserve the eleme
 - Exact `@media print` and unsupported/compound feature queries remain inactive rather than being treated as matching.
 - Added four regression tests in gradient_test.go: screen/all activation, print exclusion, conservative feature-query handling without viewport data, and layer preservation through media nesting.
 - Runtime execution and browser comparison remain pending; this is partial media-query support, not full Media Queries conformance.
+
+
+### L1754 — media-query lists and modifiers
+
+- Extended the restricted SVG media evaluator to support comma-separated query lists with OR semantics.
+- Added media-type modifiers: `only screen`, `only print`, `not print`, `not screen`, and corresponding supported-type behavior.
+- Unknown media types and feature expressions remain non-matching; compound feature evaluation is still not implemented.
+- Added three focused tests to gradient_test.go for OR semantics, modifiers/unsupported forms, and actual stylesheet application through a matching list member.
+- Runtime tests and browser comparison remain pending.
