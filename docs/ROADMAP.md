@@ -18234,3 +18234,15 @@ Continued the selector budget audit and fixed three bypasses: ordinary compound 
 **Progress:** targeted audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Direct main commits; runtime-unverified.
 
 - **Next:** inspect CSS selector parsing/matching for additional fresh-budget wrappers, especially :is()/:where() nested specificity and namespace rewriting before selector evaluation. Then add adversarial tests for deep nested logical selectors and broad attribute maps.
+
+## L1792 — bound CSS namespace prelude parsing and selector rewriting (2026-12-19)
+
+Audited stylesheet namespace preprocessing and found that @namespace prelude scanning and namespace selector rewriting used fresh, implicit limits rather than a caller-visible budget. Added parseCSSNamespacePreludeWithinBudget and resolveCSSNamespaceSelectorsWithinBudget. Both charge the complete source span before parsing/rewrite, bounding repeated whitespace, delimiter, escape, and recursive logical-pseudo passes by the authored input size. collectCSSRules now uses the budget-aware variants for style-element namespace preludes and each rule selector. Existing wrappers retain standalone bounded behavior.
+
+Added grouped tests in gradient_test.go for namespace prelude rejection one byte over budget, exact-budget parsing, namespace selector rewrite rejection, and nested :is() namespace rewrite with exact-budget success.
+
+**Known limits:** the namespace preprocessing budget is currently per style element / selector rather than one global budget across the entire document. The stylesheet rule walker, declaration parsing, and namespace map growth still need an end-to-end resource budget review. Runtime tests and browser comparison remain pending.
+
+**Progress:** targeted namespace audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Direct main commits; runtime-unverified.
+
+- **Next:** audit stylesheet-wide rule walking, nested @media/@layer recursion, declaration splitting, and namespace-map growth for cumulative work amplification. Add tests for many namespace declarations and nested at-rule blocks.
