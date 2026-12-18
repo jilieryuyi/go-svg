@@ -10428,3 +10428,11 @@ Added `TestSVGStrokeDashPhaseRestartsForEachSubpath` to the existing `paint_test
 This isolates dash phase restart and zero-length subpath behavior at the public renderer level. It is complementary to L1452's multi-subpath pathLength fallback and closure-distance fixture; a pathLength-calibrated per-subpath oracle remains open.
 
 **Evidence: authored / source-reviewed / runtime-unverified.** Go tests have not been executed.
+
+### L1454 — pathLength dash reset and degenerate subpaths
+
+Added `TestSVGPathLengthDashPhaseRestartsAcrossDegenerateClosedSubpaths` to the existing `paint_test.go`. With `pathLength` calibration enabled, it compares a two-visible-subpath baseline against variants containing a move-only subpath, a zero-length closed subpath, and a zero-length segment followed by close. Complete pixel equality checks that these degenerate subpaths do not perturb visible dash output; a pixel assertion checks the second visible subpath begins at the initial dash phase.
+
+This is a calibrated phase-reset regression, but does not combine the measurement sampling-cap fallback and phase-reset assertions in one fixture. L1452 separately covers cap-triggered fallback aggregation and closed-edge distance.
+
+**Evidence: authored / source-reviewed / runtime-unverified.** Go tests have not been executed.
