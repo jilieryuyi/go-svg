@@ -950,3 +950,18 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1269: test a non-commuting ClipPath/target transform combination (rotation plus translation) in `userSpaceOnUse`, using asymmetric geometry and absolute pixel probes to expose multiplication-order errors.
 2. L1270: test the SVG 2 ClipPath transform with `objectBoundingBox` on a non-square target and a non-uniform transform, compared with an explicitly mapped user-space control.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1269 — non-commuting ClipPath and target transforms
+
+- Added `TestClipPathRotationComposesWithTranslatedTargetInUserSpace` to `clip_test.go`.
+- A 90-degree ClipPath rotation around an asymmetric rectangle is composed with a separate target translation.
+- The rendered output is compared pixel-for-pixel against an explicitly rotated user-space rectangle under the same target transform; absolute interior/exterior probes anchor the expected placement.
+- This is an SVG 2 ClipPath transform regression and remains separate from the SVG 1.1 conformance denominator.
+- Evidence status: **Authored — unverified**; local Go execution and independent SVG 2 renderer comparison remain pending.
+
+## Next sequence
+
+1. L1270: compare a non-square objectBoundingBox target with a non-uniform ClipPath transform against an equivalent explicit userSpaceOnUse geometry.
+2. L1271: audit transform grammar/error behavior on the ClipPath resource node (malformed, non-finite, and unsupported transform values) and verify failure is deterministic and does not leak temporary surfaces.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
