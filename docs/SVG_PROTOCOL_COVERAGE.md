@@ -10233,3 +10233,12 @@ Added `TestSVGPathLengthMixedDashComponentsAcrossGeometry` to `paint_test.go`. S
 Capability inventory: `text` currently returns `ErrUnsupportedElement` in the renderer dispatch, so `textPath` is not currently renderable and cannot be counted as covered. `animateMotion` is a dynamic SMIL feature tracked in `docs/SVG_ANIMATION_PLAN.md`, not a static SVG 1.1 capability. Both remain explicit coverage gaps.
 
 **Evidence status: test authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
+
+
+## Active SVG protocol coverage — L1432 odd dash repetition and negative phase (2026-12-18)
+
+Existing helper-level tests already cover odd-length dasharray repetition, zero entries, modulo normalization of positive and negative dashoffset values, and closed-path seam interval separation. Added `TestSVGPathLengthOddDashNegativeOffsetAcrossGeometry` to `paint_test.go` to cover their interaction with path-length calibration through the public renderer: all seven geometry hosts render an odd three-entry dash list with a negative dashoffset, and CSS `path-length: 1px` is compared pixel-for-pixel with the `pathLength="1"` presentation mapping.
+
+No production change was justified by this audit. The next narrow gap is the visible interaction of zero-length dash on-segments with round/square linecaps and closed-path seam joins; the existing helper tests alone do not establish raster cap/join behavior.
+
+**Evidence status: test authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
