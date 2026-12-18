@@ -15817,3 +15817,15 @@ CSS Values and Units specifies `ex` as the used x-height of the first available 
 - [ ] Run gofmt and Go tests once the repository's existing module/import-path CI blocker is separately addressed.
 
 This stage exposes a backward-compatible parameter path only. Existing render call sites do not yet supply provider metrics, so ordinary SVG rendering still uses the standards fallback. Do not mark `ex` fully integrated.
+
+
+## 2026-12-18 — selected-font x-height geometry-bounds parity (L1503)
+
+**Status: implementation and grouped regression authored; runtime-unverified.**
+
+- Updated `nodeGeometryBoundsWithViewport` to use the computed selected-font x-height for rect geometry and min/max constraints, circle center/radius, ellipse center/radii, and line endpoints.
+- Propagated the same metric through geometry-only nested SVG viewport sizing, origin, and viewBox mapping so reference-box/bounds calculations use the same font-relative basis as raster rendering.
+- Added `TestSVGGeometryBoundsUseSelectedFontXHeight` to the existing `engine_viewport_test.go`; rect, circle, ellipse, and line cases share one table-driven test. No new test file was added.
+- Commits: implementation `a4fe4f1`; regression `58ec51e`.
+- Remaining L1502 work: Pattern and Marker length/clip consumers, remaining clip-path/CSS math call sites, and provider-backed Render pixel tests. Continue to use the render-scoped font cache and preserve 0.5em fallback when x-height is unavailable.
+- Validation: tests have not been executed in this workflow. Do not infer a pass from committed test source. The existing CI/module-path issue remains waived; do not modify workflows to conceal it.
