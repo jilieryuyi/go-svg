@@ -11237,3 +11237,16 @@ Added a paired pixel regression for referenced SVGs instantiated through `<use>`
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare against an independent SVG renderer; reconcile pixel expectations.
 
 Regression remains grouped in `engine_viewport_test.go`; no new test file or production change was added. Visible-overflow and transformed nested-use combinations remain open.
+
+
+## 2026-12-18 — L1607: YMax slice visible overflow and instance clip intersection
+
+Added a pixel regression for a referenced SVG using `xMidYMax slice` with `overflow="visible"`, instantiated through `<use>`. The source geometry is translated beyond the referenced viewport; an outer userSpaceOnUse ClipPath selectively admits that overflow while excluding pixels outside its own boundary.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Verify YMax slice alignment can place source paint outside the referenced viewport.
+- [x] Verify visible overflow preserves that paint while the outer instance ClipPath still clips independently.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Test remains grouped in `engine_viewport_test.go`; no new test file or production code was added. Transformed nested-use composition and the complete alignment/overflow matrix remain open.
