@@ -10436,3 +10436,11 @@ Added `TestSVGPathLengthDashPhaseRestartsAcrossDegenerateClosedSubpaths` to the 
 This is a calibrated phase-reset regression, but does not combine the measurement sampling-cap fallback and phase-reset assertions in one fixture. L1452 separately covers cap-triggered fallback aggregation and closed-edge distance.
 
 **Evidence: authored / source-reviewed / runtime-unverified.** Go tests have not been executed.
+
+### L1455 — fallback-calibrated dash phase across subpaths
+
+Added `TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths` to the existing `paint_test.go`. Its large elliptical arc forces the tighter measurement parse to return `ErrDocumentTooComplex`, while the retained display geometry remains the rendering basis. A closed visible subpath is followed by an open visible subpath; a comparison fixture inserts move-only and degenerate closed subpaths between them. Full pixel equality checks that these insertions do not shift later dash phase, and separate region checks require visible dashed output from both later subpaths.
+
+This combines the sampling-cap fallback trigger with subpath phase-reset assertions. It does not yet compare ordinary and `non-scaling-stroke` coordinate calibration in this combined fixture; L1452 remains the dedicated local/host distance parity test.
+
+**Evidence: authored / source-reviewed / runtime-unverified.** Go tests have not been executed.
