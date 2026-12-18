@@ -3149,3 +3149,8 @@ The legacy XML `clip` attribute is now included in the shared cascade candidate 
 ## L1378 — inherited fill/stroke presentation-hint rollback
 
 The existing shared paint cascade resolver already appends valid XML `fill` and `stroke` attributes as lowest-priority candidates. Added grouped Render regressions for stylesheet `revert-layer` and computed `var()` fallback to `revert-layer`, comparing each output with the presentation-hint baseline. Evidence: **test source authored — runtime unverified**. No production code change was necessary for this checkpoint.
+
+
+## L1379 — stroke subproperty rollback evidence
+
+The shared stroke cascade resolver filters declarations using each property's grammar and adds the valid XML presentation attribute as a lowest-priority candidate. Added grouped raster regressions for six stroke subproperties, covering direct stylesheet `revert-layer` and `var()` fallback. Evidence: **test source authored — runtime unverified**. No browser-equivalence claim is made.

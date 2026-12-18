@@ -11863,3 +11863,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No production change was needed; the gap was regression evidence, not an identified resolver defect.
 - **Validation:** source authored; focused/full Go tests, vet and independent renderer comparison remain pending.
 - **Next:** extend the same presentation-hint rollback audit to inherited stroke subproperties and color/currentColor, then continue the SVG 1.1 clause ledger.
+
+
+## L1379 — stroke subproperty presentation-hint rollback
+
+- **Status:** Regression tests authored; runtime unverified.
+- Audited the shared `resolveSVGStrokeCascade`: all six supported stroke subproperties retain valid XML presentation attributes as lowest-priority candidates.
+- Added one grouped Render regression in `stroke_test.go` for `stroke-width`, `stroke-dasharray`, `stroke-dashoffset`, `stroke-linecap`, and `stroke-linejoin`, `stroke-miterlimit`. Direct `revert-layer` and `var()` fallback cases are compared pixel-for-pixel with the unstyled baseline.
+- No production change was made because the resolver already retains the presentation hints; this checkpoint adds missing regression evidence.
+- **Validation:** source authored; Go formatting, focused/full tests, vet and independent renderer comparison remain pending.
+- **Next:** audit `color` / `currentColor` rollback and inheritance, then verify paint consumers (markers, patterns, gradients) against computed color.

@@ -980,3 +980,50 @@ func TestSVGPathLengthCurveAndArcMeasurementTolerance(t *testing.T) {
 		})
 	}
 }
+
+ 
+// L1379: inherited stroke subproperties must restore their XML presentation
+// hints when an author layer is rolled back, including after var() fallback.
+func TestSVGStrokeSubpropertyRevertLayerRestoresPresentationHints(t *testing.T) {
+	cases := []struct {
+		name, value string
+	}{
+		{name: "stroke-width", value: "5"},
+		{name: "stroke-dasharray", value: "3 2"},
+		{name: "stroke-dashoffset", value: "1"},
+		{name: "stroke-linecap", value: "round"},
+		{name: "stroke-linejoin", value: "bevel"},
+		{name: "stroke-miterlimit", value: "2"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(stylesheet string) *image.RGBA {
+				t.Helper()
+				source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24">
+					<style>` + stylesheet + `</style>
+					<path d="M4 5 L18 5 L18 18" fill="none" stroke="black"
+						stroke-width="5" stroke-dasharray="3 2" stroke-dashoffset="1"
+						stroke-linecap="round" stroke-linejoin="bevel" stroke-miterlimit="2"/>
+				</svg>`)
+				img, err := Render(source, Options{Width: 32, Height: 24})
+				if err != nil { t.Fatalf("Render(%q): %v", stylesheet, err) }
+				return img
+			}
+			baseline := render("")
+			for _, stylesheet := range []string{
+				"@layer override { path { " + tc.name + ": revert-layer; } }",
+				"@layer override { path { " + tc.name + ": var(--missing, revert-layer); } }",
+			} {
+				got := render(stylesheet)
+				if !bytes.Equal(got.Pix, baseline.Pix) {
+					t.Fatalf("%s revert-layer did not restore presentation hint for stylesheet %q", tc.name, stylesheet)
+				}
+			}
+			painted := 0
+			for _, alpha := range baseline.Pix[3::4] {
+				if alpha != 0 { painted++ }
+			}
+			if painted == 0 { t.Fatal("baseline stroke presentation hints produced no visible pixels") }
+		})
+	}
+}

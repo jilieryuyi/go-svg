@@ -11895,3 +11895,8 @@ The shared clip resolver now retains the XML `clip` attribute as a lowest-priori
 ### L1378 — inherited paint presentation-hint rollback regressions
 
 The existing paint cascade resolver already models `fill` and `stroke` XML presentation attributes as lowest-priority candidates. Added grouped Render-level regression coverage in `paint_test.go` proving stylesheet `revert-layer` and `var(--missing, revert-layer)` restore those hints. This is test-source coverage only until executed; no claim of runtime verification or browser parity.
+
+
+### L1379 — stroke subproperty presentation-hint rollback regressions
+
+Added a grouped Render-level test in the existing `stroke_test.go` for `stroke-width`, `stroke-dasharray`, `stroke-dashoffset`, `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit`. Each property is tested for direct stylesheet `revert-layer` and `var(--missing, revert-layer)`; raster output must match the XML presentation-hint baseline. Test source is authored; execution and independent browser parity remain pending.
