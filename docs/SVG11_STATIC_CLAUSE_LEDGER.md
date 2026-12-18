@@ -2466,3 +2466,8 @@ Corrected `filterPrimitiveRequiredInputBounds` for `feDisplacementMap`. Its maxi
 ## L1656 — VP-027: multi-input filter dependency fan-in
 
 Audited reverse dependency propagation for `feMerge`, `feBlend`, and `feDisplacementMap`. The implementation accumulates multiple consumer paths with rectangle union and clips produced inputs to their individual primitive subregions. Added `TestSVGFilterRequiredPrimitiveInputRegionsUnionsDisplacementMergeBlendFanIn` to `filter_test.go`: a shared source is consumed by both the displacement primary input and a MergeNode, while the displacement-map source is independently consumed by `in2` and downstream Blend. The regression checks affine expansion of only the primary displacement input and exact output-footprint propagation for the map source. No additional production change was needed for this audited combination. Runtime execution remains pending.
+
+
+## L1657 — VP-028: Tile and ConvolveMatrix input-domain propagation
+
+Reverse dependency propagation was audited for `feTile` and `feConvolveMatrix`. Tile and convolution `edgeMode=wrap` use the complete resolved producer region; `duplicate`, `mirror`, and `none` use transformed kernel support, subsequently intersected with the producer's resolved subregion. Added `TestSVGFilterRequiredPrimitiveInputRegionsTileAndConvolveEdgeModes` to the existing `filter_test.go` as a consolidated five-case regression. No production change was required. Runtime test execution remains pending.
