@@ -12892,11 +12892,11 @@ Runtime and protocol conformance acceptance remain pending.
 
 - [x] Inline `revert` rolls back the author-origin declaration to the initial geometry value in the modeled cascade.
 - [x] Inline `revert-layer` removes the unlayered inline declaration and exposes the presentation hint when no named layer wins.
-- [x] Negative CSS `rx` remains a cascade candidate and computes to the initial radius.
-- [x] Negative CSS math radius (`calc(-4px)`) computes to the initial radius.
-- [x] Negative XML presentation-attribute radii remain invalid at attribute parsing.
+- [x] Negative CSS `rx` remains a cascade candidate and computes to `auto`, copying the used `ry` radius.
+- [x] Negative CSS math radius (`calc(-4px)`) computes to `auto`.
+- [x] Negative XML presentation-attribute radii resolve as `auto`; when both radii are auto the used radii are zero.
 - [ ] Execute focused Go regression tests.
 - [ ] Compare CSS-wide rollback and negative-value computed styles against an independent browser.
-- [ ] Add named-layer rollback coverage, including important declarations.
+- [x] Verify `revert` restores the initial `auto` radius and `revert-layer` exposes the presentation hint.\n- [ ] Add named-layer rollback coverage, including important declarations.
 
 Runtime and protocol conformance acceptance remain pending.
