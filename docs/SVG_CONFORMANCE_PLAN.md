@@ -11196,3 +11196,14 @@ The case is kept in `engine_viewport_test.go`. The three affine increments L1539
 - [ ] Execute focused/full Go tests and vet; compare nested use transform ordering and placement with an independent SVG renderer.
 
 The regression is kept in `engine_viewport_test.go`. It isolates nested instance accumulation before extending the matrix to rotation, scaling, and clipping.
+
+
+## 2026-12-18 — L1543: transformed clip boundary inclusion/exclusion
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add a userSpaceOnUse clipPath translated relative to its target geometry.
+- [x] Assert four interior edge-adjacent pixels and four immediately exterior pixels.
+- [ ] Execute focused/full Go tests and vet; compare edge coverage and pixel-center behavior with an independent SVG renderer.
+
+The test is kept in `engine_viewport_test.go`. The assertions use pixel centers adjacent to the clip rectangle's integer-aligned edges; antialiased fractional-edge coverage remains a separate case.
