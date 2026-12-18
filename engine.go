@@ -7826,12 +7826,12 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return paintBounds(bounds)
 	}
 	if n.name == "rect" || n.name == "foreignObject" {
-		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
-		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		w := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		h := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		w = svgConstrainGeometrySize(n, "width", w, viewportWidth, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		h = svgConstrainGeometrySize(n, "height", h, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 		// Negative width/height compute to auto; on rect auto has a used
 		// value of zero. Bounds therefore remain empty instead of failing.
 		if w < 0 { w = 0 }
@@ -7844,14 +7844,14 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return paintBounds(bounds)
 	}
 	if n.name == "circle" || n.name == "ellipse" {
-		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize)
-		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		cx := svgViewportLength(svgGeometryProperty(n, "cx"), 0, viewportWidth, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
+		cy := svgViewportLength(svgGeometryProperty(n, "cy"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 		rx, ry := 0.0, 0.0
 		if n.name == "circle" {
-			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize)
+			r := svgCircleRadius(svgGeometryProperty(n, "r"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 			rx, ry = r, r
 		} else {
-			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize)
+			rx, ry = svgEllipseRadii(svgGeometryProperty(n, "rx"), svgGeometryProperty(n, "ry"), viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 		}
 		var bounds floatBounds
 		if rx > 0 && ry > 0 {
@@ -7861,7 +7861,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		return paintBounds(bounds)
 	}
 	if n.name == "line" {
-		endpoints := svgLineEndpoints(n, viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize)
+		endpoints := svgLineEndpoints(n, viewportWidth, viewportHeight, shapeStyle.fontSize, rootFontSize, shapeStyle.xHeight)
 		var bounds floatBounds
 		bounds.addPoint(endpoints[0].x, endpoints[0].y)
 		bounds.addPoint(endpoints[1].x, endpoints[1].y)
@@ -7882,11 +7882,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 	clipNestedViewport := false
 	var nestedClipBounds floatBounds
 	if n.name == "svg" {
-		childViewportWidth, childViewportHeight = nestedSVGViewportSizeInParent(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
+		childViewportWidth, childViewportHeight = nestedSVGViewportSizeInParent(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize, style.xHeight)
 		nestedPhysicalWidth, nestedPhysicalHeight := childViewportWidth, childViewportHeight
 		var visible bool
 		var err error
-		nestedViewport, visible, err = nestedSVGViewportMatrix(n, identity(), childViewportWidth, childViewportHeight, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
+		nestedViewport, visible, err = nestedSVGViewportMatrix(n, identity(), childViewportWidth, childViewportHeight, viewportWidth, viewportHeight, style.fontSize, rootFontSize, style.xHeight)
 		if err != nil {
 			return floatBounds{}, err
 		}
@@ -7905,7 +7905,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			// caller applies this SVG element's transform to the completed
 			// subtree bounds, so transforming the clip here mixes coordinate
 			// spaces and applies the element transform inconsistently.
-			clipX, clipY := nestedSVGViewportOrigin(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize)
+			clipX, clipY := nestedSVGViewportOrigin(n, viewportWidth, viewportHeight, style.fontSize, rootFontSize, style.xHeight)
 			nestedClipBounds.addPoint(clipX, clipY)
 			nestedClipBounds.addPoint(clipX+nestedPhysicalWidth, clipY+nestedPhysicalHeight)
 		}
