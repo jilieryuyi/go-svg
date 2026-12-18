@@ -3791,3 +3791,44 @@ func TestCSSAtRulePreludesUseOnlyCSSWhitespace(t *testing.T) {
 		t.Fatalf("NBSP layer-name prelude produced %#v; want one rule in a named layer", rules)
 	}
 }
+
+func TestCSSDeclarationCommentRemovalPreservesTokenBoundaries(t *testing.T) {
+	raw := `--co/**/lor: red/**/blue; --quoted: "a/**/b";`
+	if got := stripCSSComments(raw); got != `--color: redblue; --quoted: "a/**/b";` {
+		t.Fatalf("stripCSSComments() = %q; want comments removed without inserted whitespace", got)
+	}
+	decls := cssDeclarations(raw)
+	if got := decls["--color"]; got != "redblue" {
+		t.Fatalf("comment-joined custom property value = %q, want redblue", got)
+	}
+	if got := decls["--quoted"]; got != `"a/**/b"` {
+		t.Fatalf("comment-like text inside string = %q, want literal comment text", got)
+	}
+}
+
+func TestCSSDeclarationRecoveryAfterInvalidStringAndDelimiter(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+	}{
+		{
+			name: "newline terminates invalid string",
+			raw:  "--broken: \"unterminated\n; --valid: #123456; --also-valid: green;",
+		},
+		{
+			name: "mismatched closing delimiter",
+			raw:  "--broken: ]; --valid: #123456; --also-valid: green;",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := cssDeclarations(tc.raw)
+			if _, exists := got["--broken"]; exists {
+				t.Fatalf("invalid declaration unexpectedly survived: %#v", got)
+			}
+			if got["--valid"] != "#123456" || got["--also-valid"] != "green" {
+				t.Fatalf("declaration recovery result = %#v; want later valid declarations preserved", got)
+			}
+		})
+	}
+}
