@@ -534,3 +534,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production change was made: the existing candidate comparator and layer-rank construction already encode importance and reversed important-layer order.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+## L1824 — Nested and anonymous Marker cascade layers
+
+- Added grouped tests in the existing marker_test.go for nested sibling layers in normal and important cascades.
+- Covered parent-layer declarations against nested-layer declarations: normal declarations in a nested layer outrank the parent layer; important declarations reverse that relationship.
+- Added anonymous-layer cases for source-order precedence, important-layer reversal, anonymous important versus unlayered important, and unlayered normal versus anonymous normal.
+- Source review confirms the layer parser creates distinct paths for nested layers and unique internal names for anonymous layers; cascade candidates retain those identities and layer ranks.
+- No production change was made in this increment. Runtime execution and independent conformance comparison remain pending.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
