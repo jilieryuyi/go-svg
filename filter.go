@@ -512,14 +512,30 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 				if edgeMode == "wrap" {
 					input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
 				} else {
-					primitiveTransform := transform
-					if primitive.name == "feOffset" {
-						primitiveTransform, err = convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
-						if err != nil { return nil, false, err }
-					}
-					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
+					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
 					if err != nil { return nil, false, err }
 				}
+			case primitive.name == "feGaussianBlur" || primitive.name == "feMorphology" || primitive.name == "feOffset":
+				primitiveTransform, transformErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
+				if transformErr != nil { return nil, false, transformErr }
+				if primitive.name == "feGaussianBlur" || primitive.name == "feMorphology" {
+					rx, ry := 0.0, 0.0
+					attribute := "stdDeviation"
+					if primitive.name == "feMorphology" { attribute = "radius" }
+					rx, ry, err = parseFilterDeviation(primitive.attrs[attribute])
+					if err != nil { return nil, false, err }
+					allowRotation := primitive.name == "feGaussianBlur"
+					rx, ry, err = filterPrimitiveDeviceRadii(primitiveTransform, rx, ry, allowRotation)
+					if err != nil { return nil, false, err }
+					primitiveCopy := *primitive
+					primitiveCopy.attrs = make(map[string]string,len(primitive.attrs))
+					for key,value := range primitive.attrs { primitiveCopy.attrs[key]=value }
+					primitiveCopy.attrs[attribute] = strconv.FormatFloat(rx,'g',-1,64)+" "+strconv.FormatFloat(ry,'g',-1,64)
+					input, ok, err = filterPrimitiveRequiredInputBounds(&primitiveCopy, requested, identity())
+				} else {
+					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
+				}
+				if err != nil { return nil, false, err }
 			case dependency.InputSlot == "in2":
 				if primitive.name == "feDisplacementMap" {
 					input, ok, err = filterPrimitiveSecondaryInputBounds(primitive, requested)
@@ -1143,6 +1159,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feMorphology":
 			rx, ry, err := parseFilterDeviation(primitive.attrs["radius"])
 			if err != nil { return err }
+			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
+			rx, ry, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, rx, ry, false)
+			if err != nil { return err }
 			if rx > 32 || ry > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
 			operator := strings.TrimSpace(primitive.attrs["operator"])
 			if operator == "" { operator = "erode" }
@@ -1484,6 +1504,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
 			}
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
+			if e != nil { return e }
+			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
+			sx, sy, e = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
@@ -3482,6 +3506,31 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 			if dst.Pix[di+2] > dst.Pix[di+3] { dst.Pix[di+2] = dst.Pix[di+3] }
 		}
 	}
+}
+
+// filterPrimitiveDeviceRadii maps primitive-space X/Y lengths into the
+// raster axes. Separable blur and rectangular morphology kernels cannot
+// represent a general rotated/sheared footprint; reject those cases instead
+// of silently treating primitive-space lengths as device pixels.
+func filterPrimitiveDeviceRadii(m matrix, x, y float64, allowIsotropicRotation bool) (float64, float64, error) {
+	const epsilon = 1e-9
+	nearZero := func(v float64) bool { return math.Abs(v) <= epsilon }
+	if nearZero(m.b) && nearZero(m.c) {
+		return x * math.Abs(m.a), y * math.Abs(m.d), nil
+	}
+	if nearZero(m.a) && nearZero(m.d) {
+		return y * math.Abs(m.c), x * math.Abs(m.b), nil
+	}
+	if allowIsotropicRotation && math.Abs(x-y) <= epsilon*math.Max(1, math.Max(x,y)) {
+		columnX, columnY := math.Hypot(m.a,m.b), math.Hypot(m.c,m.d)
+		dot := m.a*m.c + m.b*m.d
+		if math.Abs(dot) <= epsilon*math.Max(1,columnX*columnY) &&
+			math.Abs(columnX-columnY) <= epsilon*math.Max(1,math.Max(columnX,columnY)) {
+			scale := (columnX+columnY)/2
+			return x*scale, y*scale, nil
+		}
+	}
+	return 0, 0, fmt.Errorf("%w: filter primitive kernel is rotated or sheared relative to the raster axes", ErrUnsupportedTransform)
 }
 
 func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[string]*svgNode, budgets ...*temporarySurfaceBudget) (matrix, error) {
