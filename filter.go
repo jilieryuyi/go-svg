@@ -583,6 +583,55 @@ func releaseFilterPrimitiveAuxiliarySurfaces(releases []func()) {
 	}
 }
 
+// validateSVGFilterComponentTransferStructure validates only the nested
+// content model. It deliberately does not parse transfer-function parameters,
+// which are irrelevant when the primitive belongs to a disconnected tree.
+func validateSVGFilterComponentTransferStructure(primitive *svgNode) error {
+	allowed := map[string]bool{"feFuncR": true, "feFuncG": true, "feFuncB": true, "feFuncA": true}
+	for _, child := range primitive.children {
+		if isSVGFilterInertChildElement(child.name) {
+			continue
+		}
+		if !allowed[child.name] {
+			return fmt.Errorf("%w: component transfer child %s", ErrUnsupportedElement, child.name)
+		}
+		for _, nested := range child.children {
+			if !isSVGFilterAnimationChildElement(nested.name) {
+				return fmt.Errorf("%w: SVG %s child %s", ErrUnsupportedElement, child.name, nested.name)
+			}
+		}
+	}
+	return nil
+}
+
+// validateSVGFilterLightingStructure checks the light-source content model
+// without parsing numeric attributes or computed lighting styles.
+func validateSVGFilterLightingStructure(primitive *svgNode) error {
+	lightCount := 0
+	for _, child := range primitive.children {
+		switch child.name {
+		case "title", "desc", "metadata", "script":
+			continue
+		case "feDistantLight", "fePointLight", "feSpotLight":
+			lightCount++
+			if lightCount > 1 {
+				return fmt.Errorf("SVG lighting primitive must contain exactly one light source")
+			}
+			for _, nested := range child.children {
+				if !isSVGFilterAnimationChildElement(nested.name) {
+					return fmt.Errorf("SVG light source %s must not contain child %s", child.name, nested.name)
+				}
+			}
+		default:
+			return fmt.Errorf("%w: SVG lighting child %s", ErrUnsupportedElement, child.name)
+		}
+	}
+	if lightCount != 1 {
+		return fmt.Errorf("SVG lighting primitive requires exactly one light source")
+	}
+	return nil
+}
+
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
@@ -739,6 +788,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// execution-time checks.
 		switch primitive.name {
 		case "feDiffuseLighting", "feSpecularLighting":
+			if !isPrimary {
+				if err := validateSVGFilterLightingStructure(primitive); err != nil { return err }
+				break
+			}
 			if _, err := parseSVGFilterLighting(primitive); err != nil { return err }
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feGaussianBlur", "feDropShadow":
@@ -787,6 +840,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feComponentTransfer":
+			if !isPrimary {
+				if err := validateSVGFilterComponentTransferStructure(primitive); err != nil { return err }
+				break
+			}
 			if _, err := parseComponentTransfer(primitive); err != nil {
 				return err
 			}
@@ -880,8 +937,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			default:				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
 			}
 		case "feMerge":
-			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
-				return err
+			if isPrimary {
+				if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
+					return err
+				}
 			}
 			mergeNodes := 0
 			for _, child := range primitive.children {
