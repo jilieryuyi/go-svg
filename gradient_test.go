@@ -3320,3 +3320,34 @@ func TestCSSVarFunctionRequiresIdentifierBoundary(t *testing.T) {
 		if got != raw { t.Errorf("resolveCSSVariables(%q) = %q, want unchanged input", raw, got) }
 	}
 }
+
+
+// L1746: CSS component-value blocks shield fallback commas and delimiters.
+func TestCSSVarBalancedComponentValueBlocks(t *testing.T) {
+	for _, tc := range []struct { name, raw, want string }{
+		{"square block comma", "var(--missing, [a,b])", "[a,b]"},
+		{"curly block comma", "var(--missing, {a,b})", "{a,b}"},
+		{"nested mixed blocks", "var(--missing, fn([a,b], {c,d}))", "fn([a,b], {c,d})"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			open, ok := cssVarFunctionTokenAt(tc.raw, 0)
+			if !ok { t.Fatal("var() function token not recognized") }
+			close, ok := cssVarFunctionEnd(tc.raw, open)
+			if !ok || close != len(tc.raw)-1 { t.Fatalf("function end = %d, %v", close, ok) }
+			name, fallback, hasFallback, valid := cssVarArguments(tc.raw[open+1:close])
+			if !valid || name != "--missing" || !hasFallback || fallback != tc.want {
+				t.Fatalf("arguments = (%q, %q, %v, %v), want (--missing, %q, true, true)", name, fallback, hasFallback, valid, tc.want)
+			}
+		})
+	}
+}
+
+func TestCSSVarClosingParenInsideComponentBlockDoesNotEndFunction(t *testing.T) {
+	raw := "var(--missing, [a)b])"
+	open, ok := cssVarFunctionTokenAt(raw, 0)
+	if !ok { t.Fatal("var() function token not recognized") }
+	close, ok := cssVarFunctionEnd(raw, open)
+	if !ok || close != len(raw)-1 { t.Fatalf("function end = %d, %v; want %d, true", close, ok, len(raw)-1) }
+	_, fallback, hasFallback, valid := cssVarArguments(raw[open+1:close])
+	if !valid || !hasFallback || fallback != "[a)b]" { t.Fatalf("fallback = %q, %v, %v", fallback, hasFallback, valid) }
+}
