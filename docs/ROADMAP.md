@@ -14344,3 +14344,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Existing dependency-plan tests already cover the graph edges; this step adds rendered output checks without creating another test file.
 - No production change was indicated by this audit. Tests committed; execution remains unverified.
 - Next L1321: audit the same omitted/empty/invalid/forward/unresolved matrix for primary `in` and nested `feMergeNode in`, then verify subregion propagation remains aligned with runtime fallback.
+
+
+## 2026-12-18 — SVG conformance L1321: primary and merge-node input fallback
+
+- Added `TestSVGFilterPrimaryAndMergeInputFallbackRendering` to the existing `filter_test.go`.
+- Covers first-primitive omitted `in`, subsequent omitted `in`, unresolved and forward primary references, omitted `feMergeNode in`, and unresolved/forward merge-node references.
+- Uses rendered center-pixel assertions to distinguish SourceGraphic from the current preceding primitive output.
+- Kept all cases in the existing filter test module; no new test file was created and no production change was indicated by the audit.
+- Status: committed; execution unverified. Next L1322: inspect empty-string versus absent attributes through XML parsing/normalization, then verify invalid custom-ident handling does not diverge between runtime input lookup and dependency/region analysis.
