@@ -9898,6 +9898,13 @@ func TestForeignObjectLayoutSelectedXHeightFallbackAndErrors(t *testing.T) {
 	_,err,budget=layout(failing)
 	if !errors.Is(err,providerErr) {t.Fatalf("provider x-height error=%v, want %v",err,providerErr)}
 	if closeErr:=budget.closeForeignFontFaces();closeErr!=nil {t.Fatal(closeErr)}
+
+	invalid := &fallbackMetricsTestFontFace{supported:map[rune]bool{'x':true},xHeightRatio:math.NaN()}
+	_,err,budget=layout(invalid)
+	if err==nil || !strings.Contains(err.Error(),"x-height") {
+		t.Fatalf("invalid x-height metric error=%v, want validation failure",err)
+	}
+	if closeErr:=budget.closeForeignFontFaces();closeErr!=nil {t.Fatal(closeErr)}
 }
 
 func TestForeignObjectLayoutHeightRemUsesRootFontSize(t *testing.T) {
