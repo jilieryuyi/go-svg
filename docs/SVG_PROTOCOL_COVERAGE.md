@@ -10895,3 +10895,9 @@ Added portrait `use` viewport cases for `xMinYMin meet` and `xMaxYMax meet`. The
 
 **Evidence: source tests committed; runtime-unverified.** Vertical alignment, viewport clipping, and objectBoundingBox mapping still require runtime and independent-renderer validation.
 
+### L1526 — slice alignment and nested use transform bounds
+
+The existing objectBoundingBox/use-instance test table now covers the three slice alignment families represented by `xMinYMin`, `xMidYMid`, and `xMaxYMax`. It also includes nested `use` with an outer translation, complementing the prior nested-use case without that transform.
+
+**Evidence: source regressions committed; runtime-unverified.** Verify slice viewport overflow and transform composition with focused execution and an independent SVG renderer.
+
