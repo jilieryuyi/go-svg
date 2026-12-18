@@ -11529,3 +11529,9 @@ Marker content traversal now has focused cases for nested `<use>` instances, inc
 Added a bounds helper that maps a Marker content-space `clip:rect()` through the exact content matrix used for child paint, intersects it with mapped child geometry, and independently applies the placement-space viewport clip when required. Empty clip rectangles produce empty paint bounds; invalid mapping fails closed.
 
 **Progress: 1/4 tasks complete (25%); runtime validation pending.** This is not clipPath, mask, filter or opacity support and does not enable Marker-aware host paint-bounds estimation.
+
+## 2026-12-18 — L1644: Marker user-space clipPath geometry bounds
+
+Added a conservative Marker content-space clipPath bounds primitive for `userSpaceOnUse`, including direct geometry child transforms and the clipPath transform. The helper enforces direct geometry references for clipPath `<use>`; objectBoundingBox and unsupported child forms are rejected. The axis-aligned extent may overestimate disjoint/non-rectangular clips and is not exact clip coverage.
+
+**Progress: 2/4 tasks complete (50%); runtime validation pending.** The helper is not yet connected to descendant computed clip-path references; mask/filter/opacity and host placement remain incomplete.
