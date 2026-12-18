@@ -18593,3 +18593,13 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Source audit identified that `cssVarFunctionTokenAt` stopped at comments and discarded most of a hexadecimal escape while constructing the decoded identifier. Updated the scanner to remove comments during token assembly and retain escape source bytes for decoding.
 - Tests remain in `svg2image_test.go`; no new test file.
 - Runtime execution and independent-browser comparison remain pending.
+
+
+## SVG protocol progress — escaped custom properties and computed inheritance (L1864)
+
+- Added resolver regressions for hexadecimal-escaped custom-property names and escaped `var` function identifiers inside custom-property values.
+- Added a combined comment-plus-escape case to exercise tokenization across both transformations.
+- Added inherited custom-property coverage to ensure a parent's computed value is not rebound to a descendant's same-named override.
+- Added a cycle-detection case where the dependency name is hexadecimal-escaped.
+- Tests remain consolidated in `svg2image_test.go`; no new test file.
+- Runtime execution and independent-browser comparison remain pending.

@@ -2154,3 +2154,40 @@ func TestCSSVarFunctionTokenCommentsAndHexEscapes(t *testing.T) {
 		})
 	}
 }
+
+
+// L1864: escaped custom-property names and references must use the same decoded
+// identifier, while inherited custom properties keep their parent's computed value.
+func TestCSSVarEscapedCustomPropertyNamesAndInheritance(t *testing.T) {
+	t.Run("escaped custom property name resolves",func(t *testing.T){
+		n:=&svgNode{attrs:map[string]string{"style":`--\63 olor: blue`}}
+		got,err:=resolveCSSVariables(n,`var(--\63 olor)`)
+		if err!=nil { t.Fatalf("resolve escaped custom property: %v",err) }
+		if got!="blue" { t.Fatalf("resolved=%q want blue",got) }
+	})
+	t.Run("escaped var function inside custom property value",func(t *testing.T){
+		n:=&svgNode{attrs:map[string]string{"style":`--color: blue; --tone: v\61 r(--color)`}}
+		got,err:=resolveCSSVariables(n,`var(--tone)`)
+		if err!=nil { t.Fatalf("resolve escaped var() function: %v",err) }
+		if got!="blue" { t.Fatalf("resolved=%q want blue",got) }
+	})
+	t.Run("comments and escapes compose in custom property value",func(t *testing.T){
+		n:=&svgNode{attrs:map[string]string{"style":`--color: blue; --tone: v/**/\61 r(--color)`}}
+		got,err:=resolveCSSVariables(n,`var(--tone)`)
+		if err!=nil { t.Fatalf("resolve commented escaped var() function: %v",err) }
+		if got!="blue" { t.Fatalf("resolved=%q want blue",got) }
+	})
+	t.Run("inherited custom property is computed on its parent",func(t *testing.T){
+		parent:=&svgNode{attrs:map[string]string{"style":`--local: blue; --tone: var(--local)`}}
+		child:=&svgNode{attrs:map[string]string{"style":`--local: red`},parent:parent}
+		got,err:=resolveCSSVariables(child,`var(--tone)`)
+		if err!=nil { t.Fatalf("resolve inherited custom property: %v",err) }
+		if got!="blue" { t.Fatalf("resolved=%q want blue (parent computed value)",got) }
+	})
+	t.Run("escaped dependency participates in cycle detection",func(t *testing.T){
+		n:=&svgNode{attrs:map[string]string{"style":`--a: var(--\62); --b: var(--a)`}}
+		got,err:=resolveCSSVariables(n,`var(--a, green)`)
+		if err!=nil { t.Fatalf("resolve cyclic fallback: %v",err) }
+		if got!="green" { t.Fatalf("resolved=%q want green",got) }
+	})
+}

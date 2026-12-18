@@ -648,3 +648,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Tests remain consolidated in `svg2image_test.go`.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 100% (source change committed, runtime unverified); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1864 — escaped custom properties and computed inheritance
+
+- Added five resolver regressions covering escaped custom-property definitions/references, escaped `var()` inside stored values, comments combined with escapes, parent-computed inheritance, and escaped dependency-cycle detection.
+- No production change was made: the current source paths already decode custom-property names and retain the defining node for inherited computed values; this stage adds targeted regression protection.
+- Tests remain consolidated in `svg2image_test.go`.
+ 
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0% (no new defect established); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.

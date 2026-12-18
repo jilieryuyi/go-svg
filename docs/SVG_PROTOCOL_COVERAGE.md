@@ -13084,3 +13084,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### escaped custom properties and computed inheritance (L1864)
+
+- [x] Hexadecimal-escaped custom-property names resolve to the same decoded name.
+- [x] Escaped `var` function identifiers are recognized inside stored custom-property values.
+- [x] Comment elision and identifier escapes compose in one value.
+- [x] Inherited custom properties retain the parent's computed-value context.
+- [x] Escaped dependency names participate in custom-property cycle detection.
+- [ ] Execute focused L1860–L1864 Go regressions.
+- [ ] Compare escaped identifiers and inherited custom-property behavior with an independent browser.
+- [ ] Resolve any demonstrated mismatch before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.
