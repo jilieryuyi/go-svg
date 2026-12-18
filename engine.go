@@ -6017,11 +6017,24 @@ func collectCSSRules(root *svgNode) []cssStyleRule {
 			if ok {
 				stylesheetBudget := maxCSSHasTraversalNodes
 				styleRuleStart := len(out)
+				// Layer order is global across style elements, but a stylesheet
+				// rejected for exhausting its resource budget must not leave
+				// partial layer registrations behind for later style elements.
+				layerOrderBefore := make(map[string]int, len(layerOrder))
+				for name, index := range layerOrder {
+					layerOrderBefore[name] = index
+				}
+				layerParentsBefore := make(map[string]string, len(layerParents))
+				for name, parent := range layerParents {
+					layerParentsBefore[name] = parent
+				}
 				parseSheet(remaining, parsedNamespaces, "", &stylesheetBudget)
 				if stylesheetBudget <= 0 {
-					// Do not publish a partially parsed stylesheet when its shared
-					// recursive scan budget is exhausted.
+					// Do not publish a partially parsed stylesheet or its layer
+					// registrations when its shared scan budget is exhausted.
 					out = out[:styleRuleStart]
+					layerOrder = layerOrderBefore
+					layerParents = layerParentsBefore
 				}
 			}
 		}
