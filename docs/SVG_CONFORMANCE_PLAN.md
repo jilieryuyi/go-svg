@@ -11383,3 +11383,21 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Source committed; Go execution and independent SVG renderer comparison remain outstanding.
 - Next: inspect and test rotation/skew transforms for nested clip composition, including pixel-center boundary behavior; then run focused and full suites.
+
+
+## L1567 — rotated nested use clipPath composition (2026-12-18)
+
+- Added a rendered-pixel regression applying a quarter-turn rotation to the outer use instance while both inner and outer instances retain independent `userSpaceOnUse` clipPaths.
+- Samples check a point inside the transformed intersection and points excluded by the inner and outer clip boundaries.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Source committed; Go test execution and independent renderer comparison remain outstanding.
+- Next: cover skew transforms and verify the transformed intersection without assuming axis-aligned clip bounds.
+
+
+## L1568 — skewed nested use clipPath composition (2026-12-18)
+
+- Added a rendered-pixel regression applying `skewX(45)` to the outer use instance with separate inner and outer `userSpaceOnUse` clipPaths.
+- Samples check the intersection and points outside each transformed clip boundary.
+- Test remains grouped in `engine_viewport_test.go`; no new test file was added.
+- Evidence: **Implemented — unverified**. Source committed; focused/full Go tests and independent SVG renderer comparison remain outstanding.
+- Next: audit fractional/pixel-center clip boundaries under composed transforms, then validate L1562–L1568 together.
