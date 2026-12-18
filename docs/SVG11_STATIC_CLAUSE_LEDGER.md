@@ -2373,3 +2373,8 @@ SVG 2 requires Marker resources to remain available for reference when the Marke
 ## L1634 — VP-016: conservative Marker painted-bounds classification
 
 Source audit: `svgStrokeBoundsExpansion` rejects non-scaling strokes and any non-none marker-start/mid/end value; `svgSubtreeHasSupportedPaintBounds` propagates this restriction through groups and referenced `<use>` instances. Added `TestSVGMarkerPaintBoundsFailClosedAcrossPositionsAndUse` to protect all three marker positions, inherited values, explicit `none`, group inheritance, and referenced marked geometry. This preserves the fail-closed behavior until resource-aware Marker extents are modeled. Evidence state: test authored; runtime execution and independent renderer comparison pending.
+
+
+## L1635 — VP-017: Marker bounds implementation dependency audit
+
+The renderer's Marker extents depend on flattened path placement vertices, tangent-derived orientation, markerUnits, host-space non-scaling-stroke handling, nested viewport/viewBox mapping, refX/refY translation, Marker child geometry, and viewport clipping/compositing. A viewport rectangle alone is not a valid bound when overflow can be visible; a stroke expansion omits Marker child paint. Resource-aware bounds must share placement/mapping logic with `renderMarkers`. No production bounds expansion is enabled by this audit. Evidence state: source trace and regression authoring complete; runtime execution and independent-renderer comparison pending.
