@@ -2806,8 +2806,8 @@ func TestSVGStrokeDashOddArrayRepeatsPattern(t *testing.T) {
 	}
 }
 
-// Zero-valued dash entries are skipped without losing the current path
-// position or entering a non-advancing loop.
+// Zero-valued dash entries retain zero-length on-runs without losing the
+// current path position or entering a non-advancing loop.
 func TestSVGStrokeDashZeroEntriesAdvanceSafely(t *testing.T) {
 	path := []pathPoint{{x: 0, y: 0}, {x: 8, y: 0}}
 	tests := []struct {
@@ -2991,8 +2991,8 @@ func TestSVGStrokeZeroDashAtOriginDependsOnDashOffset(t *testing.T) {
 		atOrigin[0][0] != (pathPoint{x: 0, y: 0}) {
 		t.Fatalf("zero dash at origin = %#v, want zero run followed by two visible dashes", atOrigin)
 	}
-	if len(shifted) != 2 {
-		t.Fatalf("shifted phase produced %d runs, want 2 without origin zero dash: %#v", len(shifted), shifted)
+	if len(shifted) != 3 {
+		t.Fatalf("shifted phase produced %d runs, want two visible dashes and one interior zero dash: %#v", len(shifted), shifted)
 	}
 	for _, run := range shifted {
 		if len(run) == 2 && run[0] == run[1] && run[0] == path[0] {
