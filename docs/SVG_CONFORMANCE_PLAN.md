@@ -11262,3 +11262,15 @@ The regression stays in `engine_viewport_test.go`. This fixture sets overflow=hi
 - [ ] Execute focused/full Go tests and vet; compare all sample positions against an independent SVG renderer.
 
 The test is grouped in `engine_viewport_test.go`. Intermediate alignment combinations, defer behavior, and slice alignment variants remain open.
+
+
+## 2026-12-18 — L1549: fractional nested viewport edge coverage
+
+**Status: implementation and regression source committed; runtime-unverified (3/4 checklist items complete).**
+
+- [x] Identify binary pixel-center clipping in `compositeNestedSVGViewport`.
+- [x] Replace binary inclusion with a 4×4 coverage estimate for viewport edges, including transformed/fractional boundaries.
+- [x] Add a fractional-x viewport regression checking partial boundary alpha, opaque interior, and transparent exterior.
+- [ ] Execute focused/full Go tests and vet; compare edge alpha against an independent renderer and assess sampling quality.
+
+The implementation uses deterministic 4×4 supersampling. This is an approximation to coverage, not a claim of pixel-identical renderer output; test execution and reference comparison remain required.
