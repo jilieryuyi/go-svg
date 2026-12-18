@@ -3700,3 +3700,25 @@ func TestCSSIdentifierEscapeCodePointBoundaries(t *testing.T) {
 		})
 	}
 }
+
+// CSS whitespace is limited to ASCII space, tab, LF, CR, and form feed.
+// Non-ASCII whitespace code points remain part of identifier tokens.
+func TestCSSCustomPropertyIdentifierPreservesNonASCIIWhitespace(t *testing.T) {
+	const nbsp = "\u00a0"
+	name := "--tone" + nbsp
+	if got, ok := decodeCSSPropertyName(" \t--tone \n"); !ok || got != "--tone" {
+		t.Fatalf("ASCII CSS whitespace trimming = %q, valid %v; want --tone, true", got, ok)
+	}
+	if got, ok := decodeCSSPropertyName(name); !ok || got != name {
+		t.Fatalf("non-ASCII identifier suffix = %q, valid %v; want %q, true", got, ok, name)
+	}
+
+	n := &svgNode{attrs: map[string]string{"style": name + ": #123456"}}
+	got, err := resolveCSSVariables(n, "var("+name+")")
+	if err != nil {
+		t.Fatalf("resolveCSSVariables() error = %v", err)
+	}
+	if got != "#123456" {
+		t.Fatalf("resolved value = %q, want #123456", got)
+	}
+}
