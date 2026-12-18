@@ -24,6 +24,13 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
+### L1717 — foreignObject pre-wrap whitespace across inline modes
+
+- Prevented a following `normal` inline run from trimming a preserved trailing space owned by a preceding `pre-wrap` run.
+- Trimming now consults the final text run's computed white-space mode.
+- Added a grouped adjacent-inline regression checking preserved text, width, and run ownership.
+- Implementation: 100%; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
 ### L1716 — foreignObject pre-wrap soft wrap opportunities
 
 - `pre-wrap` no longer breaks an unbreakable word at arbitrary character boundaries to fit the line width.
