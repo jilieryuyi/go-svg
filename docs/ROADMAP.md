@@ -17028,3 +17028,13 @@ Audited the existing reverse input-bound analysis for `feGaussianBlur` and `feMo
 - [x] Audit Gaussian blur and morphology reverse-input support calculations under affine transforms.
 - [x] Add one colocated regression covering anisotropic blur and fractional morphology under skew/nonuniform scale.
 - [ ] Run focused filter tests, full Go tests, vet, race checks, and compare output with an independent renderer.
+
+
+## 2026-12-19 — L1655: affine displacement-map input support
+
+Fixed reverse input-bound analysis for `feDisplacementMap`: the maximum displacement (`abs(scale)/2`) is defined in primitive user space and is now projected through the full affine linear transform before adding the one-device-pixel bilinear-sampling fringe. The secondary displacement-map input remains the exact requested output footprint because it is sampled at each output pixel without spatial filtering. Added two focused regressions to the existing `filter_test.go` for nonuniform scale, skew, quarter-turn rotation, reflection, and the independent secondary-input footprint.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Project primary displacement support through the full affine transform.
+- [x] Preserve exact output-footprint dependency for the secondary map input and add colocated regressions.
+- [ ] Run focused filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
