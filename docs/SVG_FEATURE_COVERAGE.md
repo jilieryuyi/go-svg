@@ -1684,3 +1684,8 @@ Grouped regressions cover independent anonymous nested-layer identity, rollback 
 ### Important revert-layer in nested and anonymous layers (L1805)
 
 Grouped tests cover nested important rollback scope and reversed important ordering across independent anonymous layers. Runtime and independent-browser validation remain pending.
+
+
+### CSS layer syntax recovery (L1806)
+
+Added coverage for recovery after malformed layer paths and invalid layer-order lists, ensuring later valid layer rules remain discoverable. Runtime and browser validation remain pending.
