@@ -8904,3 +8904,21 @@ This locks down the invariant that dependency indices are assigned over the effe
 Status: regression authored and committed — execution unverified. Focused Go tests, full `go test ./...`, `go vet ./...`, and independent browser/WPT comparison remain outstanding.
 
 Next L1309: inspect duplicate `result` names, repeated references to one producer across merge slots, and graph reachability when the same primitive is reachable through both implicit-current and named-result edges. Keep all cases in `filter_test.go`.
+
+
+## L1309 — Duplicate Filter results and overlapping dependency edges (2026-12-18)
+
+Audited duplicate `result` names and repeated/overlapping input edges. Runtime lookup stores each produced result under its name as primitives execute, so a later preceding producer replaces an earlier producer with the same name; forward and unresolved references fall back to the immediately preceding result. The dependency planner mirrors these rules.
+
+Added `TestSVGFilterDependencyPlanDuplicateResultsAndOverlappingInputs` to the existing `filter_test.go`. It asserts that:
+- a duplicate result name resolves to the closest preceding producer;
+- an explicit named input and a missing secondary input can point to the same preceding primitive;
+- repeated `feMergeNode` references remain distinct dependency edges rather than being collapsed;
+- a missing merge input falls back to the immediately preceding primitive;
+- primary-tree reachability includes the transitive producers without losing shared dependencies.
+
+No production change was indicated: the planner and runtime lookup agree on the tested resolution rules, and reachability is set-based while dependency edges retain their individual input slots.
+
+Status: regression authored and committed — execution unverified. Focused Go tests, full `go test ./...`, `go vet ./...`, and independent browser/WPT comparison remain outstanding.
+
+Next L1310: compare Filter input-name resolution and result registration against the SVG Filter Effects Level 1 normative rules, including built-in input name collisions, empty/whitespace result names, and exact case sensitivity. Keep related cases grouped in `filter_test.go`.
