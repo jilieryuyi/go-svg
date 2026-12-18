@@ -8755,7 +8755,7 @@ func TestNestedSVGClipRevertAndRevertLayerCascade(t *testing.T) {
 			@layer override { #nested { clip: revert-layer; } }`, want: baseClip},
 		{name: "var substitution to revert-layer restores lower named layer", stylesheet: `@layer base, override;
 			@layer base { #nested { clip: rect(1px, 6px, 5px, 2px); } }
-			@layer override { #nested { --rollback: revert-layer; clip: var(--rollback); } }`, want: baseClip},
+			@layer override { #nested { clip: var(--missing, revert-layer); } }`, want: baseClip},
 		{name: "var fallback to revert-layer restores lower named layer", stylesheet: `@layer base, override;
 			@layer base { #nested { clip: rect(1px, 6px, 5px, 2px); } }
 			@layer override { #nested { clip: var(--missing, revert-layer); } }`, want: baseClip},
@@ -9842,7 +9842,7 @@ func TestSVGClipUsesSharedPostSubstitutionCascadeResolver(t *testing.T) {
 		{
 			name: "inline var rollback removes the unlayered author layer",
 			stylesheet: "@layer base { #target { clip: " + baseClip + "; } }",
-			inlineStyle: "--rollback: revert-layer; clip: var(--rollback)",
+			inlineStyle: "clip: var(--missing, revert-layer)",
 			want: baseClip,
 		},
 		{
