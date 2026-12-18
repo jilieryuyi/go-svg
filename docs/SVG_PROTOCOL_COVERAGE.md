@@ -8869,3 +8869,16 @@ feImage cycle validation now scans a shallow Filter view containing only primary
 Known remaining edge: nested structure validation for non-primary structured primitives is still performed and may expose errors from a disconnected tree. This requires a separate content-model versus evaluation-semantics audit before changing behavior.
 
 Status: implementation and tests committed; execution unverified. Next L1306: review structured primitive child validation and resource handling, especially feMerge, feComponentTransfer, feDiffuseLighting, and feSpecularLighting, then add compact grouped regression cases.
+
+
+## L1306 — Structured non-primary Filter validation boundary (2026-12-18)
+
+Added structure-only validators for disconnected feComponentTransfer and lighting primitives. feComponentTransfer checks allowed feFuncR/G/B/A children and permitted inert descendants but does not parse transfer-function types or numeric values when disconnected. feDiffuseLighting/feSpecularLighting checks the light-source child model (exactly one supported source, with allowed inert descendants) but skips lighting numeric/style parsing when disconnected. feMerge continues nested child validation and its bounded node count while skipping color-interpolation evaluation for disconnected trees.
+
+Added two grouped regression tests in filter_test.go:
+- TestSVGFilterSkipsSemanticPreflightForDisconnectedStructuredTrees
+- TestSVGFilterStillValidatesDisconnectedStructuredTreeContentModels
+
+The tests distinguish evaluation-only invalid values (ignored for disconnected trees) from invalid nested content models (still rejected).
+
+Status: implementation and tests committed; execution unverified. Next L1307: inspect dependency planning, primitive region parsing, computed style traversal, and resource-budget accounting for any remaining observable work caused by disconnected trees.
