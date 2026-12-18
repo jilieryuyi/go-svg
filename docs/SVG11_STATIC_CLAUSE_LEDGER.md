@@ -1958,3 +1958,11 @@ SVG 1.1 §8.3 treats an elliptical arc with either radius equal to zero as a str
 |---|---|---|---|---|---|
 | PATH-ARITY-001 | SVG 1.1 §8.3 path command grammar | M/L/T require pairs, H/V one value, C six, S/Q four, and A seven; incomplete groups or groups interrupted by a command are rejected without partial geometry | `path_parser_test.go`: `TestParsePathRejectsTruncatedCommandParameterGroups` | Authored — unverified | Execute matrix and test excess/repeated complete groups for each command |
 | PATH-BUDGET-MOVE-001 | SVG 1.1 §8.3.4 moveto plus implementation resource limit | Each moveto-created subpath contributes its initial point to the aggregate path budget; exact maximum succeeds and one additional moveto fails without partial geometry | `path_parser_test.go`: `TestParsePathMovetoCreatedSubpathsRespectAggregatePointBudget` | Authored — unverified | Execute boundary fixture; verify subpath metadata and marker handling |
+
+
+## L1472 — repeated parameter groups and smooth-curve state
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-REPEAT-GROUP-001 | SVG 1.1 §8.3 command grammar | Additional complete parameter groups repeat the active command; compact and explicitly repeated forms produce identical geometry for L/H/V/C/S/Q/T/A, including relative coordinates | `path_parser_test.go`: `TestParsePathRepeatedCommandParameterGroups` | Authored — unverified | Execute equivalence matrix; add M implicit-pair and closepath transition checks |
+| PATH-SMOOTH-RESET-001 | SVG 1.1 §8.3.6 cubic and §8.3.7 quadratic Bézier commands | A non-compatible intervening drawing command resets smooth-control reflection; S/T use the current point as their first control when no compatible predecessor exists | `path_parser_test.go`: `TestParsePathNonCurveCommandResetsSmoothControlReflection` | Authored — unverified | Expand command-reset matrix to every command family and inspect marker tangents |
