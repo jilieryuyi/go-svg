@@ -7041,3 +7041,98 @@ func TestNestedUseGroupOpacityObjectBoundsAreInstanceLocal(t *testing.T) {
 		}
 	}
 }
+
+
+// L1255: target-level clipping and clipping inside referenced content both
+// constrain the referenced group, while nested group opacity is composited
+// once over the surviving overlap.
+func TestNestedUseGroupOpacityIntersectsTargetAndReferencedContentClips(t *testing.T) {
+	render := func(targetClip bool, contentClip bool) *image.RGBA {
+		t.Helper()
+		target := ""
+		if targetClip {
+			target = ` clip-path="url(#target-window)"`
+		}
+		content := ""
+		if contentClip {
+			content = ` clip-path="url(#content-window)"`
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"
+			viewBox="0 0 32 20" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="target-window" clipPathUnits="userSpaceOnUse">
+					<rect x="8" y="2" width="12" height="12"/>
+				</clipPath>
+				<clipPath id="content-window" clipPathUnits="userSpaceOnUse">
+					<rect x="4" y="2" width="12" height="12"/>
+				</clipPath>
+				<g id="clipped-content">` + content + `>
+					<g opacity="0.5">
+						<rect x="4" y="4" width="12" height="8" fill="yellow"/>
+						<rect x="8" y="4" width="12" height="8" fill="blue"/>
+					</g>
+				</g>
+				<g id="nested-clipped-content"><use href="#clipped-content"/></g>
+			</defs>
+			<use href="#nested-clipped-content"` + target + `/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 32, Height: 20})
+		if err != nil {
+			t.Fatalf("Render() targetClip=%v contentClip=%v: %v", targetClip, contentClip, err)
+		}
+		return img
+	}
+
+	targetOnly := render(true, false)
+	contentOnly := render(false, true)
+	both := render(true, true)
+
+	// The target window is [8,20), the referenced-content window is [4,16),
+	// and their intersection is [8,16). All samples are inside the painted
+	// vertical band, away from antialiased edges.
+	for _, p := range []struct {
+		name string
+		x    int
+		want bool
+	}{
+		{name: "before target window", x: 6, want: false},
+		{name: "inside both clip windows", x: 10, want: true},
+		{name: "inside target but outside content clip", x: 18, want: false},
+		{name: "inside content but outside target clip", x: 6, want: false},
+		{name: "after both clip windows", x: 22, want: false},
+	} {
+		got := color.NRGBAModel.Convert(both.At(p.x, 7)).(color.NRGBA)
+		if p.want && got.A == 0 {
+			t.Errorf("%s at x=%d = %#v, want painted intersection", p.name, p.x, got)
+		}
+		if !p.want && got.A != 0 {
+			t.Errorf("%s at x=%d = %#v, want clipped", p.name, p.x, got)
+		}
+	}
+
+	// Within the intersection, the overlapping opaque siblings must be
+	// composited together before the group's 50% opacity is applied.
+	overlap := color.NRGBAModel.Convert(both.At(10, 7)).(color.NRGBA)
+	if overlap.A < 110 || overlap.A > 145 {
+		t.Errorf("intersection overlap at (10,7) = %#v, want approximately 50%% alpha", overlap)
+	}
+	if overlap.B <= overlap.G {
+		t.Errorf("intersection overlap at (10,7) = %#v, want top blue child", overlap)
+	}
+
+	// The two single-clip controls ensure the intersection is not accidentally
+	// produced by either clip alone.
+	for _, p := range []struct {
+		name string
+		img  *image.RGBA
+		x    int
+	}{
+		{name: "target clip alone reaches right-hand area", img: targetOnly, x: 18},
+		{name: "content clip alone reaches left-hand area", img: contentOnly, x: 6},
+	} {
+		got := color.NRGBAModel.Convert(p.img.At(p.x, 7)).(color.NRGBA)
+		if got.A == 0 {
+			t.Errorf("%s at x=%d = %#v, want painted control region", p.name, p.x, got)
+		}
+	}
+}
