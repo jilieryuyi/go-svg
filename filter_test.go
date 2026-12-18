@@ -40669,6 +40669,7 @@ func TestSVGFilterStructuredChildrenSupportLegacyAndPrefixedSVGNamespaces(t *tes
 }
 
 
+
 // L1299: ordinary Filter primitives accept descriptive, animate, script, and
 // set children as inert content. feImage additionally permits animateTransform;
 // no other simple primitive inherits that exception.
@@ -40689,28 +40690,32 @@ func TestSVGFilterSimplePrimitiveContentModels(t *testing.T) {
 		{name: "feDropShadow", primitive: `<feDropShadow stdDeviation="0"/>`},
 		{name: "feFlood", primitive: `<feFlood/>`},
 		{name: "feGaussianBlur", primitive: `<feGaussianBlur stdDeviation="0"/>`},
-		{name: "feImage", primitive: `<feImage href="#filter-image-source"><animateTransform attributeName="transform" type="translate" values="0;1" dur="1s"/></feImage>`},
+		{name: "feImage", primitive: `<feImage href="#filter-image-source"/>`},
 		{name: "feMorphology", primitive: `<feMorphology radius="0"/>`},
 		{name: "feOffset", primitive: `<feOffset/>`},
 		{name: "feTile", primitive: `<feTile/>`},
 		{name: "feTurbulence", primitive: `<feTurbulence baseFrequency="0" numOctaves="1"/>`},
 	}
+	wrap := func(primitive, nested string) string {
+		nameEnd := strings.IndexAny(primitive, " />")
+		name := primitive[1:nameEnd]
+		selfClosing := strings.HasSuffix(primitive, "/>")
+		if selfClosing {
+			return strings.TrimSuffix(primitive, "/>") + ">" + nested + "</" + name + ">"
+		}
+		return strings.Replace(primitive, "</"+name+">", nested+"</"+name+">", 1)
+	}
 	build := func(primitive, nested string) []byte {
 		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
 			<defs><rect id="filter-image-source" width="4" height="4" fill="green"/>
-				<filter id="f">` + strings.Replace(primitive, `</feImage>`, nested+`</feImage>`, 1) + `</filter>
+				<filter id="f">` + wrap(primitive, nested) + `</filter>
 			</defs><rect x="1" y="1" width="8" height="7" fill="red" filter="url(#f)"/></svg>`)
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			nested := children
 			if tc.name == "feImage" {
-				nested = `<title>filter title</title><desc>filter description</desc>
-					<metadata><m:payload xmlns:m="urn:metadata"><m:node/></m:payload></metadata>
-					<script>window.__svg_filter_child_must_remain_inert = true;</script>
-					<animate attributeName="x" values="0;1" dur="1s"/>
-					<set attributeName="x" to="1"/>
-					<animateTransform attributeName="transform" type="translate" values="0;1" dur="1s"/>`
+				nested += `<animateTransform attributeName="transform" type="translate" values="0;1" dur="1s"/>`
 			}
 			got, err := Render(build(tc.primitive, nested), Options{Width: 12, Height: 10})
 			if err != nil {
@@ -40728,7 +40733,7 @@ func TestSVGFilterSimplePrimitiveContentModels(t *testing.T) {
 }
 
 // Ordinary Filter primitives reject animation elements outside their exact
-// content models. feImage's animateTransform exception is tested separately.
+// content models. feImage's animateTransform exception is checked separately.
 func TestSVGFilterSimplePrimitivesRejectUnsupportedChildren(t *testing.T) {
 	cases := []struct {
 		name, primitive string
@@ -40741,23 +40746,30 @@ func TestSVGFilterSimplePrimitivesRejectUnsupportedChildren(t *testing.T) {
 		{name: "feDropShadow", primitive: `<feDropShadow stdDeviation="0"/>`},
 		{name: "feFlood", primitive: `<feFlood/>`},
 		{name: "feGaussianBlur", primitive: `<feGaussianBlur stdDeviation="0"/>`},
+		{name: "feImage", primitive: `<feImage href="#filter-image-source"/>`},
 		{name: "feMorphology", primitive: `<feMorphology radius="0"/>`},
 		{name: "feOffset", primitive: `<feOffset/>`},
 		{name: "feTile", primitive: `<feTile/>`},
 		{name: "feTurbulence", primitive: `<feTurbulence baseFrequency="0" numOctaves="1"/>`},
 	}
 	for _, tc := range cases {
-		for _, child := range []string{
-			`<animateMotion path="M0 0 L1 1" dur="1s"/>`,
-			`<animateTransform attributeName="transform" type="scale" values="1;2" dur="1s"/>`,
-			`<feMergeNode in="SourceGraphic"/>`,
-		} {
-			t.Run(tc.name+"/"+child[:strings.Index(child, " ")], func(t *testing.T) {
+		unsupported := []string{`<animateMotion path="M0 0 L1 1" dur="1s"/>`, `<feMergeNode in="SourceGraphic"/>`}
+		if tc.name != "feImage" {
+			unsupported = append(unsupported, `<animateTransform attributeName="transform" type="scale" values="1;2" dur="1s"/>`)
+		}
+		for _, child := range unsupported {
+			childName := child[1:strings.IndexAny(child, " />")]
+			t.Run(tc.name+"/"+childName, func(t *testing.T) {
 				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
-					<filter id="f">` + strings.Replace(tc.primitive, `/>`, `>`+child+`</`+strings.Trim(tc.primitive[1:strings.Index(tc.primitive, " ")], "/")+ `>`, 1) + `</filter>
+					<rect id="filter-image-source" width="2" height="2" fill="green"/>
+					<filter id="f">` + func() string {
+						nameEnd := strings.IndexAny(tc.primitive, " />")
+						name := tc.primitive[1:nameEnd]
+						return strings.TrimSuffix(tc.primitive, "/>") + ">" + child + "</" + name + ">"
+					}() + `</filter>
 				</defs><rect width="6" height="6" fill="red" filter="url(#f)"/></svg>`)
 				if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
-					t.Fatalf("%s unexpectedly accepted unsupported child %s", tc.name, child)
+					t.Fatalf("%s unexpectedly accepted unsupported child %s", tc.name, childName)
 				}
 			})
 		}
@@ -40782,15 +40794,16 @@ func TestSVGFilterStructuredParentsRejectDirectAnimationChildren(t *testing.T) {
 			`<animate attributeName="x" values="0;1" dur="1s"/>`,
 			`<set attributeName="x" to="1"/>`,
 		} {
-			t.Run(tc.name+"/"+child[:strings.Index(child, " ")], func(t *testing.T) {
+			childName := child[1:strings.IndexAny(child, " />")]
+			t.Run(tc.name+"/"+childName, func(t *testing.T) {
+				nameEnd := strings.IndexAny(tc.primitive, " />")
+				name := tc.primitive[1:nameEnd]
+				primitive := strings.Replace(tc.primitive, "</"+name+">", child+"</"+name+">", 1)
 				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
-					<filter id="f">` + strings.Replace(tc.primitive, `</feMerge>`, child+`</feMerge>`, 1) + `</filter>
+					<filter id="f">` + primitive + `</filter>
 				</defs><rect width="6" height="6" fill="red" filter="url(#f)"/></svg>`)
-				if tc.name != "feMerge" {
-					src = []byte(strings.Replace(string(src), `</filter>`, strings.Replace(child, "x", "y", 1)+`</filter>`, 1))
-				}
 				if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
-					t.Fatalf("%s unexpectedly accepted direct animation child %s", tc.name, child)
+					t.Fatalf("%s unexpectedly accepted direct animation child %s", tc.name, childName)
 				}
 			})
 		}
