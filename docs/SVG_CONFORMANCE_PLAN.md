@@ -11317,3 +11317,9 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Added rotated and skewed nested viewport cases.
 - The expected clip region is computed from the transformed viewport corners; pixel-center samples outside that polygon must remain transparent for hidden and may paint for visible.
 - Evidence: **Implemented — unverified**. Go execution and external renderer comparison remain outstanding.
+
+## L1558 — overflow and descendant clipPath interaction
+
+- Added hidden/visible overflow cases with a child clipPath wider than the nested viewport, plus a narrow clipPath under visible overflow.
+- Expected behavior: viewport clipping and descendant clipPath both apply; visible overflow does not disable clipPath.
+- Evidence: **Implemented — unverified**. Go execution and external renderer comparison remain outstanding.
