@@ -3583,3 +3583,16 @@ Added a regression combining nested `<use>` references, an inner translation, an
 **Progress:** source-path audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1845 — inspect the remaining SVG 1.1 static clause inventory and select the next uncovered feature family beyond Marker/Use composition; avoid treating a growing cluster of interaction tests as proof of whole-protocol coverage.
+
+
+## L1845 — strict SVG 1.1 polygon/polyline points grammar
+
+The feature-family audit moved from Marker/Use interactions to basic-shape point-list syntax. Source review found that `parseFloatPoints` split on commas/whitespace, parsed coordinate tokens in pairs, silently skipped malformed values, and ignored an unmatched trailing coordinate. This could retain partial geometry from malformed `polygon`/`polyline` `points` attributes.
+
+Replaced that permissive behavior with a bounded lexical parser for SVG number tokens and the points-list comma-wsp grammar. Each x/y pair now requires a real comma-wsp separator; adjacent signs do not substitute for a separator as they may in path-data tokenization. Malformed numbers, duplicate/leading/trailing commas, non-finite values, unexpected suffixes, and odd coordinate counts reject the entire list. Empty/whitespace-only lists remain empty. The existing `parseFloatPoints` call sites therefore receive either a complete point list or nil, never a silently truncated prefix.
+
+Added `TestSVGPointListGrammarAndMalformedInput` to the existing `svg2image_test.go`; no new test file was created.
+
+**Progress:** source audit 100%; parser change 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1846 — exercise malformed and valid point lists end-to-end through both polygon and polyline rendering, including fill/stroke/marker suppression for invalid lists; then continue the basic-shape geometry clause audit.
