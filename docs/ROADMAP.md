@@ -16155,3 +16155,7 @@ Added a table-driven regression to the existing `engine_viewport_test.go` module
 ## 2026-12-18 — L1552: nested SVG overflow CSS declarations and CSS-wide keywords
 
 Added regressions in the existing `engine_viewport_test.go` for style declarations, initial/unset, and inherited overflow from parent SVG values. Pixel assertions verify whether descendants paint outside the nested viewport. Status: source committed; execution and reference-renderer comparison pending. Next audit invalid computed values and stylesheet cascade interactions; retain default overflow behavior as a separate L1551 checkpoint.
+
+## 2026-12-18 — L1553: nested SVG overflow invalid values and var() resolution
+
+Added rendered-pixel regressions for invalid presentation/inline values, unresolved var() without fallback, var() fallback, and custom-property substitutions resolving to visible/hidden. Tests remain in the existing `engine_viewport_test.go`. Status: source committed; focused/full Go execution and reference-renderer comparison pending.
