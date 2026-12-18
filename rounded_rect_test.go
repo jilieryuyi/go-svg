@@ -203,6 +203,73 @@ func TestRoundedRectPathLengthRadiusResolutionEquivalence(t *testing.T) {
 // is resolved against that viewport, not either ancestor viewBox.
 // L1452: percentage-valued inherited dash offsets are retained as
 // percentages and re-resolved as each nested SVG establishes its viewport.
+// L1453: inherited percentage dash-list entries must be re-resolved
+// against the deepest nested SVG viewport, including odd-list duplication.
+func TestRoundedRectInheritedPercentageDashArrayAcrossNestedViewBoxes(t *testing.T) {
+	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.01)
+	if err != nil {
+		t.Fatalf("roundedRectPath(reference): %v", err)
+	}
+	hostPoints := make([]pathPoint, len(points))
+	for i, point := range points {
+		hostPoints[i] = pathPoint{x: point.x * 2, y: point.y}
+	}
+	basis := normalizedSVGViewportDiagonal(10, 30)
+	numericDash := []float64{0.10 * basis, 0.05 * basis, 0.02 * basis}
+	numericDash = append(numericDash, numericDash...)
+	dashText := make([]string, len(numericDash))
+	for i, value := range numericDash {
+		dashText[i] = strconv.FormatFloat(value, 'g', 17, 64)
+	}
+	render := func(pathLengthAttr, dashArray, vector string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+			<g fill="none" stroke="black" stroke-width="1.25" stroke-linecap="butt"
+				stroke-dasharray="` + dashArray + `">
+				<svg x="5" y="5" width="40" height="40" viewBox="0 0 40 40">
+					<svg x="5" y="5" width="20" height="30" viewBox="0 0 10 30" preserveAspectRatio="none">
+						<rect x="0" y="0" width="10" height="30" rx="3" ry="5" ` + pathLengthAttr + vector + `/>
+					</svg>
+				</svg>
+			</g>
+		</svg>`
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 60, 60
+		img, renderErr := Render([]byte(svg), opts)
+		if renderErr != nil {
+			t.Fatalf("Render pathLength=%q dasharray=%q vector=%q: %v", pathLengthAttr, dashArray, vector, renderErr)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for i := range got.Pix {
+			if got.Pix[i] != want.Pix[i] {
+				t.Fatalf("%s: pixel buffer differs at byte %d (got %d, want %d)", name, i, got.Pix[i], want.Pix[i])
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name   string
+		vector string
+		path   []pathPoint
+	}{
+		{name: "ordinary stroke", path: points},
+		{name: "non-scaling-stroke", vector: ` vector-effect="non-scaling-stroke"`, path: hostPoints},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			scale := svgPathLengthScale("4", []pathSubpath{{points: tc.path, closed: true}})
+			if !finiteMatrixValue(scale) || scale <= 0 {
+				t.Fatalf("pathLength dash scale = %v, want finite positive", scale)
+			}
+			_ = scale // Percentage dash components are deliberately not calibrated.
+			assertSame("inherited percentage dasharray",
+				render(`pathLength="4"`, "10% 5% 2%", tc.vector),
+				render("", strings.Join(dashText, " "), tc.vector))
+		})
+	}
+}
+
 func TestRoundedRectInheritedPercentageDashOffsetAcrossNestedViewBoxes(t *testing.T) {
 	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.01)
 	if err != nil {
