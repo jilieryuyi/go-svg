@@ -9609,3 +9609,63 @@ func TestSVGOpacityPropertiesResolveCustomPropertiesAtComputedValueTime(t *testi
 		})
 	}
 }
+
+
+// L1371: inherited SVG presentation properties substitute var() before
+// keyword/value validation. Invalid computed values behave as unset.
+func TestSVGInheritedPresentationPropertiesResolveCustomProperties(t *testing.T) {
+	parent := svgStyle{
+		fillRule: "evenodd", clipRule: "evenodd", visibility: "hidden",
+		lineCap: "round", lineJoin: "bevel", miterLimit: 7,
+		dashArray: []float64{3, 2}, dashOffset: 4,
+	}
+	cases := []struct {
+		name, declarations string
+		fillRule, clipRule, visibility, lineCap, lineJoin string
+		miterLimit, dashOffset float64
+		dashArray []float64
+	}{
+		{
+			name: "custom values resolve across inherited properties",
+			declarations: "--rule: nonzero; --cap: square; --join: round; --limit: 9; --dash: 5 2; --offset: 6; --visibility: visible; fill-rule: var(--rule); clip-rule: var(--rule); stroke-linecap: var(--cap); stroke-linejoin: var(--join); stroke-miterlimit: var(--limit); stroke-dasharray: var(--dash); stroke-dashoffset: var(--offset); visibility: var(--visibility)",
+			fillRule: "nonzero", clipRule: "nonzero", visibility: "visible",
+			lineCap: "square", lineJoin: "round", miterLimit: 9,
+			dashArray: []float64{5, 2}, dashOffset: 6,
+		},
+		{
+			name: "consumer fallbacks resolve before validation",
+			declarations: "fill-rule: var(--missing, nonzero); clip-rule: var(--missing, nonzero); stroke-linecap: var(--missing, butt); stroke-linejoin: var(--missing, miter); stroke-miterlimit: var(--missing, 5); stroke-dasharray: var(--missing, 4 3); stroke-dashoffset: var(--missing, 2); visibility: var(--missing, visible)",
+			fillRule: "nonzero", clipRule: "nonzero", visibility: "visible",
+			lineCap: "butt", lineJoin: "miter", miterLimit: 5,
+			dashArray: []float64{4, 3}, dashOffset: 2,
+		},
+		{
+			name: "invalid computed values inherit parent",
+			declarations: "fill-rule: var(--missing); clip-rule: var(--missing); stroke-linecap: var(--missing); stroke-linejoin: var(--missing); stroke-miterlimit: var(--missing); stroke-dasharray: var(--missing); stroke-dashoffset: var(--missing); visibility: var(--missing)",
+			fillRule: "evenodd", clipRule: "evenodd", visibility: "hidden",
+			lineCap: "round", lineJoin: "bevel", miterLimit: 7,
+			dashArray: []float64{3, 2}, dashOffset: 4,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"style": tc.declarations}}
+			got := styleFor(node, parent)
+			if got.fillRule != tc.fillRule || got.clipRule != tc.clipRule ||
+				got.visibility != tc.visibility || got.lineCap != tc.lineCap ||
+				got.lineJoin != tc.lineJoin || math.Abs(got.miterLimit-tc.miterLimit) > 1e-9 ||
+				math.Abs(got.dashOffset-tc.dashOffset) > 1e-9 {
+				t.Fatalf("computed inherited properties mismatch: fill-rule=%q clip-rule=%q visibility=%q cap=%q join=%q miter=%v dashoffset=%v",
+					got.fillRule, got.clipRule, got.visibility, got.lineCap, got.lineJoin, got.miterLimit, got.dashOffset)
+			}
+			if len(got.dashArray) != len(tc.dashArray) {
+				t.Fatalf("dasharray = %v, want %v", got.dashArray, tc.dashArray)
+			}
+			for i := range tc.dashArray {
+				if math.Abs(got.dashArray[i]-tc.dashArray[i]) > 1e-9 {
+					t.Fatalf("dasharray = %v, want %v", got.dashArray, tc.dashArray)
+				}
+			}
+		})
+	}
+}
