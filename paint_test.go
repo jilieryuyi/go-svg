@@ -3455,3 +3455,28 @@ func TestSVGPathLengthNonScalingStrokeUsesHostPathDistance(t *testing.T) {
   t.Fatalf("normal transformed stroke dash at x=7 is transparent")
  }
 }
+
+
+func TestSVGPathLengthCalibrationMetadataInheritsWithDashStyle(t *testing.T) {
+ parent := svgStyle{
+  dashArray: []float64{10, 5},
+  dashArrayPathLengthScale: []bool{false, true},
+  dashOffset: 3,
+  dashOffsetPathLengthScale: false,
+ }
+ node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+  "stroke-dasharray": "inherit",
+  "stroke-dashoffset": "inherit",
+ }}
+ computed := styleFor(node, parent)
+ if len(computed.dashArrayPathLengthScale) != 2 ||
+  computed.dashArrayPathLengthScale[0] || !computed.dashArrayPathLengthScale[1] {
+  t.Fatalf("inherited dash pathLength flags = %v, want [false true]", computed.dashArrayPathLengthScale)
+ }
+ if computed.dashOffsetPathLengthScale {
+  t.Fatalf("inherited percentage dashoffset was marked for pathLength scaling")
+ }
+ if len(computed.dashArray) != 2 || computed.dashArray[0] != 10 || computed.dashArray[1] != 5 || computed.dashOffset != 3 {
+  t.Fatalf("inherited dash values = %v offset %v, want [10 5] offset 3", computed.dashArray, computed.dashOffset)
+ }
+}
