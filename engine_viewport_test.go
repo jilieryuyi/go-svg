@@ -15852,7 +15852,7 @@ func TestNestedSVGViewportMeetAndSliceAlignment(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	for _, point := range [][2]int{{15, 5}, {25, 15}, {55, 5}} {
+	for _, point := range [][2]int{{15, 5}, {25, 5}, {55, 5}} {
 		got := img.RGBAAt(point[0], point[1])
 		want := color.RGBA{R: 255, A: 255}
 		if point[0] >= 50 {
