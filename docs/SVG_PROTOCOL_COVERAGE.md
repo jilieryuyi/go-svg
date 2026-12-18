@@ -9477,3 +9477,21 @@ Added one grouped regression in the existing `clip_test.go` covering stylesheet 
 3. Keep regression cases in the existing marker/style test module; do not add a new test file unless a genuinely separate subsystem requires one.
 4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when a local Go environment is available.
 5. Keep SVG coverage claims scoped to the tested property path; user and UA cascade origins remain unsupported.
+
+## Active SVG protocol coverage — L1379 implementation (2026-12-18)
+
+Audited `markerCascadeProperty` and confirmed it is an active path through `computedMarkerProperty`. The bespoke resolver had two semantics that a direct swap to `cssCascadeCandidates` would lose: the SVG `marker` shorthand contributes to each longhand, and XML presentation attributes are lower-priority candidates that can reappear after author `revert-layer`. The old path also substituted `var()` after its rollback loop, so a fallback such as `var(--missing, revert-layer)` was returned as a literal marker reference instead of rolling back the author layer.
+
+Replaced the local marker candidate/ranking loop with a candidate stream built from the shared longhand and shorthand collectors plus explicit presentation-hint candidates. The shared resolver now performs custom-property substitution before interpreting rollback keywords. Marker-specific handling remains responsible for inherited `inherit`/`unset`, initial/`revert` as `none`, and the existing no-user/UA-origin scope.
+
+Added grouped regressions to the existing `marker_test.go` for stylesheet longhand rollback, shorthand-to-longhand rollback, inline unlayered rollback, and recovery of longhand and shorthand presentation hints after author layers are exhausted. No new test file was created.
+
+**Evidence status: authored / runtime-unverified.** No local Go formatting, focused tests, full test suite, vet, race run, or independent renderer comparison was executed. The migration preserves the existing shorthand and presentation-hint source model but must not be reported as runtime-verified.
+
+### Next L1380 plan
+
+1. Audit the shared resolver against the remaining CSS consumers for differences in invalid-declaration filtering and property-specific computed-value semantics.
+2. Select one concrete SVG protocol mismatch before migrating another consumer; do not perform a mechanical all-properties rewrite.
+3. Keep tests in the existing module test files and preserve the current no-new-file preference.
+4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when a local Go environment is available.
+5. Keep user/UA cascade origins and unimplemented CSS features explicitly out of conformance claims.
