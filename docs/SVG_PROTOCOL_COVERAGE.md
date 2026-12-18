@@ -9141,3 +9141,12 @@ Status: committed; Go test execution and pixel equivalence remain unverified. Ne
 Added `TestSVGFilterFilteredNestedContainerPublishesFilteredOutput` to `filter_test.go`. A filter attached directly to a nested group reads caller `BackgroundImage`, then produces transparent output. A later parent sibling consumes `BackgroundAlpha`; the assertion ensures unfiltered child `SourceGraphic` is not accidentally published into the parent backdrop.
 
 Source review confirms container filtering occurs in `renderNode` before the completed node layer is returned to the background-capture wrapper. Status: test committed; execution and pixel assertion remain unverified. Next L1335 checks the interaction with group opacity and viewport/clip isolation.
+
+
+## L1335 — group opacity and backdrop publication (2026-12-18)
+
+Added `TestSVGFilterGroupOpacityIsAppliedBeforeBackdropPublication` to `filter_test.go`. An isolated group paints an opaque child at 0.5 group opacity; a later sibling uses `BackgroundAlpha` to mask blue paint. The expected source-over alpha is approximately 192, distinguishing post-opacity publication from an unattenuated opaque contribution.
+
+L1334's assertion was also corrected: the prior red sibling remains visible, so the expected final pixel is not transparent. Commit `0d46eae` changes the check to the expected approximately 192-alpha blue-over-red composite.
+
+Status: source tests and documentation committed; Go test execution and pixel expectations remain unverified. Next L1336 targets nested SVG viewport clipping and clip-path isolation.
