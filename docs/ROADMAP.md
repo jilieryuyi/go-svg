@@ -13694,3 +13694,12 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Keeps opacity compositing distinct from geometric bounds and retains the compact shared ClipPath test file.
 - Status: **Authored — unverified**; focused Go execution and independent renderer comparison remain outstanding.
 - Next L1253: contrast opacity on one descendant with opacity on a containing group that also contains visible overlapping siblings, validating group opacity is composited once without changing the compound geometry frame.
+
+## 2026-12-18 — nested-use group opacity compositing and compound bounds (L1253)
+
+- Added `TestNestedUseObjectBoundingBoxGroupOpacityCompositesOverlappingSiblingsOnce` to the existing `clip_test.go`.
+- Compares a containing 50%-opacity group with two overlapping opaque siblings against the deliberately different case where 50% opacity is applied independently to each descendant.
+- Checks the overlap alpha distinction (one group composite versus stacked per-descendant alpha), while the objectBoundingBox half-clip is still derived from the complete referenced subtree, including a later purple geometry descendant.
+- Retains a later independent clipped sibling as a state-isolation sentinel; no new test file was created.
+- Status: **Authored — unverified**; focused Go execution, gofmt, vet, race, and independent renderer comparison remain outstanding.
+- Next L1254: repeat the group-opacity/objectBoundingBox case through differently transformed nested `<use>` instances and verify each instance receives its own geometric bounds and compositing surface.
