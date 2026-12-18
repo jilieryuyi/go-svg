@@ -18428,3 +18428,7 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added a consolidated parser matrix to existing `svg2image_test.go`; no test file added.
 - Source and regression authoring are committed directly to `main`. Runtime, browser comparison, and formal conformance acceptance remain pending.
 - L1846 will add end-to-end render coverage for valid and invalid polygon/polyline point lists, including stroke/fill/Marker consequences.
+
+
+- L1846 adds end-to-end Render tests for valid polygon fill and polyline stroke, plus malformed polygon/polyline inputs carrying fill, stroke, and all Marker positions. Invalid lists are expected to produce a fully transparent result rather than partial geometry or Marker output. Tests are authored but not executed.
+- L1847 broadens the basic-shape audit to rect/circle/ellipse/line coordinate attributes and their number/length grammar, including negative and non-finite cases.
