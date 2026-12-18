@@ -12787,3 +12787,15 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Non-uniformly scaled nested Use Marker viewport (L1843)
+
+- [x] Overflowing Marker child with an explicit viewBox viewport.
+- [x] Nested `<use>` references with translation at the inner level.
+- [x] Translation plus non-uniform scaling at the outer Use level.
+- [x] Full-raster comparison against equivalent explicit nested groups.
+- [x] Interior paint and all four transformed viewport boundaries checked.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
