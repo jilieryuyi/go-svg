@@ -5131,3 +5131,83 @@ func TestParsePathAdjacentNumberGrammar(t *testing.T) {
 		})
 	}
 }
+
+
+// L1471: each SVG path command requires a complete parameter group. A
+// truncated group, including one interrupted by another command, is invalid
+// and must not leak partially parsed geometry.
+func TestParsePathRejectsTruncatedCommandParameterGroups(t *testing.T) {
+	tests := []struct {
+		name, data string
+	}{
+		{name: "moveto one coordinate", data: "M0"},
+		{name: "lineto one coordinate", data: "M0 0 L1"},
+		{name: "horizontal without coordinate", data: "M0 0 H"},
+		{name: "vertical without coordinate", data: "M0 0 V"},
+		{name: "cubic five of six coordinates", data: "M0 0 C1 2 3 4 5"},
+		{name: "smooth cubic three of four coordinates", data: "M0 0 S1 2 3"},
+		{name: "quadratic three of four coordinates", data: "M0 0 Q1 2 3"},
+		{name: "smooth quadratic without coordinate", data: "M0 0 T"},
+		{name: "arc six of seven parameters", data: "M0 0 A5 5 0 0 1 10"},
+		{name: "moveto interrupted by command", data: "M0 L1 1"},
+		{name: "cubic interrupted by command", data: "M0 0 C1 2 3 4 L5 6"},
+		{name: "arc interrupted by command", data: "M0 0 A5 5 0 0 1 L10 10"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parsePath(tc.data)
+			if err == nil {
+				t.Fatalf("parsePath(%q) accepted incomplete parameter group: %#v", tc.data, got)
+			}
+			if got != nil {
+				t.Fatalf("parsePath(%q) returned partial geometry: %#v", tc.data, got)
+			}
+		})
+	}
+}
+
+// L1471: repeated moveto commands create independent subpaths, and every
+// initial moveto point is charged to the same aggregate point budget.
+func TestParsePathMovetoCreatedSubpathsRespectAggregatePointBudget(t *testing.T) {
+	buildPath := func(movetoCount int) string {
+		const radius = 1e6
+		var data strings.Builder
+		fmt.Fprintf(&data, "M-%g 0", radius)
+		for i := 0; i < 255; i++ {
+			end := radius
+			if i%2 == 1 {
+				end = -radius
+			}
+			fmt.Fprintf(&data, " A%g %g 0 0 1 %g 0", radius, radius, end)
+		}
+		for i := 0; i < movetoCount; i++ {
+			data.WriteString(" M0 0")
+		}
+		return data.String()
+	}
+	const radius = 1e6
+	boundaryTolerance := 2 * radius * math.Pow(math.Sin(math.Pi/(4*4096)), 2) * 1.000001
+
+	t.Run("exact aggregate budget", func(t *testing.T) {
+		paths, err := parsePathWithTolerance(buildPath(4095), boundaryTolerance)
+		if err != nil {
+			t.Fatalf("moveto-created subpaths at exact aggregate budget: %v", err)
+		}
+		total := 0
+		for _, path := range paths {
+			total += len(path.points)
+		}
+		if total != maxSVGPathPoints || len(paths) != 4096 {
+			t.Fatalf("subpaths=%d points=%d, want 4096 subpaths and %d points", len(paths), total, maxSVGPathPoints)
+		}
+	})
+	t.Run("one point beyond aggregate budget", func(t *testing.T) {
+		paths, err := parsePathWithTolerance(buildPath(4096), boundaryTolerance)
+		if !errors.Is(err, ErrDocumentTooComplex) {
+			t.Fatalf("moveto over-budget error = %v, want ErrDocumentTooComplex", err)
+		}
+		if paths != nil {
+			t.Fatalf("over-budget moveto path returned partial geometry: %d subpaths", len(paths))
+		}
+	})
+}
