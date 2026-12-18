@@ -10309,3 +10309,10 @@ Added `TestSVGPathLengthClosedSubpathIncludesClosingSegment` in `paint_test.go`.
 The existing `TestSVGPathLengthUsesAggregateSubpathDistance` covers two drawable subpaths, aggregate distance calibration, and phase restart at the beginning of each subpath. Source audit confirms the scaler aggregates each subpath's segments and includes the closing edge when `closed` is set. No production code changed.
 
 **Evidence status: test authored / runtime-unverified.** Formatting, Go tests, vet, race/fuzz checks, and browser-reference comparisons remain outstanding.
+
+
+## Active SVG protocol coverage — L1441 dash phase across closed/open subpaths (2026-12-18)
+
+Added `TestSVGPathLengthDashOffsetRestartsAfterClosedSubpath` to `paint_test.go`. A single path combines a closed square (40 units) and an open subpath (10 units), with `pathLength="5"`, dasharray `1 1`, and nonzero dashoffset `0.5`. Its raster is compared against separate path elements using the explicit aggregate scale (`10 10` dash lengths and offset 5), checking both total-length calibration and phase restart at the closed-to-open subpath boundary.
+
+**Evidence status: test authored / runtime-unverified.** Go formatting/tests, vet, race/fuzz, and browser-reference comparisons remain outstanding. Next: audit all geometry and stroke consumers before declaring pathLength coverage complete.
