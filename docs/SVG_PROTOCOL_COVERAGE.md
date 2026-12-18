@@ -12623,3 +12623,14 @@ Runtime and conformance acceptance remain pending.
 - [ ] Runtime tests and independent-renderer comparison.
 
 Runtime and conformance acceptance remain pending.
+
+### Marker var() token boundaries and shorthand CSS-wide keywords (L1827)
+
+- [x] Require complete balanced var() function values.
+- [x] Validate custom-property name in var() first argument.
+- [x] Reject var() identifier suffixes and trailing tokens.
+- [x] Cover quoted URL references with surrounding whitespace.
+- [x] Cover shorthand CSS-wide keyword expansion for all three longhands.
+- [ ] Runtime tests and independent-renderer comparison.
+
+Runtime and conformance acceptance remain pending.
