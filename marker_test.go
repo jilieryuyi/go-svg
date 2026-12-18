@@ -14471,7 +14471,7 @@ func TestMarkerValueGrammarAndDeferredVarSubstitution(t *testing.T) {
 	}
 	for _, value := range []string{
 		"", "red", "url()", "url(#tip) red", "url(#tip) garbage",
-		"url(#tip", "url(#tip))", "none extra", "red var(--marker)", "myvar(--marker)", "var()", "var(--marker) red", "var(--marker",
+		"url(#tip", "url(#tip))", "none extra", "red var(--marker)", "myvar(--marker)", "var()", "var(--)", "var(--) ", "var(--marker) red", "var(--marker",
 	} {
 		if validMarkerPropertyValue(value) {
 			t.Errorf("validMarkerPropertyValue(%q) = true, want false", value)
