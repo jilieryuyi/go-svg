@@ -5239,8 +5239,8 @@ func TestSVGPathLengthUseReferencedGeometryInstances(t *testing.T) {
 			shape := fixture.geometry + ` fill="none" stroke="black" stroke-width="1.5" stroke-linecap="butt" stroke-dasharray="1 1"/>`
 			direct := `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="56"><g transform="` + fixture.transform + `">` +
 				strings.TrimSuffix(shape, "/>") + ` pathLength="4"/></g></svg>`
-			instance := `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="56"><defs><g id="target">` +
-				strings.TrimSuffix(shape, "/>") + ` style="path-length: var(--pl)"/></g></defs><use href="#target" style="--pl: 4px" transform="` +
+			instance := `<svg xmlns="http://www.w3.org/2000/svg" width="72" height="56"><defs>` +
+				strings.TrimSuffix(shape, "/>") + ` id="target" style="path-length: var(--pl)"/></defs><use href="#target" style="--pl: 4px" transform="` +
 				fixture.transform + `"/></svg>`
 			if got, want := render(instance), render(direct); !bytes.Equal(got, want) {
 				t.Fatalf("referenced %s path-length instance differs from direct geometry", fixture.name)
