@@ -11531,3 +11531,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Kept the test in `engine_viewport_test.go`; no new test file.
 - **Status: Implemented — unverified.** Committed on `main`; Go execution and independent renderer checks remain pending.
 - Next: batch-run L1584–L1585 and nearby clipPath cases; if cleanup assertions pass, continue the `<use>` + clipPath interaction matrix and invalid/missing/wrong-type resource cases.
+
+
+## L1586 — `<use>` instance as clipPath child (2026-12-18)
+
+- Added a focused SVG fixture where a clipPath child `<use>` references a basic rectangle declared in `<defs>`.
+- Verifies that the `<use>` instance x/y offset determines the clip silhouette through positive and negative pixel assertions.
+- Kept the regression in `engine_viewport_test.go`; no new test file.
+- **Status: Implemented — unverified.** Source committed on `main`; Go execution and independent renderer comparison remain pending.
+- Next: expand to referenced geometry with its own clip-path and nested `<use>` composition where SVG 1.1 clipPath child constraints permit it; then cover missing and wrong-type clip resource references (L1587).
