@@ -1942,12 +1942,19 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				}
 				advance:=textMetrics.fontSize*0.5
 				if r=='\t' { advance*=4 }
-				if textMetrics.whiteSpace=="pre-wrap"&&line.width>0&&line.width+advance>contentWidth { if err:=flush(false);err!=nil{return err} }
-				if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre"&&line.width>0&&line.width+advance>contentWidth {
-					if collapsesWhitespace && strings.HasSuffix(line.text," ") {
-						line.width-=trimForeignLayoutLineSpace(&line)
+				if line.width>0&&line.width+advance>contentWidth {
+					if textMetrics.whiteSpace=="pre-wrap" {
+						// pre-wrap preserves spaces and only takes a soft wrap at an
+						// existing whitespace opportunity; an unbreakable word may overflow.
+						if strings.HasSuffix(line.text," ")||strings.HasSuffix(line.text,"\\t") {
+							if err:=flush(false);err!=nil{return err}
+						}
+					} else if textMetrics.whiteSpace!="nowrap"&&textMetrics.whiteSpace!="pre" {
+						if collapsesWhitespace && strings.HasSuffix(line.text," ") {
+							line.width-=trimForeignLayoutLineSpace(&line)
+						}
+						if err:=flush(false);err!=nil{return err}
 					}
-					if err:=flush(false);err!=nil{return err}
 				}
 				if err:=appendForeignTextRun(&line,string(r),textMetrics,&runCount);err!=nil{return err}
 				line.width+=advance
