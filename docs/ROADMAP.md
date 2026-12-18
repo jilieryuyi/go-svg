@@ -15162,3 +15162,19 @@ This is a geometry-specific complement to the existing path-based transform matr
 **Validation status: authored / runtime-unverified.** `gofmt`, focused/full Go tests, vet, race/fuzz, and independent browser-reference comparison remain outstanding. The transformed fixtures are authored but must be executed before treating their coordinate-space assumptions as confirmed.
 
 Next L1445: consolidate the pathLength coverage matrix, identify any remaining geometry/style/instance consumers with no direct test, and distinguish runtime-verified from source-reviewed and authored-only evidence.
+
+
+## 2026-12-18 — SVG conformance L1445 pathLength coverage audit
+
+Consolidated the current pathLength implementation and test inventory into an evidence matrix. Source dispatch routes rect (including rounded outlines), circle/ellipse, line, polygon/polyline, and path through the shared stroke-style calibration helper. TestSVGPathLengthPresentationHintApplicability checks the seven geometry names accepted by the property and rejects containers/resources/foreign-namespace nodes. TestSVGPathLengthCalibrationAppliesToAllGeometryElements gives six non-path geometries a direct render-level smoke check; rounded rectangles now have dedicated perimeter, radius-resolution, and transform fixtures.
+
+Coverage matrix (evidence means source/test presence, not proof of conformance):
+- Geometry dispatch: path; line; polyline; polygon; rect/rounded rect; circle; ellipse — source-reviewed; direct tests exist for all families. The all-geometry raster smoke test is authored but runtime-unverified.
+- Property grammar/cascade: SVG pathLength presentation hint, CSS path-length, applicability, CSS override, invalid declaration fallback, var() computed-value handling — authored/source-reviewed; runtime-unverified.
+- Distance model: closed segments, multiple subpaths, curves, local user-space geometry, transformed ordinary stroke, non-scaling host-space stroke — authored/source-reviewed; runtime-unverified.
+- Dash semantics: dasharray, dashoffset, percentage preservation, calc() absolute/percentage separation, zero/invalid pathLength, inherited dash metadata — authored/source-reviewed; runtime-unverified.
+- Transform/shape interactions: path nested transforms and rounded-rect non-uniform scale/rotation in both stroke modes — authored/source-reviewed; runtime-unverified.
+- Referenced geometry: use host custom-property fallback and direct-vs-instance line rendering — authored/source-reviewed; runtime-unverified. pathLength itself is not made applicable to use; the referenced geometry remains the property target.
+- External conformance: no executed Go test result or independent browser/reference comparison is recorded in these checkpoints.
+
+No production change was justified by this inventory-only pass. Do not report 100% verified coverage: the implementation/test matrix is broad, but every newly inventoried test remains runtime-unverified in this environment. Next L1446: close the highest-value remaining reference-instance and transformed non-path geometry gaps, then arrange executable validation when Go dependencies are reachable.
