@@ -15375,6 +15375,12 @@ func TestObjectBoundingBoxClipPathMapsUseInstanceBounds(t *testing.T) {
 			inside: [2]int{15,8}, outside: [2]int{25,8},
 		},
 		{
+			name: "referenced group and use transforms",
+			defs: `<g id="shape" transform="translate(3 2)"><rect width="20" height="10"/></g>`,
+			target: `<use href="#shape" x="10" y="5" transform="translate(2 1)" clip-path="url(#half)"/>`,
+			inside: [2]int{20,11}, outside: [2]int{30,11},
+		},
+		{
 			name: "nested use instance",
 			defs: `<rect id="shape" width="20" height="10"/><use id="inner" href="#shape" x="4" y="3"/>`,
 			target: `<use href="#inner" x="10" y="5" clip-path="url(#half)"/>`,
