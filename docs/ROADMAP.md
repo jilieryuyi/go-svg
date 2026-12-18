@@ -16413,3 +16413,16 @@ Added paired `<use>` render coverage for referenced SVGs using `xMidYMin slice` 
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Tests remain in `engine_viewport_test.go`. Visible-overflow and transformed nested-use combinations remain open.
+
+
+## 2026-12-18 — L1607: YMax slice visible overflow and outer instance ClipPath
+
+Added `<use>` coverage for a referenced SVG with `xMidYMax slice` and `overflow="visible"`. The source rectangle is shifted outside the referenced viewport; a userSpaceOnUse ClipPath on the outer `<use>` permits only a bounded part of that overflow.
+
+**Progress: 2/3 tasks complete (67%).**
+
+- [x] Cover visible paint beyond the referenced viewport after YMax slice mapping.
+- [x] Confirm the outer use-instance ClipPath still rejects paint beyond its own region.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Tests remain in `engine_viewport_test.go`. Transformed nested-use composition and remaining slice alignment combinations are still outstanding.
