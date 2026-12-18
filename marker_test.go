@@ -11562,3 +11562,32 @@ func TestMarkerSVG11ClipAutoClipsVisibleOverflow(t *testing.T) {
 	outside := color.NRGBAModel.Convert(img.At(8, 3)).(color.NRGBA)
 	if outside.A != 0 { t.Fatalf("Marker viewport exterior = %#v, want transparent", outside) }
 }
+
+
+// L1287: conditional attributes on a referenced Marker root do not suppress
+// the marker instance; child graphics still use ordinary renderNode checks.
+func TestMarkerConditionalAttributesDoNotDisableReference(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"
+		viewBox="0 0 8 4">
+		<defs>
+			<marker id="conditional-marker" markerUnits="userSpaceOnUse"
+				markerWidth="4" markerHeight="4" refX="0" refY="0" orient="0"
+				requiredFeatures="urn:renderer:unsupported"
+				requiredExtensions="urn:renderer:unsupported" systemLanguage="fr">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"
+					requiredFeatures="urn:renderer:unsupported"/>
+				<rect x="0" y="-1" width="3" height="2" fill="green"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="black"
+			marker-end="url(#conditional-marker)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4, Languages: []string{"en"}})
+	if err != nil {
+		t.Fatalf("Render(conditional Marker resource root): %v", err)
+	}
+	got := img.RGBAAt(5, 2)
+	if got.G < 100 || got.R > 40 || got.A < 240 {
+		t.Fatalf("eligible Marker child at (5,2) = %#v, want opaque green", got)
+	}
+}
