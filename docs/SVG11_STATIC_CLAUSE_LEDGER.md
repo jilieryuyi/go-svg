@@ -1616,3 +1616,6 @@ L1402 verification note: the existing `TestSVGStrokeDashZeroEntriesAdvanceSafely
 
 
 | PATHLENGTH-DASH-001 | SVG 2 pathLength does not affect percentage distance-along-a-path calculations | Scale absolute dash-array entries and absolute dashoffset only; retain percentage entries and percentage offset as viewport-relative values; duplicate per-entry metadata for odd dash lists | `engine.go`: `svgStyle`, `parseDashArrayWithViewportPathLength`, stroke cascade; `path.go`: `renderPathElement`; `paint_test.go`: `TestSVGPathLengthDoesNotScalePercentageDashComponents` | Implemented — runtime unverified | Verify mixed calc() decomposition, transforms, zero pathLength, and browser output |
+
+
+L1403 verification note: odd dash-list calibration metadata is duplicated in lockstep with the values; the regression expects the pattern `2 10% 3` to become `2 10% 3 2 10% 3` with only absolute entries flagged for pathLength scaling.
