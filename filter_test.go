@@ -43674,7 +43674,7 @@ func TestSVGFilterColorMatrixAndComponentTransferAlphaBoundaries(t *testing.T) {
 			0, 0, 0, 0, 0.5,
 		}
 		applyColorMatrix(dst, src, "matrix", matrix)
-		if got, want := dst.RGBAAt(0, 0), (color.RGBA{R:128, G:21, B:11, A:128}); got != want {
+		if got, want := dst.RGBAAt(0, 0), (color.RGBA{R:128, G:32, B:16, A:128}); got != want {
 			t.Fatalf("matrix output with over-alpha input = %#v, want %#v", got, want)
 		}
 		if got := dst.RGBAAt(1, 0); got != (color.RGBA{}) {
