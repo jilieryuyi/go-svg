@@ -12536,3 +12536,14 @@ Covered the interaction of revert-layer with inherited computed custom propertie
 Covered successive important revert-layer processing across multiple named layers and verified that the next eligible candidate is an unlayered important stylesheet declaration, which still outranks the SVG presentation attribute hint.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+### Marker CSS computed-value cascade (L1820–L1821)
+
+- [x] Add regressions for CSS-wide keywords produced by `var()` in Marker longhands.
+- [x] Preserve the original declaration layer during post-substitution `revert-layer` rollback.
+- [x] Cover shorthand-sourced rollback and invalid substitution for marker-start/mid/end.
+- [ ] Audit complete Marker shorthand grammar and invalid-value handling.
+- [ ] Confirm rendering consumers use computed Marker values consistently.
+- [ ] Execute focused and full test suites and compare against independent SVG renderers.
+
+Implementation and regression authoring are complete for the cases above; runtime and conformance acceptance remain pending.
