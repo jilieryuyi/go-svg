@@ -5254,7 +5254,7 @@ func TestSVGPathLengthUseReferencedGeometryInstances(t *testing.T) {
 // instance-local custom property/declaration outranks the use-host fallback.
 func TestSVGPathLengthUseReferencedGeometryCascadePriority(t *testing.T) {
 	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="28">`
-	const suffix = ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="1 1"/>`
+	const suffix = ` fill="none" stroke="black" stroke-width="2" stroke-dasharray="1 1"`
 	render := func(source string) []byte {
 		t.Helper()
 		img, err := Render([]byte(source), Options{Width: 40, Height: 28})
