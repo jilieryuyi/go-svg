@@ -555,3 +555,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production change was made. Runtime execution and independent-renderer comparison remain pending.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+## L1826 — Marker specified-value validation before cascade
+
+- Added a Marker-specific grammar gate shared by marker-start, marker-mid, marker-end, and the marker shorthand candidate stream.
+- Invalid static values are discarded before cascade winner selection, so an invalid high-priority shorthand/longhand declaration cannot mask a lower-priority valid declaration.
+- CSS-wide keywords remain valid; var() values are deferred to computed-value substitution, where an invalid winning substitution computes as unset and does not reveal a lower declaration.
+- Added grouped tests for invalid longhand, invalid shorthand, invalid important shorthand, valid none, invalid inline shorthand, URL forms, malformed URL forms, CSS-wide keywords, and deferred var() behavior.
+- This increment changes production candidate filtering in engine.go. Runtime execution and independent-renderer comparison remain pending.
+
+**Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
