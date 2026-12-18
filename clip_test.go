@@ -8835,3 +8835,67 @@ func TestNestedSVGClipInlineRevertLayerAndImportantLayerOrder(t *testing.T) {
 		})
 	}
 }
+
+ 
+// L1355: revert-layer removes every matching declaration in the winning
+// layer, not merely the declaration that supplied the keyword. CSS-wide
+// keywords supplied by var() fallbacks are interpreted after substitution.
+func TestNestedSVGClipRevertLayerSameLayerAndVarFallback(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<style>${STYLESHEET}</style>
+		<svg id="nested" x="8" y="5" width="16" height="12"
+			viewBox="-4 -2 8 6" preserveAspectRatio="none"
+			transform="translate(1 0) rotate(7 0 0)"
+			clip="rect(1px, 6px, 5px, 2px)"
+			style="clip: ${INLINE_CLIP}">
+			<rect x="-4" y="-2" width="8" height="6" fill="#20c040"/>
+		</svg>
+	</svg>`
+	render := func(stylesheet, inlineClip string) *image.RGBA {
+		t.Helper()
+		src := strings.NewReplacer("${STYLESHEET}", stylesheet,
+			"${INLINE_CLIP}", inlineClip).Replace(document)
+		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(stylesheet=%q, inline clip=%q): %v", stylesheet, inlineClip, err)
+		}
+		return img
+	}
+	rect := "rect(1px, 6px, 5px, 2px)"
+	lowerLayer := render("@layer base { #nested { clip: "+rect+"; } }", "auto")
+	initialAuto := render("", "auto")
+	cases := []struct {
+		name, stylesheet, inlineClip string
+		want *image.RGBA
+	}{
+		{name: "revert-layer removes all declarations in winning layer",
+			stylesheet: "@layer base, override; "+
+				"@layer base { #nested { clip: "+rect+"; } } "+
+				"@layer override { #nested { clip: "+rect+"; } #nested { clip: revert-layer; } }",
+			inlineClip: "auto", want: lowerLayer},
+		{name: "var fallback revert-layer restores lower named layer",
+			stylesheet: "@layer base, override; "+
+				"@layer base { #nested { clip: "+rect+"; } } "+
+				"@layer override { #nested { clip: var(--missing-clip, revert-layer); } }",
+			inlineClip: "auto", want: lowerLayer},
+		{name: "var fallback revert returns to initial value",
+			stylesheet: "#nested { clip: var(--missing-clip, revert); }",
+			inlineClip: "auto", want: initialAuto},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.stylesheet, tc.inlineClip)
+			painted := 0
+			for y := 0; y < 24; y++ {
+				for x := 0; x < 32; x++ {
+					actual, expected := got.RGBAAt(x, y), tc.want.RGBAAt(x, y)
+					if actual != expected {
+						t.Fatalf("cascade rollback differs from expected baseline at (%d,%d): got %#v, want %#v", x, y, actual, expected)
+					}
+					if actual.A != 0 { painted++ }
+				}
+			}
+			if painted == 0 { t.Fatal("clip result has no visible pixels; parity would be vacuous") }
+		})
+	}
+}
