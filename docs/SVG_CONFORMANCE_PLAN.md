@@ -11469,3 +11469,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Confirm the visibility behavior against the SVG specification and an independent renderer, then run the Go test before promoting the status.
 - Next: cover inherited visibility/display on nested clipPath children and validate L1569–L1576 as a focused group.
+
+
+## L1577–L1578 — inherited clipPath child display and visibility (2026-12-18)
+
+- Added nested group cases where `display="none"` or `visibility="hidden"` is set on an ancestor of the actual clip geometry child.
+- Both cases assert that inherited suppression prevents the descendant rectangle from contributing clipping geometry.
+- Tests remain grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Run the focused Go tests and compare both inherited-property cases with an independent SVG renderer before marking them tested or parity validated.
+- Next: audit clipPath child shape composition and nested transforms, then validate L1569–L1578 as one focused batch.
