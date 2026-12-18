@@ -12397,3 +12397,7 @@ Selector-list splitting, namespace rewriting, and specificity still require inte
 ## L1795 — CSS selector and namespace resource limits (2026-12-19)
 
 Selector-list splitting, namespace rewriting (including nested logical and filtered positional selectors), and specificity now consume the active stylesheet budget. Namespace registration is capped at 256 entries and fails closed above the cap. Regression tests cover exact/over-budget selector splitting, namespace rewriting, specificity, and namespace count boundaries. Runtime tests and browser comparison remain pending; this is a parser resource-hardening increment, not a claim of complete SVG protocol coverage.
+
+## L1796 — CSS layer-name parsing resource bounds (2026-12-19)
+
+Layer block names and comma-separated layer-order statements now use the active stylesheet budget. Identifier decoding, including escaped names and nested path segments, is charged to that budget; failed parsing cannot leave partially registered layer names. The 4096-entry layer registry cap remains active. Grouped tests cover exact-budget and over-budget layer-name/list parsing. Namespace prelude source scanning remains bounded by its up-front source-span charge; runtime and browser validation are pending.
