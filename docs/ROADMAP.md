@@ -15092,3 +15092,14 @@ No production change was made: the purpose is to add an independent coordinate-s
 **Validation status: test authored / runtime-unverified.** No `gofmt`, focused/full Go tests, `go vet`, race/fuzz checks, or browser comparison have been executed.
 
 Next L1439: add a rotated nested-transform fixture with a non-axis-aligned path and explicit host-space dash-position assertions; then audit the same coordinate-space contract for closed subpaths and multiple subpaths before advancing beyond path-length dash behavior.
+
+
+## 2026-12-18 — SVG conformance L1439 checkpoint
+
+Extended the existing `TestSVGPathLengthNestedTransformDashCoordinates` matrix rather than creating another test file. The matrix now covers a nested non-uniform scale and a rotation composed before that scale, each under ordinary and `non-scaling-stroke` modes. The non-scaling expected dash length is independently derived from the full composed linear transform of the diagonal path; ordinary stroke continues to use the local path length. Each calibrated render is compared pixel-for-pixel with an explicit dash-length reference.
+
+No production change was made. The fixture was reviewed and its XML attribute quoting corrected before documenting the checkpoint.
+
+**Validation status: authored / runtime-unverified.** The execution environment could not resolve `github.com`, so a local clone and Go test run were unavailable. `gofmt`, focused/full tests, vet, race/fuzz checks, and browser-reference comparisons remain outstanding.
+
+Next L1440: add one compact render-level matrix for closed paths and multiple subpaths. Establish whether dash distance accumulates across subpaths, where each subpath resets dash phase, and how the closing segment contributes to total path length. Keep closed-seam join/cap assertions in the same paint test module and avoid duplicating existing helper-level segmentation tests.
