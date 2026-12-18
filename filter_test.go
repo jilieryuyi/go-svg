@@ -41144,3 +41144,43 @@ func TestSVGFilterPrimaryGraphIndicesRemainStableAfterInactiveNodes(t *testing.T
 		t.Fatal("inactive nodes or disconnected components shifted primary Filter graph indices or changed forward/unresolved and feMerge input resolution")
 	}
 }
+
+
+func TestSVGFilterDependencyPlanDuplicateResultsAndOverlappingInputs(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"result": "shared"}},
+			{name: "feOffset", attrs: map[string]string{"in": "shared", "result": "shared"}},
+			{name: "feBlend", attrs: map[string]string{"in": "shared", "in2": "missing"}},
+			{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "shared"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "shared"}},
+				{name: "feMergeNode", attrs: map[string]string{"in": "missing"}},
+			}},
+		},
+	}
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+	}
+	want := []svgFilterDependency{
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "shared", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "shared", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "CURRENT", InputSlot: "in2"},
+		{PrimitiveIndex: 3, SourceIndex: 1, InputName: "shared", InputSlot: "merge"},
+		{PrimitiveIndex: 3, SourceIndex: 1, InputName: "shared", InputSlot: "merge"},
+		{PrimitiveIndex: 3, SourceIndex: 2, InputName: "CURRENT", InputSlot: "merge"},
+	}
+	if !reflect.DeepEqual(plan, want) {
+		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
+	}
+	primary, err := svgFilterPrimaryPrimitiveIndices(filter)
+	if err != nil {
+		t.Fatalf("svgFilterPrimaryPrimitiveIndices() error = %v", err)
+	}
+	wantPrimary := map[int]bool{0: true, 1: true, 2: true, 3: true}
+	if !reflect.DeepEqual(primary, wantPrimary) {
+		t.Fatalf("primary primitive indices = %#v, want %#v", primary, wantPrimary)
+	}
+}
