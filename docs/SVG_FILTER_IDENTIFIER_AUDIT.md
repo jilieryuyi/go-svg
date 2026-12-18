@@ -294,3 +294,22 @@ L1354 follow-up review: retained the distinction between an absent/invalid clip 
 
 
 L1354 regression expansion: the same consolidated test now also exercises a translated nested SVG, verifying that the post-filter clip inverse includes the element transform as well as the nested viewport/viewBox mapping. It also covers a syntactically present empty `clip:rect()`; the compositor distinguishes this from an absent/invalid clip and suppresses all output. The filter fixture uses `filterUnits="objectBoundingBox"`, with an explicit region extending beyond the visible clip so the Gaussian tail can be observed after final clipping.
+
+
+## L1355 — objectBoundingBox masks and deferred nested viewport clipping (2026-12-18)
+
+Audited the nested clipped-SVG Mask path. The mask renderer obtains target geometry through `nodeGeometryBoundsWithViewport` and constructs the object-box transform from those geometry bounds. The geometry prepass intentionally excludes clip effects, so both `maskUnits="objectBoundingBox"` and `maskContentUnits="objectBoundingBox"` are based on the full, unclipped object geometry. The mask renderer also expands temporary source/mask surfaces to the destination bounds whenever the target subtree or mask contains a Filter, preventing Filter input from being prematurely cropped to the Mask region.
+
+Added `TestNestedSVGClipDoesNotShrinkObjectBoundingBoxForMask` to `filter_test.go`. It covers two independent cases: a mask region selecting the right half of the full object box, and mask content selecting that same right half through `maskContentUnits="objectBoundingBox"`. The nested SVG is clipped to its left half; neither case may paint. If clip were incorrectly used to shrink the object box, the selected half would shift and become visible.
+
+A second review found an interaction in L1354's SourceGraphic clone: setting its clip declaration to an invalid neutral value caused computed `clip:auto`, and SVG 1.1's independent auto viewport clip still ran even with `overflow="visible"`. That meant viewport-external source pixels could still be discarded before Filter evaluation. Added the internal `deferNestedSVGViewportClip` marker to the temporary SourceGraphic clone. The ordinary nested-SVG renderer continues to perform viewport/viewBox mapping, but skips both overflow and clip:auto viewport clipping for this temporary clone; the original target's viewport and legacy clip constraints are applied at final filter compositing.
+
+Added `TestNestedSVGAutoClipIsAppliedAfterFilterEffects`: with `overflow="visible"` and default `clip:auto`, a source rectangle outside the nested viewport must blur into the viewport, while final output outside the viewport remains transparent.
+
+Runtime tests remain unconfirmed. GitHub Actions' known module-layout/import failure is still deferred per instruction.
+
+Next L1356:
+1. Add a filtered nested SVG test for CSS `clip:rect()` resolved through `var()` and inherited computed values, verifying the same post-filter path.
+2. Add an `feOffset` case with SourceGraphic outside the final legacy clip and assert the translated pixels become visible inside it.
+3. Exercise transformed nested SVG plus `maskUnits` and `maskContentUnits` object-box masks, including nonzero viewBox origins.
+4. Review nested SVG clipping when the Filter itself is referenced through `<use>`, ensuring the temporary clone marker does not leak to the source tree or referenced instances.
