@@ -3267,3 +3267,14 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Classification:** source and tests committed to main; runtime-unverified.
 - **Next:** audit white-space mode transitions and line-breaking opportunities; do not claim full CSS Text conformance for the bounded foreignObject formatter.
+
+
+## L1714 — foreignObject white-space CSS-wide keywords
+
+- The XHTML computed-style path now recognizes `inherit`, `unset`, and `initial` for the inherited `white-space` property.
+- `inherit` and `unset` retain the parent computed mode; `initial` resets to `normal`.
+- CSS-wide keyword matching trims surrounding whitespace and ignores ASCII case. The SVG-host inherited-property walk also trims before recognizing CSS-wide keywords.
+- Added grouped regression cases in `engine_viewport_test.go` for padded/mixed-case `inherit`, `unset`, and `initial`, including all five supported white-space values across L1713/L1714 coverage.
+- **Progress:** implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and tests committed directly to `main`; runtime-unverified.
+- **Next:** inspect how the host inheritance chain resolves `inherit` at intermediate ancestors, then audit actual line-breaking behavior and mixed-mode transitions.
