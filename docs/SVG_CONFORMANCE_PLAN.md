@@ -10720,3 +10720,9 @@ Add a renderer regression in the existing `paint_test.go` using a path that cont
 Add a regression in the existing `paint_test.go` for a large-arc path whose ordinary display parse succeeds but whose tighter optional measurement parse exceeds the arc cap. Derive explicit dash lengths and dash offset independently from the retained display polyline, then compare public-render output for calibrated and explicit-distance forms under both ordinary transformed strokes and `non-scaling-stroke`.
 
 **Status: authored / source-reviewed / runtime-unverified.** This verifies fallback calibration parity against the retained tessellation, not browser interoperability. Next: test fallback with multiple subpaths and closed paths, then run focused Go tests and independent browser fixtures when execution is available.
+
+## L1452 — multi-subpath and closed-path fallback (2026-12-18)
+
+Extend the existing renderer regression coverage with a path containing a cap-exceeding elliptical arc followed by a separate closed subpath. Independently calculate retained-polyline length, including the closing edge, in local and non-uniformly transformed host coordinates. Compare pathLength-calibrated dashed output against explicit dash distances for ordinary strokes and `non-scaling-stroke`, and require visible output on the closed subpath.
+
+**Status: authored / source-reviewed / runtime-unverified.** This is a renderer regression for a multi-subpath fallback fixture; dash-phase restart behavior is not yet isolated with a dedicated per-subpath pixel oracle. Next: validate per-subpath phase restart and execute focused Go tests.
