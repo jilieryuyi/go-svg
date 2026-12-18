@@ -661,3 +661,32 @@ func TestParseDashArrayRejectsOddSequenceThatWouldExceedLimit(t *testing.T) {
  raw:=strings.TrimSuffix(strings.Repeat("1 ",maxSVGDashArrayValues/2+1)," ")
  if got:=parseDashArray(raw);got!=nil { t.Fatalf("odd oversized dash array returned %d values",len(got)) }
 }
+
+// L1447: stroke-dashoffset keeps percentage contributions outside pathLength
+// calibration, while absolute and calc() length contributions remain scalable.
+func TestStrokeDashOffsetPathLengthComponents(t *testing.T) {
+	style := svgStyle{viewportDiagonal: 20, fontSize: 16, rootFontSize: 16}
+	cases := []struct {
+		name string
+		raw string
+		wantValue float64
+		wantUnscaled float64
+	}{
+		{name: "percentage only", raw: "10%", wantValue: 2, wantUnscaled: 2},
+		{name: "absolute length", raw: "2px", wantValue: 2, wantUnscaled: 0},
+		{name: "mixed calc", raw: "calc(10% + 2px)", wantValue: 4, wantUnscaled: 2},
+		{name: "mixed calc subtraction", raw: "calc(10% - 2px)", wantValue: 0, wantUnscaled: -2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gotValue, gotUnscaled, ok := svgStrokeLengthPathLengthParts(tc.raw, style)
+			if !ok {
+				t.Fatalf("svgStrokeLengthPathLengthParts(%q) rejected a valid length-percentage", tc.raw)
+			}
+			if math.Abs(gotValue-tc.wantValue) > 1e-9 || math.Abs(gotUnscaled-tc.wantUnscaled) > 1e-9 {
+				t.Fatalf("svgStrokeLengthPathLengthParts(%q) = (%g, %g), want (%g, %g)",
+					tc.raw, gotValue, gotUnscaled, tc.wantValue, tc.wantUnscaled)
+			}
+		})
+	}
+}
