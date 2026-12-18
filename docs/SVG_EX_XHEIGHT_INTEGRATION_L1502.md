@@ -1,0 +1,42 @@
+# SVG `ex` selected-font integration plan — L1502
+
+Date: 2026-12-18  
+Branch: `main`  
+Base commit: `085fa583fbde3a8cb0ea96d5ea1abf4b25a8fcad`
+
+## Goal
+
+Complete the L1501 resolver plumbing by connecting the selected font's actual x-height to SVG/CSS length evaluation at the render sites that have a selected font. Preserve the CSS fallback of 0.5em whenever x-height cannot be determined. Do not claim full `ex` conformance until the render behavior is exercised.
+
+## Current evidence
+
+- `font.go` exposes the backward-compatible optional `FontFaceXHeightAtSize` interface.
+- `engine.go` adapts and validates provider-supplied x-height, and `lookupForeignFontXHeightAtSize` can query a resolved foreignObject face.
+- `svgCSSMathLength`, `nestedSVGLengthWithFont`, `svgViewportLength`, and `svg11ClipBounds` accept an optional x-height and use 0.5em when it is absent or invalid.
+- The current production call sites found in the source still omit that argument. The optional lookup helper currently has no production caller. Therefore ordinary rendering still uses the fallback.
+- The renderer's explicit font-provider/fallback-chain path is presently in foreignObject text layout. It resolves faces per text run and tracks the actual face index used by glyph placements; that is the right place to derive the selected/fallback face metrics, rather than assuming the first declared family is always selected.
+- The repository's known `cmd/svg2image/main.go` import path mismatch prevents Go package compilation in CI. Per user instruction, do not block feature work on that issue and do not describe unexecuted tests as passing.
+
+## Ordered implementation checklist
+
+| ID | Task | Status | Progress |
+|---|---|---|---:|
+| L1502-A | Trace all SVG/CSS `ex` consumers and classify which render paths have a selected font available (ordinary SVG text, foreignObject text, nested SVG, Pattern, Marker, clip, CSS math). | Complete | 100% |
+| L1502-B | Define selected-font semantics for fallback chains: use the actual face selected for the glyph/property; distinguish unsupported x-height from provider errors; use 0.5em only when measurement is unavailable/impractical. | In progress | 50% |
+| L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | Pending | 0% |
+| L1502-D | Thread x-height into SVG geometry, nested viewport, Pattern/Marker clip, and other SVG length call sites only where the rendering context can identify the selected font; retain fallback elsewhere. | Pending | 0% |
+| L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | Pending | 0% |
+| L1502-F | Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when a usable Go environment is available; compare representative output with an independent SVG renderer. Record exact commands and outcomes. | Pending | 0% |
+
+## Guardrails
+
+1. Do not silently treat a provider error as a missing metric. Define and test the error policy explicitly.
+2. Do not use a metric from a declared family that did not supply the glyph/run being laid out.
+3. Do not repeatedly resolve fonts for each length token; reuse render-scoped resolved faces and existing ownership/budget rules.
+4. Do not pass x-height across unrelated SVG coordinate contexts or inherit it as a CSS property.
+5. Keep regression tests grouped with existing font/viewport tests; do not create a new test file for this workstream.
+6. Do not mark any item runtime-verified until the corresponding Go tests have actually executed.
+
+## Acceptance criteria
+
+L1502 is complete only when the applicable render paths pass provider-backed pixel tests for non-half-em x-heights, fallback behavior is verified, all relevant resolver call sites are audited, and the exact validation state is recorded. This workstream alone is not a claim of 100% SVG 1.1 or SVG 2.0 coverage.
