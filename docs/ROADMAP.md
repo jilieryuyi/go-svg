@@ -15992,3 +15992,15 @@ No new test file was created. This increment complements the referenced-SVG `non
 - [ ] Execute focused/full Go tests and vet; compare composed nested-instance geometry with an independent SVG renderer.
 
 No new test file was created. This extends L1529's referenced-SVG alignment coverage into nested-use composition without claiming complete SVG conformance.
+
+
+
+## 2026-12-18 — L1531: nested symbol viewport with percentage use offsets
+
+**Status: regression source authored/committed; runtime-unverified (2/3 tasks complete).**
+
+- [x] Cover nested use of a symbol viewBox with explicit instance viewport dimensions.
+- [x] Cover percentage x/y offsets in the host viewport and verify outer objectBoundingBox clip samples.
+- [ ] Execute focused/full Go tests and vet; compare nested symbol mapping with an independent renderer.
+
+The regression remains in the existing viewport test file. This increment extends L1530's nested referenced-SVG composition to symbol instances and percentage placement; it does not claim complete SVG conformance.
