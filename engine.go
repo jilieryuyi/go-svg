@@ -6695,10 +6695,12 @@ func cssCascadeCandidateWins(a, b cssCascadeCandidate) bool {
  switch {
  case a.important != b.important:
   return a.important
+ case a.inline != b.inline:
+  // Element-attached style declarations outrank stylesheet rules of the
+  // same importance before cascade-layer ordering is considered.
+  return a.inline
  case a.layerRank != b.layerRank:
   return a.layerRank > b.layerRank
- case a.inline != b.inline:
-  return a.inline
  case a.ids != b.ids:
   return a.ids > b.ids
  case a.classes != b.classes:
@@ -6745,7 +6747,11 @@ func resolveCSSCascadeCandidates(candidates []cssCascadeCandidate, substitute fu
 		case "revert-layer":
 			kept := remaining[:0]
 			for _, candidate := range remaining {
-				if candidate.layer != winner.layer {
+				// The style attribute occupies the element-attached cascade
+				// step, not the stylesheet's unlayered cascade layer.
+				if winner.inline {
+					if !candidate.inline { kept = append(kept, candidate) }
+				} else if candidate.inline || candidate.layer != winner.layer {
 					kept = append(kept, candidate)
 				}
 			}
@@ -6782,7 +6788,11 @@ func cssCustomPropertyValueWithNode(n *svgNode, name string) (string, bool, *svg
 			layer := winner.layer
 			kept := candidates[:0]
 			for _, candidate := range candidates {
-				if candidate.layer != layer { kept = append(kept, candidate) }
+				if winner.inline {
+					if !candidate.inline { kept = append(kept, candidate) }
+				} else if candidate.inline || candidate.layer != layer {
+					kept = append(kept, candidate)
+				}
 			}
 			candidates = kept
 			continue
