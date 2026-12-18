@@ -2086,3 +2086,10 @@ CSS Values Level 3/4 defines `ex` using the used x-height of the first available
 | FONT-DB-002 | CSS `ex` unit conversion | Add optional x-height input to CSS math, nested SVG length, viewport length, and SVG 1.1 clip-bound resolvers; centralize validation and 0.5em fallback | `engine.go`, `engine_viewport_test.go`: `TestSVGExLengthUsesSelectedFontXHeightAndFallback`, `TestSVG11ClipBoundsUsesSelectedFontXHeight` | Source committed; runtime-unverified | Thread actual selected/fallback font metrics from rendering context into all relevant resolvers; add Render integration tests. |
 
 Compatibility: all previous resolver call sites remain valid and retain the 0.5em fallback when no x-height is passed. This entry does not claim automatic font discovery or complete `ex` conformance.
+
+
+## L1504 — SVG 1.1 clip rectangle selected-font x-height propagation
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-EX-DB-001 | SVG 1.1 `clip:rect()`; CSS `ex` unit; selected-font x-height | Nested SVG and foreignObject clip bounds receive the computed x-height; Marker resolves its own selected-font x-height; Pattern clip helper accepts content-style x-height | `engine.go`: nested SVG and foreignObject clip paths; `marker.go`: Marker clip path; `pattern.go`: Pattern clip helper; `engine_viewport_test.go`: `TestForeignObjectClipUsesSelectedFontXHeight`; `pattern_test.go`: `TestPatternSVG11ClipUsesSelectedFontXHeight` | Implemented — runtime unverified | Resolve Pattern-local font-family selection; add provider-backed nested-SVG/Marker Render tests; execute Go checks and compare with an independent renderer |
