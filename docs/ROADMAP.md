@@ -16322,3 +16322,16 @@ Added a pixel regression for an outer `<use>` that references a group containing
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
 
 Regression is grouped in `engine_viewport_test.go`; no production change or new test file was made. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
+
+
+## 2026-12-18 — L1600: symbol viewport geometry in use objectBoundingBox clips
+
+Added a pixel regression for two `<use>` instances referencing the same `<symbol>` with a `viewBox`. Each use supplies explicit width and height, and the symbol's `preserveAspectRatio="none"` maps its internal geometry into the instance viewport. A half-width objectBoundingBox ClipPath must use the resulting viewport-transformed geometry bounds and preserve each instance's x placement.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover `<symbol>` referenced by `<use>` with explicit instance viewport dimensions.
+- [x] Assert viewBox geometry mapping precedes per-instance objectBoundingBox clipping.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
+
+Regression is grouped in `engine_viewport_test.go`; no production change or new test file was made. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
