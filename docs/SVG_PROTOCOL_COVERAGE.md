@@ -9899,3 +9899,15 @@ Updated `engine.go:splitDashRuns` to select by cumulative end with inclusive equ
 
 
 L1402 follow-up: corrected the all-zero dash fallback return shape in `engine.go:splitDashRuns` to return one solid run (`[][]pathPoint{path}`), matching the function contract and the existing all-zero-pattern regression. This was found during source review after the closed-seam correction. Runtime compilation and tests remain unverified.
+
+
+## L1402 follow-up — zero-valued entries at closed seams (2026-12-18)
+
+Audited the dash-position algorithm's finite path interval: zero-length on-entries are retained when their position is strictly before the subpath terminal distance, while the iterative algorithm stops once the current position reaches the path length. This prevents a terminal zero dash from being duplicated at the closed seam, where the initial position already represents that same geometric point.
+
+Added two grouped regressions to `paint_test.go`:
+
+- `TestSVGStrokeDashZeroEntriesAtClosedPathSeam`: first-entry zero dash on a closed contour, no duplicate terminal event, and equivalence of offsets separated by positive/negative full periods.
+- `TestSVGStrokeDashTrailingZeroEntryDoesNotDuplicateClosedSeam`: trailing zero on-entry intervals are retained inside the contour but not emitted again at the terminal seam.
+
+No additional test file was created. Evidence remains **authored / runtime-unverified**; compare the resulting cap geometry against a browser renderer before marking this clause complete. Normative basis: SVG 2 Painting §13.5.6 dash positions, especially the `position < pathlength` loop condition. See https://www.w3.org/TR/2026/CR-SVG2-20261006/painting.html.
