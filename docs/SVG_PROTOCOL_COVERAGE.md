@@ -12310,3 +12310,12 @@ Normalized parsed CSS pseudo-class names to ASCII lowercase before validation an
 **Known limits:** this does not complete the Selectors Level 4 relative-selector grammar. Complex relative selectors whose initial sibling relation is followed by additional combinators are not yet fully modeled; `:has()` matching remains a bounded supported subset. Full parser conformance, SVG-specific style interaction coverage, runtime tests, and independent browser comparison remain outstanding.
 
 **Progress:** source audit 100%; implementation 100% for case normalization and nested-pseudo scan hardening; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1775 — chained relative combinators in CSS :has() (2026-12-19)
+
+Reworked `:has()` evaluation to parse the relative selector into compound-selector parts and evaluate candidates from right to left. The leading relative combinator is now checked against the leftmost matched compound, while subsequent combinators are evaluated as normal selector relationships. This supports chained forms such as `:has(+ .item + .next)`, `:has(~ .item + .next)`, `:has(> .child + .peer)`, and descendant-relative sibling chains. Candidate traversal remains bounded by the existing 10,000-node budget, and sibling candidate roots are restricted by the active outer boundary when one exists. Added grouped regression cases to `gradient_test.go`; no new test file was created.
+
+**Known limits:** the matcher remains a bounded subset of Selectors Level 4. More adversarial interactions between nested logical pseudos, namespace selectors, malformed relative lists, and complex tree boundaries still need systematic conformance tests. Runtime execution and independent browser comparison have not been performed.
+
+**Progress:** source audit 100% for this increment; implementation 100% for the listed chained-combinator cases; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
