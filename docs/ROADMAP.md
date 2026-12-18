@@ -16028,3 +16028,15 @@ The two cases are kept in the existing viewport test file. This extends L1531's 
 - [ ] Execute focused/full Go tests and vet; compare slice viewport clipping with an independent renderer.
 
 Both cases stay in the existing viewport test file. This complements L1532's meet alignment cases; full SVG conformance remains unverified.
+
+
+
+## 2026-12-18 — L1534: nested symbol none mapping, nonzero viewBox origin, and transformed placement
+
+**Status: regression source authored/committed; runtime-unverified (2/3 tasks complete).**
+
+- [x] Cover nested symbol instances with non-zero viewBox origin and `preserveAspectRatio="none"`.
+- [x] Cover outer translation and negative inner percentage offsets with objectBoundingBox clip pixel assertions in the existing viewport test file.
+- [ ] Execute focused/full Go tests and vet; compare mapping and composed placement against an independent renderer.
+
+No new test file was created. This extends the meet/slice alignment matrix with non-uniform mapping and negative placement; global SVG conformance remains unverified.
