@@ -18495,3 +18495,13 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added grouped render regressions for parent implicit sublayers, nested important ordering, repeated named layers across multiple style elements, dotted-name/nested-path identity, important `revert-layer` crossing normal declarations, nested rollback to a parent implicit sublayer, custom-property rollback, and inline important `revert-layer`.
 - Runtime execution and independent browser comparison remain pending.
 - Next: audit custom-property `revert-layer` across normal/important sublevels, anonymous layer identity, and layer-order declarations spanning multiple style elements.
+
+
+## SVG protocol progress — anonymous layers and element-attached rollback (L1854)
+
+- Cross-checked CSS Cascade 5 §6.1 and §7.3.5: element-attached styles are a distinct cascade step before layer ordering for both normal and important declarations; important `revert-layer` on a style attribute removes element-attached declarations without reverting intervening author-important stylesheet declarations.
+- Fixed the geometry-property cascade path to apply element-attached precedence at equal importance, while preserving the importance ordering between normal and important declarations.
+- Fixed geometry `revert-layer` on the style attribute to re-run the stylesheet cascade without excluding the stylesheet's unlayered layer.
+- Added regressions for unique anonymous-layer identities, shared named child layers within one anonymous parent, first-declaration layer ordering across style elements, inline important rollback preserving unlayered stylesheet-important declarations, and normal inline versus stylesheet-important precedence.
+- Focused Go execution and browser comparison remain pending.
+- Next: audit anonymous-layer paths under nested depth/budget limits, custom-property style-attribute important rollback, and layer-order registration rollback after malformed or over-budget style elements.
