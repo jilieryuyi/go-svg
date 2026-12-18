@@ -3707,3 +3707,34 @@ func TestSVGPathLengthCalibrationAppliesToAllGeometryElements(t *testing.T) {
 		})
 	}
 }
+
+// L1406: path-length var() values in referenced geometry must see the
+// custom-property scope inherited from the referencing use host.
+func TestSVGPathLengthUsesUseHostCustomPropertyFallback(t *testing.T) {
+	host := &svgNode{
+		name: "use", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"style": "--pl: 1px"},
+	}
+	target := &svgNode{
+		name: "path", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"style": "path-length: var(--pl)"},
+	}
+	fallback := cssCustomPropertyScope{
+		host: host, targetRoot: target, instanceRoot: target,
+	}
+	style := svgStyle{
+		fontSize: 16, rootFontSize: 16, viewportDiagonal: 100,
+		customPropertyFallback: []cssCustomPropertyScope{fallback},
+	}
+	got, ok := svgComputedPathLength(target, style)
+	if !ok || math.Abs(got-1) > 1e-9 {
+		t.Fatalf("host-fallback path-length = (%v, %v), want (1, true)", got, ok)
+	}
+
+	// A declaration in the referenced instance wins over the host fallback.
+	target.attrs["style"] = "--pl: 2px; path-length: var(--pl)"
+	got, ok = svgComputedPathLength(target, style)
+	if !ok || math.Abs(got-2) > 1e-9 {
+		t.Fatalf("instance-local path-length = (%v, %v), want (2, true)", got, ok)
+	}
+}
