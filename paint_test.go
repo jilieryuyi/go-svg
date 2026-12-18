@@ -4176,7 +4176,6 @@ func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 	t.Run("revert-layer reveals lower unlayered declaration", func(t *testing.T) {
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
 			<style>
-				--dummy: 0;
 				@layer base { g { --pl: 5px; } }
 				@layer override { g { --pl: revert-layer; } }
 			</style>
@@ -4188,6 +4187,22 @@ func TestSVGPathLengthCustomPropertyCSSWideKeywords(t *testing.T) {
 		want := direct("5")
 		assertSame("revert-layer lower layer", got, want)
 	})
+
+	t.Run("important revert-layer reveals next important layer in reverse order", func(t *testing.T) {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>
+				@layer base, override;
+				@layer base { g { --pl: revert-layer !important; } }
+				@layer override { g { --pl: 5px !important; } }
+			</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		got, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render important revert-layer fixture: %v", err) }
+		assertSame("important revert-layer reverse order", got, direct("5"))
+	})
+
 }
 
 func TestSVGPathLengthInheritedCustomProperties(t *testing.T) {
