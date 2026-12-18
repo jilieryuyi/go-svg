@@ -179,27 +179,21 @@ func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
 	return out
 }
 func computedMarkerProperty(n *svgNode, key, inherited string, fallbacks []cssCustomPropertyScope) string {
-	value := markerCascadeProperty(n, key, inherited)
-	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
-	if !valid {
-		// Marker reference properties are inherited. A winning declaration
-		// that becomes invalid after var() substitution therefore computes
-		// as unset and retains the inherited computed reference.
+	winner, ok := resolveCSSCascadeCandidates(markerCascadeCandidates(n, key), func(value string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
+	})
+	if !ok {
 		return inherited
 	}
-	resolved = strings.TrimSpace(resolved)
-	// CSS-wide keywords can be produced by custom-property substitution.
-	// Interpret them only after var() expansion, just as for literal values
-	// handled by markerCascadeProperty.
+	resolved := strings.TrimSpace(winner.value)
+	// CSS-wide keywords may be literal or produced by var() substitution.
+	// The shared resolver handles revert-layer before this property-specific
+	// inherited/initial behavior is applied.
 	switch strings.ToLower(resolved) {
-	case "initial":
+	case "initial", "revert":
 		return "none"
 	case "inherit", "unset":
 		return inherited
-	case "revert":
-		// No user-origin stylesheets are modeled; revert exposes the UA
-		// initial value for Marker references.
-		return "none"
 	default:
 		return resolved
 	}
