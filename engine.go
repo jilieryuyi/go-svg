@@ -7895,7 +7895,7 @@ func markerUserSpaceFilterBounds(n *svgNode, bounds floatBounds, ids map[string]
 		return floatBounds{}, false, nil
 	}
 	if !bounds.valid { return bounds, true, nil }
-	if strings.TrimSpace(filter.attrs["filterUnits"]) != "userSpaceOnUse" { return bounds, true, nil }
+	if strings.TrimSpace(filter.attrs["filterUnits"]) != "userSpaceOnUse" { return floatBounds{}, false, nil }
 	coord := func(key string, fallback, percentageBase float64) (float64, bool) {
 		value := strings.TrimSpace(filter.attrs[key])
 		if value == "" { return fallback, true }
@@ -8010,7 +8010,7 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 		if maskRegion.valid { transformedChildBounds = intersectFloatBounds(transformedChildBounds, maskRegion) }
 		filterBounds, filterSupported, filterErr := markerObjectBoundingBoxFilterBounds(child, childBounds, ids)
 		if filterErr != nil { return floatBounds{}, filterErr }
-		if filterSupported {
+		if !filterSupported {
 			filterBounds, filterSupported, filterErr = markerUserSpaceFilterBounds(child, childBounds, ids, contentWidth, contentHeight)
 			if filterErr != nil { return floatBounds{}, filterErr }
 		}
