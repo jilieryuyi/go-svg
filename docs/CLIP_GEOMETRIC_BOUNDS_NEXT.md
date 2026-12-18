@@ -1308,3 +1308,18 @@ The original L1279/L1280 proposal to implement nested `svg` and `switch` as Clip
 2. L1297: audit invalid nested clip IRI and invalid clipPathUnits recovery.
 3. L1298: add skewY and compound transform coverage, then compare output against an independent SVG renderer.
 4. L1299: run focused tests and full Go validation when a local Go runtime is available.
+
+
+## L1296 — resource-level intersection allocation unwind
+
+- Added `TestClipPathResourceIntersectionBudgetFailureRestoresState` to the existing `clip_test.go`.
+- The fixture nests a resource-level ClipPath intersection. A controlled pixel reservation leaves capacity for four one-pixel surfaces, forcing the fifth nested allocation to fail.
+- The test asserts `ErrTemporaryPixelLimit`, an empty ClipPath stack, preservation of only the caller's reservation, and successful retry after releasing that reservation.
+- Source review: target layer, ClipPath mask and resource intersection surfaces all use `budget.allocate`; each successful allocation has a deferred release callback. The ClipPath recursion entry also has a deferred leave callback. The new test targets the previously untested resource-intersection unwind path specifically.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
+
+## Next sequence
+
+1. L1297: audit invalid nested clip IRI and invalid clipPathUnits recovery, distinguishing explicit renderer errors from SVG fallback requirements.
+2. L1298: add skewY and compound transform coverage and compare with an independent SVG renderer.
+3. L1299: execute focused tests and full Go validation when a local Go runtime is available.
