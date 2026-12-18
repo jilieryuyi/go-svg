@@ -10865,6 +10865,8 @@ Added pixel assertions for a `symbol viewBox` rendered through `use` with explic
 
 ### L1522 — referenced SVG viewport and zero-height object bounds
 
+**Progress: 3/4 tasks complete (75%); runtime evidence is still pending.**
+
 The consolidated objectBoundingBox/use-instance regression now includes a referenced nested `svg` viewport with `viewBox` and explicit `preserveAspectRatio="none"`, plus zero-width and zero-height referenced geometry. The additions are grouped in the existing `engine_viewport_test.go`.
 
 **Evidence: test source committed; runtime-unverified.** This is a narrow extension of the clipping/use coordinate-system matrix, not accepted conformance and not a global coverage percentage. Execute the focused test, full Go tests, and vet; then compare the referenced viewport mapping and degenerate cases against an independent renderer.
