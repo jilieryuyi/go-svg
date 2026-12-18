@@ -2782,8 +2782,8 @@ The feDiffuseLighting and feSpecularLighting execution paths parsed light coordi
 
 Both lighting paths now obtain convolvePrimitiveUnitMatrix(target, filter, filterMatrix, ids, budget) and pass the effective affine transform into the lighting renderer. The 2D transform maps light XY coordinates and the kernel sampling axes; z coordinates and surfaceScale remain in the lighting model's independent depth axis, consistent with the SVG light-source coordinate definition that one Z unit equals one X/Y unit in the initial coordinate system.
 
-Added TestSVGFilterLightingUsesPrimitiveUnitsForLightGeometry in the existing filter_test.go. It compares diffuse/specular point and spot lighting under a non-square objectBoundingBox target against equivalent userSpaceOnUse light coordinates and kernelUnitLength values.
+Added TestSVGFilterLightingUsesPrimitiveUnitsForLightGeometry in the existing filter_test.go. It compares diffuse/specular point and spot lighting under a non-square objectBoundingBox target against equivalent userSpaceOnUse light coordinates and kernelUnitLength values. Added TestSVGFilterLightingDistantDirectionUsesPrimitiveUnitsAffineTransform for distant-light vector mapping through a non-uniform affine matrix.
 
 - Status: **Implementation and regression source committed; runtime-unverified**.
-- Progress: **3/4 implementation and regression-source tasks complete**; distant-light affine direction equivalence and executed validation/independent renderer comparison remain.
+- Progress: **4/4 implementation and regression-source tasks complete**; executed validation and independent-renderer comparison remain.
 - No new test file.
