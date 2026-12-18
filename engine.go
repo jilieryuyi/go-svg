@@ -4329,7 +4329,7 @@ func cssNthPositionBudget(n *svgNode, fromEnd, ofType bool, budget *int) int {
 		if *budget<=0{return 0};*budget = *budget - 1
 		if ofType&&(sibling.name!=n.name||sibling.namespaceURI!=n.namespaceURI){continue}
 		total++
-		if sibling==n{position=total}
+		if sibling==n{position=total;if !fromEnd{return position}}
 	}
 	if position==0{return 0};if fromEnd{return total-position+1};return position
 }
@@ -4383,7 +4383,7 @@ func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string, budget *i
 		}
 		if !matched{continue}
 		total++
-		if sibling==n{position=total}
+		if sibling==n{position=total;if !fromEnd{return position}}
 	}
 	if position==0{return 0}
 	if fromEnd{return total-position+1}
