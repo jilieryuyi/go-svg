@@ -825,8 +825,8 @@ func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
   case "inherit":
    return svgComputedPathLength(n.parent, style)
   }
-  resolved, err := resolveCSSVariables(n, raw)
-  if err != nil { return 0, false }
+  resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, style.customPropertyFallback, raw, 0)
+  if !valid { return 0, false }
   resolved = strings.TrimSpace(resolved)
   if strings.Contains(resolved, "%") { return 0, false }
   if strings.Contains(strings.ToLower(raw), "var(") && !validSVGPathLengthCSSValue(resolved) {
