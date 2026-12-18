@@ -11314,3 +11314,15 @@ Added a mask-comparison regression for a two-level `<use>` chain under rotation 
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare against an independent SVG renderer; correct any mismatched expectations.
 
 Regression remains grouped in `engine_viewport_test.go`; no production code or new test file was added. Runtime behavior remains unverified. Broader alignment coverage and independent renderer evidence remain open.
+
+## 2026-12-18 — L1613: horizontal slice alignment matrix under transformed nested clipping
+
+Added table-driven `xMinYMid slice` and `xMidYMid slice` cases under a rotated, non-uniformly scaled ancestor. Each case exercises nested `<use>`, independent inner/outer instance ClipPaths, and visible overflow. Four render masks are compared; the combined alpha mask must remain within both independent masks, while retained and excluded regions must be non-empty. Together with L1612, the horizontal alignment coverage now includes xMin, xMid, and xMax test cases.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Add xMin and xMid horizontal alignment cases alongside the existing xMax case.
+- [x] Assert independent ClipPath intersection under rotation and non-uniform scaling.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and independent renderer comparison; correct any failing expectations.
+
+Tests remain grouped in `engine_viewport_test.go`; no production code or new test file was added. Runtime behavior is not yet verified.
