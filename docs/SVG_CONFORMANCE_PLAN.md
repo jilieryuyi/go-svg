@@ -12265,7 +12265,7 @@ Extended the shared selector-evaluation budget to structural pseudo-class siblin
 
 ## L1780 — nested selector-list scanning and shared-budget propagation
 
-Added a budget-aware selector-list splitter and routed the filtered `:nth-child(An+B of S)`, relative `:has()`, and nested logical pseudo-class matching paths through the caller's existing budget. The splitter accounts for bytes consumed by escapes and quoted strings and fails closed on exhaustion. Grouped regressions live in `gradient_test.go`.
+Added a budget-aware selector-list splitter and routed the filtered `:nth-child(An+B of S)`, relative `:has()`, and nested logical pseudo-class matching paths through the caller's existing budget. The splitter accounts for bytes consumed by escapes and quoted strings and fails closed on exhaustion. Relative `:has()` selector parsing and shadow-boundary ancestor checks also debit the shared budget. Grouped regressions live in `gradient_test.go`.
 
 **Remaining gaps:** specificity-only recursive selector-list processing and pseudo-argument scanning still need budget-aware variants. No claim is made that all CSS parsing or specificity work is now metered.
 
