@@ -5813,7 +5813,17 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 				excludedLayers[stylesheetWinningLayer(n, "clip", nil)] = true
 			}
 			for {
-				layered, layeredOK, _, _, _, _, _, _ := stylesheetPropertyExcludingLayers(n, "clip", excludedLayers)
+				layered, layeredOK, layeredImportant, _, _, _, _, layeredLayerRank := stylesheetPropertyExcludingLayers(n, "clip", excludedLayers)
+				// A stylesheet rollback can expose the inline declaration. Inline
+				// declarations share the unlayered author layer: they outrank
+				// unlayered stylesheet declarations by specificity, outrank
+				// named normal layers, but remain below named important layers.
+				inlineValue, inlineOK, inlineImportant := cssDeclarationValue(n.attrs["style"], "clip")
+				inlineWins := !excludedLayers[""] && inlineOK &&
+					(!layeredImportant || inlineImportant && layeredLayerRank <= -1)
+				if inlineWins {
+					layered, layeredOK = inlineValue, true
+				}
 				if !layeredOK {
 					// With no remaining author declaration, the presentation
 					// attribute is the next lower-priority source.
@@ -5830,10 +5840,13 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 				layeredKeyword := strings.ToLower(strings.TrimSpace(layered))
 				if layeredKeyword == "revert-layer" {
 					// Substitution can reveal another rollback keyword at each
-					// lower layer. Keep walking until a concrete value or the
-					// presentation hint is reached.
-					nextLayer := stylesheetWinningLayer(n, "clip", excludedLayers)
-					excludedLayers[nextLayer] = true
+					// lower layer, including the inline unlayered layer.
+					if inlineWins {
+						excludedLayers[""] = true
+					} else {
+						nextLayer := stylesheetWinningLayer(n, "clip", excludedLayers)
+						excludedLayers[nextLayer] = true
+					}
 					continue
 				}
 				switch layeredKeyword {
