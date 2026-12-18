@@ -531,6 +531,20 @@ func releaseFilterPrimitiveAuxiliarySurfaces(releases []func()) {
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
+	// A Filter is a referenced resource root, so its own conditional-processing
+	// attributes do not disable the referencing graphics element. Filter
+	// primitives are independently conditional; build a shallow filtered view
+	// so validation, dependency analysis, and execution all see the same graph.
+	activeFilter := *filter
+	activeFilter.children = make([]*svgNode, 0, len(filter.children))
+	for _, primitive := range filter.children {
+		if svgFilterPrimitiveElement(primitive.name) &&
+			!conditionalProcessingMatches(primitive, budget.preferredLanguages) {
+			continue
+		}
+		activeFilter.children = append(activeFilter.children, primitive)
+	}
+	filter = &activeFilter
 	inheritedInterpolation := inheritedSVGStyleForNode(filter.parent).colorInterpolationFilters
 	if budget.filterStack==nil {budget.filterStack=make(map[string]bool)}
 	if budget.filterStack[ref] {return fmt.Errorf("cyclic SVG filter reference %q",ref)}
