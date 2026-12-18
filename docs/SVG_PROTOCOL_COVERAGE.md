@@ -12705,3 +12705,13 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+### Invalid Marker reference fallback (L1835)
+
+- [x] Cover missing local fragment targets.
+- [x] Cover fragment targets that resolve to a non-Marker element.
+- [x] Cover malformed URL tokens.
+- [x] Cover external-document URL references.
+- [x] Compare complete output against the ordinary stroke without a Marker property.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
