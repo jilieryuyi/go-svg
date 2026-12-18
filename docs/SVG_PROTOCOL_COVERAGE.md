@@ -10323,3 +10323,10 @@ Added `TestSVGPathLengthDashOffsetRestartsAfterClosedSubpath` to `paint_test.go`
 Added `TestRoundedRectPathLengthDashCalibrationUsesRoundedPerimeter` to the existing `rounded_rect_test.go`. The test uses a perimeter derived from `roundedRectPath` using the renderer's pathLength sampling tolerance as an independent dash-length oracle and compares calibrated `pathLength="1"` / dasharray `0.25 0.25` rendering against explicit perimeter-derived dash lengths on the same rounded rectangle.
 
 The consumer audit reviewed `rect`, `circle`/`ellipse`, `line`, `polygon`/`polyline`, and `path` integration with `svgStrokeStyleWithPathLength`. Rounded rectangle geometry was the newly identified missing direct fixture. **Evidence status: test authored / runtime-unverified**; no production change. Next: test rounded-rectangle radius resolution and transformed/non-scaling stroke combinations.
+
+
+## Active SVG protocol coverage — L1443 rounded-rectangle radius semantics (2026-12-18)
+
+Added `TestRoundedRectPathLengthRadiusResolutionEquivalence` to the existing `rounded_rect_test.go`. The pathLength-enabled render matrix compares equivalent used geometry for `rx`/`ry` one-axis inheritance, viewport-relative percentage radii, and radii clamped to half the rectangle dimensions. This closes a direct test gap between rounded-rectangle radius resolution and dash calibration.
+
+Source audit traced geometry property resolution through the rounded rectangle path builder into the shared pathLength stroke helper. **Evidence: authored / runtime-unverified**; no production change. Next: transformed rounded-rectangle pathLength cases for normal and non-scaling stroke.
