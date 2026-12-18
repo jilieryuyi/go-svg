@@ -13909,3 +13909,29 @@ func TestMarkerContentGeometryBoundsSupportsValidXLinkFilterInheritance(t *testi
 		t.Fatalf("inherited xlink:href Filter bounds = %+v, want Marker viewport [0,0]-[20,20]", bounds)
 	}
 }
+
+
+// L1383 — context paints preserve the use host's computed currentColor.
+func TestUseContextFillAndStrokeResolveHostCurrentColorPerInstance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<g id="context-shape">
+				<rect width="4" height="3" fill="context-fill"/>
+				<path d="M0 5 L4 5" fill="none" stroke="context-stroke" stroke-width="2"/>
+			</g>
+		</defs>
+		<use href="#context-shape" x="0" y="0" color="#e02020" fill="currentColor" stroke="currentColor"/>
+		<use href="#context-shape" x="8" y="0" color="#2040d0" fill="currentColor" stroke="currentColor"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 8})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	assert := func(x, y int, want color.NRGBA, label string) {
+		t.Helper()
+		got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+		if got != want { t.Fatalf("%s pixel (%d,%d) = %#v, want %#v", label, x, y, got, want) }
+	}
+	assert(1, 1, color.NRGBA{R: 224, G: 32, B: 32, A: 255}, "first context-fill")
+	assert(9, 1, color.NRGBA{R: 32, G: 64, B: 208, A: 255}, "second context-fill")
+	assert(1, 5, color.NRGBA{R: 224, G: 32, B: 32, A: 255}, "first context-stroke")
+	assert(9, 5, color.NRGBA{R: 32, G: 64, B: 208, A: 255}, "second context-stroke")
+}

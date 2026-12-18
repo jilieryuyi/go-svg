@@ -11915,3 +11915,8 @@ Added a grouped Render regression to existing `paint_test.go`. Marker child pain
 ### L1382 — currentColor inheritance across use shadow-tree instances
 
 Added a grouped Render regression in existing `paint_test.go`. Two instances of the same referenced group receive different `color` values from their respective `use` hosts; a nested `use` instance inherits from its enclosing referenced subtree. Their rendered pixels are compared with equivalent directly authored rectangles, ensuring per-instance color isolation and nested inheritance. Test source authored; runtime and browser parity pending.
+
+
+### L1383 — currentColor-backed use context paints
+
+Added a grouped Render regression in existing `marker_test.go`. Two instances of the same referenced group set different host `color` values while `fill` and `stroke` are both `currentColor`; referenced descendants consume `context-fill` and `context-stroke`. Exact pixel assertions verify both paint channels retain each instance's computed host color. Source authored; runtime and browser parity pending.

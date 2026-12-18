@@ -11905,3 +11905,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - No production change was made because the audited path already carries the computed host style into each instance; the test provides missing end-to-end evidence.
 - **Validation:** source authored; gofmt, focused/full Go tests, vet and independent browser parity remain pending.
 - **Next:** inspect use-host context-fill/context-stroke across nested use and paint-server boundaries, then reconcile stale coverage assertions.
+
+
+## L1383 — currentColor through use context-fill/context-stroke
+
+- **Status:** Regression test authored; runtime unverified.
+- Existing tests cover solid and Gradient/Pattern context paints, sibling isolation, and nested-use frame retention. The remaining focused gap is the interaction where the use host's fill/stroke are computed from `currentColor` and the referenced subtree consumes both context paint keywords.
+- Added one Render regression in existing `marker_test.go`: two instances of the same referenced group have different host colors, both host fill/stroke use `currentColor`, and descendants use `context-fill`/`context-stroke`. Exact RGBA samples assert per-instance results for both channels.
+- No production change was made; the audited use path captures computed host fill/stroke and preserves their paint-server metadata.
+- **Validation:** source authored; gofmt, focused/full Go tests, vet and independent browser parity remain pending.
+- **Next:** inspect CSS custom-property substitution and invalid-at-computed-value fallback in use context paints, then review paint-server context cache keys.

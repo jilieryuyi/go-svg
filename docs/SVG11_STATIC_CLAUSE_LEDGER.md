@@ -3169,3 +3169,8 @@ Added Render regressions for Marker child content, Pattern tile content, and Gra
 ## L1382 — use shadow-tree currentColor inheritance evidence
 
 The use renderer seeds each referenced instance with the computed use-host style, and nested use instances seed their own context from the enclosing instance style. Added a Render regression with two instances of one referenced group using different host colors and a nested use instance. Pixel output must equal directly authored geometry, evidencing per-instance inheritance rather than cross-instance color reuse. Evidence: **test source authored — runtime unverified**; no browser parity claim.
+
+
+## L1383 — currentColor-backed use context paint evidence
+
+Existing coverage includes solid context paints, sibling instance isolation, nested-use frame retention, and Gradient/Pattern paint-server preservation. Added exact Render pixel assertions for two sibling use instances whose computed fill and stroke both derive from distinct host `currentColor` values; referenced descendants consume `context-fill` and `context-stroke`. Evidence: **test source authored — runtime unverified**; no browser parity claim.
