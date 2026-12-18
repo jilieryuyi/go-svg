@@ -43107,3 +43107,41 @@ func TestNestedSVGClipRectComputedValuesMatchRasterBounds(t *testing.T) {
 		})
 	}
 }
+
+
+// L1354: legacy clip on a filtered nested SVG is applied after filter input
+// evaluation. A source rectangle immediately outside the clip must blur into
+// the visible clip region, while the final result remains clipped.
+func TestNestedSVGClipRectIsAppliedAfterFilterEffects(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
+		<defs>
+			<filter id="blur" filterUnits="userSpaceOnUse" x="-5" y="-2" width="6" height="4">
+				<feGaussianBlur stdDeviation="1"/>
+			</filter>
+		</defs>
+		<svg x="8" y="4" width="16" height="8" viewBox="-5 -5 10 10"
+			preserveAspectRatio="none" overflow="visible" clip="rect(-2px, 2px, 2px, -2px)"
+			filter="url(#blur)">
+			<rect x="-4" y="-1" width="2" height="2" fill="red"/>
+		</svg>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 32, Height: 24})
+	if err != nil { t.Fatalf("Render filtered nested SVG with legacy clip: %v", err) }
+
+	// The source lies entirely left of the clip boundary (user x=-2).
+	// Its Gaussian tail must nevertheless contribute just inside the clip.
+	inside := img.RGBAAt(13, 8)
+	if inside.A == 0 || inside.R < 180 {
+		t.Fatalf("blurred source did not reach the clipped output: pixel (13,8) = %#v", inside)
+	}
+	if inside.A >= 250 {
+		t.Fatalf("blurred edge alpha = %d, want a partial Gaussian tail", inside.A)
+	}
+
+	// The post-filter legacy clip still excludes pixels outside its rectangle.
+	for _, point := range []image.Point{{X: 11, Y: 8}, {X: 20, Y: 8}, {X: 15, Y: 5}, {X: 15, Y: 11}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("filtered output escaped legacy clip at %v: %#v", point, got)
+		}
+	}
+}
