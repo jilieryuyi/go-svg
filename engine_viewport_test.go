@@ -9836,6 +9836,36 @@ func TestForeignObjectLayoutUsesFallbackSelectedFontXHeight(t *testing.T) {
 	if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
 }
 
+func TestForeignObjectLayoutSelectedXHeightFallbackAndErrors(t *testing.T) {
+	layout := func(face *fallbackMetricsTestFontFace) (*foreignLayoutBox, error, *temporarySurfaceBudget) {
+		budget := &temporarySurfaceBudget{}
+		budget.fontProvider = foreignFontProviderAdapter{
+			provider:mappedForeignLayoutFontProvider{"Fallback":face},
+			budget:budget,
+		}
+		root := &foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",style:map[string]string{
+			"font-family":"Fallback",
+			"width":"2ex",
+		}}
+		box,err:=layoutForeignObjectWithMetricsAndBudget(root,200,100,foreignLayoutMetrics{
+			fontSize:20,rootFontSize:20,xHeight:10,lineHeight:24,whiteSpace:"normal",
+		},budget)
+		return box,err,budget
+	}
+
+	unsupported := &fallbackMetricsTestFontFace{supported:map[rune]bool{'x':true}}
+	box,err,budget:=layout(unsupported)
+	if err!=nil {t.Fatalf("unsupported optional x-height: %v",err)}
+	if math.Abs(box.width-20)>1e-9 {t.Fatalf("fallback 2ex width=%v, want 20px",box.width)}
+	if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
+
+	providerErr := errors.New("x-height provider failure")
+	failing := &fallbackMetricsTestFontFace{supported:map[rune]bool{'x':true},xHeightErr:providerErr}
+	_,err,budget=layout(failing)
+	if !errors.Is(err,providerErr) {t.Fatalf("provider x-height error=%v, want %v",err,providerErr)}
+	if closeErr:=budget.closeForeignFontFaces();closeErr!=nil {t.Fatal(closeErr)}
+}
+
 func TestForeignObjectLayoutHeightRemUsesRootFontSize(t *testing.T) {
 	root := &foreignLayoutNode{kind:foreignLayoutBlock, tag:"root", children:[]*foreignLayoutNode{
 		{kind:foreignLayoutBlock, tag:"div", style:map[string]string{
