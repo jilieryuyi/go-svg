@@ -9402,3 +9402,63 @@ func TestSVGClipDistinguishesCustomPropertyRollbackFromVarFallback(t *testing.T)
 		})
 	}
 }
+
+
+// L1367: custom-property revert-layer is evaluated in the custom property's
+// own cascade. Rollback must continue through each winning layer, use the
+// reversed order for important declarations, and inherit only after all local
+// candidates have been removed. An invalid winning custom property must not
+// reveal a lower-priority declaration.
+func TestSVGCustomPropertyRollbackAcrossLayersAndComputedInvalidity(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: `
+			@layer base, middle, top;
+			@layer base {
+				#normal-chain { --value: base-normal; }
+				#important-chain { --value: base-important !important; }
+				#invalid-chain { --value: lower-valid; }
+			}
+			@layer middle {
+				#normal-chain { --value: revert-layer; }
+				#important-chain { --value: revert-layer !important; }
+			}
+			@layer top {
+				#normal-chain { --value: revert-layer; }
+				#invalid-chain { --value: var(--missing); }
+			}
+		`},
+	}}
+	for _, child := range root.children {
+		child.parent = root
+	}
+
+	cases := []struct {
+		name, id, property, want string
+	}{
+		{name: "normal rollback traverses multiple layers", id: "normal-chain", property: "--value", want: "base-normal"},
+		{name: "important rollback traverses layers in reversed order", id: "important-chain", property: "--value", want: "base-important"},
+		{name: "invalid winning custom property does not expose lower declaration", id: "invalid-chain", property: "--value", want: "var(--missing)"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": tc.id}, parent: root}
+			got, ok := cssCustomPropertyValue(node, tc.property)
+			if !ok || got != tc.want {
+				t.Fatalf("custom property = (%q, %t), want (%q, true)", got, ok, tc.want)
+			}
+		})
+	}
+
+	parent := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "inherited-parent"}, parent: root}
+	child := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "inherited-child"}, parent: parent}
+	// The child has a local top-layer declaration that rolls back completely;
+	// the inherited computed custom-property value is then used.
+	root.children[0].text += `
+		#inherited-parent { --inherited: parent-value; }
+		@layer top { #inherited-child { --inherited: revert-layer; } }
+	`
+	got, ok := cssCustomPropertyValue(child, "--inherited")
+	if !ok || got != "parent-value" {
+		t.Fatalf("inherited custom property = (%q, %t), want (%q, true)", got, ok, "parent-value")
+	}
+}
