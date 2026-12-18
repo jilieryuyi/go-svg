@@ -10284,3 +10284,14 @@ Lighting audit: parseSVGFilterLighting requires exactly one effective light sour
 Status: Implemented — unverified. Local Go tests and browser/WPT comparison remain pending.
 
 Next L1292: audit descriptive children, animation/set descendants, and ordering/cardinality edge cases for structured Filter primitives; verify unsupported nested elements are consistently rejected without mutating source nodes.
+
+
+## Active SVG protocol coverage — L1292 update (2026-12-18)
+
+Audited structured Filter descendant content handling. Descriptive elements (title, desc, metadata) are accepted and ignored by static evaluation; metadata may contain arbitrary nested XML. The static renderer also accepts animate and set descendants in the applicable feMergeNode, feFunc*, and light-source content positions but does not evaluate their time-dependent effects. Existing validators reject arbitrary unknown nested elements in those structured positions.
+
+Added grouped regressions to the existing filter_test.go: descriptive metadata with nested foreign-namespace content, inert animate/set descendants for merge nodes, transfer functions, and lighting sources, pixel-equivalence against static references, and rejection of unsupported nested elements in all three structures. No production-code change was required by this audit.
+
+Status: Implemented — unverified. Local Go tests and browser/WPT comparison remain pending.
+
+Next L1293: audit script descendants and namespace-sensitive foreign content in Filter descriptive/animation positions; verify XML namespace handling does not accidentally treat foreign elements as SVG Filter instructions.
