@@ -14877,3 +14877,12 @@ Extended the existing paint_test.go sampling-gate regressions to exercise the co
 **Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or independent renderer comparison has been executed. This checkpoint does not close stylesheet selector precedence, CSS-wide keyword rollback, inherited custom-property behavior, or path-length conformance as a whole.
 
 Next L1417: audit path-length CSS-wide keywords and declaration-source precedence, including invalid inline declaration recovery to lower-priority stylesheet/presentation values. Keep all regressions in paint_test.go and preserve the separate evidence states for source review, runtime execution, and browser parity.
+
+
+## 2026-12-18 — SVG conformance L1417 checkpoint
+
+Added CSS-wide keyword tests for SVG 2 path-length in paint_test.go: initial/unset, revert/revert-layer with no modeled lower author origin/layer, explicit inherit from a parent geometry node, and non-inherited default behavior. No new test file was added.
+
+**Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or browser-reference comparison has been executed. Revert behavior across actual stylesheet origins/layers remains unproven.
+
+Next L1418: test stylesheet-vs-presentation-hint-vs-inline precedence and invalid declaration recovery using real parsed SVG stylesheets; then cover computed-value invalidation and inherited custom-property scopes.
