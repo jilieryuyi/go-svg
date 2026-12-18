@@ -12406,3 +12406,9 @@ Exercise the maximum supported cascade-layer count and one-over-limit case. Veri
 Verify anonymous layers consume the same global layer-count budget as named layers. The test uses empty anonymous blocks to isolate the count limit from stylesheet scan-budget exhaustion, then verifies stylesheet rollback and clean registration in the next stylesheet.
 
 **Progress:** regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Directly committed to `main`; not runtime-verified.
+
+## L1830 — Marker CSS URL tokenization boundaries
+
+Extended the existing consolidated viewport/protocol test file with quoted-string continuation, CRLF handling, six-digit and whitespace-terminated hexadecimal escapes, escaped quotes/parentheses, simple escapes, case-insensitive `url()`, and malformed token-boundary rejection. This is a parser-contract regression slice only; no production behavior change was justified by source inspection.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
