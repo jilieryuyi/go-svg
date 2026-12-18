@@ -2486,3 +2486,30 @@ func TestSVGStrokeRelativeFontUnitsUseComputedFontBases(t *testing.T) {
 		}
 	})
 }
+
+
+// L1389: pathLength calibration measures curves more tightly than the
+// display tessellation so dash scaling is not dominated by coarse flattening.
+func TestSVGPathLengthCurveMeasurementUsesTightTolerance(t *testing.T) {
+	tests := []struct {
+		name string
+		data string
+		want float64
+		tolerance float64
+	}{
+		{name: "cubic", data: "M0 0 C0 10 10 10 10 0", want: 20, tolerance: 0.02},
+		{name: "elliptical arc", data: "M0 0 A10 10 0 0 1 20 0", want: math.Pi * 10, tolerance: 0.05},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			paths, err := parsePathWithTolerance(tc.data, 0.001)
+			if err != nil {
+				t.Fatalf("parsePathWithTolerance: %v", err)
+			}
+			got := svgPathLengthScale("1", paths)
+			if math.Abs(got-tc.want) > tc.tolerance {
+				t.Fatalf("measured curve length = %.6f, want %.6f ± %.3f", got, tc.want, tc.tolerance)
+			}
+		})
+	}
+}
