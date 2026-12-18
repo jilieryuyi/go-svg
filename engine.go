@@ -7488,7 +7488,6 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			contextWidth, contextHeight = viewWidth, viewHeight
 			contextOriginX, contextOriginY = viewX, viewY
 		}
-		containerStyle.viewportDiagonal = normalizedSVGViewportDiagonal(contextWidth, contextHeight)
 		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreViewport()
 	}
@@ -9698,6 +9697,8 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			contextWidth, contextHeight = viewBoxWidth, viewBoxHeight
 			contextOriginX, contextOriginY = viewBoxX, viewBoxY
 		}
+		containerStyle.viewportDiagonal = normalizedSVGViewportDiagonal(contextWidth, contextHeight)
+		containerStyle.rootFontSize = rootFontSize
 		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreViewport()
 	}
