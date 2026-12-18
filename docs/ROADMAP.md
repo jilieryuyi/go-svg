@@ -14250,3 +14250,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Confirmed repeated merge references remain separate edges while primary reachability correctly deduplicates primitive indices.
 - Status: regression authored; execution unverified. GitHub Actions remains non-blocking under the temporary infrastructure waiver.
 - Next L1310: audit built-in input name collisions, empty/whitespace result names, and input/result case sensitivity against the normative Filter Effects rules.
+
+
+## 2026-12-18 — SVG conformance L1310: Filter input names and built-in keywords
+
+- Added grouped dependency-plan tests for built-in input keyword precedence, case-sensitive named-result matching, and whitespace-only result/input normalization.
+- Cross-checked duplicate-result behavior and the six built-in input names against Filter Effects Module Level 1 §9.2: https://www.w3.org/TR/filter-effects-1/#CommonAttributes
+- The planner's resolution order mirrors runtime lookup: built-in inputs are resolved before named results; named results match exact strings; forward/missing names fall back to the preceding primitive.
+- Status: regression authored; execution unverified. GitHub Actions remains non-blocking under the temporary infrastructure waiver.
+- Next L1311: inspect the XML attribute normalization boundary and CSS custom-ident constraints for result names; distinguish parser normalization from Filter Effects input-resolution semantics before changing production behavior.
