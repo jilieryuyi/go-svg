@@ -14266,7 +14266,7 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Audited XML attribute character-reference decoding and the Filter Effects custom-ident boundary.
 - Added a grouped planner regression for Unicode Latin/Greek identifiers, `_`/`-` prefixes, dashed identifiers, and composed/decomposed Unicode sequences.
 - Confirmed that the tested valid identifiers are matched by exact code-point sequence; no Unicode normalization is applied.
-- Explicitly excluded NBSP as a positive identifier fixture: CSS Syntax does not classify it as a non-ASCII identifier code point.
+- NBSP was not included in the initial positive fixtures; L1312 corrects this omission after rechecking the CSS Syntax name-code-point definition.
 - Status: regression authored; execution unverified. No production behavior changed.
 - Next L1312: test CSS escape decoding and invalid custom-ident values (CSS-wide keywords, `default`, malformed identifier forms), and establish normative fallback behavior before implementation changes.
 
