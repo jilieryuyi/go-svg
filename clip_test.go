@@ -7935,3 +7935,40 @@ func TestNonEmptySharedConsumersMapDifferentClipPathUnitsIndependently(t *testin
 		}
 	}
 }
+
+
+// L1268: SVG 2 clipPath transform composes with the referencing target's
+// transform in userSpaceOnUse coordinates; the clip resource transform must
+// move the clip geometry without moving or resizing the target itself.
+func TestClipPathUserSpaceTransformComposesWithTargetTransform(t *testing.T) {
+	src := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"
+		viewBox="0 0 80 60" preserveAspectRatio="none">
+		<defs>
+			<clipPath id="translated-clip" clipPathUnits="userSpaceOnUse"
+				transform="translate(10 0)">
+				<rect x="20" y="20" width="20" height="20"/>
+			</clipPath>
+		</defs>
+		<rect x="20" y="20" width="40" height="20" fill="red"
+			transform="translate(5 0)" clip-path="url(#translated-clip)"/>
+	</svg>`
+	img, err := Render([]byte(src), Options{Width: 80, Height: 60})
+	if err != nil {
+		t.Fatalf("Render(userSpaceOnUse clipPath transform): %v", err)
+	}
+
+	for _, point := range [][2]int{{36, 25}, {45, 35}, {54, 25}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+			t.Errorf("translated clip interior at (%d,%d) = %#v, want opaque red",
+				point[0], point[1], got)
+		}
+	}
+	for _, point := range [][2]int{{30, 25}, {56, 25}, {40, 19}, {40, 41}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("outside translated clip at (%d,%d) = %#v, want transparent",
+				point[0], point[1], got)
+		}
+	}
+}
