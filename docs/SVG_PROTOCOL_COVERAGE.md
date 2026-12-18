@@ -11504,3 +11504,10 @@ Added a reusable transform-and-optional-viewport-intersection primitive for Mark
 ## L1639 — Marker viewport clip bounds
 
 Added a placement-only host-space mapping for the Marker viewport clip rectangle, deliberately distinct from viewBox/refX/refY-adjusted child content mapping. Consolidated tests cover rotation, non-uniform scaling, and invalid inputs. Full child resource bounds, overflow/clip-path integration, and raster comparison remain incomplete.
+
+
+## 2026-12-18 — L1640: composed Marker content and viewport bounds
+
+`marker.go`: added `markerResourcePaintBoundsInHostSpace`, which validates and maps the Marker viewport using placement-only coordinates, maps child paint bounds using the viewBox/ref-adjusted content matrix, and conditionally intersects them for clipping overflow. `marker_test.go` covers distinct transforms, overflow-visible versus clipped extents, and invalid viewport/content transforms.
+
+**Progress: 3/4 tasks complete (75%); runtime validation pending.** This is a reusable mapping primitive, not resource-aware subtree measurement. Marker child style traversal, nested resource effects, clip-path intersection, and integration into the embedded-SVG bounds estimator remain incomplete.
