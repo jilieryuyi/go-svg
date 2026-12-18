@@ -12688,3 +12688,11 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+### Marker resource rendering through `<use>` (L1833)
+
+- [x] Add a reusable path carrying `marker-end` inside `<defs>`.
+- [x] Compare direct rendering with `<use>` instantiation.
+- [x] Compare every output pixel to detect lost Marker style/resource state.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
