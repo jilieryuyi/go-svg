@@ -12018,3 +12018,10 @@ Progress: source audit 100%; implementation 100%; regression authoring 100%; run
 ### L1747 follow-up — inherited custom-property computed-value scope
 
 Preserve the declaration element returned by custom-property lookup. Resolve and cycle-check inherited values in their original computed-value scope rather than rebinding references to descendant declarations. Regression: TestCSSCustomPropertyInheritedValueKeepsDefinitionScope in gradient_test.go.
+
+
+## L1748 — CSS custom-property CSS-wide keyword semantics (2026-12-19)
+
+Validate custom-property inherit, unset, initial, revert, and revert-layer semantics against the cascade model. Ensure inherited computed values retain their defining element scope; initial and author-only revert produce the guaranteed-invalid value; unset inherits when possible and falls back when no inherited value exists. Add focused cases to gradient_test.go. Keep revert-layer marked provisional until stylesheet layer integration coverage is added.
+
+Progress: source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
