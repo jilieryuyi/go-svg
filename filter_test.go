@@ -41357,3 +41357,51 @@ func TestSVGFilterInvalidCustomIdentFallsBackToImplicitInput(t *testing.T) {
 		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
 	}
 }
+
+
+func TestSVGFilterCustomIdentEscapesAffectRenderedOutput(t *testing.T) {
+	cases := []struct {
+		name string
+		filter string
+		want color.RGBA
+	}{
+		{
+			name: "escaped named result reference",
+			filter: `<feFlood flood-color="#00ff00" result="paint\.layer"/><feComposite in="paint\.layer" in2="SourceGraphic" operator="in"/>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "escaped built-in SourceGraphic input",
+			filter: `<feOffset in="\53 ourceGraphic" dx="0" dy="0"/>`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "invalid secondary input defaults to SourceGraphic",
+			filter: `<feBlend in="SourceGraphic" in2="default" mode="normal"/>`,
+			want: color.RGBA{R: 255, A: 255},
+		},
+		{
+			name: "invalid primary input defaults to previous result",
+			filter: `<feFlood flood-color="#00ff00"/><feOffset in="initial" dx="0" dy="0"/>`,
+			want: color.RGBA{G: 255, A: 255},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f">` + tc.filter + `</filter></defs>
+				<rect width="8" height="8" fill="red" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 8, 8
+			img, err := Render(source, opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := img.RGBAAt(4, 4)
+			if got != tc.want {
+				t.Fatalf("rendered center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
