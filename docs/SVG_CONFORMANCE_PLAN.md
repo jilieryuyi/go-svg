@@ -11618,3 +11618,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains in `engine_viewport_test.go`; no new test file or production change.
 - **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
 - Follow-up: validate expected pixel boundaries against actual renderer execution; broaden slice alignment to horizontal xMin/xMid/xMax and viewport overflow clipping before closing this topic.
+
+
+## L1605 — Slice overflow and outer use-instance ClipPath intersection (2026-12-18)
+
+- Added paired render cases for a referenced nested SVG using `preserveAspectRatio="xMidYMin slice"` with `overflow="hidden"` and `overflow="visible"`.
+- The outer `<use>` applies a userSpaceOnUse ClipPath; pixel assertions distinguish paint beyond the referenced viewport from paint excluded by the instance clip.
+- The test also checks a pixel inside both clipping regions. Regression remains grouped in `engine_viewport_test.go`; no new test file or production change.
+- **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
+- Follow-up: add `xMidYMax slice` / horizontal xMid cases, nested viewport transform combinations, and compare clipping order with SVG 1.1/SVG 2 behavior.
