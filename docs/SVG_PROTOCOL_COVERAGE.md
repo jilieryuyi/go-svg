@@ -9055,3 +9055,14 @@ Added `TestSVGFilterEmptyInputAttributesMatchOmittedAttributes` to the existing 
 No production change was made. Test execution remains **unverified**; no passing test is claimed.
 
 Next L1323: establish the normative identifier grammar for filter input references and primitive `result` names, including whitespace handling, before adding invalid-token rejection or normalization changes.
+
+
+## L1323 — escaped custom-ident whitespace across filter stages (2026-12-18)
+
+Audited the existing CSS custom-ident parser and XML-boundary normalization. Added `TestSVGFilterEscapedWhitespaceCustomIdentAcrossDependencyAndRegion` to the existing `filter_test.go`. It verifies that `layer\\ bar` and `layer\\20 bar` decode to the same identifier containing a significant internal space, and that the decoded name is preserved consistently by internal storage, dependency planning, and named input-region lookup.
+
+No production change was made. The existing parser already handles CSS escapes and protects decoded names from legacy trimming. Test execution remains **unverified**; no pass is claimed.
+
+Specification references: Filter Effects Level 1 (https://www.w3.org/TR/filter-effects/) defines filter primitive result names as `<custom-ident>`; CSS Values Level 4 (https://www.w3.org/TR/css-values-4/#custom-idents) defines custom identifiers, reserved CSS-wide/default keywords, and case-sensitive identity.
+
+Next L1324: close the remaining behavioral gap by testing invalid custom-ident fallback for primary/secondary/merge-node inputs and invalid result names at runtime, not only in parser and dependency-plan assertions.
