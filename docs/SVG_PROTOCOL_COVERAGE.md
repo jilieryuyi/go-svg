@@ -12559,3 +12559,16 @@ Implementation and regression authoring are complete for the cases above; runtim
 - [ ] Execute tests and independent-renderer comparisons.
 
 Runtime and conformance acceptance remain pending.
+
+### Important Marker shorthand/longhand cascade (L1823)
+
+- [x] Important shorthand versus normal longhand.
+- [x] Important longhand versus normal shorthand.
+- [x] Source-order ties between important shorthand and longhand.
+- [x] Reversed order of important declarations in named layers.
+- [x] Named-layer important versus unlayered important across shorthand/longhand.
+- [ ] Nested and anonymous layer combinations.
+- [ ] Multiple stylesheet blocks and inline important declaration ordering.
+- [ ] Runtime tests and independent-renderer comparison.
+
+Runtime and conformance acceptance remain pending.
