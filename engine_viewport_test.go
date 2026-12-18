@@ -10786,6 +10786,9 @@ func TestRenderScopedForeignFontProviderCachesFoundAndMissingFaces(t *testing.T)
 	}
 	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
 	if face.calls != 1 { t.Fatalf("cached face close calls=%d, want exactly 1", face.calls) }
+	if _, _, err := provider.Resolve("Cached Sans", "400", "normal"); err == nil {
+		t.Fatal("closed render-scoped provider unexpectedly returned a cached face")
+	}
 }
 
 func TestPublicFontProviderBridgeExposesSelectedFontXHeight(t *testing.T) {
