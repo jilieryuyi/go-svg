@@ -13836,3 +13836,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Explicitly classified ClipPath element `transform` as SVG 2 coverage, not an SVG 1.1 requirement.
 - Status: **Authored — unverified**; no local Go or independent SVG 2 renderer run has been performed.
 - Next L1269: non-commuting target/ClipPath transforms with asymmetric geometry; L1270: non-uniform objectBoundingBox transform mapping.
+
+
+## 2026-12-18 — non-commuting SVG 2 ClipPath transforms (L1269)
+
+- Added `TestClipPathRotationComposesWithTranslatedTargetInUserSpace` to `clip_test.go`.
+- Exercises a ClipPath rotation about an asymmetric rectangle composed with an independent target translation.
+- Compares every output pixel against the equivalent explicitly rotated user-space clip geometry and checks absolute interior/exterior points.
+- SVG 2-specific ClipPath transform coverage; excluded from the SVG 1.1 requirement denominator.
+- Status: **Authored — unverified**; local Go and independent renderer runs remain outstanding.
+- Next L1270: non-uniform objectBoundingBox ClipPath transform mapping against an equivalent userSpaceOnUse control.
