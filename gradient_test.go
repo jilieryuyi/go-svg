@@ -4047,9 +4047,9 @@ func TestCSSCustomPropertyImportantCascadeAndInheritance(t *testing.T) {
 // var() values are computed in the declaring SVG element's custom-property scope.
 func TestSVGPresentationPaintAttributeCascadeAndCustomPropertyScope(t *testing.T) {
 	t.Run("stylesheet declaration overrides presentation attribute", func(t *testing.T) {
-		root := &svgNode{name: "svg", attrs: map[string]string{}}
-		style := &svgNode{name: "style", text: `rect { fill: #0000ff; }`, parent: root}
-		target := &svgNode{name: "rect", attrs: map[string]string{"fill": "#ff0000"}, parent: root}
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+		style := &svgNode{name: "style", namespaceURI: svgNamespaceURI, text: `rect { fill: #0000ff; }`, parent: root}
+		target := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"fill": "#ff0000"}, parent: root}
 		root.children = []*svgNode{style, target}
 		got, ok := resolveSVGPaintCascade(target, "fill", svgStyle{}, color.Black)
 		if !ok { t.Fatal("resolveSVGPaintCascade() did not return a paint value") }
