@@ -16912,3 +16912,5 @@ Added bounded support for Marker child `clipPathUnits="objectBoundingBox"`. The 
 L1648 follow-up: constrained objectBoundingBox support now rejects absolute-unit geometry lengths and polygon/polyline point lists rather than interpreting them as normalized coordinates. Only path and basic rectangle/ellipse/line geometry with unitless or percentage scalar attributes is accepted in this initial slice.
 
 L1648 follow-up: added a transform-order regression case. The clipPath's own transform is evaluated in normalized objectBoundingBox coordinates before the normalized clip bounds are mapped into the target element's local object box. The implementation comment now documents both supported unit modes and the constrained nature of the latter.
+
+L1648 follow-up: expanded constrained objectBoundingBox clip geometry to polygon/polyline point lists. Point coordinates are validated as finite numeric pairs before the existing geometry-bounds path is used; malformed or incomplete lists fail closed. Added positive polygon and malformed-points regression tests.
