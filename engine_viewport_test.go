@@ -15017,6 +15017,15 @@ func TestHiddenGeometryDoesNotResolveUnavailableFont(t *testing.T) {
 				name: "rect", attrs: map[string]string{"width": "10", "height": "10"},
 			}}},
 		},
+		{
+			name: "custom property substitution",
+			node: &svgNode{name: "g", attrs: map[string]string{
+				"style": "--visibility: none; display:var(--visibility)",
+				"font-family": "Example Sans", "font-size": "20px",
+			}, children: []*svgNode{{
+				name: "rect", attrs: map[string]string{"width": "10", "height": "10"},
+			}}},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
