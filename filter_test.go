@@ -40218,3 +40218,17 @@ func TestSVGFilterConditionalPrimitiveIsSkipped(t *testing.T) {
 		t.Fatalf("output at (6,3) = %#v, want transparent; ineligible offset must not run", skipped)
 	}
 }
+
+
+// L1289: structured Filter descendants are independently conditional.
+func TestSVGFilterStructuredChildrenConditionalProcessing(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><defs>
+		<filter id="f"><feFlood flood-color="red" result="base"/><feMerge>
+			<feMergeNode in="base" requiredFeatures="urn:unsupported" requiredExtensions="urn:unsupported" systemLanguage="fr"/>
+			<feMergeNode in="SourceGraphic"/>
+		</feMerge></filter></defs><rect x="2" y="2" width="5" height="5" fill="blue" filter="url(#f)"/></svg>`)
+	img, err := Render(src, Options{Width:16, Height:12, Languages:[]string{"en"}})
+	if err != nil { t.Fatalf("Render(conditional feMergeNode): %v", err) }
+	p := img.RGBAAt(4,4)
+	if p.B < 240 || p.R > 10 || p.A < 240 { t.Fatalf("pixel = %#v, want blue SourceGraphic only", p) }
+}
