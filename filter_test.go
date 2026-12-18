@@ -41213,3 +41213,35 @@ func TestSVGFilterDependencyPlanBuiltInNamesAndCaseSensitiveResults(t *testing.T
 		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
 	}
 }
+
+
+func TestSVGFilterDependencyPlanPreservesUnicodeCustomIdentWhitespace(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg">
+		<filter>
+			<feFlood result="&#xA0;accent"/>
+			<feFlood result="accent"/>
+			<feOffset in="&#xA0;accent"/>
+			<feFlood result="tone&#xA0;"/>
+			<feFlood result="tone"/>
+			<feOffset in="tone&#xA0;"/>
+		</filter>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	if len(root.children) != 1 || root.children[0].name != "filter" {
+		t.Fatalf("parsed SVG filter tree = %#v", root.children)
+	}
+	plan, err := svgFilterDependencyPlan(root.children[0])
+	if err != nil {
+		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+	}
+	want := []svgFilterDependency{
+		{PrimitiveIndex: 2, SourceIndex: 0, InputName: "\u00a0accent", InputSlot: "in"},
+		{PrimitiveIndex: 5, SourceIndex: 3, InputName: "tone\u00a0", InputSlot: "in"},
+	}
+	if !reflect.DeepEqual(plan, want) {
+		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
+	}
+}
