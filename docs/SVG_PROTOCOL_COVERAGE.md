@@ -12424,3 +12424,8 @@ Added grouped regression coverage for `@layer first, second;` and nested `@layer
 ## L1801 — important and unlayered cascade precedence (2026-12-19)
 
 Added grouped regression cases for two core cascade rules: normal unlayered author declarations outrank named-layer normal declarations; important declarations reverse named-layer order, with the earliest named layer outranking later and unlayered important declarations (including inline important). Runtime and renderer validation remain pending.
+
+
+## L1802 — nested parent implicit sublayer ordering (2026-12-19)
+
+Added grouped regressions for declarations directly in a parent layer versus declarations in a nested child layer. The tests assert that the parent's implicit sublayer follows nested layers for normal declarations, while the reversed important-layer order allows the nested child layer to win. This matches CSS Cascade Level 5 layer-ordering rules. Runtime and independent-browser validation remain pending.
