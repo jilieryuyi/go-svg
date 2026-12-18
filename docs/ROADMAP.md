@@ -18401,3 +18401,5 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - L1836 adds render-level Marker overflow coverage for UA default, hidden/visible, initial/unset, and inherited parent values, checking both viewport escape and internal paint. Runtime and independent browser verification remain pending.
 - L1837 adds Marker-local viewBox mapping coverage comparing meet, none, and slice in a non-square viewport. Runtime and independent browser verification remain pending.
 - L1838 adds Marker descendant resource-effect coverage for clipPath, mask, and Gaussian blur filter, with pixel-difference and nonempty-paint assertions. Runtime and independent browser verification remain pending.
+ 
+- L1839 adds a grouped regression proving Marker viewport clipping is applied to descendant filter output after `feOffset` expansion: in-viewport output remains visible and out-of-viewport output is clipped. Source/test authoring complete; runtime and independent browser verification remain pending.
