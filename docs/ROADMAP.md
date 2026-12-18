@@ -14443,3 +14443,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Every case compares pixels with an explicit computed-value baseline and checks that output is non-empty.
 - Status: authored and committed; Go tests, gofmt, and independent renderer comparison remain unverified.
 - Next L1353: audit `revert` / `revert-layer` behavior against the parser's actual cascade-layer capabilities before adding expectations.
+ 
+## 2026-12-18 — SVG conformance L1353: clip revert and revert-layer
+
+- Added `TestNestedSVGClipRevertAndRevertLayerCascade` to the existing `clip_test.go`.
+- `revert`: author stylesheet declaration rolls back beyond the presentation hint to initial `auto`.
+- `revert-layer`: higher named author layer rolls back to a lower layer's `clip:rect()`.
+- Static implementation audit confirmed parser support for `@layer`, layer-order tracking, and resolver branches for both keywords; runtime behavior remains unverified.
+- Status: authored and committed; Go tests, gofmt, and independent renderer comparison remain unverified.
+- Next L1354: cover inline `revert-layer`, presentation-hint fallback and important-layer ordering.
