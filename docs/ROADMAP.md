@@ -18095,3 +18095,10 @@ Extended the CSS custom-property boundary audit with grouped regressions for com
 Audited the author cascade path for custom properties, including declaration-level `!important`, stylesheet-versus-inline precedence, and inheritance after local declarations are considered. Added grouped regression coverage for stylesheet-important over inline-normal, inline-important over same unlayered stylesheet-important, and a child's normal local declaration overriding an inherited important ancestor value. Existing inheritance-scope and CSS-wide keyword tests remain complementary. Tests stay in `gradient_test.go`; this audit found no confirmed implementation defect requiring a parser change.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
+
+
+## L1768 — SVG presentation hints and custom-property scope (2026-12-19)
+
+Audited the boundary between SVG presentation attributes and author CSS declarations, including computed-value substitution for `var()` inside a presentation attribute. Added grouped regressions confirming that a matching stylesheet declaration outranks the presentation hint and that a presentation attribute's variable reference resolves against the declaring element's local custom-property environment. Existing `<use>` instance isolation and nested inheritance tests remain in place. Tests are kept in `gradient_test.go`; no implementation change was required by this focused audit.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
