@@ -11980,3 +11980,10 @@ The SVG image source resolver prefers the unqualified SVG 2 href attribute whene
 The bounded layout path carries the previous glyph across adjacent text fragments only while font size and normalized family/weight/style descriptors remain compatible. Whitespace, tabs, explicit breaks, line flushes, and font descriptor changes reset the pair. Grouped regressions cover an adjacent sibling-inline AV pair and a font-size change that must not inherit the previous pair.
 
 **Evidence:** implementation and regression source authored; local execution and independent-renderer comparison pending. This is a narrow pair-kerning improvement, not general text shaping or full CSS Text conformance.
+
+
+## L1727 — foreignObject letter-spacing line measurement
+
+ForeignObject text layout now adds the resolved letter-spacing value between adjacent glyphs. normal maps to zero; positive and negative CSS lengths are accepted through the bounded length resolver, including supported font-relative units. Spacing participates in line-wrap measurement and is suppressed when a line has no preceding glyph.
+
+**Evidence:** implementation and grouped regression source authored; runtime execution and independent-renderer comparison pending. The implementation is limited to the renderer's current rune-based text layout and does not claim full grapheme-cluster shaping.

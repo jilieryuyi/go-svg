@@ -17800,3 +17800,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source, regression and progress documentation committed directly to main; runtime-unverified.
 - **Next:** audit pair continuity across paint-only style changes and nested inline wrappers. No shaping, ligature, or complex-script support is claimed.
+
+
+### Incremental implementation checkpoint — L1727 (2026-12-19)
+
+- Implemented foreignObject letter-spacing in bounded line measurement, including normal, positive lengths, negative lengths, and font-relative units supported by the existing CSS length resolver.
+- Letter spacing contributes between adjacent glyphs, participates in wrap-width calculation, and is not added at the start of a line or after a forced line break.
+- Added grouped regression cases to engine_viewport_test.go for normal, positive, and negative spacing while retaining same-face AV kerning adjustment.
+- **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; runtime-unverified.
+- **Next:** verify inheritance and nested inline boundaries, then audit word-spacing and the SVG kerning presentation attribute separately.

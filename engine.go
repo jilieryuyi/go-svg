@@ -1390,6 +1390,19 @@ func foreignLayoutGlyphAdvance(value rune, metrics foreignLayoutMetrics, budget 
 	return glyph.advance, nil
 }
 
+// foreignLayoutLetterSpacing resolves CSS letter-spacing. Unlike box dimensions, letter-spacing permits negative lengths.
+func foreignLayoutLetterSpacing(metrics foreignLayoutMetrics) (float64, error) {
+	raw := strings.TrimSpace(strings.ToLower(metrics.style["letter-spacing"]))
+	if raw == "" || raw == "normal" { return 0, nil }
+	negative := strings.HasPrefix(raw, "-")
+	value := raw
+	if negative { value = strings.TrimSpace(strings.TrimPrefix(raw, "-")) }
+	spacing, ok := parseForeignCSSLengthWithFont(value, false, metrics.fontSize, metrics.xHeight, metrics.rootFontSize)
+	if !ok { return 0, fmt.Errorf("unsupported foreignObject letter-spacing %q", raw) }
+	if negative { spacing = -spacing }
+	return spacing, nil
+}
+
 func foreignLayoutKerningCompatible(a, b foreignLayoutMetrics) (bool, error) {
 	if a.fontSize != b.fontSize || !strings.EqualFold(strings.TrimSpace(a.style["font-family"]), strings.TrimSpace(b.style["font-family"])) { return false, nil }
 	aw, as, err := normalizeForeignFontDescriptor(a.style["font-weight"], a.style["font-style"])
@@ -2017,6 +2030,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				}
 				advance:=textMetrics.fontSize*2
 				kern:=float64(0)
+				letterSpacing:=float64(0)
 				if r!='\t' {
 					var advanceErr error
 					advance,advanceErr=foreignLayoutGlyphAdvance(r,textMetrics,budget)
@@ -2024,9 +2038,11 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					if previousRuneValid {
 						kern,advanceErr=foreignLayoutGlyphKerning(previousRune,r,textMetrics,budget)
 						if advanceErr!=nil{return advanceErr}
+						letterSpacing,advanceErr=foreignLayoutLetterSpacing(textMetrics)
+						if advanceErr!=nil{return advanceErr}
 					}
 				}
-				if line.width>0&&line.width+advance+kern>contentWidth {
+				if line.width>0&&line.width+advance+kern+letterSpacing>contentWidth {
 					if textMetrics.whiteSpace=="pre-wrap" {
 						// pre-wrap preserves spaces and only takes a soft wrap at an
 						// existing whitespace opportunity; an unbreakable word may overflow.
@@ -2040,12 +2056,12 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 						if err:=flush(false);err!=nil{return err}
 					}
 				}
-				if line.width==0 { kern=0 }
-				if !finiteMatrixValue(line.width+kern) || line.width+kern<0 {
-					return errors.New("invalid foreignObject kerning-adjusted line advance")
+				if line.width==0 { kern=0; letterSpacing=0 }
+				if !finiteMatrixValue(line.width+kern+letterSpacing) || line.width+kern+letterSpacing<0 {
+					return errors.New("invalid foreignObject letter-spacing-adjusted line advance")
 				}
 				if err:=appendForeignTextRun(&line,string(r),textMetrics,&runCount);err!=nil{return err}
-				line.width+=advance+kern
+				line.width+=advance+kern+letterSpacing
 				previousRune=r
 				previousRuneMetrics=textMetrics
 				previousRuneValid=r!='\t'&&r!=' '

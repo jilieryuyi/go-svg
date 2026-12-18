@@ -20004,3 +20004,20 @@ func TestForeignObjectKerningAcrossAdjacentInlineTextRuns(t *testing.T) {
 		})
 	}
 }
+
+// L1727: letter-spacing participates in foreignObject line measurement.
+func TestForeignObjectLetterSpacingAffectsLineWidth(t *testing.T) {
+	face := &fallbackMetricsTestFontFace{supported: map[rune]bool{'A': true, 'V': true}, advanceRatios: map[rune]float64{'A': 0.625, 'V': 0.625}, kernAdjustments: map[[2]rune]float64{{'A', 'V'}: -4}}
+	for _, tc := range []struct{name, spacing string; want float64}{{name: "normal", spacing: "normal", want: 16}, {name: "positive", spacing: "2px", want: 18}, {name: "negative", spacing: "-1px", want: 15}} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			budget.fontProvider = foreignFontProviderAdapter{provider: mappedForeignLayoutFontProvider{"Kerned Sans": face}, budget: budget}
+			style := map[string]string{"font-family": "Kerned Sans", "letter-spacing": tc.spacing}
+			root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: style, children: []*foreignLayoutNode{{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "AV"}}}}}
+			box, err := layoutForeignObjectWithMetricsAndBudget(root, 100, 100, foreignLayoutMetrics{fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: "pre-wrap", style: style}, budget)
+			if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
+			if len(box.lines) != 1 || box.lines[0].width != tc.want || box.lines[0].text != "AV" { t.Fatalf("lines=%#v, want AV width %v", box.lines, tc.want) }
+			if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
+		})
+	}
+}
