@@ -12206,3 +12206,10 @@ Extended CSS-only whitespace handling into @namespace declaration parsing and na
 Audited declaration parsing and corrected the stale comment-removal contract: CSS comments are removed without inserting whitespace, so adjacent tokens may join. Updated stripCSSComments documentation to match the implementation and specification. Fixed stripCSSImportantDeclaration to trim only CSS Syntax whitespace, preserving NBSP and other non-ASCII characters in custom-property values. Added focused regressions in gradient_test.go for comment-joined property/value tokens, comment-like text inside strings, malformed-string recovery at a top-level semicolon, mismatched-delimiter recovery, preservation of subsequent valid declarations, and NBSP preservation in declaration values.
 
 **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+
+### Malformed at-rule recovery (2026-12-19)
+
+Corrected skipCSSAtRule so a malformed prelude does not abort parsing of the rest of the stylesheet once a top-level semicolon or a complete rule block provides a recovery boundary. A raw newline now terminates a bad-string token while scanning an at-rule prelude, allowing recovery at the next top-level boundary. Added focused collectCSSRules regressions for mismatched delimiters and newline-terminated bad strings, asserting that both subsequent qualified rules remain available.
+
+**Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
