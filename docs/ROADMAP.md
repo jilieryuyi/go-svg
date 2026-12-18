@@ -15419,7 +15419,7 @@ Added grouped smooth-quadratic (T) marker-tangent regressions to the existing `p
 
 ## Active SVG Path/Marker conformance increment — L1478 (2026-12-18)
 
-**Status: planned; implementation not started.**
+**Status: in progress; 2/5 tasks complete (40%).**
 
 - [ ] Trace SVG 1.1 §11.6.3 marker orientation from parsed arc endpoint tangents through Marker placement, including transformed paths.
 - [ ] Add a compact grouped arc matrix in the existing `path_parser_test.go` / `marker_test.go` (reuse existing files): radii correction, non-zero rotation, both sweep directions, and large-arc selection.
@@ -15427,7 +15427,7 @@ Added grouped smooth-quadratic (T) marker-tangent regressions to the existing `p
 - [ ] Compare representative rendered Marker orientations against an independent SVG renderer and record any implementation correction.
 - [ ] Run focused Path/Marker tests and the full Go test suite when a working Go environment is available; record exact commands/results.
 
-**Progress:** 0/5 L1478 tasks complete (0%). Runtime verification is currently unavailable through the GitHub repository interface; authored-only checks must not be reported as accepted conformance.
+**Progress:** 2/5 L1478 tasks complete (40%). Runtime verification is still outstanding; authored-only checks must not be reported as accepted conformance.
 
 
 ## 2026-12-18 — L1478 progress update
