@@ -3530,3 +3530,24 @@ func TestCSSVarUnusedAcyclicFallbackDependencyDoesNotInvalidateProperty(t *testi
 		t.Fatalf("resolved value = %q, want primary value #123456 while retaining an acyclic fallback dependency", got)
 	}
 }
+
+
+func TestCSSVarMultipleSubstitutionsPreserveNestedFallbackComponents(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"style": "--gap: 4px; --color: var(--missing, rgb(12, 34, 56))",
+	}}
+	got, err := resolveCSSVariables(n, "calc(var(--gap) * 2) solid var(--color)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	want := "calc(4px * 2) solid rgb(12, 34, 56)"
+	if got != want { t.Fatalf("resolved value = %q, want %q", got, want) }
+}
+
+func TestCSSVarFallbackCommaInsideNestedFunctionIsNotArgumentSeparator(t *testing.T) {
+	n := &svgNode{attrs: map[string]string{
+		"style": "--paint: var(--missing, color-mix(in srgb, red 25%, blue))",
+	}}
+	got, err := resolveCSSVariables(n, "var(--paint, black)")
+	if err != nil { t.Fatalf("resolveCSSVariables() error = %v", err) }
+	want := "color-mix(in srgb, red 25%, blue)"
+	if got != want { t.Fatalf("resolved value = %q, want %q", got, want) }
+}
