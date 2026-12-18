@@ -8918,7 +8918,7 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 		t.Helper()
 		src := strings.NewReplacer("${STYLESHEET}", stylesheet,
 			"${INLINE_CLIP}", inlineClip).Replace(document)
-		if len(presentationHint) > 0 {
+		if len(presentationHint) > 0 && presentationHint[0] != "" {
 			src = strings.Replace(src, `clip="auto"`, `clip="`+presentationHint[0]+`"`, 1)
 		}
 		img, err := Render([]byte(src), Options{Width: 32, Height: 24})
@@ -8937,7 +8937,7 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 	}
 	if painted == 0 { t.Fatal("base-layer clip produced no visible pixels; rollback parity would be vacuous") }
 	cases := []struct {
-		name, stylesheet, inlineClip string
+		name, stylesheet, inlineClip, hint string
 		want *image.RGBA
 	}{
 		{name: "two successive stylesheet var rollbacks",
@@ -8959,7 +8959,7 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 			stylesheet: "@layer base { #nested { clip: "+rect+"; } } "+
 				"#nested { clip: var(--missing-sheet, revert-layer); }"},
 		{name: "inline var rollback reaches presentation hint",
-			inlineClip: "var(--missing-inline, revert-layer)", want: presentation},
+			inlineClip: "var(--missing-inline, revert-layer)", hint: rect, want: presentation},
 		{name: "important mixed var and literal rollback chain",
 			stylesheet: "@layer high, middle, low; "+
 				"@layer high { #nested { clip: var(--missing-high, revert-layer) !important; } } "+
@@ -8971,10 +8971,10 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			want := base
 			if tc.want != nil { want = tc.want }
-			got := render(tc.stylesheet, tc.inlineClip, func() string { if tc.name == "inline var rollback reaches presentation hint" { return rect }; return "" }())
+			got := render(tc.stylesheet, tc.inlineClip, tc.hint)
 			for y := 0; y < 24; y++ {
 				for x := 0; x < 32; x++ {
-					if actual, expected := got.RGBAAt(x, y), base.RGBAAt(x, y); actual != expected {
+					if actual, expected := got.RGBAAt(x, y), want.RGBAAt(x, y); actual != expected {
 						t.Fatalf("rollback chain differs from base-layer raster at (%d,%d): got %#v, want %#v", x, y, actual, expected)
 					}
 				}
