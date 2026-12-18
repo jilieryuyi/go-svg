@@ -1929,6 +1929,8 @@ type svgStyle struct {
 	maskType string
 	stroke color.Color
 	strokeWidth float64
+	// viewportDiagonal is the normalized diagonal of the active SVG user-space viewport.
+	viewportDiagonal float64
 	opacity float64
 	fillOpacity float64
 	strokeOpacity float64
@@ -5922,12 +5924,12 @@ func resolveSVGStrokeCascade(n *svgNode, key string, parent svgStyle) (string, b
 		}
 		switch key {
 		case "stroke-width":
-			parsed := number(value, math.NaN())
+			parsed := svgStrokeLength(value, math.NaN(), parent)
 			return finiteMatrixValue(parsed) && parsed >= 0
 		case "stroke-dasharray":
-			return keyword == "none" || len(parseDashArray(value)) > 0
+			return keyword == "none" || len(parseDashArrayWithViewport(value, parent)) > 0
 		case "stroke-dashoffset":
-			return finiteMatrixValue(number(value, math.NaN()))
+			return finiteMatrixValue(svgStrokeLength(value, math.NaN(), parent))
 		default:
 			return false
 		}
@@ -6264,7 +6266,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case "inherit", "unset":
 			s.strokeWidth = parent.strokeWidth
 		default:
-			parsed := number(v, math.NaN())
+			parsed := svgStrokeLength(v, math.NaN(), parent)
 			if finiteMatrixValue(parsed) && parsed >= 0 {
 				s.strokeWidth = parsed
 			} else {
@@ -6366,7 +6368,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case "inherit", "unset":
 			s.dashArray = append([]float64(nil), parent.dashArray...)
 		default:
-			parsed := parseDashArray(v)
+			parsed := parseDashArrayWithViewport(v, parent)
 			if len(parsed) == 0 {
 				s.dashArray = append([]float64(nil), parent.dashArray...)
 			} else {
@@ -6381,7 +6383,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case "inherit", "unset":
 			s.dashOffset = parent.dashOffset
 		default:
-			parsed := number(v, math.NaN())
+			parsed := svgStrokeLength(v, math.NaN(), parent)
 			if finiteMatrixValue(parsed) {
 				s.dashOffset = parsed
 			} else {
@@ -6605,6 +6607,72 @@ const (
 	// pattern is applied to extremely long SVG geometry.
 	maxSVGDashSegments = 1 << 16
 )
+
+// normalizedSVGViewportDiagonal is the SVG normalized diagonal used by
+// length-percentage stroke properties: hypot(width, height) / sqrt(2).
+func normalizedSVGViewportDiagonal(width, height float64) float64 {
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) || width < 0 || height < 0 {
+		return 0
+	}
+	return math.Hypot(width, height) / math.Sqrt2
+}
+
+// svgStrokeLength resolves a stroke length-percentage in the current SVG
+// user-space viewport. The normalized diagonal is the percentage basis for
+// stroke-width, stroke-dasharray, and stroke-dashoffset.
+func svgStrokeLength(raw string, fallback float64, parent svgStyle) float64 {
+	if parent.viewportDiagonal <= 0 || !finiteMatrixValue(parent.viewportDiagonal) {
+		// Absolute/font-relative lengths remain meaningful without a viewport;
+		// a percentage or viewport-dependent math expression does not.
+		lower := strings.ToLower(strings.TrimSpace(raw))
+		if strings.Contains(lower, "%") || strings.HasPrefix(lower, "calc(") ||
+			strings.HasPrefix(lower, "min(") || strings.HasPrefix(lower, "max(") ||
+			strings.HasPrefix(lower, "clamp(") {
+			return fallback
+		}
+		return nestedSVGLengthWithFont(raw, fallback, 0, parent.fontSize, 16)
+	}
+	return svgViewportLength(raw, fallback, parent.viewportDiagonal, parent.fontSize, 16)
+}
+
+// parseDashArrayWithViewport parses the SVG dash list while retaining CSS
+// length-percentage components (including whitespace inside calc()).
+func parseDashArrayWithViewport(raw string, parent svgStyle) []float64 {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || strings.EqualFold(raw, "none") { return nil }
+	values := make([]float64, 0, min(len(raw)/2+1, maxSVGDashArrayValues))
+	start, depth := 0, 0
+	flush := func(end int) bool {
+		component := strings.TrimSpace(raw[start:end])
+		if component == "" || len(values) >= maxSVGDashArrayValues { return false }
+		value := svgStrokeLength(component, math.NaN(), parent)
+		if !finiteMatrixValue(value) || value < 0 { return false }
+		values = append(values, value)
+		return true
+	}
+	for i := 0; i < len(raw); i++ {
+		switch raw[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth < 0 { return nil }
+		case ',', ' ', '\\t', '\\n', '\\r', '\\f':
+			if depth == 0 {
+				if !flush(i) { return nil }
+				start = i + 1
+				for start < len(raw) && (raw[start] == ',' || raw[start] == ' ' || raw[start] == '\\t' || raw[start] == '\\n' || raw[start] == '\\r' || raw[start] == '\\f') { start++ }
+				i = start - 1
+			}
+		}
+	}
+	if depth != 0 || !flush(len(raw)) || len(values) == 0 { return nil }
+	sum := 0.0
+	for _, value := range values { sum += value; if !finiteMatrixValue(sum) { return nil } }
+	if sum <= 0 { return nil }
+	if len(values)%2 == 1 { values = append(values, values...) }
+	return values
+}
 
 func parseDashArray(raw string) []float64 {
  raw=strings.TrimSpace(raw);if raw==""||raw=="none"{return nil}
@@ -7415,6 +7483,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			contextWidth, contextHeight = viewWidth, viewHeight
 			contextOriginX, contextOriginY = viewX, viewY
 		}
+		containerStyle.viewportDiagonal = normalizedSVGViewportDiagonal(contextWidth, contextHeight)
 		restoreViewport := budget.pushViewport(contextWidth, contextHeight, contextOriginX, contextOriginY)
 		defer restoreViewport()
 	}
@@ -10247,7 +10316,7 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
 	}
 	m:=matrix{a:scaleX,d:scaleY,e:tx,f:ty}
-	base:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
+	base:=svgStyle{fill:color.Black,currentColor:color.Black,visibility:"visible",strokeWidth:1,viewportDiagonal:normalizedSVGViewportDiagonal(vw,vh),opacity:1,fillOpacity:1,strokeOpacity:1,lineCap:"butt",lineJoin:"miter",miterLimit:4}
 	base=styleFor(root,base)
 	rootOpacity:=base.opacity
 	base.opacity=1
