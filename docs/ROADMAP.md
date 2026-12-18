@@ -17837,3 +17837,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - CSS-wide `inherit`/`unset` continue to retain inherited values, while `initial` clears the inherited override and falls back to normal spacing.
 - **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Next:** audit SVG 1.1 `kerning` attribute applicability and determine whether the current text renderer has a conforming consumer.
+
+
+### Incremental implementation checkpoint — L1731 (2026-12-19)
+
+- Added SVG 2/CSS `font-kerning` handling to the bounded foreignObject text path: `auto` and `normal` retain same-face font-table kerning; `none` disables it.
+- Included inherited `font-kerning` in the SVG host-to-foreignObject text-style bridge and extended the existing host-chain regression.
+- Added grouped layout regressions for auto/normal/none using the same AV test font.
+- Normative boundary: SVG 1.1 `kerning` is a distinct legacy property (`auto` or length) for SVG text content elements; SVG 2 removes it and replaces its font-table toggle with `font-kerning`. Native SVG `<text>` rendering remains unsupported in the current renderer, so this change does not claim SVG 1.1 text-element coverage.
+- **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.

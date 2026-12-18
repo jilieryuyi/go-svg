@@ -1428,6 +1428,20 @@ func foreignLayoutWordSpacing(metrics foreignLayoutMetrics, spaceAdvance float64
 	return spacing, nil
 }
 
+// foreignLayoutFontKerningEnabled resolves the inherited CSS font-kerning switch.
+// SVG 2 replaces the removed SVG 1.1 kerning property with this CSS property.
+func foreignLayoutFontKerningEnabled(metrics foreignLayoutMetrics) (bool, error) {
+	raw := strings.ToLower(strings.TrimSpace(metrics.style["font-kerning"]))
+	switch raw {
+	case "", "auto", "normal":
+		return true, nil
+	case "none":
+		return false, nil
+	default:
+		return false, fmt.Errorf("unsupported foreignObject font-kerning %q", raw)
+	}
+}
+
 func foreignLayoutKerningCompatible(a, b foreignLayoutMetrics) (bool, error) {
 	if a.fontSize != b.fontSize || !strings.EqualFold(strings.TrimSpace(a.style["font-family"]), strings.TrimSpace(b.style["font-family"])) { return false, nil }
 	aw, as, err := normalizeForeignFontDescriptor(a.style["font-weight"], a.style["font-style"])
@@ -1440,6 +1454,9 @@ func foreignLayoutKerningCompatible(a, b foreignLayoutMetrics) (bool, error) {
 // foreignLayoutGlyphKerning resolves both characters through the configured
 // fallback chain and applies kerning only when the same face supplies them.
 func foreignLayoutGlyphKerning(left, right rune, metrics foreignLayoutMetrics, budget *temporarySurfaceBudget) (float64, error) {
+	enabled, enabledErr := foreignLayoutFontKerningEnabled(metrics)
+	if enabledErr != nil { return 0, enabledErr }
+	if !enabled { return 0, nil }
 	if budget == nil || budget.fontProvider == nil || strings.TrimSpace(metrics.style["font-family"]) == "" { return 0, nil }
 	families, err := parseForeignFontFamilyList(metrics.style["font-family"])
 	if err != nil { return 0, err }
@@ -1507,7 +1524,7 @@ func foreignObjectInheritedTextMetrics(root *svgNode, host svgStyle) (foreignLay
 	}
 	chain := make([]*svgNode, 0, 8)
 	for node := root; node != nil; node = node.parent { chain = append(chain, node) }
-	properties := []string{"font-family", "font-style", "font-weight", "white-space", "letter-spacing", "word-spacing", "color"}
+	properties := []string{"font-family", "font-style", "font-weight", "font-kerning", "white-space", "letter-spacing", "word-spacing", "color"}
 	for i := len(chain)-1; i >= 0; i-- {
 		node := chain[i]
 		for _, property := range properties {

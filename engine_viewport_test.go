@@ -11270,14 +11270,14 @@ func TestPaintForeignLayoutTreeClipsToOuterViewportTransactionally(t *testing.T)
 }
 
 func TestForeignObjectInheritedTextMetricsResolveSVGHostChain(t *testing.T) {
- root:=&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","white-space":"pre-wrap","letter-spacing":"1.5px","word-spacing":"2px"}}
+ root:=&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","white-space":"pre-wrap","letter-spacing":"1.5px","word-spacing":"2px","style":"font-kerning:none"}}
  group:=&svgNode{name:"g",namespaceURI:svgNamespaceURI,attrs:map[string]string{"font-style":"italic"},parent:root}
  foreign:=&svgNode{name:"foreignObject",namespaceURI:svgNamespaceURI,attrs:map[string]string{"color":"#123456"},parent:group}
  host:=styleFor(foreign,styleFor(group,styleFor(root,svgStyle{fontSize:16,currentColor:color.Black})))
  got,err:=foreignObjectInheritedTextMetrics(foreign,host)
  if err!=nil {t.Fatalf("inherited text context: %v",err)}
  if got.fontSize!=16 || got.lineHeight!=19.2 || got.whiteSpace!="pre-wrap" {t.Fatalf("metrics=%#v",got)}
- want:=map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","font-style":"italic","white-space":"pre-wrap","letter-spacing":"1.5px","word-spacing":"2px","color":"#123456","font-size":"16px"}
+ want:=map[string]string{"font-family":"'Noto Sans', serif","font-weight":"bold","font-style":"italic","font-kerning":"none","white-space":"pre-wrap","letter-spacing":"1.5px","word-spacing":"2px","color":"#123456","font-size":"16px"}
  for key,value:=range want {if got.style[key]!=value {t.Errorf("%s=%q, want %q",key,got.style[key],value)}}
  if _,ok:=got.style["fill"];ok {t.Fatal("SVG fill paint property leaked into XHTML text style")}
 }
@@ -20051,6 +20051,22 @@ func TestForeignObjectWordSpacingAffectsLineWidth(t *testing.T) {
 			box, err := layoutForeignObjectWithMetricsAndBudget(root, 100, 100, foreignLayoutMetrics{fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: tc.whiteSpace, style: style}, budget)
 			if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
 			if len(box.lines) != 1 || box.lines[0].width != tc.want || box.lines[0].text != "A V" { t.Fatalf("lines=%#v, want A V width %v", box.lines, tc.want) }
+			if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
+		})
+	}
+}
+// L1731: SVG 2 font-kerning controls font-table pair adjustments in foreignObject text.
+func TestForeignObjectFontKerningNoneDisablesFontPairAdjustment(t *testing.T) {
+	face := &fallbackMetricsTestFontFace{supported: map[rune]bool{'A': true, 'V': true}, advanceRatios: map[rune]float64{'A': 0.625, 'V': 0.625}, kernAdjustments: map[[2]rune]float64{{'A', 'V'}: -4}}
+	for _, tc := range []struct{name, value string; want float64}{{name: "auto", value: "auto", want: 12}, {name: "normal", value: "normal", want: 12}, {name: "none", value: "none", want: 16}} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			budget.fontProvider = foreignFontProviderAdapter{provider: mappedForeignLayoutFontProvider{"Kerned Sans": face}, budget: budget}
+			style := map[string]string{"font-family": "Kerned Sans", "font-kerning": tc.value}
+			root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: style, children: []*foreignLayoutNode{{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": "pre-wrap"}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "AV"}}}}}
+			box, err := layoutForeignObjectWithMetricsAndBudget(root, 100, 100, foreignLayoutMetrics{fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: "pre-wrap", style: style}, budget)
+			if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
+			if len(box.lines) != 1 || box.lines[0].width != tc.want { t.Fatalf("lines=%#v, want AV width %v", box.lines, tc.want) }
 			if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
 		})
 	}

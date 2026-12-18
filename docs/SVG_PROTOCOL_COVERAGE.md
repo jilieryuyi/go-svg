@@ -12008,3 +12008,10 @@ ForeignObject layout now applies word-spacing to space advances in both preserve
 The inherited text-style bridge from SVG ancestors into the XHTML `foreignObject` layout now transfers `letter-spacing` and `word-spacing`. Existing CSS-wide keyword handling remains in place. The host-chain regression verifies both values alongside font family, style, weight, whitespace, and color.
 
 **Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.
+
+
+## L1731 — SVG 2 font-kerning in foreignObject text
+
+The foreignObject layout path now honors inherited CSS `font-kerning`: `auto`/`normal` use available same-face font kerning tables, while `none` suppresses pair adjustments. This is distinct from the removed-in-SVG-2 SVG 1.1 `kerning` property, whose length form is not aliased here. Native SVG text content elements remain outside the currently implemented rendering path.
+
+**Evidence:** implementation and grouped regression source authored; runtime execution and independent-renderer comparison pending.
