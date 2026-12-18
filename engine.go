@@ -6917,7 +6917,17 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
  advance:=func(){idx=(idx+1)%len(dash);remain=dash[idx];on=idx%2==0}
  for i:=0;i+1<len(path);i++{
   a,b:=path[i],path[i+1];dx,dy:=b.x-a.x,b.y-a.y
-  if math.IsInf(dx,0)||math.IsInf(dy,0)||math.IsNaN(dx)||math.IsNaN(dy){return nil}  length:=math.Hypot(dx,dy);if math.IsNaN(length)||math.IsInf(length,0){return nil};if length==0{continue};pos:=0.0
+  if math.IsInf(dx, 0) || math.IsInf(dy, 0) || math.IsNaN(dx) || math.IsNaN(dy) {
+			return nil
+		}
+		length := math.Hypot(dx, dy)
+		if math.IsNaN(length) || math.IsInf(length, 0) {
+			return nil
+		}
+		if length == 0 {
+			continue
+		}
+		pos := 0.0
   for pos<length{
    if remain<=0{
     zeroDash:=on&&remain==0&&len(current)==0
@@ -6934,7 +6944,8 @@ func splitDashRuns(pts []pathPoint,closed bool,pattern []float64,offset float64)
    }
    segments++
    if segments>maxSVGDashSegments{return nil}
-   step:=math.Min(remain,length-pos)   nextPos:=pos+step
+   step := math.Min(remain, length-pos)
+			nextPos := pos + step
    // Floating-point addition can stop advancing when a tiny dash is applied
    // to a path whose accumulated distance is much larger. Reject instead of
    // spinning forever or allocating an unbounded number of dash fragments.
