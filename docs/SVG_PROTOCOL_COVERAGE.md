@@ -11541,3 +11541,9 @@ Added a conservative Marker content-space clipPath bounds primitive for `userSpa
 Marker content geometry measurement now resolves direct child `clip-path:url(#...)` references and intersects the child's local bounds with a supported `userSpaceOnUse` clipPath AABB before applying the child transform. Missing/cyclic and unsupported references fail closed. The AABB can overestimate non-rectangular/disjoint clip regions; nested descendant clip propagation, objectBoundingBox mapping, mask/filter/opacity and host integration remain incomplete.
 
 **Progress: 3/4 tasks complete (75%); runtime validation pending.**
+
+## 2026-12-18 — L1646: Nested Marker clip-path safety gate
+
+Marker subtree bounds now detect nested descendant `clip-path` references, including references within resolved `<use>` targets. Until recursive clipping is modeled, those subtrees fail closed; cyclic use references also fail closed. This prevents silently treating unclipped subtree geometry as complete paint bounds. It does not implement nested clip rendering.
+
+**Progress: 3/5 tasks complete (60%); runtime validation pending.**
