@@ -13731,3 +13731,11 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Also corrected the L1255 fixture's dynamically assembled group start tag so the referenced-content clip attribute is placed before the closing angle bracket.
 - Status: **Authored — unverified**; no local Go execution or renderer cross-check has been performed.
 - Next L1257: share the same referenced subtree across multiple nested consumers with distinct transforms and clip combinations; verify that no instance inherits another consumer's bounds or compositing surface.
+
+## 2026-12-18 — shared nested-use consumer isolation (L1257)
+
+- Added `TestSharedNestedUseConsumersKeepClipAndOpacityStateInstanceLocal` to `clip_test.go`.
+- Two transformed consumers reuse the same nested referenced subtree and the same objectBoundingBox target/content clips.
+- Pixel probes check each instance's half-frame mapping, one-time group-opacity compositing, clipped exterior, and isolation from a later independent sibling.
+- Status: **Authored — unverified**; local Go execution remains pending.
+- Next L1258: exercise empty and degenerate descendant geometry, plus supported non-finite input handling, as controls around valid consumer bounds. Avoid assuming malformed SVG must render successfully; assert the documented parser/render behavior.
