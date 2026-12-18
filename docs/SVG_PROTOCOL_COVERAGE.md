@@ -12381,3 +12381,9 @@ Compound selector identifier decoding now consumes the active budget. Namespace-
 Added budget-aware namespace prelude parsing and selector rewriting. @namespace source scanning and each rule selector's namespace rewrite now charge the complete source span to an explicit budget before repeated parsing and nested logical-pseudo rewriting. collectCSSRules uses the bounded variants. Grouped tests cover over-budget rejection and exact-budget success, including nested :is() namespace rewriting.
 
 **Known limits:** budgets are currently per style element / selector, not global across the complete document. Stylesheet rule walking, declaration parsing, and namespace-map growth still need cumulative resource review. Runtime tests, browser comparison, and formal acceptance remain pending.
+
+## L1793 — cumulative CSS stylesheet budget across nested at-rules (2026-12-19)
+
+collectCSSRules now passes one per-style-element budget through recursive @media/@layer parsing. Every visited stylesheet slice is charged, nested exhaustion halts parent parsing, and rules emitted by an over-budget style element are rolled back to avoid publishing a partial stylesheet. Added a grouped nested-@media regression test where source size is within budget but cumulative recursive scanning exceeds it.
+
+Declaration scanning, rule-boundary scanning, layer registrations, and namespace-map growth still require explicit cumulative limits. Runtime execution and browser comparison remain pending.
