@@ -1514,3 +1514,13 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 |---|---|---|---|
 | Descriptive children title/desc/metadata | Implemented — unverified | `engine.go`; `TestClipPathDescriptiveAndAnimationChildrenDoNotContributeGeometry` | Execute equivalence test; verify parser handles all metadata forms |
 | Animation children in static rendering | Ignored as non-geometry — unverified | Same grouped equivalence test | Audit full SVG 1.1 animation element set and static-profile behavior |
+
+
+## L1284 — ClipPath use reference URI matrix
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| SVG2 href direct local geometry target | Covered (targeted) — unverified | `clip_test.go`: `TestClipPathUseReferenceHrefVariants` | Execute positive raster assertions |
+| Legacy XLink href fallback | Covered (targeted) — unverified | Same grouped test | Execute namespace-aware parser/render case |
+| Percent-encoded local fragment | Covered (targeted) — unverified | Same grouped test | Execute decoded identifier case |
+| Empty href precedence, missing target, external IRI, foreign namespace, indirect group | Rejected by current renderer — unverified | Same grouped test | Separate renderer limitations from normative errors; audit partial-document error behavior |
