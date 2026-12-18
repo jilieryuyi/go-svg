@@ -1664,3 +1664,8 @@ Grouped regression coverage now checks source-order registration for top-level a
 ### Important and unlayered CSS layer cascade precedence (L1801)
 
 Grouped tests cover normal unlayered precedence and reversed important-layer ordering, including comparison against unlayered stylesheet and inline important declarations. Runtime/browser validation remains pending.
+
+
+### Nested parent/child CSS layer cascade ordering (L1802)
+
+Grouped tests cover normal precedence of a parent's implicit sublayer over its nested child and the reversed important precedence, where the nested child wins. The existing iterative flattening implementation is retained. Runtime/browser validation remains pending.
