@@ -8779,3 +8779,17 @@ Added TestSVGFilterStructuredScriptChildrenAreInert for nested script children i
 Status: Implemented — unverified. CI run currently fails at package import resolution (cmd/svg2image imports github.com/jilieryuyi/svg2image); focused tests have not been executed successfully.
 
 Next L1294: audit script/animation content models across all remaining supported Filter primitives, including feImage's animateTransform exception, and consolidate validation where safe.
+
+
+## L1299 — remaining Filter primitive child content models (2026-12-18)
+
+Normative source: Filter Effects Module Level 1 §§9.5–9.21. The simple primitive content models permit any number of descriptive elements, animate, script, and set in any order. feImage additionally permits animateTransform. The structured parent models are distinct: feMerge permits descriptive elements, feMergeNode, and script; feComponentTransfer and the lighting primitives permit their respective structured children plus descriptive/script content. Nested feMergeNode, feFunc*, and light-source elements retain their own narrower model.
+
+Source audit confirmed the current preflight and specialized parsers already enforce these differences, including before empty-region early returns. Added grouped tests to the existing filter_test.go:
+- TestSVGFilterSimplePrimitiveContentModels: inert-child pixel equivalence across every supported simple Filter primitive, including the feImage animateTransform exception.
+- TestSVGFilterSimplePrimitivesRejectUnsupportedChildren: rejects animateMotion and unsupported child element types across the simple primitive set.
+- TestSVGFilterStructuredParentsRejectDirectAnimationChildren: rejects direct animate/set children on feMerge, feComponentTransfer, feDiffuseLighting, and feSpecularLighting.
+
+No production behavior change was required. Status: Authored — unverified; no local Go test result or independent renderer acceptance is claimed.
+
+Next L1300: audit namespace-expanded names for ordinary simple-primitive child positions, ensuring foreign elements cannot alias SVG descriptive/script/animation elements while foreign XML nested within SVG metadata remains inert.
