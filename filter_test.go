@@ -42344,3 +42344,46 @@ func TestSVGFilterNestedSVGViewportClipLimitsBackdropPublication(t *testing.T) {
 		}
 	}
 }
+
+
+// L1337: a clip-path on a container must constrain the contribution published
+// to its enclosing backdrop, not merely the container's visible composite.
+// The later sibling probes BackgroundAlpha outside and inside the clip.
+func TestSVGFilterGroupClipPathLimitsBackdropPublication(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<clipPath id="group-clip">
+				<rect x="2" y="1" width="2" height="2"/>
+			</clipPath>
+			<filter id="read-parent-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+			<filter id="probe-parent-alpha">
+				<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+			</filter>
+		</defs>
+		<g enable-background="new">
+			<rect x="0" y="1" width="8" height="2" fill="#d02010" opacity="0.5"/>
+			<g clip-path="url(#group-clip)">
+				<rect x="1" y="1" width="5" height="2" fill="#20c040" filter="url(#read-parent-alpha)"/>
+			</g>
+			<rect x="0" y="1" width="8" height="2" fill="#2040e0" filter="url(#probe-parent-alpha)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render group clip-path backdrop fixture: %v", err)
+	}
+	for y := 1; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 2 && x < 4 {
+				if got.A < 238 || got.A > 242 || got.B == 0 {
+					t.Fatalf("inside clip at (%d,%d) = %#v; want backdrop contribution from clipped green content", x, y, got)
+				}
+			} else if got.A < 190 || got.A > 193 {
+				t.Fatalf("outside clip at (%d,%d) = %#v; clipped-out green content leaked into parent backdrop", x, y, got)
+			}
+		}
+	}
+}
