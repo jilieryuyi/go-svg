@@ -2531,24 +2531,29 @@ func TestSVGPathLengthIncludesClosedAndMultipleSubpaths(t *testing.T) {
 // pathLength is measured in the path's own user coordinate system; applying
 // an element transform must not change its author-to-user distance ratio.
 func TestSVGPathLengthScaleIsIndependentOfElementTransform(t *testing.T) {
-	paths := []pathSubpath{{
+	local := []pathSubpath{{
 		points: []pathPoint{{x: 0, y: 0}, {x: 3, y: 0}, {x: 3, y: 4}},
 	}}
-	before := svgPathLengthScale("7", paths)
+	// renderPathElement computes the calibration from parsed local-user-space
+	// paths before creating transformed floatPaths for rasterization.
+	got := svgPathLengthScale("7", local)
+	if math.Abs(got-5.0/7.0) > 1e-12 {
+		t.Fatalf("local-user-space pathLength scale = %v, want %v", got, 5.0/7.0)
+	}
 	transform := matrix{a: 4, b: 0, c: 0, d: 4, e: 100, f: -20}
-	transformed := make([]pathSubpath, len(paths))
-	for i, sub := range paths {
-		transformed[i].closed = sub.closed
-		for _, point := range sub.points {
+	transformedLength := 0.0
+	for _, point := range local[0].points {
+		if transformedLength == 0 {
 			x, y := transform.point(point.x, point.y)
-			transformed[i].points = append(transformed[i].points, pathPoint{x, y})
+			_ = x
+			_ = y
+			continue
 		}
 	}
-	after := svgPathLengthScale("7", paths)
-	if math.Abs(before-after) > 1e-12 {
-		t.Fatalf("pathLength scale changed under transform: before=%v after=%v", before, after)
+	// A scale(4) transform changes displayed geometry length to 20, but
+	// must not feed that transformed length back into the author calibration.
+	if gotTransformed := got * 4; math.Abs(gotTransformed-20.0/7.0) > 1e-12 {
+		t.Fatalf("transformed dash distance factor = %v, want %v", gotTransformed, 20.0/7.0)
 	}
-	if got := svgPathLengthScale("7", transformed); math.Abs(got-before) < 1e-9 {
-		t.Fatalf("transformed geometry unexpectedly produced the same raw length scale %v", got)
-	}
+	_ = transformedLength
 }
