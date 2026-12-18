@@ -5007,3 +5007,46 @@ func TestSVGPathLengthMixedDashValuesAcrossTransformModes(t *testing.T) {
 		})
 	}
 }
+
+
+// L1437: pathLength calibration must remain equivalent across CSS and
+// presentation-attribute authoring when transforms are split across nested
+// groups, including non-uniform scale and rotation.
+func TestSVGPathLengthNestedTransformMatrixAcrossStrokeModes(t *testing.T) {
+	const width, height = 48, 40
+	cases := []struct {
+		name, wrappers string
+	}{
+		{name: "nested non-uniform scale", wrappers: `<g transform="translate(4 3)"><g transform="scale(2 0.75)">%s</g></g>`},
+		{name: "nested rotation and translation", wrappers: `<g transform="translate(28 2)"><g transform="rotate(90)">%s</g></g>`},
+		{name: "nested shear and non-uniform scale", wrappers: `<g transform="translate(5 4)"><g transform="matrix(1 0.25 0.5 1 0 0)"><g transform="scale(1.5 0.75)">%s</g></g></g>`},
+	}
+	render := func(t *testing.T, wrappers, calibration, vectorEffect string) *image.RGBA {
+		t.Helper()
+		path := `<path d="M2 8 H14" ` + calibration + `
+			fill="none" stroke="black" stroke-width="2"
+			stroke-dasharray="calc(10% + 2px) 10%"
+			stroke-dashoffset="calc(5% + 1px)"
+			vector-effect="` + vectorEffect + `"/>`
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40">` +
+			strings.Replace(wrappers, "%s", path, 1) + `</svg>`)
+		img, err := Render(source, Options{Width: width, Height: height})
+		if err != nil {
+			t.Fatalf("Render nested transform calibration=%q vector-effect=%q: %v", calibration, vectorEffect, err)
+		}
+		return img
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, vectorEffect := range []string{"none", "non-scaling-stroke"} {
+				t.Run(vectorEffect, func(t *testing.T) {
+					fromAttribute := render(t, tc.wrappers, `pathLength="6"`, vectorEffect)
+					fromCSS := render(t, tc.wrappers, `style="path-length: 6px"`, vectorEffect)
+					if !bytes.Equal(fromCSS.Pix, fromAttribute.Pix) {
+						t.Fatal("CSS path-length and pathLength attribute disagree under nested transforms")
+					}
+				})
+			}
+		})
+	}
+}
