@@ -1825,3 +1825,10 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-044 | §14.3.5 nested clipping semantics | A clip-path on an individual child intersects that child's silhouette before sibling OR composition; resource-level clip-path intersection remains a known gap | `engine.go`; `clip_test.go`: `TestClipPathChildClipPathIntersectsBeforeSiblingUnion` | Authored — unverified (child-level); resource-level unsupported gap | Implement and test clip-path on the ClipPath resource itself, then compare both forms against a reference renderer |
+
+
+## L1287 — clip-path on the ClipPath resource
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-045 | §14.3.5 resource-level nested clipping | A valid clip-path on a clipPath intersects the aggregate silhouette after child silhouettes are OR-combined; inner userSpaceOnUse and objectBoundingBox coordinate modes are both exercised | `engine.go`; `clip_test.go`: `TestClipPathResourceClipPathIntersectsAggregateSilhouette` | Authored — unverified | Verify resource-level intersection with multi-child resources, transforms, and cycles; compare fractional edge coverage with browser reference output |
