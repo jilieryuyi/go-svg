@@ -11973,3 +11973,10 @@ Wrap-boundary follow-up: trimmed collapsed-space advance now comes from the orig
 The SVG image source resolver prefers the unqualified SVG 2 href attribute whenever it is present. The legacy XLink xlink:href value is consulted only when the SVG 2 attribute is absent; a present-but-empty or whitespace-only href does not activate legacy fallback. The existing alternate-prefix test covers namespace-URI based XLink recognition. Grouped regressions for both precedence branches are in image_element_test.go.
 
 **Evidence:** source audit and regression source authored; local execution, independent-renderer comparison, and acceptance remain pending. This SVG 2 compatibility note is tracked separately from the SVG 1.1 clause denominator.
+
+
+## L1726 — foreignObject pair kerning across adjacent inline text fragments
+
+The bounded layout path carries the previous glyph across adjacent text fragments only while font size and normalized family/weight/style descriptors remain compatible. Whitespace, tabs, explicit breaks, line flushes, and font descriptor changes reset the pair. Grouped regressions cover an adjacent sibling-inline AV pair and a font-size change that must not inherit the previous pair.
+
+**Evidence:** implementation and regression source authored; local execution and independent-renderer comparison pending. This is a narrow pair-kerning improvement, not general text shaping or full CSS Text conformance.

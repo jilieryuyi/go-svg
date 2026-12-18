@@ -17790,3 +17790,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** regression and documentation committed directly to main; runtime-unverified. GitHub Actions failures remain waived as requested.
 - **Next:** continue the image-resource protocol matrix with data-URI MIME parameters, percent-encoding and Base64 edge cases; keep unsupported external resources fail-closed.
+
+
+### Incremental implementation checkpoint — L1726 (2026-12-19)
+
+- Extended bounded foreignObject pair-kerning continuity across adjacent text fragments, including sibling inline spans, when font size, family, weight, and style match.
+- Font descriptor or size changes reset the pair; whitespace, tabs, explicit line breaks, and line flushes continue to reset pair state.
+- Added grouped regressions in engine_viewport_test.go for same-font cross-inline kerning and font-size boundary reset; no new test file.
+- **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source, regression and progress documentation committed directly to main; runtime-unverified.
+- **Next:** audit pair continuity across paint-only style changes and nested inline wrappers. No shaping, ligature, or complex-script support is claimed.

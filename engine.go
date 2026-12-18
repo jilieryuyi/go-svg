@@ -1390,6 +1390,15 @@ func foreignLayoutGlyphAdvance(value rune, metrics foreignLayoutMetrics, budget 
 	return glyph.advance, nil
 }
 
+func foreignLayoutKerningCompatible(a, b foreignLayoutMetrics) (bool, error) {
+	if a.fontSize != b.fontSize || !strings.EqualFold(strings.TrimSpace(a.style["font-family"]), strings.TrimSpace(b.style["font-family"])) { return false, nil }
+	aw, as, err := normalizeForeignFontDescriptor(a.style["font-weight"], a.style["font-style"])
+	if err != nil { return false, err }
+	bw, bs, err := normalizeForeignFontDescriptor(b.style["font-weight"], b.style["font-style"])
+	if err != nil { return false, err }
+	return aw == bw && as == bs, nil
+}
+
 // foreignLayoutGlyphKerning resolves both characters through the configured
 // fallback chain and applies kerning only when the same face supplies them.
 func foreignLayoutGlyphKerning(left, right rune, metrics foreignLayoutMetrics, budget *temporarySurfaceBudget) (float64, error) {
@@ -1943,6 +1952,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 		line:=foreignLayoutLine{x:box.x+padding[3],y:cursorY+metrics.fontSize,top:cursorY,width:0,height:metrics.lineHeight}
 		lineAfterExplicitBreak := false
 		flush:=func(force bool) error {
+			previousRuneValid = false
 			if force || line.text!="" || len(box.lines)==0 {
 				align := strings.ToLower(strings.TrimSpace(metrics.style["text-align"]))
 				offset := 0.0
@@ -1969,15 +1979,21 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 			return nil
 		}
 		var pendingCollapsedSpace *foreignLayoutMetrics
+		var previousRune rune
+		var previousRuneMetrics foreignLayoutMetrics
+		previousRuneValid := false
 		var appendTextWithMetrics func(string, foreignLayoutMetrics) error
 		appendTextWithMetrics=func(raw string, textMetrics foreignLayoutMetrics)error{
 			raw = strings.ReplaceAll(raw, "\r\n", "\n")
 			raw = strings.ReplaceAll(raw, "\r", "\n")
 			raw = strings.ReplaceAll(raw, "\f", "\n")
 			collapsesWhitespace := textMetrics.whiteSpace=="normal"||textMetrics.whiteSpace=="nowrap"||textMetrics.whiteSpace=="pre-line"
-				var previousRune rune
-				previousRuneValid := false
-				for _,r:=range raw {
+				if previousRuneValid {
+				compatible, compatibilityErr := foreignLayoutKerningCompatible(previousRuneMetrics, textMetrics)
+				if compatibilityErr != nil { return compatibilityErr }
+				if !compatible { previousRuneValid = false }
+			}
+			for _,r:=range raw {
 					if collapsesWhitespace && strings.ContainsRune(" \t\r\n\f",r) && !(textMetrics.whiteSpace=="pre-line" && r=='\n') {
 						previousRuneValid=false
 						if line.text!="" && pendingCollapsedSpace==nil { pending:=textMetrics; pendingCollapsedSpace=&pending }
@@ -2031,6 +2047,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				if err:=appendForeignTextRun(&line,string(r),textMetrics,&runCount);err!=nil{return err}
 				line.width+=advance+kern
 				previousRune=r
+				previousRuneMetrics=textMetrics
 				previousRuneValid=r!='\t'&&r!=' '
 				lineAfterExplicitBreak=false
 			}

@@ -19984,3 +19984,23 @@ func TestForeignObjectKerningStopsAtFallbackFaceBoundary(t *testing.T) {
 	}
 	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
 }
+
+
+// L1726: pair kerning may continue across adjacent inline fragments only when font descriptors and sizes match.
+func TestForeignObjectKerningAcrossAdjacentInlineTextRuns(t *testing.T) {
+	face := &fallbackMetricsTestFontFace{supported: map[rune]bool{'A': true, 'V': true}, advanceRatios: map[rune]float64{'A': 0.625, 'V': 0.625}, kernAdjustments: map[[2]rune]float64{{'A','V'}: -4}}
+	for _, tc := range []struct{name string; secondStyle map[string]string; want float64}{{name:"same font", want:16}, {name:"font-size change", secondStyle:map[string]string{"font-size":"20px"}, want:30}} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget:=&temporarySurfaceBudget{}
+			budget.fontProvider=foreignFontProviderAdapter{provider:mappedForeignLayoutFontProvider{"Kerned Sans":face},budget:budget}
+			root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root",style:map[string]string{"font-family":"Kerned Sans"},children:[]*foreignLayoutNode{
+				{kind:foreignLayoutInline,tag:"span",style:map[string]string{"white-space":"pre-wrap"},children:[]*foreignLayoutNode{{kind:foreignLayoutText,text:"A"}}},
+				{kind:foreignLayoutInline,tag:"span",style:tc.secondStyle,children:[]*foreignLayoutNode{{kind:foreignLayoutText,text:"V"}}},
+			}}
+			box,err:=layoutForeignObjectWithMetricsAndBudget(root,100,100,foreignLayoutMetrics{fontSize:16,rootFontSize:16,xHeight:8,lineHeight:19.2,lineHeightScale:1.2,whiteSpace:"pre-wrap",style:map[string]string{"font-family":"Kerned Sans"}},budget)
+			if err!=nil {t.Fatalf("layout: %v",err)}
+			if len(box.lines)!=1||box.lines[0].width!=tc.want||box.lines[0].text!="AV" {t.Fatalf("lines=%#v, want AV width %v",box.lines,tc.want)}
+			if err:=budget.closeForeignFontFaces();err!=nil {t.Fatal(err)}
+		})
+	}
+}
