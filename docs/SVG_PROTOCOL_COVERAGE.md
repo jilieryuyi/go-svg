@@ -8725,3 +8725,16 @@ Added TestSVGFilterStructuredChildrenConditionalProcessing in the existing filte
 Status: Implemented — unverified. Local focused Go execution and independent browser/WPT comparison remain pending.
 
 Next L1290: audit nested child content models and define empty eligible-child semantics for each structured primitive.
+
+
+## L1290 — zero-child feMerge semantics (2026-12-18)
+
+Normative source: Filter Effects Module Level 1, §9.16 (feMerge) defines its content model as any number of descriptive elements, feMergeNode, and script elements; the specification explicitly permits any number of merge-node subelements. Zero is therefore valid.
+
+Removed the incorrect requirement for at least one feMergeNode from both preflight validation and execution. With no effective inputs, the output surface remains transparent black. This also covers the case where all child merge nodes are excluded before the Filter graph is evaluated.
+
+Added TestSVGFilterMergeAllowsNoMergeNodes in the existing filter_test.go: explicit empty feMerge and all feMergeNode children excluded by conditional processing. Both cases require no rendering error and transparent output.
+
+Status: Implemented — unverified; focused Go execution and browser/WPT comparison are still pending.
+
+Next L1291: verify feComponentTransfer zero/partial function semantics and lighting primitive light-source cardinality/content-model rules. Avoid adding test files; extend filter_test.go.
