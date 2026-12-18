@@ -8665,3 +8665,19 @@ Added coverage for SVG 1.1 §5.8.6: conditional attributes on the referenced `cl
 Regression locations: `clip_test.go`, `TestClipPathConditionalAttributesDoNotDisableReference`; `use_test.go`, `TestUseReferenceIgnoresTargetRootConditionalAttributes`.
 
 Status: **Authored — unverified**. Next L1286: audit mask, pattern, and gradient resource-root applicability.
+
+
+## L1286 — conditional attributes on Mask, Pattern, and Gradient resource roots (2026-12-18)
+
+Audited the remaining paint-server resource roots named by L1285. Conditional-processing attributes on a referenced `mask`, `pattern`, `linearGradient`, or `radialGradient` root must not suppress the referencing graphics element. This is distinct from ordinary conditional processing on rendered descendant graphics.
+
+Added grouped regressions to the existing module test files:
+- `mask_test.go`, `TestMaskConditionalAttributesDoNotDisableReference`: all three test attributes are placed on the Mask root; an ineligible full-size child is skipped while a valid half-width child still defines the visible mask region.
+- `pattern_test.go`, `TestPatternConditionalAttributesDoNotDisableReference`: all three attributes are placed on the Pattern root; an ineligible full-tile child is skipped while the eligible half-tile child paints and repeats.
+- `gradient_test.go`, `TestGradientConditionalAttributesDoNotDisableReference`: all three attributes are placed on the linearGradient root; its stop list still produces the expected red-to-blue paint.
+
+The implementation paths already treat these nodes as referenced resources rather than rendered graphics roots: Mask and Pattern descendants pass through `renderNode`, so their own conditional tests remain active; gradient stops are consumed by the paint-server parser. No production-code change was justified by this audit.
+
+Status: **Authored — unverified**; local Go execution and independent browser/WPT comparison remain pending. These tests must not be counted as verified coverage until executed.
+
+Next L1287: audit conditional-processing applicability for the remaining referenced rendering resources, especially `marker` and `filter` roots, and distinguish root-resource behavior from conditional processing of their rendered descendants.
