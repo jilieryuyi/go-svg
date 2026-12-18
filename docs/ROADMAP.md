@@ -17058,3 +17058,13 @@ Audited reverse input-region propagation for `feTile` and all supported `feConvo
 - [x] Audit complete-domain versus local-kernel sampling semantics.
 - [x] Add consolidated Tile/ConvolveMatrix edge-mode dependency tests.
 - [ ] Run focused filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
+
+
+## 2026-12-19 — L1658: nested Filter reference and resource-lifecycle audit
+
+Audited nested `feImage`-embedded SVG Filter execution, same-document Filter cycles, shared reference-depth accounting, and temporary-surface rollback. Existing regressions already cover nested Filter failure/retry, backdrop and named-result isolation, mixed reference-kind depth boundaries, over-depth rejection for empty `feImage` regions, and temporary pixel rollback. Added one missing focused lifecycle case to the existing `filter_test.go`: `TestSVGFilterSameReferenceCanBeReusedSequentially` invokes the same Filter resource three times with a shared budget and checks pixel output, recursion-stack cleanup, and zero outstanding temporary pixels after each invocation. No production-code defect was demonstrated by this audit.
+
+**Progress: 2/3 tasks complete (67%); runtime validation pending.**
+- [x] Audit nested Filter cycles, aggregate reference depth, and error-path resource cleanup.
+- [x] Add a same-resource sequential reuse regression beside existing Filter lifecycle tests.
+- [ ] Run focused Filter tests, full Go tests, vet, race checks, and compare with an independent SVG renderer.
