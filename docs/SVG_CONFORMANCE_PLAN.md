@@ -10986,6 +10986,8 @@ Extended the existing `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` table
 
 ## L1523 — preserveAspectRatio meet/slice for referenced symbol instances
 
+**Progress: 3/4 tasks complete (75%); the remaining task is runtime execution and independent-renderer comparison.**
+
 Extended the consolidated objectBoundingBox/use-instance pixel matrix with `symbol viewBox` cases using `xMidYMid meet` and `xMidYMid slice`. The sample points distinguish the first and second halves of the measured instance bounds. Cases remain in `engine_viewport_test.go`; no test file was added.
 
 **Status: regression source authored and committed; runtime-unverified.** Next verify that analytical geometry bounds agree with raster viewport clipping for letterboxed meet and cropped slice instances, then compare against an independent SVG renderer. Do not mark conformance or overall SVG coverage as complete.
