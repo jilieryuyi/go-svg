@@ -5828,7 +5828,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 				} else if _, _, valid := parseSVG11ClipValue(layered); valid {
 					s.clip = strings.TrimSpace(layered)
 				}
-			} else if !sheetOK || inlineWins {
+			} else {
 				// Once all author declarations in the relevant layer are
 				// removed, the presentation hint remains the lower origin.
 				if hint, exists := n.attrs["clip"]; exists && svgPresentationAttributeApplies(n, "clip") {
