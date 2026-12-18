@@ -3676,6 +3676,18 @@ func stripCSSComments(raw string) string {
 }
 // splitCSSDeclarations separates declarations only at top-level semicolons.
 func splitCSSDeclarations(raw string) []string {
+	budget := maxCSSHasTraversalNodes
+	declarations, ok := splitCSSDeclarationsWithinBudget(raw, &budget)
+	if !ok { return nil }
+	return declarations
+}
+
+// splitCSSDeclarationsWithinBudget charges the declaration block once before
+// tokenization, preventing repeated declaration scans from escaping a caller's
+// cumulative stylesheet budget.
+func splitCSSDeclarationsWithinBudget(raw string, budget *int) ([]string, bool) {
+	if budget == nil || len(raw) > *budget { if budget != nil { *budget = 0 }; return nil, false }
+	*budget -= len(raw)
 	var declarations []string
 	start := 0
 	var stack []byte
@@ -3748,7 +3760,7 @@ func splitCSSDeclarations(raw string) []string {
 	if invalid {
 		return append(declarations, "")
 	}
-	return append(declarations, raw[start:])
+	return append(declarations, raw[start:]), true
 }
 // splitCSSPropertyValue finds the first top-level colon and rejects unbalanced
 // strings or delimiters instead of accepting a partial declaration.
@@ -5591,6 +5603,13 @@ func cssQualifiedNameEndWithinBudget(s string, start int, budget *int) (string, 
 }
 
 func cssRuleBlockBounds(raw string) (int, int, bool) {
+	budget := maxCSSHasTraversalNodes
+	return cssRuleBlockBoundsWithinBudget(raw, &budget)
+}
+
+func cssRuleBlockBoundsWithinBudget(raw string, budget *int) (int, int, bool) {
+	if budget == nil || len(raw) > *budget { if budget != nil { *budget = 0 }; return -1, -1, false }
+	*budget -= len(raw)
 	quote := byte(0)
 	open, depth := -1, 0
 	overDepth := false
@@ -5805,7 +5824,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 				atName := strings.ToLower(raw[1:nameEnd])
 				if atName == "media" {
 					rest := strings.TrimLeft(raw[nameEnd:], " \t\r\n\f")
-					open, close, blockOK := cssRuleBlockBounds(rest)
+					open, close, blockOK := cssRuleBlockBoundsWithinBudget(rest, budget)
 					if !blockOK || open < 0 || close < 0 { return }
 					mediaQuery := cssTrimWhitespace(stripCSSComments(rest[:open]))
 					if cssMediaQueryMatchesSVG(mediaQuery) {
@@ -5887,7 +5906,9 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 			decls := map[string]string{}
 			imps := map[string]bool{}
 			declOrder := map[string]int{}
-			for declarationIndex, declaration := range splitCSSDeclarations(body) {
+			declarations, declarationsOK := splitCSSDeclarationsWithinBudget(body, budget)
+			if !declarationsOK { return }
+			for declarationIndex, declaration := range declarations {
 				property, value, ok := splitCSSPropertyValue(declaration)
 				if !ok { continue }
 				key, ok := decodeCSSPropertyName(property)
