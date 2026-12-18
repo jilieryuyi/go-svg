@@ -1312,3 +1312,10 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-031 | §14.3.2 nested clipping of ClipPath child containers | A group inside the outer ClipPath applies a second ClipPath to its child rectangle; the referencing target is restricted to the intersection, with exterior probes on all four sides | `clip_test.go`: `TestNestedGroupClipPathIntersectsOuterClipPathSubtree` | Authored — unverified | Run focused/full tests; audit `<use>` descendants and their inherited clipping rules |
+
+
+## L1275 — clip-rule propagation through ClipPath use instances
+
+| ID | SVG 1.1 clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-032 | §14.3.2 ClipPath child graphics and referenced content | Two `<use>` children reference the same compound path; one inherits resource-level `evenodd`, while the other overrides to `nonzero`, preserving per-instance hole/fill behavior | `clip_test.go`: `TestClipPathUseInheritsAndOverridesClipRulePerInstance` | Authored — unverified | Run focused/full tests; audit remaining child element categories and explicit unsupported cases |
