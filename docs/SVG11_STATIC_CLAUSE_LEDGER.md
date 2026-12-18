@@ -2190,3 +2190,11 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-OBJECT-BBOX-010 | SVG 1.1 Clipping Paths; SVG Use Element; SVG coordinate systems | objectBoundingBox clipping maps a symbol viewBox through use viewport sizing; zero-width referenced geometry yields no valid object bounding box | `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regressions authored/committed — runtime unverified | Verify referenced svg viewport variants and nonzero-height degeneracy |
+
+
+## L1522 — referenced SVG viewport and degenerate object bounds
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-OBJECT-BBOX-011 | SVG 1.1 Clipping Paths; SVG Use Element; SVG coordinate systems | objectBoundingBox clipping maps referenced nested `svg` viewBox instances through `use` viewport sizing; zero-height referenced geometry, like zero-width geometry, contributes no valid object bounding box | `engine_viewport_test.go`: `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` | Pixel regressions authored/committed — runtime unverified | Verify nested SVG viewport sizing, both degenerate axes, and transform/viewBox interactions by executing tests and comparing a reference renderer |
+
