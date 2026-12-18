@@ -24,6 +24,12 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
+### L1715 — foreignObject nowrap soft-wrapping behavior
+
+- Added a behavioral contrast: `normal` collapses spaces and wraps at a whitespace opportunity; `nowrap` collapses spaces but suppresses soft wrapping.
+- Grouped regression is in `engine_viewport_test.go`.
+- Behavior implementation: 100% (existing code path); regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
 ### L1714 — foreignObject white-space CSS-wide keywords
 
 - `inherit` and `unset` retain the parent computed white-space mode; `initial` resets it to `normal`.
