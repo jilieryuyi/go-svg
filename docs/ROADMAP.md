@@ -16296,3 +16296,16 @@ Added a pixel regression for `clipPathUnits="objectBoundingBox"` applied directl
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
 
 Regression is grouped in `engine_viewport_test.go`; no new test file or production change was made. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
+
+
+## 2026-12-18 — L1598: transformed geometry bounds for use objectBoundingBox clips
+
+Added a pixel regression for two `<use>` instances referencing a translated group whose rectangle has a non-zero local x coordinate. The test checks that the objectBoundingBox frame is derived from the referenced geometry in its local coordinate system, then composed with the referenced group's transform and each instance's placement. Boundary pixels are asserted on both instances.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover a referenced group with a non-identity transform and non-zero local geometry origin.
+- [x] Assert normalized clipping after transform composition and per-instance x placement.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
+
+Regression is grouped in `engine_viewport_test.go`; no production change or new test file was made. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
