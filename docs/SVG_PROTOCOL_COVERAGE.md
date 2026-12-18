@@ -12725,3 +12725,12 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+### Marker viewBox and preserveAspectRatio mapping (L1837)
+
+- [x] Cover a non-square Marker viewport with square viewBox.
+- [x] Compare `xMidYMid meet`, `none`, and `xMidYMid slice` mappings.
+- [x] Assert each mapping produces a distinct render.
+- [x] Assert Marker content remains visible in all mapping modes.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
