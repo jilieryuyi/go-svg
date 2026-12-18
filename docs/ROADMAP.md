@@ -15726,34 +15726,14 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [ ] Execute focused Pattern href tests and full Go tests; compare behavior with an independent SVG renderer.
 
 
-## 2026-12-18 — SVG 1.1 clip applicability/render-path audit L1492
+## 2026-12-18 — SVG 1.1 clip applicability/render-path audit L1492 (superseded)
 
-**Status: source inventory complete; element-specific render-path verification pending.**
-
-- [x] Re-read `svg11PropertyAppliesTo`: the CSS property applicability set includes `svg`, `symbol`, `image`, `foreignObject`, `pattern`, and `marker`.
-- [x] Confirm Pattern and Marker each have dedicated post-content clip application paths, and nested `svg` has a viewport-aware clip composition path.
-- [x] Confirm `svg11ClipBounds` resolves `auto` edges from the current viewBox origin/extents when a viewBox is present, otherwise from the active viewport extents.
-- [ ] Trace `symbol` through `use` expansion and determine whether the symbol instance needs a clip surface in its mapped viewBox coordinates.
-- [ ] Inventory `image` and `foreignObject` rendering support; distinguish unsupported renderers from missing clip application rather than adding unreachable behavior.
-- [ ] Add grouped regressions only for supported, reachable element paths; keep them in existing clip/Pattern/Marker test files.
-- [ ] Run focused and full Go tests, then compare supported cases with an independent SVG renderer.
-
-**Next:** resolve the symbol/use clip path first, then classify image/foreignObject support. This is a scoped SVG 1.1 clip workstream, not an overall protocol-coverage percentage. All runtime and external-renderer checks remain pending.
+This initial source inventory is retained as a historical checkpoint. The subsequent L1493 audit completed the symbol/use and image/foreignObject render-path trace, found the positive-size foreignObject clip gap, and L1494 records the implementation. See the active checklist below; runtime and independent-renderer verification remain pending.
 
 
-## 2026-12-18 — SVG 1.1 clip applicability/render-path audit L1492
+## 2026-12-18 — SVG 1.1 clip applicability/render-path audit L1492 (superseded)
 
-**Status: source inventory complete; element-specific render-path verification pending.**
-
-- [x] Re-read `svg11PropertyAppliesTo`: the CSS property applicability set includes `svg`, `symbol`, `image`, `foreignObject`, `pattern`, and `marker`.
-- [x] Confirm Pattern and Marker each have dedicated post-content clip application paths, and nested `svg` has a viewport-aware clip composition path.
-- [x] Confirm `svg11ClipBounds` resolves `auto` edges from the current viewBox origin/extents when a viewBox is present, otherwise from the active viewport extents.
-- [ ] Trace `symbol` through `use` expansion and determine whether the symbol instance needs a clip surface in its mapped viewBox coordinates.
-- [ ] Inventory `image` and `foreignObject` rendering support; distinguish unsupported renderers from missing clip application rather than adding unreachable behavior.
-- [ ] Add grouped regressions only for supported, reachable element paths; keep them in existing clip/Pattern/Marker test files.
-- [ ] Run focused and full Go tests, then compare supported cases with an independent SVG renderer.
-
-**Next:** resolve the symbol/use clip path first, then classify image/foreignObject support. This is a scoped SVG 1.1 clip workstream, not an overall protocol-coverage percentage. All runtime and external-renderer checks remain pending.
+This initial source inventory is retained as a historical checkpoint. The subsequent L1493 audit completed the symbol/use and image/foreignObject render-path trace, found the positive-size foreignObject clip gap, and L1494 records the implementation. See the active checklist below; runtime and independent-renderer verification remain pending.
 
 
 ## Active SVG 1.1 protocol audit — clip applicability (2026-12-18)
@@ -15769,13 +15749,4 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 **Validation limitation:** source and test changes are committed, but Go tests and gofmt were not run in this environment. The new tests are authored, not passing evidence. Do not count this item as verified conformance or as 100% protocol coverage. See L1494 in `SVG11_STATIC_CLAUSE_LEDGER.md`. GitHub Actions runner-allocation failures remain temporarily waived as requested; they are not test-pass evidence.
 
 
-**Status: source audit complete; implementation gap confirmed; 0/1 implementation tasks complete.**
-
-- [x] Trace `clip` applicability for `svg`, `symbol`, `image`, and `foreignObject`.
-- [x] Confirm referenced `symbol` is promoted to an `svg` instance and reaches the nested viewport clip wrapper.
-- [x] Confirm `image` applies the legacy clip rectangle during transformed image sampling.
-- [ ] Implement the SVG 1.1 `clip:rect()` intersection for positive-size `foreignObject` content in `foreignObjectViewportDeviceClip`.
-- [ ] Add focused CSS cascade, transform, empty-rectangle, and invalid-value regressions to an existing foreignObject/viewport test file.
-- [ ] Run focused tests, `go test ./...`, `go vet ./...`, and independent-renderer comparison when the local Go environment is available.
-
-Do not count this audit as protocol coverage completion. The confirmed foreignObject gap and evidence state are recorded in `SVG11_STATIC_CLAUSE_LEDGER.md` (L1493) and `SVG_PROTOCOL_COVERAGE.md`. GitHub Actions runner-allocation failures remain temporarily waived as requested; they are not test-pass evidence.
+**Historical status at audit time:** source audit complete; foreignObject implementation gap confirmed. The gap was subsequently fixed in source and regression tests were authored under L1494. The fix remains runtime-unverified; CSS cascade integration and Go validation are still open.
