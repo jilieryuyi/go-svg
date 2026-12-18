@@ -16004,3 +16004,15 @@ No new test file was created. This extends L1529's referenced-SVG alignment cove
 - [ ] Execute focused/full Go tests and vet; compare nested symbol mapping with an independent renderer.
 
 The regression remains in the existing viewport test file. This increment extends L1530's nested referenced-SVG composition to symbol instances and percentage placement; it does not claim complete SVG conformance.
+
+
+
+## 2026-12-18 — L1532: nested symbol non-zero viewBox origin and meet alignment
+
+**Status: regression source authored/committed; runtime-unverified (2/3 tasks complete).**
+
+- [x] Cover a nested symbol instance with non-zero viewBox origin and matching non-zero geometry coordinates.
+- [x] Cover minimum and maximum meet alignment in a non-square viewport with percentage inner-use offsets and outer objectBoundingBox clip assertions.
+- [ ] Execute focused/full Go tests and vet; compare geometry mapping with an independent renderer.
+
+The two cases are kept in the existing viewport test file. This extends L1531's nested symbol percentage placement to non-zero viewBox origins and alignment offsets; it does not claim full protocol conformance.
