@@ -15869,3 +15869,8 @@ The older `nodeGeometryBounds` path was still resolving foreignObject/basic-shap
 ## 2026-12-18 — L1508: stroke length x-height propagation
 
 `svgStrokeLength` now passes the computed style x-height into both viewport-aware and viewport-independent resolution. `svgStrokeLengthPathLengthParts` uses the same x-height when extracting the absolute part of a mixed `calc()` dash expression for `pathLength` calibration. Added `TestSVGStrokeLengthUsesSelectedFontXHeight` in the existing viewport test file. **Progress: 2/3 tasks complete (about 67%); runtime-unverified.**
+
+
+## 2026-12-18 — L1509: foreignObject viewport geometry x-height
+
+A final call-site audit found `foreignObjectViewportGeometry` still resolved its own x/y/width/height and geometry constraints without the selected metric, even though the surrounding clip-polygon helper already accepted x-height. The helper now accepts and propagates the selected metric; render content passes `s.xHeight` through both geometry and clip paths. Added `TestForeignObjectRenderGeometryUsesSelectedFontXHeight` in `engine_viewport_test.go`, with a pixel that distinguishes 0.62em from the 0.5em fallback. **Progress: 2/3 tasks complete (about 67%); runtime-unverified.**
