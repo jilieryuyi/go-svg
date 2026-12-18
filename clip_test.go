@@ -7461,3 +7461,63 @@ func TestNestedUseEmptyConsumerDoesNotContaminateValidSharedConsumer(t *testing.
 		t.Errorf("valid consumer outside half clip at (18,7) = %#v, want transparent", outside)
 	}
 }
+
+
+// L1260: objectBoundingBox clipping on referenced instances with no
+// non-degenerate geometry is characterized without assuming a fallback
+// bounding box. Since these subtrees have no paint, clipping must not create
+// pixels or turn an otherwise valid render into an error.
+func TestObjectBoundsClipOnCompletelyEmptyReferencedInstances(t *testing.T) {
+	tests := []struct {
+		name string
+		defs string
+		ref  string
+	}{
+		{
+			name: "empty group and path",
+			defs: `<g id="empty-content"><g/><path d=""/></g>`,
+			ref:  "empty-content",
+		},
+		{
+			name: "zero-area rectangle and zero-length path",
+			defs: `<g id="zero-content">
+				<rect x="4" y="4" width="0" height="0"/>
+				<path d="M6 6 L6 6"/>
+			</g>`,
+			ref: "zero-content",
+		},
+		{
+			name: "nested empty referenced group",
+			defs: `<g id="inner-empty"><g/><path d=""/></g>
+				<g id="outer-empty"><use href="#inner-empty"/></g>`,
+			ref: "outer-empty",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16"
+				viewBox="0 0 24 16" preserveAspectRatio="none">
+				<defs>
+					<clipPath id="object-half" clipPathUnits="objectBoundingBox">
+						<rect width="0.5" height="1"/>
+					</clipPath>` + tc.defs + `
+				</defs>
+				<use href="#` + tc.ref + `" transform="translate(2 1)"
+					clip-path="url(#object-half)"/>
+			</svg>`
+			img, err := Render([]byte(src), Options{Width: 24, Height: 16})
+			if err != nil {
+				t.Fatalf("Render() empty referenced instance with objectBoundingBox clip: %v", err)
+			}
+			for y := 0; y < img.Bounds().Dy(); y++ {
+				for x := 0; x < img.Bounds().Dx(); x++ {
+					got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
+					if got.A != 0 {
+						t.Fatalf("empty referenced instance painted pixel (%d,%d): %#v; want no paint", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
