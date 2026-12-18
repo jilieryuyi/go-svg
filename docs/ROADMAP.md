@@ -14604,3 +14604,13 @@ Next checkpoint after L1377: migrate a second style consumer using the shared re
 Implemented the generic candidate-stream rollback primitive in `engine.go` and added grouped tests in `clip_test.go` for post-substitution `revert-layer`, metadata retention, and invalid-at-computed-value substitution. This is not yet a completed migration: the existing `clip` consumer still uses its dedicated rollback loop, and the helper is not yet wired into production style resolution. Evidence remains authored/runtime-unverified; no Go formatting, tests, vet, or browser comparison has been executed in this pass.
 
 Next L1378: migrate legacy SVG `clip` to the shared resolver. Preserve invalid declaration filtering before cascade, computed-value invalidation after substitution, inline and stylesheet ordering, inheritance/initial semantics, and presentation-attribute fallback. Continue using `clip_test.go`; do not add a new test file.
+
+## 2026-12-18 — SVG conformance L1378 implementation checkpoint
+
+Migrated the SVG 1.1 `clip` consumer in `engine.go` from its bespoke inline/stylesheet rollback loop to `resolveCSSCascadeCandidates`. The consumer filters syntactically invalid non-`var()` clip declarations before cascade, substitutes custom properties after the winning declaration is selected, and then applies property-specific CSS-wide keyword and computed-value behavior. Whole-layer rollback now uses the shared metadata-preserving candidate stream; inline declarations and stylesheet declarations in the unlayered author layer are excluded together. Presentation-hint fallback is reached only when author candidates are exhausted, while author `revert` resolves to the initial clip value because user/UA origins are not modeled.
+
+Added consolidated coverage to the existing `clip_test.go` for stylesheet and inline variable-produced rollback, invalid computed values, exhausted-layer presentation hints, and author `revert`. No new test file was added. CI remains explicitly non-blocking per the current development waiver.
+
+**Validation status: authored/runtime-unverified.** No local Go toolchain execution, formatting, focused/full tests, vet, race run, or independent renderer comparison was performed. Remote commits must not be described as passing tests.
+
+Next L1379: inspect `markerCascadeProperty` for a concrete mismatch that warrants using the shared resolver. Preserve marker shorthand semantics and avoid a broad mechanical migration; group any focused regressions in the existing marker/style test file. Continue the SVG protocol inventory without claiming user/UA origin support.
