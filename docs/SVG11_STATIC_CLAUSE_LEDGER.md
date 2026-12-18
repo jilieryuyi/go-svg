@@ -1410,3 +1410,9 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-043 | CSS-wide `inherit` for non-inherited SVG 1.1 `clip` | Explicitly inherits the parent's computed rectangle without treating the parent group's own geometry as another clip operation | `clip_test.go`: `TestNestedSVGClipRectExplicitInheritUsesParentComputedValue` | Authored — unverified | Verify inherited `auto` and `var()`-produced `inherit`; execute and compare with an independent renderer |
+ 
+## L1352 — inherited auto and custom-property substitution
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-044 | CSS-wide `inherit` and CSS Variables substitution for legacy `clip` | Parent computed `auto`, `var()` yielding `inherit`, fallback yielding `inherit`, and invalid substitution yielding initial `auto` | `clip_test.go`: `TestNestedSVGClipCSSInheritAutoAndVarSubstitution` | Authored — unverified | Confirm variable scope and CSS-wide keyword resolution with executed tests; audit revert keywords and cascade-layer support separately |
