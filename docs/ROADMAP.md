@@ -15140,3 +15140,14 @@ Source audit also confirmed that `rect`, `circle`/`ellipse`, `line`, `polygon`/`
 **Validation status: authored / runtime-unverified.** No production change. Go formatting and runtime tests, vet, race/fuzz, and browser-reference comparisons remain outstanding because local GitHub access cannot resolve DNS.
 
 Next L1443: audit rounded-rectangle CSS geometry inputs (rx/ry inheritance, clamping, percentage resolution, and transformed/non-scaling stroke) for pathLength consistency; add only non-duplicative cases. Then produce a coverage matrix distinguishing verified runtime behavior from source-reviewed and authored-only behavior.
+
+
+## 2026-12-18 — SVG conformance L1443 checkpoint
+
+Added `TestRoundedRectPathLengthRadiusResolutionEquivalence` to the existing `rounded_rect_test.go`. Four pathLength-enabled raster comparisons cover: `rx` inheriting `ry`; `ry` inheriting `rx`; percentage radii resolving against their respective viewport axes; and oversized radii clamping to half the rectangle dimensions. Each case compares equivalent used radii pixel-by-pixel, so the comparison exercises both rounded-rectangle construction and the shared pathLength dash calibration without relying solely on CSS-vs-presentation equivalence.
+
+Source review traced `svgGeometryProperty` (CSS/attribute cascade and computed-value resolution), `svgCornerRadii` (one-axis inheritance, percentage basis, invalid/negative handling), `svgRectCornerRadii` (box clamping), `roundedRectPath` (closed outline), and the `<rect>` dispatch into `svgStrokeStyleWithPathLength`. Existing radius geometry tests already cover square-corner fallback and negative radii; this checkpoint adds the pathLength interaction.
+
+No production change was made: source flow is internally consistent and no executed mismatch evidence exists. **Validation: authored / runtime-unverified.** `gofmt`, focused/full Go tests, vet, race/fuzz, and independent browser comparisons remain outstanding.
+
+Next L1444: add transformed rounded-rectangle pathLength comparisons for ordinary and `non-scaling-stroke`, including non-uniform scaling and rotation. Then consolidate the pathLength coverage matrix with explicit evidence levels and unresolved consumers.
