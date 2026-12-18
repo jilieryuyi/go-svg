@@ -1101,13 +1101,12 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 4. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
 
 
-## L1279 — nested SVG viewport inside ClipPath
+## L1279 — nested SVG child content-model correction
 
-- Added `TestClipPathNestedSVGViewportMapsAndClipsChildGeometry` to the existing `clip_test.go`.
-- The ClipPath child establishes a nested viewport at a translated position, maps a non-matching viewBox with `preserveAspectRatio="none"`, and contains geometry extending beyond the viewport.
-- Compares the complete raster with an explicitly mapped rectangle representing the nested viewport, then probes the interior and all four viewport edges.
-- This is positive source/test coverage for nested SVG viewport establishment, viewBox mapping, and overflow clipping inside a ClipPath resource. It does not cover arbitrary transformed ancestors or every preserveAspectRatio alignment.
-- Evidence status: **Authored / source-reviewed / runtime-unverified**. Go execution, formatting, and independent browser comparison remain outstanding.
+- Replaced the earlier positive nested-SVG-in-ClipPath test: nested `svg` is not an allowed SVG 1.1 ClipPath child.
+- Added `TestClipPathNestedSVGChildIsRejectedBySVG11ContentModel` in the existing `clip_test.go`.
+- The prior positive fixture is not SVG 1.1 conformance evidence and must not contribute to the SVG 1.1 coverage denominator.
+- Evidence status: **Authored / source-reviewed / runtime-unverified**.
 
 ## L1281 — conditional processing inside ClipPath
 
