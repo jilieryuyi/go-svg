@@ -411,9 +411,9 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 		}
 		if width==0 || height==0 { leaveMarkerReference();continue }
 		refWidth,refHeight:=width,height
-		_,_,viewBoxWidth,viewBoxHeight,hasViewBox,viewBoxErr:=parseViewBox(marker.attrs["viewBox"])
+		viewBoxX,viewBoxY,viewBoxWidth,viewBoxHeight,hasViewBox,viewBoxErr:=parseViewBox(marker.attrs["viewBox"])
 		if viewBoxErr!=nil { leaveMarkerReference();return viewBoxErr }
-		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight }
+		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight } else { viewBoxX,viewBoxY=0,0 }
 		markerStyle:=styleFor(marker,style)
 		rootFontSize:=rootComputedFontSize(marker)
 		refX,refY:=computedMarkerReferenceCoordinate(marker,"refX",refWidth,0,markerStyle.fontSize,rootFontSize),computedMarkerReferenceCoordinate(marker,"refY",refHeight,0,markerStyle.fontSize,rootFontSize)
@@ -504,11 +504,10 @@ if nonScalingMarker {
 					// an <svg> node, so temporarily expose the Marker viewBox
 					// extents (or viewport dimensions when no viewBox exists)
 					// through the render-scoped viewport context.
-					previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
-					budget.viewportWidth, budget.viewportHeight = refWidth, refHeight
+					restoreViewport := budget.pushViewport(refWidth, refHeight, viewBoxX, viewBoxY)
 					renderErr := renderNode(layer, effectGroup, markerStyle, viewWorld,
 						gradients, patterns, ids, useStack, clipStack, budget)
-					budget.viewportWidth, budget.viewportHeight = previousViewportWidth, previousViewportHeight
+					restoreViewport()
 					if renderErr != nil {
 						release()
 						leaveMarkerReference()
