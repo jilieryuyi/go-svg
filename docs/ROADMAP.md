@@ -15500,3 +15500,18 @@ Next L1483: audit marker placement and orientation for closepath followed by a n
 **Progress:** 3/5 tasks complete (60%). The regression is committed to main, but no runtime test pass or renderer parity is claimed.
 
 Next L1484: audit SVG markerUnits and marker viewport behavior for zero, negative, and non-finite markerWidth/markerHeight values against the applicable SVG specification rules; distinguish invalid-value fallback from valid zero-size suppression and add grouped tests in existing Marker files.
+
+## 2026-12-18 — SVG Marker conformance L1484: marker viewport invalid and non-finite dimensions
+
+**Status: grouped boundary regressions committed; runtime-unverified.**
+
+- [x] Audit existing L515/L535 coverage for default dimensions, CSS absolute units, percentages, zero-size suppression, and finite negative dimensions.
+- [x] Reuse the existing `marker_test.go`; add grouped unit cases for `NaN`, positive/negative `Infinity`, numeric overflow, unsupported `calc()` syntax, and unknown units, asserting initial-value fallback to 3.
+- [x] Add render-level pixel comparisons proving malformed/non-finite width and height values render identically to explicit 3-unit dimensions.
+- [ ] Execute focused Marker tests; verify Go's numeric parsing and CSS length fallback behavior for all added inputs.
+- [ ] Run `go test ./...`, `go vet ./...`, and the independent Marker renderer harness; record exact tool versions/results.
+- [ ] If spec review or runtime tests identify a mismatch, fix the production resolver and retain the grouped regressions.
+
+**Progress:** 3/6 tasks complete (50%). This is L1484 task progress, not an SVG protocol coverage percentage. Existing implementation appears to route non-finite/unparseable values to the initial value, but this remains unverified until tests run.
+
+Next L1485: audit marker viewport percentage reference dimensions under nested SVG viewports and viewBox transforms; compare width/height percentage resolution to the applicable SVG coordinate-system rules and add a compact render-level matrix in the existing Marker tests.
