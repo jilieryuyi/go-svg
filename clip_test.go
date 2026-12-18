@@ -9984,3 +9984,74 @@ func TestSVGVectorEffectUsesSharedPostSubstitutionCascadeResolver(t *testing.T) 
 		}
 	})
 }
+
+
+// L1384: stroke geometry properties are inherited, but must resolve
+// var()-produced revert-layer before applying their distinct initial values.
+func TestSVGStrokeGeometryPropertiesUsePostSubstitutionCascadeResolver(t *testing.T) {
+	t.Run("var fallback restores lower author layer", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer base, override; @layer base { #target { stroke-width: 8; stroke-dasharray: 8 2; stroke-dashoffset: -3; } } @layer override { #target { stroke-width: var(--missing, revert-layer); stroke-dasharray: var(--missing, revert-layer); stroke-dashoffset: var(--missing, revert-layer); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		got := styleFor(node, svgStyle{strokeWidth: 2, dashArray: []float64{3, 1}, dashOffset: 4})
+		if got.strokeWidth != 8 {
+			t.Fatalf("stroke-width = %v, want lower-layer value 8", got.strokeWidth)
+		}
+		if len(got.dashArray) != 2 || got.dashArray[0] != 8 || got.dashArray[1] != 2 {
+			t.Fatalf("stroke-dasharray = %v, want [8 2]", got.dashArray)
+		}
+		if got.dashOffset != -3 {
+			t.Fatalf("stroke-dashoffset = %v, want lower-layer value -3", got.dashOffset)
+		}
+	})
+
+	t.Run("invalid substituted values compute as unset", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer base, override; @layer base { #target { stroke-width: 8; stroke-dasharray: 8 2; stroke-dashoffset: 5; } } @layer override { #target { stroke-width: var(--missing); stroke-dasharray: var(--missing); stroke-dashoffset: var(--missing); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		got := styleFor(node, svgStyle{strokeWidth: 2, dashArray: []float64{3, 1}, dashOffset: 4})
+		if got.strokeWidth != 2 || got.dashOffset != 4 {
+			t.Fatalf("invalid substituted values did not inherit: width=%v offset=%v", got.strokeWidth, got.dashOffset)
+		}
+		if len(got.dashArray) != 2 || got.dashArray[0] != 3 || got.dashArray[1] != 1 {
+			t.Fatalf("invalid substituted dasharray = %v, want inherited [3 1]", got.dashArray)
+		}
+	})
+
+	t.Run("presentation hints return after author layer exhaustion", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer only { #target { stroke-width: var(--missing, revert-layer); stroke-dasharray: var(--missing, revert-layer); stroke-dashoffset: var(--missing, revert-layer); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{
+			"id": "target", "stroke-width": "9", "stroke-dasharray": "7 1", "stroke-dashoffset": "-4",
+		}, parent: root}
+		got := styleFor(node, svgStyle{strokeWidth: 2, dashArray: []float64{3, 1}, dashOffset: 4})
+		if got.strokeWidth != 9 || got.dashOffset != -4 {
+			t.Fatalf("presentation hints not restored: width=%v offset=%v", got.strokeWidth, got.dashOffset)
+		}
+		if len(got.dashArray) != 2 || got.dashArray[0] != 7 || got.dashArray[1] != 1 {
+			t.Fatalf("presentation dasharray = %v, want [7 1]", got.dashArray)
+		}
+	})
+
+	t.Run("initial and revert use each property's initial value", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "#target { stroke-width: revert; stroke-dasharray: revert; stroke-dashoffset: revert; }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		got := styleFor(node, svgStyle{strokeWidth: 2, dashArray: []float64{3, 1}, dashOffset: 4})
+		if got.strokeWidth != 1 || got.dashArray != nil || got.dashOffset != 0 {
+			t.Fatalf("revert initial values = width:%v dash:%v offset:%v", got.strokeWidth, got.dashArray, got.dashOffset)
+		}
+	})
+}
