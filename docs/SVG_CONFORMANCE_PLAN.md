@@ -10572,7 +10572,7 @@ L1403 applicability correction: the CSS `path-length` property and its XML prese
 L1403 CSS grammar follow-up: validate path-length CSS declarations before cascade selection, including the unitless-zero exception and non-negative length constraint. Invalid declarations are discarded so presentation attributes and lower-priority valid stylesheet candidates remain eligible. Added a fallback regression for `path-length: 5`.
 
 
-L1403 CSS variable follow-up: validate `path-length` after custom-property substitution as well as before cascade. Positive unitless substituted values are invalid; added a regression proving the valid XML presentation attribute remains available when the variable result is invalid.
+L1403 CSS variable follow-up: validate `path-length` after custom-property substitution as well as before cascade. Positive unitless substituted values are invalid; added a regression proving a selected `var()` declaration that becomes invalid at computed-value time computes to the initial `none` value rather than reviving the presentation hint.
 
 
 L1403 CSS variable test correction: distinguish invalid-at-computed-value `var()` results (selected declaration computes to initial `none`, no presentation-hint fallback) from syntactically invalid CSS candidates (discarded before cascade, allowing the XML hint).
