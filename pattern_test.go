@@ -17977,6 +17977,16 @@ func TestPatternSVG11ClipCascade(t *testing.T) {
 			wantRightHalf: false,
 		},
 		{
+			name: "viewBox preserveAspectRatio slice clips overflow after alignment",
+			patternAttrs: `viewBox="0 0 4 2" preserveAspectRatio="xMinYMin slice" clip="rect(0, 2, 2, 0)"`,
+			wantRightHalf: true,
+		},
+		{
+			name: "viewBox preserveAspectRatio none uses independent clip scales",
+			patternAttrs: `viewBox="0 0 4 2" preserveAspectRatio="none" clip="rect(0, 4, 2, 0)"`,
+			wantRightHalf: true,
+		},
+		{
 			name: "patternTransform changes tile phase without changing content clip",
 			patternAttrs: `patternTransform="translate(1 0)" clip="rect(0, 4, 8, 0)"`,
 			wantRightHalf: false,
