@@ -1452,3 +1452,10 @@ undefined
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CSS-CASCADE-DB-050 | CSS Cascade Level 5 `revert-layer`; CSS Variables Level 1 §3 | Generic author-candidate rollback after substitution; preserve source/layer/importance/specificity/order metadata; invalid substitution computes to `unset` without revealing lower declarations | `engine.go`: `resolveCSSCascadeCandidates`; `clip_test.go`: `TestCSSCascadeCandidateResolver*` | Implemented — runtime unverified; not yet wired to a style consumer | Migrate `clip` in L1378; preserve parse-time invalid-declaration filtering and presentation-hint fallback |
+
+
+## L1386 — stroke style cascade rollback
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| STROKE-CASCADE-DB-001 | SVG stroke-linecap, stroke-linejoin, stroke-miterlimit; CSS Cascade Level 5 rollback; CSS Variables Level 1 substitution | Invalid raw declarations are discarded before cascade; `var()`-produced `revert-layer` exposes lower author layers; invalid computed values inherit; presentation hints are reached after author-layer exhaustion; initial values remain butt, miter, and 4 | `engine.go`: `resolveSVGStrokeCascade`; `paint_test.go`: `TestSVGStrokeStylePropertiesUsePostSubstitutionCascadeResolver` | Implemented — runtime unverified | Execute focused/full tests and compare miter-limit edge behavior; continue audit for SVG 2-only join keywords versus renderer semantics |
