@@ -5579,3 +5579,19 @@ func TestCSSLayerIdentityAcrossStylesheets(t *testing.T) {
 	if bySelector["circle"].layer == bySelector["polygon"].layer || bySelector["circle"].layerOrder == bySelector["polygon"].layerOrder { t.Fatalf("same child name under distinct parents was aliased: circle=%#v polygon=%#v", bySelector["circle"], bySelector["polygon"]) }
 	if bySelector["path"].layer == bySelector["line"].layer || bySelector["path"].layerOrder == bySelector["line"].layerOrder { t.Fatalf("anonymous layers in separate stylesheets must have independent identities: path=%#v line=%#v", bySelector["path"], bySelector["line"]) }
 }
+
+// L1815: nested layer flattening is parent-grouped and post-order, even when
+// a child is first declared after a later top-level sibling or in another sheet.
+func TestCSSLayerFlatteningGroupsLateChildrenBeforeParentAndNextSibling(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	first := &svgNode{name: "style", text: "@layer outer { @layer early { rect { fill: red; } } } @layer sibling { circle { fill: blue; } }", parent: root}
+	second := &svgNode{name: "style", text: "@layer outer { path { fill: green; } @layer late { ellipse { fill: black; } } }", parent: root}
+	root.children = []*svgNode{first, second}
+	rules := collectCSSRules(root)
+	if len(rules) != 4 { t.Fatalf("collectCSSRules() returned %d rules, want 4: %#v", len(rules), rules) }
+	want := map[string]int{"rect": 0, "ellipse": 1, "path": 2, "circle": 3}
+	got := make(map[string]int, len(rules))
+	for _, rule := range rules { got[rule.selector] = rule.layerOrder }
+	for selector, order := range want { if actual, ok := got[selector]; !ok || actual != order { t.Errorf("layer order for %q = %d (present=%v), want %d; all=%v", selector, actual, ok, order, got) } }
+	if got["rect"] == got["ellipse"] || got["ellipse"] == got["path"] || got["path"] == got["circle"] { t.Fatalf("flattened layer order is not strictly grouped: %v", got) }
+}

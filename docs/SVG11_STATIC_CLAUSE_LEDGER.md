@@ -3494,3 +3494,10 @@ The global layer limit counts distinct registered layer nodes, including interme
 Layer names share a document-wide registry across style elements. Repeated named paths retain identity and first-registration order; nested paths are parent-sensitive; anonymous layer blocks are independently identified and do not merge across stylesheet boundaries.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1815 — CSS cascade-layer tree flattening
+
+The flattened order groups each parent's nested layers before the parent's own implicit declaration layer. Child order follows first registration within that parent, including children first encountered in later stylesheets; later top-level siblings follow the complete parent group.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.

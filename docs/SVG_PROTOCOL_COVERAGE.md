@@ -12501,3 +12501,10 @@ Added coverage proving repeated declarations of an existing layer path do not co
 Coverage now includes cross-stylesheet identity reuse for identical named nested paths, parent-sensitive identity for equal child segments, and independent anonymous-layer identities across style elements. The assertions check both internal layer identity and flattened cascade order.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1815 — CSS Layer nested flattening and late child discovery
+
+Added an integration case for parent grouping across stylesheet boundaries. It checks that a late-discovered child remains within its parent group, siblings follow first-registration order, the parent's own implicit layer follows all nested children, and later top-level siblings remain after the complete parent group.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.

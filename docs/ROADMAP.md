@@ -18349,3 +18349,10 @@ Added two grouped regressions for the document-wide CSS Layer registry. Repeated
 Added a grouped integration regression spanning two style elements. It verifies that an identical named nested path reuses one document-wide identity and order across stylesheets; equal child names under different parents remain distinct; and anonymous layer blocks in separate stylesheets receive independent identities. This locks the document-wide registry semantics without changing production code.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1815 — nested Layer flattening with late child declarations (2026-12-19)
+
+Added a cross-stylesheet regression where a parent layer's first child is declared before a later top-level sibling, while another child and the parent-owned rule appear in a subsequent stylesheet. The expected flattened order groups both child layers under the parent, then places the parent's implicit own-declaration layer, and only then the later top-level sibling. This verifies that first-registration order is used among siblings without allowing late children to escape their parent group.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.
