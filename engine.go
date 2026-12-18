@@ -7879,8 +7879,8 @@ func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map
 // markerUserSpaceFilterBounds returns a conservative output region for a
 // directly attached userSpaceOnUse Filter. Numeric coordinates are interpreted
 // in Marker content user space; percentages are resolved against the active
-// viewport. The default region expands the source bbox by ten percent on each
-// side, matching the Filter region defaults.
+// viewport. Omitted coordinates use the SVG Filter defaults in that user
+// coordinate system: -10% origin offsets and a 120% viewport extent.
 func markerUserSpaceFilterBounds(n *svgNode, bounds floatBounds, ids map[string]*svgNode, viewportWidth, viewportHeight float64) (floatBounds, bool, error) {
 	raw := strings.TrimSpace(nodeProperty(n, "filter"))
 	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
@@ -7907,10 +7907,10 @@ func markerUserSpaceFilterBounds(n *svgNode, bounds floatBounds, ids map[string]
 		v := number(value, math.NaN())
 		return v, finiteMatrixValue(v)
 	}
-	x, okX := coord("x", bounds.minX-0.1*bounds.width(), viewportWidth)
-	y, okY := coord("y", bounds.minY-0.1*bounds.height(), viewportHeight)
-	w, okW := coord("width", 1.2*bounds.width(), viewportWidth)
-	h, okH := coord("height", 1.2*bounds.height(), viewportHeight)
+	x, okX := coord("x", -0.1*viewportWidth, viewportWidth)
+	y, okY := coord("y", -0.1*viewportHeight, viewportHeight)
+	w, okW := coord("width", 1.2*viewportWidth, viewportWidth)
+	h, okH := coord("height", 1.2*viewportHeight, viewportHeight)
 	if !okX || !okY || !okW || !okH || w < 0 || h < 0 { return floatBounds{}, false, nil }
 	if w == 0 || h == 0 { return floatBounds{minX:x, minY:y, maxX:x, maxY:y, valid:true}, true, nil }
 	region := floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}
