@@ -10682,6 +10682,11 @@ The remaining audit is deliberately not marked as a defect yet: trace `symbol` w
 
 ## Clip applicability audit update (2026-12-18)
 
+The SVG 1.1 `clip` applicability audit traced `svg`, referenced `symbol`, `image`, and `foreignObject` through their actual render paths. The confirmed foreignObject gap has now been addressed in source: `foreignObjectViewportDeviceClip` intersects the transformed legacy `clip:rect()` polygon with the transformed element viewport and destination surface bounds. The clip rectangle is resolved in the foreignObject viewport and offset by the element's x/y origin. The computed `s.clip` value is passed from the normal style-resolution path, preserving presentation-attribute/CSS cascade resolution.
+
+Focused helper regressions were added to the existing `engine_viewport_test.go` for affine translation, empty rectangles, `auto`, and invalid percentage values. **These tests have not been executed.** End-to-end CSS cascade/render tests, gofmt, full Go tests, vet, and independent-renderer comparison remain outstanding. Therefore this is an implementation-complete but unverified fix, not verified protocol coverage.
+
+
 The SVG 1.1 `clip` applicability audit traced `svg`, referenced `symbol`, `image`, and `foreignObject` through their actual render paths. Referenced `symbol` is promoted to an `svg` instance and uses the nested-SVG clip wrapper; `image` applies `clip:rect()` during transformed pixel sampling. Positive-size `foreignObject` has a reachable HTML-layout paint path, but currently applies only its geometry viewport clip and does not intersect the SVG 1.1 `clip` property. This is an open protocol gap.
 
 Next implementation: intersect the foreignObject device-space geometry polygon with its transformed SVG 1.1 clip rectangle, retain the destination-surface bound, and add focused cascade/transform/empty-rectangle regressions in an existing foreignObject test file. The audit is source-reviewed only; no runtime validation was performed. See the latest CLIP-DB entry in `SVG11_STATIC_CLAUSE_LEDGER.md`.
