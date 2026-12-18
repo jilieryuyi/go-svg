@@ -1501,7 +1501,7 @@ Do not count this implementation as verified SVG protocol coverage until tests e
 | Image child | Rejected by renderer — unverified | `clip_test.go` — `TestClipPathImageChildIsRejectedBySVG11ContentModel` | Keep out of SVG 1.1 child set; verify error handling |
 | Nested svg child | Rejected by renderer — unverified | `clip_test.go` — `TestClipPathNestedSVGChildIsRejectedBySVG11ContentModel` | Track any extension separately from SVG 1.1 |
 | switch child | Rejected by renderer — unverified | `clip_test.go` — `TestClipPathSwitchChildIsRejectedBySVG11ContentModel` | Conditional processing belongs on clipPath resource |
-| clipPath resource systemLanguage / requiredFeatures | Implemented — unverified | `engine.go`; `TestClipPathConditionalProcessingAppliesToResource` | Execute and compare matching and nonmatching resource behavior |
+| clipPath resource conditional attributes | Implemented — unverified | `TestClipPathConditionalAttributesDoNotDisableReference` | Verify requiredFeatures, requiredExtensions, and systemLanguage do not disable a referenced clipPath per SVG 1.1 §5.8.6 |
 | use directly references a basic shape | Implemented — unverified | `TestClipPathUseRequiresDirectGeometryReference` | Execute positive path/shape and negative indirect-reference cases |
 | use references group or another use | Rejected by renderer — unverified | Same grouped use-reference test | Verify error behavior against SVG 1.1 error processing |
 
