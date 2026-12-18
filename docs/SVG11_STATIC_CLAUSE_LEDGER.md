@@ -2461,3 +2461,8 @@ Audited `filterPrimitiveRequiredInputBounds` for `feGaussianBlur` and `feMorphol
 ## L1655 — VP-026: affine displacement-map input dependency bounds
 
 Corrected `filterPrimitiveRequiredInputBounds` for `feDisplacementMap`. Its maximum primitive-user-space displacement (`abs(scale)/2`) is projected into device-space X/Y support with the absolute affine linear coefficients, then expanded by one device pixel for bilinear source sampling. `filterPrimitiveSecondaryInputBounds` intentionally remains the exact output rectangle: the displacement-map image is sampled at output pixels, not spatially filtered. Regressions in `filter_test.go` cover skew/nonuniform scale, quarter-turn rotation, reflection, and the secondary input's independent footprint. Runtime validation remains pending.
+
+
+## L1656 — VP-027: multi-input filter dependency fan-in
+
+Audited reverse dependency propagation for `feMerge`, `feBlend`, and `feDisplacementMap`. The implementation accumulates multiple consumer paths with rectangle union and clips produced inputs to their individual primitive subregions. Added `TestSVGFilterRequiredPrimitiveInputRegionsUnionsDisplacementMergeBlendFanIn` to `filter_test.go`: a shared source is consumed by both the displacement primary input and a MergeNode, while the displacement-map source is independently consumed by `in2` and downstream Blend. The regression checks affine expansion of only the primary displacement input and exact output-footprint propagation for the map source. No additional production change was needed for this audited combination. Runtime execution remains pending.
