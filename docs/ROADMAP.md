@@ -15563,3 +15563,18 @@ Next L1487: audit Marker overflow defaults and CSS cascade interactions for `ove
 **Progress:** 5/9 tasks complete (about 56%). This is L1487 task progress, not SVG protocol coverage. No production code change was made because the current value validation and composition path already appear consistent with the audited SVG 2 rules; the new tests have not been executed.
 
 Next L1488: audit marker `clip` presentation attribute parsing and clipping geometry for `rect()` edge cases (auto, negative coordinates, inverted/zero-area rectangles, unit-bearing values, and malformed declarations), ensuring CSS cascade invalidation and overflow intersection remain consistent.
+
+## 2026-12-18 — SVG Marker conformance L1488: legacy clip rectangle edge cases
+
+**Status: render regressions committed; runtime-unverified.**
+
+- [x] Audit `parseSVG11ClipValue` and existing `TestSVG11ClipValueParser`: unitless/signed/exponent values, mixed `auto`, absolute units, percentages, unsupported units, wrong arity, malformed syntax, and non-finite values already have parser coverage; do not duplicate these cases.
+- [x] Audit `svg11ClipBounds`: each `auto` edge resolves against the current user-space viewport/viewBox; negative coordinates are accepted; non-finite or inverted/zero-area bounds resolve to an empty clip.
+- [x] Add `TestMarkerSVG11ClipRectEdgeCases` to the existing `marker_test.go`, validating Marker rendering for auto edges, negative left coordinates, `px` lengths, inverted horizontal bounds, zero width, and zero height.
+- [ ] Execute focused Marker and SVG 1.1 clip tests; inspect the expected interior/exterior pixel samples and empty-clip cases.
+- [ ] Run `go test ./...`, `go vet ./...`, and independent renderer comparison; record exact outcomes/tool versions.
+- [ ] If a runtime mismatch appears, fix the narrowest parser/coordinate/compositing layer and retain a minimal regression.
+
+**Progress:** 3/6 tasks complete (50%). This is L1488 task progress, not SVG protocol coverage. No production code was changed; current implementation already contains the expected empty-region guard and edge resolution, but the new Marker render tests have not been executed.
+
+Next L1489: verify Marker `clip` declaration cascade semantics across presentation attributes, stylesheet rules, inline style, `!important`, CSS-wide keywords, custom-property substitution, and invalid higher-priority declarations; compare computed values and rendered pixels without duplicating nested-SVG-only coverage.
