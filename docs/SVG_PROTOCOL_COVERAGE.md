@@ -8404,3 +8404,11 @@ Added `TestNestedUseObjectBoundsIgnoreEmptyAndContainedDegenerateDescendants` to
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1259: exercise an empty/degenerate consumer beside a valid consumer of shared content, ensuring per-instance geometry and compositing isolation.
+
+## L1259 — empty shared consumer isolation (2026-12-18)
+
+Added `TestNestedUseEmptyConsumerDoesNotContaminateValidSharedConsumer` to `clip_test.go`. The test compares a valid nested-use instance against an otherwise identical render with an additional zero-scale `<use>` of the same referenced subtree and objectBoundingBox clip. It compares every output pixel and checks that the valid instance retains its expected half-clip and group-opacity result.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1260: characterize clipping for a referenced instance whose complete geometry is empty, without assuming an unspecified objectBoundingBox fallback.
