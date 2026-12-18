@@ -3375,3 +3375,12 @@ CSS keyword values are ASCII case-insensitive and surrounding whitespace is insi
 - **Progress:** implementation 100% for scoped pair path; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** source and test committed directly to `main`; runtime-unverified.
 - **Next:** verify fallback-face transitions break kerning pairs and then examine kerning continuity across adjacent inline text runs without crossing style boundaries.
+
+
+## L1724 — fallback-face kerning boundary and advance validation
+
+- Added validation that a kerning-adjusted current line advance remains finite and non-negative before appending the glyph, matching the invariant used by sized text-run measurement.
+- Added a fallback-chain regression: `A` resolves from the primary face and `V` from the fallback face; even when both test faces advertise a deliberately large negative `AV` pair adjustment, layout must not apply cross-face kerning.
+- **Progress:** implementation 100% for the scoped invariant; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** source and regression committed to `main`; runtime-unverified.
+- **Next:** audit text-node and inline-run boundaries, then consider reducing repeated font resolution/glyph lookup in per-character layout.
