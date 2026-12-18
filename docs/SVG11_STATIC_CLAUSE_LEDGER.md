@@ -2807,3 +2807,13 @@ Added TestSVGFilterLightingRequiredInputRegionsUsePrimitiveUnits for diffuse and
 Extended `TestRoundedRectPathLengthTransformedDashCalibration` in `rounded_rect_test.go` with a nested affine shear fixture. The test derives the host-space rounded-outline perimeter by applying the same shear matrix to the reference path points, then compares the rendered `pathLength="4"` dash pattern against an explicit host- or local-distance dash oracle in both ordinary and `non-scaling-stroke` modes. This keeps the regression in the existing rounded-rectangle module test file.
 
 **Status: authored / runtime-unverified.** No production change was justified by this audit. Run gofmt, focused/full Go tests, and an independent renderer comparison before acceptance. Next: continue the transformed pathLength audit with nested viewport/viewBox transforms and percentage dash components; keep SVG 1.1 and SVG 2-specific behavior separately classified.
+
+
+## L1446 — rounded-rectangle pathLength with percentage dash components (2026-12-19)
+
+Added `TestRoundedRectPathLengthPercentageDashComponents` to the existing `rounded_rect_test.go`. It checks that a percentage-only dash list is unchanged by `pathLength`, and that a mixed list keeps its viewport-relative percentage component unchanged while calibrating its absolute-length component. The fixture uses a 20×20 viewport (normalized diagonal 20 user units) and compares rendered pixels against explicit numeric dash oracles derived from the rounded-outline perimeter.
+
+- **Status: regression source committed; runtime-unverified.**
+- **Progress: 3/4 tasks complete (75%)** — percentage-only invariant, mixed percentage/absolute oracle, and documentation are committed; focused/full Go execution and independent-renderer comparison remain.
+- No new test file; related rounded-rectangle pathLength cases remain in `rounded_rect_test.go`.
+- Next: audit percentage `stroke-dashoffset` with `pathLength`, including mixed `calc()` length-percentage expressions and viewport changes.
