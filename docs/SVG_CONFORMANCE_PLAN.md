@@ -12437,3 +12437,8 @@ Audited `renderMarkers`: Marker resources share the active SVG reference stack w
 Added render-level pixel-equivalence checks for missing fragment targets, targets resolving to non-Marker elements, malformed URL tokens, and external-document URLs. Each case is compared against the same path rendered without a Marker property, locking down graceful fallback to ordinary stroke painting.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+## L1836 — Marker overflow cascade and viewport clipping
+
+Added an end-to-end render matrix for Marker overflow: UA default, explicit hidden/visible, initial, unset, and inherit from visible/hidden parent values. The test checks paint both outside and inside the Marker viewport, distinguishing overflow clipping from missing Marker rendering.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
