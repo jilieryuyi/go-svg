@@ -16466,8 +16466,8 @@ func TestNestedSVGViewportOverflowAcrossNestedUseSymbols(t *testing.T) {
 			if err != nil { t.Fatalf("Render() error = %v", err) }
 			got := img.RGBAAt(22, 10)
 			if tc.wantPaint {
-				if got != (color.RGBA{G: 128, A: 255}) && got != (color.RGBA{G: 255, A: 255}) {
-					t.Errorf("nested overflow sample = %#v, want opaque green", got)
+				if got != (color.RGBA{G: 128, A: 255}) {
+					t.Errorf("nested overflow sample = %#v, want opaque CSS green", got)
 				}
 			} else if got != (color.RGBA{}) {
 				t.Errorf("nested overflow sample = %#v, want transparent", got)
