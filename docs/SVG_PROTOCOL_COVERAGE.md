@@ -11559,3 +11559,5 @@ The Marker clipPath bounds helper now rejects clipPath resources and their child
 Marker child clip handling now supports a constrained `objectBoundingBox` case for path and basic-shape targets. It measures the target fill bounds, evaluates clip geometry in normalized coordinates, applies the clipPath transform, maps the result into target-local coordinates, and intersects it with paint bounds. Unsupported target/clip child kinds and degenerate boxes remain fail-closed. The result is conservative AABB geometry, not exact clipping.
 
 **Progress: 2/4 tasks complete (50%); runtime validation pending.**
+
+L1648 constraint: objectBoundingBox geometry rejects absolute-unit scalar lengths and unsupported polygon/polyline point lists; accepted geometry is limited to path and basic rect/circle/ellipse/line forms with normalized scalar inputs.
