@@ -8528,9 +8528,9 @@ func TestNestedSVGTransformedViewportIntersectsLegacyClipRect(t *testing.T) {
 }
 
 // L1349: legacy clip on a transformed nested SVG must be resolved through
-// the CSS cascade consistently, including custom-property substitution and
-// explicit inheritance. Every declaration source is compared with the same
-// canonical presentation-attribute raster to avoid duplicate pixel fixtures.
+// the CSS cascade consistently, including custom-property substitution.
+// Every declaration source is compared with the same canonical
+// presentation-attribute raster to avoid duplicate pixel fixtures.
 func TestNestedSVGTransformedViewportClipRectCSSCascadeParity(t *testing.T) {
 	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24">
 		<style>${STYLE}</style>
