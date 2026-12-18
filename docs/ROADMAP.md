@@ -16175,3 +16175,7 @@ Added rotation and skew cases comparing visible and hidden overflow against the 
 ## 2026-12-18 — L1558: nested viewport overflow and child clipPath
 
 Added cases proving that hidden viewport overflow clips child content beyond the viewport, visible overflow permits it, and a descendant clipPath remains independently effective under visible overflow. Status: test source committed; Go execution and independent renderer comparison pending.
+
+## 2026-12-18 — L1559: overflow propagation through use/symbol instances
+
+Added raster pixel cases for a symbol instantiated by use: symbol overflow hidden clips its own instance viewport, symbol overflow visible permits instance paint outside it, and an enclosing nested SVG with hidden overflow still clips the complete visible-overflow symbol instance. Status: test source committed; Go execution and external renderer comparison pending.
