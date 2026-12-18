@@ -1595,3 +1595,6 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | STROKE-DASH-DB-026 | SVG 2 Painting §13.5.7 dash positions on closed subpaths | First and last dash intervals remain separate at a closed seam even when their endpoints coincide; each interval retains its own caps | `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGNonScalingStrokeClosedDashRunsRemainSeparateAtSeam` | Implemented — runtime unverified | Compare seam caps against browser/reference renderer, including zero entries and exact offsets |
+
+
+| STROKE-DASH-DB-027 | SVG 2 dash positions at exact offset boundaries | An offset equal to the cumulative end of an on-entry retains a zero-length dash at the subpath origin | `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGStrokeDashOffsetAtDashEndRetainsZeroLengthStartDash`, `TestSVGStrokeDashOffsetAtDashEndOnZeroLengthSubpath` | Implemented — runtime unverified | Execute and compare zero-length cap events with independent renderer |
