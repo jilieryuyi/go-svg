@@ -9772,7 +9772,8 @@ func TestUseReferenceIgnoresTargetRootRequiredFeatures(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
 		<defs>
 			<rect id="conditional-target" width="10" height="12" fill="red"
-				requiredFeatures="urn:renderer:unadvertised-feature"/>
+				requiredFeatures="urn:renderer:unadvertised-feature"
+				requiredExtensions="urn:renderer:unadvertised-extension" systemLanguage="fr"/>
 		</defs>
 		<use href="#conditional-target" x="5"/>
 	</svg>`)
