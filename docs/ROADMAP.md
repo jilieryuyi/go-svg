@@ -17510,3 +17510,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Updated protocol coverage and clause ledger as L1692.
 - **Status:** implementation and test source committed; Go execution remains unverified.
 - **Next:** test odd-length dash arrays and mixed absolute/percentage dash components; expose and test the precision-pass budget fallback without turning a measurement-only precision failure into a render failure.
+
+
+### Incremental checkpoint — odd dasharray integration (2026-12-19)
+
+- Added `TestRenderPathLengthOddDashArrayRepeatsBeforeCalibration` to compare odd-list repetition against the explicit repeated list through full rendering.
+- Kept parser-level odd-list and size-limit cases consolidated in `stroke_test.go` rather than creating another test file.
+- Updated protocol coverage and clause ledger as L1693.
+- **Status:** regression source committed; Go test execution remains unverified.
+- **Next:** inspect precision-measurement budget fallback and add a focused regression without turning measurement-only failure into a render failure; continue validating percentage/absolute component behavior at the rendered output level.
