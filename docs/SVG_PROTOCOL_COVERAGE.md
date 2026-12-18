@@ -9157,3 +9157,10 @@ Status: source tests and documentation committed; Go test execution and pixel ex
 Added `TestSVGFilterNestedSVGViewportClipLimitsBackdropPublication` to `filter_test.go`. A nested SVG viewport clips a child whose bounds extend outside it. The child filter reads the parent `BackgroundAlpha`; a later parent sibling probes the completed snapshot inside and outside the viewport. Outside pixels should include only the earlier half-alpha red sibling, while inside pixels should additionally include the clipped green contribution.
 
 Status: committed test; not executed, so pixel expectations remain unverified. Next L1337 covers explicit clip-path isolation separately.
+
+
+## L1337 — clip-path clipping of backdrop contribution (2026-12-18)
+
+Added `TestSVGFilterGroupClipPathLimitsBackdropPublication` to `filter_test.go`. A filtered oversized child inside a clipped group reads the enclosing `BackgroundAlpha`; a later sibling probes the resulting parent snapshot inside and outside the clip. The outside region must retain only the preceding half-alpha red contribution, while the inside region additionally reflects the clipped green contribution.
+
+Status: test committed; not executed, so pixel expectations remain unverified. L1338 will audit clip-path ordering for nested containers with backdrop-reading descendants.
