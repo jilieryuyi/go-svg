@@ -544,3 +544,14 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production change was made in this increment. Runtime execution and independent conformance comparison remain pending.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
+
+## L1825 — Marker cascade across multiple stylesheet elements
+
+- Added grouped regressions for later stylesheet declarations, named-layer order shared across separate style elements, and repeated named-layer merging.
+- Verified expected ordering cases for normal and important declarations, including that the first occurrence establishes named-layer order.
+- Added inline-important comparison against declarations distributed across multiple style elements.
+- Added shorthand/longhand source-order cases split across separate style elements.
+- Source audit confirms collectCSSRules walks style elements in document order while retaining shared layer-order registries; repeated named layers reuse their existing identity.
+- No production change was made. Runtime execution and independent-renderer comparison remain pending.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
