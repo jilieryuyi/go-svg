@@ -1497,3 +1497,10 @@ The PATH-LENGTH-DB-001 regression inventory also includes `TestSVGPathLengthScal
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | VECTOR-EFFECT-DB-001 | SVG vector-effect non-scaling-stroke; pathLength; stroke dasharray/dashoffset | Centerline is transformed to host space before dash segmentation; author pathLength ratio calibrates dash distances before host-space segmentation; stroke width remains unscaled | `engine.go`: `affineStrokePaintPolygon`; `path.go`: `renderPathElement`; `paint_test.go`: `TestSVGPathLengthWithNonScalingStrokeUsesHostSpaceDashDistances`, `TestSVGPathLengthDashOffsetWithNonScalingStroke` | Implemented — runtime unverified | Verify rotation and non-uniform transforms; compare dash boundaries and width against independent renderer |
+
+
+## L1392 — non-scaling-stroke under rotation and non-uniform scaling
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| VECTOR-EFFECT-DB-002 | SVG vector-effect non-scaling-stroke; affine transform; pathLength dash calibration | Exercises vertical centerline under non-uniform scale and translated/rotated centerline; expects dash distances to follow transformed centerline while stroke width remains host-space fixed | `paint_test.go`: `TestSVGNonScalingStrokeWithNonUniformScale`, `TestSVGNonScalingStrokeWithRotationAndTranslation` | Implemented — runtime unverified; pixel expectations pending execution | Confirm transform-list composition, pixel coverage, and dash phase with executable tests and independent renderer |
