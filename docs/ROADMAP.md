@@ -14384,3 +14384,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 
 
 - L1324 review correction: an invalid `in2` is removed during normalization, so it follows the omitted-`in2` rule (SourceGraphic), not the unresolved named-reference fallback. The render expectation was corrected accordingly before closing this task.
+
+
+## 2026-12-18 — SVG conformance L1325: CSS escape and XML attribute namespace boundaries
+
+- Added `TestSVGFilterCustomIdentEscapeAndAttributeNamespaceBoundaries` to the existing `filter_test.go`.
+- Covers escaped spellings of reserved CSS custom-ident keywords, escaped leading digits/punctuation/underscore, malformed escape sequences, and a namespace-qualified `ext:in` lookalike.
+- The namespace case verifies the parser preserves the expanded-name key and does not alias it to unqualified SVG `in`; dependency planning therefore applies the omitted-input rule.
+- Review confirms the XML parser stores non-XLink namespaced attributes under expanded-name keys, while filter identifier normalization only reads unqualified `in`, `in2`, and `result`. No production change was needed.
+- Test execution remains unverified.
+- Next L1326: inspect result-name registration and duplicate-name resolution for case sensitivity, CSS escape equivalence, and built-in input-name collisions; verify dependency plan and runtime use identical keys.
