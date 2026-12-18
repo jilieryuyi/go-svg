@@ -770,6 +770,44 @@ func arcToPoints(start, end pathPoint, rx, ry, rotation float64, largeArc, sweep
   return raw, nil
 }
 
+// svgPathLengthScale returns the author-to-user distance scale specified by
+// pathLength. The flattened path geometry is shared with stroke rendering, so
+// the adjustment is applied to dash distances without changing coordinates or
+// stroke width. Invalid/non-positive pathLength values are ignored.
+func svgPathLengthScale(raw string, paths []pathSubpath) float64 {
+	if strings.TrimSpace(raw) == "" {
+		return 1
+	}
+	authorLength, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+	if err != nil || !finiteMatrixValue(authorLength) || authorLength <= 0 {
+		return 1
+	}
+	actualLength := 0.0
+	for _, subpath := range paths {
+		points := subpath.points
+		for i := 1; i < len(points); i++ {
+			actualLength += math.Hypot(points[i].x-points[i-1].x, points[i].y-points[i-1].y)
+			if !finiteMatrixValue(actualLength) {
+				return 1
+			}
+		}
+		if subpath.closed && len(points) > 1 && points[len(points)-1] != points[0] {
+			actualLength += math.Hypot(points[0].x-points[len(points)-1].x, points[0].y-points[len(points)-1].y)
+			if !finiteMatrixValue(actualLength) {
+				return 1
+			}
+		}
+	}
+	if actualLength <= 0 {
+		return 1
+	}
+	scale := actualLength / authorLength
+	if !finiteMatrixValue(scale) || scale <= 0 {
+		return 1
+	}
+	return scale
+}
+
 func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern) error {
  scale:=matrixMaxScale(m)
  data,err:=svgPathData(n)
@@ -793,9 +831,24 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
    })
   }
  }
+ strokeStyle := s
+ dashScale := svgPathLengthScale(n.attrs["pathLength"], paths)
+ if dashScale != 1 {
+  scaled := append([]float64(nil), s.dashArray...)
+  validScale := true
+  for i, value := range scaled {
+   scaled[i] = value * dashScale
+   if !finiteMatrixValue(scaled[i]) || scaled[i] < 0 { validScale = false; break }
+  }
+  scaledOffset := s.dashOffset * dashScale
+  if validScale && finiteMatrixValue(scaledOffset) {
+   strokeStyle.dashArray = scaled
+   strokeStyle.dashOffset = scaledOffset
+  }
+ }
  for _,sub:=range paths {
   if len(sub.points)==0 {continue}
-  renderStrokePaint(dst,sub.points,sub.closed,s,m,gradients,patterns)
+  renderStrokePaint(dst,sub.points,sub.closed,strokeStyle,m,gradients,patterns)
  }
  return nil
 }
