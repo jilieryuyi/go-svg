@@ -41207,7 +41207,7 @@ func TestSVGFilterDependencyPlanBuiltInNamesAndCaseSensitiveResults(t *testing.T
 		{PrimitiveIndex: 2, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in"},
 		{PrimitiveIndex: 3, SourceIndex: 1, InputName: "CURRENT", InputSlot: "in"},
 		{PrimitiveIndex: 4, SourceIndex: 1, InputName: "Layer", InputSlot: "in"},
-		{PrimitiveIndex: 6, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in"},
+		{PrimitiveIndex: 6, SourceIndex: 5, InputName: "CURRENT", InputSlot: "in"},
 	}
 	if !reflect.DeepEqual(plan, want) {
 		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
