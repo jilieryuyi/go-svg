@@ -4910,3 +4910,29 @@ func TestCSSNamespacePreludeSharedBudget(t *testing.T) {
 		t.Fatalf("namespace prelude should charge its full source span, remaining=%d", budget)
 	}
 }
+
+// L1792: namespace selector rewriting must charge its complete source span.
+func TestCSSNamespaceSelectorRewriteBudget(t *testing.T) {
+	selector := `svg|rect:is(svg|circle, svg|path)`
+	namespaces := map[string]string{"svg": "urn:example:svg"}
+
+	budget := len(selector) - 1
+	if _, ok := resolveCSSNamespaceSelectorsWithinBudget(selector, namespaces, &budget); ok {
+		t.Fatal("namespace selector rewrite exceeded its budget")
+	}
+	if budget != 0 {
+		t.Fatalf("over-budget namespace rewrite should exhaust budget, remaining=%d", budget)
+	}
+
+	budget = len(selector)
+	resolved, ok := resolveCSSNamespaceSelectorsWithinBudget(selector, namespaces, &budget)
+	if !ok {
+		t.Fatal("namespace selector rewrite should succeed within exact budget")
+	}
+	if !strings.Contains(resolved, "{urn:example:svg}rect") || !strings.Contains(resolved, "{urn:example:svg}circle") || !strings.Contains(resolved, "{urn:example:svg}path") {
+		t.Fatalf("namespace selector rewrite incomplete: %q", resolved)
+	}
+	if budget != 0 {
+		t.Fatalf("namespace rewrite should charge complete selector span, remaining=%d", budget)
+	}
+}
