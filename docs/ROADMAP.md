@@ -17973,3 +17973,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; implementation authored 100%; regression authored 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
 - **Next:** inspect CSS escape handling across multi-byte UTF-8 and escaped line continuations; add conformance cases only where the current tokenizer differs from CSS Syntax.
+
+
+### Incremental protocol checkpoint — L1755 (2026-12-19)
+
+- Audited custom-property identifier handling at both declaration parsing and var() lookup.
+- Added TestCSSCustomPropertyNamesPreserveCaseAndDecodeEscapes to the existing gradient_test.go; no new test file.
+- The regression checks case-sensitive --Tone versus --tone, a CSS hexadecimal escape resolving to a non-ASCII identifier, and fallback behavior for a case-mismatched name.
+- Existing decoder/lookup logic already preserves custom-property case and decodes escapes, so this increment adds regression evidence without changing production code.
+- **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; runtime-unverified. CI remains non-blocking per project instruction.
+- **Next:** continue the CSS tokenization audit with invalid escaped code points and identifier boundary handling; only change production parsing when a normative mismatch is demonstrated.
