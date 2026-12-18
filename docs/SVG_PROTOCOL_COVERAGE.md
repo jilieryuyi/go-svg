@@ -9495,3 +9495,21 @@ Added grouped regressions to the existing `marker_test.go` for stylesheet longha
 3. Keep tests in the existing module test files and preserve the current no-new-file preference.
 4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when a local Go environment is available.
 5. Keep user/UA cascade origins and unimplemented CSS features explicitly out of conformance claims.
+
+## Active SVG protocol coverage — L1380 implementation (2026-12-18)
+
+Audited the remaining opacity-family consumers in `styleFor`. Before this change, `opacity`, `fill-opacity`, and `stroke-opacity` selected the raw cascade winner through `styleProperty`, then substituted `var()`. A fallback-produced `revert-layer` was consequently treated as an invalid numeric value instead of rolling back the winning author layer. Invalid raw numeric declarations were also not consistently discarded before candidate selection.
+
+Added `resolveSVGOpacityCascade` in `engine.go`. It filters unsupported/invalid raw numeric values before cascade, retains values requiring `var()` substitution, adds presentation attributes as lower-priority candidates, and delegates post-substitution rollback to `resolveCSSCascadeCandidates`. Existing property-specific computed behavior remains explicit: `opacity` is non-inherited with initial value 1, while `fill-opacity` and `stroke-opacity` inherit their parent values when unset or invalid at computed-value time.
+
+Added grouped tests to the existing `clip_test.go` for variable-produced rollback across all three properties, invalid raw declaration filtering, invalid substituted-value behavior, and presentation-hint recovery after author-layer exhaustion. No new test file was added.
+
+**Evidence status: authored / runtime-unverified.** Local gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison remain unexecuted because this environment has no repository checkout and cannot resolve GitHub for cloning.
+
+### Next L1381 plan
+
+1. Audit the inherited paint properties `fill` and `stroke` for post-substitution CSS-wide rollback, preserving paint-server references, `currentColor`, opacity, and object-bounding-box context metadata.
+2. Implement only the property path(s) with a demonstrated mismatch; keep property-specific invalid-value and inheritance rules explicit.
+3. Add regression coverage to existing paint/style test files rather than creating a new file.
+4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when a local Go environment is available.
+5. Do not broaden the conformance claim beyond the migrated paint properties; user/UA cascade origins remain unmodeled.
