@@ -12763,3 +12763,15 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Marker placement through nested Use shadow trees (L1841)
+
+- [x] Place a Marker-bearing path inside a referenced group.
+- [x] Instantiate the group through an outer `<use>` while the group itself contains an inner `<use>`.
+- [x] Compose translation and rotation across the two Use levels.
+- [x] Compare every output pixel with equivalent explicitly expanded nested groups.
+- [x] Assert the nested Use instance produces paint.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
