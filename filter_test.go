@@ -41184,3 +41184,32 @@ func TestSVGFilterDependencyPlanDuplicateResultsAndOverlappingInputs(t *testing.
 		t.Fatalf("primary primitive indices = %#v, want %#v", primary, wantPrimary)
 	}
 }
+
+
+func TestSVGFilterDependencyPlanBuiltInNamesAndCaseSensitiveResults(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		children: []*svgNode{
+			{name: "feFlood", attrs: map[string]string{"result": "SourceGraphic"}},
+			{name: "feFlood", attrs: map[string]string{"result": "Layer"}},
+			{name: "feOffset", attrs: map[string]string{"in": "SourceGraphic"}},
+			{name: "feOffset", attrs: map[string]string{"in": "layer"}},
+			{name: "feOffset", attrs: map[string]string{"in": "Layer"}},
+			{name: "feFlood", attrs: map[string]string{"result": "   "}},
+			{name: "feOffset", attrs: map[string]string{"in": "   "}},
+		},
+	}
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+	}
+	want := []svgFilterDependency{
+		{PrimitiveIndex: 2, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in"},
+		{PrimitiveIndex: 3, SourceIndex: 1, InputName: "CURRENT", InputSlot: "in"},
+		{PrimitiveIndex: 4, SourceIndex: 1, InputName: "Layer", InputSlot: "in"},
+		{PrimitiveIndex: 6, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in"},
+	}
+	if !reflect.DeepEqual(plan, want) {
+		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
+	}
+}
