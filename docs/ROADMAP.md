@@ -15633,3 +15633,20 @@ Next L1490: audit SVG 1.1 `clip` property CSS-wide keywords and cascade rollback
 - [ ] Run `gofmt`, focused Marker/clip tests, `go test ./...`, and `go vet ./...`; execution remains unavailable through the current GitHub editing path.
 
 **Progress:** 4/5 source/documentation tasks complete (80%); runtime validation pending. This correction removes a definite duplicate-declaration compile blocker; it does not count as SVG protocol coverage expansion. The L1490 CSS-wide test matrix is authored but still runtime-unverified.
+
+
+## 2026-12-18 — SVG 1.1 clip cascade L1491: Pattern paint-server coverage
+
+**Status: source path confirmed; grouped render regression committed; runtime-unverified.**
+
+- [x] Trace the Marker rendering path: Marker computes its own style and applies svg11ClipBounds after rendering its content, in Marker content user coordinates.
+- [x] Trace the Pattern rendering paths: both cached contextual tiles and ordinary Pattern tiles call applyPatternClipRect after child rendering, using the Pattern computed clip value and content transform.
+- [x] Confirm existing pattern_test.go already covers presentation-attribute clip:rect() masking across repeated tiles.
+- [x] Add TestPatternSVG11ClipCascade to the existing pattern_test.go, covering presentation hint, stylesheet override, inline style precedence, and custom-property substitution with raster pixel assertions.
+- [x] Keep tests in the existing Pattern test file; no new test file added.
+- [ ] Execute focused Pattern/Marker clip tests, then full Go tests and vet.
+- [ ] Compare Pattern clip cascade and transformed-content behavior against an independent SVG renderer.
+
+**Progress:** 5/7 source/test/documentation tasks complete (about 71%); execution and external comparison remain pending. This is L1491 task progress, not total SVG protocol coverage. Source inspection confirms Marker and Pattern each have dedicated clip application paths; the newly added Pattern cascade regression is authored but not runtime-verified.
+
+**Next:** expand Pattern clip cases to transformed content/viewBox and CSS-wide rollback; then audit clip property behavior on nested viewport-establishing elements and reconcile SVG 1.1 vs SVG 2 applicability.
