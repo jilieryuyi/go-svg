@@ -4066,3 +4066,41 @@ func TestSVGPresentationPaintAttributeCascadeAndCustomPropertyScope(t *testing.T
 		if got != "#00ff00" { t.Fatalf("computed fill = %q; want local custom-property #00ff00", got) }
 	})
 }
+
+
+// L1769: stylesheet-selected Use hosts establish independent inherited
+// custom-property environments for their referenced gradient instances.
+func TestGradientUseHostStylesheetCustomPropertiesAreIsolated(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8" viewBox="0 0 20 8">
+		<style>
+			use.red { --instance-paint: #ff0000; }
+			use.blue { --instance-paint: #0000ff; }
+		</style>
+		<defs>
+			<g id="stylesheet-host-shape">
+				<linearGradient id="stylesheet-host-paint">
+					<stop offset="0" stop-color="var(--instance-paint, #00ff00)"/>
+					<stop offset="1" stop-color="var(--instance-paint, #00ff00)"/>
+				</linearGradient>
+				<rect width="10" height="8" fill="url(#stylesheet-host-paint)"/>
+			</g>
+		</defs>
+		<use href="#stylesheet-host-shape" x="0" class="red"/>
+		<use href="#stylesheet-host-shape" x="10" class="blue"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 8})
+	if err != nil { t.Fatalf("Render(Use host stylesheet custom properties): %v", err) }
+	for _, tc := range []struct {
+		name string
+		x int
+		want color.NRGBA
+	}{
+		{name: "stylesheet red host", x: 4, want: color.NRGBA{R: 255, A: 255}},
+		{name: "stylesheet blue host", x: 15, want: color.NRGBA{B: 255, A: 255}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(img.At(tc.x, 4)).(color.NRGBA)
+			if got != tc.want { t.Fatalf("Use instance paint = %#v, want %#v", got, tc.want) }
+		})
+	}
+}
