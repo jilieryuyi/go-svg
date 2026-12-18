@@ -265,3 +265,26 @@ Specification references reviewed: SVG 1.1 Object Bounding Box Units (bounding b
 CI remains deferred as requested. The earlier workflow failure is a module import/layout error before tests compile, so these assertions still require a runnable package test invocation.
 
 Next L1354: add a targeted render regression in which a nested SVG with `clip:rect()` is referenced by a filter or mask using `objectBoundingBox`. Verify the effect region is based on the full unclipped object bounds, then verify final clip application occurs at the correct compositing stage. Include a filtered source extending outside the visible clip to ensure blur/offset samples are not prematurely truncated.
+
+
+## L1354 — apply nested SVG legacy clipping after filter evaluation (2026-12-18)
+
+A render-path audit confirmed that `applySVGFilter` creates SourceGraphic by cloning the filtered target, removing `filter`, then rendering the clone. For a nested `svg` target, the clone previously retained the legacy `clip:rect()` and viewport overflow behavior. The ordinary nested-SVG renderer therefore clipped the source before filter primitives ran. This incorrectly prevented pixels outside the clip from contributing to blur/offset results that should become visible inside the final clip.
+
+Fixed the filter-specific path:
+
+- For nested SVG SourceGraphic construction, neutralize the target's legacy `clip` and set overflow to visible on the temporary clone. This does not modify the source tree or the computed style used by final compositing.
+- Resolve the original target's legacy clip rectangle in nested user space and construct its device-space inverse transform.
+- Keep nested viewport clipping (including the `clip:auto` viewport case) as a post-filter condition.
+- Apply legacy clip and viewport clip while compositing the final filter result, after primitive evaluation and opacity handling.
+- Keep the filter region calculation based on the unclipped target geometry; the regression fixture uses `filterUnits="objectBoundingBox"`.
+
+Added `TestNestedSVGClipRectIsAppliedAfterFilterEffects` to the existing `filter_test.go`. The fixture places a source rectangle immediately outside the nested SVG's legacy clip and applies Gaussian blur. It asserts that the blur tail reaches a pixel inside the clip, that the edge remains partially transparent, and that pixels outside all four clip edges remain transparent.
+
+The implementation and regression test are committed, but runtime execution remains unconfirmed. The known GitHub Actions module-layout failure is still deferred per instruction; do not treat CI compilation failure as a test result.
+
+Next L1355:
+1. Add the equivalent post-filter clipping regression for CSS-specified `clip:rect()` (including custom-property resolution) and a transformed nested SVG.
+2. Verify `clip:auto`, default overflow clipping, and explicit `overflow:visible` combinations remain consistent between ordinary and filtered rendering.
+3. Audit `maskUnits="objectBoundingBox"` and `maskContentUnits="objectBoundingBox"` with nested clipped SVG targets; verify the mask region/content coordinate frames use unclipped geometry.
+4. Add an offset-based case alongside Gaussian blur to ensure filter input pixels outside the final clip can contribute after transformation.
