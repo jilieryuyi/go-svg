@@ -14523,3 +14523,14 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - No production change was required by this focused audit; the existing `styleFor` reset and keyword handling match these expected computed values.
 - Runtime tests, gofmt, and independent browser comparison have not been run in this remote-edit pass; no test-pass claim is made.
 - Next L1361: test CSS-wide `revert` and `revert-layer` computed values for both stylesheet and inline declarations, including important declarations and invalid-at-computed-value interaction; then run the consolidated clip test group.
+
+
+## 2026-12-18 — SVG conformance L1361: computed clip cascade rollback
+
+- Added `TestSVGClipComputedRevertAndRevertLayer` to the existing clip test group.
+- Directly asserts computed `clip` values for stylesheet and inline `revert`, stylesheet and inline normal `revert-layer`, presentation-hint fallback, and important stylesheet/inline rollback.
+- The expected values distinguish author rollback (`auto`) from layer rollback (the lower layer's concrete rectangle) and from the presentation-hint fallback.
+- Existing raster coverage for var()-produced rollback chains remains in place; this increment focuses on direct computed-value observability rather than duplicating those raster fixtures.
+- No production code was changed: this increment adds assertions around the existing cascade resolution behavior.
+- Runtime tests and gofmt have not been run in this remote-edit pass. GitHub Actions status will be checked against the resulting main commit; no test-pass claim is made.
+- Next L1362: inspect whether invalid-at-computed-value declarations inside rollback chains correctly become `unset` without exposing an unintended lower declaration; cover custom-property substitution that produces `revert`/ `revert-layer` across normal and important declarations, then run the consolidated clip test group.
