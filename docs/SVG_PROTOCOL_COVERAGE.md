@@ -9336,4 +9336,6 @@ Review limitation: the implementation re-resolves a lower winning declaration's 
 
 Evidence state: Implementation and regression authored — runtime unverified. Go tests, gofmt, and independent-renderer comparison have not been run in this environment.
 
+CI observation for L1356: the push-triggered Go workflow (run 50218927779) failed in both Test and Vet before compiling the package because cmd/svg2image/main.go imports github.com/jilieryuyi/svg2image, which go.mod does not provide. This is the repository's existing module/import configuration issue and does not establish whether the new code or tests compile. Per the current development instruction, it is recorded but does not block protocol work.
+
 Next L1357: audit nested rollback chains, custom-property invalid-at-computed-value semantics, and presentation-hint fallback; then validate the complete clip test group.
