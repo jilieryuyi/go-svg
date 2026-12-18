@@ -9289,3 +9289,50 @@ func TestSVGClipComputedRevertLayerExposesInlineDeclaration(t *testing.T) {
 		})
 	}
 }
+
+// L1365: inline revert-layer removes the complete unlayered author layer,
+// then continues through named layers and finally the presentation hint.
+func TestSVGClipComputedInlineVarRevertLayerChain(t *testing.T) {
+	const hint = "rect(1px, 7px, 6px, 2px)"
+	const base = "rect(2px, 6px, 5px, 3px)"
+	const top = "rect(3px, 5px, 4px, 4px)"
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{
+		{name: "style", namespaceURI: svgNamespaceURI, text: `
+			@layer base, top;
+			@layer base {
+				#inline-to-base { clip: rect(2px, 6px, 5px, 3px); }
+				#inline-chain { clip: rect(2px, 6px, 5px, 3px); }
+			}
+			@layer top {
+				#inline-chain { clip: var(--missing-top, revert-layer); }
+			}
+		`},
+	}}
+	for _, child := range root.children {
+		child.parent = root
+	}
+	cases := []struct {
+		name, id, want string
+	}{
+		{name: "inline rollback exposes named normal layer", id: "inline-to-base", want: base},
+		{name: "inline rollback continues through a second named layer", id: "inline-chain", want: base},
+		{name: "inline rollback with no remaining author declarations reaches presentation hint", id: "inline-hint", want: hint},
+	}
+	parent := svgStyle{clip: "auto"}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"id": tc.id, "clip": hint}
+			if tc.id == "inline-chain" {
+				attrs["style"] = "clip: var(--inline-rollback, revert-layer)"
+			} else {
+				attrs["style"] = "clip: var(--inline-rollback, revert-layer)"
+			}
+			child := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: attrs, parent: root}
+			got := styleFor(child, parent).clip
+			if got != tc.want {
+				t.Fatalf("computed clip = %q, want %q", got, tc.want)
+			}
+		})
+	}
+	_ = top
+}
