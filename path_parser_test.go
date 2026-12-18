@@ -5624,7 +5624,7 @@ func TestParsePathCoincidentArcPreservesAdjacentMarkerJoin(t *testing.T) {
 	}
 	p := paths[0]
 	if p.incoming[1] != (pathPoint{10, 0}) || p.outgoing[1] != (pathPoint{0, 10}) {
-		t.Fatalf("adjacent Marker join tangents = %#v / %#v, want rightward / downward-coordinate-upward vectors",
+		t.Fatalf("adjacent Marker join tangents = %#v / %#v, want positive-x / positive-y vectors",
 			p.incoming[1], p.outgoing[1])
 	}
 	angle := markerOrientation("auto", p.vertices, p.incoming, p.outgoing, 1, false, 1)
