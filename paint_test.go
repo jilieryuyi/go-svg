@@ -2540,3 +2540,27 @@ func TestSVGPathLengthCalibrationUsesLocalUserSpaceGeometry(t *testing.T) {
 		t.Fatalf("local-user-space pathLength scale = %v, want %v", got, 5.0/7.0)
 	}
 }
+
+
+func TestSVGPathLengthDashCalibrationPrecedesElementTransform(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="10">
+		<path transform="scale(2)" d="M1 2 H11" pathLength="5"
+			fill="none" stroke="black" stroke-width="1" stroke-dasharray="2 2"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 26, Height: 10})
+	if err != nil {
+		t.Fatalf("Render transformed pathLength path: %v", err)
+	}
+	pixel := func(x int) color.NRGBA {
+		return color.NRGBAModel.Convert(img.At(x, 4)).(color.NRGBA)
+	}
+	if got := pixel(5); got.A == 0 {
+		t.Fatalf("first transformed calibrated dash at x=5 is transparent")
+	}
+	if got := pixel(10); got.A != 0 {
+		t.Fatalf("transformed calibrated gap at x=10 = %#v, want transparent", got)
+	}
+	if got := pixel(18); got.A == 0 {
+		t.Fatalf("second transformed calibrated dash at x=18 is transparent")
+	}
+}
