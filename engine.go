@@ -1926,7 +1926,7 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 		contentHeight:=cursorY-(box.y+padding[0])
 		if contentHeight<0 {contentHeight=0}
 		if raw,ok:=node.style["height"];ok {
-			fixedHeight,valid:=parseForeignCSSLengthWithFont(raw,true,metrics.fontSize,metrics.fontSize*0.5,metrics.rootFontSize)
+			fixedHeight,valid:=parseForeignCSSLengthWithFont(raw,true,metrics.fontSize,metrics.xHeight,metrics.rootFontSize)
 			if !valid {return nil,fmt.Errorf("unsupported foreignObject height %q",raw)}
 			if raw!="auto" {contentHeight=fixedHeight}
 		}
