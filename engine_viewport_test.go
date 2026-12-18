@@ -17716,3 +17716,24 @@ func TestUseObjectBoundingBoxClipPathUsesSymbolViewportGeometryBounds(t *testing
   if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
  }
 }
+
+
+// L1601: a referenced nested SVG establishes the same instance viewport
+// mapping used by symbol references when deriving objectBoundingBox clips.
+func TestUseObjectBoundingBoxClipPathUsesReferencedSVGViewportGeometryBounds(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="8"><defs>` +
+  `<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width=".5" height="1"/></clipPath>` +
+  `<svg id="shape" viewBox="0 0 10 8" width="10" height="8" preserveAspectRatio="none"><rect x="2" width="6" height="8" fill="teal"/></svg>` +
+  `</defs><use href="#shape" x="0" width="20" height="8" clip-path="url(#half)"/>` +
+  `<use href="#shape" x="24" width="20" height="8" clip-path="url(#half)"/></svg>`
+ img, err := Render([]byte(src), Options{Width:44,Height:8})
+ if err != nil { t.Fatalf("Render() error = %v",err) }
+ cases := []struct { x int; want bool }{
+  {3,false},{4,true},{8,true},{9,true},{10,false},{15,false},
+  {27,false},{28,true},{32,true},{33,true},{34,false},{39,false},
+ }
+ for _, tc := range cases {
+  got := img.RGBAAt(tc.x,4).A != 0
+  if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
+ }
+}
