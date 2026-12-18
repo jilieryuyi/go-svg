@@ -512,7 +512,12 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 				if edgeMode == "wrap" {
 					input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
 				} else {
-					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
+					primitiveTransform := transform
+					if primitive.name == "feOffset" {
+						primitiveTransform, err = convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
+						if err != nil { return nil, false, err }
+					}
+					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
 					if err != nil { return nil, false, err }
 				}
 			case dependency.InputSlot == "in2":
@@ -1842,15 +1847,20 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			dy, e := parseFilterNumber(p.attrs["dy"], 0)
 			if e != nil { return e }
-			if math.Abs(dx) > float64(dst.Bounds().Dx())*4 || math.Abs(dy) > float64(dst.Bounds().Dy())*4 {
+			unitTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+			if unitErr != nil { return unitErr }
+			deviceDX := unitTransform.a*dx + unitTransform.c*dy
+			deviceDY := unitTransform.b*dx + unitTransform.d*dy
+			if !finiteMatrixValue(deviceDX) || !finiteMatrixValue(deviceDY) ||
+				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG filter offset exceeds viewport limit")
 			}
 			// color-interpolation-filters does not affect feOffset. In
-			// particular, fractional sampling must not be gamma-converted:
-			// offset is a geometric resampling operation, not a color operation.
+				// particular, fractional sampling must not be gamma-converted:
+				// offset is a geometric resampling operation, not a color operation.
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
-			offsetRGBAFloat(out, in1, dx, dy)
+			offsetRGBAFloat(out, in1, deviceDX, deviceDY)
 		case "feFlood":
 			raw:=nodeProperty(p,"flood-color");if strings.TrimSpace(raw)==""{raw="black"}
 			col:=computedSVGFilterFloodColor(p);if col==nil{return fmt.Errorf("invalid SVG feFlood flood-color")}
