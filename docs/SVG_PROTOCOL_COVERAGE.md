@@ -9066,3 +9066,12 @@ No production change was made. The existing parser already handles CSS escapes a
 Specification references: Filter Effects Level 1 (https://www.w3.org/TR/filter-effects/) defines filter primitive result names as `<custom-ident>`; CSS Values Level 4 (https://www.w3.org/TR/css-values-4/#custom-idents) defines custom identifiers, reserved CSS-wide/default keywords, and case-sensitive identity.
 
 Next L1324: close the remaining behavioral gap by testing invalid custom-ident fallback for primary/secondary/merge-node inputs and invalid result names at runtime, not only in parser and dependency-plan assertions.
+
+
+## L1324 — invalid filter custom-ident runtime fallback (2026-12-18)
+
+Added `TestSVGFilterInvalidCustomIdentFallbackRendering` to the existing `filter_test.go`. It renders four cases: invalid primary `in`, invalid secondary `in2`, invalid `feMergeNode in`, and an invalid primitive `result` followed by an omitted primary input. Center-pixel assertions verify the actual fallback behavior and ensure an invalid result name does not interrupt the implicit previous-result chain.
+
+The current parser discards invalid custom-ident attributes before filter planning and execution; no production change was indicated. Test execution remains **unverified**.
+
+Next L1325: review CSS escape edge cases (including escaped reserved keywords, escaped leading characters, malformed escapes, and UTF-8 handling) and ensure only unqualified SVG filter attributes participate in normalization.
