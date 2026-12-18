@@ -9712,3 +9712,16 @@ Audited `transform.go` and the affine matrix implementation: point mapping uses 
 2. Correct any L1392 pixel expectations using observed raster output, not static estimates.
 3. Compare rotation and non-uniform-scale non-scaling-stroke output with an independent SVG renderer.
 4. Keep vector-effect coverage open until executable and comparative evidence exists.
+
+## Active SVG protocol coverage — L1394 affine shear dash distances (2026-12-18)
+
+Added `TestSVGNonScalingStrokeDashSegmentationUsesAffineHostDistance` in the existing `paint_test.go`. It applies an affine shear to a local vertical path, segments dashes on the transformed centerline, and checks exact endpoints for the two host-space dash runs. This directly checks the distance coordinate space used by the non-scaling-stroke rendering branch without relying on uncertain raster edge pixels.
+
+**Evidence status: authored / runtime-unverified.** The shear test, transform-list test, and L1392 pixel fixtures remain unexecuted. CI still stops before tests because `cmd/svg2image/main.go` imports the unresolved module path `github.com/jilieryuyi/svg2image`. Formatting, package tests, vet, race validation, and independent renderer comparison remain outstanding.
+
+### Next L1395 plan
+
+1. Audit reflection / negative determinant transforms and confirm the host-space dash direction and phase behavior.
+2. Cover closed-subpath dash continuity and seam merging for non-scaling strokes.
+3. Keep geometric assertions independent from raster edge assertions.
+4. Compare selected cases with an independent SVG renderer when executable validation is available.
