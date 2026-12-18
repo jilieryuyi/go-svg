@@ -43173,3 +43173,51 @@ func TestNestedSVGClipRectIsAppliedAfterFilterEffects(t *testing.T) {
 		}
 	}
 }
+
+
+// L1355: objectBoundingBox mask region and mask content coordinates must use
+// the full, unclipped nested-SVG geometry. The nested SVG is clipped to its
+// left half, while both mask variants select only the right half of the full
+// object box; neither variant may paint anything.
+func TestNestedSVGClipDoesNotShrinkObjectBoundingBoxForMask(t *testing.T) {
+	cases := []struct {
+		name string
+		mask string
+	}{
+		{
+			name: "maskUnits objectBoundingBox",
+			mask: `<mask id="m" mask-type="alpha" maskUnits="objectBoundingBox"
+				x="0.5" y="0" width="0.5" height="1">
+				<rect x="0" y="0" width="8" height="4" fill="white"/>
+			</mask>`,
+		},
+		{
+			name: "maskContentUnits objectBoundingBox",
+			mask: `<mask id="m" mask-type="alpha" maskUnits="objectBoundingBox"
+				maskContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1">
+				<rect x="0.5" y="0" width="0.5" height="1" fill="white"/>
+			</mask>`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+				<defs>` + tc.mask + `</defs>
+				<svg x="4" y="2" width="8" height="4" viewBox="0 0 8 4"
+					preserveAspectRatio="none" overflow="visible"
+					clip="rect(0px, 4px, 4px, 0px)" mask="url(#m)">
+					<rect x="0" y="0" width="8" height="4" fill="red"/>
+				</svg>
+			</svg>`
+			img, err := Render([]byte(svg), Options{Width: 16, Height: 8})
+			if err != nil { t.Fatalf("Render nested SVG with objectBoundingBox mask: %v", err) }
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 16; x++ {
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Fatalf("mask selected right half of unclipped object but painted (%d,%d): %#v", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
