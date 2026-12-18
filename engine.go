@@ -5277,7 +5277,7 @@ func svgFilterPrimitiveElement(name string) bool {
 	switch name {
 	case "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite",
 		"feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap",
-		"feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology",
+		"feDropShadow", "feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology",
 		"feOffset", "feSpecularLighting", "feTile", "feTurbulence":
 		return true
 	}
