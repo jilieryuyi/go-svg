@@ -2987,3 +2987,10 @@ Evidence state: **Authored — unverified**. Source and regression are committed
 Added helper-level cases for summed open subpaths, implicit closure, explicit closure without double counting, and mixed open/closed subpaths. These cases exercise the geometric-length aggregator used by pathLength dash calibration. They do not establish curve/arc measurement accuracy or end-to-end renderer conformance.
 
 Evidence state: **Authored — unverified**. Regression source is committed in stroke_test.go; Go execution and independent renderer comparison remain pending.
+
+
+## L1688 — pathLength curve and arc measurement tolerance (2026-12-19)
+
+Added analytic-length regression cases for quadratic and cubic Bézier curves and a quarter-circle elliptical arc. The test compares coarse and fine flattening tolerances and bounds fine-measurement error. This is helper-level geometric evidence, not complete rendering conformance.
+
+Evidence state: **Authored — unverified**. Source is committed in stroke_test.go; Go execution and independent renderer comparison remain pending.
