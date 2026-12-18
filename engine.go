@@ -4599,17 +4599,19 @@ func cssHasMatchesWithinBudget(anchor *svgNode, argument string, outerBoundary *
 // intermediate sibling/ancestor relationships may therefore cross the
 // candidate subtree, but may not cross the :has() anchor.
 func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode, parts []cssSelectorPart, outerBoundary *svgNode, budget *int) bool {
-	if anchor == nil || candidate == nil || len(parts) == 0 { return false }
+	if anchor == nil || candidate == nil || len(parts) == 0 || budget == nil { return false }
 	withinOuter := func(node *svgNode) bool {
 		if outerBoundary == nil { return true }
 		for current := node; current != nil; current = current.parent {
+			if *budget <= 0 { return false }
+			*budget = *budget - 1
 			if current == outerBoundary { return true }
 		}
 		return false
 	}
 	var match func(*svgNode, int) bool
 	match = func(node *svgNode, index int) bool {
-		if budget == nil || *budget <= 0 { return false }
+		if *budget <= 0 { return false }
 		*budget = *budget - 1
 		if node == nil || !withinOuter(node) || !matchCSSCompoundWithinBudget(node, parts[index].compound, outerBoundary, budget) { return false }
 		if index == 0 {
@@ -4627,6 +4629,8 @@ func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode
 				}
 			default:
 				for parent := node.parent; parent != nil; parent = parent.parent {
+					if *budget <= 0 { return false }
+					*budget = *budget - 1
 					if parent == anchor { return true }
 					if parent == outerBoundary && outerBoundary != nil { break }
 				}
