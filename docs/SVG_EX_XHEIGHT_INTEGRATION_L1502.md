@@ -22,11 +22,19 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 | ID | Task | Status | Progress |
 |---|---|---|---:|
 | L1502-A | Trace all SVG/CSS `ex` consumers and classify which render paths have a selected font available (ordinary SVG text, foreignObject text, nested SVG, Pattern, Marker, clip, CSS math). | Complete | 100% |
-| L1502-B | Define selected-font semantics for fallback chains: use the actual face selected for the glyph/property; distinguish unsupported x-height from provider errors; use 0.5em only when measurement is unavailable/impractical. | In progress | 50% |
-| L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | Pending | 0% |
+| L1502-B | Define selected-font semantics for fallback chains: use the actual face selected for the glyph/property; distinguish unsupported x-height from provider errors; use 0.5em only when measurement is unavailable/impractical. | Complete | 100% |
+| L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | In progress | 15% |
 | L1502-D | Thread x-height into SVG geometry, nested viewport, Pattern/Marker clip, and other SVG length call sites only where the rendering context can identify the selected font; retain fallback elsewhere. | Pending | 0% |
 | L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | Pending | 0% |
 | L1502-F | Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when a usable Go environment is available; compare representative output with an independent SVG renderer. Record exact commands and outcomes. | Pending | 0% |
+
+## 2026-12-18 implementation update (commit `c586c9c`)
+
+- Added `foreignTextRunXHeightsAtSize`: it reuses the existing glyph measurement/fallback selection, returns x-height keyed by the actual face index used by glyph placements, and never queries unused fallback faces.
+- Optional x-height capability absence (`ErrUnsupportedElement`) is omitted from the result so the consuming CSS length resolver can use 0.5em. Other provider/metric errors are propagated rather than hidden.
+- Extended the existing `engine_viewport_test.go` fallback test face and added tests for distinct primary/fallback ratios (0.62em/0.38em), unused fallback faces, unsupported metrics, and provider errors.
+- This is a reusable resolver primitive; it is **not yet wired into an SVG `ex` length consumer**, so render-time conformance remains incomplete.
+- Tests have not been executed in this environment. The new tests are authored, not verified.
 
 ## Guardrails
 
