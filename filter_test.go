@@ -503,6 +503,53 @@ func TestSVGFilterHrefInheritanceTransformsOffsetWithObjectBoundingBoxUnits(t *t
 	}
 }
 
+func TestFilterPrimitiveDeviceRadiiCoordinateTransforms(t *testing.T) {
+	tests := []struct {
+		name string
+		transform matrix
+		x, y float64
+		allowRotation bool
+		wantX, wantY float64
+		wantErr bool
+	}{
+		{name:"diagonal object bounding box", transform:matrix{a:8,d:4}, x:.1,y:.2,wantX:.8,wantY:.8},
+		{name:"axis swap", transform:matrix{b:3,c:5}, x:.1,y:.2,wantX:1,wantY:.3},
+		{name:"isotropic rotated blur", transform:matrix{b:2,c:-2}, x:.5,y:.5,allowRotation:true,wantX:1,wantY:1},
+		{name:"anisotropic rotation rejected", transform:matrix{b:2,c:-1}, x:.5,y:1,allowRotation:true,wantErr:true},
+		{name:"shear rejected", transform:matrix{a:1,c:.5,d:1}, x:1,y:1,wantErr:true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name,func(t *testing.T) {
+			gotX,gotY,err:=filterPrimitiveDeviceRadii(tt.transform,tt.x,tt.y,tt.allowRotation)
+			if tt.wantErr {
+				if !errors.Is(err,ErrUnsupportedTransform) { t.Fatalf("error = %v, want ErrUnsupportedTransform",err) }
+				return
+			}
+			if err!=nil { t.Fatalf("filterPrimitiveDeviceRadii: %v",err) }
+			if math.Abs(gotX-tt.wantX)>1e-9 || math.Abs(gotY-tt.wantY)>1e-9 {
+				t.Fatalf("device radii = (%v,%v), want (%v,%v)",gotX,gotY,tt.wantX,tt.wantY)
+			}
+		})
+	}
+}
+
+func TestInheritedObjectBoundingBoxUnitsScaleBlurAndMorphology(t *testing.T) {
+	for _, primitive := range []string{"<feGaussianBlur stdDeviation=\"0.125\"/>","<feMorphology radius=\"0.125\" operator=\"dilate\"/>"} {
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+			<defs>
+				<filter id="base" primitiveUnits="objectBoundingBox">`+primitive+`</filter>
+				<filter id="derived" href="#base"/>
+			</defs>
+			<rect x="3" y="3" width="8" height="4" fill="red" filter="url(#derived)"/>
+		</svg>`)
+		opts:=DefaultOptions()
+		opts.Width,opts.Height=16,12
+		img,err:=Render(src,opts)
+		if err!=nil { t.Fatalf("Render inherited primitive units for %s: %v",primitive,err) }
+		if img.RGBAAt(7,5).A==0 { t.Fatalf("center pixel unexpectedly transparent for %s",primitive) }
+	}
+}
+
 func TestSVGFilterHrefInheritanceRendersBasePrimitiveNodes(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs>
