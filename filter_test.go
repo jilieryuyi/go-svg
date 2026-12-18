@@ -40543,7 +40543,7 @@ func TestSVGFilterFeImageAnimationContentModel(t *testing.T) {
 		{name: "animate", child: `<animate attributeName="opacity" values="0;1" dur="1s"/>`},
 		{name: "set", child: `<set attributeName="opacity" to="1"/>`},
 		{name: "animateTransform", child: `<animateTransform attributeName="transform" type="scale" values="1;2" dur="1s"/>`},
-		{name: "descriptive descendants", child: `<title>image title</title><desc>image description</desc><metadata><custom xmlns="urn:meta"/></metadata>`},
+		{name: "descriptive and script descendants", child: `<title>image title</title><desc>image description</desc><metadata><custom xmlns="urn:meta"/></metadata><script>window.__svg_filter_script_must_remain_inert = true;</script>`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := Render(build(tc.child), Options{Width: 12, Height: 10})
