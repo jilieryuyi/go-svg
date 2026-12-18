@@ -2817,7 +2817,7 @@ func TestSVGStrokeDashZeroEntriesAdvanceSafely(t *testing.T) {
 	}{
 		{name: "zero gap", pattern: []float64{2, 0, 2, 2}, want: [][2]float64{{0, 2}, {2, 4}, {6, 8}}},
 		{name: "zero dash", pattern: []float64{0, 2, 2, 2}, want: [][2]float64{{0, 0}, {2, 4}, {6, 8}}},
-		{name: "consecutive zero entries", pattern: []float64{0, 0, 2, 2}, want: [][2]float64{{0, 0}, {0, 2}, {4, 6}}},
+		{name: "consecutive zero entries", pattern: []float64{0, 0, 2, 2}, want: [][2]float64{{0, 0}, {0, 2}, {4, 4}, {4, 6}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
