@@ -4514,3 +4514,62 @@ func TestSVGPathLengthEscapedLayerNameIdentity(t *testing.T) {
 		})
 	}
 }
+
+
+// Reopening a named nested layer from a later style element must retain the
+// original layer identity. revert-layer removes every candidate in that layer,
+// including candidates from earlier style elements, before choosing the next
+// eligible layer in normal or important cascade order.
+func TestSVGPathLengthReopenedNestedLayerRollback(t *testing.T) {
+	render := func(styles string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>@layer framework { @layer base, theme; }</style>
+			` + styles + `
+			<g id="target"><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render reopened nested layer fixture: %v", err) }
+		return img
+	}
+	direct := func(pathLength string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<path d="M2 6 H34" pathLength="` + pathLength + `"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render direct pathLength baseline: %v", err) }
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 36; x++ {
+				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+					t.Fatalf("%s differs at (%d,%d): got %#v want %#v", name, x, y, a, b)
+				}
+			}
+		}
+	}
+	t.Run("normal rollback removes earlier declarations from reopened layer", func(t *testing.T) {
+		styles := `<style>@layer framework.base { g { --pl: 7px; } }</style>
+			<style>@layer framework.theme { g { --pl: 5px; } }</style>
+			<style>@layer framework.theme { g { --pl: revert-layer; } }</style>`
+		assertSame("normal reopened layer rollback", render(styles), direct("7"))
+	})
+	t.Run("important rollback exposes next layer in reversed order", func(t *testing.T) {
+		styles := `<style>@layer framework.theme { g { --pl: 5px !important; } }</style>
+			<style>@layer framework.base { g { --pl: revert-layer !important; } }</style>`
+		assertSame("important reopened layer rollback", render(styles), direct("5"))
+	})
+	t.Run("specificity selects rollback before same-layer source order", func(t *testing.T) {
+		styles := `<style>@layer framework.base { g { --pl: 7px; } }</style>
+			<style>@layer framework.theme {
+				g { --pl: 5px; }
+				#target { --pl: revert-layer; }
+			}</style>`
+		assertSame("same-layer specificity rollback", render(styles), direct("7"))
+	})
+}
