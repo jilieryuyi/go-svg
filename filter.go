@@ -842,6 +842,21 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
         // primitive's default input.
 	}
 	if err := validateFilterImageReferenceCycles(filter, ids); err != nil { return err }
+	// Filter Effects Level 1 §9.3: a Filter with no effective primitive tree
+	// does not render its target. Perform this check after structural preflight
+	// so an invalid direct child cannot be hidden by an otherwise empty graph.
+	// A primitive removed by conditional processing is already absent; display
+	// none likewise removes a primitive from the rendering tree.
+	hasRenderablePrimitive := false
+	for _, primitive := range filter.children {
+		if !strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			hasRenderablePrimitive = true
+			break
+		}
+	}
+	if !hasRenderablePrimitive {
+		return nil
+	}
 	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,budget);if err!=nil{return err}
 	if region.Empty() {
 		// Preserve strict validation for invisible filters: compressed image
