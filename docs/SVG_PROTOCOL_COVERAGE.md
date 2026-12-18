@@ -12872,3 +12872,17 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Computed-value invalidation coverage for `var()`, CSS-wide keywords, and negative values.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Rectangle rx computed CSS values (L1850)
+
+- [x] Resolve a valid custom property used by CSS `rx`.
+- [x] Resolve a `var()` fallback when the referenced custom property is missing.
+- [x] Compute unresolved `var()` to the non-inherited property's initial value.
+- [x] Compute cyclic custom-property references to the initial value.
+- [x] Verify `initial` and `unset` use the initial rectangle corner radius.
+- [ ] Execute the regression group.
+- [ ] Independent browser comparison for valid, fallback, unresolved, cyclic, and CSS-wide cases.
+- [ ] Audit `revert`/`revert-layer` and negative CSS geometry declaration behavior.
+
+Runtime and protocol conformance acceptance remain pending.
