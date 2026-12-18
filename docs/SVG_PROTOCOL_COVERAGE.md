@@ -10861,3 +10861,11 @@ Extended the objectBoundingBox clip pixel regression to include a transformed re
 Added pixel assertions for a `symbol viewBox` rendered through `use` with explicit viewport dimensions, plus a zero-width referenced geometry case for objectBoundingBox clipping.
 
 **Evidence: tests authored/committed, runtime unverified.** This extends but does not complete objectBoundingBox conformance. Referenced SVG viewport variants and broader degenerate geometry remain open; no Go test or vet execution is claimed.
+
+
+### L1522 — referenced SVG viewport and zero-height object bounds
+
+The consolidated objectBoundingBox/use-instance regression now includes a referenced nested `svg` viewport with `viewBox` and explicit `preserveAspectRatio="none"`, plus zero-width and zero-height referenced geometry. The additions are grouped in the existing `engine_viewport_test.go`.
+
+**Evidence: test source committed; runtime-unverified.** This is a narrow extension of the clipping/use coordinate-system matrix, not accepted conformance and not a global coverage percentage. Execute the focused test, full Go tests, and vet; then compare the referenced viewport mapping and degenerate cases against an independent renderer.
+
