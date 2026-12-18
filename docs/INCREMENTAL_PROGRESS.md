@@ -371,3 +371,10 @@ Audited the boundary between SVG presentation attributes and author CSS declarat
 Audited the `<use>` instance rendering path, including per-instance custom-property fallback scopes, nested Use propagation, referenced-root cloning, and context paint setup. Existing regression coverage already exercises direct inline-host isolation, nested Use inheritance, inherited gradient stops, and currentColor context. Added a focused rendered regression where stylesheet selectors assign distinct custom properties to two `<use>` hosts; the referenced gradient instances must resolve each host's computed value independently. No implementation change was indicated by this source audit.
 
 **Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: test committed directly to `main`; runtime-unverified.
+
+
+## L1770 — SVG CSS selector tree and structural matching (2026-12-19)
+
+Audited selector matching used by SVG style rules, focusing on document-root detection, descendant/child/adjacent/general-sibling combinators, and structural/logical pseudo-classes (`:root`, `:first-child`, `:last-child`, `:nth-child()`, `:is()`, `:where()`, and `:not()`). The `<use>` render path clones the referenced root while retaining source-tree parent/child links; descendants are evaluated against their source-tree relationships. This pass did not establish a sufficiently certain conformance defect in the shadow-tree selector boundary to justify changing that behavior. Added a concentrated selector-matching regression matrix in `gradient_test.go` covering root, ancestry, sibling order, and logical pseudo-classes. No implementation change.
+
+**Progress:** source audit 100%; implementation change not required; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: tests committed directly to `main`; runtime-unverified.
