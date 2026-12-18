@@ -17917,7 +17917,7 @@ func TestPatternConditionalAttributesDoNotDisableReference(t *testing.T) {
 // masked in its user coordinate system.
 func TestPatternSVG11ClipCascade(t *testing.T) {
 	tests := []struct {
-		name, patternAttrs, stylesheet, inlineStyle, viewBox string
+		name, patternAttrs, stylesheet, inlineStyle string
 		wantRightHalf bool
 	}{
 		{
