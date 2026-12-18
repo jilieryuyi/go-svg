@@ -1530,7 +1530,7 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 | ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | VECTOR-EFFECT-DB-004 | SVG vector-effect non-scaling-stroke; affine reflection; stroke-dasharray / stroke-dashoffset | Checks host-space dash run lengths and offset phase after a negative-determinant transform | `paint_test.go`: `TestSVGNonScalingStrokeDashSegmentationUnderReflection` | Implemented — runtime unverified | Execute test and compare reflected output with an independent renderer |
-| STROKE-DASH-DB-006 | SVG stroke dash pattern on closed subpaths | Checks final/initial on-runs merge across the closure seam without duplicating the seam vertex | `paint_test.go`: `TestSVGNonScalingStrokeClosedDashRunMergesAcrossSeam` | Implemented — runtime unverified | Execute test; audit zero-length edges and odd/zero dash entries |
+| STROKE-DASH-DB-006 | SVG stroke dash pattern on closed subpaths | Checks first/last dash intervals remain separate at the closure seam and retain their own endpoint caps | `paint_test.go`: `TestSVGNonScalingStrokeClosedDashRunsRemainSeparateAtSeam` | Implemented — runtime unverified | Execute test; audit zero-length edges and odd/zero dash entries |
 
 
 ## L1396 — dash-array edge cases and offset normalization
@@ -1588,3 +1588,10 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 
 
 | STROKE-DASH-DB-025 | SVG closepath versus manual lineto closure | A path ending at its start coordinate without Z remains open and uses endpoint caps; Z closes and joins the seam | `paint_test.go`: `TestSVGManualClosureRemainsOpenAtStrokeSeam` | Implemented — runtime unverified | Execute raster distinction and compare with SVG 2 reference renderer |
+
+
+## L1402 — closed-path dash interval boundaries
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| STROKE-DASH-DB-026 | SVG 2 Painting §13.5.7 dash positions on closed subpaths | First and last dash intervals remain separate at a closed seam even when their endpoints coincide; each interval retains its own caps | `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGNonScalingStrokeClosedDashRunsRemainSeparateAtSeam` | Implemented — runtime unverified | Compare seam caps against browser/reference renderer, including zero entries and exact offsets |
