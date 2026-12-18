@@ -14362,3 +14362,13 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - The parser preserves XML attribute presence/value, while filter input normalization trims values and treats empty values as unspecified; the regression checks that this normalization remains consistent through rendering.
 - No production change was indicated. Test execution remains unverified.
 - Next L1323: audit input/result identifier token validity and whitespace normalization against the SVG Filter Effects grammar; distinguish invalid syntax from unresolved-but-valid custom identifiers and keep dependency planning, runtime lookup, and region inference aligned.
+
+
+## 2026-12-18 — SVG conformance L1323: escaped identifier and whitespace preservation
+
+- Audited the existing CSS `<custom-ident>` parser and XML-boundary normalization against Filter Effects Level 1 and CSS Values Level 4.
+- Added `TestSVGFilterEscapedWhitespaceCustomIdentAcrossDependencyAndRegion` to `filter_test.go`: an escaped literal space and a hexadecimal escape with its terminator whitespace decode to the same result name.
+- The regression verifies protected storage, dependency-plan lookup, and named input-subregion propagation all use the same decoded identifier (including its significant internal space).
+- No production change was indicated. Test execution remains unverified.
+- References: https://www.w3.org/TR/filter-effects/ and https://www.w3.org/TR/css-values-4/#custom-idents
+- Next L1324: test invalid custom-ident fallbacks separately for primary, secondary, merge-node inputs and result names; add runtime pixel checks where existing parser/plan-only coverage leaves a gap.
