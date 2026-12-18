@@ -202,7 +202,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 				current.vertices=append(current.vertices,closePoint)
 				current.incoming=append(current.incoming,pathPoint{closePoint.x-x,closePoint.y-y})
 				current.outgoing=append(current.outgoing,pathPoint{})
-				if len(current.incoming)>1 {current.incoming[0]=pathPoint{closePoint.x-current.points[len(current.points)-1].x,closePoint.y-current.points[len(current.points)-1].y}}
+				if len(current.incoming)>1 {current.incoming[0]=pathPoint{closePoint.x-current.points[len(current.points)-1].x,closePoint.y-current.points[len(current.points)-1].y};current.outgoing[len(current.outgoing)-1]=current.outgoing[0]}
 				x,y=startX,startY
 				current=nil
 			}
