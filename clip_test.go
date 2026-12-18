@@ -8924,6 +8924,13 @@ func TestNestedSVGClipVarFallbackRevertLayerChain(t *testing.T) {
 	}
 	rect := "rect(1px, 6px, 5px, 2px)"
 	base := render("@layer base { #nested { clip: "+rect+"; } }", "")
+	painted := 0
+	for y := 0; y < 24; y++ {
+		for x := 0; x < 32; x++ {
+			if base.RGBAAt(x, y).A != 0 { painted++ }
+		}
+	}
+	if painted == 0 { t.Fatal("base-layer clip produced no visible pixels; rollback parity would be vacuous") }
 	cases := []struct {
 		name, stylesheet, inlineClip string
 	}{
