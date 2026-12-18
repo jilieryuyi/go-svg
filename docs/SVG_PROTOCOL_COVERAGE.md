@@ -9574,3 +9574,14 @@ The computed-property application preserves each property's inheritance and init
 **Validation status: authored/runtime-unverified.** GitHub Actions remains waived per the development policy. Local gofmt, focused/full tests, vet, race testing, and independent renderer comparison have not been run in this environment.
 
 Next L1385: close the concrete SVG stroke-value grammar gaps exposed by the normative review: support `stroke-width` and `stroke-dashoffset` length-percentage values, and length-percentage entries in `stroke-dasharray`; resolve percentages against the normalized current viewport diagonal, preserve signed dash offsets versus non-negative widths/dashes, and audit `pathLength` scaling. Keep the new parsing and rendering regressions grouped in the existing stroke/style test file. After that, continue the `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` cascade audit.
+
+
+## Active SVG protocol coverage — L1385 implementation checkpoint (2026-12-18)
+
+Implemented viewport-relative stroke length parsing in `engine.go`. Added normalized SVG viewport diagonal calculation (`hypot(width,height)/sqrt(2)`) and used it as the percentage basis for `stroke-width`, `stroke-dasharray`, and `stroke-dashoffset`. Stroke dash lists now accept length-percentage components, including CSS math expressions with internal whitespace; signed dash offsets remain supported while stroke widths and dash components reject negative computed values. Root and nested SVG user-space viewport context is propagated through computed style.
+
+Added grouped regressions to the existing `paint_test.go` for normalized-diagonal percentages, absolute-length mixed dash lists, `calc()`, odd dash-list repetition, negative width/dash rejection, signed negative dash offsets, and percentage behavior without an active viewport. No new test file was created.
+
+**Validation status: authored / runtime-unverified.** Remote GitHub file updates succeeded, but local gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison have not been executed. GitHub Actions remains non-blocking per the development policy.
+
+Remaining L1385 work: audit `pathLength` scaling for dash distances, ensure nested viewport percentage bases are exercised by render-level tests, and check CSS relative units (`em`/`ex`/`rem`) against the correct computed font context. Then proceed to the `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` cascade audit.
