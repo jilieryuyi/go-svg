@@ -11994,3 +11994,10 @@ ForeignObject text layout now adds the resolved letter-spacing value between adj
 Separated character-spacing continuity from kerning-pair continuity. Letter spacing is now retained around preserved space characters, while kerning pairs still reset at whitespace. Deferred collapsed whitespace contributes spacing only if the space is emitted rather than discarded at a line boundary.
 
 **Evidence:** implementation and regression source authored; runtime execution and independent-renderer comparison pending.
+
+
+## L1729 — foreignObject word-spacing
+
+ForeignObject layout now applies word-spacing to space advances in both preserved and collapsed whitespace modes. It accepts normal, signed CSS lengths, and percentages resolved against the selected font's space advance. Unsupported values fail closed.
+
+**Evidence:** implementation and grouped regression source authored; runtime execution and independent-renderer comparison pending.

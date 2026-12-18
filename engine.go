@@ -1403,6 +1403,31 @@ func foreignLayoutLetterSpacing(metrics foreignLayoutMetrics) (float64, error) {
 	return spacing, nil
 }
 
+// foreignLayoutWordSpacing resolves CSS word-spacing lengths and percentages.
+// Percentages are relative to the selected font's space advance.
+func foreignLayoutWordSpacing(metrics foreignLayoutMetrics, spaceAdvance float64) (float64, error) {
+	raw := strings.TrimSpace(strings.ToLower(metrics.style["word-spacing"]))
+	if raw == "" || raw == "normal" { return 0, nil }
+	if strings.HasSuffix(raw, "%") {
+		n, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 64)
+		if err != nil || !finiteMatrixValue(n) || math.Abs(n) > maxForeignObjectLayoutExtent/100 {
+			return 0, fmt.Errorf("unsupported foreignObject word-spacing %q", raw)
+		}
+		spacing := spaceAdvance * n / 100
+		if !finiteMatrixValue(spacing) || math.Abs(spacing) > maxForeignObjectLayoutExtent {
+			return 0, fmt.Errorf("unsupported foreignObject word-spacing %q", raw)
+		}
+		return spacing, nil
+	}
+	negative := strings.HasPrefix(raw, "-")
+	value := raw
+	if negative { value = strings.TrimSpace(strings.TrimPrefix(raw, "-")) }
+	spacing, ok := parseForeignCSSLengthWithFont(value, false, metrics.fontSize, metrics.xHeight, metrics.rootFontSize)
+	if !ok { return 0, fmt.Errorf("unsupported foreignObject word-spacing %q", raw) }
+	if negative { spacing = -spacing }
+	return spacing, nil
+}
+
 func foreignLayoutKerningCompatible(a, b foreignLayoutMetrics) (bool, error) {
 	if a.fontSize != b.fontSize || !strings.EqualFold(strings.TrimSpace(a.style["font-family"]), strings.TrimSpace(b.style["font-family"])) { return false, nil }
 	aw, as, err := normalizeForeignFontDescriptor(a.style["font-weight"], a.style["font-style"])
@@ -2025,6 +2050,8 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 				if pendingCollapsedSpace!=nil {
 					spaceMetrics:=*pendingCollapsedSpace
 					spaceAdvance,advanceErr:=foreignLayoutGlyphAdvance(' ',spaceMetrics,budget);if advanceErr!=nil{return advanceErr}
+					wordSpacing,spacingErr:=foreignLayoutWordSpacing(spaceMetrics,spaceAdvance);if spacingErr!=nil{return spacingErr}
+					spaceAdvance+=wordSpacing
 					if spaceMetrics.whiteSpace!="nowrap"&&line.width>0&&line.width+spaceAdvance>contentWidth { if err:=flush(false);err!=nil{return err} } else {
 						spaceSpacing:=float64(0)
 						if previousCharacterValid { spaceSpacing,advanceErr=foreignLayoutLetterSpacing(spaceMetrics);if advanceErr!=nil{return advanceErr} }
@@ -2042,6 +2069,11 @@ func layoutForeignObjectWithMetricsAndBudget(root *foreignLayoutNode, width, hei
 					var advanceErr error
 					advance,advanceErr=foreignLayoutGlyphAdvance(r,textMetrics,budget)
 					if advanceErr!=nil{return advanceErr}
+					if r==' ' {
+						wordSpacing,spacingErr:=foreignLayoutWordSpacing(textMetrics,advance)
+						if spacingErr!=nil{return spacingErr}
+						advance+=wordSpacing
+					}
 					if previousRuneValid {
 						kern,advanceErr=foreignLayoutGlyphKerning(previousRune,r,textMetrics,budget)
 						if advanceErr!=nil{return advanceErr}

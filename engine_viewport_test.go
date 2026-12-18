@@ -20033,3 +20033,25 @@ func TestForeignObjectLetterSpacingIncludesWhitespaceBoundaries(t *testing.T) {
 	if len(box.lines) != 1 || box.lines[0].width != 28 || box.lines[0].text != "A V" { t.Fatalf("lines=%#v, want A V width 28", box.lines) }
 	if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
 }
+// L1729: word-spacing is included for preserved and collapsed spaces.
+func TestForeignObjectWordSpacingAffectsLineWidth(t *testing.T) {
+	face := &fallbackMetricsTestFontFace{supported: map[rune]bool{'A': true, 'V': true, ' ': true}, advanceRatios: map[rune]float64{'A': 0.625, 'V': 0.625, ' ': 0.25}}
+	for _, tc := range []struct{name, spacing, whiteSpace string; want float64}{
+		{name: "normal preserved", spacing: "normal", whiteSpace: "pre-wrap", want: 24},
+		{name: "positive length preserved", spacing: "2px", whiteSpace: "pre-wrap", want: 26},
+		{name: "negative length preserved", spacing: "-1px", whiteSpace: "pre-wrap", want: 23},
+		{name: "percentage preserved", spacing: "50%", whiteSpace: "pre-wrap", want: 26},
+		{name: "positive length collapsed", spacing: "2px", whiteSpace: "normal", want: 26},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			budget.fontProvider = foreignFontProviderAdapter{provider: mappedForeignLayoutFontProvider{"Word Space": face}, budget: budget}
+			style := map[string]string{"font-family": "Word Space", "word-spacing": tc.spacing}
+			root := &foreignLayoutNode{kind: foreignLayoutBlock, tag: "root", style: style, children: []*foreignLayoutNode{{kind: foreignLayoutInline, tag: "span", style: map[string]string{"white-space": tc.whiteSpace}, children: []*foreignLayoutNode{{kind: foreignLayoutText, text: "A V"}}}}}
+			box, err := layoutForeignObjectWithMetricsAndBudget(root, 100, 100, foreignLayoutMetrics{fontSize: 16, rootFontSize: 16, xHeight: 8, lineHeight: 19.2, lineHeightScale: 1.2, whiteSpace: tc.whiteSpace, style: style}, budget)
+			if err != nil { t.Fatalf("layoutForeignObjectWithMetricsAndBudget: %v", err) }
+			if len(box.lines) != 1 || box.lines[0].width != tc.want || box.lines[0].text != "A V" { t.Fatalf("lines=%#v, want A V width %v", box.lines, tc.want) }
+			if err := budget.closeForeignFontFaces(); err != nil { t.Fatal(err) }
+		})
+	}
+}

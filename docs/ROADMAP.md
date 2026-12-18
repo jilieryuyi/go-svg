@@ -17819,3 +17819,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Added a grouped whitespace-boundary regression in engine_viewport_test.go. No new test file.
 - **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Next:** verify nested-inline inheritance and line-wrap interactions, then continue the word-spacing audit.
+
+
+### Incremental implementation checkpoint — L1729 (2026-12-19)
+
+- Implemented foreignObject word-spacing in preserved and collapsed space layout.
+- Supports normal, signed CSS lengths, and percentages relative to the selected font's measured space advance; unsupported values fail closed.
+- Added grouped regressions for normal, positive/negative lengths, percentages, and collapsed whitespace in engine_viewport_test.go.
+- **Progress:** scoped implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next:** verify nested-inline inheritance and mixed letter/word spacing at wrapping boundaries; audit SVG kerning presentation-attribute behavior separately.
