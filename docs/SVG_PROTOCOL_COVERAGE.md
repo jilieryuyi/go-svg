@@ -9397,3 +9397,14 @@ Added `TestSVGInheritedPresentationPropertiesResolveCustomProperties` to the exi
 Evidence state: **Implementation and regression authored — runtime unverified**. No Go formatting, tests, vet, or browser comparison has been executed. Related cases remain grouped in `clip_test.go`.
 
 Next L1372: audit remaining SVG style fields (`font-size`, `stroke-width`, `vector-effect`, `color-interpolation-filters`, paint properties) and distinguish substituted CSS-wide rollback keywords from invalid-at-computed-value behavior.
+
+
+## Active SVG protocol coverage — L1372 update (2026-12-18)
+
+Updated `styleFor` to resolve custom properties and consumer fallbacks before parsing `font-size`, `stroke-width`, `vector-effect`, and `color-interpolation-filters`. The implementation distinguishes inherited fields from non-inherited `vector-effect`, rejects negative stroke widths, and validates the supported filter interpolation keywords.
+
+Added `TestSVGRemainingStylePropertiesResolveCustomProperties` to the existing `clip_test.go`, covering direct values, consumer fallbacks, invalid computed values, and CSS-wide keywords.
+
+Evidence state: **Implementation and regression authored — runtime unverified**. No Go formatting, focused/full tests, vet, or browser comparison has been executed. Do not count L1372 as runtime-verified coverage.
+
+Next L1373: audit paint properties (`color`, `fill`, `stroke`), invalid computed values, inherited paint state, `currentColor` dependencies, and rollback keywords created by substitution.
