@@ -7845,7 +7845,7 @@ func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map
 	filter := ids[id]
 	if id == "" || filter == nil || filter.name != "filter" { return floatBounds{}, false, fmt.Errorf("%w: invalid Marker filter reference", ErrUnsupportedTransform) }
 	// Filter href inheritance can change both the region and primitive graph.
-	// Until inherited resources are resolved here, do not silently use defaults.
+	// Resolve the effective Filter before using inherited region attributes or defaults.
 	var inheritErr error
 	filter, inheritErr = resolveSVGFilterInheritance(filter, ids)
 	if inheritErr != nil { return floatBounds{}, false, fmt.Errorf("%w: %v", ErrUnsupportedTransform, inheritErr) }
