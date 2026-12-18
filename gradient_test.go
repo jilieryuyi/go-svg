@@ -5311,3 +5311,35 @@ func TestCSSLayerOrderContinuesAcrossStyleElements(t *testing.T) {
 		t.Fatalf("cross-stylesheet layer order = %#v, want base=0 theme=1 overlay=2", orders)
 	}
 }
+
+
+// L1805: important revert-layer rolls back only the winning nested layer;
+// anonymous layers participate in the same reversed important ordering.
+func TestCSSImportantRevertLayerNestedScopeAndAnonymousOrder(t *testing.T) {
+	t.Run("nested important rollback reveals parent layer", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: "@layer framework { @layer base { rect { --tone: #111111 !important; } } @layer theme { @layer dark { rect { --tone: revert-layer !important; } } } }", parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+		root.children = []*svgNode{style, target}
+		got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+		if err != nil {
+			t.Fatalf("resolveCSSVariables() error = %v", err)
+		}
+		if got != "#111111" {
+			t.Fatalf("resolved value = %q, want earlier important base layer #111111", got)
+		}
+	})
+	t.Run("anonymous important layers reverse order independently", func(t *testing.T) {
+		root := &svgNode{name: "svg", attrs: map[string]string{}}
+		style := &svgNode{name: "style", text: "@layer { rect { --tone: #222222 !important; } } @layer { rect { --tone: #333333 !important; } }", parent: root}
+		target := &svgNode{name: "rect", attrs: map[string]string{}, parent: root}
+		root.children = []*svgNode{style, target}
+		got, err := resolveCSSVariables(target, "var(--tone, fallback)")
+		if err != nil {
+			t.Fatalf("resolveCSSVariables() error = %v", err)
+		}
+		if got != "#222222" {
+			t.Fatalf("resolved value = %q, want first anonymous important layer #222222", got)
+		}
+	})
+}
