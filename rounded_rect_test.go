@@ -199,6 +199,67 @@ func TestRoundedRectPathLengthRadiusResolutionEquivalence(t *testing.T) {
 // inherited dash declarations retain their computed pathLength metadata.
 // L1450: inherited percentage offsets use the active nested viewport
 // diagonal and remain unscaled in both ordinary and non-scaling stroke space.
+// L1451: a percentage dash-offset declared on the deepest nested viewport
+// is resolved against that viewport, not either ancestor viewBox.
+func TestRoundedRectTwoNestedViewBoxesPercentageDashOffsetOverride(t *testing.T) {
+	points, err := roundedRectPath(0, 0, 10, 30, 3, 5, 0.01)
+	if err != nil {
+		t.Fatalf("roundedRectPath(reference): %v", err)
+	}
+	scale := svgPathLengthScale("4", []pathSubpath{{points: points, closed: true}})
+	if !finiteMatrixValue(scale) || scale <= 0 {
+		t.Fatalf("pathLength dash scale = %v, want finite positive", scale)
+	}
+	deepestDiagonal := normalizedSVGViewportDiagonal(10, 30)
+	percentageOffset := 0.1 * deepestDiagonal
+	scaledDash := strconv.FormatFloat(2*scale, 'g', 17, 64)
+	scaledOffset := strconv.FormatFloat(percentageOffset, 'g', 17, 64)
+	render := func(pathLengthAttr, dashArray, inheritedOffset, childOffset, vector string) *image.RGBA {
+		t.Helper()
+		offsetAttr := ""
+		if childOffset != "" {
+			offsetAttr = ` stroke-dashoffset="` + childOffset + `"`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+			<svg x="5" y="5" width="40" height="40" viewBox="0 0 40 40">
+				<svg x="5" y="5" width="20" height="30" viewBox="0 0 10 30" preserveAspectRatio="none">
+					<g fill="none" stroke="black" stroke-width="1.25" stroke-linecap="butt"
+						stroke-dasharray="` + dashArray + `" stroke-dashoffset="` + inheritedOffset + `">
+						<rect x="0" y="0" width="10" height="30" rx="3" ry="5" ` + pathLengthAttr + tcVectorPlaceholder + `/>
+					</g>
+				</svg>
+			</svg>
+		</svg>`
+		svg = strings.Replace(svg, tcVectorPlaceholder, vector+offsetAttr, 1)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 60, 60
+		img, renderErr := Render([]byte(svg), opts)
+		if renderErr != nil {
+			t.Fatalf("Render pathLength=%q dasharray=%q inheritedOffset=%q childOffset=%q vector=%q: %v", pathLengthAttr, dashArray, inheritedOffset, childOffset, vector, renderErr)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for i := range got.Pix {
+			if got.Pix[i] != want.Pix[i] {
+				t.Fatalf("%s: pixel buffer differs at byte %d (got %d, want %d)", name, i, got.Pix[i], want.Pix[i])
+			}
+		}
+	}
+	for _, vector := range []string{"", ` vector-effect="non-scaling-stroke"`} {
+		name := "ordinary stroke"
+		if vector != "" {
+			name = "non-scaling-stroke"
+		}
+		assertSame(name+" deepest percentage override",
+			render(`pathLength="4"`, "2 2", "1", "10%", vector),
+			render("", scaledDash+" "+scaledDash, "1", scaledOffset, vector))
+	}
+}
+
+const tcVectorPlaceholder = "SVG_VECTOR_EFFECT_PLACEHOLDER"
+
 func TestRoundedRectNestedViewBoxPercentageDashOffsetPathLength(t *testing.T) {
 	points, err := roundedRectPath(0, 0, 20, 20, 6, 4, 0.01)
 	if err != nil {
