@@ -41359,6 +41359,54 @@ func TestSVGFilterInvalidCustomIdentFallsBackToImplicitInput(t *testing.T) {
 }
 
 
+// L1317: duplicate result names must resolve to the closest preceding
+// producer in both dependency planning and primitive-region propagation.
+func TestSVGFilterDuplicateResultUsesClosestPrecedingProducerForRegions(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 40, 30)
+	requested := image.Rect(7, 6, 19, 17)
+	left := image.Rect(1, 2, 8, 9)
+	right := image.Rect(24, 18, 34, 27)
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"result": "shared"}},
+		{name: "feFlood", attrs: map[string]string{"result": "shared"}},
+		{name: "feOffset", attrs: map[string]string{"in": "shared", "dx": "0", "dy": "0"}},
+	}}
+
+	plan, err := svgFilterDependencyPlan(filter)
+	if err != nil {
+		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+	}
+	found := false
+	for _, edge := range plan {
+		if edge.PrimitiveIndex == 2 && edge.InputSlot == "in" {
+			found = true
+			if edge.SourceIndex != 1 {
+				t.Fatalf("duplicate result dependency source = %d, want closest preceding producer 1", edge.SourceIndex)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("dependency plan did not contain the named primary input edge")
+	}
+
+	regions, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+		filter, 2, requested, identity(), filterRegion,
+		map[int]image.Rectangle{0: left, 1: right, 2: filterRegion},
+	)
+	if err != nil {
+		t.Fatalf("region propagation error = %v", err)
+	}
+	if !ok {
+		t.Fatal("duplicate-result region graph should be analyzable")
+	}
+	if got, want := regions[1], requested.Intersect(right); got != want {
+		t.Errorf("closest preceding producer region = %v, want %v", got, want)
+	}
+	if _, exists := regions[0]; exists {
+		t.Errorf("shadowed earlier duplicate producer unexpectedly received dependency region %v", regions[0])
+	}
+}
+
 func TestSVGFilterCustomIdentEscapesAffectRenderedOutput(t *testing.T) {
 	cases := []struct {
 		name string
