@@ -11517,3 +11517,9 @@ Added a placement-only host-space mapping for the Marker viewport clip rectangle
 Added `markerContentGeometryBounds` to measure Marker children in content coordinates using the existing style-aware viewport geometry traversal, including ordinary stroke expansion and child transforms. Marker viewBox dimensions establish the child coordinate system; final mapping remains delegated to the shared viewBox/ref and placement helpers. Empty viewports produce empty bounds and negative viewport dimensions fail.
 
 **Progress: 2/5 tasks complete (40%); runtime validation pending.** This primitive is not yet a complete painted-bounds implementation: clipPath, mask, filter, opacity and host vertex placement are not included. Marker-bearing hosts remain excluded from the supported paint-bounds classifier.
+
+## 2026-12-18 — L1642: Marker nested use-instance bounds
+
+Marker content traversal now has focused cases for nested `<use>` instances, including referenced geometry, target transform, use x/y placement, and cyclic-reference termination. The implementation reuses the existing viewport-aware use-instance bounds resolver, avoiding a second independent implementation of use semantics.
+
+**Progress: 3/5 tasks complete (60%); runtime validation pending.** ClipPath/mask/filter, opacity, host vertex placement and complete painted-bounds integration remain incomplete.
