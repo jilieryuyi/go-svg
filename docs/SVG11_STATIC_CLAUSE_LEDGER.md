@@ -1950,3 +1950,11 @@ SVG 1.1 §8.3 treats an elliptical arc with either radius equal to zero as a str
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | PATH-NUM-ADJ-001 | SVG 1.1 §8.3.9, number grammar | A sign or decimal point may delimit adjacent numbers; exponent signs remain part of the exponent; malformed exponent, sign, and decimal forms are rejected without partial geometry | `path_parser_test.go`: `TestParsePathAdjacentNumberGrammar` | Authored — unverified | Execute matrix; compare token boundaries with a conforming SVG parser and test all command arities |
+
+
+## L1471 — command parameter arity and moveto aggregate budget
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-ARITY-001 | SVG 1.1 §8.3 path command grammar | M/L/T require pairs, H/V one value, C six, S/Q four, and A seven; incomplete groups or groups interrupted by a command are rejected without partial geometry | `path_parser_test.go`: `TestParsePathRejectsTruncatedCommandParameterGroups` | Authored — unverified | Execute matrix and test excess/repeated complete groups for each command |
+| PATH-BUDGET-MOVE-001 | SVG 1.1 §8.3.4 moveto plus implementation resource limit | Each moveto-created subpath contributes its initial point to the aggregate path budget; exact maximum succeeds and one additional moveto fails without partial geometry | `path_parser_test.go`: `TestParsePathMovetoCreatedSubpathsRespectAggregatePointBudget` | Authored — unverified | Execute boundary fixture; verify subpath metadata and marker handling |
