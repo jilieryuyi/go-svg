@@ -10828,7 +10828,7 @@ Updated `nodeGeometryBoundsWithViewport` to pass the computed x-height through r
 - [x] Resolve the Marker element's selected-font x-height before rendering its content, and use that metric for Marker `clip:rect()`.
 - [x] Extend Pattern clip masking to accept the Pattern content style's x-height; retain the existing bounded 0.5em fallback when no valid metric is available.
 - [x] Add a Pattern tile pixel regression and a foreignObject clip-polygon regression in existing module test files; no new test files.
-- [ ] Audit Pattern's own font-family override: `patternContentBaseStyle` currently derives from inherited style and must ensure its x-height corresponds to the Pattern's computed font chain rather than a stale inherited metric.
+- [x] Resolve Pattern content style x-height from its own computed font family before tile creation; a provider/metric error fails the Pattern tile closed rather than silently reusing a stale inherited metric.
 - [ ] Add provider-backed Render pixel fixtures for nested SVG and Marker clipping with a non-half-em x-height.
 - [ ] Run gofmt, focused tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons when the Go module-path blocker is scheduled for repair.
 
