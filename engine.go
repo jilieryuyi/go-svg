@@ -4743,16 +4743,24 @@ func cssLanguageMatches(n *svgNode, argument string) bool {
 }
 
 func parseCSSPseudoAt(s string, start int) (name, argument string, next int, ok bool) {
+	budget:=maxCSSHasTraversalNodes
+	return parseCSSPseudoAtWithinBudget(s,start,&budget)
+}
+
+func parseCSSPseudoAtWithinBudget(s string,start int,budget *int)(name,argument string,next int,ok bool) {
+	if budget==nil{return "","",start,false}
 	i:=start+1;begin:=i
-	for i<len(s)&&cssNameByte(s[i]){i++}
+	if *budget<=0{return "","",start,false};*budget--
+	for i<len(s)&&cssNameByte(s[i]){if *budget<=0{return "","",start,false};*budget--;i++}
 	if i==begin{return "","",start,false}
 	name=strings.ToLower(s[begin:i])
 	if i<len(s)&&s[i]=='(' {
 		depth:=1;j:=i+1;quote:=byte(0)
 		for ;j<len(s);j++ {
+			if *budget<=0{return "","",start,false};*budget--
 			ch:=s[j]
 			if quote!=0 {
-				if ch=='\\' { next,valid:=consumeCSSStringEscape(s,j);if !valid{return "","",start,false};j=next-1;continue }
+				if ch=='\\' { next,valid:=consumeCSSStringEscape(s,j);if !valid{return "","",start,false};extra:=next-j-1;if extra>*budget{*budget=0;return "","",start,false};*budget-=extra;j=next-1;continue }
 				if ch==quote{quote=0};continue
 			}
 			if ch=='\\' { next,valid:=consumeCSSIdentifierEscape(s,j);if !valid{return "","",start,false};j=next-1;continue }
@@ -4910,7 +4918,7 @@ func matchCSSCompoundWithinBudget(n *svgNode, s string, boundary *svgNode, budge
 		case '[':
 			j,valid:=cssAttributeSelectorEnd(s,i);if !valid||!matchCSSAttribute(n,s[i:j]){return false};i=j
 		case ':':
-			name,arg,next,valid:=parseCSSPseudoAt(s,i);if !valid{return false}
+			name,arg,next,valid:=parseCSSPseudoAtWithinBudget(s,i,budget);if !valid{return false}
 			switch name {
 			case "not","is","where":
 				matched:=false
