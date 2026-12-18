@@ -10159,7 +10159,7 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
  // foreignObjectViewportGeometry resolves the element's SVG geometry in the
  // active user coordinate viewport. The returned rectangle is local to the
  // already-composed element transform; callers must apply that transform once.
- func foreignObjectViewportGeometry(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64) (foreignLayoutClip, error) {
+ func foreignObjectViewportGeometry(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (foreignLayoutClip, error) {
   if n == nil || n.name != "foreignObject" || n.namespaceURI != svgNamespaceURI {
    return foreignLayoutClip{}, errors.New("foreignObject geometry requires an SVG foreignObject node")
   }
@@ -10167,12 +10167,12 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
    if !finiteMatrixValue(value) || value < 0 { return foreignLayoutClip{}, fmt.Errorf("%w: invalid foreignObject viewport or font context", ErrUnsupportedTransform) }
   }
   if viewportWidth == 0 || viewportHeight == 0 { return foreignLayoutClip{}, nil }
-  x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize)
-  y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize)
-  width := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize)
-  height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize)
-  width = svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize)
-  height = svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize)
+  x := svgViewportLength(svgGeometryProperty(n, "x"), 0, viewportWidth, fontSize, rootFontSize, xHeight...)
+  y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, fontSize, rootFontSize, xHeight...)
+  width := svgViewportLength(svgGeometryProperty(n, "width"), 0, viewportWidth, fontSize, rootFontSize, xHeight...)
+  height := svgViewportLength(svgGeometryProperty(n, "height"), 0, viewportHeight, fontSize, rootFontSize, xHeight...)
+  width = svgConstrainGeometrySize(n, "width", width, viewportWidth, fontSize, rootFontSize, xHeight...)
+  height = svgConstrainGeometrySize(n, "height", height, viewportHeight, fontSize, rootFontSize, xHeight...)
   // Negative SVG geometry dimensions compute to auto. For foreignObject,
   // the auto used value is zero; normalize after min/max constraints just as
   // the analytical geometry-bounds path does, rather than returning an error.
@@ -10193,7 +10193,7 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 // bounds the result to the destination surface. Ancestor clips remain enforced
 // by the surrounding renderNode layer.
 func foreignObjectViewportDeviceClip(n *svgNode, viewportWidth, viewportHeight, fontSize, rootFontSize float64, clipValue string, transform matrix, bounds image.Rectangle, xHeight ...float64) ([]foreignLayoutPoint, error) {
-	geometry, err := foreignObjectViewportGeometry(n, viewportWidth, viewportHeight, fontSize, rootFontSize)
+	geometry, err := foreignObjectViewportGeometry(n, viewportWidth, viewportHeight, fontSize, rootFontSize, xHeight...)
 	if err != nil {
 		return nil, err
 	}
@@ -10558,7 +10558,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if viewportWidth <= 0 || viewportHeight <= 0 {
 			viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		geometry, err := foreignObjectViewportGeometry(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize)
+		geometry, err := foreignObjectViewportGeometry(n,viewportWidth,viewportHeight,s.fontSize,rootFontSize,s.xHeight)
 		if err != nil { return err }
 		if geometry.width <= 0 || geometry.height <= 0 { return nil }
 		tree, err := buildForeignLayoutTree(n)
