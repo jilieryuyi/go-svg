@@ -10879,3 +10879,14 @@ Added two grouped tests in `engine_viewport_test.go` for foreignObject geometry 
 - [ ] Execute the focused test, full Go suite, vet, and independent-renderer comparisons.
 
 Added `TestSVGStrokeLengthUsesSelectedFontXHeight` in the existing `engine_viewport_test.go`. It checks a direct `1ex` stroke length and `calc(1ex + 2%)` decomposition at a 0.62em x-height. Runtime validation remains pending.
+
+
+## L1509 — selected-font x-height in foreignObject viewport geometry (2026-12-18)
+
+**Status: implementation and public Render regression authored / runtime-unverified. Progress: 2/3 tasks complete (about 67%).**
+
+- [x] Extend `foreignObjectViewportGeometry` with an optional selected x-height and apply it to x/y/width/height and min/max geometry constraints.
+- [x] Pass the render-computed foreignObject x-height through both viewport-device clipping and content geometry setup; add `TestForeignObjectRenderGeometryUsesSelectedFontXHeight` to the existing viewport test file.
+- [ ] Execute the focused Render test, root package suite, vet, and independent-renderer comparison.
+
+The Render regression samples a point that is outside the 0.5em fallback viewport but inside the selected 0.62em viewport, so it detects accidental fallback. Source committed; runtime-unverified.
