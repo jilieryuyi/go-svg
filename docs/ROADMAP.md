@@ -17741,3 +17741,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** existing implementation path 100% for these focused cases; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** tests committed directly to `main`; runtime-unverified.
 - **Next:** investigate whitespace advance calculation when adjacent inline runs use different font sizes; keep font metrics and CSS conformance claims separate.
+
+
+### Incremental implementation checkpoint — L1721 (2026-12-19)
+
+- Added a focused test for a preserved `pre-wrap` separator at 16px followed by a 24px inline run.
+- Verifies line advances and run font-size ownership; the check is explicitly scoped to the current approximate advance model and does not claim glyph-accurate shaping.
+- **Progress:** existing implementation path 100% for the focused case; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** test committed directly to `main`; runtime-unverified.
+- **Next:** investigate actual selected-font glyph advances/kerning and reconcile that with the current deterministic width approximation.
