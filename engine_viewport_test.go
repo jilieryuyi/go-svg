@@ -18743,3 +18743,37 @@ func TestNestedSVGFontRelativeAndVariableLengthsUseScopedContext(t *testing.T) {
 		})
 	}
 }
+
+
+// L1627: circle r percentages use the normalized viewport diagonal, while
+// ellipse rx/ry percentages use the corresponding horizontal/vertical axis.
+// Nested viewBox dimensions establish a new diagonal for descendant circles.
+func TestSVGNormalizedDiagonalAndEllipsePercentageLengthBases(t *testing.T) {
+	width, height := 120.0, 60.0
+	diagonal := math.Hypot(width, height) / math.Sqrt2
+	if got := normalizedSVGViewportDiagonal(width, height); math.Abs(got-diagonal) > 1e-9 {
+		t.Fatalf("normalized viewport diagonal = %v, want %v", got, diagonal)
+	}
+	if got := svgCircleRadius("10%", width, height, 16, 16); math.Abs(got-diagonal*0.1) > 1e-9 {
+		t.Fatalf("circle r percentage = %v, want %v", got, diagonal*0.1)
+	}
+	if got := svgCircleRadius("calc(10% + 2px)", width, height, 16, 16); math.Abs(got-(diagonal*0.1+2)) > 1e-9 {
+		t.Fatalf("circle r calc percentage = %v, want %v", got, diagonal*0.1+2)
+	}
+	rx, ry := svgEllipseRadii("10%", "20%", width, height, 16, 16)
+	if math.Abs(rx-width*0.1) > 1e-9 || math.Abs(ry-height*0.2) > 1e-9 {
+		t.Fatalf("ellipse percentage radii = (%v, %v), want (%v, %v)", rx, ry, width*0.1, height*0.2)
+	}
+	rx, ry = svgEllipseRadii("calc(10% + 1px)", "max(10%, 4px)", width, height, 16, 16)
+	if math.Abs(rx-(width*0.1+1)) > 1e-9 || math.Abs(ry-math.Max(height*0.1, 4)) > 1e-9 {
+		t.Fatalf("ellipse math radii = (%v, %v), want (%v, %v)", rx, ry, width*0.1+1, math.Max(height*0.1, 4))
+	}
+	nestedWidth, nestedHeight := 40.0, 20.0
+	nestedDiagonal := math.Hypot(nestedWidth, nestedHeight) / math.Sqrt2
+	if got := svgCircleRadius("10%", nestedWidth, nestedHeight, 16, 16); math.Abs(got-nestedDiagonal*0.1) > 1e-9 {
+		t.Fatalf("nested viewBox circle radius = %v, want %v", got, nestedDiagonal*0.1)
+	}
+	if math.Abs(nestedDiagonal-diagonal) < 1e-9 {
+		t.Fatal("test viewports must establish distinct normalized diagonals")
+	}
+}

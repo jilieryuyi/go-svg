@@ -16649,3 +16649,14 @@ Added a consolidated raster regression in `engine_viewport_test.go` for `em`, fa
 - [x] Audit computed font-size, root font-size, x-height fallback, and custom-property resolution paths.
 - [x] Add scoped font-unit and variable/percentage regression cases.
 - [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.
+
+
+## 2026-12-18 — L1627: normalized diagonal and ellipse percentage bases
+
+Added `TestSVGNormalizedDiagonalAndEllipsePercentageLengthBases` to the existing viewport test file. It checks the SVG normalized diagonal formula, circle `r` percentages and `calc()`, ellipse `rx`/`ry` axis-specific percentage references, `calc()`/`max()` combinations, and a distinct nested-viewBox diagonal. Source audit found the renderer already updates the active viewport diagonal from nested viewBox dimensions and scopes/restores the viewport context; no production change was justified.
+
+**Progress: 2/3 tasks complete (67%); focused/full test execution and independent-renderer comparison remain pending.**
+
+- [x] Audit circle and ellipse percentage resolvers and nested viewport diagonal setup.
+- [x] Add normalized-diagonal and axis-specific percentage regression assertions.
+- [ ] Run focused/full Go tests, `go vet ./...`, and compare equivalent fixtures with an independent renderer.

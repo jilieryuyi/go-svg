@@ -11439,3 +11439,8 @@ The audit also records an outstanding assertion gap: L1618 checks slice output i
 ## L1626 — nested SVG font-relative lengths and custom properties
 
 `engine_viewport_test.go`: `TestNestedSVGFontRelativeAndVariableLengthsUseScopedContext` covers `em`, `ex`, `rem`, percentage dimensions, `var()`-substituted nested viewport width and descendant geometry, and font-size isolation for a sibling after nested SVG traversal. Exact painted bounds are asserted. Evidence state: authored regression only; execution and independent renderer comparison pending.
+
+
+## L1627 — normalized diagonal and ellipse percentage references
+
+`engine_viewport_test.go`: `TestSVGNormalizedDiagonalAndEllipsePercentageLengthBases` verifies circle `r` percentages against `hypot(width,height)/sqrt(2)`, `calc()` integration, ellipse `rx` against viewport width and `ry` against viewport height, and a changed nested viewBox diagonal. Evidence state: authored regression only; execution and independent renderer comparison pending.

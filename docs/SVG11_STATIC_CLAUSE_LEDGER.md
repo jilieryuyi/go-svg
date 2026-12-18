@@ -2339,3 +2339,8 @@ Source audit: `renderTree` pushes a nested SVG viewport context using its viewBo
 ## L1626 — VP-009: font-relative lengths and computed-value context
 
 Source audit covered `rootComputedFontSize`, `styleFor` font-size inheritance, `svgComputedFontXHeight` fallback, `nestedSVGViewportProperty`, and `svgGeometryProperty` custom-property substitution. Added `TestNestedSVGFontRelativeAndVariableLengthsUseScopedContext` to check nested `em`/`ex`, root-based `rem`, percentages, custom properties, and sibling isolation. Evidence state: authored — unverified; no production fix is claimed.
+
+
+## L1627 — VP-010: normalized viewport diagonal and axis references
+
+Source audit: `svgCircleRadius` resolves `r` against `svgViewportNormalizedDiagonal`; `svgEllipseRadii` delegates to `svgCornerRadii`, which uses width for `rx` and height for `ry`; nested SVG rendering recomputes `viewportDiagonal` from viewBox extents and restores the prior viewport scope. Added `TestSVGNormalizedDiagonalAndEllipsePercentageLengthBases`. Evidence state: authored — unverified; no production fix is claimed.
