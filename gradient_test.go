@@ -4555,3 +4555,32 @@ func TestCSSNestedSelectorListSplittingBudget(t *testing.T) {
 		t.Fatal("relative :has() should match with sufficient shared budget")
 	}
 }
+
+
+// L1781: pseudo-class name and argument scanning consume the caller's budget.
+func TestCSSPseudoArgumentScanningBudget(t *testing.T) {
+	selector := `:has(.target[data-note="long argument, with nested (tokens)"])`
+	start := strings.IndexByte(selector, ':')
+	budget := 12
+	if _, _, _, ok := parseCSSPseudoAtWithinBudget(selector, start, &budget); ok {
+		t.Fatal("long pseudo argument unexpectedly parsed after budget exhaustion")
+	}
+	if budget != 0 {
+		t.Fatalf("pseudo parser should exhaust budget, remaining=%d", budget)
+	}
+
+	escaped := `:lang(en\\2d US)`
+	budget = 8
+	if _, _, _, ok := parseCSSPseudoAtWithinBudget(escaped, 0, &budget); ok || budget != 0 {
+		t.Fatalf("escaped pseudo argument should exhaust budget, ok=%v remaining=%d", ok, budget)
+	}
+
+	budget = 256
+	name, arg, next, ok := parseCSSPseudoAtWithinBudget(selector, start, &budget)
+	if !ok || name != "has" || arg == "" || next != len(selector) {
+		t.Fatalf("pseudo parser rejected valid input with sufficient budget: name=%q arg=%q next=%d ok=%v", name, arg, next, ok)
+	}
+	if budget >= 256 {
+		t.Fatal("successful pseudo parsing did not debit the shared budget")
+	}
+}
