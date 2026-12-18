@@ -4649,7 +4649,7 @@ func TestCSSSpecificityHelperScanBudget(t *testing.T) {
 // L1784: decoding and language/direction pseudo validation must stay bounded.
 func TestCSSDecodeAndPseudoValidationBudget(t *testing.T) {
 	budget := 7
-	if _, ok := decodeCSSIdentifierWithinBudget(`escaped\\000061`, &budget); ok {
+	if _, ok := decodeCSSIdentifierWithinBudget(`escaped\000061`, &budget); ok {
 		t.Fatal("identifier decoding unexpectedly exceeded budget")
 	}
 	if budget != 0 {
