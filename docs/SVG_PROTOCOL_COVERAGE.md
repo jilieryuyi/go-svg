@@ -11002,3 +11002,8 @@ Added a 30-degree rotation case to the existing objectBoundingBox/use-instance m
 ## 2026-12-18 — Transform-list coverage increment L1539
 
 Added a source-level regression in the existing viewport test file for a non-commuting translate/rotate/skewX/non-uniform-scale transform list combined with objectBoundingBox clipping. The test checks the analytically mapped interior center and a negative sample at the untransformed location. Status: authored/committed, not executed; independent-renderer comparison pending. Remaining affine gaps include skewY, transform-origin/transform-box interactions, nested instance transforms, and clip-boundary behavior. This increment does not change the global coverage assessment or establish 100% SVG protocol coverage.
+
+
+## 2026-12-18 — Transform-list coverage increment L1540
+
+Added a skewY/rotation/translation/non-uniform-scale regression combined with objectBoundingBox clipping in the existing viewport test file. It asserts a transformed interior pixel and a negative sample at the original location. Evidence is source-level only; runtime execution and independent-renderer comparison remain pending. This complements, but does not complete, affine transform coverage.
