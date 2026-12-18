@@ -11073,3 +11073,10 @@ Added a regression in the existing `engine_viewport_test.go` for a failure while
 Added a regression in `engine_viewport_test.go` for a clipPath whose geometry is a `<use>` instance referencing a basic rectangle in `<defs>`. The fixture checks that the instance x/y offset is applied to the clip silhouette, with interior and exterior pixel assertions. This extends clipPath child coverage beyond direct primitive geometry and avoids creating a new test file.
 
 **Status:** Test authored and committed on `main` (**implemented — unverified**). Go execution and independent SVG renderer comparison remain outstanding; this is a focused user-space offset case, not a complete `<use>`/clipPath interaction matrix.
+
+
+## 2026-12-18 — Missing and wrong-type ClipPath references L1587
+
+Added `TestClipPathMissingAndWrongTypeReferencesDoNotSuppressTarget` to the existing `engine_viewport_test.go`. It covers a URL to an absent ID, a URL resolving to a rectangle rather than a `clipPath`, and the explicit `none` value. Each case asserts successful rendering and opaque target pixels across the viewport, preventing unresolved/non-applicable clip resources from accidentally suppressing content. No new test file was added.
+
+**Status:** Test authored and committed on `main` (**implemented — unverified**). Go execution and independent renderer comparison remain pending. Malformed IRI syntax and broader CSS-wide keyword handling remain separate coverage items.
