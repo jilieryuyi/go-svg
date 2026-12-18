@@ -14955,3 +14955,31 @@ func TestSVGStrokeLengthUsesSelectedFontXHeight(t *testing.T) {
 		t.Fatalf("stroke pathLength parts = (%g, %g, %v), want (14.4, 2, true)", value, unscaled, valid)
 	}
 }
+
+
+// L1509: foreignObject viewport origin and dimensions use the selected font
+// x-height, not the 0.5em fallback used when no metric is available.
+func TestForeignObjectRenderGeometryUsesSelectedFontXHeight(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 100, 80
+	opts.FontProvider = selectedXHeightRenderTestFontProvider{face: &selectedXHeightRenderTestFontFace{}}
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<foreignObject x="1ex" y="1ex" width="4ex" height="4ex"
+			font-family="Example Sans" font-size="20px">
+			<div xmlns="http://www.w3.org/1999/xhtml"
+				style="display:block;background-color:#00ff00">A</div>
+		</foreignObject>
+	</svg>`)
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render(foreignObject selected-font geometry): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(55, 20)).(color.NRGBA)
+	if inside.G < 240 || inside.R > 20 || inside.B > 20 || inside.A < 240 {
+		t.Fatalf("inside selected-font foreignObject pixel = %#v, want opaque green", inside)
+	}
+	outside := color.NRGBAModel.Convert(img.At(70, 20)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Fatalf("outside selected-font foreignObject viewport = %#v, want transparent", outside)
+	}
+}
