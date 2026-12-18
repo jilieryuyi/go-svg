@@ -18006,3 +18006,14 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** committed directly to main; runtime-unverified.
 - **Next:** audit selector, attribute-selector, and at-rule token boundaries for the same class of over-trimming.
+
+
+
+### Incremental protocol checkpoint — L1758 (2026-12-19)
+
+- Extended CSS-only whitespace trimming/splitting into selector tokenization, attribute selectors, An+B parsing, :lang()/:dir(), SVG class matching, and ~= matching.
+- Added a regression for NBSP preservation as a type/class/attribute identifier character and to ensure it does not split tokens.
+- No new test file; all related coverage remains in gradient_test.go.
+- **Progress:** source audit 100%; implementation fix 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** committed directly to main; runtime-unverified.
+- **Next:** audit at-rule preludes, media-query tokenization, and CSS declaration parsing.
