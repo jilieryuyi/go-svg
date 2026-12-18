@@ -2436,3 +2436,7 @@ Added recursive nested clip-path detection across Marker child descendants and r
 ## L1647 — VP-022: Nested clipping within clipPath resources
 
 Added a fail-closed guard for clip-path declarations on the clipPath resource itself and its child subtree. The existing userSpaceOnUse geometry AABB helper no longer silently ignores resource-level or child-level nested clipping. Recursive clip composition and objectBoundingBox mapping remain open. Evidence state: implementation and focused tests authored; runtime execution pending.
+
+## L1648 — VP-023: Marker objectBoundingBox clipPath mapping
+
+Implemented a constrained `objectBoundingBox` path for Marker child clips. The mapping uses target fill geometry bounds, normalized viewport dimensions, clipPath transform, and target-local bbox mapping. Unsupported node types or non-usable boxes are rejected. Evidence state: implementation and focused tests authored; runtime execution pending. Exact non-rectangular clipping and broader SVG 1.1 resource semantics remain open.
