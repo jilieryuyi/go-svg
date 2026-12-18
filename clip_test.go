@@ -7741,3 +7741,77 @@ func TestEmptyAndValidSharedConsumersKeepDistinctClipPathsIsolated(t *testing.T)
 		t.Errorf("valid half-clip exterior at (18,7) = %#v, want transparent", outside)
 	}
 }
+
+
+// L1264: distinct ClipPath resources stay instance-local when the shared
+// geometry is reached through an additional referenced group/use layer.
+func TestNestedSharedConsumersKeepDistinctClipPathsIsolated(t *testing.T) {
+	render := func(mode int) *image.RGBA {
+		t.Helper()
+		emptyUse := `<use href="#nested-shared-content" transform="translate(30 1) scale(0)"
+			clip-path="url(#empty-quarter)"/>`
+		validUse := `<use href="#nested-shared-content" transform="translate(2 1)"
+			clip-path="url(#valid-half)"/>`
+		consumers := validUse
+		if mode == 1 {
+			consumers = emptyUse + validUse
+		} else if mode == 2 {
+			consumers = validUse + emptyUse
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="20"
+			viewBox="0 0 44 20" preserveAspectRatio="none">
+			<defs>
+				<clipPath id="valid-half" clipPathUnits="objectBoundingBox">
+					<rect width="0.5" height="1"/>
+				</clipPath>
+				<clipPath id="empty-quarter" clipPathUnits="objectBoundingBox">
+					<rect width="0.25" height="1"/>
+				</clipPath>
+				<g id="shared-content">
+					<g opacity="0.5">
+						<rect x="10" y="3" width="10" height="10" fill="yellow"/>
+						<rect x="10" y="3" width="10" height="10" fill="blue"/>
+					</g>
+				</g>
+				<g id="nested-shared-content">
+					<use href="#shared-content"/>
+				</g>
+			</defs>` + consumers + `
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 44, Height: 20})
+		if err != nil {
+			t.Fatalf("Render() nested consumers mode=%d: %v", mode, err)
+		}
+		return img
+	}
+
+	baseline := render(0)
+	for _, tc := range []struct {
+		name string
+		mode int
+	}{
+		{name: "empty nested consumer first", mode: 1},
+		{name: "empty nested consumer last", mode: 2},
+	} {
+		got := render(tc.mode)
+		for y := 0; y < baseline.Bounds().Dy(); y++ {
+			for x := 0; x < baseline.Bounds().Dx(); x++ {
+				wantPixel := color.NRGBAModel.Convert(baseline.At(x, y)).(color.NRGBA)
+				gotPixel := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+				if gotPixel != wantPixel {
+					t.Fatalf("%s changed valid nested consumer at (%d,%d): got %#v, want %#v",
+						tc.name, x, y, gotPixel, wantPixel)
+				}
+			}
+		}
+	}
+
+	inside := color.NRGBAModel.Convert(baseline.At(14, 7)).(color.NRGBA)
+	if inside.A < 110 || inside.A > 145 || inside.B <= inside.G {
+		t.Errorf("nested valid half-clip interior at (14,7) = %#v, want top blue at approximately 50%% alpha", inside)
+	}
+	outside := color.NRGBAModel.Convert(baseline.At(18, 7)).(color.NRGBA)
+	if outside.A != 0 {
+		t.Errorf("nested valid half-clip exterior at (18,7) = %#v, want transparent", outside)
+	}
+}
