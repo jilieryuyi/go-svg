@@ -41785,9 +41785,9 @@ func TestSVGFilterInvalidCustomIdentFallbackRendering(t *testing.T) {
 			want: color.RGBA{G: 255, A: 255},
 		},
 		{
-			name: "invalid secondary input falls back to current",
+			name: "invalid secondary input follows omitted in2 default",
 			primitives: `<feFlood flood-color="#00ff00"/><feBlend in="SourceGraphic" in2="-1invalid" mode="screen"/>`,
-			want: color.RGBA{R: 255, G: 255, A: 255},
+			want: color.RGBA{R: 255, A: 255},
 		},
 		{
 			name: "invalid merge-node input falls back to current",
