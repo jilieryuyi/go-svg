@@ -2068,3 +2068,12 @@ The SVG 1.1 Recommendation specifies that viewport-establishing elements, Patter
 | UNITS-DB-001 | SVG 1.1 §7.10; CSS length unit `ex` | `engine.go` resolves `ex` using `fontSize * 0.5`; `font.go` exposes ascent/descent/lineGap but no x-height metric | Deterministic half-em approximation | Partial; not exact conformance | Add optional selected-font x-height capability without breaking existing providers; pass resolved x-height into SVG length conversion and add provider-backed tests with differing x-height ratios. |
 
 The L1498 unit tests validate the current fallback arithmetic only. They must not be interpreted as proving selected-font x-height conformance.
+
+
+## L1500 — optional selected-font x-height provider capability (2026-12-18)
+
+| ID | Scope | Change | Regression location | Evidence state | Remaining work |
+|---|---|---|---|---|---|
+| FONT-DB-001 | CSS font-relative `ex` length support | Add optional public `FontFaceXHeightAtSize` and internal adapter lookup; validate finite positive x-height not exceeding requested font size; leave existing interfaces and `FontMetrics` layout unchanged | `font.go`, `engine.go`, `engine_viewport_test.go`: `TestPublicFontProviderBridgeExposesSelectedFontXHeight`, `TestValidateForeignFontXHeight` | Source committed; runtime-unverified | Thread x-height into all relevant SVG length resolvers and CSS math; implement 0.5em fallback where determination is unavailable; add end-to-end SVG tests. |
+
+CSS Values Level 3/4 defines `ex` using the used x-height of the first available font and specifies 0.5em when determining x-height is impossible or impractical. This entry records an optional provider capability only; it does not establish end-to-end `ex` conformance.
