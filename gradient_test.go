@@ -5513,17 +5513,17 @@ func TestCSSLayerEscapedDotIdentityAndParentIsolation(t *testing.T) {
 // source spelling, decoded without losing identifier boundaries, and do not
 // turn escaped commas into layer-list separators.
 func TestCSSLayerEscapedIdentifierBudgetAndListBoundaries(t *testing.T) {
-	rawName := `theme\\2e dark`
+	rawName := `theme\2e dark`
 	budget := len(rawName)
 	parts, ok := parseCSSLayerNameWithinBudget(rawName, &budget)
 	if !ok || len(parts) != 1 || parts[0] != "theme.dark" || budget != 0 {
 		t.Fatalf("hex-escaped identifier = %#v, ok=%v remaining=%d; want one decoded segment theme.dark", parts, ok, budget)
 	}
 
-	rawList := `one\\,two,three`
+	rawList := `one\,two,three`
 	budget = len(rawList)
 	names, ok := splitCSSLayerNameListWithinBudget(rawList, &budget)
-	if !ok || len(names) != 2 || names[0] != `one\\,two` || names[1] != "three" || budget != 0 {
+	if !ok || len(names) != 2 || names[0] != `one\,two` || names[1] != "three" || budget != 0 {
 		t.Fatalf("escaped-comma layer list = %#v, ok=%v remaining=%d; want two members", names, ok, budget)
 	}
 	budget = len(names[0])
@@ -5532,8 +5532,8 @@ func TestCSSLayerEscapedIdentifierBudgetAndListBoundaries(t *testing.T) {
 		t.Fatalf("simple-escaped comma identifier = %#v, ok=%v remaining=%d; want one decoded segment one,two", parts, ok, budget)
 	}
 
-	budget = len(`bad\\`)
-	if _, ok := parseCSSLayerNameWithinBudget(`bad\\`, &budget); ok {
+	budget = len(`bad\`)
+	if _, ok := parseCSSLayerNameWithinBudget(`bad\`, &budget); ok {
 		t.Fatal("trailing backslash must not be accepted as a complete CSS layer identifier")
 	}
 }
