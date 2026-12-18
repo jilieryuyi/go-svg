@@ -12752,3 +12752,14 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### Marker placement through transformed Use hosts (L1840)
+
+- [x] Reference a Marker-bearing path through `<use>`.
+- [x] Apply translation and non-uniform scale to the Use host.
+- [x] Compare every output pixel with equivalent explicitly expanded geometry under the same transform.
+- [x] Assert the transformed Use instance produces paint.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
