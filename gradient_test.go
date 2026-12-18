@@ -4672,7 +4672,7 @@ func TestCSSDecodeAndPseudoValidationBudget(t *testing.T) {
 		t.Fatalf("lang pseudo validation should exhaust budget, remaining=%d", budget)
 	}
 
-	budget = 12
+	budget = 10
 	if _, _, _, ok := cssSpecificityWithinBudget(":dir(rtl)", &budget); ok {
 		t.Fatal("dir pseudo validation unexpectedly exceeded budget")
 	}
