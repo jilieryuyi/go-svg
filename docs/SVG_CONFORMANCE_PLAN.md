@@ -11044,3 +11044,15 @@ The matrix now checks 18 alignment/mode combinations plus `none`. It remains in 
 - [ ] Execute focused/full Go tests and vet; compare the referenced-`svg` instance bounds and clipping pixels with an independent SVG renderer.
 
 The new cases distinguish content placement within a non-square `use` viewport and verify the objectBoundingBox clip against the referenced SVG viewport's aligned geometry. They extend L1522's `preserveAspectRatio="none"` case and complement the existing `symbol` alignment matrix; they do not claim full `use`, viewport, clipping, or global SVG conformance. Source and regression are committed on `main`; runtime evidence remains outstanding.
+
+
+
+## L1530 — nested use of referenced SVG viewport under objectBoundingBox clipping (2026-12-18)
+
+**Progress: 2/3 tasks complete (about 67%); runtime execution and independent-renderer comparison remain pending.**
+
+- [x] Add a nested `use` fixture whose referenced node is an SVG viewport with a viewBox, then clip the outer instance in objectBoundingBox coordinates.
+- [x] Add an outer affine translation variant and assert interior/exterior pixels against the composed instance position; keep both cases in the existing `engine_viewport_test.go` matrix.
+- [ ] Execute focused/full Go tests and vet; compare nested instance transforms and clip bounds with an independent SVG renderer.
+
+This increment connects the previously separate referenced-SVG viewport and nested-`use` paths. It is a targeted composition regression only; it does not establish complete nested-`use`, transform, viewport, or clipping conformance.
