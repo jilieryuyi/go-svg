@@ -2107,6 +2107,10 @@ type svgStyle struct {
 	markerMid string
 	markerEnd string
 	fontSize float64
+	fontFamily string
+	fontWeight string
+	fontStyle string
+	xHeight float64
 	// customPropertyFallback carries inherited use-host scopes into referenced
 	// instance trees; entries are ordered nearest host first.
 	customPropertyFallback []cssCustomPropertyScope
@@ -6344,6 +6348,33 @@ func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
 	}
 }
 
+
+// svgComputedFontXHeight resolves the first available face that supplies the
+// lowercase x glyph in the computed SVG font family chain. It shares the
+// render-scoped cache and preserves the 0.5em fallback for unsupported metrics.
+func svgComputedFontXHeight(s svgStyle,budget *temporarySurfaceBudget)(float64,error) {
+	fallback:=s.fontSize*0.5
+	if budget==nil||budget.fontProvider==nil||strings.TrimSpace(s.fontFamily)=="" {return fallback,nil}
+	families,err:=parseForeignFontFamilyList(s.fontFamily);if err!=nil{return 0,err}
+	weight,style,err:=normalizeForeignFontDescriptor(s.fontWeight,s.fontStyle);if err!=nil{return 0,err}
+	for _,family:=range families {
+		face,found,resolveErr:=budget.fontProvider.Resolve(family,weight,style)
+		if resolveErr!=nil{return 0,fmt.Errorf("resolve SVG x-height font family %q: %w",family,resolveErr)}
+		if !found {continue}
+		if face==nil{return 0,errors.New("SVG font provider returned a nil x-height face")}
+		_,glyphFound,glyphErr:=lookupForeignGlyphAtSize(face,'x',s.fontSize)
+		if glyphErr!=nil{return 0,fmt.Errorf("SVG x-height glyph lookup for family %q: %w",family,glyphErr)}
+		if !glyphFound {continue}
+		xHeight,metricErr:=lookupForeignFontXHeightAtSize(face,s.fontSize)
+		if metricErr!=nil {
+			if errors.Is(metricErr,ErrUnsupportedElement){return fallback,nil}
+			return 0,fmt.Errorf("SVG x-height metric for family %q: %w",family,metricErr)
+		}
+		return xHeight,nil
+	}
+	return fallback,nil
+}
+
 func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	s := parent
 	// opacity is a non-inherited compositing property. Group opacity is
@@ -6393,6 +6424,30 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		case "initial": s.fontSize = 16
 		case "inherit", "unset": s.fontSize = parent.fontSize
 		default: s.fontSize = computedFontSizeWithRoot(value, parent.fontSize, rootComputedFontSize(n))
+		}
+	}
+	if value,ok:=property("font-family");ok {
+		if resolved,valid:=resolveCSSCustomPropertiesWithFallbacks(n,parent.customPropertyFallback,value,0);valid {value=resolved} else {value="unset"}
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "initial": s.fontFamily=""
+		case "inherit","unset": s.fontFamily=parent.fontFamily
+		default: s.fontFamily=strings.TrimSpace(value)
+		}
+	}
+	if value,ok:=property("font-weight");ok {
+		if resolved,valid:=resolveCSSCustomPropertiesWithFallbacks(n,parent.customPropertyFallback,value,0);valid {value=resolved} else {value="unset"}
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "initial": s.fontWeight="normal"
+		case "inherit","unset": s.fontWeight=parent.fontWeight
+		default: s.fontWeight=strings.TrimSpace(value)
+		}
+	}
+	if value,ok:=property("font-style");ok {
+		if resolved,valid:=resolveCSSCustomPropertiesWithFallbacks(n,parent.customPropertyFallback,value,0);valid {value=resolved} else {value="unset"}
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "initial": s.fontStyle="normal"
+		case "inherit","unset": s.fontStyle=parent.fontStyle
+		default: s.fontStyle=strings.TrimSpace(value)
 		}
 	}
 	s.markerStart = computedMarkerProperty(n, "marker-start", parent.markerStart, parent.customPropertyFallback)
@@ -9838,10 +9893,10 @@ func nestedSVGViewportProperty(n *svgNode, key string) string {
 	return strings.TrimSpace(resolved)
 }
 
-func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSize, rootFontSize float64) (float64, float64) {
+func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
 	rawWidth, rawHeight := nestedSVGViewportProperty(n, "width"), nestedSVGViewportProperty(n, "height")
-	width := svgViewportLength(rawWidth, parentWidth, parentWidth, fontSize, rootFontSize)
-	height := svgViewportLength(rawHeight, parentHeight, parentHeight, fontSize, rootFontSize)
+	width := svgViewportLength(rawWidth, parentWidth, parentWidth, fontSize, rootFontSize,xHeight...)
+	height := svgViewportLength(rawHeight, parentHeight, parentHeight, fontSize, rootFontSize,xHeight...)
 	// SVG width/height negative values compute to auto; SVG viewport auto
 	// resolves to 100% of the containing viewport.
 	if svgDimensionIsNegative(rawWidth, parentWidth, fontSize, rootFontSize) { width = parentWidth }
@@ -9855,8 +9910,8 @@ func nestedSVGViewportSizeInParent(n *svgNode, parentWidth, parentHeight, fontSi
 
 // SVG x/y percentages are resolved against the containing viewport, not this
 // nested SVG element's own width and height.
-func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (float64, float64) {
-	return svgViewportLength(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize), svgViewportLength(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize)
+func nestedSVGViewportOrigin(n *svgNode, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (float64, float64) {
+	return svgViewportLength(nestedSVGViewportProperty(n, "x"), 0, parentViewportWidth, fontSize, rootFontSize,xHeight...), svgViewportLength(nestedSVGViewportProperty(n, "y"), 0, parentViewportHeight, fontSize, rootFontSize,xHeight...)
 }
 
 // nestedSVGViewportClipsOverflow applies the nested SVG viewport's
@@ -9906,8 +9961,8 @@ func nestedSVGViewportClipsOverflow(n *svgNode) bool {
 	}
 }
 
-func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64) (matrix, bool, error) {
-	x, y := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize)
+func nestedSVGViewportMatrix(n *svgNode, parent matrix, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize float64, xHeight ...float64) (matrix, bool, error) {
+	x, y := nestedSVGViewportOrigin(n, parentViewportWidth, parentViewportHeight, fontSize, rootFontSize,xHeight...)
 	_, hasWidth := styleProperty(n, "width")
 	_, hasHeight := styleProperty(n, "height")
 	// viewportWidth/Height are already resolved against the containing
@@ -10178,13 +10233,16 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	}
 	// Resolve computed font context before geometry lengths such as em/ex/rem.
 	containerStyle := styleFor(n, parent)
+	selectedXHeight,xHeightErr:=svgComputedFontXHeight(containerStyle,budget)
+	if xHeightErr!=nil{return xHeightErr}
+	containerStyle.xHeight=selectedXHeight
 	rootFontSize := rootComputedFontSize(n)
 	viewportWidth, viewportHeight := 0.0, 0.0
 	parentViewportWidth, parentViewportHeight := 0.0, 0.0
 	if n.name == "svg" {
 		parentViewportWidth, parentViewportHeight = budget.viewportWidth, budget.viewportHeight
 		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())		}
-		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize)
+		viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize,containerStyle.xHeight)
 	}
 	viewBoxX, viewBoxY, viewBoxWidth, viewBoxHeight := 0.0, 0.0, 0.0, 0.0
 	hasViewBox := false
@@ -10228,7 +10286,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	if n.name == "svg" {
 		var visible bool
 		var err error
-		m, visible, err = nestedSVGViewportMatrix(n, m, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize)
+		m, visible, err = nestedSVGViewportMatrix(n, m, viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight, containerStyle.fontSize, rootFontSize,containerStyle.xHeight)
 		if err != nil { return err }
 		if !visible { return nil }
 	}
