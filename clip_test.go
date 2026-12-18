@@ -10204,3 +10204,35 @@ func TestClipPathVisibleChildrenAreUnionedAndInvisibleChildrenSkipped(t *testing
 		t.Fatal("display:none or visibility:hidden ClipPath children changed the union silhouette")
 	}
 }
+
+
+// L1286: a clip-path on one ClipPath child intersects that child's
+// silhouette before it is OR-combined with the remaining siblings.
+func TestClipPathChildClipPathIntersectsBeforeSiblingUnion(t *testing.T) {
+	render := func(definitions, clipID string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10">
+			<defs>` + definitions + `</defs>
+			<rect width="20" height="10" fill="green" clip-path="url(#` + clipID + `)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 20, Height: 10})
+		if err != nil {
+			t.Fatalf("Render(child clip-path intersection): %v", err)
+		}
+		return img
+	}
+	got := render(`
+		<clipPath id="child-clip"><rect width="5" height="10"/></clipPath>
+		<clipPath id="outer-clip">
+			<rect width="10" height="10" clip-path="url(#child-clip)"/>
+			<rect x="10" width="5" height="10"/>
+		</clipPath>`, "outer-clip")
+	want := render(`
+		<clipPath id="expected">
+			<rect width="5" height="10"/>
+			<rect x="10" width="5" height="10"/>
+		</clipPath>`, "expected")
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("child clip-path was not intersected before sibling silhouette union")
+	}
+}
