@@ -10069,3 +10069,11 @@ Updated engine.go so rounded rectangles use 0.01 output-pixel curve flattening w
 Added TestSVGPathLengthEllipseSamplingUsesTighterTolerance to paint_test.go. It verifies the pathLength sampler uses more segments than the normal raster sampler, respects the requested transformed sagitta bound, and preserves the previous default segment count.
 
 **Evidence status: implementation + authored test / runtime-unverified.** The test has not been executed; the segment budget cap and extreme-transform behavior remain part of the next audit.
+
+## Active SVG protocol coverage — L1413 ellipse sampling segment-budget safety (2026-12-18)
+
+A boundary audit found that the adaptive ellipse sampler converted the required segment count to int before applying its 4096-point cap. For extreme but finite radii, the floating-point requirement can exceed the platform integer range; converting first can overflow and defeat the cap. Updated adaptiveEllipseSegmentsWithTolerance to compare the required count in floating-point space and saturate at 4096 before integer conversion. Infinite transformed radii also select the bounded maximum rather than incorrectly falling back to the minimum.
+
+Added TestSVGPathLengthEllipseSamplingHonorsSegmentBudget to paint_test.go for large finite radii and ordinary geometry. This preserves the bounded geometry budget while preventing integer-conversion overflow.
+
+**Evidence status: implementation + authored test / runtime-unverified.** Extreme-radius behavior has not been executed in the Go test suite.
