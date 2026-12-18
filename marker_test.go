@@ -12478,3 +12478,37 @@ func TestMarkerPaintBoundsRejectInvalidInputsAndAllowEmptyContent(t *testing.T) 
 		t.Fatalf("empty content bounds = %#v, ok = %v; want empty successful result", got, ok)
 	}
 }
+
+
+// L1639: the Marker viewport clip rectangle is transformed by placement only;
+// viewBox and refX/refY belong to content mapping, not viewport clipping.
+func TestMarkerViewportBoundsMapWithPlacementOnly(t *testing.T) {
+	placement := matrix{a: 0, b: 2, c: -3, d: 0, e: 100, f: 50}
+	got, ok := markerViewportBoundsInHostSpace(placement, 20, 10)
+	if !ok {
+		t.Fatal("markerViewportBoundsInHostSpace() unexpectedly failed")
+	}
+	want := floatBounds{minX: 70, minY: 50, maxX: 100, maxY: 90, valid: true}
+	if got != want {
+		t.Errorf("viewport bounds = %#v, want %#v", got, want)
+	}
+}
+
+func TestMarkerViewportBoundsRejectInvalidDimensionsAndTransforms(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		m matrix
+		w, h float64
+	}{
+		{name: "zero width", m: identity(), w: 0, h: 10},
+		{name: "negative height", m: identity(), w: 10, h: -1},
+		{name: "non-finite width", m: identity(), w: math.Inf(1), h: 10},
+		{name: "non-finite transform", m: matrix{a: math.NaN(), d: 1}, w: 10, h: 10},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, ok := markerViewportBoundsInHostSpace(tc.m, tc.w, tc.h); ok {
+				t.Fatal("markerViewportBoundsInHostSpace() unexpectedly accepted invalid input")
+			}
+		})
+	}
+}
