@@ -4720,3 +4720,45 @@ func TestSVGPathLengthCSSWideKeywordsOverridePresentationAttribute(t *testing.T)
 		assertSame("revert-layer restores presentation hint", render("path-length: revert-layer", "5"), render("", "5"))
 	})
 }
+
+
+// L1430: CSS path-length zero must use the same infinite distance calibration
+// as the mapped pathLength presentation attribute on every supported geometry.
+func TestSVGPathLengthCSSZeroCalibrationAcrossGeometry(t *testing.T) {
+	fixtures := []struct {
+		name, element string
+	}{
+		{name: "line", element: `<line x1="5" y1="15" x2="25" y2="15"/>`},
+		{name: "polyline", element: `<polyline points="5,15 25,15"/>`},
+		{name: "polygon", element: `<polygon points="5,5 25,5 15,25"/>`},
+		{name: "rect", element: `<rect x="5" y="5" width="20" height="10"/>`},
+		{name: "circle", element: `<circle cx="15" cy="15" r="8"/>`},
+		{name: "ellipse", element: `<ellipse cx="15" cy="15" rx="10" ry="6"/>`},
+		{name: "path", element: `<path d="M5 15 H25"/>`},
+	}
+	render := func(t *testing.T, element, calibration string) *image.RGBA {
+		t.Helper()
+		svg := strings.Replace(element, "/>", calibration+` fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2" stroke-linecap="round"/>`, 1)
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="30">` + svg + `</svg>`)
+		img, err := Render(source, Options{Width: 32, Height: 30})
+		if err != nil {
+			t.Fatalf("Render %s with %s: %v", element, calibration, err)
+		}
+		return img
+	}
+	for _, fixture := range fixtures {
+		t.Run(fixture.name, func(t *testing.T) {
+			attribute := render(t, fixture.element, `pathLength="0"`)
+			css := render(t, fixture.element, `style="path-length: 0px"`)
+			for y := 0; y < 30; y++ {
+				for x := 0; x < 32; x++ {
+					got := color.NRGBAModel.Convert(css.At(x, y)).(color.NRGBA)
+					want := color.NRGBAModel.Convert(attribute.At(x, y)).(color.NRGBA)
+					if got != want {
+						t.Fatalf("CSS zero calibration differs from presentation attribute at (%d,%d): got %#v want %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
