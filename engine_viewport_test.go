@@ -18710,7 +18710,7 @@ func TestNestedSVGFontRelativeAndVariableLengthsUseScopedContext(t *testing.T) {
 		{
 			name: "nested font size changes do not leak to following siblings",
 			source: `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" font-size="10px"><svg x="10" y="10" width="50" height="40" font-size="20px"><rect x="1em" y="1rem" width="10" height="10" fill="red"/></svg><rect x="1em" y="1rem" width="10" height="10" fill="blue"/></svg>`,
-			want: image.Rect(20, 10, 40, 30),
+			want: image.Rect(10, 10, 40, 30),
 		},
 	}
 	for _, tt := range tests {
