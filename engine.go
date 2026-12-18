@@ -5788,8 +5788,13 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 		layerParents[name] = parent
 		return index
 	}
-	var parseSheet func(raw string, namespaces map[string]string, currentLayer string)
-	parseSheet = func(raw string, namespaces map[string]string, currentLayer string) {
+	var parseSheet func(raw string, namespaces map[string]string, currentLayer string, budget *int)
+	parseSheet = func(raw string, namespaces map[string]string, currentLayer string, budget *int) {
+		// Charge every recursive stylesheet slice to one style-element budget.
+		// Nested blocks are intentionally charged again when visited: this bounds
+		// cumulative rescanning across @media/@layer recursion, not just depth.
+		if budget == nil || len(raw) > *budget { if budget != nil { *budget = 0 }; return }
+		*budget -= len(raw)
 		for len(raw) > 0 {
 			raw = strings.TrimLeft(raw, " \t\r\n\f")
 			if raw == "" { return }
@@ -5803,7 +5808,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 					if !blockOK || open < 0 || close < 0 { return }
 					mediaQuery := cssTrimWhitespace(stripCSSComments(rest[:open]))
 					if cssMediaQueryMatchesSVG(mediaQuery) {
-						parseSheet(rest[open+1:close], namespaces, currentLayer)
+						parseSheet(rest[open+1:close], namespaces, currentLayer, budget)
 					}
 					raw = rest[close+1:]
 					continue
@@ -5840,7 +5845,7 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 							fullName = next
 						}
 					}
-					parseSheet(rest[open+1:close], namespaces, fullName)
+					parseSheet(rest[open+1:close], namespaces, fullName, budget)
 					raw = rest[close+1:]
 					continue
 				}
@@ -5950,7 +5955,10 @@ func validSVGGeometryLengthValue(key, raw string, presentationAttribute bool) bo
 			raw := stripCSSComments(node.text)
 			namespaceBudget := maxCSSHasTraversalNodes
 			parsedNamespaces, remaining, ok := parseCSSNamespacePreludeWithinBudget(raw, &namespaceBudget)
-			if ok { parseSheet(remaining, parsedNamespaces, "") }
+			if ok {
+				stylesheetBudget := maxCSSHasTraversalNodes
+				parseSheet(remaining, parsedNamespaces, "", &stylesheetBudget)
+			}
 		}
 		for _, child := range node.children { walk(child) }
 	}
