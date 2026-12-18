@@ -17631,3 +17631,24 @@ func TestClipPathCustomPropertyInheritanceAcrossThreeNestedUseInstances(t *testi
   if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
  }
 }
+
+
+// L1597: objectBoundingBox clip geometry is mapped to each use instance's
+// referenced geometry bounds, including the instance's x/y placement.
+func TestUseObjectBoundingBoxClipPathUsesInstanceGeometryBounds(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="8"><defs>` +
+  `<clipPath id="half" clipPathUnits="objectBoundingBox"><rect width=".5" height="1"/></clipPath>` +
+  `<rect id="shape" width="12" height="8" fill="teal"/></defs>` +
+  `<use href="#shape" x="0" clip-path="url(#half)"/>` +
+  `<use href="#shape" x="16" clip-path="url(#half)"/></svg>`
+ img, err := Render([]byte(src), Options{Width:32,Height:8})
+ if err != nil { t.Fatalf("Render() error = %v",err) }
+ cases := []struct { x int; want bool }{
+  {1,true},{5,true},{6,false},{10,false},
+  {17,true},{21,true},{22,false},{26,false},
+ }
+ for _, tc := range cases {
+  got := img.RGBAAt(tc.x,4).A != 0
+  if got != tc.want { t.Errorf("pixel x=%d visible=%v, want %v",tc.x,got,tc.want) }
+ }
+}
