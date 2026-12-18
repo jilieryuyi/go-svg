@@ -18110,3 +18110,54 @@ func TestRotatedScaledNestedUseSliceClipPathsAcrossHorizontalAlignments(t *testi
   })
  }
 }
+
+
+// L1614: vertical slice alignment must retain independent nested instance
+// ClipPaths when the referenced SVG is placed below rotation and
+// non-uniform scaling. These cases complement the horizontal alignment matrix.
+func TestRotatedScaledNestedUseSliceClipPathsAcrossVerticalAlignments(t *testing.T) {
+ for _, align := range []string{"xMidYMin", "xMidYMax"} {
+  t.Run(align, func(t *testing.T) {
+   render := func(innerClip, outerClip bool) image.Image {
+    inner, outer := "", ""
+    if innerClip { inner = ` clip-path="url(#innerClip)"` }
+    if outerClip { outer = ` clip-path="url(#outerClip)"` }
+    src := `<svg xmlns="http://www.w3.org/2000/svg" width="86" height="74"><defs>` +
+     `<clipPath id="innerClip" clipPathUnits="userSpaceOnUse"><rect x="1" y="2" width="11" height="7"/></clipPath>` +
+     `<clipPath id="outerClip" clipPathUnits="userSpaceOnUse"><rect x="4" y="1" width="13" height="9"/></clipPath>` +
+     `<svg id="sliceTarget" viewBox="0 0 10 10" preserveAspectRatio="` + align + ` slice" overflow="visible"><rect x="-3" y="-4" width="26" height="20" fill="purple"/></svg>` +
+     `<symbol id="outerSymbol" viewBox="0 0 20 10" overflow="visible"><use href="#sliceTarget" x="0" y="0" width="20" height="10"` + inner + `/></symbol>` +
+     `</defs><g transform="translate(31 15) rotate(-11) scale(1.15 0.88)"><use href="#outerSymbol" x="0" y="0" width="20" height="10"` + outer + `/></g></svg>`
+    img, err := Render([]byte(src), Options{Width:86, Height:74})
+    if err != nil { t.Fatalf("Render(innerClip=%v, outerClip=%v): %v", innerClip, outerClip, err) }
+    return img
+   }
+   unrestricted := render(false, false)
+   innerOnly := render(true, false)
+   outerOnly := render(false, true)
+   combined := render(true, true)
+   alphaAt := func(img image.Image, x, y int) uint8 {
+    _, _, _, a := img.At(x,y).RGBA()
+    return uint8(a >> 8)
+   }
+   var retained, innerExcluded, outerExcluded int
+   for y:=combined.Bounds().Min.Y; y<combined.Bounds().Max.Y; y++ {
+    for x:=combined.Bounds().Min.X; x<combined.Bounds().Max.X; x++ {
+     base:=alphaAt(unrestricted,x,y)
+     in:=alphaAt(innerOnly,x,y)
+     out:=alphaAt(outerOnly,x,y)
+     both:=alphaAt(combined,x,y)
+     if both>in || both>out {
+      t.Fatalf("combined %s clips escaped an individual clip at (%d,%d): both=%d inner=%d outer=%d",align,x,y,both,in,out)
+     }
+     if both>0 { retained++ }
+     if base>0 && in==0 { innerExcluded++ }
+     if base>0 && out==0 { outerExcluded++ }
+    }
+   }
+   if retained==0 || innerExcluded==0 || outerExcluded==0 {
+    t.Fatalf("%s alignment did not exercise all regions: retained=%d innerExcluded=%d outerExcluded=%d",align,retained,innerExcluded,outerExcluded)
+   }
+  })
+ }
+}
