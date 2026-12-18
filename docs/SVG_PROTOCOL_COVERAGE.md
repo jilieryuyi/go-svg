@@ -8568,3 +8568,14 @@ Specification area: SVG 1.1 §14.3.2 ClipPath child graphics, referenced content
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1276: audit remaining ClipPath child element categories and distinguish supported-but-untested behavior from intentionally unsupported content.
+
+
+## L1276 — ClipPath text child capability gap (2026-12-18)
+
+Renderer audit found that `renderNode` explicitly returns `ErrUnsupportedElement` for `text`; this also applies when text is a child of a ClipPath resource. SVG 1.1 §14.3.2 allows graphics elements, including text, as clipping geometry, so this is an implementation gap rather than a missing regression alone.
+
+Added `TestClipPathTextChildReportsUnsupportedElement` to `clip_test.go` to lock down deterministic explicit failure. This is **unsupported-behavior evidence**, not passing conformance coverage.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1277: verify image and foreignObject ClipPath child alpha geometry; L1278: audit nested svg viewport and switch children.
