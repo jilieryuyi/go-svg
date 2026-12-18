@@ -8753,6 +8753,12 @@ func TestNestedSVGClipRevertAndRevertLayerCascade(t *testing.T) {
 		{name: "revert-layer restores lower named layer", stylesheet: `@layer base, override;
 			@layer base { #nested { clip: rect(1px, 6px, 5px, 2px); } }
 			@layer override { #nested { clip: revert-layer; } }`, want: baseClip},
+		{name: "var substitution to revert-layer restores lower named layer", stylesheet: `@layer base, override;
+			@layer base { #nested { clip: rect(1px, 6px, 5px, 2px); } }
+			@layer override { #nested { --rollback: revert-layer; clip: var(--rollback); } }`, want: baseClip},
+		{name: "var fallback to revert-layer restores lower named layer", stylesheet: `@layer base, override;
+			@layer base { #nested { clip: rect(1px, 6px, 5px, 2px); } }
+			@layer override { #nested { clip: var(--missing, revert-layer); } }`, want: baseClip},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
