@@ -13865,3 +13865,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Covers deterministic failure for the SVG 2 ClipPath transform implementation; not an SVG 1.1 normative transform requirement.
 - Status: **Authored — unverified**; local Go execution remains outstanding.
 - Next L1272: clause-linked audit of nested clip-path references and clip-rule inheritance under SVG 1.1 §14.3.2.
+
+
+## 2026-12-18 — nested ClipPath clip-rule inheritance (L1272)
+
+- Reviewed existing nested clip-path intersection, cyclic reference, direct evenodd, and `defs`-inherited clip-rule coverage.
+- Added `TestClipPathClipRuleInheritsThroughNestedGroups` to `clip_test.go` for `clip-rule="evenodd"` declared on the ClipPath resource and inherited through multiple nested groups.
+- Verifies the compound path's ring, hole, and exterior pixels.
+- Scope: SVG 1.1 §14.3.2 clipping geometry/inheritance.
+- Status: **Authored — unverified**; local Go execution remains outstanding.
+- Next L1273: test a descendant's explicit clip-rule override without changing a sibling's inherited rule.
