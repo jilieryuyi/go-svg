@@ -10839,8 +10839,20 @@ The nested SVG clip path now uses the same computed container style that establi
 
 **Status: authored and committed; runtime-unverified. Progress: 2/3 tasks complete (about 67%).**
 
-- [x] Add a public `Render()` nested-SVG fixture using the registered `Example Sans` face (x-height 0.62em); assert an interior red pixel and transparency beyond the selected-font clip edge.
-- [x] Add a public `Render()` Marker-placement fixture using the same registered font and non-half-em clip; assert pixels inside and outside the Marker clip.
+- [x] Add a public `Render()` nested-SVG fixture using a dedicated provider face that explicitly covers lowercase `x` and reports x-height 0.62em; assert an interior red pixel between the 0.5em fallback edge and selected-font clip edge, plus transparency beyond the selected-font edge.
+- [x] Add a public `Render()` Marker-placement fixture using the dedicated provider face with lowercase `x` coverage and 0.62em x-height; assert an inside pixel between the fallback and selected-font edges and a transparent outside pixel.
 - [ ] Execute both tests, inspect pixel failures, then run the full package suite and compare the two fixtures with an independent renderer.
 
-Both tests are in existing module test files; no new test file was added. Do not treat authored pixel assertions as execution evidence. L1504 remains runtime-unverified until the Go checks and reference comparison complete.
+Both tests are in existing module test files; no new test file was added. The dedicated face explicitly returns `found=true` for lowercase `x`, ensuring `svgComputedFontXHeight` cannot silently select the 0.5em fallback. Do not treat authored pixel assertions as execution evidence. L1504 remains runtime-unverified until the Go checks and reference comparison complete.
+
+
+## L1506 — selected-font `ex` on `use` instance placement (2026-12-18)
+
+**Status: source fix and focused regressions authored / runtime-unverified. Progress: 3/4 tasks complete (75%).**
+
+- [x] Pass the computed selected-font x-height into `<use>` x/y placement in analytical geometry bounds.
+- [x] Pass the same selected-font x-height into the `<use>` offset used to map user-space clipPath geometry, keeping clip and rendered instance placement aligned.
+- [x] Add a grouped geometry-bounds regression and a public `Render()` clipPath regression in the existing `engine_viewport_test.go`.
+- [ ] Execute the focused tests, full root package tests, vet, and independent-renderer comparison.
+
+The tests use a dedicated provider face that explicitly reports lowercase `x` coverage and a 0.62em x-height. The Marker pixel assertion was moved into the interval between the 0.5em fallback and 0.62em selected-font clip edges so it distinguishes the two behaviors. No test execution is claimed. This is a targeted `<use>` consumer fix, not full CSS `ex` conformance.
