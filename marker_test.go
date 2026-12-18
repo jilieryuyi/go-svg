@@ -14681,3 +14681,62 @@ func TestMarkerPlacementThroughTransformedUseMatchesExpandedGeometry(t *testing.
 		t.Fatal("transformed <use> Marker produced no paint")
 	}
 }
+
+
+// L1841 — Marker placement must remain stable through nested Use shadow trees.
+func TestMarkerPlacementThroughNestedUseMatchesExpandedGeometry(t *testing.T) {
+	defs := `<defs>
+		<marker id="nested-use-marker" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="4"
+			refX="0" refY="0" orient="auto">
+			<path d="M0 -2 L5 0 L0 2 Z" fill="red"/>
+		</marker>
+		<path id="nested-use-path" d="M1 2 L6 5" fill="none" stroke="none"
+			marker-end="url(#nested-use-marker)"/>
+		<g id="nested-use-inner">
+			<use href="#nested-use-path" transform="translate(2 1)"/>
+		</g>
+	</defs>`
+	throughNestedUse := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="22">
+		` + defs + `
+		<use href="#nested-use-inner" transform="translate(7 4) rotate(12)"/>
+	</svg>`
+	expanded := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="22">
+		<defs>
+			<marker id="nested-use-marker" markerUnits="userSpaceOnUse" markerWidth="5" markerHeight="4"
+				refX="0" refY="0" orient="auto">
+				<path d="M0 -2 L5 0 L0 2 Z" fill="red"/>
+			</marker>
+		</defs>
+		<g transform="translate(7 4) rotate(12)">
+			<g transform="translate(2 1)">
+				<path d="M1 2 L6 5" fill="none" stroke="none" marker-end="url(#nested-use-marker)"/>
+			</g>
+		</g>
+	</svg>`
+	got, err := Render([]byte(throughNestedUse), Options{Width: 32, Height: 22})
+	if err != nil {
+		t.Fatalf("Render(nested Use Marker): %v", err)
+	}
+	want, err := Render([]byte(expanded), Options{Width: 32, Height: 22})
+	if err != nil {
+		t.Fatalf("Render(expanded nested Use Marker): %v", err)
+	}
+	for y := 0; y < 22; y++ {
+		for x := 0; x < 32; x++ {
+			if gotPixel, wantPixel := got.RGBAAt(x, y), want.RGBAAt(x, y); gotPixel != wantPixel {
+				t.Fatalf("nested Use Marker raster differs from expanded geometry at (%d,%d): got %#v, want %#v",
+					x, y, gotPixel, wantPixel)
+			}
+		}
+	}
+	painted := false
+	for _, pixel := range got.Pix {
+		if pixel != 0 {
+			painted = true
+			break
+		}
+	}
+	if !painted {
+		t.Fatal("nested Use Marker produced no paint")
+	}
+}
