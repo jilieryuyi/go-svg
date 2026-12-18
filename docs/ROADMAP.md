@@ -16179,3 +16179,7 @@ Added cases proving that hidden viewport overflow clips child content beyond the
 ## 2026-12-18 — L1559: overflow propagation through use/symbol instances
 
 Added raster pixel cases for a symbol instantiated by use: symbol overflow hidden clips its own instance viewport, symbol overflow visible permits instance paint outside it, and an enclosing nested SVG with hidden overflow still clips the complete visible-overflow symbol instance. Status: test source committed; Go execution and external renderer comparison pending.
+
+## 2026-12-18 — L1560: use references to SVG viewport elements
+
+Added raster cases for use referencing an SVG element directly: target overflow hidden/visible, use width overriding the referenced viewport dimensions, and ancestor nested-SVG clipping around a visible-overflow referenced instance. Status: test source committed; Go execution and external renderer comparison pending.
