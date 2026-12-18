@@ -10911,3 +10911,10 @@ The geometry-bounds traversal now resolves the computed `display` value through 
 Added a consolidated regression in `engine_viewport_test.go` for stylesheet-selected `display:none`, normal declaration ordering across named/unlayered layers, later normal layers, and reversed ordering for important declarations. Hidden stylesheet-selected geometry is also checked with a closed font face to ensure the geometry path exits before selected-font metric access.
 
 **Status: Test authored and committed — runtime unverified.** No production-code change was required in this increment: the shared display helper delegates to the existing stylesheet/cascade resolver. Focused/full Go tests and vet remain unexecuted. Additional stylesheet edge cases and external-renderer comparison remain open.
+
+
+## L1513 — display var() fallback and invalid-at-computed-value cases
+
+Extended the same consolidated geometry regression matrix with direct and nested `var()` fallback values that compute to `none`, a missing custom property without fallback (invalid at computed value), and the non-hidden `initial`/`unset` CSS-wide values. The cases use parsed SVG markup and the same closed-font guard for hidden results.
+
+**Status: Test authored and committed — runtime unverified.** This increment is intended to audit the existing custom-property resolver's behavior rather than add a second substitution implementation. If execution reveals a mismatch, correct the shared resolver/cascade path before broadening the matrix. Focused/full tests and vet remain outstanding.
