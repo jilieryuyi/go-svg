@@ -10228,3 +10228,12 @@ Added `TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing` to `us
 Status: **Authored — unverified**; no local Go test execution has been performed.
 
 Next L1283: exercise nested switch-in-switch selection and `systemLanguage` preference matching across nested `use` instances.
+
+
+## Active SVG protocol coverage — L1283 update (2026-12-18)
+
+Corrected `systemLanguage` prefix matching to the SVG 1.1 §5.8.5 / SVG 2 direction: the user preference is equal to or a hyphen-delimited prefix of a language tag listed on the element. Added regressions for `en-US` preference matching `systemLanguage="en"` and nested switch-in-switch selection in the existing `clip_test.go` suite.
+
+Status: **Authored — unverified**; no local Go test execution has been performed.
+
+Next L1284: audit empty/malformed conditional-test attributes and token parsing.
