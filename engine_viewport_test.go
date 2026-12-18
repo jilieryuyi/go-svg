@@ -9802,6 +9802,23 @@ func TestForeignObjectLayoutResolvesFontRelativeBoxLengths(t *testing.T) {
 	}
 }
 
+func TestForeignObjectLayoutHeightRemUsesRootFontSize(t *testing.T) {
+	root := &foreignLayoutNode{kind:foreignLayoutBlock, tag:"root", children:[]*foreignLayoutNode{
+		{kind:foreignLayoutBlock, tag:"div", style:map[string]string{
+			"font-size":"1.5em",
+			"height":"2rem",
+		}},
+	}}
+	box, err := layoutForeignObjectWithMetrics(root, 200, 100, foreignLayoutMetrics{
+		fontSize:20, rootFontSize:20, lineHeight:24, whiteSpace:"normal",
+	})
+	if err != nil { t.Fatalf("layout rem height: %v", err) }
+	if len(box.children) != 1 { t.Fatalf("children=%d, want 1", len(box.children)) }
+	if got := box.children[0].height; math.Abs(got-40) > 1e-9 {
+		t.Fatalf("descendant height=%v, want 40px (2rem at 20px root size, not 2rem at 30px current size)", got)
+	}
+}
+
 func TestForeignObjectLayoutRejectsInvalidViewportAndBounds(t *testing.T) {
 	root:=&foreignLayoutNode{kind:foreignLayoutBlock,tag:"root"}
 	if _,err:=layoutForeignObject(root,0,100);err==nil {t.Fatal("zero width viewport unexpectedly accepted")}
