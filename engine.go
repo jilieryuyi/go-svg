@@ -3710,7 +3710,7 @@ func splitCSSDeclarations(raw string) []string {
 		switch ch {
 		case '\'', '"':
 			quote = ch
-		case '(', '[':
+		case '(', '[', '{':
 			if overflowDepth > 0 {
 				overflowDepth++
 			} else if len(stack) >= maxCSSNestingDepth {
@@ -3719,12 +3719,12 @@ func splitCSSDeclarations(raw string) []string {
 			} else {
 				stack = append(stack, ch)
 			}
-		case ')', ']':
+		case ')', ']', '}':
 			if overflowDepth > 0 {
 				overflowDepth--
 			} else if len(stack) > 0 {
 				open := stack[len(stack)-1]
-				if (open == '(' && ch == ')') || (open == '[' && ch == ']') {
+				if (open == '(' && ch == ')') || (open == '[' && ch == ']') || (open == '{' && ch == '}') {
 					stack = stack[:len(stack)-1]
 				} else {
 					stack = nil
@@ -3781,17 +3781,17 @@ func splitCSSPropertyValue(declaration string) (string, string, bool) {
 		switch ch {
 		case '\'', '"':
 			quote = ch
-		case '(', '[':
+		case '(', '[', '{':
 			if len(stack) >= maxCSSNestingDepth {
 				return "", "", false
 			}
 			stack = append(stack, ch)
-		case ')', ']':
+		case ')', ']', '}':
 			if len(stack) == 0 {
 				return "", "", false
 			}
 			open := stack[len(stack)-1]
-			if !((open == '(' && ch == ')') || (open == '[' && ch == ']')) {
+			if !((open == '(' && ch == ')') || (open == '[' && ch == ']') || (open == '{' && ch == '}')) {
 				return "", "", false
 			}
 			stack = stack[:len(stack)-1]
@@ -3843,13 +3843,13 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 		}
 		switch ch {
 		case '\'', '"': quote = ch
-		case '(', '[':
+		case '(', '[', '{':
 			if len(stack) >= maxCSSNestingDepth { return value, false }
 			stack = append(stack, ch)
-		case ')', ']':
+		case ')', ']', '}':
 			if len(stack) == 0 { return value, false }
 			open := stack[len(stack)-1]
-			if !((open == '(' && ch == ')') || (open == '[' && ch == ']')) { return value, false }
+			if !((open == '(' && ch == ')') || (open == '[' && ch == ']') || (open == '{' && ch == '}')) { return value, false }
 			stack = stack[:len(stack)-1]
 		}
 	}
