@@ -14469,3 +14469,12 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - This is a suspected defect, not a runtime-confirmed failure. No production code changed in this stage.
 - Go tests, gofmt, and independent renderer comparison remain unverified.
 - Next L1356: fix and verify computed-value cascade rollback for CSS-wide keywords produced by var() in `clip`.
+## 2026-12-18 — SVG conformance L1356: apply clip rollback after var() substitution
+
+- Added stylesheetWinningLayer to recover the stylesheet layer that supplied the winning declaration.
+- Updated styleFor so fallback-produced revert computes to initial auto, and fallback-produced revert-layer re-evaluates the cascade after excluding the winning stylesheet layer or inline unlayered context.
+- Preserved applicable presentation hints when no author declaration remains.
+- Reused L1355 regression cases for stylesheet and inline fallback behavior.
+- Scope is intentionally limited to SVG clip; nested rollback chains remain a follow-up.
+- Go tests, gofmt, and independent renderer comparison remain unverified.
+- Next L1357: audit nested rollback chains, invalid-at-computed-value behavior, and presentation-hint fallback; then validate the complete clip test group.
