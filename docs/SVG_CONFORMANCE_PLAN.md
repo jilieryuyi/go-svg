@@ -11229,3 +11229,14 @@ The fixture remains in `engine_viewport_test.go`. Further coverage is needed for
 - [ ] Execute focused/full Go tests and vet; compare transform order, clip coordinate space, and instance behavior with an independent SVG renderer.
 
 The regression is grouped in `engine_viewport_test.go`. This fixture is intended to expand L1542 beyond translation-only nesting; confirm its sample coordinates against a reference renderer before treating it as conformance evidence.
+
+
+## 2026-12-18 — L1546: nested SVG meet/slice alignment
+
+**Status: regression source authored/committed; runtime-unverified (2/3 checklist items complete).**
+
+- [x] Add nested viewports using xMidYMid meet and xMidYMid slice.
+- [x] Assert representative mapped interior and letterbox/cropped exterior pixels.
+- [ ] Execute focused/full Go tests and vet; compare exact alignment and clipping behavior with an independent SVG renderer.
+
+The cases are grouped in `engine_viewport_test.go`. Viewport-boundary clipping and other x/y alignment modes remain separate coverage items.
