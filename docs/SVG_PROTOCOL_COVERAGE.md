@@ -11686,3 +11686,10 @@ Replaced local numerical differentiation with the parser's retained percentage c
 ## 2026-12-19 — L1458: shared CSS math parse result
 
 Consolidated CSS math parsing into parseSVGCSSMathValue. Both used-length resolution and pathLength percentage extraction now consume the same typed parse result, preventing divergent parsing or branch selection. Added focused consistency tests for mixed calc and selected min/max/clamp branches. Runtime and independent-renderer validation remain pending.
+
+
+## L1458: shared CSS math parse result (2026-12-19)
+
+Both used-length resolution and pathLength percentage decomposition now consume one validated typed CSS math parse result. This guarantees shared comment handling, syntax validation, and selected min()/max()/clamp() branch. Added consistency tests in the existing stroke_test.go.
+
+- **Status: source and regression tests committed; runtime-unverified.**

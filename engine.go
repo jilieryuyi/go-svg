@@ -10071,6 +10071,23 @@ func parseSVGCSSMathValue(raw string, reference, fontSize, rootFontSize float64,
  return v,true
 }
 
+// parseSVGCSSMathValue parses a CSS length-percentage math expression once
+// and returns its typed components for both resolution and pathLength splitting.
+func parseSVGCSSMathValue(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (svgCSSMathValue, bool) {
+ raw = strings.ToLower(strings.TrimSpace(raw))
+ var commentsOK bool
+ raw, commentsOK = stripSVGMathComments(raw)
+ if !commentsOK { return svgCSSMathValue{}, false }
+ raw = strings.TrimSpace(raw)
+ if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") && !strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") { return svgCSSMathValue{}, false }
+ usedXHeight := 0.0
+ if len(xHeight)>0 && validateForeignFontXHeight(xHeight[0],fontSize)==nil { usedXHeight=xHeight[0] }
+ p:=svgCSSMathParser{raw:raw,reference:reference,fontSize:fontSize,rootFontSize:rootFontSize,xHeight:usedXHeight}
+ v,ok:=p.expression(); p.spaces()
+ if !ok || p.pos!=len(p.raw) || v.dimension==svgCSSMathNumber || !finiteMatrixValue(v.value) || !finiteMatrixValue(v.percentage) { return svgCSSMathValue{},false }
+ return v,true
+}
+
 func svgCSSMathLengthPercentagePart(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (float64, bool) {
  v,ok:=parseSVGCSSMathValue(raw,reference,fontSize,rootFontSize,xHeight...)
  if !ok { return 0,false }

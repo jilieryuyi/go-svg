@@ -17404,3 +17404,13 @@ Tests added to the existing `filter_test.go`:
 - [x] Correct stale algorithm comments; retain tests in stroke_test.go.
 - [ ] Run focused/full Go tests, vet, and independent SVG renderer comparison.
 - **Progress: 4/5 source tasks complete (80%); runtime/reference validation remains outstanding.**
+
+
+### Shared CSS math parse result for dasharray pathLength (2026-12-19)
+
+- [x] Consolidate CSS math tokenization and parsing into parseSVGCSSMathValue.
+- [x] Resolve used length and percentage contribution from the same typed parse result.
+- [x] Add focused tests for mixed calc and selected min/max/clamp branches.
+- [x] Correct stale algorithm comments; retain tests in stroke_test.go.
+- [ ] Run focused/full Go tests, vet, and independent SVG renderer comparison.
+- **Progress: 4/5 source tasks complete (80%); runtime/reference validation remains outstanding.**

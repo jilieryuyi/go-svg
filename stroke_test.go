@@ -678,6 +678,20 @@ func TestParseSVGCSSMathValueSharesResolvedAndPercentageComponents(t *testing.T)
  }) }
 }
 
+func TestParseSVGCSSMathValueSharesResolvedAndPercentageComponents(t *testing.T) {
+ cases:=[]struct{name,raw string;reference,wantValue,wantPercentage float64}{
+  {"mixed calc","calc(10% + 2px)",20,4,10},
+  {"selected min","min(5%, 2px)",20,1,5},
+  {"selected max","max(20%, 2px)",20,4,20},
+  {"selected clamp bound","clamp(1px, 20%, 3px)",20,3,0},
+ }
+ for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){
+  v,ok:=parseSVGCSSMathValue(tc.raw,tc.reference,16,16); if !ok { t.Fatalf("parse failed: %q",tc.raw) }
+  if got:=v.resolved(tc.reference); math.Abs(got-tc.wantValue)>1e-9 { t.Fatalf("resolved=%g want=%g",got,tc.wantValue) }
+  if math.Abs(v.percentage-tc.wantPercentage)>1e-9 { t.Fatalf("percentage=%g want=%g",v.percentage,tc.wantPercentage) }
+ }) }
+}
+
 func TestStrokeDashOffsetPathLengthComponents(t *testing.T) {
 	style := svgStyle{viewportDiagonal: 20, fontSize: 16, rootFontSize: 16}
 	cases := []struct {
