@@ -4685,3 +4685,38 @@ func TestSVGPathLengthCSSValueGrammarBoundaries(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGPathLengthCSSWideKeywordsOverridePresentationAttribute(t *testing.T) {
+	render := func(style, pathLength string) *image.RGBA {
+		t.Helper()
+		attribute := ""
+		if pathLength != "" { attribute = ` pathLength="` + pathLength + `"` }
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<path d="M2 6 H34"` + attribute + ` style="` + style + `"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render path-length CSS-wide keyword fixture: %v", err) }
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 36; x++ {
+				if a, b := got.RGBAAt(x, y), want.RGBAAt(x, y); a != b {
+					t.Fatalf("%s differs at (%d,%d): got %#v want %#v", name, x, y, a, b)
+				}
+			}
+		}
+	}
+	withoutAuthorLength := render("", "")
+	for _, keyword := range []string{"none", "initial", "unset", "revert"} {
+		t.Run(keyword, func(t *testing.T) {
+			assertSame(keyword+" suppresses presentation hint", render("path-length: "+keyword, "5"), withoutAuthorLength)
+		})
+	}
+	t.Run("inline revert-layer exposes presentation hint", func(t *testing.T) {
+		assertSame("revert-layer restores presentation hint", render("path-length: revert-layer", "5"), render("", "5"))
+	})
+}
