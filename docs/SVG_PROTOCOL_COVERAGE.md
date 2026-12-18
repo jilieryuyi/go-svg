@@ -9279,3 +9279,11 @@ Added `TestNestedSVGClipRectExplicitInheritUsesParentComputedValue` to `clip_tes
 This isolates explicit CSS inheritance from the parent's own clipping operation and retains the nested viewport's non-zero viewBox origin and affine transform. Evidence state: **Authored — unverified**; focused/full Go tests and independent-renderer comparison remain pending.
 
 Next L1352: verify `clip:inherit` when the parent computed value is `auto`, then exercise custom-property substitution that resolves to the CSS-wide `inherit` keyword and confirm invalid-at-computed-value fallback remains `unset` (initial `auto` for this non-inherited property).
+ 
+## L1352 — inherited auto and CSS var() resolution for legacy clip (2026-12-18)
+
+Added `TestNestedSVGClipCSSInheritAutoAndVarSubstitution` to `clip_test.go`. The matrix covers explicit inheritance of parent `auto`, a custom property whose inherited token stream resolves to `inherit`, a `var()` fallback that resolves to `inherit`, and an invalid-at-computed-value substitution that resolves to the non-inherited property's initial `auto`. Each case is compared pixel-for-pixel with an explicit computed-value baseline and requires visible output.
+
+Evidence state: **Authored — unverified**. Go test execution, gofmt, and independent-renderer comparison remain pending.
+
+Next L1353: inspect CSS-wide keyword handling for legacy `clip` against `revert` and `revert-layer` support boundaries; avoid claiming cascade-layer semantics unless the stylesheet parser models layers.
