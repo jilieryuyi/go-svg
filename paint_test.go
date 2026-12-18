@@ -3807,3 +3807,52 @@ func TestSVGPathLengthNestedUseHostCustomPropertyResolution(t *testing.T) {
 	path.attrs["style"] = "path-length: var(--pl, 3px)"
 	assertLength("cyclic variable fallback", 3)
 }
+
+func TestSVGPathLengthNestedUseHostsMatchDirectGeometry(t *testing.T) {
+	render := func(source []byte) *image.RGBA {
+		t.Helper()
+		img, err := Render(source, Options{Width: 32, Height: 30})
+		if err != nil { t.Fatalf("Render nested path-length fixture: %v", err) }
+		return img
+	}
+	direct := func(pathLength string) []byte {
+		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="30">
+			<line x1="5" y1="15" x2="25" y2="15" pathLength="` + pathLength + `"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+		</svg>`)
+	}
+	nested := func(innerStyle, outerStyle string) []byte {
+		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="30">
+			<defs>
+				<line id="target" x1="5" y1="15" x2="25" y2="15"
+				 style="path-length: var(--pl, 3px)" fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/>
+				<g id="inner"><use href="#target" style="` + innerStyle + `"/></g>
+				<g id="outer"><use href="#inner" style="` + outerStyle + `"/></g>
+			</defs>
+			<use href="#outer" style="--pl: 6px"/>
+		</svg>`)
+	}
+	cases := []struct {
+		name string
+		innerStyle string
+		outerStyle string
+		wantPathLength string
+	}{
+		{name: "nearest inner host", innerStyle: "--pl: 2px", outerStyle: "--pl: 4px", wantPathLength: "2"},
+		{name: "outer host fallback", innerStyle: "", outerStyle: "--pl: 4px", wantPathLength: "4"},
+		{name: "cyclic inner variable uses fallback", innerStyle: "--pl: var(--cycle); --cycle: var(--pl)", outerStyle: "--pl: 4px", wantPathLength: "3"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			want := render(direct(tc.wantPathLength))
+			got := render(nested(tc.innerStyle, tc.outerStyle))
+			for y := 0; y < 30; y++ {
+				for x := 0; x < 32; x++ {
+					if before, after := want.RGBAAt(x, y), got.RGBAAt(x, y); before != after {
+						t.Fatalf("pixel (%d,%d): nested=%#v, direct pathLength=%#v", x, y, after, before)
+					}
+				}
+			}
+		})
+	}
+}
