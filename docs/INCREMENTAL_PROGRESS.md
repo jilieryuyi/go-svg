@@ -24,6 +24,13 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
+### L1720 — consecutive whitespace and normal-to-pre-wrap transition
+
+- Added tests for consecutive preserved spaces and tabs under constrained `pre-wrap`, checking both resulting lines and deterministic advances.
+- Added a `normal` to `pre-wrap` adjacent-inline transition test, ensuring the collapsed separator remains the wrap boundary.
+- All tests remain grouped in `engine_viewport_test.go`.
+- Existing implementation path: 100% for covered cases; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
 ### L1718 — foreignObject pre-wrap opportunities across inline nodes
 
 - Added grouped tests where a preserved space or tab is emitted by a separate adjacent inline span and still triggers a soft wrap for following content.
