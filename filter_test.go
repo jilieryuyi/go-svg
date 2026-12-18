@@ -41297,6 +41297,8 @@ func TestSVGFilterCSSDecodedResultAndInputNames(t *testing.T) {
 		<filter>
 			<feFlood result="layer\.name"/>
 			<feOffset in="layer\2e name"/>
+			<feFlood result="SourceGraphic"/>
+			<feMerge><feMergeNode in="\53 ourceGraphic"/></feMerge>
 		</filter>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(source))
@@ -41314,7 +41316,10 @@ func TestSVGFilterCSSDecodedResultAndInputNames(t *testing.T) {
 	if err != nil {
 		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
 	}
-	want := []svgFilterDependency{{PrimitiveIndex: 1, SourceIndex: 0, InputName: "layer.name", InputSlot: "in"}}
+	want := []svgFilterDependency{
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "layer.name", InputSlot: "in"},
+		{PrimitiveIndex: 3, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "merge"},
+	}
 	if !reflect.DeepEqual(plan, want) {
 		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
 	}
@@ -41325,6 +41330,7 @@ func TestSVGFilterInvalidCustomIdentFallsBackToImplicitInput(t *testing.T) {
 		<filter>
 			<feFlood result="initial"/>
 			<feOffset in="initial"/>
+			<feBlend in2="default"/>
 		</filter>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(source))
@@ -41342,7 +41348,11 @@ func TestSVGFilterInvalidCustomIdentFallsBackToImplicitInput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
 	}
-	want := []svgFilterDependency{{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT", InputSlot: "in"}}
+	want := []svgFilterDependency{
+		{PrimitiveIndex: 1, SourceIndex: 0, InputName: "CURRENT", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: 1, InputName: "CURRENT", InputSlot: "in"},
+		{PrimitiveIndex: 2, SourceIndex: -1, InputName: "SourceGraphic", InputSlot: "in2"},
+	}
 	if !reflect.DeepEqual(plan, want) {
 		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
 	}
