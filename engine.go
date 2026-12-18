@@ -3916,7 +3916,9 @@ func decodeCSSPropertyName(raw string) (string, bool) {
 				i++
 			}
 		} else {
-			if ch <= 0x20 || ch == 0x7f || ch == ':' || ch == ';' || ch == '(' || ch == ')' || ch == '[' || ch == ']' || ch == '"' || ch == '\\'' {
+			// CSS identifiers admit name code points unescaped; punctuation
+			// must use a valid escape and is decoded by the branch above.
+			if !isCSSIdentByte(ch) {
 				return "", false
 			}
 			if first && !(ch == '-' || ch == '_' || ch >= 0x80 || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z') {
