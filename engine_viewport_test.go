@@ -11087,6 +11087,8 @@ type fallbackMetricsTestFontFace struct {
 	supported map[rune]bool
 	metrics FontMetrics
 	metricCalls int
+	xHeightRatio float64
+	xHeightErr error
 }
 
 func (f *fallbackMetricsTestFontFace) Glyph(rune) (Glyph, bool, error) {
@@ -11107,6 +11109,17 @@ func (f *fallbackMetricsTestFontFace) MetricsAtSize(float64) (FontMetrics, error
 	f.metricCalls++
 	return f.metrics, nil
 }
+func (f *fallbackMetricsTestFontFace) XHeightAtSize(fontSize float64) (float64, error) {
+	if f.xHeightErr != nil {
+		return 0, f.xHeightErr
+	}
+	if f.xHeightRatio <= 0 {
+		return 0, fmt.Errorf("%w: test face has no x-height", ErrUnsupportedElement)
+	}
+	return fontSize * f.xHeightRatio, nil
+}
+
+
 
 func TestForeignTextRunMetricsFollowPerGlyphFallbackFaces(t *testing.T) {
 	primary := &fallbackMetricsTestFontFace{
@@ -11168,6 +11181,61 @@ func TestForeignTextRunMetricsSkipUnusedFallbackFaces(t *testing.T) {
 	}
 }
 
+
+func TestForeignTextRunXHeightsFollowPerGlyphFallbackFaces(t *testing.T) {
+	primary := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'A': true},
+		xHeightRatio: 0.62,
+	}
+	fallback := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'B': true},
+		xHeightRatio: 0.38,
+	}
+	unused := &fallbackMetricsTestFontFace{
+		xHeightErr: errors.New("unused face must not be queried"),
+	}
+	faces := []foreignFontFace{
+		foreignFontFaceAdapter{face: primary},
+		foreignFontFaceAdapter{face: fallback},
+		foreignFontFaceAdapter{face: unused},
+	}
+	got, err := foreignTextRunXHeightsAtSize("AB", faces, 20)
+	if err != nil {
+		t.Fatalf("foreignTextRunXHeightsAtSize: %v", err)
+	}
+	if len(got) != 2 || math.Abs(got[0]-12.4) > 1e-9 || math.Abs(got[1]-7.6) > 1e-9 {
+		t.Fatalf("x-heights=%v, want face 0:12.4 and face 1:7.6", got)
+	}
+}
+
+func TestForeignTextRunXHeightsUseFallbackWhenMetricUnsupported(t *testing.T) {
+	primary := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'A': true},
+	}
+	got, err := foreignTextRunXHeightsAtSize("A", []foreignFontFace{
+		foreignFontFaceAdapter{face: primary},
+	}, 20)
+	if err != nil {
+		t.Fatalf("unsupported optional x-height should use CSS fallback: %v", err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("unsupported x-height map=%v, want empty map for 0.5em fallback", got)
+	}
+}
+
+func TestForeignTextRunXHeightsPropagateMetricErrors(t *testing.T) {
+	wantErr := errors.New("font metric backend failed")
+	primary := &fallbackMetricsTestFontFace{
+		supported: map[rune]bool{'A': true},
+		xHeightErr: wantErr,
+	}
+	_, err := foreignTextRunXHeightsAtSize("A", []foreignFontFace{
+		foreignFontFaceAdapter{face: primary},
+	}, 20)
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("x-height error=%v, want provider error %v", err, wantErr)
+	}
+}
 
 func TestForeignObjectRendersXHTMLThroughSVGTraversal(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" style="font-family: Example Sans">
