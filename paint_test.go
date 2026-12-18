@@ -5607,6 +5607,9 @@ func TestSVGPathLengthFallbackRestartsDashPhaseAfterDegenerateSubpaths(t *testin
 	}
 	// The strict measurement pass must exceed the sampling cap while the
 	// display-tolerance geometry remains available for rendering.
+	if _, err := parsePathWithTolerance(prefix+visible, 0.25/2); err != nil {
+		t.Fatalf("display-tolerance parse should retain renderable geometry: %v", err)
+	}
 	if _, err := parsePathWithTolerance(prefix+visible, 0.01/2); !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("tight pathLength measurement error = %v, want ErrDocumentTooComplex", err)
 	}
