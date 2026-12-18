@@ -15904,6 +15904,8 @@ No new test file was added. The new cases are source-level regression evidence o
 
 ## 2026-12-18 — L1524: preserveAspectRatio alignment and object bounds
 
+**Progress: 3/4 checklist items complete (75%).** Runtime execution and independent-renderer comparison remain open.
+
 **Status: focused regressions authored/committed; runtime-unverified.**
 
 - [x] Add `xMinYMin meet` coverage to the existing objectBoundingBox/use-instance matrix.
