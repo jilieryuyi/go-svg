@@ -12261,3 +12261,12 @@ Extended the shared selector-evaluation budget to structural pseudo-class siblin
 **Remaining gaps:** specificity-only selector parsing, selector-list splitting for filtered `:nth-child(An+B of S)`, and pseudo-argument pre-scans still require a dedicated audit for byte/token charging and repeated work. This increment is not a claim that every CSS parser path is budget-metered.
 
 **Progress:** source audit 100% for the addressed paths; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1780 — nested selector-list scanning and shared-budget propagation
+
+Added a budget-aware selector-list splitter and routed the filtered `:nth-child(An+B of S)`, relative `:has()`, and nested logical pseudo-class matching paths through the caller's existing budget. The splitter accounts for bytes consumed by escapes and quoted strings and fails closed on exhaustion. Grouped regressions live in `gradient_test.go`.
+
+**Remaining gaps:** specificity-only recursive selector-list processing and pseudo-argument scanning still need budget-aware variants. No claim is made that all CSS parsing or specificity work is now metered.
+
+**Progress:** source audit 100% for listed call paths; implementation 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
