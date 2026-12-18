@@ -10493,3 +10493,6 @@ Status: Implemented — unverified. Next L1402 audits zero-valued dash entries a
 Corrected a prior source-level assumption from L1395. SVG 2 Painting §13.5.7 computes dash intervals along each subpath and applies start/end caps to each interval; it does not direct implementations to merge the first and last intervals at a closed seam. Removed the seam merge from `engine.go:splitDashRuns` and rewrote the existing `paint_test.go` geometry regression to expect separate first/last intervals. This keeps the two coincident seam endpoints as separate dash boundaries.
 
 Status: implementation + authored regression — runtime unverified. This is a normative correction, not yet an accepted conformance result. Next validate the exact seam pixel behavior against a named browser/reference renderer, then audit zero-valued first/last entries and offsets landing exactly on the seam.
+
+
+L1402 follow-up: corrected exact-boundary dash-offset selection. The SVG 2 dash-position algorithm uses an inclusive cumulative-end comparison; an offset exactly at the end of an on-entry creates a zero-length dash interval at the subpath origin. Updated `splitDashRuns` and added normal-path plus zero-length-subpath regressions to `paint_test.go`. Both remain runtime-unverified. Continue with zero-valued first/last dash entries and seam offsets.
