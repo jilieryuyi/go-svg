@@ -4746,3 +4746,38 @@ func TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit(t *testing.T) {
 		t.Fatalf("quadratic emitted %d points beyond budget %d", len(out), maxSVGPathPoints)
 	}
 }
+
+
+// L1461: a quadratic that meets tolerance at the depth cap is still valid;
+// only an unmet tolerance should be rejected at that cap.
+func TestFlattenQuadraticAcceptsToleranceAtDepthLimit(t *testing.T) {
+	out := []pathPoint{}
+	err := flattenQuadratic(
+		&out,
+		pathPoint{0, 0},
+		pathPoint{0.5, 1},
+		pathPoint{1, 0},
+		2,
+		18,
+		1,
+	)
+	if err != nil {
+		t.Fatalf("quadratic meeting tolerance at depth limit: %v", err)
+	}
+	if len(out) != 1 || out[0] != (pathPoint{1, 0}) {
+		t.Fatalf("flattened output = %#v, want one exact endpoint", out)
+	}
+}
+
+// L1461: a moveto's initial point is charged once, by appendMovePath;
+// the parser's post-command accounting must not charge it a second time.
+func TestParsePathMovetoProducesOneInitialGeometryPoint(t *testing.T) {
+	paths, err := parsePath("M3 4")
+	if err != nil {
+		t.Fatalf("parsePath moveto: %v", err)
+	}
+	if len(paths) != 1 || len(paths[0].points) != 1 ||
+		paths[0].points[0] != (pathPoint{3, 4}) {
+		t.Fatalf("moveto geometry = %#v, want one initial point", paths)
+	}
+}

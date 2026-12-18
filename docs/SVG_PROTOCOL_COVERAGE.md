@@ -10475,3 +10475,10 @@ Source-reviewed the shared accounting paths for quadratic flattening, line segme
 Fixed a source-level inconsistency in `flattenQuadratic`: reaching recursion depth 18 without meeting the requested tolerance now returns `ErrDocumentTooComplex`, matching `flattenCubic`, instead of silently accepting an under-flattened endpoint. Added `TestFlattenQuadraticRejectsUnmetToleranceAtDepthLimit` to the existing `path_parser_test.go`; the test gives the curve a very large output budget so only the depth/tolerance condition can trigger the expected error.
 
 **Evidence: implementation/source-reviewed + regression authored; runtime-unverified.** No Go test execution, formatting, vet, race/fuzz, or browser-reference comparison has been performed.
+
+
+### L1461 — quadratic depth-boundary and moveto point accounting
+
+Refined quadratic flattening to test tolerance before the depth cap: a segment at depth 18 that already meets tolerance succeeds, while one that still exceeds tolerance returns `ErrDocumentTooComplex`, matching cubic behavior. Also fixed aggregate path accounting: `appendMovePath` already counts the moveto point, so the parser no longer counts it a second time in generic post-command accounting. Added focused positive depth-boundary and moveto geometry regressions to the existing parser test file.
+
+**Evidence: implementation/source-reviewed + regressions authored; runtime-unverified.** Exact-limit large-input stress, Go tests, gofmt, vet, race/fuzz, and browser comparison remain outstanding.
