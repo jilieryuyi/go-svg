@@ -10593,11 +10593,12 @@ The current T parser branch passed source inspection; no production change was j
 **Status: in progress; 2/5 tasks complete (40%).** Trace analytic arc endpoint tangents through Marker orientation and placement. Add grouped coverage for radii correction, rotation, sweep/large-arc combinations, transformed paths, and degenerate arc cases, reusing existing Path/Marker test files. Compare representative raster output with an independent SVG renderer and run focused/full Go tests when execution is available. Do not count source inspection or unexecuted tests as verified protocol coverage.
 
 
-### Path/Marker conformance L1478 — elliptical-arc tangent progress
+### Path/Marker conformance L1478 — elliptical-arc Marker tangents
 
-Source tracing confirms that `parsePath` obtains analytic start/end directions from `arcEndpointTangents`, stores them as Marker metadata, and `markerOrientation` consumes those vectors. Added grouped tests in the existing `path_parser_test.go` for clockwise/counterclockwise semicircles, undersized-radius correction, rotation-covariant endpoint tangents, large-arc selection, and Marker start/end orientation. Existing zero-radius chord and coincident-endpoint omission coverage was retained.
+**Status: in progress; 3/5 tasks complete (60%).**
 
-**Progress: 3/5 (60%) — source trace, grouped path matrix, and public Render regressions complete as authored source.** `marker_test.go` now compares auto orientation with explicit analytic angles, covers a transformed arc, and checks zero-radius chord fallback. Independent renderer comparison and Go test execution remain outstanding. All new tests are authored but runtime-unverified.
+Source tracing confirms that `parsePath` obtains analytic start/end directions from `arcEndpointTangents`, stores them as Marker metadata, and `markerOrientation` consumes those vectors. Grouped tests in the existing `path_parser_test.go` cover clockwise/counterclockwise sweeps, undersized-radii correction, rotation covariance, large-arc selection, and Marker start/end orientation.
 
+Public `Render` regressions in the existing `marker_test.go` compare `orient="auto"` against explicit analytic endpoint angles, check the effect of a parent group rotation, and check zero-radius chord fallback. Existing coincident-endpoint parser behavior was reviewed and retained.
 
-Rendered arc Marker regressions were added to the existing `marker_test.go`: `orient=auto` is raster-compared with the explicit analytic endpoint angle; a group-rotated arc checks that the Marker orientation follows the transformed tangent; and a zero-radius arc checks the endpoint-chord fallback at the public `Render` boundary. These are authored regressions only until executed.
+No production correction was justified by source inspection. The regression tests are authored but runtime-unverified. Independent SVG renderer comparison and focused/full Go test execution remain outstanding. Do not count source review or unexecuted tests as accepted protocol conformance.
