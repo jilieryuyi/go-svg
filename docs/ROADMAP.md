@@ -15902,3 +15902,14 @@ The test additions are source evidence only. Do not mark runtime validation or S
 
 No new test file was added. The new cases are source-level regression evidence only, not verified conformance or a global coverage percentage. Keep the known CI/module-path issue deferred.
 
+## 2026-12-18 — L1524: preserveAspectRatio alignment and object bounds
+
+**Status: focused regressions authored/committed; runtime-unverified.**
+
+- [x] Add `xMinYMin meet` coverage to the existing objectBoundingBox/use-instance matrix.
+- [x] Add `xMaxYMax meet` coverage, retaining the prior `xMidYMid meet` control.
+- [x] Keep the cases in `engine_viewport_test.go` and update the clause ledger, conformance plan, and protocol coverage.
+- [ ] Execute focused/full Go tests and vet; compare horizontal and vertical alignment behavior with an independent renderer.
+
+This increment targets horizontal alignment of letterboxed meet content. It does not yet cover every alignment token or prove full preserveAspectRatio conformance. The known CI/module-path issue remains deferred.
+
