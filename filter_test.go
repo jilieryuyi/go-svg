@@ -40496,3 +40496,62 @@ func TestSVGFilterStructuredAnimationChildrenRemainInert(t *testing.T) {
 		})
 	}
 }
+
+
+// L1295: feImage has a deliberately narrower animation content model than
+// other simple Filter primitives: animate, set, and animateTransform are
+// accepted as inert children, while animateMotion is not part of this model.
+func TestSVGFilterFeImageAnimationContentModel(t *testing.T) {
+	var encoded bytes.Buffer
+	fixture := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			fixture.SetRGBA(x, y, color.RGBA{R: 220, G: 40, B: 30, A: 255})
+		}
+	}
+	if err := png.Encode(&encoded, fixture); err != nil {
+		t.Fatalf("encode feImage fixture: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	build := func(children string) []byte {
+		return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs>
+			<filter id="f"><feImage href="` + href + `">` + children + `</feImage></filter>
+		</defs><rect x="1" y="1" width="8" height="7" fill="blue" filter="url(#f)"/></svg>`)
+	}
+	for _, tc := range []struct {
+		name, child string
+	}{
+		{name: "animate", child: `<animate attributeName="opacity" values="0;1" dur="1s"/>`},
+		{name: "set", child: `<set attributeName="opacity" to="1"/>`},
+		{name: "animateTransform", child: `<animateTransform attributeName="transform" type="scale" values="1;2" dur="1s"/>`},
+		{name: "descriptive descendants", child: `<title>image title</title><desc>image description</desc><metadata><custom xmlns="urn:meta"/></metadata>`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := Render(build(tc.child), Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(feImage with %s): %v", tc.name, err)
+			}
+			want, err := Render(build(""), Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(reference feImage): %v", err)
+			}
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatalf("%s child changed static feImage output", tc.name)
+			}
+		})
+	}
+}
+
+func TestSVGFilterFeImageRejectsUnsupportedAnimationChild(t *testing.T) {
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatalf("encode feImage fixture: %v", err)
+	}
+	href := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs>
+		<filter id="f"><feImage href="` + href + `"><animateMotion path="M0 0 L1 1" dur="1s"/></feImage></filter>
+	</defs><rect width="6" height="6" filter="url(#f)"/></svg>`)
+	if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+		t.Fatal("feImage unexpectedly accepted animateMotion outside its supported content model")
+	}
+}
