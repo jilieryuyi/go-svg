@@ -8377,10 +8377,16 @@ func TestClipPathSwitchSelectsFirstEligibleChild(t *testing.T) {
 			languages: []string{"en"}, wantStart: -1, wantEnd: -1,
 		},
 		{
-			name: "first matching language wins",
+			name: "preferred language prefix matches specific systemLanguage",
+			children: `<rect x="0" width="8" height="16" systemLanguage="en-US" />
+				<rect x="8" width="8" height="16" />`,
+			languages: []string{"en"}, wantStart: 0, wantEnd: 8,
+		},
+		{
+			name: "specific preference does not match generic systemLanguage",
 			children: `<rect x="0" width="8" height="16" systemLanguage="en" />
 				<rect x="8" width="8" height="16" />`,
-			languages: []string{"en-US"}, wantStart: 0, wantEnd: 8,
+			languages: []string{"en-US"}, wantStart: 8, wantEnd: 16,
 		},
 		{
 			name: "nested switch selects its own first eligible child",
