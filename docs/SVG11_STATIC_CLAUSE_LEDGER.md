@@ -1887,3 +1887,10 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-053 | SVG implementation structural/reference processing limit | Alternating active `use` instances and ClipPath resources consume one shared reference-depth budget; exact combined limit is accepted and one additional pair is rejected | `engine.go`: `activeSVGReferenceDepth`; `clip_test.go`: `TestClipPathMixedUseReferenceDepthBoundary` | Authored — unverified | Execute boundary cases and extend mixed-kind coverage to mask/filter/pattern scopes |
+
+
+## L1296 — resource-level intersection allocation unwind
+
+| ID | Implementation safety area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-054 | Temporary surface budget and reference-stack cleanup | Failure in the nested resource-level intersection path releases every intermediate layer/mask reservation, clears ClipPath recursion state, and permits retry with the same budget | `clip_test.go`: `TestClipPathResourceIntersectionBudgetFailureRestoresState`; `engine.go`: deferred release callbacks | Authored — unverified | Execute test; verify failure occurs at the intended nested mask allocation and no additional mutable state escapes |
