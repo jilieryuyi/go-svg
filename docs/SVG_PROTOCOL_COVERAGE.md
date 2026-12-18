@@ -10537,3 +10537,8 @@ Added a consolidated regression for repeated `closepath` and relative `moveto` a
 ### Path conformance L1469 — moveto groups and comma-wsp
 
 The consolidated Path parser tests now compare repeated absolute/relative moveto parameter groups against their explicit lineto expansion, including exact bounds and relative moveto after closepath. A comma-wsp matrix covers legal separators and malformed comma placements, requiring invalid data to fail without partial geometry. This is source/test coverage only; execution and independent SVG renderer comparison remain outstanding.
+
+
+### Path conformance L1470 — adjacent number grammar
+
+Added `TestParsePathAdjacentNumberGrammar` to the consolidated Path parser suite. It compares compact SVG number spellings with whitespace-separated equivalents and rejects malformed exponent, sign, and decimal forms without partial geometry. This is authored test coverage, not runtime-verified conformance; independent parser comparison remains outstanding.
