@@ -10269,3 +10269,12 @@ Added `TestSVGPathLengthZeroMixedDashComponents` to `paint_test.go` (3 public-re
 The implementation's component bookkeeping distinguishes viewport-relative percentage contributions from absolute contributions. L1435 tests the combined behavior rather than only the separate parser/scaler helpers.
 
 **Evidence status: 3 render cases authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
+
+
+## Active SVG protocol coverage — L1436 transformed mixed dash values (2026-12-18)
+
+Added `TestSVGPathLengthMixedDashValuesAcrossTransformModes` to `paint_test.go`. It exercises mixed absolute/percentage `calc()` contributions in both dasharray and dashoffset on a translated/scaled path, comparing CSS `path-length` with the `pathLength` presentation attribute for ordinary and non-scaling strokes (2 render comparisons).
+
+Existing L1391 tests already establish that ordinary stroke dash calibration occurs in local geometry space, while non-scaling stroke calibration follows transformed host-space geometry. L1436 checks the same distinction with mixed dash components and both authoring forms of path-length.
+
+**Evidence status: 2 render comparisons authored / runtime-unverified.** No Go tests, formatting, vet, race/fuzz checks, or browser-reference comparisons have been run.
