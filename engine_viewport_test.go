@@ -17891,3 +17891,31 @@ func TestUseReferencedSVGYMaxSliceVisibleOverflowIntersectsInstanceClip(t *testi
   if got!=tc.want { t.Errorf("visible overflow/instance clip pixel (%d,%d) visible=%v, want %v",tc.x,tc.y,got,tc.want) }
  }
 }
+
+
+// L1608: slice mapping and referenced-viewport overflow must remain in the
+// local coordinate system when the use instance is transformed by an ancestor.
+func TestUseReferencedSVGYMaxSliceOverflowUnderTransformedAncestor(t *testing.T) {
+ for _,tc:=range []struct{name,overflow string; outsideVisible bool}{
+  {name:"hidden",overflow:"hidden",outsideVisible:false},
+  {name:"visible",overflow:"visible",outsideVisible:true},
+ } {
+  t.Run(tc.name,func(t *testing.T) {
+   src:=`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="50"><g transform="translate(5 5) scale(1.5 1.25)"><defs>`+
+    `<svg id="paint" viewBox="0 0 10 10" preserveAspectRatio="xMidYMax slice" overflow="`+tc.overflow+`"><rect width="10" height="10" fill="green"/></svg>`+
+    `</defs><use href="#paint" x="10" y="10" width="20" height="10"/></g></svg>`
+   img,err:=Render([]byte(src),Options{Width:70,Height:50})
+   if err!=nil { t.Fatalf("Render(transformed yMax slice overflow) error = %v",err) }
+   outside:=img.RGBAAt(25,10).A==255
+   if outside!=tc.outsideVisible {
+    t.Errorf("transformed overflow pixel (25,10) visible=%v, want %v",outside,tc.outsideVisible)
+   }
+   if got:=img.RGBAAt(25,22).A; got!=255 {
+    t.Errorf("transformed viewport interior pixel alpha=%d, want 255",got)
+   }
+   if got:=img.RGBAAt(25,35).A; got!=0 {
+    t.Errorf("pixel beyond transformed instance alpha=%d, want 0",got)
+   }
+  })
+ }
+}
