@@ -16128,3 +16128,8 @@ Added a nested use interaction case with inner non-uniform scaling, outer rotati
 ## 2026-12-18 — L1546: nested SVG meet/slice alignment
 
 Added xMidYMid meet and slice viewport mapping regressions to the existing viewport test file. Remaining work includes all alignment keywords, viewport-edge clipping, and runtime/reference-renderer validation.
+
+
+## 2026-12-18 — L1547: nested SVG viewport overflow clipping
+
+Added a regression for descendant geometry crossing the right and bottom edges of an explicit overflow=hidden nested viewport. Next cover overflow defaults, transformed viewports, and clipping combined with meet/slice mapping.
