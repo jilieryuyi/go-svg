@@ -4627,3 +4627,61 @@ func TestSVGPathLengthInvalidCSSDeclarationsAreDiscardedBeforeCascade(t *testing
 		assertSame("invalid inline declaration", render(`#target { path-length: 7px; }`, "path-length: -1px"), direct("7"))
 	})
 }
+
+
+func TestSVGPathLengthCSSValueGrammarBoundaries(t *testing.T) {
+	cases := []struct {
+		value string
+		valid bool
+	}{
+		{"none", true},
+		{"inherit", true},
+		{"initial", true},
+		{"unset", true},
+		{"revert", true},
+		{"revert-layer", true},
+		{"0", true},
+		{"+0", true},
+		{"-0", true},
+		{"0e0", true},
+		{"1", false},
+		{"1e2", false},
+		{"-1", false},
+		{"0px", true},
+		{"-0px", true},
+		{"+0px", true},
+		{"1px", true},
+		{"1e2px", true},
+		{"1.25e-2px", true},
+		{"-1px", false},
+		{"-1e2px", false},
+		{"10%", false},
+		{"1em", true},
+		{"1rem", true},
+		{"1in", true},
+		{"1pt", true},
+		{"1vw", false},
+		{"1deg", false},
+		{"1s", false},
+		{"NaNpx", false},
+		{"Infpx", false},
+		{"1e999px", false},
+		{"calc(2px + 3px)", true},
+		{"calc(2px - 3px)", false},
+		{"calc(-0px)", true},
+		{"min(2px, 3px)", true},
+		{"max(2px, 3px)", true},
+		{"clamp(1px, 2px, 3px)", true},
+		{"calc(2px + 3)", false},
+		{"calc(2%)", false},
+		{"var(--author-length)", true},
+		{"calc(var(--author-length) + 1px)", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.value, func(t *testing.T) {
+			if got := validSVGPathLengthCSSValue(tc.value); got != tc.valid {
+				t.Fatalf("validSVGPathLengthCSSValue(%q) = %v, want %v", tc.value, got, tc.valid)
+			}
+		})
+	}
+}
