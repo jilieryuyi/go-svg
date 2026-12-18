@@ -16191,3 +16191,8 @@ Added a two-level symbol instance fixture. The cases assert that both-visible pe
 ## 2026-12-18 — L1562: clipPath and use-instance viewport overflow
 
 Added use-level userSpaceOnUse clipPath cases around symbol instances: visible overflow remains visible only within the clip region, hidden symbol overflow remains clipped despite a wider clip region, and a narrow clip region constrains visible overflow. Status: test source committed; Go execution and independent renderer comparison pending.
+
+
+## 2026-12-18 — L1585: ClipPath descendant failure cleanup
+
+Added a failure-path regression for a referenced clipPath whose descendant is an unsupported group. It checks reference-stack unwind, temporary surface budget release, and transactional destination preservation after the render error. Test is grouped in `engine_viewport_test.go`. Status: source committed on `main`; Go execution and independent renderer comparison pending.
