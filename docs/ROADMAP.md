@@ -14819,3 +14819,16 @@ Updated/added focused regressions in the existing `paint_test.go`:
 **Validation: authored / runtime-unverified.** No Go tests or formatting commands have run. The zero-gap case deliberately remains two adjacent dash subpaths: SVG applies linecaps to each dash, so merging them without a renderer/spec audit could erase required cap behavior. Follow-up must verify exact raster behavior and cover zero dash entries at path-end boundaries, offsets, closed paths, and non-scaling strokes.
 
 Next L1398: audit zero-length dash events at exact segment/path boundaries and after dashoffset phase shifts; verify closed-path seam interaction and cap behavior through the full SVG rendering entry points. Then cover tiny positive entries and max-segment-budget fallback.
+
+## 2026-12-18 — SVG conformance L1398 zero-length subpath and dash-boundary audit
+
+W3C SVG 2 stroke/path rules were checked against the implementation. The stroke model states that a zero-length subpath is not stroked for `butt`, but is stroked as a centered circle/square for `round`/`square`; the dash-position algorithm also includes a zero-length dash at the initial distance when the phase is on. Updated `splitDashRuns` so a wholly zero-length geometry returns one zero-length dash run when the initial dash phase is on, and no run when the phase is in a gap.
+
+Focused regressions were added to the existing `paint_test.go`:
+
+- `TestSVGStrokeDashOnZeroLengthSubpathRespectsLineCap`: end-to-end `Render` fixtures for round/square/butt.
+- `TestSVGStrokeZeroDashAtSegmentBoundaryAndPathEnd`: a zero dash at an interior segment boundary is retained; a dash beginning exactly at the terminal path distance is not emitted.
+- `TestSVGStrokeZeroDashAtOriginDependsOnDashOffset`: phase changes whether the zero dash appears at the origin.
+- `TestSVGStrokeDashZeroLengthGeometryUsesInitialPhase`: zero-length geometry follows initial on/off phase.
+
+**Validation: authored / runtime-unverified.** The end-to-end Render tests and geometry expectations have not been executed. The terminal-distance expectation follows the SVG 2 dash-position algorithm's `while position < pathlength` condition; no dash begins at the terminal distance. Next L1399: audit dash continuity across multiple subpaths and path commands, especially whether pattern phase resets per subpath, and verify zero-length path segments versus zero-length subpaths are distinguished correctly. Also inspect whether all renderer entry points route zero-length dash runs through the same cap implementation.
