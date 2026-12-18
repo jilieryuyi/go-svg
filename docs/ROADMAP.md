@@ -17528,3 +17528,12 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - Updated protocol coverage and clause ledger as L1694. CSS `calc()` length-percentage behavior is tracked as a supported CSS integration/extension, not counted as an SVG 1.1 core clause.
 - **Status:** regression source committed; Go test execution remains unverified.
 - **Next:** test the measurement-only precision-budget fallback using a narrow internal seam, then run targeted tests where a Go execution environment is available.
+
+
+### Incremental checkpoint — pathLength measurement fallback (2026-12-19)
+
+- Extracted `svgPathLengthMeasurementPaths` so fine measurement parsing is explicitly best-effort and cannot replace/fail the already valid render geometry on a measurement error.
+- Added success and `ErrDocumentTooComplex` fallback tests to existing `stroke_test.go`; no new test file created.
+- Updated protocol coverage and clause ledger as L1695.
+- **Status:** implementation and regression sources committed; Go test execution remains unverified.
+- **Next:** inspect whether any further pathLength behavior needs real-render assertions, then broaden the SVG 1.1 clause audit beyond the current stroke/path cluster.
