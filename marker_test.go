@@ -14549,3 +14549,49 @@ func TestMarkerNestedVarFallbackAndCycleResolution(t *testing.T) {
 		})
 	}
 }
+
+// L1829: Marker references share CSS URL tokenization and URI fragment
+// decoding, including escaped '#' and percent-encoded UTF-8 identifiers.
+func TestMarkerURLFragmentEscapesAndEncoding(t *testing.T) {
+	tests := []struct {
+		name, raw, want string
+	}{
+		{"quoted fragment with whitespace", `url( "#tip" )`, "tip"},
+		{"percent-encoded UTF-8", "url(#tip%C3%A9)", "tipé"},
+		{"CSS hex escape for hash", `url(\23 tip)`, "tip"},
+		{"literal plus remains plus", "url(#tip+name)", "tip+name"},
+		{"encoded slash", "url(#tip%2Fname)", "tip/name"},
+		{"malformed percent escape", "url(#tip%2G)", ""},
+		{"invalid UTF-8 escape", "url(#tip%FF)", ""},
+		{"empty fragment", "url(#)", ""},
+		{"external document", "url(other.svg#tip)", ""},
+		{"trailing token", "url(#tip) none", ""},
+		{"unclosed quote", `url("#tip)`, ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := parseGradientReference(tc.raw); got != tc.want {
+				t.Fatalf("parseGradientReference(%q) = %q, want %q", tc.raw, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMarkerPercentEncodedUnicodeIDResolvesAtRenderTime(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<marker id="tipé" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+				<path d="M0 -1 L3 0 L0 1 Z" fill="red"/>
+			</marker>
+		</defs>
+		<path d="M1 2 L4 2" fill="none" stroke="none" marker-end="url(#tip%C3%A9)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 4
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(5, 2)).(color.NRGBA)
+	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
+		t.Fatalf("percent-encoded Marker reference pixel = %#v, want opaque red", got)
+	}
+}
