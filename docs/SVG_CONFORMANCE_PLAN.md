@@ -10726,3 +10726,9 @@ Add a regression in the existing `paint_test.go` for a large-arc path whose ordi
 Extend the existing renderer regression coverage with a path containing a cap-exceeding elliptical arc followed by a separate closed subpath. Independently calculate retained-polyline length, including the closing edge, in local and non-uniformly transformed host coordinates. Compare pathLength-calibrated dashed output against explicit dash distances for ordinary strokes and `non-scaling-stroke`, and require visible output on the closed subpath.
 
 **Status: authored / source-reviewed / runtime-unverified.** This is a renderer regression for a multi-subpath fallback fixture; dash-phase restart behavior is not yet isolated with a dedicated per-subpath pixel oracle. Next: validate per-subpath phase restart and execute focused Go tests.
+
+## L1453 — subpath dash phase and degenerate geometry (2026-12-18)
+
+Add a renderer-level regression in the existing `paint_test.go` comparing a compound path with equivalent independently rendered path elements. Assert the dash pattern restarts at the second subpath origin, then insert a zero-length subpath between them and verify it neither advances the later subpath's phase nor changes visible output.
+
+**Status: authored / source-reviewed / runtime-unverified.** This isolates the renderer's per-subpath phase behavior and zero-length interaction. It does not replace L1452's fallback-distance/closed-edge test or prove browser interoperability. Next: add a dedicated pathLength-calibrated reset oracle and execute focused Go tests.
