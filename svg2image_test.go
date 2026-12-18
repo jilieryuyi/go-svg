@@ -1612,3 +1612,78 @@ func TestRectangleCornerRadiusNamedLayerRollbackAndImportantOrder(t *testing.T) 
 		})
 	}
 }
+
+func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
+	render := func(styles []string, inline string) image.Image {
+		t.Helper()
+		var sheet strings.Builder
+		for _, style := range styles { sheet.WriteString("<style>"); sheet.WriteString(style); sheet.WriteString("</style>") }
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">` + sheet.String() + `<rect x="4" y="4" width="24" height="24" rx="2" ry="2" style="` + inline + `" fill="red"/></svg>`)
+		img, err := Render(src, Options{Width: 32, Height: 32})
+		if err != nil { t.Fatalf("Render(styles=%q, inline=%q): %v", styles, inline, err) }
+		return img
+	}
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 32; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d): got (%d,%d,%d,%d), want (%d,%d,%d,%d)", name, x, y, gr, gg, gb, ga, wr, wg, wb, wa)
+				}
+			}
+		}
+	}
+	rounded4 := render(nil, "rx: 4px; ry: 4px")
+	rounded8 := render(nil, "rx: 8px; ry: 8px")
+	for _, tc := range []struct {
+		name string
+		styles []string
+		inline string
+		want image.Image
+	}{
+		{
+			name: "parent implicit sublayer follows nested child for normal declarations",
+			styles: []string{`@layer framework {
+				@layer theme { rect { rx: 8px; ry: 8px; } }
+				rect { rx: 4px; ry: 4px; }
+			}`},
+			want: rounded4,
+		},
+		{
+			name: "nested child wins important declarations against parent implicit sublayer",
+			styles: []string{`@layer framework {
+				@layer theme { rect { rx: 8px !important; ry: 8px !important; } }
+				rect { rx: 4px !important; ry: 4px !important; }
+			}`},
+			want: rounded8,
+		},
+		{
+			name: "same named layer continues across style elements and later rule wins",
+			styles: []string{
+				`@layer shared { rect { rx: 4px; ry: 4px; } }`,
+				`@layer shared { rect { rx: 8px; ry: 8px; } }`,
+			},
+			want: rounded8,
+		},
+		{
+			name: "dotted layer name aliases equivalent nested path",
+			styles: []string{
+				`@layer framework.base { rect { rx: 4px; ry: 4px; } }`,
+				`@layer framework { @layer base { rect { rx: 8px; ry: 8px; } } }`,
+			},
+			want: rounded8,
+		},
+		{
+			name: "inline important revert-layer exposes stylesheet important declarations",
+			styles: []string{`@layer base { rect { rx: 4px !important; ry: 4px !important; } }`},
+			inline: "rx: revert-layer !important; ry: revert-layer !important",
+			want: rounded4,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assertSame(tc.name, render(tc.styles, tc.inline), tc.want)
+		})
+	}
+}
