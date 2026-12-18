@@ -191,6 +191,56 @@ func TestRoundedRectPathLengthRadiusResolutionEquivalence(t *testing.T) {
 }
 
 
+// L1446: percentage dash components remain viewport-relative under
+// pathLength calibration, while absolute components are calibrated.
+func TestRoundedRectPathLengthPercentageDashComponents(t *testing.T) {
+	const (
+		width, height = 20, 20
+		pathLength = 4.0
+	)
+	points, err := roundedRectPath(0, 0, width, height, 6, 4, 0.01)
+	if err != nil {
+		t.Fatalf("roundedRectPath(reference): %v", err)
+	}
+	perimeter := svgPathLengthScale("1", []pathSubpath{{points: points, closed: true}})
+	absoluteCalibrated := 2 * perimeter / pathLength
+	if perimeter <= 0 || math.IsNaN(perimeter) || math.IsInf(perimeter, 0) {
+		t.Fatalf("rounded rectangle perimeter = %v, want finite positive", perimeter)
+	}
+	render := func(pathLengthAttr, dashArray string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+			<rect x="0" y="0" width="20" height="20" rx="6" ry="4" fill="none"
+				stroke="black" stroke-width="1.5" stroke-linecap="butt" stroke-dasharray="` + dashArray + `" ` + pathLengthAttr + `/>
+		</svg>`
+		opts := DefaultOptions()
+		opts.Width, opts.Height = width, height
+		img, renderErr := Render([]byte(svg), opts)
+		if renderErr != nil {
+			t.Fatalf("Render pathLength=%q dasharray=%q: %v", pathLengthAttr, dashArray, renderErr)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		if !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("%s: calibrated raster differs from explicit dash oracle", name)
+		}
+	}
+
+	// A percentage-only list is independent of pathLength calibration.
+	assertSame("percentage-only components",
+		render(`pathLength="4"`, "10% 10%"),
+		render("", "10% 10%"))
+
+	// In a 20x20 viewport the normalized diagonal is 20 user units:
+	// 10% remains 2 units, whereas the absolute 2-unit component is scaled.
+	wantMixed := strconv.FormatFloat(absoluteCalibrated, 'g', 17, 64)
+	assertSame("mixed percentage and absolute components",
+		render(`pathLength="4"`, "10% 2"),
+		render("", "2 "+wantMixed))
+}
+
 // L1444: rounded-rectangle pathLength calibration uses local geometry for
 // ordinary strokes and composed host geometry for non-scaling strokes.
 func TestRoundedRectPathLengthTransformedDashCalibration(t *testing.T) {
