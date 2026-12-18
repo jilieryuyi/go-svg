@@ -11677,3 +11677,13 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test is grouped in `engine_viewport_test.go`; no production code or new test file.
 - **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
 - Follow-up: validate nested ClipPath + inner/outer viewport clip intersections through two-level `<use>` chains; verify rotated ancestors and additional slice alignments.
+
+
+## L1611 — Nested slice-mapped `<use>` with intersecting instance ClipPaths (2026-12-18)
+
+- Added a two-level `<use>` regression: an inner use references an SVG using `preserveAspectRatio="xMinYMid slice"`; the outer use instantiates a symbol with its own hidden viewport.
+- Independent `userSpaceOnUse` ClipPaths are applied to inner and outer instances. Assertions check a pixel in the intersection and pixels excluded by the individual clip regions / outer viewport.
+- Referenced SVG overflow is visible, ensuring the instance clips and outer hidden viewport are tested as independent constraints.
+- Regression is grouped in `engine_viewport_test.go`; no new test file or production code.
+- **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
+- Follow-up: add rotated/non-uniformly scaled ancestor cases with verified sample coordinates and expand alignment coverage beyond `xMinYMid` / `xMidYMax`.
