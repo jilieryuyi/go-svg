@@ -10510,3 +10510,10 @@ Added `TestParsePathRestartsImplicitSubpathAfterClosepath` in `path_parser_test.
 Updated the existing exact-budget regression to place the final drawing command after Z. The implicit start plus line endpoint consume the final two permitted points; one more endpoint must fail without partial geometry. Coverage remains grouped in `path_parser_test.go`.
 
 **Evidence: regression authored/source-reviewed; runtime-unverified.**
+
+
+### L1466 — omitted arc does not consume post-closepath budget
+
+Fixed reservation of the implicit start point for coincident-endpoint arcs after Z: an omitted arc emits no geometry and must remain valid even when the aggregate point budget is exhausted. Extended the exact-budget arc/line fixture to include this no-op arc, while retaining the one-point-over rejection check.
+
+**Evidence: source fix and regression authored/source-reviewed; runtime-unverified.**

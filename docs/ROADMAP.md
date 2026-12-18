@@ -15312,3 +15312,10 @@ Added grouped parser regressions for implicit subpath restart after Z across lin
 Strengthened exact aggregate path-point boundary coverage: the path now reaches the exact maximum through an implicit subpath start and endpoint after closepath, then verifies the next point is rejected without partial geometry.
 
 **Validation: source-reviewed; runtime-unverified.** Next: audit aggregate accounting and allocation bounds for post-Z curves and arcs.
+
+
+## 2026-12-18 — SVG conformance L1466
+
+Corrected aggregate budget handling for an omitted coincident-endpoint arc after closepath. No implicit start-point budget is reserved when the arc emits no geometry. Extended the exact-limit regression accordingly.
+
+**Validation: source-reviewed; runtime-unverified.** Next: cover degenerate zero-radius arcs and repeated closepath/moveto accounting.

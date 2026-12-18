@@ -4804,7 +4804,9 @@ func TestParsePathAcceptsExactAggregatePointBudgetAfterArcs(t *testing.T) {
 	for i := 0; i < 4093; i++ {
 		data.WriteString(" L1 1")
 	}
-	data.WriteString(" Z L2 2")
+	// The coincident arc after Z is omitted and must not require a
+	// budget slot for an implicit subpath start or an arc endpoint.
+	data.WriteString(" Z A5 5 0 0 1 -1000000 0")
 
 	paths, err := parsePathWithTolerance(data.String(), boundaryTolerance)
 	if err != nil {

@@ -10796,3 +10796,10 @@ Added a table-driven regression for drawing commands immediately following Z wit
 Strengthened the existing aggregate arc/line budget regression so the final two geometry points are synthesized by a drawing command after Z: 4,093 explicit line endpoints leave exactly two points for the implicit subpath start and new endpoint. The parser must accept the exact `maxSVGPathPoints` total across both subpaths. Appending another line endpoint must fail with `ErrDocumentTooComplex` and return nil geometry. This directly validates the closepath restart path at the inclusive budget boundary.
 
 **Status: regression authored / source-reviewed / runtime-unverified.** Next: audit aggregate accounting and allocation behavior for all post-Z curve and arc families; runtime execution remains necessary to validate the large boundary fixture.
+
+
+## L1466 — omitted arc at an exhausted post-closepath budget (2026-12-18)
+
+Fixed an edge case in arc budget reservation: after Z, a coincident-endpoint A command is omitted by SVG and emits no implicit subpath or sampled points. The parser previously reserved one point for a synthesized implicit start before calling the arc flattener; when the aggregate budget was already exhausted, that negative allowance was rejected as invalid arc geometry even though the command should be a no-op. The parser now reserves the implicit start only for non-omitted arcs. The exact-budget fixture now appends a coincident arc after Z and must still succeed; the following real line command must still fail as one point beyond budget.
+
+**Status: source fix and regression authored / source-reviewed / runtime-unverified.** Next: cover degenerate zero-radius arcs after Z at exact and over-budget boundaries, then review repeated closepath and moveto accounting.

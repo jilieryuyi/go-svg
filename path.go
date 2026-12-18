@@ -285,7 +285,7 @@ func parsePathWithTolerance(data string,tolerance float64) ([]pathSubpath,error)
 			// Do not synthesize a duplicate marker vertex for that command.
 			omitArcSegment = end == (pathPoint{x, y})
 			remainingPoints:=maxSVGPathPoints-pointCount
-			if current==nil { remainingPoints-- }
+			if current==nil && !omitArcSegment { remainingPoints-- }
 			arc,arcErr:=arcToPoints(pathPoint{x,y},end,v[0],v[1],v[2],v[3]==1,v[4]==1,tolerance,remainingPoints)
 			if arcErr!=nil { return nil,arcErr }
 			// A coincident-endpoint arc is omitted by SVG. In particular,
