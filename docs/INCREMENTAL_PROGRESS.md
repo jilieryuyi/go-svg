@@ -317,3 +317,8 @@ A follow-up source audit found that dependency traversal must preserve the eleme
 - Unknown media types and feature expressions remain non-matching; compound feature evaluation is still not implemented.
 - Added three focused tests to gradient_test.go for OR semantics, modifiers/unsupported forms, and actual stylesheet application through a matching list member.
 - Runtime tests and browser comparison remain pending.
+
+
+## 2026-12-19 — CSS declaration curly-block checkpoint
+
+Implemented balanced curly-brace component-value tracking in CSS declaration parsing, including declaration boundary detection, property/value colon detection, and `!important` recognition. Added three grouped regressions in `gradient_test.go`. Source and test changes are committed to `main`; execution and independent-renderer comparison have not been performed. Do not count this slice as accepted conformance yet.
