@@ -11758,3 +11758,11 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - The combined alpha mask must remain within both independently rendered masks, while retaining paint and demonstrating that each clip excludes some pixels.
 - Tests remain in engine_viewport_test.go; no production change.
 - **Status: Implemented — unverified.** Runtime tests and independent renderer comparison are still required before confirming transform order and mixed-unit behavior.
+
+## L1620 — regression inventory and duplicate declaration audit (2026-12-18)
+
+- Inventoried engine_viewport_test.go: 594 test declarations; 151 viewport-related, 143 ClipPath-related, 181 use-related, and 83 preserveAspectRatio/alignment-related names (categories overlap).
+- Found a duplicate top-level Go test function declaration: TestNestedSVGViewportOverflowStylesheetCascade appeared twice. Renamed the later, distinct three-case test to TestNestedSVGViewportOverflowStylesheetCascadeAdditionalCases so both case groups remain while the package-level symbol collision is removed.
+- Reviewed the recent L1618/L1619 tests: L1618 has exact meet offset checks and bounded/non-empty slice checks; exact slice crop-edge checks remain a known gap. L1619 checks combined masks against independent inner/outer constraints.
+- No production code changes; tests remain in the existing test file.
+- **Status: Implemented — unverified.** Compile and runtime validation are still required.
