@@ -8136,6 +8136,45 @@ func nodeGeometryBounds(n *svgNode, ids map[string]*svgNode, useStack map[string
 	return b,nil
 }
 
+
+func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNode) bool {
+	if n == nil || n.name != "use" {
+		return false
+	}
+	href, ok := n.attrs["href"]
+	if !ok {
+		href = n.attrs["xlink:href"]
+	}
+	id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+	target := ids[id]
+	if target == nil || target.namespaceURI != svgNamespaceURI {
+		return false
+	}
+	switch target.name {
+	case "path", "text", "rect", "circle", "ellipse", "line", "polygon", "polyline":
+		return true
+	default:
+		// SVG 1.1 §14.3.5 requires a use child of clipPath to
+		// reference a path, text, or basic shape directly. References
+		// through groups, symbols, or another use are indirect errors.
+		return false
+	}
+}
+
+func svgClipPathChildIsGeometry(n *svgNode) bool {
+	if n == nil {
+		return false
+	}
+	switch n.name {
+	case "path", "text", "rect", "circle", "ellipse", "line", "polygon", "polyline":
+		return true
+	case "use":
+		return true
+	default:
+		return false
+	}
+}
+
 func clipGeometryNode(n *svgNode) *svgNode {
 	clone:=&svgNode{name:n.name,attrs:make(map[string]string,len(n.attrs)),children:make([]*svgNode,0,len(n.children))}
 	for k,v:=range n.attrs { if k!="stroke" { clone.attrs[k]=v } }
@@ -8570,6 +8609,12 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		// own clip-rule declaration is honored without affecting normal paints.
 		clipStyle.clipGeometry=true
 		for _,child:=range clip.children {
+			if !svgClipPathChildIsGeometry(child) {
+				return fmt.Errorf("%w: <%s> is not permitted as SVG 1.1 clipPath geometry", ErrUnsupportedElement, child.name)
+			}
+			if child.name == "use" && !svgClipPathUseHasDirectGeometryReference(child, ids) {
+				return fmt.Errorf("%w: SVG 1.1 clipPath use must directly reference path, text, or a basic shape", ErrUnsupportedElement)
+			}
 			geometry := clipGeometryNode(child)
 			if err := renderNode(mask, geometry, clipStyle, clipMatrix, gradients, patterns, ids, useStack, clipStack, budget); err != nil { return err }
 		}
