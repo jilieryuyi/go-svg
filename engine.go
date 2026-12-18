@@ -4401,6 +4401,10 @@ func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string, budget *i
 }
 
 func cssHasRelativeParts(raw string) (byte, string, bool) {
+	budget:=maxCSSHasTraversalNodes
+	return cssHasRelativePartsWithinBudget(raw,&budget)
+}
+func cssHasRelativePartsWithinBudget(raw string,budget *int) (byte, string, bool) {
 	raw = cssTrimWhitespace(raw)
 	if raw == "" { return 0, "", false }
 	combinator := byte(' ')
@@ -4409,7 +4413,7 @@ func cssHasRelativeParts(raw string) (byte, string, bool) {
 		raw = cssTrimWhitespace(raw[1:])
 	}
 	if raw == "" { return 0, "", false }
-	if _, ok := parseCSSSelector(raw); !ok { return 0, "", false }
+	if _, ok := parseCSSSelectorWithinBudget(raw,budget); !ok { return 0, "", false }
 	return combinator, raw, true
 }
 
@@ -4493,9 +4497,9 @@ func cssHasMatchesWithinBudget(anchor *svgNode, argument string, outerBoundary *
 	}
 	rawSelectors,splitOK:=splitCSSSelectorListWithinBudget(argument,budget);if !splitOK{return false}
 	for _, raw := range rawSelectors {
-		leading, selector, valid := cssHasRelativeParts(raw)
+		leading, selector, valid := cssHasRelativePartsWithinBudget(raw,budget)
 		if !valid { return false }
-		parts, valid := parseCSSSelector(selector)
+		parts, valid := parseCSSSelectorWithinBudget(selector,budget)
 		if !valid { return false }
 		roots := make([]*svgNode, 0)
 		appendRoot := func(node *svgNode) bool {
