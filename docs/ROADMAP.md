@@ -14016,3 +14016,6 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Tests are grouped in the existing module suites; no new test files were created.
 - Status: **Authored — unverified**. The current environment did not execute local Go tests; do not report these regressions as passing or increase verified protocol coverage.
 - Next L1287: audit conditional-processing applicability on referenced `marker` and `filter` resource roots, including whether descendant graphics/primitive processing remains independently conditional.
+
+
+L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableReference` to `gradient_test.go`, so both `linearGradient` and `radialGradient` resource roots are covered by the same conditional-attribute exception. Status remains **Authored — unverified**.
