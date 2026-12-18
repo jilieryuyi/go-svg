@@ -1619,6 +1619,26 @@ func TestRectangleCornerRadiusNamedLayerRollbackAndImportantOrder(t *testing.T) 
 	}
 }
 
+func TestCollectCSSRulesLayerBudgetRollback(t *testing.T) {
+	root := &svgNode{name: "svg"}
+	style := &svgNode{name: "style", text: ""}
+	root.children = append(root.children, style)
+	const depth = 100
+	for i := 0; i < depth; i++ { style.text += "@layer a{" }
+	style.text += "rect { rx: 3px; }"
+	for i := 0; i < depth; i++ { style.text += "}" }
+	recovery := &svgNode{name: "style", text: "@layer recovered { rect { rx: 7px; } }"}
+	root.children = append(root.children, recovery)
+
+	rules := collectCSSRules(root)
+	if len(rules) != 1 {
+		t.Fatalf("collectCSSRules returned %d rules after over-budget stylesheet; want only the following stylesheet's rule", len(rules))
+	}
+	if rules[0].layer == "" || rules[0].layerOrder != 0 || rules[0].declarations["rx"] != "7px" {
+		t.Fatalf("later stylesheet inherited partial layer state: %#v", rules[0])
+	}
+}
+
 func TestRectangleCornerRadiusNestedAndRepeatedCascadeLayers(t *testing.T) {
 	render := func(styles []string, inline string) image.Image {
 		t.Helper()
