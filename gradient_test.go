@@ -5023,3 +5023,29 @@ func TestCSSNamespaceDeclarationCountLimit(t *testing.T) {
 		t.Fatalf("namespace declarations above the configured limit should fail closed: namespaces=%d ok=%v", len(namespaces), ok)
 	}
 }
+
+// L1796: CSS layer-name and layer-list tokenization must consume the
+// caller's remaining stylesheet budget, including escaped identifier bytes.
+func TestCSSLayerNameAndListBudgets(t *testing.T) {
+	rawName := "outer\\.escaped.inner"
+	budget := len(rawName) - 1
+	if _, ok := parseCSSLayerNameWithinBudget(rawName, &budget); ok || budget != 0 {
+		t.Fatalf("layer name should reject exhausted budget, ok=%v remaining=%d", ok, budget)
+	}
+	budget = len(rawName)
+	parts, ok := parseCSSLayerNameWithinBudget(rawName, &budget)
+	if !ok || len(parts) != 2 || parts[0] != "outer.escaped" || parts[1] != "inner" || budget != 0 {
+		t.Fatalf("exact-budget layer name = %#v, ok=%v remaining=%d", parts, ok, budget)
+	}
+
+	rawList := "base, theme, overrides"
+	budget = len(rawList) - 1
+	if _, ok := splitCSSLayerNameListWithinBudget(rawList, &budget); ok || budget != 0 {
+		t.Fatalf("layer list should reject exhausted budget, ok=%v remaining=%d", ok, budget)
+	}
+	budget = len(rawList)
+	names, ok := splitCSSLayerNameListWithinBudget(rawList, &budget)
+	if !ok || len(names) != 3 || budget != 0 {
+		t.Fatalf("exact-budget layer list = %#v, ok=%v remaining=%d", names, ok, budget)
+	}
+}
