@@ -12043,3 +12043,10 @@ The SVG 2 presentation-attribute mapping now includes `font-kerning`. The existi
 Added grouped table-driven regressions for the SVG 1.1 Appendix M.2 presentation-attribute element set and the property-specific applies-to constraints. The matrix covers SVG/XHTML namespace boundaries, included and excluded element classes, the SVG 1.1 kerning versus SVG 2 font-kerning distinction, and representative clip, filter, lighting, stop, flood, and marker properties.
 
 **Evidence:** regression source committed; runtime execution and independent-renderer comparison pending. This increment audits and locks down existing applicability logic; it does not claim full SVG text rendering support.
+
+
+## L1736 — SVG gradient href and legacy XLink precedence
+
+Added one grouped regression for SVG 2 gradient `href` precedence over legacy `xlink:href`: a valid modern href wins over a conflicting legacy reference; legacy XLink is used only when modern href is absent; a present-but-empty modern href does not fall back. The production resolver already distinguishes attribute presence from value emptiness, so this increment locks down that behavior without changing rendering code.
+
+**Evidence:** regression source committed; runtime execution and independent-renderer comparison pending.
