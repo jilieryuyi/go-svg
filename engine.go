@@ -1319,6 +1319,9 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, bu
 			if err != nil || !finiteMatrixValue(n) || n <= 0 || n > maxForeignObjectLayoutExtent/100 { return m,fmt.Errorf("unsupported foreignObject line-height %q",raw) }
 			m.lineHeightScale = 0
 			m.lineHeight = m.fontSize * n / 100
+			if !finiteMatrixValue(m.lineHeight) || m.lineHeight > maxForeignObjectLayoutExtent {
+				return m,fmt.Errorf("unsupported foreignObject line-height %q",raw)
+			}
 		case numberOnlyCSSValue(value):
 			n,err := strconv.ParseFloat(value,64)
 			if err != nil || !finiteMatrixValue(n) || n <= 0 || n > maxForeignObjectLayoutExtent/m.fontSize { return m,fmt.Errorf("unsupported foreignObject line-height %q",raw) }
