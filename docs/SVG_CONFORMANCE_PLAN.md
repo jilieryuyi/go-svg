@@ -12060,3 +12060,12 @@ Support only exact `all` and `screen` media types for the current SVG screen-ren
 ### L1754 — extend the conservative media-query subset
 
 Support comma-separated query lists with OR semantics and the `not`/`only` modifiers for the recognized `all`, `screen`, and `print` media types. Continue rejecting unknown media types and unevaluated feature expressions. Remaining work includes media feature parsing against an explicit rendering environment, media range syntax, full grammar/error recovery, and broader nested conditional at-rules. This does not complete Media Queries conformance.
+
+
+## L1755 — CSS custom-property identifier case and escape semantics (2026-12-19)
+
+Audit the CSS custom-property name contract at declaration parsing and var() consumption. Existing decodeCSSPropertyName preserves the case of --* names while decoding CSS escapes. Added TestCSSCustomPropertyNamesPreserveCaseAndDecodeEscapes to gradient_test.go, covering distinct --Tone / --tone values, a hexadecimal escape for a non-ASCII code point with its optional whitespace terminator, and case-mismatch fallback selection.
+
+- **Progress:** source audit 100%; implementation audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** regression committed directly to main; runtime-unverified.
+- **Scope:** one CSS custom-property identifier contract; not a global SVG/CSS coverage claim.
