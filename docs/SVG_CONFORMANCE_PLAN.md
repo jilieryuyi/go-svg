@@ -12030,3 +12030,8 @@ Progress: source audit 100%; implementation audit 100%; regression authoring 100
 ### L1748 follow-up — revert-layer layer rollback regression
 
 Add a stylesheet-level regression proving that a winning custom-property `revert-layer` declaration exposes the previous cascade layer's value. Test: TestCSSCustomPropertyRevertLayerUsesPreviousLayer in gradient_test.go. Important-layer rollback interactions remain a separate validation item.
+
+
+### L1749 — nested and important layer rollback validation
+
+Validate revert-layer across nested sibling layers and important declarations. Important declarations reverse layer precedence; the regression should prove rollback exposes the next eligible important layer. Tests are in gradient_test.go. Runtime and independent-renderer validation remain pending.
