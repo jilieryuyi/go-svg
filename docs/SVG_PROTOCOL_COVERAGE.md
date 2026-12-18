@@ -9461,3 +9461,19 @@ Added `resolveCSSCascadeCandidates` in `engine.go` as a reusable post-substituti
 Added three focused regressions to the existing `clip_test.go` module group for var()-produced layer rollback, metadata preservation, and invalid substitution. This is a shared resolver foundation only: `styleFor`'s legacy `clip` path has not yet been migrated, and no other style consumer uses the helper. **Runtime unverified:** gofmt, focused/full tests, vet, and browser comparison have not run.
 
 Next L1378: migrate `clip` to the shared resolver while preserving parse-time invalid-declaration filtering, inline-versus-stylesheet ordering, property-specific CSS-wide keyword behavior, and presentation-hint fallback. Keep all related regressions in `clip_test.go`.
+
+## Active SVG protocol coverage — L1378 implementation (2026-12-18)
+
+Migrated SVG 1.1 `clip` computed-value resolution in `engine.go` to the shared metadata-preserving author candidate stream. Raw declarations with invalid clip syntax are filtered before cascade unless they contain `var()`; custom-property substitution then occurs on the winning candidate, before `revert` / `revert-layer` interpretation. The shared resolver now removes the complete winning author layer, including inline and stylesheet declarations in the unlayered layer. The computed clip consumer retains its property-specific handling for `inherit`, `initial`, `unset`, invalid-at-computed-value declarations, and the explicit no-user/UA-origin limitation. Presentation-attribute fallback occurs only when the author candidate stream is exhausted; author `revert` resolves to the initial value.
+
+Added one grouped regression in the existing `clip_test.go` covering stylesheet and inline `var()`-produced `revert-layer`, invalid computed-value behavior, exhausted-layer presentation-hint fallback, and `revert` versus presentation hints. No new test file was created.
+
+**Evidence status: authored / runtime-unverified.** GitHub file updates completed on `main`; no local Go formatter, focused tests, full `go test ./...`, `go vet ./...`, race run, or independent browser comparison was executed in this pass. Do not count this as runtime-verified conformance.
+
+### Next L1379 plan
+
+1. Audit the remaining `markerCascadeProperty` parallel candidate implementation for a concrete behavior mismatch with the shared candidate resolver; do not migrate mechanically.
+2. If a demonstrable mismatch exists, migrate only the affected marker property path while preserving marker shorthand expansion, inheritance, and presentation-hint semantics.
+3. Keep regression cases in the existing marker/style test module; do not add a new test file unless a genuinely separate subsystem requires one.
+4. Run gofmt, focused tests, `go test ./...`, `go vet ./...`, race validation, and independent renderer comparison when a local Go environment is available.
+5. Keep SVG coverage claims scoped to the tested property path; user and UA cascade origins remain unsupported.
