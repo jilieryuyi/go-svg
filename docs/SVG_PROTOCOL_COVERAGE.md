@@ -10981,3 +10981,11 @@ Added a case to the existing objectBoundingBox/use-instance matrix. A symbol wit
 Added a quarter-turn case to the existing objectBoundingBox/use-instance matrix. A non-zero-origin symbol with `preserveAspectRatio="none"` is nested through `use`; the outer instance applies `translate(30 0) rotate(90)`. Pixel samples check the retained and clipped sides after the local horizontal half-clip is rotated into the vertical direction.
 
 **Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. This case does not establish arbitrary-angle rotation or general affine-transform conformance.
+
+
+
+### L1537 — nested symbol clipping with composed quarter-turn and scale (2026-12-18)
+
+Added a case to the existing objectBoundingBox/use-instance matrix. The outer use applies `translate(30 0) rotate(90) scale(0.5 1)` to the nested non-zero-origin symbol instance. Interior/exterior samples target the rotated, scaled half-clip after the horizontal clip axis is exchanged into the vertical direction.
+
+**Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. This case checks one composed transform sequence, not arbitrary-angle rotation or all affine combinations.
