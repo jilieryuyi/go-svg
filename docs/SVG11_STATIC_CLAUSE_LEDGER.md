@@ -2732,3 +2732,10 @@ Tests in the existing `filter_test.go`:
 
 - Status: **Source committed; runtime-unverified**.
 - Remaining: drop-shadow dx/dy/stdDeviation; displacement scale; convolve kernelUnitLength; lighting geometric parameters; reference-depth and rendered-output/input-bounds consistency.
+
+
+### VP-052 follow-up — feDropShadow geometry
+
+Applied the effective Filter's primitive-unit transform to `feDropShadow`'s `dx`/`dy` vector and `stdDeviation` radii during execution. The reverse dependency-region analysis now converts the same offset vector and blur radii before calculating the shadow footprint, keeping the source-pixel dependency bounds aligned with the rendered shadow. Added a drop-shadow case to `TestInheritedObjectBoundingBoxUnitsScaleBlurAndMorphology`.
+
+The implementation intentionally rejects rotated anisotropic blur/shear cases that the current separable kernel cannot represent; uniform isotropic blur remains supported under orthogonal uniform transforms. Remaining primitive-unit work includes displacement/convolution and lighting geometry.
