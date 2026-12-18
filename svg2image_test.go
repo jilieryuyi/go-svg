@@ -1565,10 +1565,8 @@ func TestRectangleCornerRadiusNamedLayerRollbackAndImportantOrder(t *testing.T) 
 		}
 	}
 
-	rounded2 := render("", "")
 	rounded4 := render("", "rx: 4px; ry: 4px")
 	rounded8 := render("", "rx: 8px; ry: 8px")
-	_ = rounded2
 	for _, tc := range []struct {
 		name, sheet, inline string
 		want image.Image
@@ -1591,16 +1589,22 @@ func TestRectangleCornerRadiusNamedLayerRollbackAndImportantOrder(t *testing.T) 
 			want: rounded4,
 		},
 		{
-			name: "layered important beats unlayered inline important",
+			name: "inline important beats layered important",
 			sheet: `@layer base { rect { rx: 4px !important; ry: 4px !important; } }`,
 			inline: "rx: 8px !important; ry: 8px !important",
-			want: rounded4,
+			want: rounded8,
 		},
 		{
 			name: "normal inline declaration beats named layers",
 			sheet: `@layer base { rect { rx: 4px; ry: 4px; } }`,
 			inline: "rx: 8px; ry: 8px",
 			want: rounded8,
+		},
+		{
+			name: "inline revert-layer reveals named stylesheet layer",
+			sheet: `@layer base { rect { rx: 4px; ry: 4px; } }`,
+			inline: "rx: revert-layer; ry: revert-layer",
+			want: rounded4,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
