@@ -1038,3 +1038,12 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Added a translated patternTransform case to check tile placement separately from content-coordinate clipping.
 - Both cases remain grouped in the existing pattern_test.go file and use the existing raster pixel oracle.
 - The transformed tile phase expectation is authored but not runtime-verified; do not treat it as a passing conformance result until executed. Independent renderer comparison remains pending.
+
+
+#### Pattern clip slice/none and contextual tile coverage (2026-12-18)
+
+- Added `preserveAspectRatio="slice"` coverage for clip masking after viewBox overflow alignment.
+- Added `preserveAspectRatio="none"` coverage for independent horizontal and vertical viewBox scaling.
+- Extended the existing fixture with tile/content unit overrides and added a contextual Pattern clip case (`objectBoundingBox` / `userSpaceOnUse`).
+- All scenarios remain in `TestPatternSVG11ClipCascade` in `pattern_test.go`.
+- Runtime execution and independent SVG renderer comparison remain pending; the contextual and transform-phase pixel expectations are not yet verified.
