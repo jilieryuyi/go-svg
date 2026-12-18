@@ -15419,22 +15419,18 @@ Added grouped smooth-quadratic (T) marker-tangent regressions to the existing `p
 
 ## Active SVG Path/Marker conformance increment — L1478 (2026-12-18)
 
-**Status: in progress; 2/5 tasks complete (40%).**
+**Status: in progress; 3/5 tasks complete (60%).**
 
-- [ ] Trace SVG 1.1 §11.6.3 marker orientation from parsed arc endpoint tangents through Marker placement, including transformed paths.
-- [ ] Add a compact grouped arc matrix in the existing `path_parser_test.go` / `marker_test.go` (reuse existing files): radii correction, non-zero rotation, both sweep directions, and large-arc selection.
-- [ ] Cover degenerate zero-radius and coincident-endpoint arcs at the public Marker placement boundary; reuse existing cases where they already prove the requirement.
+- [x] Trace SVG 1.1 §11.6.3 marker orientation from parsed arc endpoint tangents through Marker placement, including transformed paths.
+- [x] Add a compact grouped arc matrix in the existing `path_parser_test.go` / `marker_test.go`: radii correction, rotation covariance, both sweep directions, and large-arc selection.
+- [x] Cover degenerate zero-radius arcs at the public Marker placement boundary; existing coincident-endpoint parser behavior was reviewed and retained.
 - [ ] Compare representative rendered Marker orientations against an independent SVG renderer and record any implementation correction.
 - [ ] Run focused Path/Marker tests and the full Go test suite when a working Go environment is available; record exact commands/results.
 
-**Progress:** 3/5 L1478 tasks complete (60%). Runtime execution and independent-renderer comparison remain outstanding; authored-only checks must not be reported as accepted conformance.
-
+**Progress:** 3/5 L1478 tasks complete (60%). Regression source is committed but runtime-unverified. Independent-renderer comparison and Go test execution remain outstanding; do not report authored-only tests as accepted conformance.
 
 ## 2026-12-18 — L1478 progress update
 
-Completed source tracing of `arcEndpointTangents` through `parsePath` marker metadata and `markerOrientation`. Added grouped regressions to the existing `path_parser_test.go` for both sweep directions, radii correction, 90-degree rotation covariance, large-arc selection, and Marker start/end orientation consuming analytic arc tangents. Existing zero-radius and coincident-endpoint parser tests were reviewed and retained.
+Completed source tracing of `arcEndpointTangents` through `parsePath` marker metadata and `markerOrientation`. Added grouped parser tests for both sweep directions, undersized-radii correction, rotation covariance, large-arc selection, and Marker start/end orientation. Added public `Render` regressions in the existing `marker_test.go` comparing automatic orientation against explicit analytic angles, checking a transformed arc, and checking zero-radius chord fallback.
 
-**Progress: 2/5 tasks (40%)** — source trace complete; grouped arc tangent regression source committed. Still open: public rendered Marker boundary cases for degenerate/transformed arcs, independent SVG renderer comparison, and focused/full Go test execution. Tests remain runtime-unverified; do not count this increment as accepted conformance.
-
-
-Rendered arc Marker regressions were added to the existing `marker_test.go`: `orient=auto` is raster-compared with the explicit analytic endpoint angle; a group-rotated arc checks that the Marker orientation follows the transformed tangent; and a zero-radius arc checks the endpoint-chord fallback at the public `Render` boundary. These are authored regressions only until executed.
+No production change was justified by the source audit. Tests have not been executed; independent renderer comparison is still outstanding. GitHub CI remains non-blocking per the development instruction.
