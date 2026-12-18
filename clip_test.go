@@ -8422,3 +8422,51 @@ func TestClipPathSwitchSelectsFirstEligibleChild(t *testing.T) {
 		})
 	}
 }
+
+
+// L1284: empty and malformed conditional-processing values are false, and
+// systemLanguage prefix matching follows the SVG 1.1 user-preference direction.
+func TestConditionalProcessingTokenAndLanguageBoundaries(t *testing.T) {
+	languageCases := []struct {
+		name string
+		value string
+		preferred []string
+		want bool
+	}{
+		{name: "exact match", value: "en-US", preferred: []string{"en-US"}, want: true},
+		{name: "preferred prefix", value: "en-US", preferred: []string{"en"}, want: true},
+		{name: "reverse prefix rejected", value: "en", preferred: []string{"en-US"}, want: false},
+		{name: "comma separated alternatives", value: "fr, en-US", preferred: []string{"en"}, want: true},
+		{name: "empty attribute", value: "", preferred: []string{"en"}, want: false},
+		{name: "malformed underscore", value: "en_US", preferred: []string{"en"}, want: false},
+		{name: "malformed empty subtag", value: "en--US", preferred: []string{"en"}, want: false},
+		{name: "invalid preference ignored", value: "en-US", preferred: []string{"en_US"}, want: false},
+		{name: "no preferences", value: "en-US", preferred: nil, want: false},
+	}
+	for _, tc := range languageCases {
+		t.Run("systemLanguage/"+tc.name, func(t *testing.T) {
+			if got := systemLanguageMatches(tc.value, tc.preferred); got != tc.want {
+				t.Fatalf("systemLanguageMatches(%q, %#v) = %v, want %v", tc.value, tc.preferred, got, tc.want)
+			}
+		})
+	}
+
+	extensionSupport := map[string]struct{}{"urn:svg:test:a": {}, "urn:svg:test:b": {}}
+	if !requiredExtensionsSupported("urn:svg:test:a\t urn:svg:test:b", extensionSupport) {
+		t.Fatal("requiredExtensionsSupported should accept all supported whitespace-separated URIs")
+	}
+	for _, value := range []string{"", " \t\n ", "urn:svg:test:a urn:svg:test:missing"} {
+		if requiredExtensionsSupported(value, extensionSupport) {
+			t.Errorf("requiredExtensionsSupported(%q) = true, want false", value)
+		}
+	}
+	featureSupport := map[string]struct{}{"urn:svg:feature:a": {}, "urn:svg:feature:b": {}}
+	if !requiredFeaturesSupported("urn:svg:feature:a\nurn:svg:feature:b", featureSupport) {
+		t.Fatal("requiredFeaturesSupported should accept all supported whitespace-separated feature strings")
+	}
+	for _, value := range []string{"", " \t\n ", "urn:svg:feature:a urn:svg:feature:missing"} {
+		if requiredFeaturesSupported(value, featureSupport) {
+			t.Errorf("requiredFeaturesSupported(%q) = true, want false", value)
+		}
+	}
+}
