@@ -8347,3 +8347,25 @@ func TestClipPathForeignObjectChildReportsUnsupportedElement(t *testing.T) {
 		t.Fatalf("Render(foreignObject child in ClipPath) error = %v, want ErrUnsupportedElement", err)
 	}
 }
+
+
+// L1280: SVG switch conditional processing is not silently treated as an
+// empty ClipPath subtree. Until requiredFeatures/requiredExtensions/
+// systemLanguage selection is implemented, report the unsupported container.
+func TestClipPathSwitchChildReportsUnsupportedElement(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">
+		<defs>
+			<clipPath id="switch-clip">
+				<switch>
+					<rect width="12" height="16"/>
+				</switch>
+			</clipPath>
+		</defs>
+		<rect width="24" height="16" fill="green"
+			clip-path="url(#switch-clip)"/>
+	</svg>`)
+	_, err := Render(src, Options{Width: 24, Height: 16})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render(switch child in ClipPath) error = %v, want ErrUnsupportedElement", err)
+	}
+}
