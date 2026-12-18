@@ -10572,3 +10572,8 @@ Fixed closepath tangent metadata: the repeated final vertex now receives the fir
 ### Path conformance L1475 — degenerate endpoint tangents
 
 Added grouped tests for cubic and quadratic derivative fallback at both endpoints, zero-radius arc chord direction, and fully collapsed cubic zero derivatives. Tests are authored only and have not been run. Cross-segment marker orientation for zero vectors remains open pending inspection of marker consumers and independent renderer comparison.
+
+
+### Path conformance L1476 — smooth cubic Marker tangents
+
+Fixed the `S` command branch to populate marker start/end tangent metadata, including the same coincident-control fallback sequence used by `C`. Added grouped regression cases for reflected-control fallback, coincident second-control fallback, and endpoint-chord fallback. Source and tests are committed but not runtime-verified; end-to-end Marker raster and independent-renderer comparison remain outstanding.
