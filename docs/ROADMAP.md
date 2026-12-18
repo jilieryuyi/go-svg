@@ -14913,3 +14913,12 @@ Added paint_test.go render-equivalence regressions for custom-property CSS-wide 
 **Validation status: authored / runtime-unverified.** No gofmt, focused/full Go tests, vet, race checks, or browser-reference comparison has been executed. In particular, the @layer revert-layer fixture still requires runtime verification; do not treat authored tests as conformance proof.
 
 Next L1421: execute focused regressions, repair any test or implementation failures, then extend custom-property cascade tests for important-layer reversal and computed invalidation through stylesheet rules.
+
+
+## 2026-12-18 — SVG conformance L1421 checkpoint
+
+Cascade-layer audit found a call-site mismatch: ensureLayer accepts both a layer name and parent, but rule collection passed only the name. Replaced that call with a lookup of the layer index already registered when parsing the @layer block. Added an important-layer rollback render test and removed an invalid stray declaration from the earlier fixture. Re-read the modified Go test source to verify raw-string delimiters and the new test case.
+
+Attempted local clone/test execution, but the environment could not resolve github.com; therefore no Go formatting or tests were executed. Status remains **authored / runtime-unverified**, not passed.
+
+Next L1422: verify CSS layer rollback for nested and anonymous layers, repeated layer statements, and mixed important/normal declarations; then execute focused and full Go tests where a working checkout and toolchain are available.
