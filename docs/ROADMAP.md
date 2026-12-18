@@ -18391,3 +18391,7 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - L1831 adds end-to-end pixel-equivalence coverage for literal versus percent-encoded Unicode Marker IDs across `marker-start`, `marker-mid`, and `marker-end`.
 - Both slices are committed directly to `main`. Runtime execution and independent-browser comparison remain pending; they are not counted as accepted conformance.
 - Continue auditing Marker resource reference semantics and CSS computed-value consumption, then return to other unaudited SVG 1.1 feature families. Do not publish a global percentage until the S0 feature denominator and exclusions are established.
+## SVG protocol progress — Marker context paint (L1832)
+
+- Audited the Marker resource style boundary: Marker descendants inherit the Marker tree's computed style; only context-fill/context-stroke paint channels cross from the referencing graphics element.
+- Added a consolidated regression for Marker-owned fill versus descendant context paint. Runtime and independent-browser verification remain pending.
