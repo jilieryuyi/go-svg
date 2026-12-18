@@ -9907,6 +9907,37 @@ func TestForeignObjectLayoutSelectedXHeightFallbackAndErrors(t *testing.T) {
 	if closeErr:=budget.closeForeignFontFaces();closeErr!=nil {t.Fatal(closeErr)}
 }
 
+func TestSVGShapeGeometryUsesSelectedFontXHeight(t *testing.T) {
+	const fontSize=20.0
+	const xHeight=12.4 // 0.62em from the selected face
+	node:=&svgNode{name:"line",attrs:map[string]string{
+		"x1":"1ex","y1":"2ex","x2":"3ex","y2":"4ex",
+	}}
+	points:=svgLineEndpoints(node,200,100,fontSize,fontSize,xHeight)
+	want:=[]pathPoint{{12.4,24.8},{37.2,49.6}}
+	if len(points)!=len(want) {t.Fatalf("line endpoints=%v, want %v",points,want)}
+	for i:=range want {
+		if math.Abs(points[i].x-want[i].x)>1e-9||math.Abs(points[i].y-want[i].y)>1e-9 {
+			t.Fatalf("line endpoint %d=%v, want %v",i,points[i],want[i])
+		}
+	}
+	radius:=svgCircleRadius("2ex",200,100,fontSize,fontSize,xHeight)
+	if math.Abs(radius-24.8)>1e-9 {t.Fatalf("circle radius=%v, want 24.8px",radius)}
+	rx,ry:=svgEllipseRadii("1ex","2ex",200,100,fontSize,fontSize,xHeight)
+	if math.Abs(rx-12.4)>1e-9||math.Abs(ry-24.8)>1e-9 {
+		t.Fatalf("ellipse radii=(%v,%v), want (12.4,24.8)",rx,ry)
+	}
+	rx,ry=svgRectCornerRadii("1ex","2ex",200,100,100,80,fontSize,fontSize,xHeight)
+	if math.Abs(rx-12.4)>1e-9||math.Abs(ry-24.8)>1e-9 {
+		t.Fatalf("rect corner radii=(%v,%v), want (12.4,24.8)",rx,ry)
+	}
+	useX:=nestedSVGLengthWithFont("1ex",0,200,fontSize,fontSize,xHeight)
+	useY:=nestedSVGLengthWithFont("2ex",0,100,fontSize,fontSize,xHeight)
+	if math.Abs(useX-12.4)>1e-9||math.Abs(useY-24.8)>1e-9 {
+		t.Fatalf("use offset=(%v,%v), want (12.4,24.8)",useX,useY)
+	}
+}
+
 func TestNestedSVGViewportUsesSelectedFontXHeight(t *testing.T) {
 	face:=&fallbackMetricsTestFontFace{supported:map[rune]bool{'x':true},xHeightRatio:0.62}
 	budget:=&temporarySurfaceBudget{}
