@@ -4462,3 +4462,48 @@ func TestCSSStructuralAndSiblingTraversalBudget(t *testing.T) {
 		t.Fatalf(":has() sibling collection should exhaust the budget, remaining=%d", budget)
 	}
 }
+
+
+// L1779: selector token scanning and shadow-boundary ancestor walks share
+// the same bounded evaluation budget as selector matching.
+func TestCSSSelectorParserAndBoundaryTraversalBudget(t *testing.T) {
+	longSelector := "." + strings.Repeat("a", maxCSSHasTraversalNodes+8)
+	budget := 16
+	if _, ok := parseCSSSelectorWithinBudget(longSelector, &budget); ok {
+		t.Fatal("long selector unexpectedly parsed after exhausting its byte budget")
+	}
+	if budget != 0 {
+		t.Fatalf("long selector parse should exhaust budget, remaining=%d", budget)
+	}
+
+	escaped := `.name\\000061`
+	budget = 5
+	if _, ok := parseCSSSelectorWithinBudget(escaped, &budget); ok {
+		t.Fatal("escaped identifier unexpectedly parsed when escape bytes exceed budget")
+	}
+	if budget != 0 {
+		t.Fatalf("escaped identifier should exhaust budget, remaining=%d", budget)
+	}
+
+	boundary := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	parent := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{}, parent: boundary}
+	node := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{}, parent: parent}
+	boundary.children = []*svgNode{parent}
+	parent.children = []*svgNode{node}
+
+	budget = 5 // Four selector bytes plus the candidate node; boundary walk cannot proceed.
+	if matchCSSSelectorWithinBudget(node, "rect", boundary, &budget) {
+		t.Fatal("selector unexpectedly matched after the shared boundary-walk budget was exhausted")
+	}
+	if budget != 0 {
+		t.Fatalf("boundary walk should exhaust shared budget, remaining=%d", budget)
+	}
+
+	budget = 32
+	if !matchCSSSelectorWithinBudget(node, "rect", boundary, &budget) {
+		t.Fatal("selector should match with sufficient parse and boundary traversal budget")
+	}
+	if budget >= 32 {
+		t.Fatal("successful selector evaluation did not charge parse/match/boundary work")
+	}
+}
