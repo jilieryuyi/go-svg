@@ -9758,3 +9758,27 @@ Four tests were added to the existing `paint_test.go`:
 1. Determine whether zero-length gaps require adjacent on-runs to be coalesced to preserve cap/join behavior.
 2. Cover all-zero dash patterns and tiny positive entries, including segment-budget fallback.
 3. Compare selected edge cases with an independent SVG renderer when runtime validation is available.
+
+## Active SVG protocol coverage — L1397 zero-length dash semantics (2026-12-18)
+
+Source review identified and corrected two behaviors in `engine.go` / `splitDashRuns`:
+
+- All-zero dash lists now fall back to the original solid path, matching SVG's explicit rule.
+- Zero-length on-entries are retained as two-point zero-length subpaths so round/square linecaps can be painted instead of silently dropping the dash.
+- Traversal advances one pattern entry at a time, preserving zero entries; zero-length gaps continue to separate dash subpaths so each dash retains its endpoint-cap semantics.
+
+Regressions in the existing `paint_test.go`:
+
+- `TestSVGStrokeDashZeroEntriesAdvanceSafely` (updated expectations for zero dash and consecutive zero entries).
+- `TestSVGStrokeDashAllZeroPatternFallsBackToSolidPath`.
+- `TestSVGStrokeZeroLengthDashUsesLineCap`.
+
+**Evidence status: implementation + authored tests / runtime-unverified.** No test has executed. The cap test exercises the affine stroke primitive directly; end-to-end SVG render behavior, zero-dash events at path-end boundaries, offset phase shifts, closed paths, and non-scaling-stroke interactions remain unverified.
+
+### Next L1398 plan
+
+1. Test zero-length dash events at exact segment and path endpoints.
+2. Test dashoffset phase shifts that move a zero-length dash onto/off the path start.
+3. Cover closed paths and the closure seam with zero entries.
+4. Exercise the same behavior through normal and non-scaling SVG stroke rendering paths.
+5. Then audit tiny positive entries and max-segment-budget fallback.
