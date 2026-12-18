@@ -10965,3 +10965,11 @@ Added two cases to the existing objectBoundingBox/use-instance matrix. They use 
 Added two cases to the existing objectBoundingBox/use-instance matrix. A symbol with non-zero viewBox origin and matching geometry is instantiated with `preserveAspectRatio="none"` in a non-square viewport. One case adds an outer translation; the other uses negative percentage x/y offsets on the inner use while retaining the outer translation. Both inspect interior/exterior pixels after outer objectBoundingBox clipping.
 
 **Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. These cases do not establish complete non-uniform mapping, negative-coordinate, or nested-use conformance.
+
+
+
+### L1535 — nested symbol clipping under outer scale transform (2026-12-18)
+
+Added a case to the existing objectBoundingBox/use-instance matrix. A symbol with non-zero viewBox origin and matching geometry is instantiated using `preserveAspectRatio="none"`; the outer use combines translation and scale. Interior/exterior raster samples check the clipped half of the transformed instance bounds.
+
+**Evidence status: source/test committed; runtime-unverified.** No new test file was added. Focused/full Go tests, vet, and independent-renderer comparison remain outstanding. This case does not establish rotation or arbitrary affine-transform conformance.
