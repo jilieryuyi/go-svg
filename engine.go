@@ -5553,6 +5553,48 @@ func cssCascadeCandidateWins(a, b cssCascadeCandidate) bool {
 // Custom property names remain case-sensitive; layer ordering is reversed for
 // important declarations, while inline declarations participate at style-attribute
 // specificity. Missing declarations inherit from the nearest ancestor.
+// resolveCSSCascadeCandidates applies post-substitution CSS-wide rollback to a
+// metadata-preserving author candidate stream. The resolver callback performs
+// property-contextual var() substitution; a failed substitution computes to
+// unset and does not expose a lower-priority declaration. User and UA origins
+// are intentionally not modeled by this author-only stream.
+func resolveCSSCascadeCandidates(candidates []cssCascadeCandidate, substitute func(string) (string, bool)) (cssCascadeCandidate, bool) {
+	remaining := append([]cssCascadeCandidate(nil), candidates...)
+	for len(remaining) > 0 {
+		best := 0
+		for i := 1; i < len(remaining); i++ {
+			if cssCascadeCandidateWins(remaining[i], remaining[best]) {
+				best = i
+			}
+		}
+		winner := remaining[best]
+		value, valid := substitute(winner.value)
+		if !valid {
+			winner.value = "unset"
+			return winner, true
+		}
+		winner.value = value
+		switch strings.ToLower(strings.TrimSpace(value)) {
+		case "revert":
+			// With no user-origin declarations in the model, the caller
+			// interprets author revert as the property's lower-origin result.
+			return winner, true
+		case "revert-layer":
+			kept := remaining[:0]
+			for _, candidate := range remaining {
+				if candidate.layer != winner.layer {
+					kept = append(kept, candidate)
+				}
+			}
+			remaining = kept
+			continue
+		default:
+			return winner, true
+		}
+	}
+	return cssCascadeCandidate{}, false
+}
+
 func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
  if n == nil { return "", false }
  candidates := cssCascadeCandidates(n, name)
