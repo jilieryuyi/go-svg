@@ -1642,3 +1642,10 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | Feature slice | Status | Evidence | Remaining gap |
 |---|---|---|---|
 | Resource-level objectBoundingBox intersection under skewY | Added — unverified | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew` | Run pixel probes; independent renderer comparison |
+
+
+## L1298b — compound transform composition
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Translation plus skewY on resource-level objectBoundingBox intersection | Added — unverified | `clip_test.go`: `TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew/translated_skewY_resource` | Validate expected pixels and transform-list order with runtime/independent renderer |
