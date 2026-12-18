@@ -7788,10 +7788,33 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 // Only userSpaceOnUse and direct SVG geometry children are accepted here;
 // objectBoundingBox and unsupported child forms must be handled by a richer
 // resource model rather than guessed.
+func markerClipPathResourceHasNestedClipPath(clip *svgNode, ids map[string]*svgNode) bool {
+	if clip == nil { return false }
+	rootValue := strings.TrimSpace(nodeProperty(clip, "clip-path"))
+	if rootValue != "" && !strings.EqualFold(rootValue, "none") &&
+		!strings.EqualFold(rootValue, "initial") && !strings.EqualFold(rootValue, "unset") {
+		return true
+	}
+	for _, child := range clip.children {
+		value := strings.TrimSpace(nodeProperty(child, "clip-path"))
+		if value != "" && !strings.EqualFold(value, "none") &&
+			!strings.EqualFold(value, "initial") && !strings.EqualFold(value, "unset") {
+			return true
+		}
+		if markerSubtreeHasNestedClipPath(child, ids, nil) {
+			return true
+		}
+	}
+	return false
+}
+
 func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, useStack map[string]bool,
 	viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget,
 	parentStyle svgStyle) (floatBounds, bool, error) {
 	var bounds floatBounds
+	if markerClipPathResourceHasNestedClipPath(clip, ids) {
+		return bounds, false, nil
+	}
 	if clip == nil || clip.name != "clipPath" || clip.namespaceURI != svgNamespaceURI {
 		return bounds, false, nil
 	}
