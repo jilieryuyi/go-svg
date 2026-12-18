@@ -12434,3 +12434,8 @@ Added grouped regressions for declarations directly in a parent layer versus dec
 ## L1803 — dotted nested-layer identity and innermost revert-layer (2026-12-19)
 
 Added grouped regressions proving that `@layer framework.theme` and nested `@layer framework { @layer theme { ... } }` declarations resolve to the same layer identity and order. Added a three-level custom-property rollback case in which `revert-layer` in `framework.theme.dark` removes only that innermost layer and reveals the declaration in the parent `framework.theme` layer. Runtime and browser validation remain pending.
+
+
+## L1804 — anonymous nested-layer isolation and cross-stylesheet ordering (2026-12-19)
+
+Added grouped regressions for anonymous nested layers under the same named parent across separate style elements, ensuring anonymous layer identity does not alias a named sibling and `revert-layer` remains scoped to the anonymous layer. Added a cross-stylesheet order test proving that repeated registration of an existing named layer retains its first order and newly encountered layers append to the document-wide order. Runtime/browser validation remains pending.
