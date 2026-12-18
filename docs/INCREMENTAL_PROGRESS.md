@@ -507,3 +507,12 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 ### L1821 clarification
 
 The Marker computed-value resolver already existed in `marker.go`; L1821 does not introduce a second resolver or duplicate the implementation. The increment adds shorthand-specific regressions against the existing resolver, including all three longhands. A transient duplicate declaration was removed before proceeding. Runtime execution remains 0%.
+
+## L1822 — Marker shorthand/longhand mixed cascade ordering
+
+- Added grouped cases to the existing marker_test.go for shorthand and longhand declarations in both source orders.
+- Verified expected per-longhand outcomes for marker-start, marker-mid, and marker-end, including a later shorthand overriding an earlier longhand and a later longhand overriding a shorthand.
+- Added inline-versus-stylesheet combinations in both directions to exercise inline shorthand and longhand participation in the same candidate stream.
+- No production code change was made: the source audit found that markerCascadeCandidates already combines shorthand and longhand candidates, while cssCascadeCandidateWins compares declaration order after importance, layer, specificity, and rule order.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to main; runtime-unverified.
