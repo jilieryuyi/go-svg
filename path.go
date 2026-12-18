@@ -891,17 +891,22 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
   scaled := append([]float64(nil), s.dashArray...)
   validScale := true
   for i, value := range scaled {
-   if i < len(s.dashArrayPathLengthScale) && !s.dashArrayPathLengthScale[i] { continue }
+   unscaledPart := 0.0
+   if i < len(s.dashArrayPathLengthUnscaled) { unscaledPart = s.dashArrayPathLengthUnscaled[i] }
    if math.IsInf(dashScale, 1) {
-    if value == 0 { scaled[i] = 0 } else { scaled[i] = math.Inf(1) }
-   } else { scaled[i] = value * dashScale }
+    if value == unscaledPart { scaled[i] = unscaledPart } else { scaled[i] = math.Inf(1) }
+   } else {
+    scaled[i] = (value-unscaledPart)*dashScale + unscaledPart
+   }
    if math.IsNaN(scaled[i]) || scaled[i] < 0 { validScale = false; break }
   }
   scaledOffset := s.dashOffset
   if s.dashOffsetPathLengthScale {
+   unscaledOffset := s.dashOffsetPathLengthUnscaled
    if math.IsInf(dashScale, 1) {
-    switch { case scaledOffset == 0: scaledOffset = 0; case scaledOffset > 0: scaledOffset = math.Inf(1); default: scaledOffset = math.Inf(-1) }
-   } else { scaledOffset *= dashScale }
+    absoluteOffset := scaledOffset-unscaledOffset
+    switch { case absoluteOffset == 0: scaledOffset = unscaledOffset; case absoluteOffset > 0: scaledOffset = math.Inf(1); default: scaledOffset = math.Inf(-1) }
+   } else { scaledOffset = (scaledOffset-unscaledOffset)*dashScale + unscaledOffset }
   }
   if validScale && !math.IsNaN(scaledOffset) {
    strokeStyle.dashArray = scaled
