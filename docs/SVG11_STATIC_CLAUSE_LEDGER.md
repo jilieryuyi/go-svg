@@ -1647,3 +1647,8 @@ L1403 CSS variable note: `svgComputedPathLength` now validates `var()` substitut
 
 
 L1403 CSS cascade note: a selected `var()` declaration that becomes invalid at computed-value time does not re-run the cascade or revive the `pathLength` presentation hint; this is covered separately from pre-cascade invalid CSS fallback.
+
+
+| CSS-LAYER-IDENTITY-001 | CSS Syntax escaped identifier segments versus nested layer separators | Decode escaped dots as part of one layer-name segment and encode path segments unambiguously; escaped `framework\.theme` must remain distinct from nested `framework.theme` | `engine.go`: `parseCSSLayerName`, `appendCSSLayerPath`; `paint_test.go`: `TestSVGPathLengthEscapedLayerNameIdentity` | Implemented / authored regressions — runtime unverified | Execute normal/important ordering fixtures and compare computed custom-property results with a browser |
+
+L1426 verification note: added four render-equivalence cases distinguishing an escaped-dot top-level layer identifier from a nested layer path. The matrix checks both declaration orders for normal declarations and reversed layer precedence for important declarations. Corrected the parser comment to describe escaped-dot decoding and length-prefixed identity encoding. No production cascade behavior was changed.
