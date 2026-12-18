@@ -15236,3 +15236,11 @@ Added `TestSVGPathLengthDashFallbackMultipleClosedSubpaths` to the existing `pai
 **Validation: authored / source-reviewed / runtime-unverified.** No Go test execution or browser comparison was performed.
 
 Next L1453: isolate dash-phase restart at each subpath origin, test zero-length and degenerate subpaths alongside closed-subpath closure, then run focused tests and correct any discrepancies found.
+
+## 2026-12-18 — SVG conformance L1453 subpath dash phase
+
+Added `TestSVGStrokeDashPhaseRestartsForEachSubpath` to the existing `paint_test.go`. It compares compound-path output with equivalent independent path elements, asserts the second subpath starts at the initial dash phase, and verifies that an intervening zero-length subpath does not shift subsequent dashes.
+
+**Validation: authored / source-reviewed / runtime-unverified.** Go tests and browser comparison have not been run.
+
+Next L1454: extend the dash-phase reset oracle to pathLength-calibrated fallback geometry, and cover zero-length closed paths plus degenerate close commands; then run focused tests and review any implementation discrepancy.
