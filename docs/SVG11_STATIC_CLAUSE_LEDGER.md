@@ -2307,3 +2307,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-USE-OBJECT-BOUNDING-024 | SVG 1.1 Use Element; SVG Viewports and `viewBox`; Clipping Paths (`clipPathUnits`) | A nested `<svg>` referenced by `<use>` establishes an instance viewport; use width/height and viewBox mapping determine geometry bounds for objectBoundingBox clipping | `engine_viewport_test.go`: `TestUseObjectBoundingBoxClipPathUsesReferencedSVGViewportGeometryBounds` | Pixel regression authored/committed — runtime unverified | Validate nested SVG x/y semantics, preserveAspectRatio variants, nested viewports, and renderer interoperability |
+
+
+## L1602 — preserveAspectRatio meet alignment in referenced SVG clipping bounds
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-USE-OBJECT-BOUNDING-025 | SVG Viewports and `viewBox`; `preserveAspectRatio`; Use Element; Clipping Paths (`clipPathUnits`) | `meet` alignment slack (`xMinYMid` / `xMaxYMid`) contributes to the referenced SVG instance transform before objectBoundingBox clipping | `engine_viewport_test.go`: `TestUseObjectBoundingBoxClipPathRespectsReferencedSVGMeetAlignment` | Pixel regression authored/committed — runtime unverified | Add `xMid`, vertical alignment variants, `slice`, and independent renderer comparison |
