@@ -44044,17 +44044,17 @@ func TestDisplacementMapInheritedPrimitiveUnitsScaleTargetAxes(t *testing.T) {
 	opts.Width, opts.Height = 20, 14
 	img, err := Render(src, opts)
 	if err != nil { t.Fatalf("Render inherited objectBoundingBox displacement: %v", err) }
-	// scale=0.5 yields +0.25 primitive units on both axes. The inherited
-	// objectBoundingBox transform maps that to +2px horizontally and +1px
-	// vertically for this 8x4 target.
-	if got := img.RGBAAt(4, 4).A; got > 5 {
-		t.Fatalf("pixel before inherited displacement footprint alpha=%d, want transparent", got)
+	// scale=0.5 yields +0.25 primitive units on both axes. Sampling at
+	// output (2,3) therefore reads source (4,4): +2px horizontally and
+	// +1px vertically for this 8x4 objectBoundingBox target.
+	if got := img.RGBAAt(2, 3).A; got < 240 {
+		t.Fatalf("pixel inside inherited displacement footprint alpha=%d, want opaque", got)
 	}
-	if got := img.RGBAAt(5, 4).A; got < 240 {
-		t.Fatalf("pixel at inherited displacement edge alpha=%d, want opaque", got)
+	if got := img.RGBAAt(1, 2).A; got < 240 {
+		t.Fatalf("pixel at inherited displacement corner alpha=%d, want opaque", got)
 	}
-	if got := img.RGBAAt(12, 6).A; got < 240 {
-		t.Fatalf("pixel inside shifted non-square target alpha=%d, want opaque", got)
+	if got := img.RGBAAt(12, 6).A; got > 5 {
+		t.Fatalf("pixel outside inherited displacement footprint alpha=%d, want transparent", got)
 	}
 }
 
@@ -44076,10 +44076,13 @@ func TestDisplacementMapLocalPrimitiveUnitsOverrideBase(t *testing.T) {
 	opts.Width, opts.Height = 20, 14
 	img, err := Render(src, opts)
 	if err != nil { t.Fatalf("Render local primitiveUnits override: %v", err) }
-	// userSpaceOnUse keeps the quarter-unit displacement in device space;
-	// the source edge is therefore only fractionally antialiased, not shifted
-	// by the target's 8x4 object bounding box.
+	// userSpaceOnUse keeps the quarter-unit displacement in device space.
+	// Output (2,3) still samples outside the source rectangle; it would be
+	// opaque only if the base Filter's 8x4 objectBoundingBox scale leaked in.
+	if got := img.RGBAAt(2, 3).A; got > 5 {
+		t.Fatalf("pixel after local primitiveUnits override alpha=%d, want transparent", got)
+	}
 	if got := img.RGBAAt(4, 4).A; got < 240 {
-		t.Fatalf("pixel after local primitiveUnits override alpha=%d, want opaque", got)
+		t.Fatalf("interior pixel after local override alpha=%d, want opaque", got)
 	}
 }
