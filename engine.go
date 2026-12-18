@@ -6348,6 +6348,20 @@ func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
 		}
 		kept = append(kept, candidate)
 	}
+	// The legacy XML clip attribute is a presentation hint. It participates
+	// below every author declaration, but remains available when revert-layer
+	// removes the winning author layer, including an inline style declaration.
+	if hint, exists := n.attrs["clip"]; exists {
+		raw := strings.TrimSpace(hint)
+		keyword := strings.ToLower(raw)
+		if keyword == "inherit" || keyword == "initial" || keyword == "unset" ||
+			keyword == "revert" || keyword == "revert-layer" ||
+			strings.Contains(strings.ToLower(raw), "var(") {
+			kept = append(kept, cssCascadeCandidate{value: hint, layer: "\x00presentation", layerRank: -1})
+		} else if _, _, valid := parseSVG11ClipValue(raw); valid {
+			kept = append(kept, cssCascadeCandidate{value: hint, layer: "\x00presentation", layerRank: -1})
+		}
+	}
 	winner, ok := resolveCSSCascadeCandidates(kept, func(raw string) (string, bool) {
 		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0)
 	})

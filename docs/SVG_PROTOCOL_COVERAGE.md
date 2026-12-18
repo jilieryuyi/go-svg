@@ -11885,3 +11885,8 @@ Positive-size foreignObject is **partially implemented**, not wholly unsupported
 ### L1706 — foreignObject text alignment
 
 The bounded XHTML layout now applies inline/inherited `text-align:left|center|right` to completed text lines. Previously the property was allowlisted but silently ignored. Unsupported alignment values fail explicitly. Regression source is grouped in `engine_viewport_test.go`; runtime validation and browser parity remain unverified. Alignment currently uses the layout engine's provisional line-advance estimate, not full shaping metrics.
+
+
+### L1377 — legacy clip presentation-hint rollback
+
+The shared clip resolver now retains the XML `clip` attribute as a lowest-priority presentation-hint candidate. A stylesheet or inline `revert-layer`, including a `var()` fallback that substitutes to `revert-layer`, can therefore expose the hint after author-layer rollback. This is source-level implementation only; local execution and independent renderer comparison remain pending.

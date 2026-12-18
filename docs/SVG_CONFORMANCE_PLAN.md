@@ -11843,3 +11843,13 @@ A full-source audit corrected the previous engine.go-only false negative. The im
 The path-length resolver previously accepted zero, although SVG 1.1 requires a positive pathLength value. Zero reached the calibration helper, whose infinite scale could turn finite dash values into infinite intervals. The resolver now rejects zero as well as negative and non-finite values, leaving the stroke's uncalibrated dash pattern intact. Added a Render-level pixel-equivalence matrix in the existing stroke_test.go for zero, negative, NaN, and Infinity against the no-pathLength baseline.
 
 - **Status: production fix and regression source committed; Go runtime and independent-renderer validation pending.**
+
+
+## L1377 — shared clip rollback and presentation-hint fallback
+
+- **Status:** Implemented — source only; runtime unverified.
+- Migrated the remaining legacy `clip` presentation attribute into the shared cascade candidate stream as a lowest-priority presentation-hint candidate.
+- This preserves the XML `clip` value when `revert-layer` removes an author layer, including after `var()` fallback substitution. Author-origin `revert` still computes to the property's initial value (`auto`) because user/UA origins are not modeled.
+- Added two cases to the existing `clip_test.go` module test: stylesheet `revert-layer` and `var(--missing, revert-layer)` both expose the legacy presentation hint. No new test file was created.
+- **Validation:** not executed in this remote-edit session. Run focused clip tests, then `go test ./...` and `go vet ./...`; independent renderer comparison remains outstanding.
+- **Next:** migrate shared candidate resolution to inherited paint and presentation properties, then audit per-property invalid-at-computed-value behavior and CSS origin limits.

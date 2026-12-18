@@ -8713,6 +8713,12 @@ func TestNestedSVGClipInlineRevertLayerAndImportantLayerOrder(t *testing.T) {
 		{name: "important revert-layer rolls back first layer to second layer",
 			stylesheet: "@layer override, base; @layer override { #nested { clip: revert-layer !important; } } @layer base { #nested { clip: "+rect+" !important; } }",
 			inlineClip: "auto", want: importantBase},
+		{name: "stylesheet revert-layer reveals legacy presentation hint",
+			stylesheet: "@layer override { #nested { clip: revert-layer; } }",
+			inlineClip: "", want: render("", "")},
+		{name: "var fallback revert-layer reveals legacy presentation hint",
+			stylesheet: "@layer override { #nested { clip: var(--missing, revert-layer); } }",
+			inlineClip: "", want: render("", "")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
