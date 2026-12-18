@@ -3809,7 +3809,7 @@ func splitCSSPropertyValue(declaration string) (string, string, bool) {
 // stripCSSImportantDeclaration removes a trailing top-level !important flag.
 // Text inside strings and nested functions is never treated as priority syntax.
 func stripCSSImportantDeclaration(raw string) (string, bool) {
-	value := strings.TrimSpace(raw)
+	value := cssTrimWhitespace(raw)
 	end := len(value)
 	for end > 0 && isCSSSpace(value[end-1]) { end-- }
 
@@ -3854,7 +3854,7 @@ func stripCSSImportantDeclaration(raw string) (string, bool) {
 		}
 	}
 	if quote != 0 || escaped || len(stack) != 0 { return value, false }
-	return strings.TrimSpace(value[:bang]), true
+	return cssTrimWhitespace(value[:bang]), true
 }
 func isCSSSpace(ch byte) bool {
 	return ch == ' ' || ch == 9 || ch == 10 || ch == 12 || ch == 13
