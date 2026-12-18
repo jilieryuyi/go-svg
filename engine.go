@@ -4546,12 +4546,14 @@ func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode
 			case '>':
 				return node.parent == anchor
 			case '+':
-				return node == nextCSSSibling(anchor)
+				sibling,ok:=nextCSSSiblingBudget(anchor,budget);return ok&&node==sibling
 			case '~':
-				for sibling := nextCSSSibling(anchor); sibling != nil; sibling = nextCSSSibling(sibling) {
-					if sibling == node { return true }
+				for current:=anchor; ; {
+					var ok bool
+					current,ok=nextCSSSiblingBudget(current,budget)
+					if !ok||current==nil{return false}
+					if current==node{return true}
 				}
-				return false
 			default:
 				for parent := node.parent; parent != nil; parent = parent.parent {
 					if parent == anchor { return true }
@@ -4564,12 +4566,14 @@ func matchCSSRelativeCandidate(anchor *svgNode, leading byte, candidate *svgNode
 		case '>':
 			return match(node.parent, index-1)
 		case '+':
-			return match(previousCSSSibling(node), index-1)
+			sibling,ok:=previousCSSSiblingBudget(node,budget);return ok&&match(sibling,index-1)
 		case '~':
-			for sibling := previousCSSSibling(node); sibling != nil; sibling = previousCSSSibling(sibling) {
-				if match(sibling, index-1) { return true }
+			for current:=node; ; {
+				var ok bool
+				current,ok=previousCSSSiblingBudget(current,budget)
+				if !ok||current==nil{return false}
+				if match(current,index-1){return true}
 			}
-			return false
 		default:
 			for parent := node.parent; parent != nil; parent = parent.parent {
 				if !withinOuter(parent) { break }
@@ -4938,13 +4942,14 @@ func matchCSSSelectorWithinBudget(n *svgNode, selector string, boundary *svgNode
 		case '>':
 			return match(node.parent, index-1)
 		case '+':
-			return match(previousCSSSibling(node), index-1)
+			p,ok:=previousCSSSiblingBudget(node,budget);return ok&&match(p,index-1)
 		case '~':
-			for p := previousCSSSibling(node); p != nil; p = previousCSSSibling(p) {
-				if !within(p) { break }
-				if match(p, index-1) { return true }
+			for current:=node; ; {
+				var ok bool
+				current,ok=previousCSSSiblingBudget(current,budget)
+				if !ok||current==nil||!within(current){return false}
+				if match(current,index-1){return true}
 			}
-			return false
 		default:
 			for p := node.parent; p != nil; p = p.parent {
 				if !within(p) { break }
