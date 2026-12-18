@@ -691,6 +691,43 @@ func TestSVGReResolveInheritedDashArrayRefreshesMathBranch(t *testing.T) {
  }) }
 }
 
+// pathLength calibration is already applied by the path renderer. Verify
+// its coordinate-space distinction for ordinary and non-scaling strokes on
+// an actual <path>, rather than only testing the calibration helper.
+func TestPathLengthCalibrationOnTransformedPathAndNonScalingStroke(t *testing.T) {
+ render:=func(vectorEffect, pathLength, dashArray, dashOffset string) *image.RGBA {
+  t.Helper()
+  effect:=""
+  if vectorEffect!="" { effect=` vector-effect="`+vectorEffect+`"` }
+  calibration:=""
+  if pathLength!="" { calibration=` pathLength="`+pathLength+`"` }
+  offset:=""
+  if dashOffset!="" { offset=` stroke-dashoffset="`+dashOffset+`"` }
+  source:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+   <path d="M2 5 L12 5" transform="translate(2 0) scale(2 1)" fill="none"
+    stroke="black" stroke-width="2" stroke-linecap="butt" stroke-dasharray="`+dashArray+`"`+offset+effect+calibration+`/>
+  </svg>`)
+  opts:=DefaultOptions(); opts.Width,opts.Height=40,20
+  img,err:=Render(source,opts); if err!=nil { t.Fatalf("Render(%s pathLength=%s): %v",vectorEffect,pathLength,err) }
+  return img
+ }
+ assertSame:=func(name string, got,want *image.RGBA) {
+  t.Helper()
+  if got.Bounds()!=want.Bounds() { t.Fatalf("%s: bounds differ",name) }
+  for i:=range got.Pix { if got.Pix[i]!=want.Pix[i] { t.Fatalf("%s: pixel buffer differs at byte %d (got %d want %d)",name,i,got.Pix[i],want.Pix[i]) } }
+ }
+ // The local path length is 10 and pathLength is 5, so ordinary stroke
+ // distances are doubled even though the geometry is transformed at paint.
+ assertSame("ordinary transformed path",
+  render("", "5", "2 2", "1"),
+  render("", "", "4 4", "2"))
+ // non-scaling-stroke measures the transformed host-space length (20), so
+ // the same authored dash values are multiplied by four, not two.
+ assertSame("non-scaling transformed path",
+  render("non-scaling-stroke", "5", "2 2", "1"),
+  render("non-scaling-stroke", "", "8 8", "4"))
+}
+
 func TestParseSVGCSSMathValueSharesResolvedAndPercentageComponents(t *testing.T) {
  cases:=[]struct{name,raw string;reference,wantValue,wantPercentage float64}{
   {"mixed calc","calc(10% + 2px)",20,4,10},

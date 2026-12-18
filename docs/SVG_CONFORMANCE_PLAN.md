@@ -11829,3 +11829,10 @@ Implementation sequence:
 6. Compare against an independent SVG implementation before marking conformance complete.
 
 - **Status: critical gap confirmed; implementation and runtime validation pending.**
+
+
+### Audit correction: pathLength dash calibration is implemented (2026-12-19)
+
+A full-source audit corrected the previous engine.go-only false negative. The implementation is in path.go: svgComputedPathLength() resolves the non-inherited property, svgPathLengthScale() measures flattened path geometry, and svgStrokeStyleWithPathLength() applies the ratio to eligible dasharray/dashoffset components. For vector-effect: non-scaling-stroke it transforms measurement geometry into host coordinates first. renderPathElement() also performs a tighter bounded measurement pass. Existing rounded-rectangle Render oracles cover mixed percentage/absolute components and transformed geometry. Added an actual <path> Render oracle in stroke_test.go for ordinary versus non-scaling transformed calibration.
+
+- **Status: implementation and regression coverage present; Go runtime tests and independent renderer comparison remain unverified.**

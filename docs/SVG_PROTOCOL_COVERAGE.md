@@ -11707,3 +11707,10 @@ Added focused coverage proving that re-resolving a percentage-bearing inherited 
 A source audit traced the retained dash metadata through the renderer. The engine currently parses dasharray/dashoffset and records percentage-derived components, but the rendering call sites pass the stored dash values directly to dash splitting. No consumer of the pathLength scale/unscaled metadata or implementation of the element pathLength calibration factor was found in the current source. Therefore the earlier L1456–L1459 work establishes parsing/decomposition groundwork only; it does **not** establish end-to-end SVG pathLength dash semantics. Mark this protocol area **not implemented / critical gap**, pending geometry-length calculation and application during stroke rendering.
 
 Required follow-up: derive the author-specified pathLength to computed geometric path-length ratio; apply it to eligible absolute dasharray and dashoffset components while preserving viewport-relative percentage contributions; cover subpaths, transforms, nested viewports, non-scaling-stroke, and invalid values with Render oracles.
+
+
+### Audit correction: pathLength dash calibration is implemented (2026-12-19)
+
+A full-source audit corrected the previous engine.go-only false negative. The implementation is in path.go: svgComputedPathLength() resolves the non-inherited property, svgPathLengthScale() measures flattened path geometry, and svgStrokeStyleWithPathLength() applies the ratio to eligible dasharray/dashoffset components. For vector-effect: non-scaling-stroke it transforms measurement geometry into host coordinates first. renderPathElement() also performs a tighter bounded measurement pass. Existing rounded-rectangle Render oracles cover mixed percentage/absolute components and transformed geometry. Added an actual <path> Render oracle in stroke_test.go for ordinary versus non-scaling transformed calibration.
+
+- **Status: implementation and regression coverage present; Go runtime tests and independent renderer comparison remain unverified.**

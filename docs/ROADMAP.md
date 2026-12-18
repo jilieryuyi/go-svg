@@ -17435,3 +17435,10 @@ Tests added to the existing `filter_test.go`:
 - [ ] Define and test interaction with non-scaling-stroke, transforms, nested SVG viewports, multiple subpaths, and invalid/zero pathLength values.
 - [ ] Add Render-level pixel oracles and compare with an independent SVG renderer.
 - **Status: critical implementation gap confirmed; do not count pathLength dash calibration as complete until rendering consumes the metadata.**
+
+
+### Audit correction: pathLength dash calibration is implemented (2026-12-19)
+
+A full-source audit corrected the previous engine.go-only false negative. The implementation is in path.go: svgComputedPathLength() resolves the non-inherited property, svgPathLengthScale() measures flattened path geometry, and svgStrokeStyleWithPathLength() applies the ratio to eligible dasharray/dashoffset components. For vector-effect: non-scaling-stroke it transforms measurement geometry into host coordinates first. renderPathElement() also performs a tighter bounded measurement pass. Existing rounded-rectangle Render oracles cover mixed percentage/absolute components and transformed geometry. Added an actual <path> Render oracle in stroke_test.go for ordinary versus non-scaling transformed calibration.
+
+- **Status: implementation and regression coverage present; Go runtime tests and independent renderer comparison remain unverified.**
