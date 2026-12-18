@@ -15784,3 +15784,28 @@ func TestTransformedClipPathIncludesAndExcludesBoundaryAdjacentPixels(t *testing
 		}
 	}
 }
+
+// L1544: a nested svg establishes its own viewBox viewport before the
+// element-level translation is applied to that nested coordinate system.
+func TestNestedSVGViewportWithViewBoxAndElementTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80">
+		<svg x="10" y="10" width="40" height="40" viewBox="0 0 20 20"
+			preserveAspectRatio="none" transform="translate(5 0)">
+			<rect x="0" y="0" width="5" height="5" fill="red"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 80})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{16, 11}, {24, 19}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{R: 255, A: 255}) {
+			t.Errorf("nested viewport interior pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range [][2]int{{11, 11}, {15, 11}, {26, 19}, {16, 21}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("outside nested viewport geometry at %v = %#v, want transparent", point, got)
+		}
+	}
+}
