@@ -10542,3 +10542,6 @@ L1403 follow-up: added a parser-level odd-list metadata test for `2 10% 3`, ensu
 L1403 follow-up — host-space pathLength calibration
 
 Aligned the pathLength measurement coordinate space with the dash-splitting coordinate space for `non-scaling-stroke`. Normal strokes calibrate against local path geometry and are transformed afterward; non-scaling strokes calibrate against host-space transformed geometry because dash splitting happens there. Added a scale(2) regression to compare expected dash extent under non-scaling-stroke. Runtime and browser verification remain outstanding.
+
+
+L1403 follow-up: added inheritance coverage for dash calibration metadata. The cascade must copy the per-entry absolute/percentage flags and the dash-offset calibration flag whenever the dash properties use `inherit` or `unset`.
