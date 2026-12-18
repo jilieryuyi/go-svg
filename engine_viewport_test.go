@@ -14735,3 +14735,29 @@ func TestSVGGeometryBoundsUseSelectedFontXHeight(t *testing.T) {
 		})
 	}
 }
+
+
+// L1504: foreignObject clip geometry uses the selected font's x-height.
+func TestForeignObjectClipUsesSelectedFontXHeight(t *testing.T) {
+	node := &svgNode{name: "foreignObject", attrs: map[string]string{
+		"width": "64", "height": "64",
+	}}
+	points, err := foreignObjectViewportDeviceClip(
+		node, 64, 64, 20, 20, "rect(0, 4ex, 4ex, 0)",
+		identity(), image.Rect(0, 0, 64, 64), 12.4,
+	)
+	if err != nil {
+		t.Fatalf("foreignObjectViewportDeviceClip(): %v", err)
+	}
+	if len(points) != 4 {
+		t.Fatalf("clip polygon has %d points, want 4: %#v", len(points), points)
+	}
+	maxX, maxY := 0.0, 0.0
+	for _, point := range points {
+		if point.x > maxX { maxX = point.x }
+		if point.y > maxY { maxY = point.y }
+	}
+	if math.Abs(maxX-49.6) > 1e-9 || math.Abs(maxY-49.6) > 1e-9 {
+		t.Fatalf("foreignObject selected-x-height clip max=(%g,%g), want (49.6,49.6)", maxX, maxY)
+	}
+}
