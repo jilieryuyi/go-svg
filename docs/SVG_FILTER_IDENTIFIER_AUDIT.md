@@ -331,3 +331,18 @@ Next L1357:
 2. Verify objectBoundingBox Mask region and content coordinates on transformed nested SVG targets with nonzero viewBox origins; distinguish full object geometry from viewport geometry.
 3. Audit Filter applied through `<use>` for nested SVG references, ensuring deferred viewport clipping remains scoped to the cloned SourceGraphic and does not leak across instances.
 4. Add an interaction matrix for nested viewport `overflow` initial/visible/hidden and `clip:auto`/explicit `clip:rect()`, comparing filtered and unfiltered behavior.
+
+
+## L1357 — Filtered nested SVG instances through use (2026-12-18)
+
+Reviewed the `use` instance path in `renderNodeContent`. Each use instance shallow-copies the referenced root node and then renders it under the use instance's transform and computed context. When the referenced root is a nested `svg` carrying a Filter, `applySVGFilter` receives that instance clone as its target. Its SourceGraphic clone is a second, local shallow copy; `deferNestedSVGViewportClip` is set only on this temporary SourceGraphic copy. The original referenced node and the per-use instance root are not modified, and the flag is not stored in the ID map or shared between uses.
+
+Added `TestUseReferencedFilteredNestedSVGDefersViewportClipPerInstance` to `filter_test.go`. Two separate `use` instances reference the same filtered nested SVG. Each must retain the blur contribution from SourceGraphic just outside its own viewport, while pixels outside each viewport and in the gap between instances remain transparent. A third `use` instance references an otherwise equivalent unfiltered nested SVG with source geometry outside its viewport; it must remain fully clipped. This guards both per-instance behavior and against accidental leakage of the temporary deferral state.
+
+Static review confirms that the marker is set only on the SourceGraphic clone inside `applySVGFilter`, checked only by nested-SVG viewport clipping in `renderNode`, and not assigned to the use-instance clone. Runtime tests remain unconfirmed.
+
+Next L1358:
+1. Add transformed nested-SVG `use` instances with nonzero viewBox origins and CSS `clip:var()` inherited from an ancestor, validating both transform composition and per-instance custom-property scope.
+2. Exercise objectBoundingBox Mask region and content coordinates on transformed nested-SVG use instances with nonzero viewBox origins.
+3. Build a focused matrix for `overflow` initial/visible/hidden crossed with `clip:auto` and explicit `clip:rect()`, comparing filtered and unfiltered references.
+4. Review whether Filter effects on a `use` host (rather than on the referenced SVG root) require propagating deferred SourceGraphic clipping through referenced descendants; keep this separate from the already-covered case where the referenced SVG itself owns the Filter.
