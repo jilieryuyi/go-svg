@@ -2897,3 +2897,13 @@ Added `TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes` to `roun
 - **Progress: 3/4 tasks complete (75%)** — mixed calc list, odd-list expansion, and absolute-only pathLength calibration have explicit nested-viewport render oracles; focused/full Go execution and independent-renderer comparison remain.
 - No new test file; related rounded-rectangle dash/pathLength tests remain grouped in `rounded_rect_test.go`.
 - Next: review percentage terms inside nested math functions (for example `min()`, `max()`, and `clamp()`) in dash-list components, including the absolute-only decomposition; then execute runtime validation when repository access permits.
+
+
+## L1455 — min()/max()/clamp() length-percentage dash decomposition (2026-12-19)
+
+Source audit found `svgStrokeLengthPathLengthParts` isolated the absolute-only contribution only for `calc()`, even though the shared CSS math parser also accepts `min()`, `max()`, and `clamp()`. Such dash components therefore treated the complete computed value as percentage-derived and failed to calibrate an absolute branch/contribution under `pathLength`. Updated the helper to evaluate every supported CSS math length-percentage expression at a zero percentage basis, matching the existing calc decomposition strategy. Extended `TestStrokeDashOffsetPathLengthComponents` in the existing `stroke_test.go` with min/max/clamp cases.
+
+- **Status: production fix and focused helper regression committed; runtime-unverified.**
+- The fixtures deliberately exercise distinct active branches: `min(10%, 2px)`, `max(20%, 2px)`, and `clamp(1px, 20%, 3px)` at a normalized viewport diagonal of 20.
+- This entry covers decomposition semantics; nested viewport end-to-end dasharray rendering and Go/reference-renderer validation remain outstanding.
+- Next: add nested SVG inherited dasharray render comparisons for min/max/clamp and nested math expressions, then run focused tests and inspect negative/zero edge cases.
