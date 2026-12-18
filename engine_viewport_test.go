@@ -19539,3 +19539,51 @@ func TestForeignObjectBreakElementCreatesForcedLineBreaks(t *testing.T) {
 		}
 	})
 }
+
+
+// L1712 follow-up: leading and consecutive XHTML <br> elements each create
+// their own empty line box, rather than being collapsed as whitespace.
+func TestForeignObjectBreakElementPreservesLeadingAndConsecutiveEmptyLines(t *testing.T) {
+	root := &svgNode{
+		name: "foreignObject", namespaceURI: svgNamespaceURI,
+		content: []svgContentPart{{child: &svgNode{
+			name: "div", namespaceURI: xhtmlNamespaceURI,
+			content: []svgContentPart{
+				{child: &svgNode{name: "br", namespaceURI: xhtmlNamespaceURI}},
+				{child: &svgNode{name: "br", namespaceURI: xhtmlNamespaceURI}},
+				{text: "A"},
+			},
+		}}},
+	}
+	layoutRoot, err := buildForeignLayoutTree(root)
+	if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
+	box, err := layoutForeignObject(layoutRoot, 100, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.lines) != 3 { t.Fatalf("line count=%d, want 3: %#v", len(box.lines), box.lines) }
+	for i, want := range []string{"", "", "A"} {
+		if got := box.lines[i].text; got != want { t.Errorf("line %d=%q, want %q", i, got, want) }
+	}
+}
+
+// A br element's own computed line-height participates in the line box.
+func TestForeignObjectBreakElementUsesOwnLineHeight(t *testing.T) {
+	root := &svgNode{
+		name: "foreignObject", namespaceURI: svgNamespaceURI,
+		content: []svgContentPart{{child: &svgNode{
+			name: "div", namespaceURI: xhtmlNamespaceURI,
+			content: []svgContentPart{
+				{text: "A"},
+				{child: &svgNode{name: "br", namespaceURI: xhtmlNamespaceURI, attrs: map[string]string{"style": "font-size: 24px; line-height: 1.5"}}},
+				{text: "B"},
+			},
+		}}},
+	}
+	layoutRoot, err := buildForeignLayoutTree(root)
+	if err != nil { t.Fatalf("buildForeignLayoutTree: %v", err) }
+	box, err := layoutForeignObject(layoutRoot, 100, 100)
+	if err != nil { t.Fatalf("layoutForeignObject: %v", err) }
+	if len(box.lines) != 2 { t.Fatalf("line count=%d, want 2: %#v", len(box.lines), box.lines) }
+	if got, want := box.lines[0].height, 36.0; got != want {
+		t.Errorf("first line height=%v, want %v from br computed metrics", got, want)
+	}
+}
