@@ -40468,18 +40468,18 @@ func TestSVGFilterPrimitiveDirectScriptChildrenAreInert(t *testing.T) {
 func TestSVGFilterStructuredAnimationChildrenRemainInert(t *testing.T) {
 	cases := []struct { name, primitive, reference string }{
 		{
-			name: "merge node animateTransform",
-			primitive: `<feMerge><feMergeNode in="SourceGraphic"><animateTransform attributeName="transform" type="scale" values="1;2" dur="1s"/></feMergeNode></feMerge>`,
+			name: "merge node animate",
+			primitive: `<feMerge><feMergeNode in="SourceGraphic"><animate attributeName="in" values="SourceGraphic;SourceAlpha" dur="1s"/></feMergeNode></feMerge>`,
 			reference: `<feMerge><feMergeNode in="SourceGraphic"/></feMerge>`,
 		},
 		{
-			name: "transfer function animateMotion",
-			primitive: `<feComponentTransfer><feFuncR type="linear" slope="0.5"><animateMotion path="M0 0 L10 10" dur="1s"/></feFuncR></feComponentTransfer>`,
+			name: "transfer function set",
+			primitive: `<feComponentTransfer><feFuncR type="linear" slope="0.5"><set attributeName="slope" to="1"/></feFuncR></feComponentTransfer>`,
 			reference: `<feComponentTransfer><feFuncR type="linear" slope="0.5"/></feComponentTransfer>`,
 		},
 		{
-			name: "light source animateTransform",
-			primitive: `<feDiffuseLighting><fePointLight x="4" y="4" z="8"><animateTransform attributeName="transform" type="translate" values="0;4" dur="1s"/></fePointLight></feDiffuseLighting>`,
+			name: "light source animate",
+			primitive: `<feDiffuseLighting><fePointLight x="4" y="4" z="8"><animate attributeName="x" values="4;8" dur="1s"/></fePointLight></feDiffuseLighting>`,
 			reference: `<feDiffuseLighting><fePointLight x="4" y="4" z="8"/></feDiffuseLighting>`,
 		},
 	}
@@ -40497,6 +40497,25 @@ func TestSVGFilterStructuredAnimationChildrenRemainInert(t *testing.T) {
 	}
 }
 
+func TestSVGFilterStructuredChildrenRejectUnsupportedAnimationElements(t *testing.T) {
+	for _, animation := range []string{
+		`<animateMotion path="M0 0 L1 1" dur="1s"/>`,
+		`<animateTransform attributeName="transform" type="scale" values="1;2" dur="1s"/>`,
+	} {
+		for _, tc := range []struct { name, primitive string }{
+			{name: "feMergeNode", primitive: `<feMerge><feMergeNode in="SourceGraphic">` + animation + `</feMergeNode></feMerge>`},
+			{name: "feFuncR", primitive: `<feComponentTransfer><feFuncR type="identity">` + animation + `</feFuncR></feComponentTransfer>`},
+			{name: "fePointLight", primitive: `<feDiffuseLighting><fePointLight x="1" y="1" z="4">` + animation + `</fePointLight></feDiffuseLighting>`},
+		} {
+			t.Run(tc.name+"/"+animation[:strings.Index(animation, " " )], func(t *testing.T) {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">` + tc.primitive + `</filter></defs><rect width="6" height="6" fill="red" filter="url(#f)"/></svg>`)
+				if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+					t.Fatal("unsupported animation element unexpectedly accepted")
+				}
+			})
+		}
+	}
+}
 
 // L1295: feImage has a deliberately narrower animation content model than
 // other simple Filter primitives: animate, set, and animateTransform are
