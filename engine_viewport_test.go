@@ -6307,7 +6307,7 @@ func TestNestedSVGViewportScopesRestoreAtMiddleAndOuterSiblingBoundaries(t *test
 	// The green middle-level sibling occupies root pixels [50,60) x [25,32.5).
 	for _, point := range [][2]int{{52, 27}, {58, 31}} {
 		got, want := combined.RGBAAt(point[0], point[1]), withoutDeep.RGBAAt(point[0], point[1])
-		if got != want || got != (color.RGBA{G: 128, A: 255}) && got != (color.RGBA{G: 255, A: 255}) {
+		if got != want || got != (color.RGBA{G: 255, A: 255}) {
 			t.Errorf("middle sibling at (%d,%d): combined=%#v isolated=%#v; want matching opaque green", point[0], point[1], got, want)
 		}
 	}
@@ -15889,6 +15889,36 @@ func TestNestedSVGViewportClipsOverflowingDescendants(t *testing.T) {
 	for _, point := range [][2]int{{30, 15}, {31, 15}, {22, 22}, {9, 15}} {
 		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
 			t.Errorf("overflow outside nested viewport at %v = %#v, want transparent", point, got)
+		}
+	}
+}
+
+// L1548: xMinYMin and xMaxYMax select opposite corners for meet letterboxing.
+func TestNestedSVGViewportMinAndMaxMeetAlignment(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="30">
+		<svg x="0" y="0" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="xMinYMin meet">
+			<rect x="0" y="0" width="5" height="5" fill="red"/>
+		</svg>
+		<svg x="50" y="0" width="40" height="20" viewBox="0 0 10 10" preserveAspectRatio="xMaxYMax meet">
+			<rect x="0" y="0" width="5" height="5" fill="blue"/>
+		</svg>
+	</svg>`)
+	img, err := Render(src, Options{Width: 100, Height: 30})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{5, 5}, {75, 5}} {
+		want := color.RGBA{R: 255, A: 255}
+		if point[0] > 50 {
+			want = color.RGBA{B: 255, A: 255}
+		}
+		if got := img.RGBAAt(point[0], point[1]); got != want {
+			t.Errorf("aligned nested viewport pixel %v = %#v, want %#v", point, got, want)
+		}
+	}
+	for _, point := range [][2]int{{15, 5}, {5, 15}, {55, 5}, {75, 15}, {65, 5}} {
+		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("letterbox or unaligned pixel %v = %#v, want transparent", point, got)
 		}
 	}
 }
