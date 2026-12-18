@@ -41213,3 +41213,45 @@ func TestSVGFilterDependencyPlanBuiltInNamesAndCaseSensitiveResults(t *testing.T
 		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
 	}
 }
+
+
+func TestSVGFilterDependencyPlanUnicodeCustomIdentNames(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg">
+		<filter>
+			<feFlood result="café"/>
+			<feFlood result="cafe&#x301;"/>
+			<feFlood result="_private"/>
+			<feFlood result="--custom"/>
+			<feFlood result="-accent"/>
+			<feFlood result="Δelta"/>
+			<feOffset in="café"/>
+			<feOffset in="cafe&#x301;"/>
+			<feOffset in="_private"/>
+			<feOffset in="--custom"/>
+			<feOffset in="-accent"/>
+			<feOffset in="Δelta"/>
+		</filter>
+	</svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() error = %v", err)
+	}
+	if len(root.children) != 1 || root.children[0].name != "filter" {
+		t.Fatalf("parsed SVG filter tree = %#v", root.children)
+	}
+	plan, err := svgFilterDependencyPlan(root.children[0])
+	if err != nil {
+		t.Fatalf("svgFilterDependencyPlan() error = %v", err)
+	}
+	want := []svgFilterDependency{
+		{PrimitiveIndex: 6, SourceIndex: 0, InputName: "café", InputSlot: "in"},
+		{PrimitiveIndex: 7, SourceIndex: 1, InputName: "cafe\u0301", InputSlot: "in"},
+		{PrimitiveIndex: 8, SourceIndex: 2, InputName: "_private", InputSlot: "in"},
+		{PrimitiveIndex: 9, SourceIndex: 3, InputName: "--custom", InputSlot: "in"},
+		{PrimitiveIndex: 10, SourceIndex: 4, InputName: "-accent", InputSlot: "in"},
+		{PrimitiveIndex: 11, SourceIndex: 5, InputName: "Δelta", InputSlot: "in"},
+	}
+	if !reflect.DeepEqual(plan, want) {
+		t.Fatalf("dependency plan = %#v, want %#v", plan, want)
+	}
+}
