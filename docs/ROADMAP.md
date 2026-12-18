@@ -16387,3 +16387,16 @@ Added render coverage for referenced SVG viewports using `xMinYMid slice` and `x
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Tests remain in `engine_viewport_test.go`. Horizontal slice alignment and full overflow interaction audit remain open.
+
+
+## 2026-12-18 — L1605: slice overflow intersects referenced use-instance ClipPath
+
+Added render coverage for a referenced nested SVG using `preserveAspectRatio="xMidYMin slice"` with both hidden and visible overflow. The outer `<use>` applies a userSpaceOnUse ClipPath; assertions verify that visible overflow can extend beyond the referenced viewport but cannot escape the outer instance clip.
+
+**Progress: 2/3 tasks complete (67%).**
+
+- [x] Cover referenced SVG slice rendering with hidden and visible overflow.
+- [x] Assert intersection with the outer `<use>` ClipPath.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Tests remain in `engine_viewport_test.go`. Additional slice alignments and nested transforms remain open.
