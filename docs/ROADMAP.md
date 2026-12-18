@@ -13902,3 +13902,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Verifies inherited hole, overridden center, and transparent exterior.
 - Status: **Authored — unverified**; local Go execution remains outstanding.
 - Next L1276: audit remaining SVG 1.1 ClipPath child categories and their supported/unsupported status.
+
+
+## 2026-12-18 — ClipPath text child audit (L1276)
+
+- Audited renderer dispatch: `text` reaches `ErrUnsupportedElement`, including when used as ClipPath child geometry.
+- SVG 1.1 §14.3.2 allows text graphics as clipping geometry; current implementation therefore has an explicit conformance gap.
+- Added `TestClipPathTextChildReportsUnsupportedElement` to `clip_test.go` to prevent silent empty clipping.
+- This records unsupported behavior and is not counted as implemented SVG 1.1 coverage.
+- Status: **Authored — unverified**; local Go execution remains outstanding.
+- Next L1277: audit image and foreignObject child geometry in ClipPath masks; L1278: nested svg viewport and switch traversal.
