@@ -512,7 +512,15 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 				if edgeMode == "wrap" {
 					input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
 				} else {
-					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
+					// kernelUnitLength is expressed in the effective primitive
+					// coordinate system, just like the convolution execution
+					// path. Apply inherited/local primitiveUnits and the target
+					// transform before projecting the kernel support back to
+					// source pixels; otherwise objectBoundingBox filters under-
+					// request their input region.
+					primitiveTransform, transformErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
+					if transformErr != nil { return nil, false, transformErr }
+					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
 					if err != nil { return nil, false, err }
 				}
 			case primitive.name == "feGaussianBlur" || primitive.name == "feMorphology" || primitive.name == "feOffset" || primitive.name == "feDropShadow":
