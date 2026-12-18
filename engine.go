@@ -1340,7 +1340,16 @@ func foreignNodeMetrics(node *foreignLayoutNode, parent foreignLayoutMetrics, bu
 			m.lineHeight = v
 		}
 	}
-	if raw,ok:=node.style["white-space"];ok { if raw!="normal"&&raw!="nowrap"&&raw!="pre"&&raw!="pre-wrap"&&raw!="pre-line" {return m,fmt.Errorf("unsupported foreignObject white-space %q",raw)};m.whiteSpace=raw }
+	if raw,ok:=node.style["white-space"];ok {
+		value := strings.ToLower(strings.TrimSpace(raw))
+		switch value {
+		case "normal", "nowrap", "pre", "pre-wrap", "pre-line":
+			m.whiteSpace = value
+			m.style["white-space"] = value
+		default:
+			return m,fmt.Errorf("unsupported foreignObject white-space %q",raw)
+		}
+	}
 	return m,nil
 }
 
@@ -1410,11 +1419,14 @@ func foreignObjectInheritedTextMetrics(root *svgNode, host svgStyle) (foreignLay
 			if property == "color" && parseColor(raw) == nil {
 				return foreignLayoutMetrics{}, fmt.Errorf("unsupported inherited foreignObject text color %q", raw)
 			}
-			if property == "white-space" && raw != "normal" && raw != "nowrap" && raw != "pre" && raw != "pre-wrap" && raw != "pre-line" {
-				return foreignLayoutMetrics{}, fmt.Errorf("unsupported inherited foreignObject white-space %q", raw)
+			if property == "white-space" {
+				raw = strings.ToLower(strings.TrimSpace(raw))
+				if raw != "normal" && raw != "nowrap" && raw != "pre" && raw != "pre-wrap" && raw != "pre-line" {
+					return foreignLayoutMetrics{}, fmt.Errorf("unsupported inherited foreignObject white-space %q", raw)
+				}
+				metrics.whiteSpace = raw
 			}
 			metrics.style[property] = raw
-			if property == "white-space" { metrics.whiteSpace = raw }
 		}
 	}
 	metrics.style["font-size"] = strconv.FormatFloat(metrics.fontSize, 'f', -1, 64) + "px"
