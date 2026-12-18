@@ -51,8 +51,8 @@ func isSVGFilterInertChildElement(name string) bool {
 }
 
 // isSVGFilterAnimationChildElement accepts the animation content permitted
-// inside transfer-function and merge-node elements. A static renderer keeps
-// these nodes inert rather than evaluating time-dependent animation.
+// inside transfer-function, merge-node, and light-source elements. A static
+// renderer keeps these nodes inert rather than evaluating time-dependent animation.
 func isSVGFilterAnimationChildElement(name string) bool {
 	// SVG Filter Effects defines these nested positions for animate and set,
 	// plus descriptive/script children. animateMotion and animateTransform
