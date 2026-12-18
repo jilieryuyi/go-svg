@@ -5362,3 +5362,25 @@ func TestCSSInvalidLayerSyntaxRecoversAtNextRule(t *testing.T) {
 		t.Fatalf("second recovered rule = %#v, want path in later layer", rules[1])
 	}
 }
+
+
+// L1807: exhausting the global layer-count limit rejects the stylesheet
+// atomically; a following stylesheet can still register its first layer.
+func TestCSSLayerCountLimitRollsBackAndAllowsNextStylesheet(t *testing.T) {
+	var oversized strings.Builder
+	for i := 0; i < maxCSSLayerCount; i++ {
+		fmt.Fprintf(&oversized, "@layer budget%04d;", i)
+	}
+	oversized.WriteString("@layer overflow { rect { fill: blue; } }")
+	root := &svgNode{name: "svg", attrs: map[string]string{}}
+	first := &svgNode{name: "style", text: oversized.String(), parent: root}
+	second := &svgNode{name: "style", text: "@layer survivor { rect { fill: red; } }", parent: root}
+	root.children = []*svgNode{first, second}
+	rules := collectCSSRules(root)
+	if len(rules) != 1 {
+		t.Fatalf("collectCSSRules() returned %d rules, want only the following stylesheet rule: %#v", len(rules), rules)
+	}
+	if rules[0].layer == "" || !strings.Contains(rules[0].layer, "survivor") || rules[0].layerOrder != 0 {
+		t.Fatalf("following stylesheet layer = %q order %d, want survivor at order 0", rules[0].layer, rules[0].layerOrder)
+	}
+}
