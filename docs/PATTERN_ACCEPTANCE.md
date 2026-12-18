@@ -1011,3 +1011,12 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Under a non-uniform host x-scale, the expected Marker viewport is `[10,18) × [5,9)`; every pixel in the known exterior strip `[8,10) × [5,9)` must remain transparent with hidden overflow.
 - The same strip must contain painted pixels with visible overflow, while the viewport interior must contain opaque red Pattern paint.
 - This is an exact-coordinate clipping check, not yet an absolute alternating tile band/gap phase oracle. Go execution, vet, race, and independent-renderer comparison remain pending. Status: regression-authored — unverified.
+
+
+#### Pattern SVG 1.1 clip cascade raster matrix (2026-12-18)
+
+- Added TestPatternSVG11ClipCascade to the existing pattern_test.go.
+- Covers presentation-attribute clip, stylesheet override, inline-style precedence, and custom-property substitution.
+- Checks interior and exterior pixels on the same Pattern tile to distinguish the clipped and un-clipped right half.
+- Source path audit confirms the Pattern computed clip value is applied after child rendering in both contextual cached-tile and ordinary tile construction paths.
+- Runtime execution and independent SVG renderer comparison remain pending. Status: regression-authored / source-reviewed / unverified.
