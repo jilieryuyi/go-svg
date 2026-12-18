@@ -24,6 +24,13 @@ Last updated: 2026-12-19
 
 ## Latest increments
 
+### L1721 — pre-wrap whitespace across font-size boundaries
+
+- Added an adjacent-inline regression with a 16px preserved separator and 24px following text.
+- Checks line content, advances, and each line's text-run font-size ownership.
+- Scope is the existing approximate layout width model, not glyph-accurate shaping.
+- Existing implementation path: 100% for the focused case; regression authoring: 100%; runtime execution: 0%; independent renderer comparison: 0%; acceptance: 0%.
+
 ### L1720 — consecutive whitespace and normal-to-pre-wrap transition
 
 - Added tests for consecutive preserved spaces and tabs under constrained `pre-wrap`, checking both resulting lines and deterministic advances.
