@@ -11779,3 +11779,11 @@ Added a Render-level regression test comparing an odd three-component dash array
 
 - **Status: regression source committed; runtime-unverified.**
 - Existing parser-level odd-list repetition and limit tests remain consolidated in `stroke_test.go`.
+
+
+### L1694 — Percentage dash components remain viewport-relative (2026-12-19)
+
+Added a Render-level pixel-equivalence regression for mixed `calc(percentage + absolute length)` dash array and dash offset components. With a calibrated `pathLength`, the percentage contribution must remain unchanged while the absolute contribution is scaled; the comparison renders the equivalent explicitly scaled absolute values without `pathLength`.
+
+- **Status: regression source committed; runtime-unverified.**
+- Parser-level CSS length-percentage decomposition and nested viewport re-resolution cases remain consolidated in `stroke_test.go`.
