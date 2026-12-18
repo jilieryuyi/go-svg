@@ -44024,3 +44024,62 @@ func TestDisplacementMapPrimitiveUnitsTransformSupportsAxisCoupling(t *testing.T
 	got, want := out.RGBAAt(4, 4), src.RGBAAt(6, 7)
 	if got != want { t.Fatalf("axis-coupled displacement pixel = %#v, want %#v", got, want) }
 }
+
+
+// TestDisplacementMapInheritedPrimitiveUnitsScaleTargetAxes exercises
+// feDisplacementMap through a Filter href chain. A non-square target must
+// scale the same local displacement independently along its width and height.
+func TestDisplacementMapInheritedPrimitiveUnitsScaleTargetAxes(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
+		<defs>
+			<filter id="base" primitiveUnits="objectBoundingBox" x="-100%" y="-100%" width="300%" height="300%">
+				<feFlood flood-color="#ff0000" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="0.5" xChannelSelector="R" yChannelSelector="R"/>
+			</filter>
+			<filter id="derived" href="#base"/>
+		</defs>
+		<rect x="3" y="3" width="8" height="4" fill="red" filter="url(#derived)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 14
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render inherited objectBoundingBox displacement: %v", err) }
+	// scale=0.5 yields +0.25 primitive units on both axes. The inherited
+	// objectBoundingBox transform maps that to +2px horizontally and +1px
+	// vertically for this 8x4 target.
+	if got := img.RGBAAt(4, 4).A; got > 5 {
+		t.Fatalf("pixel before inherited displacement footprint alpha=%d, want transparent", got)
+	}
+	if got := img.RGBAAt(5, 4).A; got < 240 {
+		t.Fatalf("pixel at inherited displacement edge alpha=%d, want opaque", got)
+	}
+	if got := img.RGBAAt(12, 6).A; got < 240 {
+		t.Fatalf("pixel inside shifted non-square target alpha=%d, want opaque", got)
+	}
+}
+
+// TestDisplacementMapLocalPrimitiveUnitsOverrideBase verifies that the
+// derived Filter's local primitiveUnits replaces the inherited object bbox
+// mapping during actual displacement rendering.
+func TestDisplacementMapLocalPrimitiveUnitsOverrideBase(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
+		<defs>
+			<filter id="base" primitiveUnits="objectBoundingBox" x="-100%" y="-100%" width="300%" height="300%">
+				<feFlood flood-color="#ff0000" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="0.5" xChannelSelector="R" yChannelSelector="R"/>
+			</filter>
+			<filter id="derived" href="#base" primitiveUnits="userSpaceOnUse"/>
+		</defs>
+		<rect x="3" y="3" width="8" height="4" fill="red" filter="url(#derived)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 14
+	img, err := Render(src, opts)
+	if err != nil { t.Fatalf("Render local primitiveUnits override: %v", err) }
+	// userSpaceOnUse keeps the quarter-unit displacement in device space;
+	// the source edge is therefore only fractionally antialiased, not shifted
+	// by the target's 8x4 object bounding box.
+	if got := img.RGBAAt(4, 4).A; got < 240 {
+		t.Fatalf("pixel after local primitiveUnits override alpha=%d, want opaque", got)
+	}
+}
