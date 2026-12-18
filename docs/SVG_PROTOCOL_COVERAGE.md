@@ -10750,6 +10750,11 @@ The geometry-only bounds traversal now passes the selected computed-font x-heigh
 
 **Evidence state: Implemented — runtime unverified.**
 
-The selected-font x-height is now threaded through nested SVG viewport/clip resolution and foreignObject SVG 1.1 `clip:rect()` consumers. Marker rendering resolves the Marker style's x-height before evaluating its clip rectangle. Pattern clip masking accepts an explicit x-height from its content style. Focused regressions were grouped in the existing `pattern_test.go`, `engine_viewport_test.go`, and `marker_test.go` files.
+The selected-font x-height is now threaded through nested SVG viewport/clip resolution and foreignObject SVG 1.1 `clip:rect()` consumers. Marker rendering resolves the Marker style's x-height before evaluating its clip rectangle. Pattern clip masking accepts an explicit x-height from its content style. Focused regressions and public `Render()` pixel fixtures are grouped in the existing `pattern_test.go`, `engine_viewport_test.go`, and `marker_test.go` files.
 
-L1504 progress: 6/8 tasks complete (75%). Remaining gaps: provider-backed Render pixel coverage for nested SVG and Marker; focused/full Go execution; independent renderer comparisons. This is task progress, not a global SVG coverage percentage. Pattern tile construction now resolves its own computed font family before applying the clip. Do not count this slice as accepted or use it to infer a global percentage.
+L1504 progress: 7/8 tasks complete (87.5%). Remaining gaps: focused/full Go execution; independent renderer comparisons. This is task progress, not a global SVG coverage percentage. Pattern tile construction now resolves its own computed font family before applying the clip. Do not count this slice as accepted or use it to infer a global percentage.
+
+
+### L1505 — provider-backed clip Render regressions
+
+Two public `Render()` pixel fixtures now exercise nested SVG and Marker placement with a registered face reporting a 0.62em x-height. The fixtures assert inside/outside clip pixels and are grouped in the existing test files. **Evidence: test source committed, runtime-unverified.** Go execution and independent renderer comparison remain required; this is not accepted conformance or a global coverage percentage.
