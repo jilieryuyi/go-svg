@@ -13959,3 +13959,10 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Replaced the earlier L1280 unsupported-switch assertion with grouped positive/fallback/empty-selection coverage in `clip_test.go`: language mismatch fallback, unsupported-feature fallback, no eligible child, and first matching language.
 - Status: **Authored — unverified**. No local Go test execution was available in this pass; GitHub CI errors remain non-blocking per project direction.
 - Next L1282: audit conditional-processing behavior through referenced `use` shadow trees and nested `switch` containers, including the SVG 2 exception for conditional tests on the referenced target root.
+
+
+### L1281 addendum — referenced `use` target root
+
+- Kept the SVG 2 `use` shadow-tree exception consistent with the new predicate by removing `requiredFeatures` from the cloned referenced root alongside `requiredExtensions` and `systemLanguage`. Descendants still undergo their own checks.
+- Added `TestUseReferenceIgnoresTargetRootRequiredFeatures` to the existing `use_test.go` suite.
+- This is authored but unverified; local Go tests remain outstanding.
