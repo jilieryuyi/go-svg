@@ -2244,3 +2244,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 |---|---|---|---|---|---|
 | VIEWPORT-PAR-017 | SVG 1.1 Coordinate Systems; Viewports; preserveAspectRatio | Root SVG and nested SVG viewport mapping produce identical raster output for all nine alignment positions under both meet and slice, including non-zero/fractional viewBox origins | `engine_viewport_test.go`: `TestNestedSVGViewportMappingMatchesRootViewportRaster` | Expanded regression matrix authored/committed — runtime unverified | Validate all 18 alignment/mode combinations against runtime output and an independent renderer |
 
+
+
+## L1593 — ClipPath inheritance isolation across use instances
+
+| ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-USE-INHERIT-016 | SVG 1.1 Clipping Paths; SVG Use Element; CSS Inheritance and Cascade | A referenced descendant with explicit clip-path: inherit resolves against each use instance's inherited style context; clipped and unclipped sibling instances remain isolated | engine_viewport_test.go: TestClipPathUseInstanceInheritanceIsIsolatedAcrossSiblings | Pixel regression authored/committed — runtime unverified | Execute focused/full tests; compare per-instance clip output with an independent renderer; audit nested use chains and inherited CSS custom properties |
