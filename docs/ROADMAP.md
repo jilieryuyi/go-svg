@@ -15212,3 +15212,11 @@ Source review confirms `renderPathElement` falls back to the ordinary display te
 **Validation: authored / source-reviewed / runtime-unverified.** No claim of Go test execution or independent browser parity is made.
 
 Next L1450: add a renderer-level regression proving a pathLength-only measurement pass that exceeds the arc cap does not reject an otherwise renderable path; verify the resulting dash calibration remains finite and bounded, and ordinary/no-pathLength output remains unchanged.
+
+## 2026-12-18 — SVG conformance L1450 renderer-level pathLength fallback
+
+Added `TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap` to the existing `paint_test.go`. The fixture verifies the regular display tessellation succeeds while the tighter pathLength measurement pass exceeds the arc sampling ceiling, then renders through the public API with and without pathLength. With no dash pattern, the output must remain pixel-identical and retain its visible straight stroke. This tests the renderer fallback branch rather than only the lower-level parser boundary.
+
+**Validation: authored / source-reviewed / runtime-unverified.** No production change was necessary.
+
+Next L1451: verify that dashed strokes use the retained fallback measurement geometry deterministically when the tight measurement pass fails; include a non-scaling-stroke case and a transformed path case, with an independent expected dash-phase calculation.
