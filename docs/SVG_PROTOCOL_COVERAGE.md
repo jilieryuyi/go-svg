@@ -11047,3 +11047,8 @@ Added an explicit overflow=hidden nested viewport with descendant geometry cross
 ## 2026-12-18 — Nested SVG alignment increment L1548
 
 Added xMinYMin meet and xMaxYMax meet cases to exercise opposite horizontal/vertical letterbox alignment extremes. Pixel assertions cover the expected mapped shape and empty regions. Source remains runtime-unverified; intermediate alignments and the full preserveAspectRatio matrix are not covered.
+
+
+## 2026-12-18 — Nested SVG fractional viewport coverage L1549
+
+Implementation inspection found `compositeNestedSVGViewport` used one inverse-mapped pixel-center sample, producing binary edge inclusion for fractional viewport boundaries. Replaced it with deterministic 4×4 supersampling and added a fractional-x viewport regression for partial alpha. This is a targeted rasterization improvement; runtime tests and independent-renderer alpha comparison remain pending.
