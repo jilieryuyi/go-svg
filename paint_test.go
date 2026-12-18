@@ -3357,3 +3357,51 @@ func TestSVGStrokeZeroDashAfterZeroGapRetainsIndependentCapEvent(t *testing.T) {
 		}
 	}
 }
+
+
+// L1403: pathLength calibrates absolute dash lengths and offsets, but not
+// viewport-relative percentages. The latter are already resolved against the
+// current viewport and remain unchanged when pathLength is present.
+func TestSVGPathLengthDoesNotScalePercentageDashComponents(t *testing.T) {
+ render := func(pathLength, dashArray, dashOffset string) *image.RGBA {
+  t.Helper()
+  attribute := ""
+  if pathLength != "" { attribute = `pathLength="` + pathLength + `"` }
+  source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">
+   <path d="M1 10 H39" ` + attribute + ` fill="none" stroke="black" stroke-width="2"
+    stroke-dasharray="` + dashArray + `" stroke-dashoffset="` + dashOffset + `"/>
+  </svg>`)
+  img, err := Render(source, Options{Width: 40, Height: 20})
+  if err != nil { t.Fatalf("Render(pathLength=%q dasharray=%q dashoffset=%q): %v", pathLength, dashArray, dashOffset, err) }
+  return img
+ }
+ pixel := func(img *image.RGBA, x int) uint8 { return color.NRGBAModel.Convert(img.At(x, 10)).(color.NRGBA).A }
+ t.Run("percentage dasharray is not calibrated", func(t *testing.T) {
+  without := render("", "10% 10%", "0")
+  with := render("10", "10% 10%", "0")
+  for x := 1; x < 39; x++ {
+   if a, b := pixel(without, x), pixel(with, x); a != b {
+    t.Fatalf("alpha at x=%d changed from %d to %d when pathLength was added", x, a, b)
+   }
+  }
+ })
+ t.Run("percentage dashoffset is not calibrated", func(t *testing.T) {
+  without := render("", "4 4", "10%")
+  with := render("10", "4 4", "10%")
+  for x := 1; x < 39; x++ {
+   if a, b := pixel(without, x), pixel(with, x); a != b {
+    t.Fatalf("alpha at x=%d changed from %d to %d when pathLength was added", x, a, b)
+   }
+  }
+ })
+ t.Run("mixed absolute and percentage entries", func(t *testing.T) {
+  without := render("", "2 10%", "0")
+  with := render("10", "2 10%", "0")
+  if pixel(without, 3) == 0 || pixel(with, 3) != 0 {
+   t.Fatalf("absolute dash component was not independently calibrated: without=%d with=%d", pixel(without, 3), pixel(with, 3))
+  }
+  if pixel(with, 5) == 0 {
+   t.Fatalf("mixed percentage gap should remain viewport-relative after calibration")
+  }
+ })
+}
