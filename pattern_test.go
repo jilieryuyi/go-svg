@@ -18095,3 +18095,22 @@ func TestPatternSVG11ClipCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L1504: Pattern clip:rect() resolves ex against the Pattern's selected
+// font metric rather than silently using the 0.5em fallback.
+func TestPatternSVG11ClipUsesSelectedFontXHeight(t *testing.T) {
+	tile := image.NewRGBA(image.Rect(0, 0, 64, 64))
+	for y := 0; y < 64; y++ {
+		for x := 0; x < 64; x++ {
+			tile.SetRGBA(x, y, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+		}
+	}
+	applyPatternClipRect(tile, nil, "rect(0, 4ex, 4ex, 0)", identity(), 64, 64, 20, 12.4)
+	if got := tile.RGBAAt(45, 45).A; got != 255 {
+		t.Fatalf("pixel inside selected x-height clip alpha=%d, want 255", got)
+	}
+	if got := tile.RGBAAt(55, 55).A; got != 0 {
+		t.Fatalf("pixel outside selected x-height clip alpha=%d, want 0", got)
+	}
+}
