@@ -2769,8 +2769,8 @@ Added end-to-end Render regressions in the existing filter_test.go for an href-d
 
 Forward feConvolveMatrix execution already transforms kernelUnitLength through the effective primitiveUnits/target matrix. The clipped reverse-input analyzer previously passed the raw target transform directly to filterPrimitiveRequiredInputBounds, so objectBoundingBox filters could request an undersized source tile even though the forward sampler used a scaled kernel.
 
-Updated the reverse dependency path to obtain convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget) and use that exact affine matrix when projecting the kernel footprint. Added TestSVGFilterConvolveRequiredInputRegionsUseObjectBoundingBoxPrimitiveUnits in the existing filter_test.go, covering a non-square 10×6 target and independent X/Y expansion.
+Updated the reverse dependency path to obtain convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget) and use that exact affine matrix when projecting the kernel footprint. Added TestSVGFilterConvolveRequiredInputRegionsUseObjectBoundingBoxPrimitiveUnits in the existing filter_test.go, covering a non-square 10×6 target and independent X/Y expansion. Added TestSVGFilterConvolveRequiredInputRegionsRespectHrefPrimitiveUnits to cover inherited objectBoundingBox and a derived userSpaceOnUse override in the dependency planner.
 
 - Status: **Code and regression source committed; runtime-unverified**.
-- Progress: **3/4 tasks complete (75%)** — forward/reverse matrix parity, objectBoundingBox regression, and implementation review; href inheritance/local override end-to-end coverage and executed validation remain.
+- Progress: **4/4 implementation and regression-source tasks complete**; focused/full Go execution and independent-renderer comparison remain.
 - No new test file; convolution dependency tests remain grouped in filter_test.go.
