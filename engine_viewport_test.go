@@ -17919,3 +17919,35 @@ func TestUseReferencedSVGYMaxSliceOverflowUnderTransformedAncestor(t *testing.T)
   })
  }
 }
+
+
+// L1609: a slice-mapped referenced SVG nested inside a symbol contributes its
+// own overflow clip; the enclosing symbol viewport independently clips the
+// nested use's visible overflow after both coordinate mappings are composed.
+func TestNestedUseReferencedSVGSliceOverflowComposesSymbolViewport(t *testing.T) {
+ for _,tc:=range []struct{
+  name,innerOverflow,outerOverflow string
+  innerOutside,outerOutside bool
+ }{
+  {name:"both-visible",innerOverflow:"visible",outerOverflow:"visible",innerOutside:true,outerOutside:true},
+  {name:"inner-hidden-outer-visible",innerOverflow:"hidden",outerOverflow:"visible",innerOutside:false,outerOutside:false},
+  {name:"inner-visible-outer-hidden",innerOverflow:"visible",outerOverflow:"hidden",innerOutside:true,outerOutside:false},
+ } {
+  t.Run(tc.name,func(t *testing.T) {
+   src:=`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><defs>`+
+    `<svg id="sliceTarget" viewBox="0 0 10 10" preserveAspectRatio="xMidYMax slice" overflow="`+tc.innerOverflow+`"><rect x="-2" y="0" width="14" height="5" fill="teal"/></svg>`+
+    `<symbol id="outerSymbol" viewBox="0 0 20 10" overflow="`+tc.outerOverflow+`"><use href="#sliceTarget" x="0" y="5" width="20" height="10"/></symbol>`+
+    `</defs><use href="#outerSymbol" x="10" y="10" width="20" height="10"/></svg>`
+   img,err:=Render([]byte(src),Options{Width:40,Height:30})
+   if err!=nil { t.Fatalf("Render(nested slice use) error = %v",err) }
+   for _,p:=range []struct{x,y int; want bool; label string}{
+    {12,12,tc.innerOutside,"outside inner viewport but inside outer viewport"},
+    {31,12,tc.outerOutside,"outside outer symbol viewport"},
+    {12,17,true,"inside both viewports"},
+   } {
+    got:=img.RGBAAt(p.x,p.y).A==255
+    if got!=p.want { t.Errorf("%s pixel (%d,%d) visible=%v, want %v",p.label,p.x,p.y,got,p.want) }
+   }
+  })
+ }
+}
