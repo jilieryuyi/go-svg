@@ -855,6 +855,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	nestedViewportClip := false
 	clipTransform := identity()
 	clipX, clipY, clipWidth, clipHeight := 0.0, 0.0, 0.0, 0.0
+	legacyClipBounds := floatBounds{}
+	legacyClipInverse := affineInverse{}
+	legacyClipInverseOK := false
 	if n.name == "svg" {
 		parentWidth, parentHeight := viewportWidth, viewportHeight
 		if parentWidth <= 0 || parentHeight <= 0 {
@@ -870,7 +873,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// dimension is explicit. Keep the filter-specialized path aligned with
 		// ordinary rendering's computed overflow semantics: initial, unset,
 		// auto, and invalid values resolve to visible rather than clipping.
-		nestedViewportClip = physicalWidth > 0 && physicalHeight > 0 && nestedSVGViewportClipsOverflow(n)
+		groupStyle := styleFor(n, parent)
+		legacyClipBounds, _ = svg11ClipBounds(groupStyle.clip, n, physicalWidth, physicalHeight, groupStyle.fontSize)
+		// The nested SVG's legacy clip and viewport overflow are post-filter
+		// clipping effects. Keep the complete SourceGraphic while evaluating
+		// primitives, then apply these clips to the final filter result.
+		nestedViewportClip = physicalWidth > 0 && physicalHeight > 0 &&
+			(nestedSVGViewportClipsOverflow(n) || strings.EqualFold(strings.TrimSpace(groupStyle.clip), "auto"))
+		if legacyClipBounds.valid {
+			userTransform, _, mapErr := nestedSVGViewportMatrix(n, clipTransform, physicalWidth, physicalHeight,
+				parentWidth, parentHeight, groupStyle.fontSize, rootComputedFontSize(n))
+			if mapErr != nil { return mapErr }
+			legacyClipInverse, legacyClipInverseOK = newAffineInverse(userTransform)
+		}
 		_, _, viewBoxWidth, viewBoxHeight, hasViewBox, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		if hasViewBox {
@@ -1221,8 +1236,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	opacity:=styleFor(n,parent).opacity
 	opacity=math.Max(0,math.Min(1,opacity))
 	clone:=*n;clone.attrs=make(map[string]string,len(n.attrs))
-	for k,v:=range n.attrs {if k!="filter" && k!="opacity"{clone.attrs[k]=v}}
-	if raw,ok:=clone.attrs["style"];ok {decls:=cssDeclarations(raw);delete(decls,"filter");delete(decls,"opacity");var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)};clone.attrs["style"]=strings.Join(kept,";")}
+	for k,v:=range n.attrs {if k!="filter" && k!="opacity" && !(n.name=="svg" && k=="clip"){clone.attrs[k]=v}}
+	if raw,ok:=clone.attrs["style"];ok {
+		decls:=cssDeclarations(raw)
+		delete(decls,"filter");delete(decls,"opacity")
+		if n.name=="svg" { decls["clip"]="auto"; decls["overflow"]="visible" }
+		var kept []string;for k,v:=range decls{kept=append(kept,k+":"+v)}
+		clone.attrs["style"]=strings.Join(kept,";")
+	} else if n.name=="svg" {
+		clone.attrs["style"]="clip:auto;overflow:visible"
+	}
 	if needsSource {
 		if err := renderNode(source, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
 			return err
@@ -1918,6 +1941,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if !clipInverseOK { continue }
 			ux, uy, ok := clipInverse.point(clipTransform, float64(x)+0.5, float64(y)+0.5)
 			if !ok || ux < clipX || ux >= clipX+clipWidth || uy < clipY || uy >= clipY+clipHeight { continue }
+		}
+		if legacyClipBounds.valid {
+			if !legacyClipInverseOK { continue }
+			ux, uy, ok := legacyClipInverse.point(clipTransform, float64(x)+0.5, float64(y)+0.5)
+			if !ok || ux < legacyClipBounds.minX || ux >= legacyClipBounds.maxX ||
+				uy < legacyClipBounds.minY || uy >= legacyClipBounds.maxY { continue }
 		}
 		i:=current.PixOffset(x,y);a:=current.Pix[i+3];if a==0 || opacity==0{continue}
 		outA:=uint8(math.Round(float64(a)*opacity))
