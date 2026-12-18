@@ -12715,3 +12715,13 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Runtime tests and independent browser comparison.
 
 Runtime and protocol conformance acceptance remain pending.
+### Marker overflow cascade and viewport clipping (L1836)
+
+- [x] Cover SVG Marker UA default overflow clipping.
+- [x] Cover explicit `overflow:hidden` and `overflow:visible`.
+- [x] Cover CSS-wide `initial` and `unset` values.
+- [x] Cover `inherit` from visible and hidden parent values.
+- [x] Assert both outside-viewport behavior and inside-viewport painting.
+- [ ] Runtime tests and independent browser comparison.
+
+Runtime and protocol conformance acceptance remain pending.
