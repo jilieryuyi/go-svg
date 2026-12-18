@@ -1985,3 +1985,10 @@ SVG 1.1 §8.3 treats an elliptical arc with either radius equal to zero as a str
 ### PATH-MARKER-VERTEX-001 — implementation correction
 
 The closepath metadata now copies the first segment's outgoing tangent onto the repeated closing endpoint, in addition to retaining the closing segment's incoming tangent. This models the SVG 1.1 §11.6.3 rule that the final vertex of a closed subpath coincides with its initial vertex. Regression assertion: `TestParsePathMarkerVertexAndTangentMetadata`. Evidence state: source and test authored/committed; runtime-unverified. Normative reference: https://www.w3.org/TR/SVG11/painting.html#MarkerProperties
+
+
+## L1475 — degenerate curve and arc endpoint tangents
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| PATH-MARKER-TANGENT-002 | SVG 1.1 §11.6.3 marker orientation; §8.3.6 cubic, §8.3.7 quadratic, §8.3.8 arc | Cubic/quadratic endpoint tangent selection falls through coincident control points to the next available derivative; zero-radius arcs use their endpoint chord; fully collapsed curves retain zero derivative vectors | `path_parser_test.go`: `TestParsePathDegenerateCurveAndArcEndpointTangents` | Authored — unverified | Determine consumer-level orientation for zero vectors and zero-length line segments, including neighboring non-zero segments |
