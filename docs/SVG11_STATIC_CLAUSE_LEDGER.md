@@ -1894,3 +1894,11 @@ No production change; shared source dispatch was already present. Evidence statu
 | ID | Implementation safety area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
 | CLIP-DB-054 | Temporary surface budget and reference-stack cleanup | Failure in the nested resource-level intersection path releases every intermediate layer/mask reservation, clears ClipPath recursion state, and permits retry with the same budget | `clip_test.go`: `TestClipPathResourceIntersectionBudgetFailureRestoresState`; `engine.go`: deferred release callbacks | Authored — unverified | Execute test; verify failure occurs at the intended nested mask allocation and no additional mutable state escapes |
+
+
+## L1297 — invalid nested ClipPath IRI and clipPathUnits recovery
+
+| ID | SVG/CSS value-processing area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| CLIP-DB-055 | `clip-path` URL value parsing and local resource resolution | Malformed, unresolved local, and external resource-level IRIs do not create an empty intersection mask; the valid outer ClipPath geometry remains rendered | `clip_test.go`: `TestClipPathResourceInvalidIRILeavesResourceGeometryUnclipped` | Authored — unverified | Confirm exact SVG 1.1/CSS invalid-value and external-reference behavior before claiming normative conformance |
+| CLIP-DB-056 | Renderer handling of unsupported `clipPathUnits` | Invalid units in a nested resource intersection produce the renderer's explicit unsupported-value error, unwind all surfaces/stacks, and allow retry after correction | `clip_test.go`: `TestClipPathNestedInvalidUnitsRestoresBudgetAndStack` | Authored — unverified; implementation policy | Explicit error is this renderer's policy; do not describe it as the only SVG-mandated recovery |
