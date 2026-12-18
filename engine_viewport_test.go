@@ -17426,3 +17426,55 @@ func TestClipPathCascadePrecedenceAndRollback(t *testing.T) {
   })
  }
 }
+
+// L1591: important declarations reverse named-layer order; an important
+// declaration in an earlier layer outranks later layers and inline important.
+func TestClipPathImportantLayerOrderingAndInlinePriority(t *testing.T) {
+ cases := []struct { name, rules, inline string; left, right bool }{
+  {name: "earlier important layer beats later layer", rules: "@layer first, second; @layer first { #target { clip-path: url(#left) !important; } } @layer second { #target { clip-path: url(#right) !important; } }", left: true, right: false},
+  {name: "named important layer beats inline important", rules: "@layer named { #target { clip-path: url(#right) !important; } }", inline: "clip-path: url(#left) !important", left: false, right: true},
+  {name: "unlayered important loses to named important", rules: "@layer named { #target { clip-path: url(#right) !important; } } #target { clip-path: url(#left) !important; }", left: false, right: true},
+ }
+ for _, tc := range cases {
+  t.Run(tc.name, func(t *testing.T) {
+   inline := ""; if tc.inline != "" { inline = " style=\"" + tc.inline + "\"" }
+   src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><style>` + tc.rules + `</style>` +
+    `<defs><clipPath id="left"><rect width="8" height="12"/></clipPath><clipPath id="right"><rect x="8" width="8" height="12"/></clipPath></defs>` +
+    `<rect id="target" width="16" height="12" fill="teal"` + inline + `/></svg>`
+   img, err := Render([]byte(src), Options{Width: 16, Height: 12})
+   if err != nil { t.Fatalf("Render() error = %v", err) }
+   left, right := img.RGBAAt(3, 6).A == 255, img.RGBAAt(12, 6).A == 255
+   if left != tc.left || right != tc.right { t.Fatalf("visible halves = (%v,%v), want (%v,%v)", left, right, tc.left, tc.right) }
+  })
+ }
+}
+
+// L1591: revert-layer removes only the winning layer, then re-runs the
+// important cascade; it must not accidentally select a normal declaration.
+func TestClipPathImportantRevertLayerFallsThroughRemainingImportantLayers(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><style>` +
+  `@layer first, second, third;` +
+  `@layer first { #target { clip-path: url(#left) !important; } }` +
+  `@layer second { #target { clip-path: url(#right) !important; } }` +
+  `@layer third { #target { clip-path: revert-layer !important; } }` +
+  `</style><defs><clipPath id="left"><rect width="8" height="12"/></clipPath><clipPath id="right"><rect x="8" width="8" height="12"/></clipPath></defs>` +
+  `<rect id="target" width="16" height="12" fill="teal"/></svg>`
+ img, err := Render([]byte(src), Options{Width: 16, Height: 12})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ if img.RGBAAt(3, 6).A != 255 || img.RGBAAt(12, 6).A != 0 {
+  t.Fatalf("revert-layer visible halves = (%d,%d), want left-only", img.RGBAAt(3,6).A, img.RGBAAt(12,6).A)
+ }
+}
+
+// L1591: an invalid winning declaration computes to the initial value; it
+// does not revive a lower-priority presentation hint after the cascade.
+func TestClipPathInvalidWinningDeclarationDoesNotRevealPresentationHint(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12"><style>#target { clip-path: url(#unterminated; }</style>` +
+  `<defs><clipPath id="left"><rect width="8" height="12"/></clipPath></defs>` +
+  `<rect id="target" width="16" height="12" fill="teal" clip-path="url(#left)"/></svg>`
+ img, err := Render([]byte(src), Options{Width: 16, Height: 12})
+ if err != nil { t.Fatalf("Render() error = %v", err) }
+ if img.RGBAAt(3, 6).A != 255 || img.RGBAAt(12, 6).A != 255 {
+  t.Fatalf("invalid winning declaration unexpectedly exposed presentation clip: left=%d right=%d", img.RGBAAt(3,6).A, img.RGBAAt(12,6).A)
+ }
+}
