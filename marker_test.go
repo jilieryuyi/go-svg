@@ -14237,3 +14237,81 @@ func TestMarkerNamedLayerImportantBeatsInlineImportantAcrossShorthand(t *testing
 		t.Fatalf("named-layer important shorthand = %q, want url(#layered)", got)
 	}
 }
+
+// L1824: nested and anonymous cascade layers must remain distinct candidates
+// for Marker shorthand and longhands, including reversed important ordering.
+func TestMarkerNestedLayerCascadeAcrossShorthandAndLonghand(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, property, want string
+	}{
+		{
+			name: "later nested layer wins normal cascade",
+			stylesheet: "@layer outer { @layer first { .shape { marker: url(#first); } } @layer second { .shape { marker-start: url(#second); } } }",
+			property: "marker-start", want: "url(#second)",
+		},
+		{
+			name: "earlier nested layer wins important cascade",
+			stylesheet: "@layer outer { @layer first { .shape { marker: url(#first) !important; } } @layer second { .shape { marker-start: url(#second) !important; } } }",
+			property: "marker-start", want: "url(#first)",
+		},
+		{
+			name: "parent layer beats nested layer for important",
+			stylesheet: "@layer outer { .shape { marker: url(#parent) !important; } @layer inner { .shape { marker-mid: url(#inner) !important; } } }",
+			property: "marker-mid", want: "url(#parent)",
+		},
+		{
+			name: "nested layer beats parent layer for normal",
+			stylesheet: "@layer outer { .shape { marker-end: url(#parent); } @layer inner { .shape { marker: url(#inner); } } }",
+			property: "marker-end", want: "url(#inner)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			style := &svgNode{name: "style", parent: root, text: tc.stylesheet}
+			root.children = []*svgNode{style}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			if got := computedMarkerProperty(node, tc.property, "none", nil); got != tc.want {
+				t.Fatalf("%s = %q, want %q", tc.property, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMarkerAnonymousLayerCascadeAcrossShorthandAndLonghand(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, property, want string
+	}{
+		{
+			name: "later anonymous layer wins normal cascade",
+			stylesheet: "@layer { .shape { marker: url(#anonymous-first); } } @layer { .shape { marker-start: url(#anonymous-second); } }",
+			property: "marker-start", want: "url(#anonymous-second)",
+		},
+		{
+			name: "earlier anonymous layer wins important cascade",
+			stylesheet: "@layer { .shape { marker: url(#anonymous-first) !important; } } @layer { .shape { marker-start: url(#anonymous-second) !important; } }",
+			property: "marker-start", want: "url(#anonymous-first)",
+		},
+		{
+			name: "anonymous important beats unlayered important",
+			stylesheet: "@layer { .shape { marker: url(#anonymous) !important; } } .shape { marker-end: url(#unlayered) !important; }",
+			property: "marker-end", want: "url(#anonymous)",
+		},
+		{
+			name: "unlayered normal beats anonymous normal",
+			stylesheet: "@layer { .shape { marker-mid: url(#anonymous); } } .shape { marker: url(#unlayered); }",
+			property: "marker-mid", want: "url(#unlayered)",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{}}
+			style := &svgNode{name: "style", parent: root, text: tc.stylesheet}
+			root.children = []*svgNode{style}
+			node := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape"}}
+			if got := computedMarkerProperty(node, tc.property, "none", nil); got != tc.want {
+				t.Fatalf("%s = %q, want %q", tc.property, got, tc.want)
+			}
+		})
+	}
+}
