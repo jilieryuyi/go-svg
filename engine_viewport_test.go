@@ -18012,3 +18012,55 @@ func TestNestedUseSliceOverflowIntersectsInnerAndOuterClipPaths(t *testing.T) {
   }
  }
 }
+
+
+// L1612: rotated and non-uniformly scaled ancestors must preserve the
+// intersection semantics of nested use-instance ClipPaths around slice-mapped
+// referenced SVG viewports. The combined result may never paint outside either
+// independently rendered clip, and each clip must remove some paint.
+func TestRotatedScaledNestedUseSliceClipPathsRemainIntersected(t *testing.T) {
+ render := func(innerClip, outerClip bool) *image.RGBA {
+  inner := ""
+  outer := ""
+  if innerClip { inner = ` clip-path="url(#innerClip)"` }
+  if outerClip { outer = ` clip-path="url(#outerClip)"` }
+  src := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="70"><defs>` +
+   `<clipPath id="innerClip" clipPathUnits="userSpaceOnUse"><rect x="1" y="1" width="10" height="8"/></clipPath>` +
+   `<clipPath id="outerClip" clipPathUnits="userSpaceOnUse"><rect x="5" y="0" width="10" height="10"/></clipPath>` +
+   `<svg id="sliceTarget" viewBox="0 0 10 10" preserveAspectRatio="xMaxYMid slice" overflow="visible"><rect x="-2" y="-2" width="24" height="14" fill="olive"/></svg>` +
+   `<symbol id="outerSymbol" viewBox="0 0 20 10" overflow="visible"><use href="#sliceTarget" x="0" y="0" width="20" height="10"` + inner + `/></symbol>` +
+   `</defs><g transform="translate(30 12) rotate(17) scale(1.3 0.85)"><use href="#outerSymbol" x="0" y="0" width="20" height="10"` + outer + `/></g></svg>`
+  img, err := Render([]byte(src), Options{Width:80, Height:70})
+  if err != nil { t.Fatalf("Render(innerClip=%v, outerClip=%v): %v", innerClip, outerClip, err) }
+  rgba, ok := img.(*image.RGBA)
+  if !ok {
+   bounds := img.Bounds()
+   rgba = image.NewRGBA(bounds)
+   draw.Draw(rgba, bounds, img, bounds.Min, draw.Src)
+  }
+  return rgba
+ }
+
+ unrestricted := render(false, false)
+ innerOnly := render(true, false)
+ outerOnly := render(false, true)
+ combined := render(true, true)
+ var retained, innerExcluded, outerExcluded int
+ for y := combined.Bounds().Min.Y; y < combined.Bounds().Max.Y; y++ {
+  for x := combined.Bounds().Min.X; x < combined.Bounds().Max.X; x++ {
+   base := unrestricted.RGBAAt(x,y).A
+   in := innerOnly.RGBAAt(x,y).A
+   out := outerOnly.RGBAAt(x,y).A
+   both := combined.RGBAAt(x,y).A
+   if both > in || both > out {
+    t.Fatalf("combined nested clips escaped an individual clip at (%d,%d): both=%d inner=%d outer=%d", x,y,both,in,out)
+   }
+   if both > 0 { retained++ }
+   if base > 0 && in == 0 { innerExcluded++ }
+   if base > 0 && out == 0 { outerExcluded++ }
+  }
+ }
+ if retained == 0 || innerExcluded == 0 || outerExcluded == 0 {
+  t.Fatalf("clip interaction did not exercise all regions: retained=%d innerExcluded=%d outerExcluded=%d", retained,innerExcluded,outerExcluded)
+ }
+}
