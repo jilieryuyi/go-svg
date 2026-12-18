@@ -9731,7 +9731,7 @@ Added `TestSVGNonScalingStrokeDashSegmentationUsesAffineHostDistance` in the exi
 Added to the existing `paint_test.go`:
 
 - `TestSVGNonScalingStrokeDashSegmentationUnderReflection`: negative-determinant reflection, host-space dash lengths, and positive dash-offset phase measured from the transformed path start.
-- `TestSVGNonScalingStrokeClosedDashRunMergesAcrossSeam`: closed square path with the final on-run joined to the initial on-run across the closure point; the seam vertex must occur exactly once inside the merged run.
+- `TestSVGNonScalingStrokeClosedDashRunsRemainSeparateAtSeam`: closed square path with the final on-run joined to the initial on-run across the closure point; the seam vertex must occur exactly once inside the merged run.
 
 **Evidence status: authored / runtime-unverified.** Endpoint expectations were derived by tracing the current dash traversal and seam-merging logic; tests have not run. L1392–L1394 pixel/geometry tests also remain unexecuted. Independent SVG renderer comparison is still outstanding, as is the existing CI pre-test CLI import issue (deferred per project direction).
 
@@ -9875,3 +9875,12 @@ No production change was made in this normative audit. The current parser record
 
 
 L1401 follow-up: added `TestSVGManualClosureRemainsOpenAtStrokeSeam` to distinguish a manual lineto closure from `Z`: the closed contour is linecap-independent, while the manually returned open contour changes when linecap changes. This closes the explicit regression gap in the closepath-versus-lineto distinction at source/test-authoring level; runtime and reference comparison remain outstanding.
+
+
+## Active SVG protocol coverage — L1402 correction: closed-path dash seam intervals (2026-12-18)
+
+A normative re-audit of SVG 2 Painting §13.5.7 found that the earlier L1395 assumption that first/last dash runs should merge across a closed-path seam was not supported by the dash-position algorithm. The algorithm emits distance intervals per subpath, adds a start cap and an end cap to each dash interval, and joins only the interior path segments belonging to that interval. It does not wrap the final interval into the initial interval merely because their geometric endpoints coincide.
+
+Corrected `engine.go:splitDashRuns` to stop merging the first and last dash runs at a closed seam. Reworked the existing `paint_test.go` regression as `TestSVGNonScalingStrokeClosedDashRunsRemainSeparateAtSeam`, asserting the four expected intervals on a closed square for `stroke-dasharray="3 2"`. No new test file was created.
+
+This intentionally reverses the L1395 seam-merge expectation. The existing test remains runtime-unverified; execute it and compare cap rendering with a named browser/reference renderer before accepting the behavior. Normative reference: https://www.w3.org/TR/SVG/latest/painting.html#Computing the shape of the stroke (dash positions and stroke shape algorithm).
