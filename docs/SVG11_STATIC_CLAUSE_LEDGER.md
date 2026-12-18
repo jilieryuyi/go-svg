@@ -1375,12 +1375,12 @@ Evidence remains **Authored — unverified**. This reconciliation narrows the cl
 
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-038 | §5.8.5 `systemLanguage`; §5.8.1 `switch` | User-preferred language is matched against an equal or more specific `systemLanguage` tag using the specified hyphen-delimited prefix direction; nested switch chooses its own first eligible child | `clip_test.go`: `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified | Audit empty/malformed values and language-list edge cases |
+| CLIP-DB-039 | §5.8.5 `systemLanguage` | User-preferred language is matched against an equal or more specific `systemLanguage` tag using the specified hyphen-delimited prefix direction; this token-level behavior is independent of ClipPath child content | `clip_test.go`: `TestConditionalProcessingTokenAndLanguageBoundaries` | Authored — unverified | Audit malformed tags and preference ordering against SVG 1.1 language matching |
 
 
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-039 | §5.8.3–§5.8.5 conditional test values | Empty test lists evaluate false; all required tokens must be supported; a preferred language equals or prefixes a listed language tag, not the reverse | `clip_test.go`: `TestConditionalProcessingTokenAndLanguageBoundaries`, `TestClipPathSwitchSelectsFirstEligibleChild` | Authored — unverified | Audit test-attribute applicability on referenced resource roots and descendants |
+| CLIP-DB-039 | §5.8.3–§5.8.5 conditional test values | Empty test lists evaluate false; all required tokens must be supported; a preferred language equals or prefixes a listed language tag, not the reverse | `clip_test.go`: `TestConditionalProcessingTokenAndLanguageBoundaries` | Authored — unverified | Audit test-attribute applicability on referenced resource roots and descendants |
 
 
 | ID | SVG clause area | Behavior under review | Regression location | Evidence state | Open audit question |
@@ -1792,8 +1792,8 @@ No production change; shared source dispatch was already present. Evidence statu
 | CLIP-DB-036 | §14.3.5 ClipPath content model | Nested svg is a container element and is not an allowed SVG 1.1 ClipPath child; reject it instead of treating nested viewport rendering as SVG 1.1 coverage | `clip_test.go`: `TestClipPathNestedSVGChildIsRejectedBySVG11ContentModel` | Authored — unverified; rejected by implementation | If nested svg support is desired, track it as a separately scoped extension and test against SVG 2, not the SVG 1.1 denominator |
 
 
-## L1281 — conditional processing on the ClipPath resource
+## L1281 — switch child rejected by SVG 1.1 ClipPath content model
 
 | ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|
-| CLIP-DB-037 | §5.8 Conditional Processing; §14.3.5 ClipPath attributes/content model | systemLanguage and requiredFeatures are evaluated on the clipPath resource; switch is not an allowed child in the SVG 1.1 ClipPath content model | `clip_test.go`: `TestClipPathConditionalProcessingAppliesToResource`, `TestClipPathSwitchChildIsRejectedBySVG11ContentModel` | Authored — unverified | Execute matching/nonmatching language and feature cases; verify resource-level skip behavior against an independent renderer |
+| CLIP-DB-040 | §14.3.5 ClipPath content model | switch is not an allowed ClipPath child; reject the invalid child rather than applying switch selection inside the resource | `clip_test.go`: `TestClipPathSwitchChildIsRejectedBySVG11ContentModel` | Authored — unverified | Confirm error handling and keep switch coverage in its own valid content context |
