@@ -8973,7 +8973,7 @@ Next L1314: audit escaped whitespace and Unicode whitespace-like code points thr
 
 Status: regression authored and committed — **unverified**. A local checkout/test attempt could not start because the environment cannot resolve `github.com`; no Go test or CI pass is claimed.
 
-Next L1317: compare result-name matching and input fallback against the Filter Effects normative text for duplicate names, forward references, and unresolved references, then add any missing render-level cross-checks for result-region tracking.
+Next L1319: audit whether input fallback for secondary slots and merge nodes matches the specification's unspecified-input semantics, and add rendered checks for duplicate result names consumed by `in2` and `feMergeNode`.
 
 
 ## L1314 — preserve escaped whitespace in Filter identifier lookup (2026-12-18)
@@ -9008,3 +9008,14 @@ Next L1316: run a complete static audit of SVG Filter identifier normalization f
 Status: tests committed, execution unverified. The code-level audit found the parser's attribute-key isolation and graph/runtime maps consistent with these expected rules.
 
 Next L1317: compare result-name matching and input fallback against the Filter Effects normative text for duplicate names, forward references, and unresolved references, then add any missing render-level cross-checks for result-region tracking.
+
+
+## L1317 — closest preceding duplicate result and region propagation (2026-12-18)
+
+- Cross-checked the Filter Effects normative rule: when a `result` name is repeated, a reference resolves to the closest preceding primitive with that name; forward and nonexistent references are treated as an unspecified input. See https://www.w3.org/TR/filter-effects-1/#element-attrdef-filter-primitive-in.
+- Added a grouped unit regression verifying that the dependency planner selects the closest preceding duplicate producer and that reverse region propagation requests pixels from that producer's declared subregion only; the shadowed earlier producer receives no dependency region.
+- Existing render-level duplicate-name coverage remains in place to check actual pixel selection.
+
+Status: committed; execution remains unverified because no Go test run has been performed in this environment.
+
+Next L1319: audit whether input fallback for secondary slots and merge nodes matches the specification's unspecified-input semantics, and add rendered checks for duplicate result names consumed by `in2` and `feMergeNode`.
