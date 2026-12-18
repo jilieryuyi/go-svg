@@ -2113,3 +2113,10 @@ Compatibility: all previous resolver call sites remain valid and retain the 0.5e
 | ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
 |---|---|---|---|---|---|---|
 | GEO-BOUNDS-DB-001 | SVG display property; objectBoundingBox geometry traversal; CSS font metrics | A subtree with computed `display:none` contributes no geometry and must be skipped before selected-font metric lookup | `engine.go`: `nodeGeometryBoundsWithStyle`; `engine_viewport_test.go`: `TestHiddenGeometryDoesNotResolveUnavailableFont` | `engine_viewport_test.go` | Authored — unverified | Execute focused/full tests; verify stylesheet cascade variants and ensure hidden descendants never trigger resource/provider work |
+
+
+## L1511 — computed display value before geometry/font traversal
+
+| ID | SVG/CSS clause area | Behavior under review | Implementation path | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|---|
+| GEO-BOUNDS-DB-002 | CSS Display; CSS Custom Properties; SVG objectBoundingBox geometry | Resolve custom-property substitution in the winning `display` declaration before geometry traversal; `display:none` excludes the subtree and avoids font metric lookup | `engine.go`: `svgNodeDisplayNone`, `nodeGeometryBoundsWithStyle`, `nodeGeometryBoundsWithViewport` | `engine_viewport_test.go`: `TestHiddenGeometryDoesNotResolveUnavailableFont` | Authored — unverified | Verify stylesheet layers, invalid substitution and CSS-wide keywords; execute focused/full tests |
