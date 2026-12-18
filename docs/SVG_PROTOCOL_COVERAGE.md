@@ -9150,3 +9150,10 @@ Added `TestSVGFilterGroupOpacityIsAppliedBeforeBackdropPublication` to `filter_t
 L1334's assertion was also corrected: the prior red sibling remains visible, so the expected final pixel is not transparent. Commit `0d46eae` changes the check to the expected approximately 192-alpha blue-over-red composite.
 
 Status: source tests and documentation committed; Go test execution and pixel expectations remain unverified. Next L1336 targets nested SVG viewport clipping and clip-path isolation.
+
+
+## L1336 — nested SVG viewport clipping of backdrop contribution (2026-12-18)
+
+Added `TestSVGFilterNestedSVGViewportClipLimitsBackdropPublication` to `filter_test.go`. A nested SVG viewport clips a child whose bounds extend outside it. The child filter reads the parent `BackgroundAlpha`; a later parent sibling probes the completed snapshot inside and outside the viewport. Outside pixels should include only the earlier half-alpha red sibling, while inside pixels should additionally include the clipped green contribution.
+
+Status: committed test; not executed, so pixel expectations remain unverified. Next L1337 covers explicit clip-path isolation separately.
