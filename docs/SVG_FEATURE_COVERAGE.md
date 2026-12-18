@@ -1625,3 +1625,13 @@ Text and positive-size foreignObject remain unsupported renderer capabilities. T
 | ClipPath recursion stack unwind | Added — unverified | Same test | Runtime assertion |
 | Pixel reservation preserved on failure and reusable after release | Added — unverified | Same test | Runtime assertion |
 | Retry after restoring pixel budget | Added — unverified | Same test | Runtime assertion |
+
+
+## L1297 — invalid nested resource values
+
+| Feature slice | Status | Evidence | Remaining gap |
+|---|---|---|---|
+| Malformed resource-level clip URL | Added — unverified | `clip_test.go`: `TestClipPathResourceInvalidIRILeavesResourceGeometryUnclipped` | Normative behavior cross-check |
+| Unresolved local resource fragment | Added — unverified | Same test | Normative behavior cross-check |
+| External resource IRI | Added — unverified | Same test | Normative behavior cross-check |
+| Nested invalid clipPathUnits error unwind and retry | Added — unverified | `clip_test.go`: `TestClipPathNestedInvalidUnitsRestoresBudgetAndStack` | Execute test and classify explicit error as renderer policy |
