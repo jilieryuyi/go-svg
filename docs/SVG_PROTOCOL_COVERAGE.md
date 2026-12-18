@@ -11631,3 +11631,8 @@ Direct Marker child Filters with objectBoundingBox filterUnits now use their dec
 Direct Marker child Filters with objectBoundingBox filterUnits now use their declared or default filter region as a conservative upper bound on Filter output. This does not claim primitive-level expansion or pixel parity. userSpaceOnUse filters and combined Mask/Filter or Filter/clip-path effects remain unsupported and fail closed.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+
+## 2026-12-19 — L1652 Filter-region validation hardening
+
+The Marker Filter-region subset now fails closed for href-inherited Filter resources and negative region dimensions, and validates computed region usability. Percentage objectBoundingBox coordinates and missing references are covered by focused tests. Primitive-level pixel bounds remain outside this subset.

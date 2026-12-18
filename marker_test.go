@@ -13019,3 +13019,37 @@ func TestMarkerContentGeometryBoundsRejectsFilterCombinedWithClipPath(t *testing
 	_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter, "c":clip}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
 	if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected unsupported filter plus clip-path error, got %v", err) }
 }
+
+
+func TestMarkerContentGeometryBoundsSupportsPercentageObjectBoundingBoxFilterRegion(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{"width":"10", "height":"10", "filter":"url(#f)"}}}
+	filter := &svgNode{name:"filter", attrs:map[string]string{"x":"25%", "y":"10%", "width":"50%", "height":"70%"}}
+	bounds, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if err != nil { t.Fatal(err) }
+	want := floatBounds{minX:2.5, minY:1, maxX:7.5, maxY:8, valid:true}
+	if bounds != want { t.Fatalf("percentage objectBoundingBox filter region = %#v, want %#v", bounds, want) }
+}
+
+func TestMarkerContentGeometryBoundsRejectsNegativeFilterRegionDimensions(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{"width":"10", "height":"10", "filter":"url(#f)"}}}
+	filter := &svgNode{name:"filter", attrs:map[string]string{"width":"-0.5", "height":"1"}}
+	_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected unsupported negative filter region dimension error, got %v", err) }
+}
+
+func TestMarkerContentGeometryBoundsRejectsFilterHrefInheritance(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{"width":"10", "height":"10", "filter":"url(#f)"}}}
+	filter := &svgNode{name:"filter", attrs:map[string]string{"href":"#base"}}
+	_, err := markerContentGeometryBounds(marker, map[string]*svgNode{"f":filter, "base":{name:"filter"}}, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected unsupported Filter href inheritance error, got %v", err) }
+}
+
+func TestMarkerContentGeometryBoundsRejectsMissingFilterReference(t *testing.T) {
+	marker := &svgNode{name:"marker", attrs:map[string]string{"markerWidth":"20", "markerHeight":"20"}}
+	marker.children = []*svgNode{{name:"rect", attrs:map[string]string{"width":"10", "height":"10", "filter":"url(#missing)"}}}
+	_, err := markerContentGeometryBounds(marker, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16, opacity:1})
+	if !errors.Is(err, ErrUnsupportedTransform) { t.Fatalf("expected unsupported missing Filter reference error, got %v", err) }
+}

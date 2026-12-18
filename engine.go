@@ -7842,6 +7842,11 @@ func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map
 	id := parseGradientReference(raw)
 	filter := ids[id]
 	if id == "" || filter == nil || filter.name != "filter" { return floatBounds{}, false, fmt.Errorf("%w: invalid Marker filter reference", ErrUnsupportedTransform) }
+	// Filter href inheritance can change both the region and primitive graph.
+	// Until inherited resources are resolved here, do not silently use defaults.
+	if strings.TrimSpace(filter.attrs["href"]) != "" || strings.TrimSpace(filter.attrs["xlink:href"]) != "" {
+		return floatBounds{}, false, nil
+	}
 	if !bounds.valid { return bounds, true, nil }
 	units := strings.TrimSpace(filter.attrs["filterUnits"])
 	if units != "" && units != "objectBoundingBox" { return floatBounds{}, false, nil }
@@ -7858,9 +7863,17 @@ func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map
 	}
 	x, okX := coord("x", -0.1); y, okY := coord("y", -0.1)
 	w, okW := coord("width", 1.2); h, okH := coord("height", 1.2)
-	if !okX || !okY || !okW || !okH { return floatBounds{}, false, nil }
-	if w <= 0 || h <= 0 { return floatBounds{}, true, nil }
-	return floatBounds{minX:bounds.minX+x*bounds.width(), minY:bounds.minY+y*bounds.height(), maxX:bounds.minX+(x+w)*bounds.width(), maxY:bounds.minY+(y+h)*bounds.height(), valid:true}, true, nil
+	if !okX || !okY || !okW || !okH || w < 0 || h < 0 { return floatBounds{}, false, nil }
+	if w == 0 || h == 0 { return floatBounds{}, true, nil }
+	region := floatBounds{
+		minX: bounds.minX + x*bounds.width(),
+		minY: bounds.minY + y*bounds.height(),
+		maxX: bounds.minX + (x+w)*bounds.width(),
+		maxY: bounds.minY + (y+h)*bounds.height(),
+		valid: true,
+	}
+	if !region.usable() { return floatBounds{}, false, nil }
+	return region, true, nil
 }
 
 func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useStack map[string]bool,

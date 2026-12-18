@@ -17001,3 +17001,8 @@ Direct Marker child Filters with default or explicit objectBoundingBox filterUni
 Direct Marker child Filters with default or explicit objectBoundingBox filterUnits now contribute their filter region as a conservative output bound. The region replaces source geometry bounds because Filter primitives may create pixels outside the input geometry. userSpaceOnUse filters and combined Mask/Filter or Filter/clip-path cases remain fail-closed; primitive-level expansion and host-vertex parity are still outstanding.
 
 **Progress: 2/3 tasks complete (67%); runtime validation pending.**
+
+
+## 2026-12-19 — L1652 Filter-region validation hardening
+
+Filter bounds now reject Filter href inheritance until inherited filter resources can be resolved, reject negative region dimensions, and reject degenerate/unrepresentable non-zero regions. Percentage objectBoundingBox region coordinates have focused regression coverage. Zero width or height remains an empty output region. Filter primitive output is still conservatively bounded by the filter region; this does not imply primitive raster parity.
