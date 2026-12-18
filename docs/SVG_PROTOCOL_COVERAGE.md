@@ -11250,3 +11250,16 @@ Added a pixel regression for a referenced SVG using `xMidYMax slice` with `overf
 - [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
 
 Test remains grouped in `engine_viewport_test.go`; no new test file or production code was added. Transformed nested-use composition and the complete alignment/overflow matrix remain open.
+
+
+## 2026-12-18 — L1608: transformed ancestor and referenced SVG slice overflow
+
+Added paired hidden/visible overflow rendering cases for a referenced SVG using `xMidYMax slice`, instantiated by `<use>` beneath an ancestor with translation and non-uniform scaling. Pixel assertions distinguish paint outside the transformed referenced viewport, paint inside the viewport, and paint beyond the transformed instance extent.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Exercise YMax slice mapping beneath a transformed ancestor.
+- [x] Compare hidden and visible overflow at transformed viewport boundaries.
+- [ ] Run focused/full Go tests, `go vet ./...`, and independent renderer comparison; reconcile pixel expectations.
+
+Test remains grouped in `engine_viewport_test.go`; no new test file or production code was added. A two-level nested-use chain and broader clip interaction matrix remain open.
