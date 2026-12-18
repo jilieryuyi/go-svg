@@ -5060,11 +5060,11 @@ func TestSVGPathLengthNestedTransformMatrixAcrossStrokeModes(t *testing.T) {
 // comparing calibrated dashes with explicitly computed user/host-space lengths.
 func TestSVGPathLengthNestedTransformDashCoordinates(t *testing.T) {
 	const width, height = 48, 32
-	const geometry = "d=\\\"M2 8 L14 20\\\" fill=\\\"none\\\" stroke=\\\"black\\\" stroke-width=\\\"1\\\""
+	const geometry = "d=\"M2 8 L14 20\" fill=\"none\" stroke=\"black\" stroke-width=\"1\""
 	render := func(t *testing.T, wrappers, path, vectorEffect string) *image.RGBA {
 		t.Helper()
-		element := "<path " + path + " vector-effect=\\\"" + vectorEffect + "\\\"/>"
-		source := []byte("<svg xmlns=\\\"http://www.w3.org/2000/svg\\\" width=\\\"48\\\" height=\\\"32\\\">" + strings.Replace(wrappers, "%s", element, 1) + "</svg>")
+		element := "<path " + path + " vector-effect=\"" + vectorEffect + "\"/>"
+		source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"32\">" + strings.Replace(wrappers, "%s", element, 1) + "</svg>")
 		img, err := Render(source, Options{Width: width, Height: height})
 		if err != nil { t.Fatalf("Render vector-effect=%q path=%q: %v", vectorEffect, path, err) }
 		return img
@@ -5081,12 +5081,12 @@ func TestSVGPathLengthNestedTransformDashCoordinates(t *testing.T) {
 	}{
 		{
 			name: "nested non-uniform scale",
-			wrappers: "<g transform=\\\"translate(4 3)\\\"><g transform=\\\"scale(2 0.75)\\\">%s</g></g>",
+			wrappers: "<g transform=\"translate(4 3)\"><g transform=\"scale(2 0.75)\">%s</g></g>",
 			hostDash: math.Hypot(24, 9) / 6,
 		},
 		{
 			name: "rotation followed by nested non-uniform scale",
-			wrappers: "<g transform=\\\"translate(8 5)\\\"><g transform=\\\"scale(2 0.75)\\\"><g transform=\\\"rotate(30)\\\">%s</g></g></g>",
+			wrappers: "<g transform=\"translate(8 5)\"><g transform=\"scale(2 0.75)\"><g transform=\"rotate(30)\">%s</g></g></g>",
 			hostDash: rotatedHostDash,
 		},
 	}
@@ -5097,9 +5097,9 @@ func TestSVGPathLengthNestedTransformDashCoordinates(t *testing.T) {
 				{name: "non-scaling stroke composed host distance", vectorEffect: "non-scaling-stroke", expectedDash: tc.hostDash},
 			} {
 				t.Run(mode.name, func(t *testing.T) {
-					calibrated := render(t, tc.wrappers, geometry+" pathLength=\\\"6\\\" stroke-dasharray=\\\"1 1\\\"", mode.vectorEffect)
+					calibrated := render(t, tc.wrappers, geometry+" pathLength=\"6\" stroke-dasharray=\"1 1\"", mode.vectorEffect)
 					dash := strconv.FormatFloat(mode.expectedDash, 'g', -1, 64)
-					explicit := render(t, tc.wrappers, geometry+" stroke-dasharray=\\\""+dash+" "+dash+"\\\"", mode.vectorEffect)
+					explicit := render(t, tc.wrappers, geometry+" stroke-dasharray=\""+dash+" "+dash+"\"", mode.vectorEffect)
 					if !bytes.Equal(calibrated.Pix, explicit.Pix) {
 						t.Fatalf("calibrated dashes differ from explicit %.12g-unit dashes", mode.expectedDash)
 					}
