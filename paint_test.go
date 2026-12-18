@@ -5372,3 +5372,40 @@ func TestSVGPathLengthCircleEllipseTransformedDashCoordinates(t *testing.T) {
 		})
 	}
 }
+
+// L1450: a pathLength-only precision pass may exceed the arc subdivision
+// ceiling without making an otherwise renderable path fail.
+func TestSVGPathLengthRendererFallsBackWhenArcMeasurementExceedsCap(t *testing.T) {
+	const data = "M2 32 H30 M-1000000 0 A1000000 1000000 0 0 1 1000000 0"
+	if _, err := parsePathWithTolerance(data, 0.25); err != nil {
+		t.Fatalf("ordinary display tessellation: %v", err)
+	}
+	if _, err := parsePathWithTolerance(data, 0.01); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("tight pathLength measurement error = %v, want ErrDocumentTooComplex", err)
+	}
+
+	render := func(pathLength string) *image.RGBA {
+		t.Helper()
+		attribute := ""
+		if pathLength != "" {
+			attribute = `pathLength="` + pathLength + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+			<path d="` + data + `" ` + attribute + `
+				fill="none" stroke="black" stroke-width="2"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 64, Height: 64})
+		if err != nil {
+			t.Fatalf("Render(pathLength=%q): %v", pathLength, err)
+		}
+		return img
+	}
+	ordinary := render("")
+	calibrated := render("100")
+	if !bytes.Equal(ordinary.Pix, calibrated.Pix) {
+		t.Fatal("pathLength-only measurement failure changed an otherwise solid stroke")
+	}
+	if got := color.NRGBAModel.Convert(calibrated.At(10, 32)).(color.NRGBA); got.A == 0 {
+		t.Fatalf("visible ordinary subpath disappeared after pathLength measurement fallback: %#v", got)
+	}
+}
