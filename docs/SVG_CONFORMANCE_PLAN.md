@@ -11451,3 +11451,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Test remains grouped in `engine_viewport_test.go`.
 - Evidence: **Implemented — unverified**. Go test execution and renderer comparison remain outstanding.
 - Next: run focused L1569–L1574 tests; fix any incorrect pixel expectations or implementation defects, then run the full Go suite and independent renderer comparisons. Continue the protocol audit after validation.
+
+
+## L1575 — default clipPathUnits semantics (2026-12-18)
+
+- Added a paired regression comparing an omitted `clipPathUnits` attribute with explicit `clipPathUnits="userSpaceOnUse"`.
+- The explicit case is nested under a translated group; pixel assertions check matching interior coverage and matching exterior exclusion in both placements.
+- Test remains grouped in `engine_viewport_test.go`.
+- Evidence: **Implemented — unverified**. Go execution and independent SVG renderer comparison remain outstanding.
+- Next: continue the clipPath attribute/default audit (including clipPath child visibility and display behavior), then validate L1569–L1575 together.
