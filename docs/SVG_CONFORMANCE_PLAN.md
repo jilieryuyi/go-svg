@@ -10545,3 +10545,14 @@ Aligned the pathLength measurement coordinate space with the dash-splitting coor
 
 
 L1403 follow-up: added inheritance coverage for dash calibration metadata. The cascade must copy the per-entry absolute/percentage flags and the dash-offset calibration flag whenever the dash properties use `inherit` or `unset`.
+
+
+L1403 follow-up — zero pathLength and CSS property
+
+Implemented the SVG 2 zero-value rule for `pathLength`: positive absolute dash distances become positive infinity, zero remains zero, and percentages remain unaffected. Positive `path-length` CSS declarations now override the XML `pathLength` presentation attribute through the existing cascade. Added regression coverage for zero dash entries, infinite gaps, percentage exclusion, degenerate path geometry, and CSS override.
+
+Remaining:
+1. Component-wise `calc()` decomposition for mixed length-percentage dash values.
+2. CSS path-length grammar validation (unitless values, invalid computed values, CSS-wide keywords and inherited explicit values).
+3. Cross-check all affected SVG geometry elements (circle, ellipse, line, polygon, polyline, rect) rather than path only.
+4. Browser rendering comparison and full package test execution.
