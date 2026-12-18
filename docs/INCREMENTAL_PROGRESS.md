@@ -494,3 +494,12 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - No new test file was created.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change not indicated by source review; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+## L1821 — Marker shorthand var() substitution and longhand rollback
+
+- Added `computedMarkerProperty` to resolve Marker longhand candidate streams with the shared CSS custom-property resolver while retaining the winning declaration's cascade metadata.
+- A substituted `revert-layer` now rolls back the layer that supplied the Marker shorthand/longhand declaration; an invalid substitution computes to `unset` and follows inherited Marker behavior.
+- Added grouped regressions in the existing `marker_test.go`: shorthand rollback and invalid substitution are checked across `marker-start`, `marker-mid`, and `marker-end`.
+- No new test file was created.
+
+**Progress:** implementation authored 100%; regression authoring 100%; source-level review 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
