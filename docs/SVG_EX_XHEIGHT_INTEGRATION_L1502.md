@@ -23,9 +23,9 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 |---|---|---|---:|
 | L1502-A | Trace all SVG/CSS `ex` consumers and classify which render paths have a selected font available (ordinary SVG text, foreignObject text, nested SVG, Pattern, Marker, clip, CSS math). | Complete | 100% |
 | L1502-B | Define selected-font semantics for fallback chains: use the actual face selected for the glyph/property; distinguish unsupported x-height from provider errors; use 0.5em only when measurement is unavailable/impractical. | Complete | 100% |
-| L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | In progress | 35% |
+| L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | In progress | 40% |
 | L1502-D | Thread x-height into SVG geometry, nested viewport, Pattern/Marker clip, and other SVG length call sites only where the rendering context can identify the selected font; retain fallback elsewhere. | Pending | 0% |
-| L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | In progress | 25% |
+| L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | In progress | 30% |
 | L1502-F | Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when a usable Go environment is available; compare representative output with an independent SVG renderer. Record exact commands and outcomes. | Pending | 0% |
 
 ## 2026-12-18 implementation update (commit `c586c9c`)
@@ -49,6 +49,14 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - Added a render/layout-scoped `rootFontSize` field to foreignObject inherited layout metrics. The root size is initialized from the SVG host's inherited font size and preserved through descendant style calculations.
 - This avoids incorrectly treating each descendant's current `font-size` as the `rem` reference.
 - Relative-length tests remain grouped in `engine_viewport_test.go`; test execution is still pending.
+
+## 2026-12-18 render-scoped font cache update (commit `9cf98db`)
+
+- Added a cache keyed by requested family/weight/style to `temporarySurfaceBudget`, so repeated foreignObject paint lines reuse the same resolved face and missing-family results are not repeatedly queried.
+- Cached faces are registered with render-scoped ownership once and closed once. Cleanup invalidates the cache; resolving after cleanup now fails rather than returning a closed face.
+- Added grouped regression coverage for cache hits, cached misses, single ownership/close, and post-cleanup rejection in `engine_viewport_test.go`.
+- This reduces repeated provider resolution and establishes the render-scoped face reuse required for the next x-height pre-layout integration. It does not yet make selected x-height affect layout values.
+- Go tests remain unexecuted; source and test changes are committed but not runtime-verified.
 
 ## Guardrails
 
