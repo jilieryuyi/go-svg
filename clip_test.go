@@ -8336,77 +8336,53 @@ func TestClipPathForeignObjectChildReportsUnsupportedElement(t *testing.T) {
 }
 
 
-// L1281: switch selects the first eligible child inside a ClipPath.
-// Language and unsupported-feature predicates must skip candidates rather
-// than aborting traversal or silently treating the entire switch as empty.
-func TestClipPathSwitchSelectsFirstEligibleChild(t *testing.T) {
+// L1281: SVG 1.1 clipPath accepts conditional-processing attributes on
+// the resource itself; switch is not part of the clipPath child content model.
+func TestClipPathConditionalProcessingAppliesToResource(t *testing.T) {
 	cases := []struct {
-		name, children string
+		name, attributes string
 		languages []string
-		wantStart, wantEnd int
+		wantPaint bool
 	}{
-		{
-			name: "systemLanguage skips nonmatching first child",
-			children: `<rect x="0" width="8" height="16" systemLanguage="fr" />
-				<rect x="8" width="8" height="16" />`,
-			languages: []string{"en-US"}, wantStart: 8, wantEnd: 16,
-		},
-		{
-			name: "requiredFeatures skips unadvertised feature",
-			children: `<rect x="0" width="8" height="16" requiredFeatures="http://www.w3.org/TR/SVG11/feature#SVG-static" />
-				<rect x="8" width="8" height="16" />`,
-			wantStart: 8, wantEnd: 16,
-		},
-		{
-			name: "no eligible child produces empty clip",
-			children: `<rect x="0" width="8" height="16" systemLanguage="fr" />
-				<rect x="8" width="8" height="16" requiredExtensions="urn:unsupported:extension" />`,
-			languages: []string{"en"}, wantStart: -1, wantEnd: -1,
-		},
-		{
-			name: "preferred language prefix matches specific systemLanguage",
-			children: `<rect x="0" width="8" height="16" systemLanguage="en-US" />
-				<rect x="8" width="8" height="16" />`,
-			languages: []string{"en"}, wantStart: 0, wantEnd: 8,
-		},
-		{
-			name: "specific preference does not match generic systemLanguage",
-			children: `<rect x="0" width="8" height="16" systemLanguage="en" />
-				<rect x="8" width="8" height="16" />`,
-			languages: []string{"en-US"}, wantStart: 8, wantEnd: 16,
-		},
-		{
-			name: "nested switch selects its own first eligible child",
-			children: `<switch>
-					<rect x="0" width="8" height="16" requiredFeatures="urn:renderer:unsupported"/>
-					<rect x="8" width="8" height="16"/>
-				</switch>
-				<rect x="16" width="8" height="16"/>`,
-			wantStart: 8, wantEnd: 16,
-		},
+		{name: "matching systemLanguage", attributes: `systemLanguage="en-US"`, languages: []string{"en"}, wantPaint: true},
+		{name: "nonmatching systemLanguage", attributes: `systemLanguage="fr"`, languages: []string{"en"}, wantPaint: false},
+		{name: "unsupported requiredFeatures", attributes: `requiredFeatures="urn:unsupported:feature"`, wantPaint: false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">
-				<defs><clipPath id="conditional">
-					<switch>` + tc.children + `</switch>
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<defs><clipPath id="conditional" ` + tc.attributes + `>
+					<rect width="8" height="12"/>
 				</clipPath></defs>
-				<rect width="24" height="16" fill="green" clip-path="url(#conditional)"/>
+				<rect width="16" height="12" fill="green" clip-path="url(#conditional)"/>
 			</svg>`)
-			opts := Options{Width: 24, Height: 16, Languages: tc.languages}
-			img, err := Render(src, opts)
-			if err != nil { t.Fatalf("Render(conditional switch ClipPath): %v", err) }
-			for x := 0; x < 24; x++ {
-				got := color.NRGBAModel.Convert(img.At(x, 8)).(color.NRGBA)
-				inside := tc.wantStart >= 0 && x >= tc.wantStart && x < tc.wantEnd
-				if inside && (got.G < 200 || got.R > 40 || got.A < 240) {
-					t.Errorf("pixel x=%d = %#v, want opaque green in selected child", x, got)
-				}
-				if !inside && got.A != 0 {
-					t.Errorf("pixel x=%d = %#v, want transparent outside selected child", x, got)
-				}
+			img, err := Render(src, Options{Width: 16, Height: 12, Languages: tc.languages})
+			if err != nil {
+				t.Fatalf("Render(conditional ClipPath resource): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(4, 6)).(color.NRGBA)
+			if tc.wantPaint && (got.G < 150 || got.A < 240) {
+				t.Fatalf("matching ClipPath resource pixel = %#v, want opaque green", got)
+			}
+			if !tc.wantPaint && got.A != 0 {
+				t.Fatalf("ineligible ClipPath resource pixel = %#v, want transparent", got)
 			}
 		})
+	}
+}
+
+// SVG 1.1 ClipPath content excludes switch. Conditional processing belongs
+// on the clipPath resource and must not be inferred from SVG 2/container rules.
+func TestClipPathSwitchChildIsRejectedBySVG11ContentModel(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><clipPath id="clip"><switch>
+			<rect width="8" height="12"/>
+		</switch></clipPath></defs>
+		<rect width="16" height="12" fill="green" clip-path="url(#clip)"/>
+	</svg>`)
+	_, err := Render(src, Options{Width: 16, Height: 12})
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Render(switch child in SVG 1.1 ClipPath) error = %v, want ErrUnsupportedElement", err)
 	}
 }
 
