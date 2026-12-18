@@ -10618,3 +10618,12 @@ Added a grouped computed-style regression in the existing `marker_test.go` for t
 A follow-up source audit found duplicate declarations of the SVG 1.1 clip length/rectangle types and parser in `engine.go`. The redundant block was removed in commit `4eb1a5f` on `main`, leaving a single parser implementation. This addresses source integrity/buildability, not additional protocol coverage.
 
 **Evidence: source defect identified and correction committed / runtime-unverified.** Focused and full Go test execution plus `go vet` remain outstanding.
+
+
+### SVG 1.1 clip conformance L1491 — Pattern CSS cascade
+
+Source tracing confirmed that Marker clip is applied after Marker subtree rendering in Marker content user space, while Pattern clip is applied to both contextual cached tiles and ordinary Pattern tiles after child rendering. Existing Pattern tests already cover presentation-attribute clipping across repeated tiles.
+
+Added TestPatternSVG11ClipCascade to the existing pattern_test.go. It verifies raster output for presentation-attribute clipping, stylesheet override, inline-style precedence, and custom-property substitution. The cases distinguish the clipped right half of a tile from a fully painted tile.
+
+**Evidence: render path source-reviewed / regression authored / runtime-unverified.** Focused tests, full Go test/vet, and independent renderer comparison remain outstanding. This does not establish complete SVG protocol coverage.
