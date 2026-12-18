@@ -7750,6 +7750,9 @@ func markerContentGeometryBounds(marker *svgNode, ids map[string]*svgNode, useSt
 	restoreViewport := budget.pushViewport(contentWidth, contentHeight, 0, 0)
 	defer restoreViewport()
 	for _, child := range marker.children {
+		if markerSubtreeHasNestedClipPath(child, ids, nil) {
+			return floatBounds{}, fmt.Errorf("%w: nested Marker child clip-path bounds are not supported", ErrUnsupportedTransform)
+		}
 		childBounds, childErr := nodeGeometryBoundsWithViewport(child, ids, useStack,
 			contentWidth, contentHeight, markerStyle.fontSize, rootFontSize, budget,
 			svgBoundsOptions{parentStyle: markerStyle, includeStroke: true})
@@ -7846,6 +7849,44 @@ func markerClipPathBoundsInContentSpace(clip *svgNode, ids map[string]*svgNode, 
 // markerChildClipPathBounds intersects one Marker child's local paint bounds
 // with its directly referenced, supported clipPath. The clipPath AABB is a
 // conservative extent, not an exact representation of the clip region.
+// markerSubtreeHasNestedClipPath reports clip-path references below the
+// measured root. Those references cannot be ignored: until recursive clip
+// composition is implemented, accepting the subtree would overstate paint.
+func markerSubtreeHasNestedClipPath(root *svgNode, ids map[string]*svgNode, referenceStack map[string]bool) bool {
+	var visit func(*svgNode, bool) bool
+	visit = func(n *svgNode, isRoot bool) bool {
+		if n == nil { return false }
+		if !isRoot {
+			value := strings.TrimSpace(nodeProperty(n, "clip-path"))
+			if value != "" && !strings.EqualFold(value, "none") &&
+				!strings.EqualFold(value, "initial") && !strings.EqualFold(value, "unset") {
+				return true
+			}
+		}
+		if n.name == "use" {
+			href, ok := n.attrs["href"]
+			if !ok { href = n.attrs["xlink:href"] }
+			id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+			if id != "" {
+				target := ids[id]
+				if target != nil {
+					if referenceStack == nil { referenceStack = make(map[string]bool) }
+					if referenceStack[id] { return true }
+					referenceStack[id] = true
+					found := visit(target, false)
+					delete(referenceStack, id)
+					if found { return true }
+				}
+			}
+		}
+		for _, child := range n.children {
+			if visit(child, false) { return true }
+		}
+		return false
+	}
+	return visit(root, true)
+}
+
 func markerChildClipPathBounds(child *svgNode, childBounds floatBounds, ids map[string]*svgNode,
 	useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64,
 	budget *temporarySurfaceBudget, parentStyle svgStyle) (floatBounds, bool, error) {
