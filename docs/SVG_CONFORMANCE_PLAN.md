@@ -10600,3 +10600,9 @@ Added TestSVGPathLengthNestedUseTransformMatchesDirectPath in paint_test.go. It 
 Added TestSVGPathLengthUsesAggregateSubpathDistance in paint_test.go. The regression compares dashed output with solid output when multiple subpaths together match the author-specified pathLength, and verifies a moveto-only subpath contributes zero distance.
 
 **Status: authored / runtime-unverified.** Validate dash-phase reset per subpath and aggregate total-length behavior against a browser before accepting the clause.
+
+## L1412 — high-precision pathLength shape sampling (2026-12-18)
+
+Refined rounded-rectangle and ellipse/circle centerline tessellation when path-length is active. These geometry hosts now target 0.01 output-pixel approximation tolerance for distance calibration, while retaining the prior 0.25-pixel raster tessellation when path-length is absent. Added a focused sagitta-bound regression to paint_test.go.
+
+**Status: implementation + authored test / runtime-unverified.** Next L1413 audits segment-budget saturation and extreme affine transforms so precision refinement cannot exceed bounded geometry limits.
