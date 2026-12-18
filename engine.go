@@ -4365,12 +4365,15 @@ func splitCSSNthOfClause(raw string) (formula, selector string, hasOf bool, ok b
 	trimmed := cssTrimWhitespace(raw)
 	return trimmed, "", false, trimmed != ""
 }
-func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string) int {
-	if n==nil||n.parent==nil{return 0}
+func cssNthFilteredPosition(n *svgNode, fromEnd bool, selector string, budget *int, boundary *svgNode) int {
+	if n==nil||n.parent==nil||budget==nil{return 0}
 	position,total:=0,0
 	for _,sibling:=range n.parent.children {
 		matched:=false
-		for _,candidate:=range splitCSSSelectorList(selector){if matchCSSSelector(sibling,candidate){matched=true;break}}
+		for _,candidate:=range splitCSSSelectorList(selector){
+			if *budget<=0{return 0}
+			if matchCSSSelectorWithinBudget(sibling,candidate,boundary,budget){matched=true;break}
+		}
 		if !matched{continue}
 		total++
 		if sibling==n{position=total}
@@ -4457,7 +4460,12 @@ const maxCSSHasTraversalNodes = 10000
 func cssHasMatches(anchor *svgNode, argument string) bool { return cssHasMatchesWithin(anchor, argument, nil) }
 
 func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNode) bool {
-	if anchor == nil { return false }
+	remaining:=maxCSSHasTraversalNodes
+	return cssHasMatchesWithinBudget(anchor,argument,outerBoundary,&remaining)
+}
+
+func cssHasMatchesWithinBudget(anchor *svgNode, argument string, outerBoundary *svgNode, budget *int) bool {
+	if anchor == nil || budget==nil || *budget<=0 { return false }
 	if _, _, _, valid := cssHasMaxSpecificity(argument); !valid { return false }
 	withinOuter := func(node *svgNode) bool {
 		if outerBoundary == nil { return true }
@@ -4466,7 +4474,6 @@ func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNod
 		}
 		return false
 	}
-	remaining := maxCSSHasTraversalNodes
 	for _, raw := range splitCSSSelectorList(argument) {
 		leading, selector, valid := cssHasRelativeParts(raw)
 		if !valid { return false }
@@ -4474,7 +4481,7 @@ func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNod
 		if !valid { return false }
 		roots := make([]*svgNode, 0)
 		appendRoot := func(node *svgNode) bool {
-			if len(roots) >= remaining { return false }
+			if *budget<=0 || len(roots) >= *budget { return false }
 			roots = append(roots, node)
 			return true
 		}
@@ -4493,17 +4500,17 @@ func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNod
 		for _, root := range roots {
 			stack := []*svgNode{root}
 			for len(stack) > 0 {
-				if remaining <= 0 { return false }
+				if *budget <= 0 { return false }
 				candidate := stack[len(stack)-1]
 				stack = stack[:len(stack)-1]
-				remaining--
-				if matchCSSRelativeCandidate(anchor, leading, candidate, parts, outerBoundary, &remaining) { return true }
+				*budget = *budget - 1
+				if matchCSSRelativeCandidate(anchor, leading, candidate, parts, outerBoundary, budget) { return true }
 				for i := len(candidate.children)-1; i >= 0; i-- {
 					stack = append(stack, candidate.children[i])
 				}
 			}
 		}
-		if remaining <= 0 { return false }
+		if *budget <= 0 { return false }
 	}
 	return false
 }
@@ -4575,7 +4582,12 @@ func nextCSSSibling(n *svgNode) *svgNode {
 }
 
 func cssPseudo(n *svgNode, name, argument string) bool {
-	if n == nil { return false }
+	budget:=maxCSSHasTraversalNodes
+	return cssPseudoWithinBudget(n,name,argument,&budget,nil)
+}
+
+func cssPseudoWithinBudget(n *svgNode, name, argument string, budget *int, boundary *svgNode) bool {
+	if n == nil || budget==nil || *budget<=0 { return false }
 	switch name {
 	case "root", "scope": return n.parent == nil
 	case "first-child": return cssNthPosition(n,false,false)==1
@@ -4588,7 +4600,7 @@ func cssPseudo(n *svgNode, name, argument string) bool {
 		fromEnd:=name=="nth-last-child"||name=="nth-last-of-type"
 		ofType:=name=="nth-of-type"||name=="nth-last-of-type"
 		position:=cssNthPosition(n,fromEnd,ofType)
-		if hasOf{position=cssNthFilteredPosition(n,fromEnd,filter)}
+		if hasOf{position=cssNthFilteredPosition(n,fromEnd,filter,budget,boundary)}
 		return cssNthMatches(position,a,b)
 	case "first-of-type": return cssNthPosition(n,false,true)==1
 	case "last-of-type": return cssNthPosition(n,true,true)==1
@@ -4828,6 +4840,11 @@ func cssCompoundSpecificity(s string)(ids,classes,types int,ok bool){
 	return ids,classes,types,true
 }
 func matchCSSCompoundWithin(n *svgNode, s string, boundary *svgNode) bool {
+	budget:=maxCSSHasTraversalNodes
+	return matchCSSCompoundWithinBudget(n,s,boundary,&budget)
+}
+
+func matchCSSCompoundWithinBudget(n *svgNode, s string, boundary *svgNode, budget *int) bool {
 	for i:=0;i<len(s);{
 		switch s[i] {
 		case '#','.' :
@@ -4844,12 +4861,16 @@ func matchCSSCompoundWithin(n *svgNode, s string, boundary *svgNode) bool {
 					if name=="not" {
 						if _,_,_,valid:=cssSpecificity(candidate);!valid{return false}
 					}
-					if matchCSSSelectorWithin(n, candidate, boundary){matched=true}
+					if budget==nil||*budget<=0{return false}
+					if matchCSSSelectorWithinBudget(n, candidate, boundary, budget){matched=true}
 				}
 				if name=="not"&&matched||name!="not"&&!matched{return false}
 			case "has":
-				if !cssHasMatchesWithin(n, arg, boundary){return false}
-			default: if !cssPseudo(n,name,arg){return false}
+				if !cssHasMatchesWithinBudget(n, arg, boundary, budget){return false}
+			default:
+				if budget==nil||*budget<=0{return false}
+				*budget = *budget - 1
+				if !cssPseudoWithinBudget(n,name,arg,budget,boundary){return false}
 			};i=next
 		case '*':i++
 		case '{':
@@ -4877,6 +4898,11 @@ func matchCSSSelector(n *svgNode, selector string) bool {
 }
 
 func matchCSSSelectorWithin(n *svgNode, selector string, boundary *svgNode) bool {
+	budget:=maxCSSHasTraversalNodes
+	return matchCSSSelectorWithinBudget(n,selector,boundary,&budget)
+}
+
+func matchCSSSelectorWithinBudget(n *svgNode, selector string, boundary *svgNode, budget *int) bool {
 	parts, ok := parseCSSSelector(selector)
 	if !ok { return false }
 	within := func(node *svgNode) bool {
@@ -4888,7 +4914,9 @@ func matchCSSSelectorWithin(n *svgNode, selector string, boundary *svgNode) bool
 	}
 	var match func(*svgNode, int) bool
 	match = func(node *svgNode, index int) bool {
-		if node == nil || !within(node) || !matchCSSCompoundWithin(node, parts[index].compound, boundary) { return false }
+		if budget==nil||*budget<=0{return false}
+		*budget = *budget - 1
+		if node == nil || !within(node) || !matchCSSCompoundWithinBudget(node, parts[index].compound, boundary,budget) { return false }
 		if index == 0 { return true }
 		switch parts[index-1].combinator {
 		case '>':
