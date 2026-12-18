@@ -17919,3 +17919,13 @@ The path-length resolver previously accepted zero, although SVG 1.1 requires a p
 - **Progress:** scoped protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Status:** regression committed directly to `main`; runtime-unverified. GitHub Actions failures remain waived as requested.
 - **Next:** test nearest nested-host override and `var()` fallback/cycle behavior across the gradient href template boundary; inspect whether template fallback scopes shadow the correct host without leaking between instances.
+
+
+### Incremental protocol checkpoint — L1740 (2026-12-19)
+
+- Added `TestGradientHrefInheritedStopsUseConsumingNestedUseScope` to the existing `gradient_test.go`.
+- Covers a derived gradient inheriting template stops through `href`; the inherited stop consumes `var(--instance-paint, #00ff00)` from a shape rendered through nested `<use>` instances.
+- Sibling outer hosts supply red and blue values; the expected pixels ensure the href template's stop is evaluated against the consuming instance context, not the template fallback or another host.
+- **Progress:** scoped protocol audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Status:** test source committed directly to `main`; runtime-unverified. CI remains non-blocking per project instruction.
+- **Next:** add targeted invalid/cyclic `var()` fallback cases for inherited stops and verify nested-host override precedence; if runtime becomes available, execute the three L1738–L1740 regressions together before claiming behavioral confirmation.
