@@ -16836,3 +16836,14 @@ Added `markerContentGeometryBounds` as the first resource-aware traversal primit
 - [ ] Include nested resource effects and clip semantics.
 - [ ] Derive host-space extents at actual start/mid/end Marker vertices.
 - [ ] Integrate only when the complete resource extent is proven conservative; validate against raster and an independent renderer.
+
+## 2026-12-18 — L1642: Marker nested use-instance bounds
+
+Extended the Marker content-space subtree traversal with focused nested `<use>` coverage. The existing viewport-aware use-instance resolver supplies referenced geometry, instance x/y placement, target transforms, inherited computed style, and reference-cycle handling; the Marker traversal then unions the resulting instance bounds without reapplying the target transform.
+
+**Progress: 3/5 tasks complete (60%); runtime validation pending.** Nested use geometry and cycle termination are covered at the helper level. ClipPath/mask/filter effects, Marker opacity, host vertex placement, and integration into the conservative host paint-bounds estimator remain open.
+- [x] Resolve Marker viewport and content coordinate dimensions.
+- [x] Traverse child geometry, stroke, transforms and nested use instances.
+- [x] Cover nested use placement and cyclic reference termination.
+- [ ] Include nested resource effects and clip semantics.
+- [ ] Derive host-space extents at actual start/mid/end Marker vertices and integrate only when conservative.
