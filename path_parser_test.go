@@ -4596,3 +4596,72 @@ func TestTokenizePathRejectsNonSVGAndNonFiniteNumericForms(t *testing.T) {
 		})
 	}
 }
+
+// L1449: arc flattening must honor both its fixed 4096-step ceiling and the
+// caller's remaining point budget. A looser pass remains usable when a
+// pathLength-only precision pass exceeds the ceiling.
+func TestSVGArcSamplingBudgetBoundaryAndPathLengthFallback(t *testing.T) {
+	const radius = 1e6
+	const halfCircle = math.Pi
+	const arc = "M-1000000 0 A1000000 1000000 0 0 1 1000000 0"
+
+	// Derive a tolerance that requires just under 4096 steps. This leaves a
+	// small numerical margin while still exercising the hard ceiling.
+	boundaryTolerance := 2 * radius * math.Pow(math.Sin(halfCircle/(4*4096)), 2) * 1.000001
+	points, err := arcToPoints(
+		pathPoint{x: -radius, y: 0}, pathPoint{x: radius, y: 0},
+		radius, radius, 0, false, true, boundaryTolerance, 4096,
+	)
+	if err != nil {
+		t.Fatalf("arc at the 4096-step boundary: %v", err)
+	}
+	if len(points) != 4096 {
+		t.Fatalf("boundary arc produced %d points, want 4096", len(points))
+	}
+
+	if _, err := arcToPoints(
+		pathPoint{x: -radius, y: 0}, pathPoint{x: radius, y: 0},
+		radius, radius, 0, false, true, boundaryTolerance, 4095,
+	); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("arc with 4095-point caller budget error = %v, want ErrDocumentTooComplex", err)
+	}
+	if _, err := arcToPoints(
+		pathPoint{x: -radius, y: 0}, pathPoint{x: radius, y: 0},
+		radius, radius, 0, false, true, boundaryTolerance*0.99, 4096,
+	); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("arc requiring more than 4096 steps error = %v, want ErrDocumentTooComplex", err)
+	}
+
+	// The normal display tolerance is intentionally coarser than the
+	// pathLength measurement tolerance. The latter may hit the bounded
+	// tessellation ceiling; the renderer must retain the successful display
+	// geometry rather than rejecting the otherwise renderable path.
+	display, displayErr := parsePathWithTolerance(arc, 0.25)
+	if displayErr != nil {
+		t.Fatalf("normal display tessellation unexpectedly failed: %v", displayErr)
+	}
+	if _, measureErr := parsePathWithTolerance(arc, 0.01); !errors.Is(measureErr, ErrDocumentTooComplex) {
+		t.Fatalf("tight pathLength measurement error = %v, want ErrDocumentTooComplex", measureErr)
+	}
+	if len(display) != 1 || len(display[0].points) == 0 {
+		t.Fatalf("normal display tessellation returned no usable geometry: %#v", display)
+	}
+}
+
+// L1449: extreme but finite affine magnification must fail through the
+// documented complexity limit rather than produce non-finite arc samples.
+func TestSVGArcSamplingExtremeFiniteTransformBudget(t *testing.T) {
+	const radius = 1e6
+	const extremeScale = 1e300
+	localTolerance := 0.25 / extremeScale
+	if localTolerance <= 0 || math.IsInf(localTolerance, 0) || math.IsNaN(localTolerance) {
+		t.Fatalf("test precondition produced invalid local tolerance: %g", localTolerance)
+	}
+	_, err := parsePathWithTolerance(
+		"M-1000000 0 A1000000 1000000 0 0 1 1000000 0",
+		localTolerance,
+	)
+	if !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("extreme finite transform parse error = %v, want ErrDocumentTooComplex", err)
+	}
+}
