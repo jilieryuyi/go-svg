@@ -10037,3 +10037,11 @@ No production change was required: resolveCSSCustomPropertiesWithFallbacks alrea
 2. Repeat with the inner variable absent, cyclic, and invalid-at-computed-value; ensure fallback and outer-host precedence match the resolver-level tests.
 3. Cover transformed nested use hosts and vector-effect non-scaling-stroke in the same compact paint test group.
 4. Do not mark path-length use-instance coverage complete until package tests and an independent browser renderer confirm the rendered behavior.
+
+## Active SVG protocol coverage — L1409 nested use path-length render equivalence (2026-12-18)
+
+Added TestSVGPathLengthNestedUseHostsMatchDirectGeometry to paint_test.go. It exercises a real nested use chain and compares every output pixel against direct geometry with an equivalent pathLength. The cases cover nearest inner-host precedence, fallback to the outer use host when the inner declaration is absent, and a cyclic inner custom property taking the authored var() fallback instead of incorrectly exposing the outer host's declaration.
+
+The L1408 resolver-level test remains in the same paint_test.go; no new files were created and no production code was changed because the source audit found the scope ordering already correct.
+
+**Evidence status: authored / runtime-unverified.** The nested render comparisons have not been compiled or executed. Transform and non-scaling-stroke combinations remain open for L1410.
