@@ -18363,3 +18363,10 @@ Added a cross-stylesheet regression where a parent layer's first child is declar
 Added combined regressions for important declaration ordering. The first case puts an important declaration in an early nested layer against later parent, later top-level, unlayered, and inline important declarations; the earliest named nested layer must win. The second case verifies that, once declarations share the same layer identity and importance, a later stylesheet declaration wins by source order.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1817 — cross-stylesheet revert-layer identity (2026-12-19)
+
+Added a regression proving that revert-layer removes all declarations associated with the same named layer identity even when those declarations originate in different stylesheet elements, revealing the next lower layer.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; formal acceptance 0%. Runtime-unverified.

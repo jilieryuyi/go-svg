@@ -3508,3 +3508,10 @@ The flattened order groups each parent's nested layers before the parent's own i
 Important declarations reverse author cascade-layer order: an earlier nested named layer outranks its parent implicit layer, later named layers, and unlayered author declarations. Within one identical layer, ordinary specificity and source-order tie-breaking continue to apply, including across style elements.
 
 **Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.
+
+
+## L1817 — revert-layer identity across stylesheets
+
+A named layer has document-wide identity. A winning revert-layer declaration therefore rolls back matching declarations contributed by every stylesheet that references that same layer identity.
+
+**Evidence status:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified.

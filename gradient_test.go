@@ -5627,3 +5627,17 @@ func TestCSSImportantLayerCascadeAcrossStylesheetsAndNestedLayers(t *testing.T) 
   }
  })
 }
+
+
+// L1817: revert-layer removes declarations from the complete named layer,
+// including matching declarations contributed by later stylesheet elements.
+func TestCSSRevertLayerRemovesSameNamedLayerAcrossStylesheets(t *testing.T) {
+ root := &svgNode{name:"svg", attrs:map[string]string{}}
+ first := &svgNode{name:"style", text:"@layer base { rect { --tone: #111111; } } @layer theme { rect { --tone: #222222; } }", parent:root}
+ second := &svgNode{name:"style", text:"@layer theme { rect { --tone: revert-layer; } }", parent:root}
+ target := &svgNode{name:"rect", attrs:map[string]string{}, parent:root}
+ root.children = []*svgNode{first,second,target}
+ got, err := resolveCSSVariables(target,"var(--tone, fallback)")
+ if err != nil { t.Fatalf("resolveCSSVariables() error = %v",err) }
+ if got != "#111111" { t.Fatalf("resolved value = %q, want base layer #111111 after complete theme rollback",got) }
+}

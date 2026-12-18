@@ -12515,3 +12515,10 @@ Added an integration case for parent grouping across stylesheet boundaries. It c
 Added combined coverage for important order reversal across nested, parent, later top-level, unlayered, and inline declarations. Also covered source-order resolution for important declarations in the same named layer across stylesheet boundaries.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1817 — cross-stylesheet revert-layer
+
+Covered rollback of a named layer whose declarations are distributed across multiple stylesheet elements. The rollback must remove the entire matching layer's candidate set, not merely declarations from the stylesheet containing revert-layer.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
