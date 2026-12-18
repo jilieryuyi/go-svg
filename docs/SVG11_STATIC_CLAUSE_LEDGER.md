@@ -1576,3 +1576,12 @@ The non-uniform fixture dash period and rotated fixture sample coordinates were 
 |---|---|---|---|---|---|
 | STROKE-DASH-DB-020 | SVG zero-length line/polyline subpaths; stroke-linecap; vector-effect | Line and polyline entry points delegate to the shared stroke path; round/square paint and butt does not, under ordinary and non-scaling stroke | `engine.go`: line/polyline dispatch; `paint.go`: `renderStrokePaint`; `paint_test.go`: `TestSVGZeroLengthLineAndPolylineCapsAcrossStrokeModes` | Implemented — runtime unverified | Execute element matrix and compare with independent renderer |
 | STROKE-DASH-DB-021 | SVG polygon closed-path stroke; repeated vertices; stroke-dasharray | A repeated polygon vertex adds no distance and does not alter the dashed closed-outline raster | `engine.go`: polygon dispatch; `paint_test.go`: `TestSVGPolygonRepeatedVertexPreservesDashedStroke` | Implemented — runtime unverified | Execute pixel equivalence; separately review degenerate closed contours and closepath seam rules |
+
+
+## L1401 — closed-path seam joins and zero-length closepath
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| STROKE-DASH-DB-022 | SVG stroke-linecap on zero-length closed subpaths; vector-effect | Round/square paint a centered shape and butt paints nothing, including a closed zero-length subpath | `paint_test.go`: `TestSVGClosedZeroLengthSubpathLineCaps` | Implemented — runtime unverified | Execute ordinary/non-scaling matrix and compare with independent renderer |
+| STROKE-DASH-DB-023 | SVG closepath; stroke-linejoin versus stroke-linecap | A non-degenerate closed seam is joined and is independent of stroke-linecap; manual closure remains an open-subpath distinction | `path.go`: closepath parsing; `engine.go`: closed stroke handling; `paint_test.go`: `TestSVGClosedPathSeamUsesLineJoinNotLineCap` | Implemented — runtime unverified | Execute pixel equivalence and add explicit manual-closure contrast if needed |
+| STROKE-DASH-DB-024 | SVG zero-length closepath segment; closed stroke dash continuity | An explicit zero-length closepath after a manual closing line preserves the same dashed closed-stroke raster as the implicit closepath edge | `path.go`: closepath parsing; `engine.go`: `splitDashRuns`; `paint_test.go`: `TestSVGZeroLengthClosepathPreservesDashedClosedStroke` | Implemented — runtime unverified | Execute and compare seam dash phase/vertex handling with independent renderer |
