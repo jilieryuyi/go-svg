@@ -11178,3 +11178,10 @@ Added a grouped pixel regression in `engine_viewport_test.go` for two `<use>` in
 Added a grouped pixel regression in `engine_viewport_test.go` for a nested `<svg>` referenced by two `<use>` instances. The referenced SVG declares a `viewBox`; each instance supplies width/height and applies a half-width objectBoundingBox ClipPath. Assertions verify the expected mapped geometry region and ensure the instances remain independently positioned. This complements the L1600 `<symbol>` viewport case. No production code or new test file was needed.
 
 **Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. These targeted tests do not establish complete SVG viewport or protocol coverage.
+
+
+## 2026-12-18 — preserveAspectRatio meet alignment in referenced SVG clipping bounds L1602
+
+Added a grouped pixel regression in `engine_viewport_test.go` for two referenced nested SVG viewports using `preserveAspectRatio="xMinYMid meet"` and `xMaxYMid meet`. The viewBox is narrower than the `<use>` viewport, creating horizontal alignment slack. Assertions check that the resulting geometry bounds and half-width objectBoundingBox clip move with the selected alignment and retain independent instance placement. No production code or new test file was needed.
+
+**Progress: 2/3 tasks complete (67%).** Runtime tests, `go vet ./...`, and independent-renderer comparison remain outstanding. `xMid`, vertical alignment, and `slice` remain separate audit items; this does not establish complete `preserveAspectRatio` or SVG protocol coverage.
