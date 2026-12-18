@@ -12648,3 +12648,24 @@ func TestMarkerClipPathBoundsRejectsObjectBoundingBoxAndIndirectUse(t *testing.T
 		t.Fatalf("indirect clipPath use should remain unsupported, supported=%v err=%v", supported, err)
 	}
 }
+
+func TestMarkerChildClipPathBoundsIntersectsReferencedClip(t *testing.T) {
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clip-path":"url(#clip)"}}
+	clip := &svgNode{name:"clipPath", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clipPathUnits":"userSpaceOnUse"}}
+	clip.children = []*svgNode{{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"x":"4","y":"3","width":"5","height":"8"}}}
+	ids := map[string]*svgNode{"clip":clip}
+	paint := floatBounds{minX:0,minY:0,maxX:20,maxY:20,valid:true}
+	got, supported, err := markerChildClipPathBounds(child, paint, ids, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16})
+	if err != nil { t.Fatal(err) }
+	if !supported { t.Fatal("supported user-space clipPath should be accepted") }
+	want := floatBounds{minX:4,minY:3,maxX:9,maxY:11,valid:true}
+	if got != want { t.Fatalf("clipped child bounds = %#v, want %#v", got, want) }
+}
+
+func TestMarkerChildClipPathBoundsFailsClosedForUnsupportedReference(t *testing.T) {
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, attrs:map[string]string{"clip-path":"url(#missing)"}}
+	paint := floatBounds{minX:0,minY:0,maxX:10,maxY:10,valid:true}
+	if _, supported, err := markerChildClipPathBounds(child, paint, nil, nil, 100, 100, 16, 16, nil, svgStyle{fontSize:16}); err != nil || supported {
+		t.Fatalf("missing clipPath should be rejected, supported=%v err=%v", supported, err)
+	}
+}
