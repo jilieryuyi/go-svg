@@ -9850,3 +9850,25 @@ The prior L1399 path-element matrix remains in place. No production change was r
 2. Check dash phase and seam merging when zero-length edges occur at the beginning/end of a closed path.
 3. Add only clause-backed tests in `paint_test.go`; keep polygon closed-contour semantics separate from line/polyline cap rules.
 4. Compare representative open/closed zero-length cases with a named independent renderer before changing implementation.
+
+
+## Active SVG protocol coverage — L1401 closed-path and zero-length closepath semantics (2026-12-18)
+
+Checked the SVG 2 normative distinction: a `closepath` joins the final and initial segments with `stroke-linejoin`, while a manually closed open subpath keeps endpoint caps; a zero-length closepath segment is permitted. Separately, `stroke-linecap` defines the shape for zero-length subpaths whether open or closed. References: https://www.w3.org/TR/SVG/latest/paths.html#PathDataClose ועל and https://www.w3.org/TR/SVG/latest/painting.html#LineCaps.
+
+Added three grouped regressions to the existing `paint_test.go`:
+
+- `TestSVGClosedZeroLengthSubpathLineCaps`: round/square/butt behavior on a closed zero-length subpath under ordinary and non-scaling stroke.
+- `TestSVGClosedPathSeamUsesLineJoinNotLineCap`: a non-degenerate closed path must render identically when only `stroke-linecap` changes.
+- `TestSVGZeroLengthClosepathPreservesDashedClosedStroke`: an explicit zero-length closepath after a manual closing line must match the equivalent implicit closepath in dashed raster output.
+
+No production change was made in this normative audit. The current parser records `closed` and the renderer routes closed paths through the shared stroke implementation; tests are intended to reveal any mismatch in seam handling.
+
+**Evidence status: authored / runtime-unverified.** No test execution or independent-renderer comparison is claimed. In particular, closed seam dash merging and the cap/join raster distinction remain unverified.
+
+### Next L1402 plan
+
+1. Audit closed-subpath dash phase when the first or last dash entry is zero, including offsets landing exactly on the seam.
+2. Test odd/even dash arrays, all-zero fallback, and zero-length entries on closed contours at the raster level.
+3. Verify that the first/last run merge preserves path direction and does not duplicate or omit the seam vertex.
+4. Compare seam fixtures with a named independent renderer before changing implementation.
