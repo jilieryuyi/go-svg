@@ -1720,3 +1720,10 @@ Add an independent pixel-equivalence oracle for path-length dash calibration und
 Extended `TestSVGPathLengthNestedTransformDashCoordinates` in `paint_test.go` with a rotation-before-non-uniform-scale transform stack. The matrix now compares ordinary-stroke calibration against local path length and non-scaling-stroke calibration against the length derived from the complete composed transform, using explicit dash-length reference renders.
 
 **Status: authored — runtime-unverified.** A local clone/test run was blocked because the environment could not resolve github.com. Next: close/multiple-subpath path-length accumulation and dash-phase semantics; do not claim conformance until Go and browser verification are available.
+
+
+## L1440 — closed-subpath perimeter calibration (2026-12-18)
+
+Added `TestSVGPathLengthClosedSubpathIncludesClosingSegment` to `paint_test.go`. A closed square with perimeter 40 and `pathLength="4"` is compared against an explicit `10 10` dash list, proving the expected calibration includes the closing edge at the render-output level. Audited existing `TestSVGPathLengthUsesAggregateSubpathDistance`: it already covers aggregate lengths across multiple subpaths and phase restart at each subpath boundary by comparing two ten-unit subpaths against a solid render when the calibrated on-dash is ten units.
+
+Implementation inspection confirms `svgPathLengthScale` sums all drawable subpath segments and adds the closing edge for closed contours. **Status: authored / runtime-unverified**; no production change or conformance claim pending executable Go and browser validation. Next: nonzero dashoffset across closed-plus-open multiple subpaths.
