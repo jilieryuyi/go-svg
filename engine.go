@@ -5549,9 +5549,16 @@ func validSVGPathLengthCSSValue(raw string) bool {
 func styleProperty(n *svgNode,key string)(string,bool){
  key=strings.ToLower(key)
  resolveCSSWideInheritance := func(value string, found bool) (string, bool) {
-  if found && strings.EqualFold(strings.TrimSpace(value), "inherit") {
-   if n.parent == nil { return "", false }
-   return styleProperty(n.parent, key)
+  if found {
+   keyword := strings.ToLower(strings.TrimSpace(value))
+   if key == "clip-path" && (keyword == "initial" || keyword == "unset") {
+    // clip-path is not inherited; both initial and unset compute to none.
+    return "", false
+   }
+   if keyword == "inherit" {
+    if n.parent == nil { return "", false }
+    return styleProperty(n.parent, key)
+   }
   }
   return value, found
  }
