@@ -16309,3 +16309,16 @@ Added a pixel regression for two `<use>` instances referencing a translated grou
 - [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
 
 Regression is grouped in `engine_viewport_test.go`; no production change or new test file was made. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
+
+
+## 2026-12-18 — L1599: nested use geometry bounds for objectBoundingBox clipping
+
+Added a pixel regression for an outer `<use>` that references a group containing another `<use>`. The inner use contributes a local x offset to the referenced rectangle; the outer instance is repeated at a second x position. A normalized half-width objectBoundingBox ClipPath must be based on the final nested geometry bounds, not the uninstantiated leaf rectangle or the group's origin.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Cover outer `<use>` instances whose referenced group contains a nested `<use>`.
+- [x] Assert nested geometry and inner/outer x offsets determine independent half-width clip regions.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
+
+Regression is grouped in `engine_viewport_test.go`; no production change or new test file was made. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
