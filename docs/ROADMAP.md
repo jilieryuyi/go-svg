@@ -13826,3 +13826,13 @@ Next: L1232 overflow inheritance/reset combined with nested percentage viewports
 - Verifies the expected interior and excluded half for both instances.
 - Status: **Authored — unverified**; tests have not been run locally or compared with an independent renderer.
 - Next L1268: inspect target SVG specification/version and parser support before deciding whether ClipPath element transforms are in scope.
+
+
+## 2026-12-18 — SVG 2 userSpaceOnUse ClipPath transform (L1268)
+
+- Inspected the existing ClipPath renderer: target transform is included in the clip base, then the ClipPath node transform is composed before clip-child rendering.
+- Existing L719 tests cover ClipPath transform with objectBoundingBox units; added `TestClipPathUserSpaceTransformComposesWithTargetTransform` in `clip_test.go` for userSpaceOnUse.
+- The new fixture applies separate target and ClipPath translations and checks absolute pixels inside and outside the resulting clip.
+- Explicitly classified ClipPath element `transform` as SVG 2 coverage, not an SVG 1.1 requirement.
+- Status: **Authored — unverified**; no local Go or independent SVG 2 renderer run has been performed.
+- Next L1269: non-commuting target/ClipPath transforms with asymmetric geometry; L1270: non-uniform objectBoundingBox transform mapping.
