@@ -5440,33 +5440,42 @@ func cssDeclarationValue(raw,key string)(string,bool,bool){
 // Custom property names remain case-sensitive; layer ordering is reversed for
 // important declarations, while inline declarations participate at style-attribute
 // specificity. Missing declarations inherit from the nearest ancestor.
-func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
- if n == nil { return "", false }
- type candidate struct {
-  value string
-  important bool
-  layerRank int
-  layer string
-  inline bool
-  ids, classes, types int
-  ruleOrder, declarationOrder int
- }
- var candidates []candidate
+// cssCascadeCandidate preserves the declaration metadata needed to evaluate
+// cascade rollback after var() substitution. source distinguishes stylesheet
+// rules from declarations attached directly to an element.
+type cssCascadeCandidate struct {
+ value string
+ important bool
+ layerRank int
+ layer string
+ inline bool
+ ids, classes, types int
+ ruleOrder, declarationOrder int
+}
+
+// cssCascadeCandidates gathers author stylesheet and inline declarations for
+// one property. Callers apply property-specific validity checks before using
+// candidates; this collector deliberately preserves declaration source and
+// cascade metadata instead of prematurely reducing the stream to a winner.
+func cssCascadeCandidates(n *svgNode, name string) []cssCascadeCandidate {
+ if n == nil { return nil }
+ var candidates []cssCascadeCandidate
  root := n
  for root != nil && root.parent != nil { root = root.parent }
  for _, rule := range collectCSSRules(root) {
   if !matchCSSSelector(n, rule.selector) { continue }
   value, ok := rule.declarations[name]
   if !ok { continue }
+  important := rule.important[name]
   layerRank := 1 << 30
   if rule.layer != "" {
    layerRank = rule.layerOrder
-   if rule.important[name] { layerRank = (1 << 30) - rule.layerOrder }
-  } else if rule.important[name] {
+   if important { layerRank = (1 << 30) - rule.layerOrder }
+  } else if important {
    layerRank = -1
   }
-  candidates = append(candidates, candidate{
-   value:value, important:rule.important[name], layerRank:layerRank, layer:rule.layer,
+  candidates = append(candidates, cssCascadeCandidate{
+   value:value, important:important, layerRank:layerRank, layer:rule.layer,
    ids:rule.ids, classes:rule.classes, types:rule.types,
    ruleOrder:rule.order, declarationOrder:rule.declarationOrder[name],
   })
@@ -5479,11 +5488,10 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
    if valid && key == name {
     value, important := stripCSSImportantDeclaration(rawValue)
     layerRank := 1 << 30
-    // Inline declarations belong to the unlayered author layer. For
-    // normal declarations that layer is last; for important declarations
-    // layer order reverses, so unlayered inline important is lowest.
+    // Inline declarations occupy the unlayered author layer. Important
+    // layer order is reversed, placing inline important below named layers.
     if important { layerRank = -1 }
-    candidates = append(candidates, candidate{
+    candidates = append(candidates, cssCascadeCandidate{
      value:value, important:important, layerRank:layerRank,
      layer:"", inline:true, declarationOrder:inlineOrder,
     })
@@ -5491,30 +5499,41 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
   }
   inlineOrder++
  }
- better := func(a, b candidate) bool {
-  switch {
-  case a.important != b.important:
-   return a.important
-  case a.layerRank != b.layerRank:
-   return a.layerRank > b.layerRank
-  case a.inline != b.inline:
-   return a.inline
-  case a.ids != b.ids:
-   return a.ids > b.ids
-  case a.classes != b.classes:
-   return a.classes > b.classes
-  case a.types != b.types:
-   return a.types > b.types
-  case a.ruleOrder != b.ruleOrder:
-   return a.ruleOrder > b.ruleOrder
-  default:
-   return a.declarationOrder >= b.declarationOrder
-  }
+ return candidates
+}
+
+func cssCascadeCandidateWins(a, b cssCascadeCandidate) bool {
+ switch {
+ case a.important != b.important:
+  return a.important
+ case a.layerRank != b.layerRank:
+  return a.layerRank > b.layerRank
+ case a.inline != b.inline:
+  return a.inline
+ case a.ids != b.ids:
+  return a.ids > b.ids
+ case a.classes != b.classes:
+  return a.classes > b.classes
+ case a.types != b.types:
+  return a.types > b.types
+ case a.ruleOrder != b.ruleOrder:
+  return a.ruleOrder > b.ruleOrder
+ default:
+  return a.declarationOrder >= b.declarationOrder
  }
+}
+
+// cssCustomPropertyValue resolves a custom property's winning author declaration.
+// Custom property names remain case-sensitive; layer ordering is reversed for
+// important declarations, while inline declarations participate at style-attribute
+// specificity. Missing declarations inherit from the nearest ancestor.
+func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
+ if n == nil { return "", false }
+ candidates := cssCascadeCandidates(n, name)
  for len(candidates) > 0 {
   best := 0
   for i := 1; i < len(candidates); i++ {
-   if better(candidates[i], candidates[best]) { best = i }
+   if cssCascadeCandidateWins(candidates[i], candidates[best]) { best = i }
   }
   winner := candidates[best]
   keyword := strings.ToLower(strings.TrimSpace(winner.value))
@@ -5522,8 +5541,8 @@ func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
   case "revert-layer":
    layer := winner.layer
    kept := candidates[:0]
-   for _, c := range candidates {
-    if c.layer != layer { kept = append(kept, c) }
+   for _, candidate := range candidates {
+    if candidate.layer != layer { kept = append(kept, candidate) }
    }
    candidates = kept
    continue
