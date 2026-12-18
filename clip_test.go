@@ -9944,3 +9944,43 @@ func TestSVGOpacityPropertiesUseSharedPostSubstitutionCascadeResolver(t *testing
 		}
 	})
 }
+
+// L1383: vector-effect is non-inherited, but still participates in
+// post-substitution cascade rollback before its initial/unset behavior.
+func TestSVGVectorEffectUsesSharedPostSubstitutionCascadeResolver(t *testing.T) {
+	t.Run("var fallback restores lower author layer", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer base, override; @layer base { #target { vector-effect: non-scaling-stroke; } } @layer override { #target { vector-effect: var(--missing, revert-layer); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		if got := styleFor(node, svgStyle{}).nonScalingStroke; !got {
+			t.Fatal("vector-effect rollback did not restore non-scaling-stroke")
+		}
+	})
+
+	t.Run("invalid computed value uses non-inherited initial value", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer base, override; @layer base { #target { vector-effect: non-scaling-stroke; } } @layer override { #target { vector-effect: var(--missing); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target"}, parent: root}
+		if got := styleFor(node, svgStyle{nonScalingStroke: true}).nonScalingStroke; got {
+			t.Fatal("invalid vector-effect should compute to initial none")
+		}
+	})
+
+	t.Run("presentation hint returns after author layer exhaustion", func(t *testing.T) {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, children: []*svgNode{{
+			name: "style", namespaceURI: svgNamespaceURI,
+			text: "@layer only { #target { vector-effect: var(--missing, revert-layer); } }",
+		}}}
+		root.children[0].parent = root
+		node := &svgNode{name: "path", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "target", "vector-effect": "non-scaling-stroke"}, parent: root}
+		if got := styleFor(node, svgStyle{}).nonScalingStroke; !got {
+			t.Fatal("vector-effect rollback did not restore presentation hint")
+		}
+	})
+}
