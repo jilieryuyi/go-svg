@@ -10714,3 +10714,9 @@ Source review confirms `renderPathElement` retains the successful display tessel
 Add a renderer regression in the existing `paint_test.go` using a path that contains a visible ordinary subpath and a very large elliptical arc. Verify ordinary display tessellation succeeds at tolerance 0.25 while the tighter pathLength-only measurement pass at tolerance 0.01 reaches the bounded arc subdivision failure. Rendering with pathLength must still succeed, preserve visible solid-stroke output, and remain pixel-identical to the same path without pathLength when no dash pattern is present.
 
 **Status: authored / source-reviewed / runtime-unverified.** This checks the renderer fallback branch through the public Render entry point. Follow-up: add dashed-output oracle for fallback length selection and test the same behavior with non-scaling-stroke and transformed geometry.
+
+## L1451 — dashed pathLength fallback geometry (2026-12-18)
+
+Add a regression in the existing `paint_test.go` for a large-arc path whose ordinary display parse succeeds but whose tighter optional measurement parse exceeds the arc cap. Derive explicit dash lengths and dash offset independently from the retained display polyline, then compare public-render output for calibrated and explicit-distance forms under both ordinary transformed strokes and `non-scaling-stroke`.
+
+**Status: authored / source-reviewed / runtime-unverified.** This verifies fallback calibration parity against the retained tessellation, not browser interoperability. Next: test fallback with multiple subpaths and closed paths, then run focused Go tests and independent browser fixtures when execution is available.
