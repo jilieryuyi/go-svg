@@ -16283,3 +16283,16 @@ Added a three-boundary `<use>` shadow-tree regression for a leaf geometry whose 
 - [ ] Execute focused/full Go tests, `go vet ./...`, and independent SVG renderer comparison.
 
 Test is grouped in `engine_viewport_test.go`; no new test file or production change was required for this increment. Runtime behavior remains unverified and no 100% protocol coverage claim is made.
+
+
+## 2026-12-18 — L1597: objectBoundingBox ClipPath on use instances
+
+Added a pixel regression for `clipPathUnits="objectBoundingBox"` applied directly to two `<use>` instances referencing the same rectangle. The normalized half-width clip must be mapped independently to each instance's referenced geometry bounds, including each instance's x offset. Assertions cover visible and clipped pixels on both instances.
+
+**Progress: 2/3 tasks complete (67%); runtime validation remains pending.**
+
+- [x] Add objectBoundingBox ClipPath coverage on `<use>` instances referencing shared geometry.
+- [x] Assert normalized clip geometry maps to each instance bounds and x placement independently.
+- [ ] Execute focused/full Go tests, `go vet ./...`, and compare with an independent SVG renderer.
+
+Regression is grouped in `engine_viewport_test.go`; no new test file or production change was made. Runtime behavior remains unverified; no 100% protocol coverage claim is made.
