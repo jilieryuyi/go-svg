@@ -664,6 +664,33 @@ func TestParseDashArrayRejectsOddSequenceThatWouldExceedLimit(t *testing.T) {
 
 // L1447: stroke-dashoffset keeps percentage contributions outside pathLength
 // calibration, while absolute and calc() length contributions remain scalable.
+// Nested SVG viewports can change which piecewise CSS math branch is active.
+// Re-resolution must refresh both the used dash value and its percentage split.
+func TestSVGReResolveInheritedDashArrayRefreshesMathBranch(t *testing.T) {
+ cases:=[]struct{name,expression string; outerValue,outerPercentage,innerValue,innerPercentage float64}{
+  {"min absolute to percentage tie","min(10%, 2px)",2,0,2,2},
+  {"max percentage remains active","max(10%, 2px)",4,4,2,2},
+  {"clamp upper bound to percentage","clamp(1px, 10%, 3px)",3,0,2,2},
+ }
+ for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){
+  style:=svgStyle{viewportDiagonal:40,fontSize:16,rootFontSize:16,dashArrayRaw:tc.expression+" 2px"}
+  values,scale,unscaled:=parseDashArrayWithViewportPathLength(style.dashArrayRaw,style)
+  if len(values)!=2 { t.Fatalf("outer parse values=%v",values) }
+  style.dashArray,style.dashArrayPathLengthScale,style.dashArrayPathLengthUnscaled=values,scale,unscaled
+  if math.Abs(values[0]-tc.outerValue)>1e-9 || math.Abs(unscaled[0]-tc.outerPercentage)>1e-9 {
+   t.Fatalf("outer value/percentage=(%g,%g), want (%g,%g)",values[0],unscaled[0],tc.outerValue,tc.outerPercentage)
+  }
+  style.viewportDiagonal=20
+  svgReResolveInheritedDashArray(&style)
+  if math.Abs(style.dashArray[0]-tc.innerValue)>1e-9 || math.Abs(style.dashArrayPathLengthUnscaled[0]-tc.innerPercentage)>1e-9 {
+   t.Fatalf("re-resolved value/percentage=(%g,%g), want (%g,%g)",style.dashArray[0],style.dashArrayPathLengthUnscaled[0],tc.innerValue,tc.innerPercentage)
+  }
+  if !style.dashArrayPathLengthScale[0] && math.Abs(tc.innerValue-tc.innerPercentage)>1e-9 {
+   t.Fatal("absolute component should remain eligible for pathLength calibration")
+  }
+ }) }
+}
+
 func TestParseSVGCSSMathValueSharesResolvedAndPercentageComponents(t *testing.T) {
  cases:=[]struct{name,raw string;reference,wantValue,wantPercentage float64}{
   {"mixed calc","calc(10% + 2px)",20,4,10},

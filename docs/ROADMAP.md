@@ -17414,3 +17414,12 @@ Tests added to the existing `filter_test.go`:
 - [x] Correct stale algorithm comments; retain tests in stroke_test.go.
 - [ ] Run focused/full Go tests, vet, and independent SVG renderer comparison.
 - **Progress: 4/5 source tasks complete (80%); runtime/reference validation remains outstanding.**
+
+
+### Re-resolve inherited dasharray when CSS math branches change (2026-12-19)
+
+- [x] Exercise min()/max()/clamp() expressions at an outer viewport where their selected branches differ from the nested viewport.
+- [x] Assert both used dash values and retained percentage contributions are recalculated.
+- [x] Keep regression cases in stroke_test.go; no new test file.
+- [ ] Run focused/full Go tests, vet, and independent SVG renderer comparison.
+- **Progress: 3/4 source tasks complete (75%); runtime/reference validation remains outstanding.**

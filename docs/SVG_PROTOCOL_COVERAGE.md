@@ -11693,3 +11693,10 @@ Consolidated CSS math parsing into parseSVGCSSMathValue. Both used-length resolu
 Both used-length resolution and pathLength percentage decomposition now consume one validated typed CSS math parse result. This guarantees shared comment handling, syntax validation, and selected min()/max()/clamp() branch. Added consistency tests in the existing stroke_test.go.
 
 - **Status: source and regression tests committed; runtime-unverified.**
+
+
+## L1459 — inherited dasharray CSS math branch refresh (2026-12-19)
+
+Added focused coverage proving that re-resolving a percentage-bearing inherited dasharray at a nested viewport recalculates both the used value and the selected percentage contribution when min()/max()/clamp() change active branches. Cases cover min() absolute-to-percentage tie, max() percentage branch, and clamp() upper-bound-to-percentage transition. Tests remain grouped in stroke_test.go.
+
+- **Status: regression source committed; runtime-unverified.**
