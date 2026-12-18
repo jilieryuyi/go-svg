@@ -11052,3 +11052,10 @@ Added xMinYMin meet and xMaxYMax meet cases to exercise opposite horizontal/vert
 ## 2026-12-18 — Nested SVG fractional viewport coverage L1549
 
 Implementation inspection found `compositeNestedSVGViewport` used one inverse-mapped pixel-center sample, producing binary edge inclusion for fractional viewport boundaries. Replaced it with deterministic 4×4 supersampling and added a fractional-x viewport regression for partial alpha. This is a targeted rasterization improvement; runtime tests and independent-renderer alpha comparison remain pending.
+
+
+## 2026-12-18 — ClipPath resource-cycle increment L1584
+
+Added a regression to the existing `engine_viewport_test.go` covering both a clipPath whose own `clip-path` references itself and a pair of clipPath resources that reference each other. Each case asserts safe termination without a render error and transparent output at representative interior points. No new test file was added.
+
+**Status:** Test authored and committed on `main` (**implemented — unverified**). Go execution, `go vet ./...`, and independent-renderer comparison remain outstanding. This increment covers resource-level self/mutual cycles; it does not establish complete clipPath conformance or increase the global SVG coverage percentage.
