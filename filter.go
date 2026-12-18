@@ -907,7 +907,25 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
         // as if no result were specified, so execution falls back to the
         // primitive's default input.
 	}
-	if err := validateFilterImageReferenceCycles(filter, ids); err != nil { return err }
+	// feImage reference-cycle validation follows the same primary-tree
+	// boundary as primitive evaluation. A disconnected tree cannot contribute
+	// to the Filter result and must not introduce an otherwise unreachable cycle.
+	primaryFilter := *filter
+	primaryFilter.children = make([]*svgNode, 0, len(filter.children))
+	primaryIndex := 0
+	for _, primitive := range filter.children {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
+			continue
+		}
+		if strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			continue
+		}
+		if primaryPrimitives[primaryIndex] {
+			primaryFilter.children = append(primaryFilter.children, primitive)
+		}
+		primaryIndex++
+	}
+	if err := validateFilterImageReferenceCycles(&primaryFilter, ids); err != nil { return err }
 	// Filter Effects Level 1 §9.3: a Filter with no effective primitive tree
 	// does not render its target. Perform this check after structural preflight
 	// so an invalid direct child cannot be hidden by an otherwise empty graph.
@@ -926,9 +944,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,budget);if err!=nil{return err}
 	if region.Empty() {
 		// Preserve strict validation for invisible filters: compressed image
-		// payloads must still decode successfully even when no pixels are drawn.
+		// payloads in the primary tree must still decode even when no pixels
+		// are drawn. Disconnected trees remain outside the evaluation graph.
+		primaryIndex := 0
 		for _, primitive := range filter.children {
-			if primitive.name != "feImage" {
+			if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
+				continue
+			}
+			if strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+				continue
+			}
+			isPrimary := primaryPrimitives[primaryIndex]
+			primaryIndex++
+			if !isPrimary || primitive.name != "feImage" {
 				continue
 			}
 			href := filterImageHref(primitive.attrs)
