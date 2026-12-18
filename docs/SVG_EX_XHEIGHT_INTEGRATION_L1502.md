@@ -24,8 +24,8 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 | L1502-A | Trace all SVG/CSS `ex` consumers and classify which render paths have a selected font available (ordinary SVG text, foreignObject text, nested SVG, Pattern, Marker, clip, CSS math). | Complete | 100% |
 | L1502-B | Define selected-font semantics for fallback chains: use the actual face selected for the glyph/property; distinguish unsupported x-height from provider errors; use 0.5em only when measurement is unavailable/impractical. | Complete | 100% |
 | L1502-C | Thread x-height through the foreignObject style/layout length paths without changing existing public interfaces or causing a second font resolution/ownership transfer. | In progress | 70% |
-| L1502-D | Thread x-height into SVG geometry, nested viewport, Pattern/Marker clip, and other SVG length call sites only where the rendering context can identify the selected font; retain fallback elsewhere. | Pending | 0% |
-| L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | In progress | 45% |
+| L1502-D | Thread x-height into SVG geometry, nested viewport, Pattern/Marker clip, and other SVG length call sites only where the rendering context can identify the selected font; retain fallback elsewhere. | In progress | 15% |
+| L1502-E | Add provider-backed Render pixel tests using at least two distinct ratios (for example 0.62em and 0.38em), plus missing metric, invalid metric, fallback-chain selection, and provider-error cases. Keep tests in existing `engine_viewport_test.go` or the existing relevant module test file. | In progress | 50% |
 | L1502-F | Run gofmt, focused tests, `go test ./...`, and `go vet ./...` when a usable Go environment is available; compare representative output with an independent SVG renderer. Record exact commands and outcomes. | Pending | 0% |
 
 ## 2026-12-18 implementation update (commit `c586c9c`)
@@ -94,6 +94,15 @@ Complete the L1501 resolver plumbing by connecting the selected font's actual x-
 - Added a NaN x-height provider metric case to the existing foreignObject x-height error test. Invalid numeric metrics must fail validation rather than being accepted as a computed `ex` basis or silently converted to the unsupported-capability fallback.
 - Together with the prior unsupported-capability case, tests now distinguish a missing optional capability (0.5em fallback) from an invalid metric (error) and a provider failure (error).
 - Test source has not been executed in this environment.
+
+## 2026-12-18 ordinary SVG nested-viewport x-height integration (commit `53a0d1b`)
+
+- Extended the computed SVG style context with inherited `font-family`, `font-weight`, and `font-style` descriptors. CSS custom-property substitution and CSS-wide inherit/initial/unset handling are applied when computing these descriptors.
+- Added `svgComputedFontXHeight`, which uses the existing render-scoped provider cache, resolves families lazily, selects the first face that actually supplies lowercase `x`, and follows the same unsupported-metric fallback versus provider-error distinction used by foreignObject.
+- The ordinary SVG Render content path now computes the selected x-height alongside computed font size. Nested SVG viewport width/height and x/y origin length parsing receive that metric, so their `ex` units no longer unconditionally use 0.5em when a measurable face is selected.
+- Added `TestNestedSVGViewportUsesSelectedFontXHeight` to the existing `engine_viewport_test.go`, checking 0.62em metrics in nested viewport dimensions and origins.
+- This is a bounded first slice of L1502-D. It does not yet cover ordinary shape geometry, `use` positioning, Pattern, Marker, clip paths, or CSS math consumers; those remain explicitly open.
+- The test is authored but not executed. No runtime or pixel-render validation is claimed.
 
 ## Guardrails
 
