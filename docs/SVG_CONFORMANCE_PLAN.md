@@ -11609,3 +11609,12 @@ Added rendered-pixel regressions for author stylesheet declarations overriding p
 - Tests remain in `engine_viewport_test.go`; no new test file or production change.
 - **Status: Implemented — unverified.** Committed on `main`; focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
 - Next: audit `slice` behavior and clipping against the referenced viewport, including overflow/clip interaction and the SVG 1.1/SVG 2 `preserveAspectRatio` requirements. Do not mark `preserveAspectRatio` complete from this slice.
+
+
+## L1604 — Referenced SVG slice alignment in use-instance clipping (2026-12-18)
+
+- Added a grouped render regression for referenced SVG viewports using `xMidYMin slice` and `xMidYMax slice`.
+- Each instance uses a distinct position and an objectBoundingBox half-width ClipPath; pixel assertions check visible and excluded regions.
+- Test remains in `engine_viewport_test.go`; no new test file or production change.
+- **Status: Implemented — unverified.** Focused/full Go tests, `go vet ./...`, and independent renderer comparison remain outstanding.
+- Follow-up: validate expected pixel boundaries against actual renderer execution; broaden slice alignment to horizontal xMin/xMid/xMax and viewport overflow clipping before closing this topic.
