@@ -14452,3 +14452,11 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - Static implementation audit confirmed parser support for `@layer`, layer-order tracking, and resolver branches for both keywords; runtime behavior remains unverified.
 - Status: authored and committed; Go tests, gofmt, and independent renderer comparison remain unverified.
 - Next L1354: cover inline `revert-layer`, presentation-hint fallback and important-layer ordering.
+ 
+## 2026-12-18 — SVG conformance L1354: inline clip rollback and important layers
+
+- Added `TestNestedSVGClipInlineRevertLayerAndImportantLayerOrder` to the existing `clip_test.go`.
+- Covered inline normal `revert-layer` exposing a named layer, fallback to a presentation hint, inline important rollback exposing named author-important CSS, and reversed important layer order.
+- Expected behavior checked against CSS Cascade Level 5 §§6.1, 6.4.3 and 7.3.5.
+- Status: authored and committed; Go tests, gofmt, and independent renderer comparison remain unverified.
+- Next L1355: cover multiple declarations in one layer and var()-produced cascade rollback keywords.
