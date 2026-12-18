@@ -1469,3 +1469,10 @@ The PATH-LENGTH-DB-001 regression inventory also includes `TestSVGPathLengthScal
 |---|---|---|---|---|---|
 | PATH-LENGTH-DB-001 | SVG path `pathLength` distance calibration; stroke dasharray / dashoffset | A positive finite `pathLength` calibrates dash distances using actual path length across all subpaths; invalid values do not produce non-finite geometry or dash state | `path.go`: `svgPathLengthScale`; `paint_test.go`: `TestSVGPathLengthScalesStrokeDashDistances`, `TestSVGPathLengthScaleValidationAndMultipleSubpaths` | Implemented — runtime unverified | Compare flattened curve-length estimate with tighter adaptive integration and independent renderer output |
 | STROKE-VIEWPORT-DB-001 | SVG stroke length-percentage in nested SVG user-space viewport | Stroke width and dash percentages use the nested viewport normalized diagonal during actual rendering | `paint_test.go`: `TestSVGStrokePercentagesUseNestedViewportAtRenderTime` | Implemented — runtime unverified | Execute pixel regression and verify nested viewBox scaling / non-zero origins |
+
+
+## L1388 — computed font bases for stroke length units
+
+| ID | SVG/CSS clause area | Behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| STROKE-LENGTH-DB-002 | SVG stroke length units; CSS font-relative units `em`, `ex`, and `rem` | Stroke lengths use computed element font size for `em`, half-size for `ex`, and computed root font size for `rem`, including custom-property substitution in the root font-size declaration | `engine.go`: `rootComputedFontSize`; `paint_test.go`: `TestSVGStrokeRelativeFontUnitsUseComputedFontBases` | Implemented — runtime unverified | Execute nested font-size inheritance tests and verify root CSS cascade / custom-property fallback edge cases |
