@@ -12040,3 +12040,8 @@ Validate revert-layer across nested sibling layers and important declarations. I
 ### L1750 — rollback across unlayered and anonymous layers; distinguish revert
 
 Validate that unlayered style-attribute `revert-layer` reveals the last named layer, anonymous layers remain distinct, and author-origin `revert` does not expose lower author layers when user/UA origins are absent from the model. Regression cases are consolidated in gradient_test.go. Runtime and independent-renderer checks remain pending.
+
+
+### L1751 — verify fallback references always participate in dependency cycles
+
+Add regression coverage for the CSS rule that var() references inside fallback arguments participate in the custom-property dependency graph even when the primary reference succeeds. Pair the cyclic case with an acyclic unused fallback case to prevent over-invalidation. Tests remain consolidated in gradient_test.go; runtime and independent-renderer checks remain pending.
