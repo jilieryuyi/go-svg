@@ -17354,3 +17354,36 @@ func TestClipPathMissingAndWrongTypeReferencesDoNotSuppressTarget(t *testing.T) 
 		})
 	}
 }
+
+// L1589: malformed or non-local clip-path IRIs are invalid values and must
+// not create an empty clipping mask. CSS-wide initial/unset values compute
+// to the property's initial no-clip value.
+func TestClipPathMalformedIRIsAndCSSWideInitialValuesDoNotSuppressTarget(t *testing.T) {
+ cases := []struct {
+  name, attribute, style string
+ }{
+  {name: "unterminated URL", attribute: "url(#broken"},
+  {name: "external IRI", attribute: "url(other.svg#clip)"},
+  {name: "empty fragment", attribute: "url(#)"},
+  {name: "CSS initial", style: "clip-path: initial"},
+  {name: "CSS unset", style: "clip-path: unset"},
+ }
+ for _, tc := range cases {
+  t.Run(tc.name, func(t *testing.T) {
+   styleAttr := ""
+   if tc.style != "" { styleAttr = " style=\"" + tc.style + "\"" }
+   clipAttr := ""
+   if tc.attribute != "" { clipAttr = " clip-path=\"" + tc.attribute + "\"" }
+   src := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"12\">" +
+    "<rect width=\"16\" height=\"12\" fill=\"teal\"" + clipAttr + styleAttr + "/>" +
+    "</svg>"
+   img, err := Render([]byte(src), Options{Width: 16, Height: 12})
+   if err != nil { t.Fatalf("Render() error = %v", err) }
+   for _, point := range [][2]int{{1, 1}, {8, 6}, {14, 10}} {
+    if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 128, B: 128, A: 255}) {
+     t.Errorf("target pixel at (%d,%d) = %#v, want opaque teal", point[0], point[1], got)
+    }
+   }
+  })
+ }
+}
