@@ -10808,3 +10808,12 @@ Fixed an edge case in arc budget reservation: after Z, a coincident-endpoint A c
 ### L1466 follow-up — assert omitted-arc geometry
 
 Corrected the exact-budget fixture's geometry assertion to require exactly one closed subpath after the coincident arc is omitted; no second implicit subpath may be present. The subsequent line command remains the over-budget probe.
+
+
+## L1503 — selected-font x-height in analytical geometry bounds (2026-12-18)
+
+The selected-font `ex` metric was already reaching ordinary SVG paint geometry and embedded-image sizing, but an audit found that the geometry-only bounds traversal still used the 0.5em fallback for rect, circle, ellipse, and line geometry. This could make analytical bounds and transform/reference-box calculations disagree with raster geometry.
+
+Updated `nodeGeometryBoundsWithViewport` to pass the computed x-height through rect geometry and size constraints, circle center/radius, ellipse center/radii, and line endpoints. The same value is now passed through geometry-only nested SVG viewport sizing, origin, and viewBox mapping. Added `TestSVGGeometryBoundsUseSelectedFontXHeight` to the existing `engine_viewport_test.go` with a provider-selected 0.62em metric and grouped rect/circle/ellipse/line cases.
+
+**Status: implementation and regression authored / source-reviewed / runtime-unverified.** This closes only the basic-shape bounds parity slice. Pattern/Marker and clip resource consumers, additional CSS math paths, Render pixel tests, local Go execution, and independent-renderer comparison remain outstanding. No global conformance percentage is claimed.
