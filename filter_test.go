@@ -42016,3 +42016,71 @@ func TestSVGFilterSourceAlphaResultCannotShadowBuiltinInput(t *testing.T) {
 		t.Fatalf("SourceAlpha collision pixel = %#v, want alpha-only source input near 128", got)
 	}
 }
+
+
+// L1330: all reserved filter input keywords must resolve to their source
+// surface even when an earlier primitive registers a same-named result.
+func TestSVGFilterBackdropAndPaintBuiltinsCannotBeShadowedByResults(t *testing.T) {
+	tests := []struct {
+		name string
+		svg string
+		x, y int
+		check func(color.RGBA) bool
+		want string
+	}{
+		{
+			name: "BackgroundImage reads backdrop",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f"><feFlood flood-color="lime" result="BackgroundImage"/><feOffset in="BackgroundImage" dx="0"/></filter></defs>
+				<g enable-background="new"><rect width="8" height="8" fill="red" opacity="0.5"/><rect width="8" height="8" fill="blue" filter="url(#f)"/></g>
+			</svg>`,
+			x: 4, y: 4,
+			check: func(c color.RGBA) bool { return c.R > c.G && c.R > c.B && c.A > 0 },
+			want: "red-dominant backdrop pixel, not lime named result",
+		},
+		{
+			name: "BackgroundAlpha reads backdrop alpha",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f"><feFlood flood-color="lime" result="BackgroundAlpha"/><feOffset in="BackgroundAlpha" dx="0"/></filter></defs>
+				<g enable-background="new"><rect width="8" height="8" fill="red" opacity="0.5"/><rect width="8" height="8" fill="blue" filter="url(#f)"/></g>
+			</svg>`,
+			x: 4, y: 4,
+			check: func(c color.RGBA) bool { return c.R == 0 && c.G == 0 && c.B == 0 && c.A >= 120 && c.A <= 136 },
+			want: "alpha-only black pixel with backdrop alpha near 128",
+		},
+		{
+			name: "FillPaint reads target fill",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<defs><filter id="f"><feFlood flood-color="lime" result="FillPaint"/><feOffset in="FillPaint" dx="2"/></filter></defs>
+				<rect x="1" y="3" width="4" height="4" fill="red" stroke="blue" stroke-width="2" filter="url(#f)"/>
+			</svg>`,
+			x: 4, y: 4,
+			check: func(c color.RGBA) bool { return c.R > 240 && c.G == 0 && c.B == 0 && c.A > 240 },
+			want: "opaque red fill pixel, not lime named result",
+		},
+		{
+			name: "StrokePaint reads target stroke",
+			svg: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<defs><filter id="f"><feFlood flood-color="lime" result="StrokePaint"/><feOffset in="StrokePaint" dx="2"/></filter></defs>
+				<rect x="3" y="3" width="4" height="4" fill="blue" stroke="red" stroke-width="2" filter="url(#f)"/>
+			</svg>`,
+			x: 6, y: 2,
+			check: func(c color.RGBA) bool { return c.R > 240 && c.G == 0 && c.B == 0 && c.A > 240 },
+			want: "opaque red stroke pixel, not lime named result",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 16, 12
+			img, err := Render([]byte(tc.svg), opts)
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			got := img.RGBAAt(tc.x, tc.y)
+			if !tc.check(got) {
+				t.Fatalf("pixel (%d,%d) = %#v, want %s", tc.x, tc.y, got, tc.want)
+			}
+		})
+	}
+}
