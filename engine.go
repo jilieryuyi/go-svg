@@ -4473,17 +4473,22 @@ func cssHasMatchesWithin(anchor *svgNode, argument string, outerBoundary *svgNod
 		parts, valid := parseCSSSelector(selector)
 		if !valid { return false }
 		roots := make([]*svgNode, 0)
+		appendRoot := func(node *svgNode) bool {
+			if len(roots) >= remaining { return false }
+			roots = append(roots, node)
+			return true
+		}
 		switch leading {
 		case '>':
-			roots = append(roots, anchor.children...)
+			for _, child := range anchor.children { if !appendRoot(child) { return false } }
 		case '+', '~':
 			// The leftmost compound is constrained below; the rightmost
 			// candidate may be a later sibling in a chained selector.
 			for sibling := nextCSSSibling(anchor); sibling != nil && withinOuter(sibling); sibling = nextCSSSibling(sibling) {
-				roots = append(roots, sibling)
+				if !appendRoot(sibling) { return false }
 			}
 		default:
-			roots = append(roots, anchor.children...)
+			for _, child := range anchor.children { if !appendRoot(child) { return false } }
 		}
 		for _, root := range roots {
 			stack := []*svgNode{root}
