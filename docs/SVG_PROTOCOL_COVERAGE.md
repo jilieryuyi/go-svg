@@ -11658,4 +11658,4 @@ VP-054 follow-up: Added href inheritance and local userSpaceOnUse override regre
 
 ### 2026-12-19 — VP-055 Lighting primitiveUnits geometry
 
-Fixed feDiffuseLighting and feSpecularLighting to use the effective Filter primitiveUnits/target affine matrix. This maps point/spot light XY coordinates and kernelUnitLength sampling consistently for objectBoundingBox filters. Added non-square-target equivalence tests for diffuse/specular point and spot lights in filter_test.go. Distant-light affine comparison and runtime verification remain open.
+Fixed feDiffuseLighting and feSpecularLighting to use the effective Filter primitiveUnits/target affine matrix. This maps point/spot light XY coordinates and kernelUnitLength sampling consistently for objectBoundingBox filters. Added non-square-target equivalence tests for diffuse/specular point and spot lights in filter_test.go. Distant-light affine direction coverage is now included; runtime verification and independent-renderer comparison remain open.
