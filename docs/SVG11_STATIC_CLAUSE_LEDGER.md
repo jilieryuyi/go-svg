@@ -3008,3 +3008,10 @@ Evidence state: **Authored — unverified**. Source is committed in svg2image_te
 Extended Render pixel-equivalence coverage to a translated/non-uniformly scaled cubic curve and a transformed elliptical arc with vector-effect="non-scaling-stroke". The cases check consistency of equivalent author-distance/dasharray ratios through the transformed rendering path.
 
 Evidence state: **Authored — unverified**. Source is committed in svg2image_test.go; Go execution and independent renderer comparison remain pending.
+
+
+## L1691 — Concrete pathLength dash interval positions (2026-12-19)
+
+Added a Render test asserting actual dash and gap sample positions for a 30-unit path with pathLength=10 and stroke-dasharray="2 2". This checks the expected author-distance scaling and phase against concrete coordinates rather than only comparing two proportionally equivalent parameter sets.
+
+Evidence state: **Authored — unverified**. Source is committed in svg2image_test.go; Go execution and independent renderer comparison remain pending.
