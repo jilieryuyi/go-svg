@@ -4275,3 +4275,31 @@ func TestCSSHasRelationalPseudoClass(t *testing.T) {
 		t.Fatal(":has() must reject a relative selector list with an empty member")
 	}
 }
+
+
+// L1774: CSS pseudo-class names are ASCII case-insensitive, including nested :has() rejection.
+func TestCSSPseudoClassNamesCaseInsensitive(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	anchor := &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "anchor"}, parent: root}
+	target := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "target"}, parent: anchor}
+	anchor.children = []*svgNode{target}
+	root.children = []*svgNode{anchor}
+
+	if !matchCSSSelector(root, ":ROOT") {
+		t.Fatal("uppercase :ROOT should match the SVG document root")
+	}
+	if !matchCSSSelector(anchor, ":NOT(.missing)") {
+		t.Fatal("uppercase :NOT should match when its argument does not")
+	}
+	if !matchCSSSelector(anchor, ":HAS(> .target)") {
+		t.Fatal("uppercase :HAS should match a direct child")
+	}
+	if _, _, _, ok := cssSpecificity(":HAS(> .target)"); !ok {
+		t.Fatal("uppercase :HAS should be accepted by specificity parsing")
+	}
+	for _, invalid := range []string{":HAS(:HAS(.target))", ":HAS(:IS(:HAS(.target)))", ":HAS(:NOT(:HAS(.target)))"} {
+		if _, _, _, ok := cssSpecificity(invalid); ok {
+			t.Errorf("nested :has() must be rejected regardless of pseudo name case: %q", invalid)
+		}
+	}
+}
