@@ -288,3 +288,6 @@ Next L1355:
 2. Verify `clip:auto`, default overflow clipping, and explicit `overflow:visible` combinations remain consistent between ordinary and filtered rendering.
 3. Audit `maskUnits="objectBoundingBox"` and `maskContentUnits="objectBoundingBox"` with nested clipped SVG targets; verify the mask region/content coordinate frames use unclipped geometry.
 4. Add an offset-based case alongside Gaussian blur to ensure filter input pixels outside the final clip can contribute after transformation.
+
+
+L1354 follow-up review: retained the distinction between an absent/invalid clip value and a syntactically present but empty `clip:rect()`. The latter must suppress all filter output; it is not equivalent to having no clip. The filter compositor now tracks clip presence separately from rectangle validity and fails closed for an empty rectangle.
