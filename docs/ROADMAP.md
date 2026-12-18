@@ -18505,3 +18505,13 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added regressions for unique anonymous-layer identities, shared named child layers within one anonymous parent, first-declaration layer ordering across style elements, inline important rollback preserving unlayered stylesheet-important declarations, and normal inline versus stylesheet-important precedence.
 - Focused Go execution and browser comparison remain pending.
 - Next: audit anonymous-layer paths under nested depth/budget limits, custom-property style-attribute important rollback, and layer-order registration rollback after malformed or over-budget style elements.
+
+
+## SVG protocol progress — stylesheet budget rollback and custom-property inline rollback (L1855)
+
+- Added a direct regression around `collectCSSRules`: a deeply nested stylesheet that exhausts the cumulative CSS scan budget must publish neither partial rules nor partial layer registrations; a following style element must start from clean layer state.
+- Added rendering regressions for important element-attached custom-property `revert-layer`, preserving both unlayered and named-layer author-important stylesheet declarations for subsequent `var()` substitution.
+- Confirmed the parser's depth limit is 256 and the shared stylesheet scan budget is 10,000 units; the regression uses nested layer blocks to exercise cumulative rescanning rather than only a single oversized input.
+- Production parser already snapshots and restores rules, layer-order, and layer-parent maps when the shared budget is exhausted; this round adds a targeted regression rather than duplicating that logic.
+- Focused Go tests and browser comparison remain pending.
+- Next: verify invalid/malformed layer syntax does not leak partial nested layer registrations, and test custom-property rollback with inheritance and invalid-at-computed-value fallback.
