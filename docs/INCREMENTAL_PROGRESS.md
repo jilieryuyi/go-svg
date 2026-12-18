@@ -454,3 +454,13 @@ Audited selector matching used by SVG style rules, focusing on document-root det
 - The attribute parser currently charges its complete source span and then charges nested decoding spans as well. This is conservative accounting (some bytes are charged more than once), not an exact single-pass byte counter; future refinement can avoid double charging while preserving bounded work.
 
 **Progress:** implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1786 — CSS escape boundary regressions (2026-12-19)
+
+- Added grouped attribute-decoding cases for hexadecimal escapes with terminators, escaped quotes, and escaped identifier characters.
+- Added rejection cases for incomplete, overlong, and newline escapes.
+- Corrected the L1784 identifier escape fixture so it uses a single CSS backslash in the Go raw string rather than testing an escaped backslash followed by digits.
+- This pass is a regression-fixture and boundary audit; it does not yet remove the conservative double charging documented in L1785.
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
