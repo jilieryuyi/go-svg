@@ -3988,3 +3988,25 @@ func TestCSSUnterminatedCommentConsumesRemainderOnly(t *testing.T) {
 		t.Fatalf("text inside unterminated comment was parsed as declaration: %#v", got)
 	}
 }
+
+// L1766: nested var() fallbacks preserve their own commas and escaped names.
+func TestCSSVarNestedFallbackTokensAndEscapedCustomPropertyNames(t *testing.T) {
+	for _, tc := range []struct {
+		name, raw, want string
+	}{
+		{name: "comma in quoted fallback", raw: `var(--missing, "a,b")`, want: `"a,b"`},
+		{name: "comma in nested function", raw: `var(--missing, color-mix(in srgb, red, blue))`, want: `color-mix(in srgb, red, blue)`},
+		{name: "nested fallback function", raw: `var(--missing, var(--also-missing, rgb(1, 2, 3)))`, want: `rgb(1, 2, 3)`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := resolveCSSVariables(nil, tc.raw)
+			if err != nil { t.Fatalf("resolveCSSVariables(%q): %v", tc.raw, err) }
+			if got != tc.want { t.Fatalf("resolved = %q; want %q", got, tc.want) }
+		})
+	}
+
+	n := &svgNode{attrs: map[string]string{"style": `--paint\\21 : blue`}}
+	got, err := resolveCSSVariables(n, `var(--paint\\21 )`)
+	if err != nil { t.Fatalf("escaped custom-property reference: %v", err) }
+	if got != "blue" { t.Fatalf("escaped custom-property value = %q; want blue", got) }
+}
