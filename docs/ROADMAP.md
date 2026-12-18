@@ -14411,3 +14411,11 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - The regression compares a nested SVG whose full viewport is clipped by `clip:rect()` against equivalent explicit child geometry, under a non-zero viewBox origin and composed translation/rotation. This checks the intersection in the nested SVG coordinate system without adding another test file.
 - Status: test committed; Go execution, pixel equivalence, and independent-renderer comparison remain unverified. GitHub CI remains non-blocking under the temporary waiver.
 - Next L1349: audit transformed nested viewport clip intersection across CSS cascade sources (presentation attribute, inline style, stylesheet, custom-property substitution, and inherited computed values), keeping the matrix grouped in `clip_test.go` unless an existing CSS-focused test module is more appropriate.
+
+## 2026-12-18 — SVG conformance L1349: nested viewport clip CSS declaration-source parity
+
+- Added `TestNestedSVGTransformedViewportClipRectCSSCascadeParity` to the existing `clip_test.go` module.
+- The same transformed nested viewport fixture is rendered with legacy `clip:rect()` supplied by presentation attribute, inline style, stylesheet, and CSS custom-property substitution. Each raster is compared pixel-for-pixel with the canonical presentation-attribute result.
+- Explicit inheritance was intentionally not folded into this parity matrix: a clipping ancestor also clips the descendant's output, so it requires a separate computed-value/geometry test to avoid conflating two clipping operations.
+- Status: committed; focused/full Go execution and independent renderer comparison remain unverified. No production-code change is claimed.
+- Next L1350: isolate explicit `clip:inherit` computed-value behavior and verify inherited clipping with a coordinate-equivalent fixture; then audit CSS-wide `unset`/initial handling and malformed custom-property fallback.
