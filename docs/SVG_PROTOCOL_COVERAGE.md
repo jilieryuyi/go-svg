@@ -12222,3 +12222,10 @@ The declaration scanner previously tracked parentheses and square-bracket blocks
 Regressions are grouped in the existing `gradient_test.go`: `TestCSSDeclarationComponentValueCurlyBlocks`, `TestCSSDeclarationColonAndImportantInsideCurlyBlock`, and `TestCSSDeclarationRejectsMismatchedCurlyBlock`. No new test file was added.
 
 **Progress:** source audit 100%; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified. GitHub Actions failures remain non-blocking per project instruction.
+
+
+## L1763 — CSS identifier unescaped code-point validation (2026-12-19)
+
+The CSS property/custom-property identifier decoder previously rejected whitespace and selected delimiters but accepted several other punctuation characters directly. CSS identifier syntax permits name code points (hyphen, underscore, ASCII letters/digits, and non-ASCII code points) and requires punctuation to be escaped. The decoder now uses the existing `isCSSIdentByte` predicate for unescaped code points while retaining its CSS escape decoding path. Added grouped regressions to `gradient_test.go` for invalid unescaped punctuation and valid escaped exclamation/comma characters.
+
+**Progress:** source audit 100%; implementation authored 100%; regression authoring 100%; runtime execution 0%; independent-renderer comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
