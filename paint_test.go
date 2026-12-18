@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"math"
