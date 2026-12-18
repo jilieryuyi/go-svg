@@ -1008,3 +1008,17 @@ Continue the SVG 1.1 static conformance inventory on `main`, with clipPath refer
 1. L1273: verify a descendant graphics element can override the inherited `clip-rule` from its ClipPath/group ancestors without changing a sibling's inherited rule.
 2. L1274: cover nested clip-path intersection when the inner clip is attached to a nested group rather than directly to a leaf geometry node, if current fixtures do not already exercise that route.
 3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
+
+
+## L1273 — descendant clip-rule override and sibling isolation
+
+- Added `TestClipPathDescendantClipRuleOverrideIsIsolatedFromSibling` to `clip_test.go`.
+- The ClipPath resource declares inherited `evenodd`; one compound path retains that rule while a translated sibling explicitly overrides it to `nonzero`.
+- Probes verify the inherited sibling keeps its hole, the overridden path fills its center, and pixels outside both paths remain transparent.
+- Evidence status: **Authored — unverified**; local Go execution remains pending.
+
+## Next sequence
+
+1. L1274: apply a nested `clip-path` to a group inside a ClipPath subtree and verify intersection across all descendants, not only a directly clipped leaf.
+2. L1275: audit `<use>` inside ClipPath with inherited and overridden clip-rule, if the clause inventory shows this path is not already adequately covered.
+3. Run focused clip tests, `go test ./...`, `go vet ./...`, and race validation when local Go execution is available.
