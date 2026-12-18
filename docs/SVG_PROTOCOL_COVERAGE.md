@@ -8524,3 +8524,14 @@ Specification scope: validates the renderer's supported SVG 2 ClipPath transform
 Status: **Authored — unverified**; local Go execution remains pending.
 
 Next L1272: audit nested clip-path references and clip-rule inheritance against SVG 1.1 §14.3.2 and the clause ledger.
+
+
+## L1272 — clip-rule inheritance through nested ClipPath containers (2026-12-18)
+
+Inventory review found existing coverage for direct evenodd geometry, inheritance from `defs`, nested clip-path intersection, and cyclic self-reference. Added `TestClipPathClipRuleInheritsThroughNestedGroups` to cover the distinct case where `clip-rule="evenodd"` is declared on the `clipPath` resource itself and must inherit through multiple nested `g` elements to a compound path. The test checks the painted ring, transparent hole, and transparent exterior.
+
+Specification area: SVG 1.1 §14.3.2 ClipPath child geometry and inherited clipping rule behavior.
+
+Status: **Authored — unverified**; local Go execution remains pending.
+
+Next L1273: verify per-descendant clip-rule override versus inherited rule on a sibling geometry.
