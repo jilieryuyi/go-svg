@@ -17850,3 +17850,23 @@ func TestUseReferencedSVGSliceOverflowIntersectsInstanceClipPath(t *testing.T) {
   })
  }
 }
+
+
+// L1606: yMax slice alignment must translate referenced SVG content before
+// viewport overflow clipping, independently for repeated use instances.
+func TestUseReferencedSVGSliceVerticalAlignmentBeforeOverflowClip(t *testing.T) {
+ src := `<svg xmlns="http://www.w3.org/2000/svg" width="44" height="12"><defs>` +
+  `<svg id="top" viewBox="0 0 10 10" width="10" height="10" preserveAspectRatio="xMidYMin slice" overflow="hidden"><rect width="10" height="2" fill="orange"/></svg>` +
+  `<svg id="bottom" viewBox="0 0 10 10" width="10" height="10" preserveAspectRatio="xMidYMax slice" overflow="hidden"><rect width="10" height="2" fill="orange"/></svg>` +
+  `</defs><use href="#top" x="0" y="0" width="20" height="10"/>` +
+  `<use href="#bottom" x="24" y="0" width="20" height="10"/></svg>`
+ img,err:=Render([]byte(src),Options{Width:44,Height:12})
+ if err!=nil { t.Fatalf("Render(slice vertical alignment) error = %v",err) }
+ for _,tc:=range []struct{x,y int; want bool}{
+  {2,1,true},{2,3,true},{2,5,false},{2,9,false},
+  {26,1,false},{26,3,false},{26,5,false},{26,9,false},
+ } {
+  got:=img.RGBAAt(tc.x,tc.y).A!=0
+  if got!=tc.want { t.Errorf("slice alignment pixel (%d,%d) visible=%v, want %v",tc.x,tc.y,got,tc.want) }
+ }
+}
