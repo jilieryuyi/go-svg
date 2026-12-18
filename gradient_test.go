@@ -4177,3 +4177,48 @@ func TestCSSSelectorScopePseudoClass(t *testing.T) {
 		t.Fatal(":scope must be accepted by selector parsing and specificity calculation")
 	}
 }
+
+
+// L1772: verify filtered sibling positions for the An+B of selector syntax.
+func TestCSSNthChildOfSelectorList(t *testing.T) {
+	root := &svgNode{name: "ul", namespaceURI: svgNamespaceURI, attrs: map[string]string{}}
+	items := []*svgNode{
+		{name: "li", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "eligible"}, parent: root},
+		{name: "li", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "skip"}, parent: root},
+		{name: "li", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "eligible featured"}, parent: root},
+		{name: "li", namespaceURI: svgNamespaceURI, attrs: map[string]string{"id": "featured"}, parent: root},
+		{name: "li", namespaceURI: svgNamespaceURI, attrs: map[string]string{"class": "eligible"}, parent: root},
+	}
+	root.children = items
+
+	cases := []struct {
+		name string
+		node *svgNode
+		selector string
+		want bool
+	}{
+		{name: "second eligible child", node: items[2], selector: ":nth-child(2 of .eligible)", want: true},
+		{name: "first eligible child is not second", node: items[0], selector: ":nth-child(2 of .eligible)", want: false},
+		{name: "last eligible child", node: items[4], selector: ":nth-last-child(1 of .eligible)", want: true},
+		{name: "non-eligible child excluded", node: items[1], selector: ":nth-child(2 of .eligible)", want: false},
+		{name: "selector list includes ID member", node: items[3], selector: ":nth-child(3 of .eligible, #featured)", want: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := matchCSSSelector(tc.node, tc.selector); got != tc.want {
+				t.Fatalf("matchCSSSelector(%q) = %v, want %v", tc.selector, got, tc.want)
+			}
+		})
+	}
+
+	ids, classes, types, ok := cssSpecificity("li:nth-child(2n of .eligible, #featured)")
+	if !ok || ids != 1 || classes != 1 || types != 1 {
+		t.Fatalf("filtered nth-child specificity = (%d,%d,%d), %v; want (1,1,1), true", ids, classes, types, ok)
+	}
+	if _, _, _, ok := cssSpecificity("li:nth-child(2 of .eligible, #featured)"); !ok {
+		t.Fatal("valid nth-child of selector-list syntax should be accepted")
+	}
+	if _, _, _, ok := cssSpecificity("li:nth-child(2 of .eligible,)"); ok {
+		t.Fatal("trailing empty selector-list member must be rejected")
+	}
+}
