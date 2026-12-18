@@ -14558,3 +14558,14 @@ L1286 addendum: added `TestRadialGradientConditionalAttributesDoNotDisableRefere
 - No production code was changed. The implementation's layer ranking and inline-important precedence were inspected before adding the cases.
 - Runtime tests, gofmt, and independent browser comparison have not been run in this remote-edit pass; no test-pass claim is made.
 - Next L1364: audit the shared cascade rollback helpers for declaration-origin and layer identity consistency across `clip` and other properties; identify a narrowly scoped conformance gap before changing production code, then add regression coverage in the relevant existing module test file.
+
+
+## 2026-12-18 — SVG conformance L1364: restore inline declarations during clip revert-layer
+
+- Cascade audit found a concrete gap in the computed `clip` rollback loop: after a stylesheet declaration's `var()` substitution produced `revert-layer`, the loop queried only remaining stylesheet declarations. It could skip an inline declaration that becomes the next winner after the higher-priority named layer is rolled back.
+- Updated the rollback loop in `engine.go` to compare the remaining stylesheet winner with the inline declaration on every rollback step, respecting importance, reversed important-layer ordering, unlayered precedence, and inline specificity.
+- If the inline declaration itself resolves to `revert-layer`, the unlayered layer is excluded and rollback continues; if it resolves to a concrete value, that value is used.
+- Added `TestSVGClipComputedRevertLayerExposesInlineDeclaration` to `clip_test.go`, covering inline normal and important declarations exposed after a named important layer rollback, plus a multi-layer rollback chain.
+- This is a production behavior fix backed by targeted computed-value regression cases, not merely additional coverage.
+- Remote source files and commits were re-read after editing. Local `go test`, `gofmt`, and browser interoperability checks have not been run; no test-pass claim is made.
+- Next L1365: extend the same rollback audit to the interaction between inline `revert-layer` and lower-priority named layers, including the case where an inline custom-property substitution itself produces another rollback keyword; verify that the whole unlayered layer is excluded exactly once and that presentation hints are reached only after all author declarations are exhausted.
