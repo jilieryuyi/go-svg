@@ -11017,3 +11017,8 @@ Added a combined skewX/skewY/rotation/translation/non-uniform-scale regression w
 ## 2026-12-18 — Nested instance transform increment L1542
 
 Added a two-level use/reference fixture with x/y placement and translate transforms at both instance levels. Pixel assertions target the composed result and reject several uncomposed/intermediate locations. The source is committed but runtime-unverified; independent SVG renderer comparison remains pending. Rotation, scale, and clipping interactions in nested use trees remain open.
+
+
+## 2026-12-18 — Clip boundary increment L1543
+
+Added a translated userSpaceOnUse clipPath regression with inside and immediately outside pixel-center assertions along all four edges. This checks integer-aligned boundary inclusion/exclusion only; fractional antialiasing and independent-renderer verification remain open. Source/test committed, runtime-unverified.
