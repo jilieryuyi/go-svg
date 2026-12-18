@@ -11056,3 +11056,15 @@ The new cases distinguish content placement within a non-square `use` viewport a
 - [ ] Execute focused/full Go tests and vet; compare nested instance transforms and clip bounds with an independent SVG renderer.
 
 This increment connects the previously separate referenced-SVG viewport and nested-`use` paths. It is a targeted composition regression only; it does not establish complete nested-`use`, transform, viewport, or clipping conformance.
+
+
+
+## L1531 — nested symbol use viewport with percentage offsets (2026-12-18)
+
+**Progress: 2/3 tasks complete (about 67%); runtime execution and independent-renderer comparison remain pending.**
+
+- [x] Add a nested-use case where the inner use references a symbol with a viewBox and non-uniform instance viewport.
+- [x] Resolve percentage x/y offsets in the host viewport and assert objectBoundingBox clip pixels at the composed instance position.
+- [ ] Execute focused/full Go tests and vet; compare the nested symbol instance and clip geometry with an independent SVG renderer.
+
+The case stays in `TestObjectBoundingBoxClipPathMapsUseInstanceBounds` in the existing `engine_viewport_test.go`. It adds percentage geometry to L1530's nested referenced-viewport composition; it is not a general claim about all percentage, symbol, or use behavior.
