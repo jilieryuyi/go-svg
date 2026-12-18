@@ -833,7 +833,7 @@ func renderPathElement(dst *image.RGBA,n *svgNode,s svgStyle,m matrix,gradients 
  }
  strokeStyle := s
  lengthPaths := paths
- if strings.TrimSpace(n.attrs["pathLength"]) != "" {
+ if scale > 0 && finiteMatrixValue(scale) && strings.TrimSpace(n.attrs["pathLength"]) != "" {
   // Measure author distance more tightly than the display tessellation.
   // If the tighter pass exceeds the bounded path budget, retain the normal
   // render tessellation rather than rejecting an otherwise renderable path.
