@@ -9854,7 +9854,7 @@ The prior L1399 path-element matrix remains in place. No production change was r
 
 ## Active SVG protocol coverage — L1401 closed-path and zero-length closepath semantics (2026-12-18)
 
-Checked the SVG 2 normative distinction: a `closepath` joins the final and initial segments with `stroke-linejoin`, while a manually closed open subpath keeps endpoint caps; a zero-length closepath segment is permitted. Separately, `stroke-linecap` defines the shape for zero-length subpaths whether open or closed. References: https://www.w3.org/TR/SVG/latest/paths.html#PathDataClose ועל and https://www.w3.org/TR/SVG/latest/painting.html#LineCaps.
+Checked the SVG 2 normative distinction: a `closepath` joins the final and initial segments with `stroke-linejoin`, while a manually closed open subpath keeps endpoint caps; a zero-length closepath segment is permitted. Separately, `stroke-linecap` defines the shape for zero-length subpaths whether open or closed. References: https://www.w3.org/TR/SVG/latest/paths.html and https://www.w3.org/TR/SVG/latest/painting.html#LineCaps.
 
 Added three grouped regressions to the existing `paint_test.go`:
 
