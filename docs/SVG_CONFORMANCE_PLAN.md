@@ -10273,3 +10273,14 @@ Added TestSVGFilterMergeAllowsNoMergeNodes to the existing filter_test.go, cover
 Status: Implemented — unverified. Local Go test execution remains unavailable in this workflow; independent browser comparison is pending.
 
 Next L1291: audit the feComponentTransfer and lighting content models against Filter Effects Level 1, especially zero/partial function sets and exactly-one-light-source constraints after child selection. Keep all regressions in filter_test.go.
+
+
+## Active SVG protocol coverage — L1291 update (2026-12-18)
+
+Audited feComponentTransfer against Filter Effects Level 1 §9.7. The normative rules permit zero or more channel functions; every omitted channel behaves as identity, and when a channel function occurs more than once the last occurrence is used. Existing parseComponentTransfer/applyComponentTransfer logic already implements these rules, including after conditional child filtering. Added grouped regression coverage in filter_test.go for an empty function set, a partial function set, duplicate channel functions, and a later duplicate excluded by conditional processing (so the last eligible function wins).
+
+Lighting audit: parseSVGFilterLighting requires exactly one effective light source and rejects multiple sources. This is retained: the lighting primitive's content model requires a light source; conditional selection happens before that content-model validation, so an excluded source does not satisfy the requirement. Existing grouped tests cover skipping an ineligible source when another eligible source remains.
+
+Status: Implemented — unverified. Local Go tests and browser/WPT comparison remain pending.
+
+Next L1292: audit descriptive children, animation/set descendants, and ordering/cardinality edge cases for structured Filter primitives; verify unsupported nested elements are consistently rejected without mutating source nodes.
