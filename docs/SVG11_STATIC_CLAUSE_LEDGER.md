@@ -5015,3 +5015,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Keep normative arithmetic primitive output semantics distinct from implementation policy for invalid-premultiplied intermediate values. The latter still needs independent browser/reference-renderer observations.
 - **Evidence state:** source/spec audit and authored regressions exist; gofmt execution, compilation, focused/full Go tests, vet/race, and independent-renderer parity remain unverified. No coverage percentage or acceptance status is upgraded.
 - **Next:** extend the public Render arithmetic chain through feColorMatrix and feComponentTransfer in the existing `filter_test.go`, then obtain real execution and independent-renderer evidence before accepting the slice.
+
+
+## L2237 — Arithmetic zero-alpha RGB revealed by ColorMatrix (2026-12-20)
+
+- Added a public Render fixture covering `feComposite operator="arithmetic"` → `feColorMatrix` alpha replacement → `feComponentTransfer` identity. The arithmetic result has non-zero RGB and zero alpha; the matrix makes alpha opaque so preservation is observable at final output.
+- Regression is grouped in `filter_test.go` as `TestSVGCompositeArithmeticColorMatrixThenComponentTransferRevealsZeroAlphaRGB` (commit `591fa881d18a19b1aa14f5a87067876884a7b410`).
+- The expected opaque-red result is authored but unexecuted. No claim is made about runtime correctness or independent SVG renderer interoperability.
+- **Evidence state:** implementation source review and regression authoring only; gofmt, focused/full Go tests, vet/race, and independent-renderer comparison remain pending. No acceptance percentage is increased.
+- **Next:** execute this fixture and the existing arithmetic/ColorMatrix/ComponentTransfer group, then compare output in an independent renderer.
