@@ -18819,3 +18819,7 @@ Extended the existing paint regression suite to cover mutual custom-property dep
 ## L1899 — stroke property revert computes to initial values
 
 Source audit found a concrete CSS-wide keyword gap: `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` handled `initial`, `inherit`, and `unset`, but fell through to the inherited parent value for `revert`. In the renderer's author-only cascade model, author-origin `revert` reaches the lower-origin initial result. Updated all three computed-value branches so `revert` maps to their initial values (`butt`, `miter`, and `4`). Added direct and var()-fallback regression cases in `paint_test.go`. User/UA origin declarations are not modeled, so the documented behavior is the renderer's lower-origin fallback model.
+
+## L1900 — preserve the other importance tier during revert-layer rollback
+
+Fixed a cascade rollback defect in `resolveCSSCascadeCandidates`: `revert-layer` previously removed same-layer candidates without considering declaration importance. It now removes only candidates from the reverted layer/inline step that have the same importance as the winning declaration. The other importance tier remains eligible, so an important rollback can correctly fall through to normal declarations after remaining important declarations are exhausted. Added focused candidate-stream regressions in the existing `paint_test.go`.
