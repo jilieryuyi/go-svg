@@ -19951,3 +19951,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commits a full-raster primitive surface through a smaller subregion, resolves it by name, and models a downstream primitive with a wider output region.
 - Asserts the downstream primitive cannot recover pixels removed by the producer's hard clip, while preserving pixels inside the producer region and the downstream region metadata.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2059 — All-omitted primitive subregion defaults
+
+- Added `TestSVGFilterPrimitiveRegionAllOmittedUsesInputSubregionDefault` to the existing `filter_test.go`.
+- Covers all-omitted component defaults for a narrowed named-result input, a built-in Filter-region input, an input crossing the Filter boundary, and an empty input.
+- Existing L573-L575 tests cover partial component inheritance and all explicit/omitted component combinations.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
