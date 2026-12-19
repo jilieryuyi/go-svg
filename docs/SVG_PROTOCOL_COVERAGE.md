@@ -15150,3 +15150,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Directly exercises the production primitive-region resolver with target transforms: translation, non-uniform scale, shear, and fractional translation. Expected device-pixel rectangles verify affine corner mapping followed by outward raster-bound rounding.
 - This is a focused geometry regression, not yet an end-to-end independent-renderer conformance result.
 - **Evidence state:** test source committed at `1e5fd33`; formatting, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+
+## L2134 — feImage primitive region in non-origin filterRes raster space
+
+- Added `TestSVGFilterFeImagePrimitiveRegionUsesNonOriginFilterResRaster` to the existing `filter_test.go`.
+- Uses device/user bounds with nonzero origin, raster bounds `(7,9)-(47,69)`, independent X/Y raster scales, and a translated target. It verifies the exact mapped raster rectangle and asserts it remains inside the raster bounds.
+- Exercises `svgFilterRasterPrimitiveRegion` and the production user-to-raster composition; this is a focused geometry regression, not an end-to-end pixel conformance result.
+- **Evidence state:** source committed at `29adc1c`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
