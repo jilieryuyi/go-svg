@@ -51050,3 +51050,35 @@ func TestFeImageNonPositivePrimitiveSubregionDisablesPrimitive(t *testing.T) {
 		})
 	}
 }
+
+// L2132: percentage-valued feImage primitive subregions resolve against the
+// active SVG viewport, then conservatively retain every intersecting raster
+// pixel while excluding pixels wholly beyond the hard-clipped result region.
+func TestFeImagePercentagePrimitiveSubregionClipsReferencedSVGOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<svg id="fragment" width="12" height="10" overflow="visible">
+				<rect x="-4" y="-4" width="20" height="20" fill="#0000ff"/>
+			</svg>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="10">
+				<feImage href="#fragment" x="12.5%" y="20%" width="50%" height="50%" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="12" height="10" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	blue := color.NRGBA{B: 255, A: 255}
+	for _, point := range [][2]int{{1, 2}, {7, 2}, {1, 6}, {7, 6}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != blue {
+			t.Errorf("inside percentage feImage primitive region at %v = %#v, want %#v", point, got, blue)
+		}
+	}
+	for _, point := range [][2]int{{0, 2}, {8, 2}, {1, 1}, {1, 7}, {8, 6}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("referenced overflow escaped percentage feImage primitive region at %v: %#v", point, got)
+		}
+	}
+}
