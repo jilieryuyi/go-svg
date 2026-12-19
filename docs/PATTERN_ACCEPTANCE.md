@@ -1071,3 +1071,12 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Asserted local attributes and child identity survive resolution; the optional cycle must not invalidate a self-contained definition.
 - Kept the test in `pattern_test.go`.
 - Runtime execution and external conformance comparison remain pending.
+
+
+
+#### Pattern computed opacity cascade (2026-12-19)
+
+- Source audit found that Pattern opacity was read directly from the presentation attribute even though the shared style system already resolves the CSS opacity cascade. This bypassed stylesheet, inline-style, CSS-wide keyword, and custom-property declarations for the Pattern paint server.
+- Updated `patternContentBaseStyle` to preserve the computed Pattern opacity separately while resetting child opacity to the non-inherited initial value. `buildPatternTile` now applies that computed value once to the completed paint server.
+- Added `TestPatternOpacityUsesComputedCSSCascade` to existing `pattern_test.go`, covering presentation-attribute baseline, inline override, stylesheet override, and custom-property percentage value. No new test file.
+- **Status:** source change and regression committed; gofmt, focused/full Go execution, vet, race, and independent renderer comparison pending. Regression-authored / runtime-unverified; not accepted.
