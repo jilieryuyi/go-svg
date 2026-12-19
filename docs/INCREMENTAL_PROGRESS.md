@@ -3881,3 +3881,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Fixed two malformed CSS quote predicates in `engine.go` and a missing line break between a loop close and assertion in `background_test.go`.
 - Commits: `5fe9835`, `ce7dc1c`, `968e0f8`.
 - Exact-head CI pending; test success is not yet claimed.
+
+### Repository-wide syntax recovery follow-up (2026-12-20)
+
+- CI logs exposed additional parser blockers in `filter.go`, `engine.go`, and `clip_test.go`; repaired CSS escape rune literals, a duplicated filter switch fragment, malformed subpath rasterizer statement boundaries, `floatBounds.height`, `preserveAspectRatio` alignment statements, and nested clip fixture braces.
+- Commits include `dd549a6`, `f361a05`, `3a3ea9a`.
+- Current exact-head run `50552983110` is queued/pending. No Go Test/Vet pass is claimed. Morphology coverage remains authored but not yet validated by CI.
