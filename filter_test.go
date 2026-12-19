@@ -32440,6 +32440,35 @@ func TestSVGFilterPrimitivePartialAttributesDefaultFromInputSubregion(t *testing
 	if got != want { t.Fatalf("partial primitive region = %v, want %v", got, want) }
 }
 
+func TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsComposeRotatedNonUniformTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "25%",
+	}}
+	// The transform maps normalized bbox (u,v) to device coordinates
+	// (20-60v, 25+80u): a quarter-turn with non-uniform scaling.
+	transform := matrix{a: 0, b: 2, c: -3, d: 0, e: 80, f: 5}
+	viewport := image.Rect(-100, -100, 200, 200)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, image.Rect(-40, 25, 20, 105),
+		target, filter, primitive, transform, nil, 300, 300,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// Explicit x replaces only x; the remaining dimensions inherit the
+	// inverse-mapped input bounds before the bbox and outer transforms.
+	want := image.Rect(-40, 45, 20, 105)
+	if got != want {
+		t.Fatalf("rotated non-uniform objectBoundingBox region = %v, want %v", got, want)
+	}
+}
+
 func TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsUseNormalizedInputBounds(t *testing.T) {
 	target := &svgNode{name:"rect", attrs:map[string]string{"x":"10","y":"20","width":"40","height":"20"}}
 	filter := &svgNode{name:"filter", attrs:map[string]string{"primitiveUnits":"objectBoundingBox"}}
