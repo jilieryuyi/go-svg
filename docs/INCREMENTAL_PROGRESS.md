@@ -1958,3 +1958,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2059 — All-omitted primitive subregion defaults
+
+- Added `TestSVGFilterPrimitiveRegionAllOmittedUsesInputSubregionDefault` to the existing `filter_test.go`.
+- Covers the all-omitted `x/y/width/height` case with a narrowed prior named-result input, a built-in input whose default is the enclosing Filter region, an input crossing the Filter boundary, and an empty input.
+- Confirms the resolved primitive region follows the input-derived default and is intersected with the enclosing Filter region; existing L573-L575 tests continue to cover independent partial-component defaults and all component-presence combinations.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2060:** validate multi-input primitive default subregions as the union of both input regions, including omitted `in/in2`, explicit named inputs, and empty operands.
+
+
+### L2059 verification update
+
+- Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
