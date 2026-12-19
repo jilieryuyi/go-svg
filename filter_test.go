@@ -22683,6 +22683,7 @@ func TestSVGFilterSpotLightFocusExponentAndConeBoundary(t *testing.T) {
 	// small but genuinely off-axis sample.
 	// Exactly collinear vectors with different magnitudes can normalize
 	// to directions whose dot product is a few ULPs below one.
+	narrowCone := 0.0
 	zeroConeLight := svgFilterVector3{}
 	zeroConeTarget := svgFilterVector3{x: 0.1, y: 0.1, z: 0.3}
 	zeroConeSurface := svgFilterVector3{x: 0.11, y: 0.11, z: 0.33}
