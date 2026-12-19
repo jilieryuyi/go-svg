@@ -50161,3 +50161,66 @@ func TestSVGFilterDisplacementMapZeroAlphaUsesTransparentBlackChannels(t *testin
 		})
 	}
 }
+
+
+// L2106: adjacent transparent and partially transparent map regions must
+// retain their per-pixel channel semantics at a sharp alpha boundary.
+func TestSVGFilterDisplacementMapAlphaBoundaryKeepsRGBAndAlphaSelectorsDistinct(t *testing.T) {
+	render := func(selector string) *image.RGBA {
+		t.Helper()
+		var source strings.Builder
+		for x := 0; x < 9; x++ {
+			value := x * 40
+			fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+				x, value, value, value)
+		}
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+			<defs><filter id="displacement-alpha-boundary" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#ff0000" flood-opacity="0" result="transparent"/>
+				<feFlood x="4" y="0" width="5" height="3" flood-color="#ffffff"
+					flood-opacity="0.5" result="partial"/>
+				<feMerge><feMergeNode in="transparent"/><feMergeNode in="partial"/></feMerge>
+				<feDisplacementMap in="SourceGraphic" in2="result"
+					scale="2" xChannelSelector="%s" yChannelSelector="%s"/>
+			</filter></defs>
+			<g filter="url(#displacement-alpha-boundary)">%s</g>
+		</svg>`, selector, selector, source.String())
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 9, 3
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render alpha-boundary selector %s: %v", selector, err)
+		}
+		return img
+	}
+
+	rgb := render("R")
+	alpha := render("A")
+	// Left of the boundary, the map is transparent black: both selectors
+	// displace by -1 pixel, sampling source gray 80 at destination (3,1).
+	// Right of the boundary, the half-alpha white map unpremultiplies to
+	// RGB=255 but retains A=128: R displaces by +1 (gray 200), while A
+	// is near the neutral midpoint (gray 160).
+	for _, tc := range []struct {
+		name string
+		img  *image.RGBA
+		x    int
+		want uint8
+	}{
+		{name: "RGB-transparent-side", img: rgb, x: 3, want: 80},
+		{name: "A-transparent-side", img: alpha, x: 3, want: 80},
+		{name: "RGB-partial-side", img: rgb, x: 4, want: 200},
+		{name: "A-partial-side", img: alpha, x: 4, want: 160},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := tc.img.RGBAAt(tc.x, 1)
+			if got.A < 250 || got.R < tc.want-5 || got.R > tc.want+5 ||
+				got.G < tc.want-5 || got.G > tc.want+5 ||
+				got.B < tc.want-5 || got.B > tc.want+5 {
+				t.Errorf("sample at (%d,1) = %#v, want opaque gray %d ±5",
+					tc.x, got, tc.want)
+			}
+		})
+	}
+}
