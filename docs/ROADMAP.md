@@ -19615,3 +19615,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Compare the nested output pixel-for-pixel with a flattened rectangle; retain positive-filterRes Pattern FillPaint and objectBoundingBox Pattern content. Verify visible lime-dominant paint and transparent exterior samples in the existing `filter_test.go`.
 - Matrix audit: inner through fifth viewport → (208,164), 96x64; sixth viewport `viewBox="192 128 192 128"` maps to (12,20), 48x32; ancestor `translate(2 1) scale(1.5 1)` yields (20,21), 72x32.
 - **Status:** regression source authored and committed; source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Do not treat source presence as executed conformance evidence.
+
+
+### L2004 — nested SVG viewport overflow and CSS cascade
+
+- **Plan:** add a focused nested-`svg` integration matrix for `overflow="visible|hidden"` and equivalent CSS declarations. Verify descendant paint outside the viewport, retained paint inside, and CSS style precedence over the SVG presentation attribute.
+- Keep the regression in `engine_viewport_test.go`, alongside existing viewport/overflow coverage; no new test file.
+- **Status:** test source authored and committed. Formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%). This is targeted coverage, not a claim of complete overflow conformance.
