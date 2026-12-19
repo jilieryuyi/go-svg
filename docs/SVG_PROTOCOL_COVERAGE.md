@@ -14756,3 +14756,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGFilterRegionExpansionKeepsMaskRegionIndependent` to `engine_viewport_test.go`.
 - Holds Mask region fixed while varying Filter region from target bounds to expanded bounds; covers Gaussian blur, fractional target geometry, nested viewport clipping, ancestor transform, and nested/flattened raster equivalence.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2065 — DisplacementMap producer-subregion sampling boundaries
+
+- Added `TestSVGFilterDisplacementMapSamplesMapProducerSubregionBoundaries` to the existing `filter_test.go`.
+- Covers non-zero displacement samples immediately inside and outside all four edges of a committed map-producer subregion. The transparent exterior is verified to contribute transparent-black channel values rather than neighboring map pixels.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
