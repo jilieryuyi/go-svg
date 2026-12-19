@@ -1713,3 +1713,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2030:** test ClipPath child transforms combined with an active nested SVG viewport/viewBox, including viewport scaling and non-zero viewBox origin.
 
+
+
+## L2030 — nested SVG viewport and viewBox inside ClipPath
+
+- Added `TestClipPathNestedSVGViewBoxMatchesEquivalentGroupTransform` in the existing `engine_viewport_test.go`.
+- Compares a nested SVG element's non-zero-origin viewBox mapping with the equivalent translation and uniform scale on a Group.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2031:** isolate nested SVG viewport overflow clipping from the viewBox mapping, then test its interaction with ClipPath bounds.
+
