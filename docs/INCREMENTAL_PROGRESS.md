@@ -1027,3 +1027,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No extra test file created. Runtime execution and browser comparison remain pending.
 
 **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
+
+
+## L1915 — Filter primitive property consumer audit
+
+- Audited filter-side `nodeProperty` consumers and classified CSS presentation properties separately from SVG primitive XML parameters. The reviewed SVG 1.1 filter presentation-property set is `color-interpolation-filters`, `flood-color`, `flood-opacity`, and `lighting-color`; their computed-value consumers are explicit.
+- Remaining `display` reads are CSS tree-inclusion gates. Primitive parameters (`stdDeviation`, `dx`, `operator`, `in`, etc.) are XML attributes and intentionally remain on attribute parsers.
+- Removed redundant raw flood-color lookups from feFlood/feDropShadow preflight and execution; computedSVGFilterFloodColor is the single source of truth for initial value and computed color semantics.
+- Existing regressions remain in `filter_test.go`; no new test file. Source audit and cleanup are committed, but tests, formatting, compilation, vet, and independent browser comparison are unverified.
+- Next: L1916 audits CSS `display` cascade and primitive skip/index/input-graph consistency.
