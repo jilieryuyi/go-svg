@@ -20682,3 +20682,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commits: `693312a3b41c8b453d3ccd126d4b7ac2ab4634e0` (initial matrix), `9abab9165a095ff4ca739157d3c573e70ae9dfbf` (corrected cascade fixtures).
 - **Status:** authored/committed, unexecuted; not Accepted.
 - **Next L2167:** pause further opacity matrix growth until CI runners process the queued Go tests; then fix any evidenced failures and resume the wider Pattern acceptance ledger.
+
+
+### L2167 — empty feMerge region default
+
+- Corrected the no-input edge case for `feMerge`: when it has no `feMergeNode` children, its default primitive subregion is the full filter region under Filter Effects Level 1 §9.4. Non-empty merge nodes continue to use the union of their input subregions.
+- Regression is grouped in `filter_test.go`. Execution and reference-renderer validation remain pending; this is not an acceptance claim.
