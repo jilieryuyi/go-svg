@@ -15093,3 +15093,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a public Render test for a nested SVG fragment with non-zero viewBox origin (10 20), source aspect ratio 2:1, and a square feImage viewport using xMaxYMax meet.
 - Checks expected opaque content placement and transparent letterbox/outside pixels, combining viewBox translation and preserveAspectRatio alignment.
 - Evidence state: source authored and committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+
+## L2126 — Nested feImage viewBox slice alignment and cropping
+
+- Added a table-driven public Render test for nested SVG fragment viewBox sources with a non-zero origin, using distinct red/blue halves to make slice cropping observable.
+- Covers xMinYMin slice, xMidYMid slice, and xMaxYMax slice, plus transparency immediately outside the feImage viewport.
+- Evidence state: source authored and committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
