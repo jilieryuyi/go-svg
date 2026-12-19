@@ -20778,3 +20778,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added grouped negative regressions to the existing filter_test.go; no new test file was created.
 - **Progress:** source correction 100%; regression cases authored 100%; local execution 0% (Go test execution unavailable in this environment); CI execution pending; protocol acceptance pending successful test and independent conformance validation.
 - **Next:** verify the new commit's CI, then continue the Filter Effects attribute/value audit without duplicating existing cases.
+
+
+### L2180 — distinguish omitted and explicitly empty deviation attributes
+
+- Extended the Lighting presence/empty-value audit to the shared SVG filter deviation attributes used by Gaussian Blur, Drop Shadow, and Morphology.
+- Added an attribute-aware parser: omitted attributes retain their zero defaults, while explicitly empty or whitespace-only attributes are rejected. The low-level number-pair parser remains unchanged for compatibility with its direct contract/tests.
+- Applied the same presence distinction to feConvolveMatrix kernelUnitLength: omission defaults to (1,1), explicit empty is rejected.
+- Added focused cases to the existing filter_test.go; no new test file created.
+- **Progress:** source changes committed once merged to main; regression cases authored; local execution pending; CI and conformance acceptance pending.
+- **Next:** inspect latest CI queue and continue attribute-specific presence/default audits for remaining Filter Effects primitives.

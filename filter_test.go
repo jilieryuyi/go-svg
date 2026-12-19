@@ -18125,6 +18125,27 @@ func TestGaussianBlurColorInterpolationChangesMidpointAsExpected(t *testing.T) {
 }
 
 // Source: filter_gaussian_blur_conformance_test.go
+func TestParseFilterDeviationAttributeDistinguishesOmittedAndEmpty(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		attrs map[string]string
+		wantX, wantY float64
+		wantErr bool
+	}{
+		{name: "omitted defaults to zero"},
+		{name: "explicit empty rejected", attrs: map[string]string{"stdDeviation": ""}, wantErr: true},
+		{name: "explicit whitespace rejected", attrs: map[string]string{"stdDeviation": " \t"}, wantErr: true},
+		{name: "explicit zero retained", attrs: map[string]string{"stdDeviation": "0"}},
+		{name: "explicit pair parsed", attrs: map[string]string{"stdDeviation": "1.25 2.5"}, wantX: 1.25, wantY: 2.5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			x, y, err := parseFilterDeviationAttribute(&svgNode{name: "feGaussianBlur", attrs: tc.attrs}, "stdDeviation")
+			if (err != nil) != tc.wantErr { t.Fatalf("error = %v, wantErr %v", err, tc.wantErr) }
+			if err == nil && (x != tc.wantX || y != tc.wantY) { t.Fatalf("deviation = (%v,%v), want (%v,%v)", x, y, tc.wantX, tc.wantY) }
+		})
+	}
+}
+
 func TestParseFilterDeviationSVGNumberPairs(t *testing.T) {
 	tests := []struct {
 		name string

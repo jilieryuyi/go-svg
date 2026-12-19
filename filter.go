@@ -565,7 +565,7 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 					rx, ry := 0.0, 0.0
 					attribute := "stdDeviation"
 					if primitive.name == "feMorphology" { attribute = "radius" }
-					rx, ry, err = parseFilterDeviation(primitive.attrs[attribute])
+					rx, ry, err = parseFilterDeviationAttribute(primitive, attribute)
 					if err != nil { return nil, false, err }
 					allowRotation := primitive.name != "feMorphology"
 					rx, ry, err = filterPrimitiveDeviceRadii(primitiveTransform, rx, ry, allowRotation)
@@ -1198,7 +1198,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if _, err := parseSVGFilterLighting(primitive); err != nil { return err }
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feGaussianBlur", "feDropShadow":
-			if _, _, err := parseFilterDeviation(primitive.attrs["stdDeviation"]); err != nil {
+			if _, _, err := parseFilterDeviationAttribute(primitive, "stdDeviation"); err != nil {
 				return err
 			}
 			if primitive.name == "feGaussianBlur" {
@@ -1280,7 +1280,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feMorphology":
-			rx, ry, err := parseFilterDeviation(primitive.attrs["radius"])
+			rx, ry, err := parseFilterDeviationAttribute(primitive, "radius")
 			if err != nil { return err }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
@@ -1304,7 +1304,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
 			}
-			sx, sy, err := parseFilterDeviation(primitive.attrs["stdDeviation"])
+			sx, sy, err := parseFilterDeviationAttribute(primitive, "stdDeviation")
 			if err != nil { return err }
 			sx, sy, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
 			if err != nil { return err }
@@ -1652,7 +1652,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
 				return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
 			}
-			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
+			sx, sy, e := parseFilterDeviationAttribute(p, "stdDeviation")
 			if e != nil { return e }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
@@ -1859,7 +1859,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			dx, dy, e = svgFilterRasterPrimitiveVector(invocation.context, primitiveUnitsTransform, dx, dy)
 			if e != nil { return e }
-			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
+			sx, sy, e := parseFilterDeviationAttribute(p, "stdDeviation")
 			if e != nil { return e }
 			sx, sy, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, sx, sy, true)
 			if e != nil { return e }
@@ -2002,7 +2002,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feMorphology":
-			radiusX, radiusY, e := parseFilterDeviation(p.attrs["radius"])
+			radiusX, radiusY, e := parseFilterDeviationAttribute(p, "radius")
 			if e != nil { return e }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
@@ -3641,9 +3641,12 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 
 
 func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error) {
-	raw := strings.TrimSpace(node.attrs["kernelUnitLength"])
-	if raw == "" {
+	raw, specified := node.attrs["kernelUnitLength"]
+	if !specified {
 		return 1, 1, false, nil
+	}
+	if strings.TrimSpace(raw) == "" {
+		return 0, 0, true, fmt.Errorf("invalid SVG feConvolveMatrix kernelUnitLength")
 	}
 	x, y, err := parseFilterDeviation(raw)
 	if err != nil || x <= 0 || y <= 0 {
@@ -4381,6 +4384,20 @@ func parseSVGNumberAt(raw string, offset int) (float64, int, error) {
 	return value, offset, nil
 }
 
+func parseFilterDeviationAttribute(node *svgNode, key string) (float64, float64, error) {
+	if node == nil {
+		return 0, 0, fmt.Errorf("missing SVG filter node for %s", key)
+	}
+	raw, specified := node.attrs[key]
+	if !specified {
+		return 0, 0, nil
+	}
+	if strings.TrimSpace(raw) == "" {
+		return 0, 0, fmt.Errorf("invalid empty SVG filter %s", key)
+	}
+	return parseFilterDeviation(raw)
+}
+
 func parseFilterDeviation(raw string) (float64, float64, error) {
 	i := skipSVGWhitespace(raw, 0)
 	if i == len(raw) {
@@ -5065,7 +5082,7 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		}
 		return image.Rect(int(minX), int(minY), int(maxX), int(maxY)), true, nil
 	case "feGaussianBlur":
-		sx, sy, err := parseFilterDeviation(primitive.attrs["stdDeviation"])
+		sx, sy, err := parseFilterDeviationAttribute(primitive, "stdDeviation")
 		if err != nil { return image.Rectangle{}, false, err }
 		if sx > 64 || sy > 64 { return image.Rectangle{}, false, fmt.Errorf("SVG filter blur deviation exceeds limit") }
 		edgeMode := strings.TrimSpace(primitive.attrs["edgeMode"])
@@ -5085,7 +5102,7 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		return expand(math.Abs(transform.a)*rx+math.Abs(transform.c)*ry,
 			math.Abs(transform.b)*rx+math.Abs(transform.d)*ry)
 	case "feMorphology":
-		rx, ry, err := parseFilterDeviation(primitive.attrs["radius"])
+		rx, ry, err := parseFilterDeviationAttribute(primitive, "radius")
 		if err != nil { return image.Rectangle{}, false, err }
 		if rx > 32 || ry > 32 { return image.Rectangle{}, false, fmt.Errorf("SVG filter morphology radius exceeds limit") }
 		// The implementation rounds fractional radii upward before applying
@@ -5152,7 +5169,7 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		if err != nil { return image.Rectangle{}, false, err }
 		dy, err := parseFilterNumber(primitive.attrs["dy"], 2)
 		if err != nil { return image.Rectangle{}, false, err }
-		sx, sy, err := parseFilterDeviation(primitive.attrs["stdDeviation"])
+		sx, sy, err := parseFilterDeviationAttribute(primitive, "stdDeviation")
 		if err != nil { return image.Rectangle{}, false, err }
 		if sx > 64 || sy > 64 { return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow blur deviation exceeds limit") }
 		if math.Abs(dx) > 1e9 || math.Abs(dy) > 1e9 { return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow offset exceeds analysis limit") }
