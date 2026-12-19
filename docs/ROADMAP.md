@@ -20661,3 +20661,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commit: `25d64a34fa1f1d27492c54c2916cfdf3aebda6d3`.
 - **Status:** regression authored/committed; runtime, vet, race, and reference-renderer validation pending. Not Accepted.
 - **Next L2165:** inspect invalid-at-computed-value custom-property fallback on derived Pattern opacity, then reassess the queued Actions runs before expanding the test matrix further.
+
+
+
+### L2165 — derived Pattern opacity variable failure/fallback
+
+- Extended `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` with an invalid custom-property token for opacity (expected initial opacity 1) and a missing variable with `var()` fallback to 25% (expected alpha approximately 64).
+- This separates invalid-at-computed-value behavior from successful fallback substitution while exercising the href-derived Pattern path.
+- Commit: `2c1a1f8be623e8009158573dce9d9f6c7cdcd1de`.
+- **Status:** test authored/committed, unexecuted. Not Accepted.
+- **Next L2166:** audit Pattern opacity CSS-wide `revert` / `revert-layer` on href-derived definitions and check for runner progress before more test additions.
