@@ -2072,3 +2072,22 @@ func TestDuplicateIDWonByNonMaskDisablesEarlierMask(t *testing.T) {
 		t.Fatalf("shadowed mask remained active: pixel = %#v, want opaque red with unresolved mask", got)
 	}
 }
+
+
+// L2153: when multiple Masks share an ID, the final document target supplies
+// the mask content.
+func TestDuplicateMaskIDUsesFinalResource(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<mask id="shared" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="4"><rect width="8" height="4" fill="black"/></mask>
+			<mask id="shared" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="4"><rect width="8" height="4" fill="white"/></mask>
+		</defs>
+		<rect width="8" height="4" fill="red" mask="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render duplicate Mask resources: %v", err) }
+	got := img.RGBAAt(4, 2)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("final Mask target was not used: %#v, want opaque red", got)
+	}
+}
