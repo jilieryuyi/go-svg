@@ -1161,7 +1161,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			floodColor := nodeProperty(primitive, "flood-color")
 			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
 			if computedSVGFilterFloodColor(primitive) == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
-			if _, err := parseFilterAlphaValue(nodeProperty(primitive, "flood-opacity"), 1); err != nil { return err }
+			if _, err := computedSVGFilterFloodOpacity(primitive); err != nil { return err }
 		case "feBlend":
 			mode := strings.TrimSpace(primitive.attrs["mode"])
 			if mode == "" { mode = "normal" }
@@ -1218,7 +1218,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			floodColor := nodeProperty(primitive, "flood-color")
 			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
 			if computedSVGFilterFloodColor(primitive) == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
-			floodOpacity, err := parseFilterAlphaValue(nodeProperty(primitive, "flood-opacity"), 1)
+			floodOpacity, err := computedSVGFilterFloodOpacity(primitive)
 			if err != nil { return err }
 			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
@@ -1758,7 +1758,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
 			parsedColor := computedSVGFilterFloodColor(p)
 			if parsedColor == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
-			floodOpacity, e := parseFilterAlphaValue(nodeProperty(p, "flood-opacity"), 1)
+			floodOpacity, e := computedSVGFilterFloodOpacity(p)
 			if e != nil { return e }
 			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
 			shadowColor := color.NRGBAModel.Convert(parsedColor).(color.NRGBA)
