@@ -21241,3 +21241,33 @@ func TestClipPathSelfAndMutualResourceCyclesTerminate(t *testing.T) {
 		})
 	}
 }
+
+
+// L2018: objectBoundingBox clipPath geometry is mapped through the target's
+// geometric bounding box, rather than interpreted as document user units.
+func TestClipPathObjectBoundingBoxMapsGeometryToTargetBounds(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs>
+			<clipPath id="half" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0" width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="2" y="2" width="8" height="4" fill="red" clip-path="url(#half)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render(objectBoundingBox clipPath): %v", err)
+	}
+	for _, point := range [][2]int{{4, 3}, {5, 3}, {6, 3}, {7, 3}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 180 || got.A < 240 {
+			t.Errorf("objectBoundingBox clip should include %v: %#v", point, got)
+		}
+	}
+	for _, point := range [][2]int{{2, 3}, {3, 3}, {8, 3}, {9, 3}, {5, 1}, {5, 6}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("objectBoundingBox clip should exclude %v: %#v", point, got)
+		}
+	}
+}
