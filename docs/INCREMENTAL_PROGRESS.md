@@ -2715,3 +2715,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Next: inspect the workflow result, run focused CLI/package checks, and continue SVG clause-level implementation only after reconciling existing source/tests to avoid duplicate coverage.
 
 **Progress:** diagnosis 100%; source correction 100%; documentation 100%; CI execution pending; acceptance pending.
+
+
+## 2026-12-19 — CI policy reconciliation and queue recheck
+
+- Rechecked Go run #17234 (run ID `50501411381`): its `test` job remains `queued`, with no steps or conclusion. No test or vet output is available to diagnose.
+- The latest push run observed for the subsequent documentation commit is Go run #17244 (run ID `50501708765`); its `test` job is also `queued`, with no steps or conclusion.
+- Confirmed `.github/workflows/go.yml` still runs `go test ./...` and `go vet ./...`; no workflow gates were weakened.
+- Confirmed `go.mod` declares `github.com/jilieryuyi/go-svg` and `cmd/svg2image/main.go` now imports that exact module path using the `svg2image` alias.
+- Corrected the Text Layout Plan's obsolete statement that a temporary CI runner waiver remained in effect. GitHub Actions is an active gate; queued status is not a pass.
+- Historical progress notes that describe a prior waiver remain historical records only and do not override the current working rules.
+- **Status:** module-path source correction committed; workflow definition inspected; CI execution still pending; Pattern acceptance and SVG protocol 100% acceptance remain open.
+- **Next:** monitor the queued workflow until a job starts; then inspect actual Test/Vet results. Do not add more Pattern opacity cases before executing the existing grouped matrix.
