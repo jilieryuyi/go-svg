@@ -1093,3 +1093,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Reviewed partial primitive subregion defaults and coordinate conversion: omitted components derive from the input subregion after inverse-mapping all four device-space corners; explicit percentages resolve against the selected `primitiveUnits`; final bounds are transformed and clipped.
 - No production defect confirmed. Added `TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsComposeRotatedNonUniformTransform` to existing `filter_test.go`, covering rotated non-uniform transforms and partial objectBoundingBox values. Existing tests cover axis-aligned, rotated, skewed, and userSpaceOnUse cases.
 - Test committed but not run; formatting, compilation, Go tests, vet, and browser comparison are unverified. Next: L1924 input subregion selection, merge unions, and clipping order.
+
+
+## L1934 — Shared filter surface context
+
+- Added `svgFilterSurfaceContext` to centralize the relationship between destination device bounds and the intermediate filter raster. It clips device-space rectangles and delegates outward-rounded mapping to `svgFilterRasterSpace`.
+- Added two focused tests to the existing `filter_test.go` (no new test file): mapped non-square/offset regions, disjoint requests, and invalid context bounds.
+- Positive `filterRes` is still not integrated: SourceGraphic, paint/background inputs, primitive outputs, sampling, and final compositing remain device-space. Do not count this SVG 1.1 clause as complete.
+- **Progress:** context implementation 100%; focused regression authoring 100%; gofmt/compile/runtime execution 0%; filterRes pipeline integration 0%; independent renderer comparison 0%; formal acceptance 0%.
+- **Next:** L1935 — migrate input materialization to the shared context and preserve one explicit device-space boundary for final compositing.

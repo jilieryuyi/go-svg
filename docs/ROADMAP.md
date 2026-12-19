@@ -19127,3 +19127,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Re-audited `applySVGFilter`: all current SourceGraphic, SourceAlpha, FillPaint/StrokePaint, BackgroundAlpha, transparent background, primitive output, and auxiliary surface allocations still use `dst.Bounds()`. Primitive region calculations, kernel radii, pixel loops, and final compositing also assume device-space coordinates. This confirms the integration must be a coordinated surface-contract refactor, not a per-call allocation substitution.
 - **L1933 status:** rectangle mapping primitive and tests authored; no production filter execution path uses it yet. Positive `filterRes` remains explicitly unsupported. Go tests not executed.
 - **Next L1934:** introduce a per-invocation filter surface context carrying device bounds, intermediate bounds, user↔raster transforms, and region conversion; migrate input materialization and primitive allocation through that context before enabling non-identity scaling.
+
+
+### L1934 — Shared filter surface context
+
+- Added a per-invocation `svgFilterSurfaceContext` that binds destination device bounds to the intermediate raster mapping. Device-space rectangle requests are clipped once and converted through the shared outward-rounded user-to-raster mapper; raster bounds are exposed from the same context.
+- Added two focused regression tests to the existing `filter_test.go`; no additional test file was created.
+- **Not yet integrated into `applySVGFilter`:** all existing input materialization, primitive surfaces, kernel sampling, subregion tracking, and final compositing still assume device-space bounds. Positive `filterRes` remains unsupported and must not be marked covered.
+- **L1934 status:** shared context implementation and test authoring complete; formatting, compilation, test execution, vet, and browser comparison pending. CI remains non-blocking.
+- **Next L1935:** migrate SourceGraphic/SourceAlpha and paint/background input materialization through the context, retaining a device-space final-composite boundary; then migrate primitive surfaces and sampling consistently.

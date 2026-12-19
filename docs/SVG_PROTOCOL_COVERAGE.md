@@ -13836,3 +13836,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 - Added `svgFilterRasterSpace.userRectToRaster`, using clipped user-space rectangles, independent axis scales, outward rounding, and final raster clipping. Consolidated tests cover full, interior non-square, partial overlap, disjoint, and empty regions.
 - Audited all current filter allocations and execution loops: they still use `dst.Bounds()` and device coordinates, including inputs, primitive outputs, auxiliary surfaces, kernel radii, and final compositing. Therefore the helper is groundwork only; positive filterRes remains unsupported until the shared surface contract is migrated. Tests authored, not executed.
+
+
+## L1934 — Shared filter surface context
+
+- Added `svgFilterSurfaceContext` in the existing `filter.go` module. It carries destination device bounds together with the intermediate `svgFilterRasterSpace`, centralizes device-rectangle clipping/conversion, and exposes the canonical origin-zero raster bounds.
+- Added focused table-style regressions to the existing `filter_test.go`; no new test file was created. Cases cover non-square scaling, negative/non-zero origins, device clipping, disjoint requests, and invalid context bounds.
+- **Integration remains incomplete:** `applySVGFilter` and primitive execution still use device-sized surfaces and device-pixel coordinates. This context is the shared contract for the next migration, not evidence that positive `filterRes` already renders correctly.
+- Status: context implementation 100%; focused test authoring 100%; gofmt/compile/runtime execution 0%; full filterRes integration 0%; independent renderer comparison 0%; formal SVG 1.1 acceptance 0%.
+- Next L1935: route SourceGraphic/SourceAlpha and lazily materialized paint/background inputs through this context, preserving device-space rendering for the final composite. Then migrate primitive allocations and region metadata as one consistent surface contract.

@@ -5118,3 +5118,39 @@ func gaussianBlurRGBAWithEdgeMode(dst, tmp, src *image.RGBA, sx, sy float64, edg
 		applyAxis(secondPass, input, vertical, false)
 	}
 }
+
+
+// svgFilterSurfaceContext is the per-invocation bridge between the renderer's
+// device-space destination and an SVG 1.1 filterRes intermediate raster.
+// The context deliberately centralizes rectangle conversion: callers must
+// not allocate a device-sized surface and then reinterpret its coordinates
+// as filter-raster coordinates.
+type svgFilterSurfaceContext struct {
+	deviceBounds image.Rectangle
+	rasterSpace  svgFilterRasterSpace
+}
+
+func newSVGFilterSurfaceContext(deviceBounds image.Rectangle, rasterSpace svgFilterRasterSpace) (svgFilterSurfaceContext, error) {
+	if deviceBounds.Empty() || rasterSpace.userBounds.Empty() || rasterSpace.rasterBounds.Empty() {
+		return svgFilterSurfaceContext{}, fmt.Errorf("invalid SVG filter surface bounds")
+	}
+	if rasterSpace.userBounds.Intersect(deviceBounds).Empty() {
+		return svgFilterSurfaceContext{}, fmt.Errorf("SVG filter region does not intersect the device surface")
+	}
+	return svgFilterSurfaceContext{deviceBounds: deviceBounds, rasterSpace: rasterSpace}, nil
+}
+
+// deviceRectToRaster clips a device-space request before converting it into
+// the origin-zero intermediate raster. Outward rounding remains owned by
+// svgFilterRasterSpace.userRectToRaster so adjacent regions cannot lose edge
+// pixels due to fractional scale factors.
+func (context svgFilterSurfaceContext) deviceRectToRaster(bounds image.Rectangle) image.Rectangle {
+	if context.deviceBounds.Empty() {
+		return image.Rectangle{}
+	}
+	return context.rasterSpace.userRectToRaster(bounds.Intersect(context.deviceBounds))
+}
+
+func (context svgFilterSurfaceContext) rasterBounds() image.Rectangle {
+	return context.rasterSpace.rasterBounds
+}

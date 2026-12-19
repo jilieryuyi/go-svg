@@ -44893,3 +44893,31 @@ func TestSVGFilterLightingColorVarCascadeMatchesComputedColor(t *testing.T) {
 		}
 	}
 }
+
+
+// L1934: the shared filter surface context keeps device clipping and
+// intermediate-raster rectangle mapping in one contract.
+func TestSVGFilterSurfaceContextMapsDeviceRectangles(t *testing.T) {
+	userBounds := image.Rect(-20, 10, 80, 60)
+	space, err := newSVGFilterRasterSpace(userBounds, 150, 75)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(image.Rect(-10, 0, 100, 80), space)
+	if err != nil { t.Fatal(err) }
+	if got, want := context.rasterBounds(), image.Rect(0, 0, 150, 75); got != want {
+		t.Fatalf("rasterBounds() = %v, want %v", got, want)
+	}
+	if got, want := context.deviceRectToRaster(image.Rect(-30, 20, 20, 40)), image.Rect(0, 15, 60, 45); got != want {
+		t.Fatalf("deviceRectToRaster() = %v, want %v", got, want)
+	}
+	if got := context.deviceRectToRaster(image.Rect(90, 70, 110, 90)); !got.Empty() {
+		t.Fatalf("disjoint device rectangle mapped to %v, want empty", got)
+	}
+}
+
+func TestSVGFilterSurfaceContextRejectsDisjointBounds(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(100, 100, 200, 200), 100, 100)
+	if err != nil { t.Fatal(err) }
+	if _, err := newSVGFilterSurfaceContext(image.Rect(0, 0, 50, 50), space); err == nil {
+		t.Fatal("expected disjoint device and filter bounds to be rejected")
+	}
+}
