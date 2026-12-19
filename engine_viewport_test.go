@@ -21364,3 +21364,40 @@ func TestClipPathObjectBoundingBoxMapsThroughTargetRotation(t *testing.T) {
 		}
 	}
 }
+
+
+// L2022: omitted clipPathUnits is equivalent to userSpaceOnUse, while
+// unsupported explicit unit values are rejected when the resource is used.
+func TestClipPathDefaultUnitsMatchUserSpaceOnUse(t *testing.T) {
+	base := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs><clipPath id="clip" %s><rect x="3" y="2" width="6" height="7"/></clipPath></defs>
+		<rect x="1" y="1" width="12" height="9" fill="red" clip-path="url(#clip)"/>
+	</svg>`
+	implicit, err := Render([]byte(fmt.Sprintf(base, "")), Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(default clipPathUnits): %v", err)
+	}
+	explicit, err := Render([]byte(fmt.Sprintf(base, `clipPathUnits="userSpaceOnUse"`)), Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(explicit userSpaceOnUse): %v", err)
+	}
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 16; x++ {
+			got := color.NRGBAModel.Convert(implicit.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(explicit.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("default clipPathUnits differs from userSpaceOnUse at (%d,%d): got %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}
+
+func TestClipPathRejectsUnsupportedUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><clipPath id="clip" clipPathUnits="objectBoundingBoxx"><rect width="1" height="1"/></clipPath></defs>
+		<rect width="8" height="8" fill="red" clip-path="url(#clip)"/>
+	</svg>`)
+	if _, err := Render(src, Options{Width: 8, Height: 8}); err == nil {
+		t.Fatal("Render() error = nil, want unsupported clipPathUnits error")
+	}
+}
