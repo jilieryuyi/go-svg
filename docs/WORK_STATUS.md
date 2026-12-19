@@ -324,3 +324,10 @@ Last updated: 2026-12-20
 - Status: test authored/source-reviewed; formatting, compile, focused/full Go tests, vet, race, and independent browser comparison remain unverified. No conformance acceptance or global coverage percentage is increased.
 - Test commit: aece50d83eee0d29b76764bdbf2f240f194b7a58; quoted CSS string fixture correction: 13f3778ddfc62a406be3b691ba9c78353ab0df13. Exact-head push run #17929 (ID 50555283745) is queued with zero jobs; earlier #17928 remains pending with zero jobs. No Test/Vet step has started. This is runner unavailability, not a test pass or reproduced source failure.
 - Ledger reconciliation: XML Base is source-integrated through Options.BaseURI and inherited xml:base with no-I/O resource classification; external fetching remains excluded. DTD/DOCTYPE processing is explicitly classified as a secure-profile exclusion, not a hidden conformance pass. Next: continue CoreAttribute/Structure clause mapping and only revisit DTD parsing after a bounded entity policy is designed. Keep XML/CSS tests grouped in existing module files.
+
+## 2026-12-20 — L2225 public-render CSS :lang() integration
+
+- Added TestSVGRenderCSSLanguagePseudoClassInheritance to the existing svg2image_test.go; no new test file.
+- Exercises XML language parsing, stylesheet parsing, :lang() selector matching and public Render in one fixture. Pixel assertions distinguish inherited fr-CA, nearest xml:lang=en-US override, and xml:lang empty reset (which must retain the presentation-attribute lime fill rather than matching the ancestor).
+- This complements L2224's direct matcher table; it is authored/source-reviewed only. gofmt, compile, focused/full Go tests, vet, race and independent browser comparison remain unverified. No conformance acceptance or global percentage is increased.
+- Next: obtain runner-backed validation. Continue Filter Effects P2 at the feMorphology/feTile boundary only after auditing actual periodic source-region and filter-region semantics; preserve explicit rejection of transformed kernels until exact affine sampling is specified.

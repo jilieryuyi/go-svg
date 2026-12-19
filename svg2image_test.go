@@ -2851,3 +2851,37 @@ func TestCSSLanguagePseudoClassInheritanceAndSubtagBoundaries(t *testing.T) {
 		})
 	}
 }
+
+// L2225: verify CSS :lang() through the complete XML -> stylesheet -> selector ->
+// public Render path, including inherited language, a nearer override, and
+// an empty xml:lang reset that prevents ancestor matching.
+func TestSVGRenderCSSLanguagePseudoClassInheritance(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xml="http://www.w3.org/XML/1998/namespace" width="30" height="10" xml:lang="fr-CA">
+		<style>
+			rect:lang(fr) { fill: red; }
+			rect:lang(en) { fill: blue; }
+		</style>
+		<rect x="0" y="0" width="10" height="10" fill="lime"/>
+		<rect x="10" y="0" width="10" height="10" fill="lime" xml:lang="en-US"/>
+		<rect x="20" y="0" width="10" height="10" fill="lime" xml:lang=""/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 30, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		x int
+		want color.RGBA
+	}{
+		{name: "inherited French language", x: 5, want: color.RGBA{R: 255, A: 255}},
+		{name: "nearest English override", x: 15, want: color.RGBA{B: 255, A: 255}},
+		{name: "empty language resets ancestor", x: 25, want: color.RGBA{G: 255, A: 255}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := color.RGBAModel.Convert(img.At(tc.x, 5)).(color.RGBA); got != tc.want {
+				t.Fatalf("pixel (%d,5) = %#v, want %#v", tc.x, got, tc.want)
+			}
+		})
+	}
+}
