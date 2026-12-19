@@ -61,16 +61,23 @@ func newSVGFilterLightingSamplingLattice(rasterBounds image.Rectangle, rasterTra
 		minX < minInt || minY < minInt || maxX > maxInt || maxY > maxInt {
 		return svgFilterLightingSamplingLattice{}, fmt.Errorf("SVG Lighting sampling lattice bounds overflow")
 	}
-	bounds := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)),
-		int(math.Ceil(maxX)), int(math.Ceil(maxY)))
+	floorMinX, floorMinY := math.Floor(minX), math.Floor(minY)
+	ceilMaxX, ceilMaxY := math.Ceil(maxX), math.Ceil(maxY)
+	if floorMinX < minInt || floorMinY < minInt ||
+		ceilMaxX > maxInt || ceilMaxY > maxInt {
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("SVG Lighting sampling lattice bounds overflow")
+	}
+	widthFloat, heightFloat := ceilMaxX-floorMinX, ceilMaxY-floorMinY
+	if !finiteMatrixValue(widthFloat) || !finiteMatrixValue(heightFloat) ||
+		widthFloat <= 0 || heightFloat <= 0 ||
+		widthFloat > float64(maxTemporarySurfacePixels) ||
+		heightFloat > float64(maxTemporarySurfacePixels) ||
+		widthFloat*heightFloat > float64(maxTemporarySurfacePixels) {
+		return svgFilterLightingSamplingLattice{}, ErrTemporaryPixelLimit
+	}
+	bounds := image.Rect(int(floorMinX), int(floorMinY), int(ceilMaxX), int(ceilMaxY))
 	if bounds.Empty() {
 		return svgFilterLightingSamplingLattice{}, fmt.Errorf("empty SVG Lighting sampling lattice")
-	}
-	width, height := uint64(bounds.Dx()), uint64(bounds.Dy())
-	if width > uint64(maxTemporarySurfacePixels) ||
-		height > uint64(maxTemporarySurfacePixels) ||
-		(height != 0 && width > uint64(maxTemporarySurfacePixels)/height) {
-		return svgFilterLightingSamplingLattice{}, ErrTemporaryPixelLimit
 	}
 	rasterToLattice, ok := newAffineInverse(latticeToRaster)
 	if !ok {
