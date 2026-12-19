@@ -989,3 +989,31 @@ func TestClassifyURIReferenceDoesNotAssumeLocalDocumentUnderXMLBase(t *testing.T
 		t.Fatalf("standalone fragment classified as %v, want legacy local fragment", got.kind)
 	}
 }
+
+
+func TestSVGNodeReferenceHelpersRespectDocumentIdentity(t *testing.T) {
+	root := &svgNode{documentBaseURI: "https://example.test/drawing.svg"}
+	node := &svgNode{parent: root, effectiveBaseURI: "https://example.test/drawing.svg"}
+	if got := svgNodeLocalFragmentReference(node, "https://example.test/drawing.svg#shape"); got != "shape" {
+		t.Errorf("same-document href fragment = %q, want shape", got)
+	}
+	if got := svgNodeLocalFragmentReference(node, "https://cdn.example.test/other.svg#shape"); got != "" {
+		t.Errorf("external href fragment = %q, want unresolved", got)
+	}
+	if got := svgNodeGradientReference(node, "url(https://example.test/drawing.svg#paint)"); got != "paint" {
+		t.Errorf("same-document CSS url fragment = %q, want paint", got)
+	}
+	if got := svgNodeGradientReference(node, "url(https://cdn.example.test/other.svg#paint)"); got != "" {
+		t.Errorf("external CSS url fragment = %q, want unresolved", got)
+	}
+
+	standaloneRoot := &svgNode{}
+	standaloneNode := &svgNode{parent: standaloneRoot}
+	if got := svgNodeLocalFragmentReference(standaloneNode, "#shape"); got != "shape" {
+		t.Errorf("standalone href fragment = %q, want shape", got)
+	}
+	externalBaseNode := &svgNode{parent: standaloneRoot, effectiveBaseURI: "https://cdn.example.test/sprite.svg"}
+	if got := svgNodeLocalFragmentReference(externalBaseNode, "#shape"); got != "" {
+		t.Errorf("fragment under external XML Base = %q, want unresolved", got)
+	}
+}
