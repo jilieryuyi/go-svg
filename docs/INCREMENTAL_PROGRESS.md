@@ -2264,3 +2264,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This isolates primary-input clipping; secondary-input clipping is intentionally not tested in this increment.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2097:** test secondary DisplacementMap input clipping with a full-region primary source.
+
+
+## L2097 — DisplacementMap secondary input producer-subregion clipping
+
+- Added `TestSVGFilterDisplacementMapClipsSecondaryInputAtProducerSubregion` to the existing `filter_test.go`.
+- The primary input remains full-region `SourceGraphic`; the secondary input is a white named `feFlood` result restricted to `[3,5)×[0,3)`.
+- With R/G selectors and scale=2, white map pixels displace right/down by one pixel; transparent-black pixels outside the producer subregion displace left/up. A repeated-row grayscale source isolates horizontal sample positions and checks expected values 24, 96, and 120.
+- This increment isolates secondary-input clipping from primary-input clipping.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2098:** expand map channel and alpha semantics at producer-subregion boundaries and add fractional/edge sampling cases.
