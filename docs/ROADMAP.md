@@ -19454,3 +19454,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** source committed; formatting, compilation, focused/full tests, and independent-renderer comparison pending.
 - **Remaining gap:** preserveAspectRatio meet/slice and alignment, viewport clipping, nonzero viewBox origins, and nested viewport transform composition.
 - **Next L1990:** add non-matching viewport/viewBox aspect ratio coverage for preserveAspectRatio=`xMidYMid meet`, including centering and letterboxing behavior.
+
+
+### L1990 — preserveAspectRatio meet letterboxing at filterRes Pattern input
+
+- Added a paired regression for a nested SVG viewport with a mismatched viewBox aspect ratio and `preserveAspectRatio="xMidYMid meet"`, compared with manually flattened centered content geometry.
+- Compares every output pixel under positive-filterRes Pattern FillPaint and explicitly checks transparent letterbox bands.
+- **Status:** test source committed; formatting, compilation, focused/full tests, and independent-renderer comparison pending.
+- **Remaining gap:** other alignment keywords, slice behavior, viewport overflow/clipping, nonzero viewBox origins, and nested transform composition.
+- **Next L1991:** cover `preserveAspectRatio="xMaxYMax meet"` and verify bottom/right alignment and corresponding letterbox bands.
