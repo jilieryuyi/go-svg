@@ -13583,3 +13583,16 @@ Evidence: `engine.go`, `cssCustomPropertyValueWithNode`; `paint_test.go`, `TestS
 - [ ] Compare the layered and inherited results with an independent browser.
 
 Evidence: `engine.go`, `cssCustomPropertyValueWithNode`; `paint_test.go`, `TestSVGCustomPropertyCSSWideKeywordMatrix`. Source audit and regression authoring complete; runtime verification pending.
+
+
+### L1903 — CSS-wide keywords produced by var() fallbacks
+
+- [x] Fallback `initial` is interpreted as the consuming property's initial value.
+- [x] Fallback `inherit` and `unset` use the inherited value for `stroke-linecap`.
+- [x] Fallback `revert` reaches the current author-only lower-origin initial result.
+- [x] Keyword case folding is covered.
+- [x] Distinguish a custom property set to `initial` (guaranteed-invalid) from a fallback that substitutes the `initial` keyword.
+- [ ] Execute `TestSVGStrokeLinecapCSSWideKeywordVarFallbacks` and adjacent stroke/custom-property tests.
+- [ ] Compare fallback-keyword results with an independent browser.
+
+Evidence: `engine.go`, `resolveSVGStrokeCascade` and `styleFor`; `paint_test.go`, `TestSVGStrokeLinecapCSSWideKeywordVarFallbacks`. Normative basis: CSS Custom Properties Level 1 §3. Source audit and regression authoring complete; runtime verification pending.
