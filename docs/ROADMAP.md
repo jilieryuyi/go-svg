@@ -19943,3 +19943,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Compares a three-primitive chain using the implicit previous-result input against the equivalent explicit `in="shifted"` reference, while the final primitive consumes a separately named intermediate result.
 - Checks complete raster equality, ordered output placement, and absence of stale source/intermediate pixels.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2058 — Named intermediate results preserve primitive subregion clipping
+
+- Added `TestSVGFilterNamedResultCarriesPrimitiveSubregionClipToNextPrimitive` to the existing `filter_test.go`.
+- Commits a full-raster primitive surface through a smaller subregion, resolves it by name, and models a downstream primitive with a wider output region.
+- Asserts the downstream primitive cannot recover pixels removed by the producer's hard clip, while preserving pixels inside the producer region and the downstream region metadata.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
