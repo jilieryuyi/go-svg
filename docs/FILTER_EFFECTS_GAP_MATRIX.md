@@ -429,3 +429,6 @@ CI blocker audit (2026-12-20): Actions run 50555544176 reported parser failures 
 
 
 L2230 fixture correction (2026-12-20): source review found that the implementation deliberately treats a zero morphology radius on either axis as disabling the primitive and producing transparent black. The original non-square fixture used `radius="1 0"` but expected a horizontal erosion pattern, so its oracle contradicted the implementation's documented SVG 1.1 behavior. Corrected the fixture to a 4×3 region with `radius="1 1"`; the expected period now has two opaque middle columns only on the center row. This correction is authored/source-reviewed; runner validation remains pending.
+
+
+L2233 update (2026-12-20): added `TestSVGFilterMorphologyNamedResultTileHonorsOutputSubregionPhase` to the consolidated `filter_test.go`. A finite 4×3 flood is eroded into a named result, then feTile is clipped to an explicit output subregion at x=5. The expected blue samples retain phase relative to the source region origin (x=1), while every pixel outside the output subregion remains transparent. Authored/source-reviewed only; CI remains pending and no renderer comparison has been completed.

@@ -384,3 +384,12 @@ Last updated: 2026-12-20
 - Fixture now uses a finite 4×3 named result and radius="1 1". Its 4×3 repeated pattern has two opaque middle columns on the center row, with all other samples transparent.
 - This is a test-oracle correction based on the implementation's explicit zero-radius contract, not a production behavior change.
 - Status: committed; Actions validation pending.
+
+
+## 2026-12-20 — L2233 morphology-to-tile explicit output subregion
+
+- Added TestSVGFilterMorphologyNamedResultTileHonorsOutputSubregionPhase in existing filter_test.go; no new test file.
+- The public Render fixture erodes a finite 4×3 blue named input, then applies feTile with explicit output subregion x=5, y=1, width=5, height=3.
+- Expected samples verify both clipping to the tile output subregion and preservation of phase relative to the morphology input region origin x=1.
+- No production code change; this is a combined region/phase regression fixture.
+- Status: authored/source-reviewed only; latest Actions run remains pending with no jobs. Compile, focused/full tests, vet, race and independent renderer comparison remain unverified.

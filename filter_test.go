@@ -55108,3 +55108,39 @@ func TestSVGFilterMorphologyNonSquareNamedResultFeedsTile(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterMorphologyNamedResultTileHonorsOutputSubregionPhase(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="7">
+		<defs>
+			<filter id="morphology-tile-output-region" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="10" height="7" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
+				<feFlood flood-color="blue" x="1" y="1" width="4" height="3" result="finite-source"/>
+				<feMorphology in="finite-source" operator="erode" radius="1"
+					x="1" y="1" width="4" height="3" result="eroded-pattern"/>
+				<feTile in="eroded-pattern" x="5" y="1" width="5" height="3"/>
+			</filter>
+		</defs>
+		<rect width="10" height="7" fill="white" filter="url(#morphology-tile-output-region)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 10, Height: 7})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for y := 0; y < 7; y++ {
+		for x := 0; x < 10; x++ {
+			got := img.RGBAAt(x, y)
+			wantBlue := x >= 5 && x < 10 && y >= 1 && y < 4 &&
+				((x-1)%4+4)%4 >= 1 && ((x-1)%4+4)%4 <= 2 && y == 2
+			if wantBlue {
+				if got.B < 240 || got.R > 12 || got.G > 12 || got.A < 240 {
+					t.Errorf("tiled morphology output pixel (%d,%d) = %#v, want opaque blue", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside expected tiled morphology output at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
