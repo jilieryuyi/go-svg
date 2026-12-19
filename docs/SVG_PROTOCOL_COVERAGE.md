@@ -15665,3 +15665,10 @@ The current implementation maps kernel offsets through the affine transform whil
 - SVG 1.1 §15.14 and Filter Effects Module Level 1 §9.10 define different behavior for non-positive Lighting `kernelUnitLength`: SVG 1.1 reports an error; Filter Effects Level 1 falls back to the default interval.
 - The current implementation and grouped tests follow the SVG 1.1 baseline. The Level 1 behavior remains a separately tracked profile gap; it must not be counted as covered until profile selection is explicit and tests exercise both contracts.
 - No protocol-wide percentage is inferred from this correction. Runtime and independent-renderer acceptance remain outstanding.
+
+
+### 2026-12-20 — feComponentTransfer unrestricted numeric values
+
+- Aligned transfer-function parsing with §9.7: all six numeric attributes are SVG `<number>` values, not restricted to [-16, 16], and gamma exponent is not specified as non-negative-only.
+- Added a dedicated finite tableValues parser with a 256-value defensive count limit; removed the artificial magnitude cap and negative-exponent rejection for component transfer only.
+- Consolidated regressions in existing `filter_test.go`. Implementation and test source are committed; test execution and independent reference-renderer parity are still unverified. Do not mark feComponentTransfer fully accepted until runtime and reference comparisons pass.
