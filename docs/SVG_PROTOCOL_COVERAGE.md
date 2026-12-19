@@ -13774,3 +13774,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Source audit completed for consumed input slots, default inputs, forward/unresolved named-result fallback, `feMergeNode` ordering, defined-empty result regions, multi-input region unions, `feTile` default output region, and filter/viewport clipping.
 - Existing consolidated `filter_test.go` contains unit and rendered-output coverage for these paths; no redundant tests or files were added. No new implementation defect was confirmed.
 - Status: source-audited; existing tests authored but unexecuted. Formatting, compile, `go test ./...`, `go vet ./...`, and independent renderer comparison remain pending. Next: L1925 non-local primitive sampling bounds and reverse input-region propagation.
+
+
+## L1925 — Non-local filter primitive input bounds
+
+- Audited reverse dependency propagation and conservative required-input bounds for Gaussian Blur, Morphology, Convolve Matrix, Displacement Map, Drop Shadow, and Tile. Local kernels expand requested regions using transformed support; wrap/tile paths retain the complete source domain; displacement-map secondary input remains the output footprint; named producer inputs are clipped to producer subregions.
+- Existing consolidated `filter_test.go` covers the principal bounds and fallback paths. No new source defect was confirmed and no redundant tests were added.
+- Status: source-audited; execution and independent-renderer comparison remain pending. Next L1926: compare edge-index/sampling semantics with the bounds model at degenerate source extents.
