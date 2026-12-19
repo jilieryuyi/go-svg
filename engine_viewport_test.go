@@ -20853,3 +20853,65 @@ func TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry(t *
 		}
 	}
 }
+
+
+// L2012: display does not apply to a clipPath resource. It remains available
+// for reference even when the clipPath or an ancestor has display:none.
+func TestClipPathDisplayNoneDoesNotDisableReferencedClip(t *testing.T) {
+	cases := []struct {
+		name, defsOpen string
+	}{
+		{name: "clipPath display none", defsOpen: \`<defs><clipPath id="clip" style="display:none" clipPathUnits="userSpaceOnUse">\`},
+		{name: "ancestor display none", defsOpen: \`<defs style="display:none"><clipPath id="clip" clipPathUnits="userSpaceOnUse">\`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+				\` + tc.defsOpen + \`<rect x="2" y="2" width="4" height="4"/></clipPath></defs>
+				<rect width="10" height="10" fill="blue" clip-path="url(#clip)"/>
+			</svg>\`)
+			img, err := Render(src, Options{Width: 10, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(display:none clipPath reference): %v", err)
+			}
+			inside := color.NRGBAModel.Convert(img.At(3, 3)).(color.NRGBA)
+			if inside.B < 180 || inside.A < 240 {
+				t.Fatalf("clip interior = %#v, want opaque blue", inside)
+			}
+			for _, point := range [][2]int{{0, 0}, {7, 7}, {2, 7}} {
+				outside := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+				if outside.A != 0 {
+					t.Errorf("clip exterior pixel %v = %#v, want transparent", point, outside)
+				}
+			}
+		})
+	}
+}
+
+// L2012: a use instance inherits clip-rule from its clipPath context, not from
+// the referenced element's original parent in the source tree.
+func TestClipPathUseInheritsClipRuleFromInstanceContext(t *testing.T) {
+	src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<g clip-rule="nonzero">
+				<path id="shape" d="M1 1 H9 V9 H1 Z M3 3 H7 V7 H3 Z"/>
+			</g>
+			<clipPath id="clip" clipPathUnits="userSpaceOnUse" clip-rule="evenodd">
+				<use href="#shape"/>
+			</clipPath>
+		</defs>
+		<rect width="10" height="10" fill="blue" clip-path="url(#clip)"/>
+	</svg>\`)
+	img, err := Render(src, Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(clipPath use inherited clip-rule): %v", err)
+	}
+	outer := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if outer.B < 180 || outer.A < 240 {
+		t.Fatalf("outer clip pixel = %#v, want opaque blue", outer)
+	}
+	hole := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+	if hole.A != 0 {
+		t.Fatalf("inner even-odd hole pixel = %#v, want transparent", hole)
+	}
+}
