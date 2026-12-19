@@ -53738,3 +53738,97 @@ func TestSVGFilterSpotLightLatticePixelFactorRejectsInvalidGeometry(t *testing.T
 		t.Fatal("expected coincident spotlight target direction to be rejected")
 	}
 }
+
+
+func TestSVGFilterLightingLatticeRendererMatchesRasterOnIdentityGrid(t *testing.T) {
+	bounds := image.Rect(0, 0, 11, 11)
+	source := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(source, x, y, uint8(40+9*x+5*y))
+		}
+	}
+	lights := []svgFilterLightSource{
+		{kind: "feDistantLight", values: map[string]float64{"azimuth": 25, "elevation": 55}},
+		{kind: "fePointLight", values: map[string]float64{"x": 5, "y": 4, "z": 18}},
+		{kind: "feSpotLight", values: map[string]float64{"x": 5, "y": 4, "z": 18, "pointsAtX": 5, "pointsAtY": 5, "pointsAtZ": 0, "specularExponent": 2, "limitingConeAngle": 65}},
+	}
+	for _, light := range lights {
+		for _, specular := range []bool{false, true} {
+			name := light.kind
+			if specular {
+				name += "/specular"
+			} else {
+				name += "/diffuse"
+			}
+			t.Run(name, func(t *testing.T) {
+				parameters := svgFilterLightingParameters{
+					surfaceScale: 2.5, diffuseConstant: 0.7,
+					specularConstant: 0.8, specularExponent: 3,
+					lightingColor: "#80c0ff", light: light,
+				}
+				rasterOutput := image.NewRGBA(bounds)
+				latticeOutput := image.NewRGBA(bounds)
+				heightMap := image.NewRGBA(bounds)
+				lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 1, 1)
+				if err != nil {
+					t.Fatalf("create identity lattice: %v", err)
+				}
+				if specular {
+					err = renderSVGFilterSpecularLightingInternal(rasterOutput, source, parameters, identity(), "sRGB", false)
+				} else {
+					err = renderSVGFilterDiffuseLightingInternal(rasterOutput, source, parameters, identity(), "sRGB", false)
+				}
+				if err != nil {
+					t.Fatalf("raster renderer: %v", err)
+				}
+				err = renderSVGFilterLightingLatticeInternal(latticeOutput, source, parameters, identity(), "sRGB", specular, lattice, heightMap, image.NewRGBA(lattice.bounds))
+				if err != nil {
+					t.Fatalf("lattice renderer: %v", err)
+				}
+				if !bytes.Equal(rasterOutput.Pix, latticeOutput.Pix) {
+					for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+						for x := bounds.Min.X; x < bounds.Max.X; x++ {
+							a := rasterOutput.RGBAAt(x, y)
+							b := latticeOutput.RGBAAt(x, y)
+							if a != b {
+								t.Fatalf("first output mismatch at (%d,%d): raster=%v lattice=%v", x, y, a, b)
+							}
+						}
+					}
+					t.Fatal("raster and identity-lattice output bytes differ")
+				}
+			})
+		}
+	}
+}
+
+func TestSVGFilterDiffuseLightingLatticeRendererKeepsOpaqueAlpha(t *testing.T) {
+	rasterBounds := image.Rect(-5, 2, 7, 14)
+	source := image.NewRGBA(rasterBounds)
+	for y := rasterBounds.Min.Y; y < rasterBounds.Max.Y; y++ {
+		for x := rasterBounds.Min.X; x < rasterBounds.Max.X; x++ {
+			setLightingAlpha(source, x, y, 255)
+		}
+	}
+	transform := matrix{a: 0.8, b: 0.35, c: -0.2, d: 1.1}
+	lattice, err := newSVGFilterLightingSamplingLattice(rasterBounds, transform, 0.9, 1.2)
+	if err != nil {
+		t.Fatalf("create affine lattice: %v", err)
+	}
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1, lightingColor: "#ffffff",
+		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
+	}
+	output := image.NewRGBA(rasterBounds)
+	if err := renderSVGFilterLightingLatticeInternal(output, source, parameters, transform, "sRGB", false, lattice, image.NewRGBA(lattice.bounds), image.NewRGBA(lattice.bounds)); err != nil {
+		t.Fatalf("lattice diffuse renderer: %v", err)
+	}
+	for y := rasterBounds.Min.Y; y < rasterBounds.Max.Y; y++ {
+		for x := rasterBounds.Min.X; x < rasterBounds.Max.X; x++ {
+			if alpha := output.RGBAAt(x, y).A; alpha != 255 {
+				t.Fatalf("diffuse alpha at (%d,%d) = %d, want opaque 255", x, y, alpha)
+			}
+		}
+	}
+}
