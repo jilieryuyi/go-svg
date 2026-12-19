@@ -23539,6 +23539,47 @@ func TestSVGFilterSurfaceNormalUsesAnisotropicKernelsAtNonZeroOriginEdges(t *tes
 }
 
 
+func TestParseSVGFilterLightingAcceptsFiniteDistantElevationsOutsideNinetyDegrees(t *testing.T) {
+	for _, elevation := range []string{"120", "-120", "450"} {
+		t.Run(elevation, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+				lightingNode("feDistantLight", map[string]string{"elevation": elevation})))
+			if err != nil {
+				t.Fatalf("finite elevation %s should be accepted: %v", elevation, err)
+			}
+			if got.light.values["elevation"] != mustParseSVGFilterTestNumber(t, elevation) {
+				t.Fatalf("parsed elevation = %v, want %s", got.light.values["elevation"], elevation)
+			}
+		})
+	}
+}
+
+func TestSVGFilterDistantLightAcceptsFiniteElevationsOutsideNinetyDegrees(t *testing.T) {
+	for _, tc := range []struct {
+		elevation float64
+		azimuth   float64
+		referenceElevation float64
+	}{
+		{elevation: 120, azimuth: 0, referenceElevation: 60},
+		{elevation: -120, azimuth: 0, referenceElevation: -60},
+		{elevation: 450, azimuth: 0, referenceElevation: 90},
+	} {
+		got, err := svgFilterDistantLightDirection(tc.azimuth, tc.elevation)
+		if err != nil {
+			t.Fatalf("elevation %v: %v", tc.elevation, err)
+		}
+		want, err := svgFilterDistantLightDirection(tc.azimuth+180, tc.referenceElevation)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if math.Abs(got.x-want.x) > 1e-12 ||
+			math.Abs(got.y-want.y) > 1e-12 ||
+			math.Abs(got.z-want.z) > 1e-12 {
+			t.Fatalf("elevation %v direction = %+v, want periodic equivalent %+v", tc.elevation, got, want)
+		}
+	}
+}
+
 func TestSVGFilterDistantLightAzimuthWrapAndElevationEndpoints(t *testing.T) {
 	base, err := svgFilterDistantLightDirection(45, 30)
 	if err != nil {
@@ -24287,7 +24328,7 @@ func TestParseSVGFilterLightingRejectsInvalidContent(t *testing.T) {
 		{"negative diffuse constant", lightingNode("feDiffuseLighting", map[string]string{"diffuseConstant":"-0.1"}, lightingNode("fePointLight", nil)), "diffuseConstant"},
 		{"specular exponent too high", lightingNode("feSpecularLighting", map[string]string{"specularExponent":"129"}, lightingNode("fePointLight", nil)), "specularExponent"},
 		{"invalid lighting color", lightingNode("feDiffuseLighting", map[string]string{"lighting-color":"not-a-color"}, lightingNode("fePointLight", nil)), "lighting-color"},
-		{"distant elevation range", lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", map[string]string{"elevation":"91"})), "elevation"},
+		{"non-finite distant elevation", lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", map[string]string{"elevation":"NaN"})), "elevation"},
 		{"spot cone range", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"limitingConeAngle":"181"})), "limitingConeAngle"},
 		{"non-finite coordinate", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"NaN"})), "invalid SVG"},
 		{"non-SVG hexadecimal number", lightingNode("feDiffuseLighting", nil, lightingNode("fePointLight", map[string]string{"x":"0x1p2"})), "invalid SVG"},
