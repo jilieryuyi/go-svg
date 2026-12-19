@@ -1378,6 +1378,11 @@ func TestSVGFilterTurbulenceRejectsInvalidParameters(t *testing.T) {
 		`<feTurbulence numOctaves="9"/>`,
 		`<feTurbulence seed="NaN"/>`,
 		`<feTurbulence stitchTiles="invalid"/>`,
+		`<feTurbulence baseFrequency=""/>`,
+		`<feTurbulence numOctaves=""/>`,
+		`<feTurbulence seed=" "/>`,
+		`<feTurbulence type=""/>`,
+		`<feTurbulence stitchTiles=""/>`,
 	} {
 		t.Run(primitive,func(t *testing.T){
 			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">`+primitive+`</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
@@ -1403,6 +1408,9 @@ func TestSVGFilterDisplacementMapDefaultsAndValidation(t *testing.T) {
 		`<feDisplacementMap in2="SourceGraphic" scale="1" yChannelSelector="Q"/>`,
 		`<feDisplacementMap in2="SourceGraphic" scale="NaN"/>`,
 		`<feDisplacementMap in2="SourceGraphic" scale="100000"/>`,
+		`<feDisplacementMap in2="SourceGraphic" scale=""/>`,
+		`<feDisplacementMap in2="SourceGraphic" xChannelSelector=""/>`,
+		`<feDisplacementMap in2="SourceGraphic" yChannelSelector=" "/>`,
 	} {
 		t.Run(primitive,func(t *testing.T){
 			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">`+primitive+`</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)

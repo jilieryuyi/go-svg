@@ -3009,9 +3009,9 @@ func tileFilterSurface(dst, src *image.RGBA, sourceRegion image.Rectangle) {
 }
 
 func parseDisplacementMap(node *svgNode,bounds image.Rectangle)(float64,int,int,error){
-	scale,err:=parseFilterNumber(node.attrs["scale"],0);if err!=nil{return 0,0,0,err}
+	scaleRaw, scaleSpecified := node.attrs["scale"]; if scaleSpecified && strings.TrimSpace(scaleRaw) == "" { return 0,0,0,fmt.Errorf("invalid empty SVG feDisplacementMap scale") }; scale,err:=parseFilterNumber(scaleRaw,0);if err!=nil{return 0,0,0,err}
 	if math.Abs(scale)>float64(max(bounds.Dx(),bounds.Dy()))*4{return 0,0,0,fmt.Errorf("SVG feDisplacementMap scale exceeds viewport limit")}
-	channel:=func(key string)(int,error){raw:=strings.TrimSpace(node.attrs[key]);if raw==""{raw="A"};switch raw{case "R":return 0,nil;case "G":return 1,nil;case "B":return 2,nil;case "A":return 3,nil;default:return 0,fmt.Errorf("invalid SVG feDisplacementMap %s %q",key,raw)}}
+	channel:=func(key string)(int,error){value,specified:=node.attrs[key];raw:=strings.TrimSpace(value);if !specified{raw="A"} else if raw=="" { return 0,fmt.Errorf("invalid empty SVG feDisplacementMap %s",key) };switch raw{case "R":return 0,nil;case "G":return 1,nil;case "B":return 2,nil;case "A":return 3,nil;default:return 0,fmt.Errorf("invalid SVG feDisplacementMap %s %q",key,raw)}}
 	x,err:=channel("xChannelSelector");if err!=nil{return 0,0,0,err};y,err:=channel("yChannelSelector");if err!=nil{return 0,0,0,err}
 	return scale,x,y,nil
 }
@@ -3157,7 +3157,9 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 }
 
 func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, error) {
-	fx, fy, err := parseTurbulenceBaseFrequency(node.attrs["baseFrequency"])
+	baseFrequency, baseFrequencySpecified := node.attrs["baseFrequency"]
+	if baseFrequencySpecified && strings.TrimSpace(baseFrequency) == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence baseFrequency") }
+	fx, fy, err := parseTurbulenceBaseFrequency(baseFrequency)
 	if err != nil {
 		return turbulenceConfig{}, err
 	}
@@ -3168,27 +3170,33 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 		return turbulenceConfig{}, fmt.Errorf("negative SVG feTurbulence baseFrequency")
 	}
 	octaves := 1
-	if raw := strings.TrimSpace(node.attrs["numOctaves"]); raw != "" {
+	if raw, specified := node.attrs["numOctaves"]; specified {
+		raw = strings.TrimSpace(raw)
+		if raw == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence numOctaves") }
 		octaves, err = strconv.Atoi(raw)
 		if err != nil || octaves < 1 || octaves > 9 {
 			return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence numOctaves")
 		}
 	}
 	seed := float64(0)
-	if raw := strings.TrimSpace(node.attrs["seed"]); raw != "" {
+	if raw, specified := node.attrs["seed"]; specified {
+		raw = strings.TrimSpace(raw)
+		if raw == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence seed") }
 		seed, err = strconv.ParseFloat(raw, 64)
 		if err != nil || math.IsNaN(seed) || math.IsInf(seed, 0) {
 			return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence seed")
 		}
 	}
-	typeName := strings.TrimSpace(node.attrs["type"])
-	if typeName == "" {
-		typeName = "turbulence"
-	}
+	typeRaw, typeSpecified := node.attrs["type"]
+	typeName := strings.TrimSpace(typeRaw)
+	if !typeSpecified { typeName = "turbulence" }
+	if typeName == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence type") }
 	if typeName != "turbulence" && typeName != "fractalNoise" {
 		return turbulenceConfig{}, fmt.Errorf("unsupported SVG feTurbulence type %q", typeName)
 	}
-	stitch := strings.TrimSpace(node.attrs["stitchTiles"])
+	stitchRaw, stitchSpecified := node.attrs["stitchTiles"]
+	stitch := strings.TrimSpace(stitchRaw)
+	if stitchSpecified && stitch == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence stitchTiles") }
 	if stitch != "" && stitch != "stitch" && stitch != "noStitch" {
 		return turbulenceConfig{}, fmt.Errorf("invalid SVG feTurbulence stitchTiles")
 	}

@@ -20803,3 +20803,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Post-commit source inspection caught an accidental comment opener before parseConvolveMatrix. Removed it immediately in a follow-up commit; the prior commit must be treated as a transient broken revision, not accepted.
 - CI for the transient revision is queued and cannot validate the corrected head; validate the follow-up head instead.
+
+
+### L2182 — reject explicitly empty turbulence and displacement-map attributes
+
+- Made feTurbulence presence-aware for baseFrequency, numOctaves, seed, type, and stitchTiles. Defaults apply only when omitted; explicit empty/whitespace values are rejected.
+- Made feDisplacementMap presence-aware for scale and both channel selectors. Omitted selectors still default to A; explicitly empty selectors are rejected.
+- Added eight malformed-value integration regressions to the existing filter_test.go; no test files added.
+- **Progress:** source and regression updates committed; test execution pending; CI pending; normative conformance acceptance pending.
+- **Next:** continue the same audit across remaining Filter Effects primitives, then perform a whole-pipeline consistency review and full validation when Actions runners execute.
