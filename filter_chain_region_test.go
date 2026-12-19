@@ -243,3 +243,61 @@ func TestSVGFilterCompositeTwoInputRegionCases(t *testing.T) {
 		})
 	}
 }
+
+
+// L2069: positive non-square filterRes must preserve fractional primitive
+// subregion clipping at the filter edge on the public Render path. The
+// completely disjoint case also verifies that an empty mapped subregion
+// contributes no pixels to the final filtered result.
+func TestSVGFilterPositiveFilterResFractionalPrimitiveSubregionClipping(t *testing.T) {
+	tests := []struct {
+		name string
+		x, y, width, height string
+		wantVisible bool
+	}{
+		{name: "fractional region clipped at filter edge", x: "-0.5", y: "1.25", width: "3", height: "2.5", wantVisible: true},
+		{name: "empty after filter-region intersection", x: "15.25", y: "1.25", width: "2.5", height: "2.5", wantVisible: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="6">
+				<defs><filter id="fractional-filter-res" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="14" height="6" primitiveUnits="userSpaceOnUse"
+					filterRes="28 12" color-interpolation-filters="sRGB">
+					<feFlood flood-color="blue" x="` + tc.x + `" y="` + tc.y + `"
+						width="` + tc.width + `" height="` + tc.height + `"/>
+				</filter></defs>
+				<rect width="14" height="6" fill="white" filter="url(#fractional-filter-res)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 14, Height: 6})
+			if err != nil {
+				t.Fatalf("Render(fractional filterRes subregion): %v", err)
+			}
+
+			visible := false
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 14; x++ {
+					got := img.RGBAAt(x, y)
+					if got.A != 0 {
+						visible = true
+					}
+					if tc.wantVisible && (x >= 3 || y < 1 || y >= 4) && got.A != 0 {
+						t.Errorf("pixel outside clipped fractional subregion at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+					if !tc.wantVisible && got.A != 0 {
+						t.Errorf("pixel in empty mapped subregion case at (%d,%d) = %#v, want transparent", x, y, got)
+					}
+				}
+			}
+			if visible != tc.wantVisible {
+				t.Fatalf("visible output = %v, want %v", visible, tc.wantVisible)
+			}
+			if tc.wantVisible {
+				center := img.RGBAAt(1, 2)
+				if center.B < 240 || center.R > 15 || center.G > 15 || center.A < 240 {
+					t.Errorf("interior pixel (1,2) = %#v, want opaque blue", center)
+				}
+			}
+		})
+	}
+}
