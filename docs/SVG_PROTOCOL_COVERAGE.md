@@ -15309,3 +15309,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Gradient and Pattern already have dedicated final-target duplicate-ID tests, including cross-type Gradient href resolution and Pattern href inheritance.
 - Commits: `cc78e77` (clipPath), `140c9d6` (Mask), `ba8c152` (Filter), `275f305` (Marker).
 - **Evidence state:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+
+## L2154 — use final duplicate-ID target
+
+- Audited shared ID-map use in `use`, Marker bounds, Filter inheritance, clipPath, Mask, Filter, and feImage paths. The inspected resource consumers check the final node's type before use.
+- Added `TestUseUsesFinalDuplicateIDTarget` in existing `use_test.go`: the final duplicate graphics subtree must be rendered by `use`.
+- Commit: `201efa9ecff0d2af416f062f723ff444de7cea99`.
+- **Evidence state:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Latest GitHub Actions Go run was queued at inspection time.
