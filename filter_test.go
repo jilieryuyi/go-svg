@@ -45629,3 +45629,46 @@ func TestNewSVGFilterRasterExecutionContext(t *testing.T) {
 		})
 	}
 }
+
+
+// L1952: device compositor parity contract for clipping, opacity, and
+// non-zero image origins. Raster surfaces are intentionally not accepted here.
+func TestCompositeSVGFilterDeviceSurface(t *testing.T) {
+	bounds := image.Rect(5, 7, 9, 10)
+	dst := image.NewRGBA(bounds)
+	current := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			current.SetRGBA(x, y, color.RGBA{R: 200, G: 40, B: 20, A: 255})
+		}
+	}
+	region := image.Rect(6, 7, 9, 10)
+	clip := func(x, y float64) bool {
+		return x < 8.5 && y >= 7.5
+	}
+	compositeSVGFilterDeviceSurface(dst, current, region, 0.5, clip)
+	if got := dst.RGBAAt(6, 8); got != (color.RGBA{R: 100, G: 20, B: 10, A: 128}) {
+		t.Fatalf("composited interior pixel = %#v, want half-opacity source", got)
+	}
+	if got := dst.RGBAAt(7, 8); got != (color.RGBA{R: 100, G: 20, B: 10, A: 128}) {
+		t.Fatalf("composited second interior pixel = %#v, want half-opacity source", got)
+	}
+	for _, point := range []image.Point{{5, 8}, {8, 8}, {6, 7}, {6, 9}} {
+		if got := dst.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Fatalf("pixel outside region/clip at %v = %#v, want transparent", point, got)
+		}
+	}
+}
+
+func TestCompositeSVGFilterDeviceSurfaceRejectsMissingAndZeroOpacityInputs(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	dst := image.NewRGBA(bounds)
+	current := image.NewRGBA(bounds)
+	current.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	compositeSVGFilterDeviceSurface(nil, current, bounds, 1, nil)
+	compositeSVGFilterDeviceSurface(dst, nil, bounds, 1, nil)
+	compositeSVGFilterDeviceSurface(dst, current, bounds, 0, nil)
+	if got := dst.RGBAAt(0, 0); got.A != 0 {
+		t.Fatalf("destination after no-op composites = %#v, want transparent", got)
+	}
+}
