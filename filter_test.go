@@ -44505,3 +44505,24 @@ func TestSVGFilterColorPropertiesResolveCustomPropertiesAndCurrentColor(t *testi
 		t.Fatalf("currentColor flood-color = %#v, want #204060", got)
 	}
 }
+
+func TestSVGFilterFloodOpacityResolvesVarFallbackCascade(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<style>
+			@layer base { feFlood { flood-opacity: 90%; } }
+			@layer override { feFlood { flood-opacity: var(--missing, 25%); } }
+		</style>
+		<defs><filter id="f"><feFlood flood-color="red"/></filter></defs>
+		<rect width="8" height="8" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := img.RGBAAt(4, 4)
+	if got.R < 240 || got.G > 12 || got.B > 12 || got.A < 60 || got.A > 68 {
+		t.Fatalf("var() fallback flood-opacity result = %#v, want red at about 25%% alpha", got)
+	}
+}
