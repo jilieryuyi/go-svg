@@ -1934,6 +1934,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feTurbulence":
 			cfg, e := parseTurbulence(p, dst.Bounds())
 			if e != nil { return e }
+			if hasFilterRes {
+				cfg, e = mapSVGFilterTurbulenceToRaster(cfg, invocation.context.rasterSpace)
+				if e != nil { return e }
+			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
@@ -2735,7 +2739,7 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 
 
-type turbulenceConfig struct { frequencyX,frequencyY float64; octaves int; seed int64; fractal, stitch bool; tile image.Rectangle }
+type turbulenceConfig struct { frequencyX,frequencyY float64; offsetX,offsetY float64; octaves int; seed int64; fractal, stitch bool; tile image.Rectangle }
 
 
 
@@ -3121,6 +3125,29 @@ func parseTurbulenceBaseFrequency(raw string) (float64, float64, error) {
 	return first, second, nil
 }
 
+// mapSVGFilterTurbulenceToRaster preserves the device-space noise field
+// while changing the sampling density of an explicit filterRes raster. The
+// current separable turbulence implementation supports only the axis-aligned
+// raster mapping produced by svgFilterRasterSpace.
+func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterSpace) (turbulenceConfig, error) {
+	transform := space.userToRaster
+	if !transform.finite() || math.Abs(transform.b) > 1e-9 || math.Abs(transform.c) > 1e-9 ||
+		transform.a <= 0 || transform.d <= 0 {
+		return turbulenceConfig{}, fmt.Errorf("%w: feTurbulence cannot represent rotated or sheared filterRes sampling", ErrUnsupportedTransform)
+	}
+	cfg.frequencyX /= transform.a
+	cfg.frequencyY /= transform.d
+	cfg.offsetX = -transform.e
+	cfg.offsetY = -transform.f
+	if !finiteMatrixValue(cfg.frequencyX) || !finiteMatrixValue(cfg.frequencyY) ||
+		!finiteMatrixValue(cfg.offsetX) || !finiteMatrixValue(cfg.offsetY) ||
+		!turbulenceFrequencyFitsCoordinates(cfg.frequencyX, space.rasterBounds, cfg.octaves) ||
+		!turbulenceFrequencyFitsCoordinates(cfg.frequencyY, space.rasterBounds, cfg.octaves) {
+		return turbulenceConfig{}, fmt.Errorf("SVG feTurbulence filterRes frequency exceeds safe raster coordinate range")
+	}
+	return cfg, nil
+}
+
 func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, error) {
 	fx, fy, err := parseTurbulenceBaseFrequency(node.attrs["baseFrequency"])
 	if err != nil {
@@ -3405,8 +3432,8 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	if cfg.stitch {
 		stitch.width = int(frequencyX*float64(tile.Dx()) + 0.5)
 		stitch.height = int(frequencyY*float64(tile.Dy()) + 0.5)
-		stitch.wrapX = int(float64(tile.Min.X)*frequencyX + turbulencePerlinN + float64(stitch.width))
-		stitch.wrapY = int(float64(tile.Min.Y)*frequencyY + turbulencePerlinN + float64(stitch.height))
+		stitch.wrapX = int((float64(tile.Min.X)+cfg.offsetX)*frequencyX + turbulencePerlinN + float64(stitch.width))
+		stitch.wrapY = int((float64(tile.Min.Y)+cfg.offsetY)*frequencyY + turbulencePerlinN + float64(stitch.height))
 	}
 	for octave := 0; octave < cfg.octaves; octave++ {
 		var octaveStitch *turbulenceStitchInfo
@@ -3438,7 +3465,7 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 				sum := 0.0
 				for octave := 0; octave < cfg.octaves; octave++ {
 					o := octaveConfigs[octave]
-					sampleX, sampleY := float64(x), float64(y)
+					sampleX, sampleY := float64(x)+cfg.offsetX, float64(y)+cfg.offsetY
 					var octaveStitch *turbulenceStitchInfo
 					if cfg.stitch {
 						octaveStitch = &o.stitch
