@@ -2808,3 +2808,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Source audit: `resolveSVGFilterColorProperty` filters invalid/empty candidates before cascade resolution; `resolveSVGOpacityCascade` likewise excludes empty and invalid opacity candidates. `computedSVGFilterFloodColor`/`computedSVGFilterFloodOpacity` apply the initial values when no valid declaration wins.
 - **Status:** committed test source; no local Go runtime available. Test and vet results pending CI; independent browser/reference renderer comparison pending. No conformance acceptance claimed.
 - Current CI queue from prior documentation commits: run #17304 (`50508303233`) and #17301 (`50508034523`) were both queued with no job steps. New test commit must receive its own CI run.
+## L2187 — Filter Effects enum/presence consistency audit
+
+- Inspected preflight and render paths for turbulence, convolve matrix, blend, and morphology. Presence-aware validation is shared for `feBlend`/`feMorphology`; turbulence explicitly distinguishes omitted from empty `baseFrequency`, `numOctaves`, `seed`, `type`, and `stitchTiles`; convolve matrix distinguishes omitted from empty required numeric/enum/boolean values.
+- No additional regression was added because existing grouped cases already cover these attribute families; avoid redundant tests and file proliferation.
+- Latest visible run #17308 (`50508536821`) is queued for `30418fe979ab29c19623127e26cdc78f8d138baa`; its only `test` job has no steps yet. This commit is a docs commit after the L2186 source test commit, so the queued run's checked-out tree includes L2186. No execution result exists.
+- **Progress:** source inspection checkpoint recorded; L2186 test execution 0% verified; vet 0% verified; independent renderer comparison pending.
