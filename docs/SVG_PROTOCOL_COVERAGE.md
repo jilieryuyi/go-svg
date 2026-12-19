@@ -15410,3 +15410,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 ## L2166 — href-derived Pattern CSS-wide rollback
 
 - Extended href-derived Pattern opacity coverage for `revert-layer` fallback to the derived presentation attribute and `revert` to initial opacity. Tests remain unexecuted; Pattern acceptance remains open.
+
+
+## L2172 — Partial Filter primitive-subregion defaults
+
+- The existing `feMerge` primitive-region matrix now covers x-only, y-only, height-only, and width/height-only overrides, plus negative extent rejection as an empty region.
+- The cases are grouped in `filter_test.go`; no new test file was created.
+- **Evidence state:** source-level regression inventory only. Formatting, Go execution, full-suite validation, and independent renderer comparison are pending; this work is not accepted conformance evidence.
+- **Next audit:** repeat the partial-component matrix under transformed targets and `primitiveUnits="objectBoundingBox"`; verify inverse-mapped defaults, transformed bounds, viewport clipping, and degenerate dimensions before changing implementation.

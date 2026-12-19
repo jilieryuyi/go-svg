@@ -20688,3 +20688,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Corrected the no-input edge case for `feMerge`: when it has no `feMergeNode` children, its default primitive subregion is the full filter region under Filter Effects Level 1 §9.4. Non-empty merge nodes continue to use the union of their input subregions.
 - Regression is grouped in `filter_test.go`. Execution and reference-renderer validation remain pending; this is not an acceptance claim.
+
+
+## Incremental SVG protocol work — L2172
+
+- **Current focus:** SVG Filter primitive-subregion defaults, following the multi-input/empty-region coverage sequence.
+- **Completed source work:** grouped `feMerge` tests now exercise x-only, y-only, height-only, paired extent overrides, and negative extents in `filter_test.go`.
+- **Progress:** source/test authoring complete for L2172; runtime and renderer acceptance remain pending. Do not count authored tests as passing coverage.
+- **Next:** L2173 — transformed and objectBoundingBox partial-component default mapping; preserve the existing compact test-file organization.

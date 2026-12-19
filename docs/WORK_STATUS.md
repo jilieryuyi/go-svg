@@ -298,3 +298,12 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Uses non-zero destination bounds and checks all pixels inside/outside the Filter region.
 - No new test file. Source committed; gofmt, compilation, runtime, and independent renderer comparison remain pending.
 - **Next:** L2123 — audit Filter coverage gaps and unsupported behavior.
+
+
+## L2172 — Partial feMerge primitive-subregion defaults
+
+- Extended the existing `filter_test.go` L2171 table with `x`-only, `y`-only, `height`-only, and paired `width`/`height` cases.
+- Added `TestSVGFilterMergePartialPrimitiveSubregionDefaults` in the same test file, including negative-width and negative-height empty-region cases.
+- This is a source/test inventory increment only; no behavior change was needed because the implementation already maps omitted components from the clipped input subregion.
+- **Status:** authored on `main`; formatting, compilation, focused runtime, full suite, race/vet, and independent-renderer comparison pending. Not counted as verified conformance.
+- **Next:** L2173 — audit partial primitive subregions under non-identity transforms and `objectBoundingBox` units; add grouped geometry/render regressions where a real gap is found.

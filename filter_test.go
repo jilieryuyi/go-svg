@@ -48851,6 +48851,10 @@ func TestSVGFilterEmptyMergeExplicitPrimitiveSubregion(t *testing.T) {
 		want image.Rectangle
 	}{
 		{name: "width only inherits remaining full-filter bounds", attrs: map[string]string{"width": "10"}, want: image.Rect(4, 5, 14, 35)},
+		{name: "x only inherits y and both extents", attrs: map[string]string{"x": "8"}, want: image.Rect(8, 5, 38, 35)},
+		{name: "y only inherits x and both extents", attrs: map[string]string{"y": "9"}, want: image.Rect(4, 9, 34, 39)},
+		{name: "height only inherits both origins and width", attrs: map[string]string{"height": "12"}, want: image.Rect(4, 5, 34, 17)},
+		{name: "width and height inherit both origins", attrs: map[string]string{"width": "10", "height": "12"}, want: image.Rect(4, 5, 14, 17)},
 		{name: "explicit region outside filter is clipped empty", attrs: map[string]string{"x": "40", "y": "40", "width": "5", "height": "5"}, want: image.Rectangle{}},
 		{name: "zero width disables primitive", attrs: map[string]string{"x": "8", "y": "9", "width": "0", "height": "12"}, want: image.Rectangle{}},
 		{name: "zero height disables primitive", attrs: map[string]string{"x": "8", "y": "9", "width": "12", "height": "0"}, want: image.Rectangle{}},
@@ -51757,5 +51761,47 @@ func TestDuplicateFilterIDUsesFinalResource(t *testing.T) {
 	got := img.RGBAAt(4, 2)
 	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
 		t.Fatalf("final Filter target was not used: %#v, want opaque lime flood", got)
+	}
+}
+
+
+// L2172: each omitted feMerge primitive-subregion component inherits the
+// corresponding bound from the input subregion independently. This guards
+// x-only, y-only, height-only, and paired extent overrides against accidental
+// fallback to target geometry or the full Filter region.
+func TestSVGFilterMergePartialPrimitiveSubregionDefaults(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "20", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feMerge"}
+	viewport := image.Rect(0, 0, 40, 40)
+	filterRegion := image.Rect(4, 5, 34, 35)
+	cases := []struct {
+		name string
+		attrs map[string]string
+		want image.Rectangle
+	}{
+		{name: "x only", attrs: map[string]string{"x": "8"}, want: image.Rect(8, 5, 38, 35)},
+		{name: "y only", attrs: map[string]string{"y": "9"}, want: image.Rect(4, 9, 34, 39)},
+		{name: "height only", attrs: map[string]string{"height": "12"}, want: image.Rect(4, 5, 34, 17)},
+		{name: "width and height only", attrs: map[string]string{"width": "10", "height": "12"}, want: image.Rect(4, 5, 14, 17)},
+		{name: "negative width remains empty", attrs: map[string]string{"width": "-1"}, want: image.Rectangle{}},
+		{name: "negative height remains empty", attrs: map[string]string{"height": "-1"}, want: image.Rectangle{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive.attrs = tc.attrs
+			got, err := svgFilterPrimitiveRegion(
+				viewport, filterRegion, filterRegion, target, filter, primitive,
+				identity(), nil, 40, 40,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("partial feMerge primitive region = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
