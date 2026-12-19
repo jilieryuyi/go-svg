@@ -3161,3 +3161,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Decision: reuse and extend the existing grouped Lighting reference tests rather than introduce a separate test file or duplicate the lower-level interpolation cases. The missing test should compare the 3×3 transformed kernel's boundary samples against an independent transparent-outside weighted sampler, then verify the derivative/normal expectation.
 - **Plan status:** existing-test inventory 100%; duplicate-test avoidance 100%; affine boundary weighted oracle 0%; focused/full test execution 0%; CI confirmation 0%; production correction 0%; acceptance 0%.
 - **Next:** extend the existing independent Lighting reference helper with transparent-outside support (or add a narrowly scoped companion helper next to it), then author one grouped regression for fractional quarter-turn and shear boundary sampling. Do not alter production code until executable results and the normative intermediate-grid model agree.
+
+
+## 2026-12-20 — L2222 fractional affine Lighting weighted-support regression
+
+- Extended the existing `filter_test.go` Lighting reference group; no new test file.
+- Added `lightingTestBilinearAlphaTransparent`, an independent test-only bilinear sampler that assigns zero alpha to taps outside the source rectangle.
+- Added `TestSVGFilterLightingFractionalAffineBoundaryUsesWeightedTapSupport`: a nonuniform alpha field, non-zero source origin, fractional anisotropic kernel units, and a sheared transform place the Sobel footprint across the left source boundary. The expected normal is derived from the existing left-edge normative table and independently weighted four-pixel bilinear samples.
+- Scope is deliberately narrow: this locks the current left-edge coefficient table and fractional transparent-outside interpolation behavior for this fixture. It does not establish full SVG implicit-grid/resampling conformance and is not evidence that the general affine issue is resolved.
+- **Plan status:** test/reference authored 100%; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; renderer comparison 0%; conformance acceptance 0%.
+- **Next:** obtain an Actions runner and execute the focused Lighting tests. If the fixture passes, use it as a sampler control while separately testing the normative implicit kernel-grid resampling behavior. If it fails, inspect the actual Go assertion before changing production code.
