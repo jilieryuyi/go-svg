@@ -18839,3 +18839,8 @@ Fixed a cascade rollback defect in `resolveCSSCascadeCandidates`: `revert-layer`
 ## L1902 — custom-property CSS-wide keyword semantics
 
 Audited all CSS-wide keywords in the custom-property resolver and added one grouped Render regression in existing `paint_test.go`. The matrix checks `inherit` and `unset` inheritance, guaranteed-invalid `initial` and author-only `revert` through a `var()` fallback, ASCII case-insensitivity, and `revert-layer` exposing a preceding cascade layer. No production change was made because the inspected resolver already implements these branches. Focused runtime execution and independent-browser comparison remain pending.
+
+
+## L1903 — CSS-wide keywords from var() fallback values
+
+Added a grouped `styleFor` regression for CSS-wide keywords supplied by a `var()` fallback. It distinguishes a fallback keyword (interpreted after substitution as the consuming property's value) from `--cap: initial`, which makes the custom property guaranteed-invalid and activates the fallback. Covered `initial`, `inherit`, `unset`, `revert`, case folding, and the custom-property initial case. Source inspection indicates the current stroke cascade already resolves substitution before computed-keyword handling; no production change made. Runtime and independent-browser verification remain pending.
