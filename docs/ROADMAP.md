@@ -18950,3 +18950,13 @@ L1914 closes a concrete consumer-path gap left by L1905: `filterColorInterpolati
 - **Next:** L1915 — audit remaining filter primitive presentation properties for raw `nodeProperty` reads that bypass computed-style/cascade resolution; distinguish true CSS properties from SVG-specific XML attributes before changing consumers.
 
 L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats the `filter` resource root as an inheritance host, preserving the repository's established filter-level declaration behavior while computing primitive overrides. This compatibility boundary is explicit; SVG 1.1 baseline applicability accounting remains separate.
+
+
+### L1915 — Filter primitive presentation-property consumer audit
+
+- Audited every filter-side `nodeProperty` use and separated CSS presentation properties from SVG filter primitive XML parameters. The only SVG 1.1 filter presentation properties in the reviewed consumer set are `color-interpolation-filters`, `flood-color`, `flood-opacity`, and `lighting-color`; the computed-value paths for all four are now explicit.
+- Confirmed the remaining `display` reads are CSS tree-inclusion gates, while primitive parameters such as `stdDeviation`, `dx`, `operator`, and `in` are XML attributes and must not be routed through CSS property resolution.
+- Removed four redundant raw `nodeProperty(flood-color)` reads in feFlood/feDropShadow preflight and execution. The authoritative computed-color resolver already supplies initial black, custom-property substitution, currentColor, and cascade rollback; retaining a separate raw read could only create a misleading second source of truth.
+- Tests remain consolidated in `filter_test.go`; no new test file created. Existing L1911–L1913 regressions cover flood/lighting computed values and rendering.
+- Validation: source audit and cleanup committed; Go formatting, compilation, focused/full tests, vet, and independent browser comparison have not been run. CI remains waived per project instruction.
+- **Next L1916:** audit filter primitive `display` handling end-to-end (computed cascade, `var()`, CSS-wide keywords, primitive indexing/input graph, and render skip semantics); add regressions to existing `filter_test.go` only for proven gaps.
