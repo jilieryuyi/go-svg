@@ -1429,13 +1429,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		clipFilterSurface(source, region)
 	}
 
-	surfaces:=0
-	releases:=make([]func(),0,32)
-	defer func(){for i:=len(releases)-1;i>=0;i--{releases[i]()}}()
-	results:=map[string]*image.RGBA{}
-	resultRegions:=map[string]image.Rectangle{}
-	current:=source
-	currentRegion:=region
+	// The invocation now owns all persistent filter-result surfaces. Auxiliary
+	// backdrop/paint surfaces are also registered here for one cleanup path.
 	paintInputs := make(map[string]*image.RGBA, 2)
 	var emptyBackground *image.RGBA
 	transparentBackground := func() (*image.RGBA, error) {
@@ -1448,7 +1443,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if allocErr != nil {
 			return nil, allocErr
 		}
-		releases = append(releases, release)
+		if ownErr := invocation.ownSurface(emptyBackground, release); ownErr != nil { release(); return nil, ownErr }
 		return emptyBackground, nil
 	}
 	materializePaint := func(name string) (*image.RGBA, error) {
@@ -1476,7 +1471,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		clipFilterSurface(paintSurface, region)
 		paintInputs[name] = paintSurface
-		releases = append(releases, releasePaint)
+		if ownErr := invocation.ownSurface(paintSurface, releasePaint); ownErr != nil { releasePaint(); return nil, ownErr }
 		return paintSurface, nil
 	}
 	// BackgroundImage and BackgroundAlpha must resolve against one scope
@@ -1515,14 +1510,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			backgroundAlpha, releaseAlpha, allocErr := makeBackgroundAlphaSurface(budget, dst.Bounds(), backgroundSurface)
 			if allocErr != nil { return nil, allocErr }
 			backgroundAlphaInput = backgroundAlpha
-			releases = append(releases, releaseAlpha)
+			if ownErr := invocation.ownSurface(backgroundAlpha, releaseAlpha); ownErr != nil { releaseAlpha(); return nil, ownErr }
 			return backgroundAlphaInput, nil
 		}
-		if img:=results[name];img!=nil{return img,nil}
+		if img, lookupErr := invocation.lookup(name); lookupErr != nil { return nil, lookupErr } else if img != nil { return img, nil }
 		// A missing result (including a forward reference) is treated as
 		// though no input were specified. At this point current is the
 		// preceding primitive result, or SourceGraphic for the first one.
-		return current,nil
+		return invocation.current,nil
 	}
 	primitiveIndex := 0
 	for _,p:=range filter.children {
@@ -1548,11 +1543,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if allocErr == nil { pendingRelease = releaseSurface }
 				return surface, releaseSurface, allocErr
 			}
-			if surfaces>=32{return ErrDocumentTooComplex}
+			if invocation.primitiveCount>=32{return ErrDocumentTooComplex}
 			var in1 *image.RGBA
 		if filterPrimitiveUsesPrimaryInput(p) {
 			if strings.TrimSpace(p.attrs["in"]) == "" {
-				in1 = current
+				in1 = invocation.current
 			} else {
 				in1, err = lookup(p.attrs["in"])
 				if err != nil {
@@ -1560,7 +1555,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 			}
 		}
-		defaultPrimitiveRegion := filterPrimitiveInputRegion(p, currentRegion, region, resultRegions)
+		defaultPrimitiveRegion := filterPrimitiveInputRegion(p, invocation.currentRegion, region, invocation.resultRegions)
 		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
 		if regionErr != nil { return regionErr }
 		var out *image.RGBA
@@ -1724,7 +1719,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		case "feTile":
 			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
-			tileInputRegion := filterTileInputRegion(p.attrs["in"], currentRegion, region, resultRegions)
+			tileInputRegion := filterTileInputRegion(p.attrs["in"], invocation.currentRegion, region, invocation.resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
 			in2 := source
@@ -2103,7 +2098,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if isSVGFilterInertChildElement(child.name) { continue }
 				if child.name!="feMergeNode"{release();return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
 				mergeNodes++;if mergeNodes>32{release();return ErrDocumentTooComplex}
-				input:=current
+				input:=invocation.current
 				if strings.TrimSpace(child.attrs["in"])!="" {input,err=lookup(child.attrs["in"]);if err!=nil{release();return err}}
 				if mergeInputScratch != nil {
 					convertFilterSurfaceColorSpace(mergeInputScratch, input, true)
@@ -2118,9 +2113,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
  		clipFilterSurface(out, primitiveRegion)
-			surfaces++;releases=append(releases,release);pendingRelease=nil;current=out
-			currentRegion = primitiveRegion
-			if name:=strings.TrimSpace(p.attrs["result"]);name!=""{results[name]=out;resultRegions[name]=primitiveRegion}
+			resultName := strings.TrimSpace(p.attrs["result"])
+			if commitErr := invocation.commitPrimitive(out, primitiveRegion, resultName, release); commitErr != nil { return commitErr }
+			pendingRelease = nil
 			return nil
 		}()
 		if primitiveErr != nil { return primitiveErr }
@@ -2144,9 +2139,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if !ok || ux < legacyClipBounds.minX || ux >= legacyClipBounds.maxX ||
 				uy < legacyClipBounds.minY || uy >= legacyClipBounds.maxY { continue }
 		}
-		i:=current.PixOffset(x,y);a:=current.Pix[i+3];if a==0 || opacity==0{continue}
+		i:=invocation.current.PixOffset(x,y);a:=invocation.current.Pix[i+3];if a==0 || opacity==0{continue}
 		outA:=uint8(math.Round(float64(a)*opacity))
-		blend(dst,x,y,color.NRGBA{R:uint8(min(255,uint32(current.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(current.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(current.Pix[i+2])*255/uint32(a))),A:outA})
+		blend(dst,x,y,color.NRGBA{R:uint8(min(255,uint32(invocation.current.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(invocation.current.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(invocation.current.Pix[i+2])*255/uint32(a))),A:outA})
 	}}
 	return nil
 }
@@ -5401,6 +5396,19 @@ func (invocation *svgFilterRasterInvocation) lookup(name string) (*image.RGBA, e
 	return invocation.current, nil
 }
 
+// OwnSurface transfers an auxiliary surface's release callback to this
+// invocation without changing CURRENT or the named-result graph.
+func (invocation *svgFilterRasterInvocation) ownSurface(surface *image.RGBA, release func()) error {
+	if invocation == nil || invocation.closed {
+		return fmt.Errorf("SVG filter raster invocation is closed")
+	}
+	if surface == nil || release == nil {
+		return fmt.Errorf("invalid SVG filter auxiliary raster surface")
+	}
+	invocation.releases = append(invocation.releases, release)
+	return nil
+}
+
 // CommitPrimitive transfers ownership of a completed raster surface to the
 // invocation and advances CURRENT plus the optional named result atomically.
 func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA, region image.Rectangle, resultName string, release func()) error {
@@ -5418,7 +5426,9 @@ func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA
 		return ErrDocumentTooComplex
 	}
 	// No state is changed until every validation above has succeeded.
-	invocation.releases = append(invocation.releases, release)
+	if err := invocation.ownSurface(surface, release); err != nil {
+		return err
+	}
 	invocation.current = surface
 	invocation.currentRegion = region
 	invocation.primitiveCount++
