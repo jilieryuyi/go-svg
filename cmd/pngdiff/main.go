@@ -152,7 +152,7 @@ func decodePNG(path string) (image.Image, error) {
 
 	img, format, err := image.Decode(file)
 	if err != nil {
-		return nil, fmt.Errorf("decode %q: %w", path, err)
+		return nil, fmt.Errorf("%q is not PNG: %w", path, err)
 	}
 	if format != "png" {
 		return nil, fmt.Errorf("%q is %q, not PNG", path, format)
