@@ -3624,3 +3624,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Rechecked Actions after the L50 fixture correction. Push run #17732 for commit ac4515ce05036f9b5640a81ad91f22a503118627 started and completed as cancelled; the jobs endpoint returned an empty list. The subsequent documentation push run #17733 was also cancelled. Recent push runs #17725–#17733 consistently expose cancellation without Test/Vet jobs.
 - This confirms the current blocker is before job execution; no Go compiler/test/vet output is available. It is not evidence of source failure or success. Workflow config already declares main push/PR triggers and cancel-in-progress=false; no repository-side cause has been established.
 - The L48/L50 public Render regression remains authored but unexecuted. No production code change and no protocol coverage/acceptance increase this turn. Continue only with source/spec audits that can be grounded; do not accumulate more unexecuted tests.
+
+
+### L52 — README Filter Effects inventory reconciliation (2026-12-20)
+
+- Audited the implemented Filter Effects primitive dispatch and structural validation against the README's supported-primitives inventory. The renderer and validation code include `feDiffuseLighting` and `feSpecularLighting`, with `feDistantLight`, `fePointLight`, and `feSpotLight` light-source children, but the README list omitted them.
+- Updated README to include both lighting primitives and all three light-source element names (commit c3450d5d230795d2588d49801c2342a39c0b4ac0). This is documentation accuracy only; it does not add runtime coverage or claim conformance acceptance.
+- Source-level inventory confirms this implementation area exists, but its numeric/visual behavior remains subject to executable tests and independent-renderer comparisons. SVG 1.1 coverage percentage remains unchanged.
