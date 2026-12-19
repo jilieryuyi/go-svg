@@ -1779,3 +1779,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2037:** cover slice clipping at all four viewport edges using child geometry extending beyond every side, then verify mixed alignment against explicitly flattened equivalents.
 
+
+
+## L2046 — fractional objectBoundingBox Mask region under target transforms
+
+- Added `TestObjectBoundingBoxMaskFractionalRegionMatchesUserSpaceUnderTransforms` to the existing `engine_viewport_test.go`.
+- The fixture compares objectBoundingBox region/content coordinates against equivalent userSpaceOnUse coordinates on a fractional target under translation, rotation, and non-uniform scale. Full-raster equality checks mapping and edge consistency.
+- **Status:** implementation change 0% (no renderer change required by this probe); regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Authored evidence only; no test pass claimed.
+- **Next L2047:** extend Mask region coordinate equivalence to nested SVG viewBox with a nonzero origin and a transformed target, then continue the remaining Mask/filter interaction audit.
+
+### L2046 verification update
+
+- The test and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived as requested and are not counted as feature-test results.
