@@ -858,3 +858,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Reused `filter_test.go`; no production-code change or new test file was needed.
 
 **Progress:** regression authored 100%; runtime execution pending. This is cross-kind reference accounting, not browser-rendering conformance.
+
+
+## L1886 — Mask-to-Filter nested failure scope accounting
+- Source tracing confirms the Mask path enters its reference scope before rendering the masked target layer; a Filter on that target is therefore nested inside the active Mask scope.
+- The existing `TestFilterMaskClipFailureUnwindsAllScopesAndCanRetry` already injected a nested Filter primitive failure and retried after repairing the primitive. It checked per-kind stacks and temporary pixels, but omitted the aggregate `activeReferenceScopes` counter.
+- Added aggregate-counter assertions after both failure and successful same-budget retry. This directly covers Mask-to-Filter unwind in the opposite direction from L1885's Filter entry guard with an active Mask baseline.
+- Reused `filter_test.go`; no production change or new test file was justified.
+
+**Progress:** regression assertions authored 100%; runtime execution pending. Existing Mask/use/Filter/feImage composition coverage remains separate from this error-cleanup invariant.
