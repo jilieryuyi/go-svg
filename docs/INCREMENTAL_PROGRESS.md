@@ -1731,3 +1731,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2032:** test the intersection of nested viewport clipping and ClipPath bounds, including non-zero viewBox origins and partially overlapping edges.
 
+
+
+## L2032 — nested SVG viewport and child ClipPath intersection
+
+- Added `TestClipPathNestedSVGViewportIntersectsChildClipPath` in the existing `engine_viewport_test.go`.
+- Verifies the intersection of a nested SVG viewport and a child clip-path with a non-zero nested viewBox origin, plus a disjoint case.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2033:** cover nested viewport clipping with `preserveAspectRatio` meet/slice/none and verify the resulting clip geometry.
+
