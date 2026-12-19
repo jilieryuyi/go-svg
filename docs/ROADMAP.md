@@ -18969,3 +18969,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added three regressions to existing `filter_test.go`: inherited custom property resolving to none, var() fallback resolving to none, and invalid-at-computed-value var() behaving as unset for non-inherited display. No new test file.
 - Validation: implementation and test source committed. Go formatting, focused/full tests, compilation, vet, and browser comparison remain unrun in this environment. CI remains waived per instruction.
 - **Next L1917:** audit whether `filterPrimitiveDisplayNone` uses the correct inherited custom-property environment for nested filter resources and referenced filter nodes; then inspect other filter-side non-inherited CSS properties currently read through raw `nodeProperty`.
+
+
+### L1917 — Filter resource ancestor custom-property environment
+
+- Follow-up audit found that L1916 initialized the filter resource's style from a fresh base style. That omitted inherited custom properties declared on ancestors such as the root `svg`, groups, or `defs`.
+- Updated `filterPrimitiveDisplayNone` to obtain the filter's complete computed style through `svgComputedStyleForNode(filter)`, preserving the full ancestor chain before resolving primitive `display` and its `var()` references.
+- Extended the consolidated `filter_test.go` regression table with a root-`svg` custom-property case. Existing filter-local, fallback, and invalid-var cases remain. No new test file.
+- Validation: source changes committed; formatting, compilation, focused/full Go tests, vet, and browser comparison have not been run. CI remains intentionally ignored per project instruction.
+- **Next L1918:** inspect feImage reference-cycle scanning and other referenced-subtree walkers for raw `display` checks that bypass computed custom-property inheritance; then audit remaining filter-specific non-inherited properties.
