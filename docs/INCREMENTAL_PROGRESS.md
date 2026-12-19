@@ -1190,3 +1190,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Scope boundary:** this is the allocation seam only. Primitive inputs, auxiliary scratch surfaces, region calculations, per-pixel coordinate math, filterRes parsing/acceptance, and final resampling remain device-space. The active applySVGFilter context is still identity-space, so this change does not yet enable positive filterRes.
 - **Progress:** persistent primitive output allocation gateway 100%; primitive-specific raster coordinate migration 0%; auxiliary scratch allocation migration 0%; filterRes end-to-end 0%; local formatting/compile/runtime tests/vet/reference comparison 0%; formal acceptance 0%.
 - **Next L1944:** migrate `feOffset` as the first coordinate-sensitive primitive: transform dx/dy through the invocation's user-to-raster transform, define raster-space sampling bounds, and keep identity-space behavior as the baseline. Then adapt its region propagation and tests before moving to blur/morphology.
+
+
+## L1944 — feOffset displacement conversion seam
+
+- Added `svgFilterDeviceVectorToRaster`: composes the invocation raster-to-device transform with the primitive user-to-device transform, then applies the inverse linear transform to a device-space displacement. Translation is correctly excluded because a displacement is a vector.
+- The `feOffset` execution path now passes its validated device displacement through this adapter before calling the existing fractional RGBA sampler.
+- Added grouped tests for scaled raster coordinates with a non-zero raster origin and for singular transform rejection.
+- **Scope boundary:** `applySVGFilter` still constructs an identity raster context, so ordinary rendering behavior remains unchanged. This increment converts the displacement at the operation boundary, but primitive-region derivation, source/input surfaces, auxiliary scratch surfaces, and final output compositing are not yet raster-space aware. It does not enable positive `filterRes`.
+- **Progress:** feOffset displacement conversion helper 100%; feOffset sampling path wired 100%; feOffset region propagation under non-identity raster 0%; general primitive raster migration 0%; filterRes end-to-end 0%; local formatting/compile/runtime tests/vet/reference comparison 0%; formal acceptance 0%.
+- **Next L1945:** make `feOffset` primitive-region propagation use the same raster-space transform and bounds model as pixel sampling, then add an end-to-end non-identity invocation test before migrating another primitive.
