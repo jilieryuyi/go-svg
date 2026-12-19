@@ -2127,3 +2127,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - GitHub Actions push run `50482670717` was observed **queued** for the documentation commit at inspection time; its result is not yet known.
 - The previous completed run `50482320311` confirms the existing CI failure occurs before package tests: the CLI import path `github.com/jilieryuyi/svg2image` does not match this module's declared path `github.com/jilieryuyi/go-svg`.
 - The L2069 test remains source-reviewed only; no formatting, compile, focused runtime, full-suite, independent browser comparison, or acceptance result is claimed.
+
+
+## L2070 — All displacement channel selectors and Alpha default
+
+- Added `TestDisplacementMapSelectsEachUnpremultipliedChannel` to the existing `filter_test.go`. It exercises R/G/B/A independently with partially transparent map pixels and computes the expected fractional horizontal sample from each unassociated channel value.
+- Added public `Render` coverage proving an omitted `xChannelSelector` matches explicit `A`.
+- Test fixture uses multiple identical source rows so the independently selected Y channel cannot accidentally attenuate the horizontal-channel assertion.
+- **CI diagnosis confirmed:** run `50482715359` fails in both `go test ./...` and `go vet ./...` before package execution: `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`. `go.mod` declares `github.com/jilieryuyi/go-svg`. This is the pre-existing CLI import/module-path mismatch, not a test assertion failure.
+- **Status:** test source committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent renderer comparison 0%; acceptance 0%. No pass claimed.
+- **Next L2071:** public-render matrix for R/G/B/A selection under partial map alpha, plus transparent map-exterior and zero-alpha behavior; consolidate into this test file.
