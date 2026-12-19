@@ -3891,3 +3891,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Follow-up source review found one additional unmatched closing brace left after restoring `floatBounds.height()`; removed it in `6bb0247`. The new exact-head CI run `50553151460` is queued, so this is not yet validated by Go Test/Vet.
 
 - Additional source audit found `trimCSSWhitespace` contained double-escaped Go string contents (`\\t`, `\\n`, etc.), which would trim literal backslash sequences rather than CSS whitespace. Restored the intended Go escapes in `filter.go` (`c540a47`). The exact-head Actions run `50553281008` is pending with no jobs reported yet; test/vet validation remains outstanding.
+
+
+### L1971 — morphology scanline statement-boundary cleanup (2026-12-20)
+
+- Source review found two compressed statement/brace boundaries in existing morphology helpers in `filter.go`; restored explicit line breaks in `morphologyLineWithDeque` and `morphologyRGBAOneAxis` without intended behavior change.
+- Commit: `09a4c6b5efdc50d346cdf35f1f882a01ec086f90`. No new test file added.
+- This is source hygiene/compile-risk cleanup, not morphology protocol acceptance. Exact-head GitHub Actions validation is pending; no Go Test/Vet pass is claimed.
+- Next: validate the new head, then continue transformed-kernel, infinite-input, and primitive-region semantics for `feMorphology`.
