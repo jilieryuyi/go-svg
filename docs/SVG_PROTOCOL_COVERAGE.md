@@ -14247,3 +14247,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Regression: `TestSVGFilterPositiveFilterResPatternContentContextIsolatedAcrossTargets` in the existing `filter_test.go`; same mixed-unit Pattern, two differently sized target elements, both using `FillPaint` through positive `filterRes`; asserts target-relative opaque content and a target-specific transparent gap.
 - **Coverage status:** source audit 100% for cache-key isolation fields; focused regression authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%.
 - **Not covered by this clause increment:** all Pattern unit combinations, nested paint servers, transform matrix families, and href error/fallback semantics.
+
+## L1982 — filterRes paint-server href failure and invalid-unit evidence
+
+- Added `TestSVGFilterPositiveFilterResPaintServerHrefFailuresAndInvalidUnits` to the existing `filter_test.go`.
+- Positive-filterRes FillPaint cases assert: a Gradient with a missing optional href target retains its own stops; a cyclic Gradient chain produces no paint; a Pattern with a missing optional href target retains its own children; a cyclic Pattern chain produces no paint; and a Pattern with invalid `patternUnits` fails closed.
+- General Gradient/Pattern tests already cover href cycles, missing targets, template inheritance, and local template-attribute overrides; this increment targets their integration with filterRes rather than duplicating those general tests.
+- **Coverage status:** selected source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%.
+- **Not covered:** Gradient invalid units, invalid `patternContentUnits`, StrokePaint parity, external references, and every local-override combination.
