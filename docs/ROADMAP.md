@@ -18745,3 +18745,9 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added a focused reverse cross-kind failure/retry regression to the existing `filter_test.go`: Filter renders a same-document feImage target whose Mask descendant fails, then the same graph and budget succeed after repairing that descendant.
 - Assertions cover all involved recursion maps, aggregate reference scopes, temporary surface reservations, and visible retry output.
 - Runtime execution remains pending; this is authored regression coverage, not a conformance pass or a global coverage percentage.
+
+
+## SVG protocol progress — Mask → use → Filter caller-scope recovery (L1888)
+- Added a focused reverse nesting regression in the existing `mask_test.go`: Mask content references a Filter-bearing shape through `<use>`, the nested Filter fails, and the same graph/budget succeeds after repairing the primitive.
+- The test verifies exact restoration of a pre-existing caller scope baseline, including a caller-owned use key and nonzero `activeReferenceScopes`; nested scopes and temporary pixel reservations must be released.
+- Runtime execution remains pending; this records authored regression coverage only, not a protocol conformance result or global coverage percentage.
