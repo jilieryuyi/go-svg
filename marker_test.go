@@ -14948,3 +14948,20 @@ func TestMarkerReferenceScopeUnwindsAfterViewportError(t *testing.T) {
 			budget.activeReferenceScopes, budget.usedPixels, budget.maskStack, budget.filterStack)
 	}
 }
+
+
+// L2152: a later non-marker node owns a duplicate ID; the earlier Marker
+// must not remain reachable through marker-end.
+func TestDuplicateIDWonByNonMarkerDisablesEarlierMarker(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs><marker id="shared" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="2" orient="auto"><rect width="4" height="4" fill="blue"/></marker></defs>
+		<rect id="shared" width="1" height="1"/>
+		<path d="M1 3 L5 3" fill="none" stroke="red" stroke-width="1" marker-end="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil { t.Fatalf("Render duplicate ID shadowing marker: %v", err) }
+	got := img.RGBAAt(8, 3)
+	if got.A != 0 {
+		t.Fatalf("shadowed Marker remained active at marker-only point: %#v, want transparent", got)
+	}
+}
