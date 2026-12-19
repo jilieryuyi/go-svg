@@ -22892,3 +22892,64 @@ func TestNestedSVGMaskRegionExpansionKeepsFilterRegionIndependent(t *testing.T) 
 		t.Fatal("expanding the Mask region had no observable effect while the Filter region stayed fixed")
 	}
 }
+
+
+// L2056: Filter primitive subregions are hard clips independent of the
+// enclosing Filter region; changing blur spread must not escape either clip.
+func TestGaussianBlurPrimitiveSubregionHardClipWithinFilterRegion(t *testing.T) {
+	render := func(primitiveRegion string, stdDeviation string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<filter id="bounded-blur" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+					x="20" y="10" width="60" height="50">
+					<feGaussianBlur in="SourceGraphic" stdDeviation="` + stdDeviation + `"
+						` + primitiveRegion + `/>
+				</filter>
+			</defs>
+			<rect x="25" y="15" width="50" height="40" fill="red"
+				filter="url(#bounded-blur)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(primitiveRegion=%q, stdDeviation=%q): %v", primitiveRegion, stdDeviation, err)
+		}
+		return img
+	}
+
+	assertWithin := func(img *image.RGBA, x0, y0, x1, y1 int) {
+		t.Helper()
+		for y := 0; y < img.Bounds().Dy(); y++ {
+			for x := 0; x < img.Bounds().Dx(); x++ {
+				if x >= x0 && x < x1 && y >= y0 && y < y1 {
+					continue
+				}
+				if img.RGBAAt(x, y).A != 0 {
+					t.Fatalf("pixel (%d,%d) escaped primitive/filter clip [%d,%d)-[%d,%d)", x, y, x0, y0, x1, y1)
+				}
+			}
+		}
+	}
+
+	narrowRegion := `x="45" y="30" width="15" height="15"`
+	wideRegion := `x="35" y="20" width="30" height="25"`
+	narrow := render(narrowRegion, "2")
+	narrowWideBlur := render(narrowRegion, "6")
+	wide := render(wideRegion, "2")
+
+	// The primitive subregion is a hard clip even though the Filter region
+	// is larger and the source graphic extends beyond both subregions.
+	assertWithin(narrow, 45, 30, 60, 45)
+	assertWithin(narrowWideBlur, 45, 30, 60, 45)
+	assertWithin(wide, 35, 20, 65, 45)
+
+	if bytes.Equal(narrow.Pix, narrowWideBlur.Pix) {
+		t.Fatal("increasing GaussianBlur stdDeviation had no observable effect inside the fixed primitive subregion")
+	}
+	if bytes.Equal(narrow.Pix, wide.Pix) {
+		t.Fatal("expanding only the GaussianBlur primitive subregion had no observable effect")
+	}
+
+	// The enclosing Filter region remains an independent outer bound.
+	assertWithin(wide, 20, 10, 80, 60)
+}
