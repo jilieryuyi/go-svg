@@ -51082,3 +51082,40 @@ func TestFeImagePercentagePrimitiveSubregionClipsReferencedSVGOverflow(t *testin
 		}
 	}
 }
+
+// L2133: feImage primitive subregions are mapped through the target's
+// affine transform before conversion to device-pixel bounds.
+func TestSVGFilterFeImagePrimitiveRegionUnderTargetAffineTransforms(t *testing.T) {
+	viewport := image.Rect(0, 0, 32, 24)
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feImage", attrs: map[string]string{
+		"href": "#fragment", "x": "1.25", "y": "1.5", "width": "2.5", "height": "1.5",
+	}}
+	tests := []struct {
+		name      string
+		transform string
+		want      image.Rectangle
+	}{
+		{name: "translation", transform: "translate(4 2)", want: image.Rect(5, 3, 8, 5)},
+		{name: "non-uniform scale", transform: "scale(2 1.5)", want: image.Rect(2, 2, 8, 5)},
+		{name: "shear", transform: "matrix(1 0.25 0.5 1 0 0)", want: image.Rect(2, 1, 6, 5)},
+		{name: "fractional translation", transform: "translate(0.5 0.25)", want: image.Rect(1, 1, 5, 4)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			target := &svgNode{name: "rect", attrs: map[string]string{
+				"x": "2", "y": "3", "width": "8", "height": "6", "transform": tt.transform,
+			}}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, viewport, target, filter, primitive,
+				identity(), nil, float64(viewport.Dx()), float64(viewport.Dy()),
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion(%q): %v", tt.transform, err)
+			}
+			if got != tt.want {
+				t.Fatalf("primitive region under %s = %v, want %v", tt.name, got, tt.want)
+			}
+		})
+	}
+}
