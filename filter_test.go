@@ -51158,3 +51158,34 @@ func TestSVGFilterFeImagePrimitiveRegionUsesNonOriginFilterResRaster(t *testing.
 		t.Fatalf("mapped primitive region %v escaped raster bounds %v", got, rasterSpace.rasterBounds)
 	}
 }
+
+// L2135: positive filterRes must preserve the feImage primitive hard clip
+// when its intermediate raster is resampled back into device pixels.
+func TestSVGFilterPositiveFilterResFeImagePrimitiveRegionDoesNotLeakOnResample(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<svg id="fragment" viewBox="0 0 4 4">
+				<rect x="-4" y="-4" width="12" height="12" fill="#ff0000"/>
+			</svg>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="32 24">
+				<feImage href="#fragment" x="4.25" y="3.25" width="5.5" height="4.5" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="16" height="12" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	for _, point := range [][2]int{{4, 3}, {6, 5}, {9, 7}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != red {
+			t.Errorf("inside filterRes feImage primitive region at %v = %#v, want %#v", point, got, red)
+		}
+	}
+	for _, point := range [][2]int{{3, 5}, {10, 5}, {6, 2}, {6, 8}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("filterRes feImage result leaked beyond primitive subregion at %v: %#v", point, got)
+		}
+	}
+}
