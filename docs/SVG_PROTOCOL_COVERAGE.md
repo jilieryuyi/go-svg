@@ -13559,3 +13559,14 @@ Evidence: `engine.go` computed-value switches and `paint_test.go`, `TestSVGStrok
 - [ ] Compare importance-tier rollback with an independent browser.
 
 Evidence: `engine.go`, `resolveCSSCascadeCandidates`; `paint_test.go`, `TestCSSRevertLayerPreservesOtherImportanceTier`. Runtime and browser verification remain pending.
+
+
+### L1901 — custom-property revert-layer importance tiers
+
+- [x] An important custom-property `revert-layer` retains normal declarations in the same layer.
+- [x] The custom-property rollback filters only candidates with the winner's importance; opposite-tier candidates remain eligible.
+- [x] Added render-level regression `TestSVGCustomPropertyRevertLayerPreservesOtherImportanceTier` in existing `paint_test.go`.
+- [ ] Execute focused and adjacent custom-property/cascade tests.
+- [ ] Compare against an independent browser.
+  
+Evidence: `engine.go`, `cssCustomPropertyValueWithNode`; `paint_test.go`, `TestSVGCustomPropertyRevertLayerPreservesOtherImportanceTier`. Source and test authoring complete; runtime verification pending.
