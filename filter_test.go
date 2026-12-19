@@ -52859,7 +52859,7 @@ func TestSVGFilterLightingSurfaceNormalNearSingularAffineSampling(t *testing.T) 
 func TestSVGFilterLightingRotatedSobelKernelAtAllImageEdges(t *testing.T) {
 	bounds := image.Rect(-3, 4, 8, 15)
 	src := image.NewRGBA(bounds)
-	const alphaX, alphaY = 9.0, 14.0
+	const alphaX, alphaY = 5.0, 7.0
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			setLightingAlpha(src, x, y, uint8(40+alphaX*float64(x-bounds.Min.X)+alphaY*float64(y-bounds.Min.Y)))
