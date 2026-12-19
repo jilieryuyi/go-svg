@@ -47069,3 +47069,41 @@ func TestSVGFilterPositiveFilterResNestedFeImageFailureUnwinds(t *testing.T) {
 		t.Fatal("nested feImage failure mutated caller backdrop")
 	}
 }
+
+// L1981: the same mixed-unit Pattern is materialized as FillPaint for two
+// differently sized targets. Its objectBoundingBox content must be rebuilt
+// per target instead of reusing the first target's contextual tile.
+func TestSVGFilterPositiveFilterResPatternContentContextIsolatedAcrossTargets(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+		<defs>
+			<pattern id="paint" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+			</pattern>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="12" filterRes="40 24">
+				<feOffset in="FillPaint" dx="0" dy="0"/>
+			</filter>
+		</defs>
+		<rect x="1" y="1" width="8" height="4" fill="url(#paint)" stroke="none" filter="url(#f)"/>
+		<rect x="12" y="1" width="4" height="8" fill="url(#paint)" stroke="none" filter="url(#f)"/>
+	</svg>`
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 12
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render filterRes Pattern content for different targets: %v", err)
+	}
+	// Target A maps half of its 8px object width to a 4px Pattern tile:
+	// the first tile is fully covered. Target B maps half of its 4px width
+	// to 2px, so its first tile must retain a transparent right half.
+	for _, point := range []image.Point{{1, 2}, {2, 2}, {3, 2}, {12, 2}, {13, 2}} {
+		if got := img.RGBAAt(point.X, point.Y); got.G < 240 || got.A < 240 {
+			t.Fatalf("target-relative Pattern content missing at %v: %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{14, 2}, {15, 2}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A > 5 {
+			t.Fatalf("second target reused first target's Pattern content at %v: %#v; want transparent gap", point, got)
+		}
+	}
+}
