@@ -2364,3 +2364,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Pixel assertions require full alpha inside the Filter region and zero alpha outside.
 - **Evidence:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2123:** audit unsupported/unverified Filter protocol behavior and prioritize gaps.
+
+## L2131 — non-positive feImage primitive subregion disables output
+
+- Added `TestFeImageNonPositivePrimitiveSubregionDisablesPrimitive` to the existing `filter_test.go`, keeping all feImage/filter regressions grouped in one module.
+- Four table cases cover zero/negative width and zero/negative height. Each renders a visibly red referenced nested SVG through feImage and asserts every output pixel is transparent.
+- Normative reference: Filter Effects §9.4 — a negative or zero primitive-subregion width or height disables the primitive; the primitive subregion hard-clips the result.
+- Commit: `1b7229bde8a48adaa7011968b72ee2d1e04a7137`.
+- **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending. No conformance claim.
+- **Next L2132:** compare fractional feImage primitive-subregion edge coverage with an independent SVG implementation before altering the current outward-rounded raster clipping.
