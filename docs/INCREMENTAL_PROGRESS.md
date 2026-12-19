@@ -2559,3 +2559,17 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commits: `4107deaba2b2caf7bc2dde14784c68afdae3822e`, `6eaefbb09e87e19c571399ceb4b3be7df50f43c0`, `598af2b52184df90da20a9ca829b8c3c013dbe09`, `f4946b08c8a34cda7ec959e424bac0b3dd9b5de6`.
 - **Status:** tests authored and committed; gofmt, compile, focused tests, full suite, and independent renderer comparison not run in this environment. Not Accepted.
 - **Next L2153:** execute/verify the regression matrix and add same-type resource replacement cases if needed.
+
+
+## L2153 — same-type duplicate resource replacement
+
+- Added tests in existing files:
+  - `clip_test.go`: final duplicate clipPath geometry wins.
+  - `mask_test.go`: final duplicate Mask content wins.
+  - `filter_test.go`: final duplicate Filter primitives win.
+  - `marker_test.go`: final duplicate Marker content wins.
+- Commits: `cc78e7740ff347a1f9865c3af35a5bef3e1bc81e`, `140c9d6243850f186089f7d3be804dfb41b94f05`, `ba8c152150b4cbf883ff00e9563c74c9de2d161a`, `275f3056d83a4626a245512c658f736dfb963dc3`.
+- Existing Gradient and Pattern tests were inspected and already cover same-type duplicate IDs and final-target resolution.
+- **Status:** tests authored and committed; gofmt, compilation, focused tests, full suite, and independent renderer comparison not run in this environment. Not Accepted.
+- **CI observation:** run queried for earlier L2152 documentation commit `194bd6d` was queued without a conclusion; no push run was returned for `275f305` at query time.
+- **Next L2154:** verify all duplicate-ID regressions and continue auditing remaining resource consumers.
