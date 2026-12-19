@@ -424,6 +424,7 @@ type svgContentPart struct {
 
 type svgNode struct {
 	name string
+	effectiveBaseURI string
 	namespaceURI string
 	attrs map[string]string
 	deferNestedSVGViewportClip bool
