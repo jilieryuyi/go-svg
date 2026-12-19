@@ -85,6 +85,86 @@ func cloneURL(u *url.URL) *url.URL {
 	return &copy
 }
 
+// normalizeURIIdentityEscapes applies RFC 3986 percent-encoding
+// normalization to a URI component: unreserved octets are decoded and
+// hexadecimal digits in all remaining escapes are upper-cased.
+func normalizeURIIdentityEscapes(value string) string {
+	const hex = "0123456789ABCDEF"
+	var out strings.Builder
+	out.Grow(len(value))
+	for i := 0; i < len(value); {
+		if value[i] != '%' || i+2 >= len(value) {
+			out.WriteByte(value[i])
+			i++
+			continue
+		}
+		hi, okHi := uriHexValue(value[i+1])
+		lo, okLo := uriHexValue(value[i+2])
+		if !okHi || !okLo {
+			out.WriteByte(value[i])
+			i++
+			continue
+		}
+		decoded := hi<<4 | lo
+		if isURIUnreserved(decoded) {
+			out.WriteByte(decoded)
+		} else {
+			out.WriteByte('%')
+			out.WriteByte(hex[hi])
+			out.WriteByte(hex[lo])
+		}
+		i += 3
+	}
+	return out.String()
+}
+
+func uriHexValue(value byte) (byte, bool) {
+	switch {
+	case value >= '0' && value <= '9':
+		return value - '0', true
+	case value >= 'a' && value <= 'f':
+		return value - 'a' + 10, true
+	case value >= 'A' && value <= 'F':
+		return value - 'A' + 10, true
+	default:
+		return 0, false
+	}
+}
+
+func isURIUnreserved(value byte) bool {
+	return value >= 'a' && value <= 'z' ||
+		value >= 'A' && value <= 'Z' ||
+		value >= '0' && value <= '9' ||
+		value == '-' || value == '.' || value == '_' || value == '~'
+}
+
+// uriDocumentIdentityKey compares the resource part of an absolute URI,
+// excluding its fragment. Scheme and host are case-insensitive; percent
+// escapes are normalized without decoding reserved delimiters. Query and
+// explicit port information remain part of resource identity.
+func uriDocumentIdentityKey(u *url.URL) string {
+	if u == nil {
+		return ""
+	}
+	userInfo := ""
+	if u.User != nil {
+		userInfo = u.User.String()
+	}
+	forceQuery := ""
+	if u.ForceQuery {
+		forceQuery = "?"
+	}
+	return strings.Join([]string{
+		strings.ToLower(u.Scheme),
+		normalizeURIIdentityEscapes(u.Opaque),
+		userInfo,
+		strings.ToLower(u.Host),
+		normalizeURIIdentityEscapes(u.EscapedPath()),
+		normalizeURIIdentityEscapes(u.RawQuery),
+		forceQuery,
+	}, "\x00")
+}
+
 // classifyURIReference resolves a URI-reference against the referring node's
 // effective base. Only references to the current document may address its ID
 // map; external resources are classified but never loaded.
@@ -138,7 +218,7 @@ func classifyURIReference(raw, effectiveBase, documentBase string) resolvedURIRe
 	documentResource := cloneURL(doc)
 	resolvedResource.Fragment, resolvedResource.RawFragment = "", ""
 	documentResource.Fragment, documentResource.RawFragment = "", ""
-	if resolvedResource.String() == documentResource.String() {
+	if uriDocumentIdentityKey(resolvedResource) == uriDocumentIdentityKey(documentResource) {
 		result.kind = uriReferenceLocalFragment
 	} else {
 		result.kind = uriReferenceExternal
