@@ -19533,3 +19533,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Progress:** 0% implementation; 0% runtime validation; 0% independent-renderer comparison.
 - **Acceptance gate:** complete pixel-buffer equality against the flattened equivalent, explicit exterior transparency checks, then gofmt/compile/focused tests/full tests/vet when a working Go environment is available.
 - **Next L1998:** cover nested viewport transform-list composition around the independently scaled viewBox and verify the Pattern target context receives the composed matrix exactly once.
+
+
+### L1997 progress update
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginNone` to the existing `filter_test.go`.
+- The fixture uses `viewBox="-3 -2 6 2"` and `preserveAspectRatio="none"` in a 12x8 viewport, forcing independent scales (2,4); the offset child maps to the flattened rectangle at (10,8) with size 6x4.
+- Compares every output pixel against the flattened equivalent, requires visible lime-dominant Pattern pixels, and checks transparent exterior samples.
+- **Status:** regression authored and committed; 100% of the planned test source is present. Runtime validation 0%; independent-renderer comparison 0%; acceptance pending.
