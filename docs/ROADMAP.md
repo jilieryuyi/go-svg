@@ -20746,3 +20746,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Include the target object bounding-box origin in the skew transform composition. Correct mapping: `x=10+40u+20v`, `y=20+20v`.
 - Corrected L2174 and L2175 expected rectangles to `(35,25)-(60,30)` and `(50,26)-(52,29)` respectively.
 - Do not add more hand-derived transform regressions until the queued CI can run or an executable local test environment is available; prioritize validating the existing cases first.
+
+
+## Authoritative L2174–L2175 mapping correction
+
+- The outer x-skew adds y to x. The correct composed map is `x=30+40u+20v`, `y=20+20v`; previous notes that used x-origin 10 omitted the skew contribution from the target bbox y-origin.
+- Restored L2174 expected bounds to `(55,25)-(80,30)` and L2175 final clipped bounds to `(56,26)-(70,29)`.
+- Do not mark either as verified until tests execute successfully.

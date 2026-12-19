@@ -370,3 +370,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - L2174 inverse bounds for input `(45,25)-(60,30)` are `u=[0.625,1.125]`, `v=[0.25,0.5]`; explicit x=0.5 plus inherited components maps to `(35,25)-(60,30)`. Corrected the test and comment.
 - L2175 clipped input `(50,26)-(60,29)` inverse-maps to `u=[0.775,1.1]`, `v=[0.3,0.45]`. Explicit x=0.5 yields pre-clip x `[36,52]`; final filter clipping yields `(50,26)-(52,29)`. Corrected the test and comment.
 - **Status:** corrected expectations are still authored-only; no runtime or CI success is claimed. Pause additional geometry-case expansion until tests can execute, because successive hand calculations exposed multiple prior expectation errors.
+
+
+## Authoritative L2174–L2175 matrix audit (supersedes earlier correction notes)
+
+- The skew matrix is `matrix{a:1,c:1,d:1}`, so it maps `(x,y)` to `(x+y,y)`. Composed with the target bbox `(10,20,40,20)`, the correct map is `deviceX=30+40u+20v`, `deviceY=20+20v`. Earlier follow-up notes that omitted the `c*y` contribution were incorrect.
+- L2174 input `(45,25)-(60,30)` inverse-maps to `u=[0.125,0.625]`, `v=[0.25,0.5]`. With explicit x=0.5 and inherited y=0.25, width=0.5, height=0.25, the output is `(55,25)-(80,30)`.
+- L2175 clipped input `(50,26)-(60,29)` inverse-maps to `u=[0.275,0.6]`, `v=[0.3,0.45]`. The forward output is `(56,26)-(72,29)` and filter clipping yields `(56,26)-(70,29)`.
+- Test expectations and comments have been restored to these matrix-consistent values. All remain authored-only pending actual test execution; no conformance pass is claimed.

@@ -15467,3 +15467,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - L2174 expected rectangle corrected to `(35,25)-(60,30)` from inverse bounds `u=[0.625,1.125]`, `v=[0.25,0.5]`.
 - L2175 expected rectangle corrected to `(50,26)-(52,29)` after inverse-mapping the filter-clipped input and clipping the transformed output.
 - Both remain pending execution; not counted as verified conformance.
+
+
+## Authoritative L2174–L2175 matrix audit (supersedes earlier notes)
+
+- For `matrix{a:1,c:1,d:1}`, x' = x+y. Including the target box origin gives `deviceX=30+40u+20v`, `deviceY=20+20v`.
+- L2174 inverse bounds: `u=[0.125,0.625]`, `v=[0.25,0.5]`; expected output `(55,25)-(80,30)`.
+- L2175 inverse bounds after input/filter intersection: `u=[0.275,0.6]`, `v=[0.3,0.45]`; pre-clip output `(56,26)-(72,29)`, final clipped output `(56,26)-(70,29)`.
+- Earlier notes omitting the skew's `c*y` term are superseded. Tests remain pending execution.
