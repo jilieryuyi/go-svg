@@ -790,3 +790,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - This isolates local-fragment parsing from target lookup and prevents accidental suffix-based matching.
 
 **Progress:** regression authored 100%; runtime execution pending; browser comparison pending.
+
+
+## L1879 — percent-encoded local <use> fragments
+
+- Added grouped cases for literal UTF-8 fragment IDs, percent-encoded UTF-8 fragments, and invalid UTF-8 octets.
+- Reuses the existing `use_test.go` test module; no new test file.
+- The test asserts actual rendered pixels: both valid forms must paint the same red target, while invalid UTF-8 must remain transparent.
+- Added the L1879 acceptance checklist to `SVG_PROTOCOL_COVERAGE.md`.
+
+**Progress:** regression authored 100%; runtime execution pending; independent browser comparison pending.
