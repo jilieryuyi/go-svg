@@ -1261,3 +1261,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** feOffset source audit 100%; affine conversion regression source 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; positive `filterRes` end-to-end execution 0%; independent-renderer comparison 0%; formal acceptance 0%.
 - **Boundary:** feOffset's internal displacement conversion is raster-aware, but the active top-level filter invocation still uses an identity raster context. This does not establish end-to-end positive `filterRes` support.
 - **Next L1961:** audit and migrate feGaussianBlur's deviation/kernel sampling from user/device units into raster-pixel units, including anisotropic scale, rotation/shear handling, edge modes, and input-region support. Do not simply scale sigma by a scalar when the transform is not axis-aligned.
+
+
+## L1961 — feGaussianBlur raster-pixel deviation conversion
+
+- Added `svgFilterRasterPrimitiveRadii`, which composes the primitive-units user-to-device transform with the active invocation's user-to-raster transform, then resolves blur radii against raster pixel axes using the existing separable-kernel transform validation.
+- Migrated the feGaussianBlur execution branch to derive `sx/sy` from `invocation.context` rather than treating device-pixel radii as raster-pixel radii. For the currently active identity raster this preserves prior behavior; a non-identity 2x/3x raster context now scales the two axes independently.
+- The helper intentionally rejects general shear and anisotropic rotation for the current separable Gaussian implementation. It does not silently approximate a non-separable affine Gaussian; that needs a dedicated covariance/elliptical kernel implementation or a mathematically equivalent resampling stage.
+- Added two focused tests to the existing `filter_test.go`: independent 2x/3x raster-axis scaling and rejection of an unsupported sheared transform. Existing blur tests already cover kernel sampling and edge modes.
+- **Status:** feGaussianBlur radius conversion source 100%; focused regression source 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; end-to-end positive `filterRes` execution 0%; independent-renderer comparison 0%; formal acceptance 0%.
+- **Boundary:** this increment migrates the Gaussian deviation-to-pixel conversion, not the entire filter pipeline. The active top-level invocation remains identity-raster; SourceGraphic materialization, all primitive coordinate consumers, blur support expansion, and final composition still require integrated non-identity validation before positive `filterRes` can be enabled.
+- **Next L1962:** inspect blur edge sampling and support-region calculations under non-identity raster mapping. Then migrate feDropShadow's embedded blur through the same raster-radius helper, keeping its offset vector conversion and blur coordinate systems consistent.
