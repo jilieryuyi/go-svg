@@ -681,3 +681,19 @@ Do not loosen tolerances or rewrite the expected normal merely to make these tes
 - Run focused lighting tests, `go test ./...`, `go vet ./...`, and the independent renderer script before marking this work accepted.
 
 **Status:** test-model audit documented; production change 0%; test execution 0%; renderer comparison 0%; conformance acceptance 0%.
+
+
+## L2217 — Rotated edge-classification mismatch candidate
+
+A concrete coordinate-frame risk is now isolated in `svgFilterSurfaceNormalForTransform`:
+
+- The 3×3 taps are laid out in kernel/user axes: the column offset follows `(transform.a, transform.b)`, and the row offset follows `(transform.c, transform.d)`.
+- The selected Sobel table is currently chosen from device-raster predicates (`x == Min.X/Max.X-1`, `y == Min.Y/Max.Y-1`).
+- Under a 90° rotation, the device top/left boundaries map to different kernel-grid sides. For example, at a device top-left corner, the available tap directions are not generally the same row/column half-plane assumed by the device top-left Sobel table.
+- Under shear, the device-raster rectangle maps to a parallelogram in kernel coordinates; its clipped support cannot in general be represented by one of the axis-aligned eight edge/corner tables without an intermediate-grid resampling/support model.
+
+This is a source-level defect candidate, not yet a reproduced output failure. The next focused test should explicitly enumerate which of the nine kernel taps lie inside the source for a 90° rotation, compare that support mask with the chosen coefficient table, and then test a sheared case. Keep the planar-ramp normal assertions, but do not use them as the only oracle: assert support-mask/table correspondence separately.
+
+Do not patch table selection by merely swapping top/left labels for 90° rotations; arbitrary affine shear has no such simple permutation. A general fix likely requires evaluating the Sobel operator on the normative implicit kernel grid (including the required resampling and clipped support), then resampling the lighting result to the output grid.
+
+**Status:** source-level mismatch candidate identified; reproducing test 0%; production fix 0%; runtime/renderer verification 0%.
