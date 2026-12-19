@@ -2137,3 +2137,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **CI diagnosis confirmed:** run `50482715359` fails in both `go test ./...` and `go vet ./...` before package execution: `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`. `go.mod` declares `github.com/jilieryuyi/go-svg`. This is the pre-existing CLI import/module-path mismatch, not a test assertion failure.
 - **Status:** test source committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent renderer comparison 0%; acceptance 0%. No pass claimed.
 - **Next L2071:** public-render matrix for R/G/B/A selection under partial map alpha, plus transparent map-exterior and zero-alpha behavior; consolidate into this test file.
+
+
+### L2070 fixture correction
+
+- Follow-up source review caught an incomplete row-loop edit in the new selector fixture. Corrected the fixture so both source and map surfaces cover three rows and the selected Y channel samples equivalent rows; this isolates the horizontal selector calculation. Correction commit: `6da6b28fe83a8f752eb89e89ed250679d83ef8d9`.
+- The prior queued run `50483424738` was triggered before this correction and is not evidence for the corrected source. A fresh workflow is expected from the correction commit.
