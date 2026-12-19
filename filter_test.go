@@ -49581,3 +49581,47 @@ func TestSVGFilterDisplacementMapClipsSourceGraphicAtFilterRegionBoundary(t *tes
 		}
 	}
 }
+
+
+// L2095: SourceAlpha must obey the same Filter-region input clip as
+// SourceGraphic. Its RGB channels are zero; alpha remains the source coverage.
+func TestSVGFilterDisplacementMapClipsSourceAlphaAtFilterRegionBoundary(t *testing.T) {
+	var source strings.Builder
+	for x := 0; x < 9; x++ {
+		alpha := 255
+		if x == 2 {
+			alpha = 128
+		}
+		fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#ff0000\" fill-opacity=\"%.6f\"/>",
+			x, float64(alpha)/255)
+	}
+	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs><filter id="source-alpha-input-clip" filterUnits="userSpaceOnUse"
+			x="2" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="#000000" result="map"/>
+			<feDisplacementMap in="SourceAlpha" in2="map" scale="2"
+				xChannelSelector="R" yChannelSelector="G"/>
+		</filter></defs>
+		<g filter="url(#source-alpha-input-clip)">%s</g>
+	</svg>`, source.String())
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 3
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render SourceAlpha filter-boundary displacement: %v", err)
+	}
+
+	// The opaque black map samples one pixel left and one pixel up.
+	// Repeated source rows make the vertical displacement immaterial.
+	if got := img.RGBAAt(2, 1); got.A > 2 {
+		t.Errorf("SourceAlpha sample beyond Filter input clip = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(3, 1); got.A < 250 || got.R != 0 || got.G != 0 || got.B != 0 {
+		t.Errorf("SourceAlpha sample inside Filter region = %#v, want opaque black", got)
+	}
+	for _, x := range []int{0, 1, 6, 7, 8} {
+		if got := img.RGBAAt(x, 1); got.A > 2 {
+			t.Errorf("SourceAlpha output outside Filter region x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
