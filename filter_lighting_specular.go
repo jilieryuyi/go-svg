@@ -67,7 +67,11 @@ func renderSVGFilterSpecularLightingInternal(dst, src *image.RGBA, parameters sv
 			return err
 		}
 	}
-	if err := validateSVGFilterLightingSampling(parameters.surfaceScale, parameters.kernelUnitX, parameters.kernelUnitY); err != nil {
+	kernelUnitX, kernelUnitY, err := svgFilterLightingKernelUnits(parameters, transform)
+	if err != nil {
+		return err
+	}
+	if err := validateSVGFilterLightingSampling(parameters.surfaceScale, kernelUnitX, kernelUnitY); err != nil {
 		return err
 	}
 	if parameters.light.kind == "feSpotLight" {
@@ -88,7 +92,7 @@ func renderSVGFilterSpecularLightingInternal(dst, src *image.RGBA, parameters sv
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			offset := dst.PixOffset(x, y)
 			dst.Pix[offset], dst.Pix[offset+1], dst.Pix[offset+2], dst.Pix[offset+3] = 0, 0, 0, 0
-			normal, err := svgFilterSurfaceNormalForTransform(src, x, y, parameters.surfaceScale, parameters.kernelUnitX, parameters.kernelUnitY, transform)
+			normal, err := svgFilterSurfaceNormalForTransform(src, x, y, parameters.surfaceScale, kernelUnitX, kernelUnitY, transform)
 			if err != nil { return err }
 			surface := svgFilterVector3{x: float64(x) + 0.5, y: float64(y) + 0.5, z: svgFilterAlphaHeightAt(src, float64(x)+0.5, float64(y)+0.5, parameters.surfaceScale)}
 			direction := distant
