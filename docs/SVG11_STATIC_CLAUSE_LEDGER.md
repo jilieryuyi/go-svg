@@ -3665,3 +3665,11 @@ Added `TestRenderedClosedDashSpanningSeamMatchesSolidStroke` in `stroke_test.go`
 **Progress:** regression authoring 100%; fixture semantics source-reviewed 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1894 — verify pathLength calibration under affine/non-uniform transforms against equivalent explicit dash values, reusing `stroke_test.go`.
+
+## L1894 — pathLength calibration on a non-uniform vertical transform
+
+Added `TestPathLengthCalibrationOnNonUniformlyTransformedVerticalPath` in `stroke_test.go`, complementing the existing horizontal `scale(2 1)` test with a vertical segment under `scale(2 3)`. It compares ordinary stroke calibration against equivalent local dash values and non-scaling-stroke calibration against equivalent host-space dash values (30-unit transformed length, author pathLength 5, scale factor 6).
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1895 — consolidate the pathLength/stroke dash clause matrix, identify any remaining untested SVG 1.1 semantics, and avoid duplicating existing seam, subpath, and transformed-path regressions.
