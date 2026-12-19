@@ -1013,13 +1013,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		return filterResErr
 	}
 	// SVG 1.1 defines zero filterRes dimensions as disabling the referencing
-	// element. Non-zero explicit resolutions require a dedicated intermediate
-	// raster-space pipeline; fail explicitly rather than silently ignoring them.
+	// element. Positive dimensions select the invocation-owned intermediate
+	// raster constructed after the filter region has been resolved.
 	if hasFilterRes && (filterResX == 0 || filterResY == 0) {
 		return nil
-	}
-	if hasFilterRes {
-		return fmt.Errorf("%w: non-zero SVG 1.1 filterRes (%d %d) requires intermediate raster scaling", ErrUnsupportedElement, filterResX, filterResY)
 	}
 	// A Filter is a referenced resource root, so its own conditional-processing
 	// attributes do not disable the referencing graphics element. Filter
@@ -1458,14 +1455,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// Filters that begin with an input-independent primitive can avoid
 	// rendering SourceGraphic unless the primary tree explicitly references it.
 	needsSource := filterNeedsSourceGraphic(filter)
-	// The no-filterRes execution uses an identity raster context. This keeps
-	// the existing device-space pixel contract while moving SourceGraphic and
-	// SourceAlpha ownership into the invocation object.
-	identitySpace := svgFilterRasterSpace{
-		userBounds: dst.Bounds(), rasterBounds: dst.Bounds(),
-		userToRaster: identity(), rasterToUser: identity(),
+	// The default path retains identity device coordinates. An explicit
+	// filterRes instead owns a region-sized intermediate raster; every input,
+	// primitive surface, named result, and final sample uses this same context.
+	var surfaceContext svgFilterSurfaceContext
+	if hasFilterRes {
+		surfaceContext, contextErr = newSVGFilterRasterExecutionContext(dst.Bounds(), region, filterResX, filterResY)
+	} else {
+		identitySpace := svgFilterRasterSpace{
+			userBounds: dst.Bounds(), rasterBounds: dst.Bounds(),
+			userToRaster: identity(), rasterToUser: identity(),
+		}
+		surfaceContext, contextErr = newSVGFilterSurfaceContext(dst.Bounds(), identitySpace)
 	}
-	surfaceContext, contextErr := newSVGFilterSurfaceContext(dst.Bounds(), identitySpace)
 	if contextErr != nil { return contextErr }
 	invocation, invocationErr := newSVGFilterRasterInvocation(surfaceContext, nil, budget)
 	if invocationErr != nil { return invocationErr }
@@ -2233,7 +2235,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		return true
 	}
-	compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip)
+	if hasFilterRes {
+		// Restore the intermediate raster into a budgeted device-space scratch
+		// surface before applying the ordinary device-coordinate clip/opacity
+		// compositor. The scratch is released on both success and failure.
+		deviceScratch, releaseScratch, scratchErr := budget.allocate(dst.Bounds())
+		if scratchErr != nil { return scratchErr }
+		defer releaseScratch()
+		if compositeErr := compositeSVGFilterRasterSurface(dst, invocation.current, deviceScratch, invocation.context, region, opacity, deviceClip); compositeErr != nil {
+			return compositeErr
+		}
+	} else {
+		compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip)
+	}
 	return nil
 }
 
