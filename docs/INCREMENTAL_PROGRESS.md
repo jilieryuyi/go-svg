@@ -2896,9 +2896,19 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - **Finding:** Filter Effects §9.10 excludes a sample only when `-L·S < cos(limitingConeAngle)`; the boundary is inclusive. At exactly 90°, floating-point `cos(π/2)` is a tiny positive value, so the strict comparison rejected a mathematically exact perpendicular sample.
 - **Implementation:** commit `f5395f8` normalizes only the exact 90° threshold to zero, avoiding a broad epsilon that could admit samples just outside narrow cones.
-- **Regression:** commit `0b4c472` extends the existing cone-boundary test with a 90° perpendicular sample and exponent zero, asserting the exact `pow(0,0)=1` boundary behavior, plus a slightly off-axis sample rejected by a zero-degree cone. No new test file.
+- **Regression:** commit `0b4c472` extends the existing cone-boundary test with a 90° perpendicular sample and exponent zero, asserting the exact `pow(0,0)=1` boundary behavior, plus a clearly distinguishable off-axis sample rejected by a zero-degree cone. No new test file.
 - **Plan status:** implementation 100%; regression authoring 100%; gofmt/compile 0%; focused/full test execution 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
 - **CI:** L2195 source run #17359 (`50511513119`) and regression run #17360 (`50511533504`) are queued; no execution logs are available. Earlier runs also remain queued.
 - **Next:** validate L2193–L2195 with focused Spotlight/Lighting tests, `go test ./...`, `go vet ./...`, and an independent renderer; then continue the Filter Effects clause audit.
 
 - **Numerical precision refinement:** the initial absolute epsilon was removed after review because it could widen narrow cones. The implementation now corrects only the exact 90° cosine residue; a second regression protects the zero-degree cone edge.
+
+
+## 2026-12-20 — L2196 inclusive zero-degree SpotLight axis
+
+- **Finding:** a mathematically collinear target-axis and surface direction can normalize independently to a dot product a few ULPs below 1. A strict comparison against `cos(0°)=1` can reject the exact axis.
+- **Implementation:** commit `28c7ef6` lowers the threshold by four representable steps only when the cone angle is exactly zero. Other narrow cone angles retain their unmodified cosine threshold.
+- **Regression:** commit `33063fa` adds a nontrivial collinear-vector case with different magnitudes and improves the outside-axis test offset from `1e-7` (below reliable angular resolution at the chosen distance) to `1e-3`, so the test asserts a real, distinguishable out-of-cone direction.
+- **Plan status:** implementation 100%; regression authoring 100%; gofmt/compile 0%; focused/full test execution 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
+- **CI:** source and regression pushes trigger new queued runs; verify latest run after documentation commit. Queued does not mean pass.
+- **Next:** validate L2193–L2196 with focused Spotlight/Lighting tests, `go test ./...`, `go vet ./...`, and an independent renderer; continue Filter Effects clause audit afterward.

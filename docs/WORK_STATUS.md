@@ -9,7 +9,7 @@ Last updated: 2026-12-20
 - Latest implementation increment: L2195 preserves the inclusive 90° limiting-cone boundary under floating-point rounding; L2194 handles exact perpendicular power semantics and L2193 prevents extreme negative focus exponent overflow. `feSpotLight.specularExponent` remains an unrestricted finite number, distinct from `feSpecularLighting.specularExponent`'s 1–128 interval.
 - Recent implementation increments L2188–L2195 cover ComponentTransfer table/discrete defaults, duplicate channel precedence, lighting `kernelUnitLength` fallback, signed `surfaceScale`, Spotlight focus exponent semantics, and overflow-safe rendering.
 - Current code/test evidence is authored and committed; local Go formatting, compilation, focused/full test execution, and independent renderer comparison have not been verified in this session. Do not report these increments as accepted.
-- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Runs #17349–#17360 target L2193–L2195 source and documentation commits; all observed runs remain `queued`. Latest run #17360 (ID `50511533504`) targets the L2195 regression commit; no compiler/test diagnostics are available yet.
+- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Runs #17349–#17363 target L2193–L2195 source and documentation commits; all observed runs remain `queued`. Latest previously observed run #17363 (ID `50511752070`) targets the L2195 regression commit; no compiler/test diagnostics are available yet.
 - The prior CLI import mismatch was corrected on 2026-12-19, but the correction is not yet CI-verified. Do not change or weaken CI to mask the runner queue.
 
 ## Operating constraints
@@ -22,7 +22,7 @@ Last updated: 2026-12-20
 
 ## Active priority
 
-**Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2195 batch is committed on `main`; the L2195 initial broad epsilon was tightened to an exact 90° normalization to avoid admitting samples outside narrow cones. Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
+**Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2196 batch is committed on `main`; L2195 uses exact 90° normalization, and L2196 separately protects the zero-degree axis against a few ULPs of normalization error while preserving strict rejection outside the cone. Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
 
 | Increment | Scope | Implementation / regression | Formatting / compile | Focused / full tests | Independent renderer | Acceptance |
 |---|---|---|---:|---:|---:|---:|
@@ -36,6 +36,7 @@ Last updated: 2026-12-20
 | L2193 | Negative finite Spotlight focus exponent overflow | Clamp extreme focus factors to safe finite headroom; grouped helper + diffuse/specular render regressions | Authored | Pending | Pending | Pending |
 | L2194 | Exact perpendicular Spotlight axis boundary | Apply power semantics at cosine zero; grouped negative/zero/positive exponent regressions | Authored | Pending | Pending | Pending |
 | L2195 | Exact 90° SpotLight cone boundary | Normalize cos(90°) residue only; keep narrow cones strict | Authored | Pending | Pending | Pending |
+| L2196 | Exact 0° SpotLight axis boundary | Four-ULP threshold correction for zero cone only; grouped collinear-axis and outside-cone regressions | Authored | Pending | Pending | Pending |
 
 **Next execution sequence:** (1) re-check the newest push run for L2193; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent and 90° cone-edge behavior against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
 

@@ -4833,3 +4833,12 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - The existing `filter_test.go` regression checks the perpendicular 90° boundary and confirms a slightly off-axis sample remains excluded by a zero-degree cone. No new test file.
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-specularexponent
 - **Evidence state:** initial implementation `f5395f8` and regression `0b4c472` were refined by `b50ab4b` (exact right-angle normalization) and `849ea11` (narrow-cone regression). Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
+
+## L2196 — Inclusive zero-degree SpotLight axis under normalization rounding
+
+- A zero-degree limiting cone includes the exact spotlight axis. The renderer independently normalizes the light-to-target and light-to-surface vectors before comparing their dot product with the cone threshold of 1.
+- Independently normalized but exactly collinear vectors can produce a dot product a few ULPs below 1, causing the exact axis to be rejected. For the exact zero-degree case only, lower the threshold by four representable steps toward zero; nonzero narrow cones retain their strict cosine threshold.
+- Added a grouped regression using collinear vectors with different magnitudes whose normalized dot product rounds below 1. Increased the outside-axis sample from an angular offset below reliable double precision to a clearly distinguishable small offset, so the regression tests actual outside-cone rejection rather than rounding noise.
+- Existing test file `filter_test.go` only; no new file.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-limitingconeangle
+- **Evidence state:** implementation commit `28c7ef6`; regression commit `33063fa`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
