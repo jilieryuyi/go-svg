@@ -534,7 +534,7 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 		visited[n] = true
 		href, ok := n.attrs["href"]
 		if !ok { href = n.attrs["xlink:href"] }
-		id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+		id := svgNodeLocalFragmentReference(n, href)
 		if id == "" { return }
 		template := ids[id]
 		if template == nil || (template.name != "linearGradient" && template.name != "radialGradient") { return }
@@ -644,7 +644,7 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 			href = n.attrs["xlink:href"]
 		}
 		href = strings.TrimSpace(href)
-		parentID:=parseSVGLocalFragmentReference(href)
+		parentID:=svgNodeLocalFragmentReference(n, href)
 		if parentID!="" && parentID!=href { parent=resolve(parentID,depth+1); if nodes[parentID]!=nil && parent==nil { return nil } }
 
 		kind:=n.name
