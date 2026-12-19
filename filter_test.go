@@ -45623,6 +45623,61 @@ func TestSVGFilterArithmeticNamedResultFeedsBlendAndMergeAcrossColorSpaces(t *te
 }
 
 
+
+// L2203: Arithmetic composite output can exceed alpha before subsequent
+// color-matrix and component-transfer primitives. Both consumers must process
+// the extended unassociated channels in the selected interpolation space.
+func TestSVGFilterArithmeticFeedsColorMatrixAndComponentTransfer(t *testing.T) {
+	render := func(interpolation string) color.RGBA {
+		t.Helper()
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
+			<defs><filter id="chain" color-interpolation-filters="` + interpolation + `">
+				<feFlood flood-color="#e04020" flood-opacity="0.5" result="warm"/>
+				<feFlood flood-color="#2040e0" flood-opacity="0.5" result="cool"/>
+				<feComposite in="warm" in2="cool" operator="arithmetic" k2="-0.5" k4="0.5" result="arithmetic"/>
+				<feColorMatrix in="arithmetic" type="matrix" values="
+					1 0 0 0 -0.25
+					0 1 0 0 -0.25
+					0 0 1 0 -0.25
+					0 0 0 1 0" result="matrix"/>
+				<feComponentTransfer in="matrix">
+					<feFuncR type="linear" slope="1"/>
+					<feFuncG type="linear" slope="1"/>
+					<feFuncB type="linear" slope="1"/>
+					<feFuncA type="identity"/>
+				</feComponentTransfer>
+			</filter></defs>
+			<rect width="1" height="1" fill="#808080" filter="url(#chain)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 1, Height: 1})
+		if err != nil {
+			t.Fatalf("Render(%q arithmetic -> color matrix -> component transfer): %v", interpolation, err)
+		}
+		return img.RGBAAt(0, 0)
+	}
+
+	linear := render("linearRGB")
+	defaultSpace := render("")
+	srgb := render("sRGB")
+	if defaultSpace != linear {
+		t.Fatalf("omitted color-interpolation-filters = %#v, want linearRGB %#v", defaultSpace, linear)
+	}
+	if linear.A == 0 {
+		t.Fatalf("linearRGB arithmetic/filter chain unexpectedly transparent: %#v", linear)
+	}
+	for channel, value := range []uint8{linear.R, linear.G, linear.B} {
+		if value+1 < linear.A {
+			t.Errorf("linearRGB channel %d = %d, want saturated matrix result approximately equal to alpha %d", channel, value, linear.A)
+		}
+	}
+	if srgb == linear {
+		t.Fatalf("sRGB and linearRGB arithmetic -> matrix -> transfer unexpectedly match: %#v", linear)
+	}
+	if srgb.R >= srgb.A {
+		t.Errorf("sRGB red channel = %d, want below alpha %d because its unassociated value remains below 1 after matrix offset", srgb.R, srgb.A)
+	}
+}
+
 func TestResolveSVGFilterInheritanceAttributesAndPrimitiveSelection(t *testing.T) {
 	base := &svgNode{name:"filter", attrs:map[string]string{
 		"filterUnits":"userSpaceOnUse", "primitiveUnits":"objectBoundingBox",
