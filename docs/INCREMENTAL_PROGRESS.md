@@ -3367,3 +3367,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added a paired pixel-render test to existing `filter_test.go` that verifies the same mid-gray linear transfer produces distinct, correctly ordered outputs for default linearRGB versus explicit sRGB.
 - Commit: `4804c1b563193299064b5c43d0e78b79feea35b0`.
 - **Status:** regression authored and committed; CI has not yet executed the test. Runtime acceptance remains pending.
+
+
+## 2026-12-20 — L40 ComponentTransfer color-space CI follow-up
+
+- The color-space regression source was committed as `4804c1b563193299064b5c43d0e78b79feea35b0`.
+- Associated Actions run #17589 (`50525211561`) is `cancelled`; GitHub reports no jobs for the run, so neither Go Test nor Go Vet started. This is infrastructure/run scheduling status, not a test failure and not a pass.
+- Subsequent documentation-only commits are at HEAD `67464b82ada9ee73f31e581a78f127ad7cc6ae76`; no push run was returned for that docs-only head when checked.
+- Keep ComponentTransfer pixel acceptance open until the regression and full package suite actually execute.
