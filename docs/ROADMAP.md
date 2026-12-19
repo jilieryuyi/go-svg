@@ -20589,3 +20589,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - No production code or redundant test file was added. The next implementation must begin with ordered text-content capture and xml:space inheritance in the parser/model, then add parser tests in existing `xml_test.go`; do not enable rendering before layout, font, transactional paint, and Pattern entry-gate acceptance.
 - **Progress:** renderer/parser boundary audit 100%; text compatibility inventory refinement 100%; parser implementation 0%; SVG text pixel behavior 0%; conformance acceptance 0%. Not Accepted.
 - **Next L2158:** define the ordered text-content representation and XML-space inheritance rules, then add grouped parser tests for interleaved text/tspan content, CDATA, comments, empty spans, and default/preserve inheritance. Preserve existing foreignObject mixed-content semantics.
+
+
+
+### L2158 — SVG text parser baseline and implementation gate (2026-12-19)
+
+- Re-read the Pattern acceptance gate before changing parser behavior. The gate remains open: the acceptance ledger still records authored/unverified regressions, and full Go execution, vet, race checks, and independent renderer comparison are not evidenced as complete. Per the Text Layout Plan, production text-pipeline implementation remains blocked.
+- Added `TestParseSVGTextContentBaselineDoesNotRetainOrderedCharacterData` to existing `xml_test.go`. It pins the current observable gap for interleaved text, a `tspan`, CDATA, and a comment: `hasText` is set, child elements survive, but ordinary SVG text payload and ordered content are absent. This is a baseline regression specification, not a passing test claim.
+- Confirmed the parser already retains per-element expanded-name `xml:space` values (including alternate XML namespace prefixes); it does not yet compute inherited effective whitespace mode. Existing tests cover declaration preservation and per-element scope, so no duplicate tests were added for that behavior.
+- No production parser changes were made: enabling capture now would cross the explicit Pattern entry gate. The baseline test is intentionally temporary and must be replaced/updated when the ordered text model is implemented.
+- **Progress:** parser gap baseline authored 100%; test execution 0%; ordered text model 0%; effective XML-space inheritance 0%; rendering 0%; acceptance 0%. Not Accepted.
+- **Next L2159:** continue Pattern acceptance work and validation first. Once the gate is satisfied, implement a bounded source-ordered text/child content representation, preserving foreignObject's existing content semantics, and compute inherited `xml:space` modes in a dedicated text-tree construction step.
