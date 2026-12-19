@@ -3278,3 +3278,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added focused table-driven tests to the existing `filter_test.go` for identity, nonuniform scale, rotation, shear, reflection, and explicit-value preservation. No new test file created.
 - Runtime execution and CI are still pending. This change does not claim completion of the full implicit-grid resampling algorithm: the Sobel stencil remains evaluated on the destination raster, and intermediate lattice alignment/boundary semantics remain open.
 - **Status:** implementation committed; test evidence pending; full SVG 1.1 §15.14 implicit-grid conformance not yet achieved.
+
+
+
+## 2026-12-20 — L12 Lighting renderer-level parity regression
+
+- Added a single grouped regression to `filter_test.go` that exercises both Diffuse and Specular production renderers. It compares omitted sampling intervals with equivalent explicit primitive-unit intervals under non-uniform scale, checking all RGBA channels.
+- This supplements the L11 resolver-level cases and verifies the parser-state resolution is actually consumed by both renderer entry points.
+- The regression is committed; CI remains queued and the test has not been executed locally. No test-pass claim is made. Full implicit-lattice resampling remains outstanding.
