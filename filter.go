@@ -1509,7 +1509,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		var release func()
 		var allocErr error
-		emptyBackground, release, allocErr = budget.allocate(dst.Bounds())
+		emptyBackground, release, allocErr = invocation.allocateSurface()
 		if allocErr != nil {
 			return nil, allocErr
 		}
@@ -1551,6 +1551,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// backdrop frames.
 	var backgroundFrameResolved bool
 	var backgroundSurface *image.RGBA
+	var backgroundRasterInput *image.RGBA
 	var backgroundAlphaInput *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
 		name=strings.TrimSpace(name)
@@ -1571,16 +1572,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if backgroundSurface == nil {
 				return transparentBackground()
 			}
+			if backgroundRasterInput == nil || backgroundAlphaInput == nil {
+				backgroundRasterInput, backgroundAlphaInput, err = invocation.materializeBackgroundInputs(backgroundSurface)
+				if err != nil {
+					return nil, err
+				}
+			}
 			if name == "BackgroundImage" {
-				return backgroundSurface, nil
+				return backgroundRasterInput, nil
 			}
-			if backgroundAlphaInput != nil {
-				return backgroundAlphaInput, nil
-			}
-			backgroundAlpha, releaseAlpha, allocErr := makeBackgroundAlphaSurface(budget, dst.Bounds(), backgroundSurface)
-			if allocErr != nil { return nil, allocErr }
-			backgroundAlphaInput = backgroundAlpha
-			if ownErr := invocation.ownSurface(backgroundAlpha, releaseAlpha); ownErr != nil { releaseAlpha(); return nil, ownErr }
 			return backgroundAlphaInput, nil
 		}
 		if img, lookupErr := invocation.lookup(name); lookupErr != nil { return nil, lookupErr } else if img != nil { return img, nil }
