@@ -54616,3 +54616,45 @@ func TestSVGCompositeArithmeticColorMatrixThenComponentTransferRevealsZeroAlphaR
 		t.Fatalf("arithmetic -> color matrix -> component transfer pixel = %#v, want %#v", got, want)
 	}
 }
+
+
+// TestSVGFeColorMatrixPublicRenderDistinguishesOmittedAndEmptyValues verifies
+// that type-specific defaults apply only when values is absent, not when the
+// XML attribute is explicitly present with an empty string.
+func TestSVGFeColorMatrixPublicRenderDistinguishesOmittedAndEmptyValues(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		attrs string
+	}{
+		{name: "default matrix type and omitted values", attrs: ""},
+		{name: "saturate omitted values", attrs: `type="saturate"`},
+		{name: "hueRotate omitted values", attrs: `type="hueRotate"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			base, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="#cc4d1a"/></svg>`), Options{Width: 1, Height: 1})
+			if err != nil { t.Fatalf("Render baseline: %v", err) }
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><defs><filter id="f"><feColorMatrix %s/></filter></defs><rect width="1" height="1" fill="#cc4d1a" filter="url(#f)"/></svg>`, tc.attrs)
+			got, err := Render([]byte(svg), Options{Width: 1, Height: 1})
+			if err != nil { t.Fatalf("Render default %s: %v", tc.name, err) }
+			if got.RGBAAt(0, 0) != base.RGBAAt(0, 0) {
+				t.Fatalf("default %s changed pixel: got %#v, baseline %#v", tc.name, got.RGBAAt(0, 0), base.RGBAAt(0, 0))
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name  string
+		attrs string
+	}{
+		{name: "matrix", attrs: `type="matrix" values=""`},
+		{name: "saturate", attrs: `type="saturate" values=""`},
+		{name: "hueRotate", attrs: `type="hueRotate" values=""`},
+		{name: "luminanceToAlpha", attrs: `type="luminanceToAlpha" values=""`},
+	} {
+		t.Run(tc.name+" explicitly empty", func(t *testing.T) {
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><defs><filter id="f"><feColorMatrix %s/></filter></defs><rect width="1" height="1" fill="#cc4d1a" filter="url(#f)"/></svg>`, tc.attrs)
+			if _, err := Render([]byte(svg), Options{Width: 1, Height: 1}); err == nil {
+				t.Fatalf("Render accepted explicitly empty values for %s", tc.name)
+			}
+		})
+	}
+}
