@@ -14106,3 +14106,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Remaining gap:** backward dependency/support expansion for Gaussian blur and DropShadow is still performed by the device-space dependency planner; it is not yet proven correct for non-identity `filterRes` Raster coordinates.
 - **Evidence:** `blurEdgeIndex`, `gaussianBlurRGBAWithEdgeMode`, `TestSVGFilterGaussianBlurEdgeIndexNonZeroOrigin`, and `TestSVGFilterGaussianBlurEdgeIndexSinglePixelDomain`.
 - **Assessment:** edge sampler source/test evidence present; dependency-region integration, gofmt, compile, test execution, integrated Raster validation, and renderer comparison remain pending. No end-to-end positive-`filterRes` claim is made.
+
+
+## Incremental conformance evidence — L1964
+
+- Added a Raster-aware adapter around the subregion-aware backward dependency planner. Requested output and producer regions are mapped to device space with outward rounding; computed dependency regions are mapped back into the invocation Raster.
+- Regression tests cover anisotropic raster scale, non-zero device origin, bounds clipping, and a Flood -> Offset dependency graph.
+- **Remaining gap:** the adapter is not yet wired into the production filter-rendering call path. It does not establish end-to-end positive `filterRes` conformance, nor blur/DropShadow support correctness under a non-identity raster.
+- **Assessment:** adapter and test source added; gofmt, compile, focused/full test execution, production integration, Gaussian/DropShadow runtime validation, and renderer comparison remain pending.
