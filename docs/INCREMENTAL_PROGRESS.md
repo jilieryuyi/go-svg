@@ -895,3 +895,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production code changed; source-level behavior is now guarded by an end-to-end regression. No new test file was created.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+## L1890 — pathLength calibration for closed and mixed subpaths
+
+- Added `TestPathLengthCalibrationIncludesClosedAndMixedSubpaths` to the existing `stroke_test.go`.
+- Closed rectangle case: the implicit closing edge must be included in the perimeter used for calibration.
+- Mixed case: one closed rectangle (perimeter 24) plus one open segment (length 10) gives aggregate length 34; author `pathLength="17"` therefore scales dash values by 2.
+- Both cases compare calibrated dash array/offset values (`2 2` / `1`) against equivalent uncalibrated values (`4 4` / `2`) at the rendered-pixel boundary.
+- No production code changed and no new test file was created.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
