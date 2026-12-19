@@ -4374,3 +4374,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: RGB channel selectors use unpremultiplied color values, while the alpha selector uses alpha coverage. Fully transparent pixels contribute zero RGB channel values.
 - Added a grouped low-level pixel regression with explicit premultiplied byte values for partial alpha and fully transparent map pixels.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2068 — Fractional displacement sampling with partial alpha
+
+- Clause focus: displacement-map channel selection and source sampling are distinct stages. The selected map RGB channel is unpremultiplied, while fractional source-image interpolation retains premultiplied component/alpha values.
+- Added a low-level pixel regression crossing a partially transparent source pixel and transparent neighbor at a fractional displacement.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
