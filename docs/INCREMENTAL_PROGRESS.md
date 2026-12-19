@@ -2981,3 +2981,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Plan status:** implementation review 100%; regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; independent renderer comparison 0%; acceptance 0%.
 - **CI:** the latest observed main push run before this regression was #17400 (`50514801070`, HEAD `aa53800`), queued with no completed job evidence. Check the new test commit's push run; queued is not a pass.
 - **Next:** verify the L2202 regression against the actual CI result; then audit transformed SpotLight target coordinates separately (including finite-to-infinite affine overflow), followed by the combined L2193–L2202 Lighting regression suite.
+
+
+## 2026-12-20 — L2203 SpotLight transformed target overflow
+
+- **Audit finding:** SpotLight light position and target are transformed independently in both diffuse and specular renderers. L2202 covered overflow of the light position, but its target remained at zero; that left the transformed `pointsAtX`/`pointsAtY` overflow path without a direct regression.
+- **Regression:** commit `c6dc5b1` adds `TestSVGFilterSpotLightTransformedTargetCoordinateOverflow` to the existing `filter_test.go`. It verifies a finite `pointsAtX=1e308` target renders with identity transform, but is rejected when a scale-2 primitive transform makes the transformed target non-finite. Both feDiffuseLighting and feSpecularLighting are covered. No new test file and no production change were needed: current validation rejects the transformed invalid direction.
+- **Plan status:** audit 100%; regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **CI observation:** the previously inspected Actions queue had #17401 and #17402 still queued, along with older runs. This indicates a repository-wide runner/queue delay, not a confirmed test failure. Check the push run for `c6dc5b1` before drawing a conclusion.
+- **Next:** audit transformed target coordinates for underflow/cancellation and very small affine scales; then consolidate L2202–L2203 into the lighting edge-case regression review.
