@@ -46599,3 +46599,92 @@ func TestSVGFilterPositiveFilterResLateFailureReleasesAndRetries(t *testing.T) {
 		t.Fatalf("temporary pixels after successful retry = %d, want 0", budget.usedPixels)
 	}
 }
+
+
+// L1972: a nested feImage subtree may establish its own enable-background
+// scope and execute a nested filter. The caller's positive-filterRes
+// BackgroundAlpha must remain bound to the outer invocation's original
+// backdrop snapshot after that nested render completes.
+func TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot(t *testing.T) {
+	bounds := image.Rect(3, 5, 7, 9)
+	backdrop := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			backdrop.SetRGBA(x, y, color.RGBA{R: 180, G: 60, B: 20, A: 128})
+		}
+	}
+	beforeBackdrop := append([]byte(nil), backdrop.Pix...)
+
+	innerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "3", "y": "5", "width": "4", "height": "4",
+		},
+		children: []*svgNode{{name: "feOffset", attrs: map[string]string{
+			"in": "BackgroundImage", "dx": "0", "dy": "0",
+		}}},
+	}
+	outerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "3", "y": "5", "width": "4", "height": "4",
+			"filterRes": "8 8",
+		},
+		children: []*svgNode{
+			{name: "feImage", attrs: map[string]string{
+				"href": "#nested-backdrop-reader", "x": "3", "y": "5", "width": "4", "height": "4",
+			}},
+			{name: "feComposite", attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+			}},
+		},
+	}
+	nested := &svgNode{
+		name: "g",
+		attrs: map[string]string{"enable-background": "new"},
+		children: []*svgNode{{name: "rect", attrs: map[string]string{
+			"x": "3", "y": "5", "width": "4", "height": "4", "fill": "blue",
+			"filter": "url(#nested-inner-filter)",
+		}}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "3", "y": "5", "width": "4", "height": "4", "fill": "white",
+	}}
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4,
+		background: background,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{
+		"outer": outerFilter,
+		"nested-backdrop-reader": nested,
+		"nested-inner-filter": innerFilter,
+	}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	dst := image.NewRGBA(bounds)
+	if err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil, ids,
+		useStack, clipStack, budget, "outer",
+	); err != nil {
+		t.Fatalf("apply outer filter after nested feImage render: %v", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got := dst.RGBAAt(x, y)
+			if got.A < 126 || got.A > 130 {
+				t.Fatalf("outer BackgroundAlpha pixel (%d,%d) = %#v, want alpha 128 from caller snapshot", x, y, got)
+			}
+		}
+	}
+	if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+		t.Fatal("nested feImage/filter mutated the caller's backdrop surface")
+	}
+	if budget.background != background || budget.usedPixels != 0 ||
+		len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("nested feImage/filter leaked caller state: background=%p pixels=%d filter=%v mask=%v use=%v clip=%v active=%d",
+			budget.background, budget.usedPixels, budget.filterStack, budget.maskStack,
+			useStack, clipStack, budget.activeReferenceScopes)
+	}
+}
