@@ -45748,6 +45748,43 @@ func TestSVGCompositeArithmeticNoCompositeBlendThenRevealRGB(t *testing.T) {
 	}
 }
 
+func TestSVGCompositeArithmeticSpatialFiltersPreserveZeroAlphaRGB(t *testing.T) {
+	for _, tc := range []struct {
+		name, spatialPrimitive string
+		minRed, maxRed uint8
+	}{
+		{name: "gaussian blur", spatialPrimitive: `<feGaussianBlur in="transparent-red" stdDeviation="0.5" edgeMode="duplicate" result="spatial"/>`, minRed: 254, maxRed: 255},
+		{name: "fractional offset", spatialPrimitive: `<feOffset in="transparent-red" dx="0.25" dy="0" result="spatial"/>`, minRed: 222, maxRed: 228},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
+				<defs><filter id="f" color-interpolation-filters="linearRGB">
+					<feFlood flood-color="red" flood-opacity="0.5" result="red"/>
+					<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
+					<feComposite in="red" in2="blue" operator="arithmetic" k2="1" k3="-1" result="transparent-red"/>
+					` + tc.spatialPrimitive + `
+					<feComponentTransfer in="spatial">
+						<feFuncR type="identity"/>
+						<feFuncG type="identity"/>
+						<feFuncB type="identity"/>
+						<feFuncA type="linear" slope="1" intercept="1"/>
+					</feComponentTransfer>
+				</filter></defs>
+				<rect width="1" height="1" fill="white" filter="url(#f)"/>
+			</svg>`
+
+			img, err := Render([]byte(source), Options{Width: 1, Height: 1})
+			if err != nil {
+				t.Fatalf("Render(arithmetic -> spatial filter -> alpha reveal): %v", err)
+			}
+			got := img.RGBAAt(0, 0)
+			if got.A != 255 || got.R < tc.minRed || got.R > tc.maxRed || got.G != 0 || got.B != 0 {
+				t.Fatalf("spatially processed transparent arithmetic pixel = %#v, want red in [%d,%d], alpha 255", got, tc.minRed, tc.maxRed)
+			}
+		})
+	}
+}
+
 func TestSVGCompositeArithmeticComponentTransferRevealsZeroAlphaRGB(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
 		<defs>
