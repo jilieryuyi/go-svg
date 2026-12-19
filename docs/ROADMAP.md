@@ -19198,3 +19198,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - CURRENT/named-result maps and primitive execution remain on the legacy device-space path. Positive filterRes remains rejected until all primitive operations and final composition are migrated.
 - **Status:** source ownership/lookup integration and regression authoring complete; formatting, compilation, runtime tests, vet, and reference-renderer comparison pending.
 - **Next L1942:** migrate CURRENT and named-result surfaces/regions to invocation-owned state.
+
+
+### L1942 — CURRENT and named-result ownership migration
+
+- Replaced the local CURRENT and named-result maps in `applySVGFilter` with invocation-owned surfaces and regions.
+- Default input lookup, merge inputs, primitive-region derivation, tile input-region derivation, and final composition now consume invocation state.
+- Primitive publication uses atomic `commitPrimitive`; auxiliary paint/background surfaces register with invocation cleanup. Result-name replacement now has focused ownership and region regression coverage.
+- Positive filterRes remains rejected. The invocation still uses identity coordinates, and primitive raster operations remain device-space.
+- **Status:** state/ownership integration and regression authoring complete; formatting, compilation, runtime tests, vet, and reference-renderer comparison pending.
+- **Next L1943:** migrate primitive raster allocation and output coordinate assumptions behind a shared raster-space adapter.
