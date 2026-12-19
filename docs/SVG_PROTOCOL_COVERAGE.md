@@ -15529,3 +15529,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Corrected an implementation restriction that conflated `feSpotLight.specularExponent` with `feSpecularLighting.specularExponent`. The spot-light exponent is an unrestricted finite `<number>` controlling angular falloff; the surface highlight exponent retains its distinct 1–128 constraint.
 - Parser and runtime checks now accept finite numeric values and apply the specified power function. Added parser and attenuation formula regression tests.
 - **Status:** implementation/tests committed; runtime suite and independent renderer comparison pending.
+
+
+## L2212–L2213 — SVG 1.1 Filter Effects lighting affine-boundary audit
+
+- Added grouped regressions in the existing filter_test.go for rotated Sobel support at every image edge/corner (L2212) and sheared anisotropic Sobel support at every edge/corner (L2213).
+- The fixtures use planar alpha height fields and independently derived expected normals. L2213 additionally combines a non-orthogonal affine transform with unequal fractional kernel-unit distances.
+- These cases probe whether device-space edge/corner coefficient selection remains correct when the user-space sampling kernel is rotated or sheared. They do not yet establish a production defect or conformance.
+- **Coverage evidence:** regression authored; execution, full Go test/vet, CI completion, and independent renderer parity are pending. Do not count these cases as verified SVG protocol coverage or acceptance.
