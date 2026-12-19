@@ -18882,3 +18882,14 @@ No production or test change is made in this audit pass because the complete con
 **Progress:** SVG 1.1 applicability inventory 100%; first-pass source mapping 100%; end-to-end consumer trace partial; production change 0%; regression authoring 0%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified; direct main audit; no new test file.
 
 - **Next:** L1907 — complete end-to-end tracing for `lighting-color` and `flood-color/flood-opacity`, including `currentColor`, CSS-wide keywords and `var()`; prove or rule out cascade-layer metadata loss before changing code.
+
+
+## L1907 — gradient stop post-substitution cascade gap
+
+The deeper consumer trace confirms a concrete risk in the stop-property path. `computedGradientStopRGBA`, `computedGradientStopColor`, and `computedGradientStopOpacity` call `styleProperty` first and only then call `resolveCSSCustomPropertiesWithFallbacks`. That path has already collapsed stylesheet/inline declarations to a single value before `var()` substitution, so it cannot retain the candidate layer metadata required when substitution produces `revert-layer`. The stop-color resolvers explicitly handle `inherit`, `unset`, and `initial`, but not `revert` or `revert-layer`; stop-opacity similarly handles only `inherit`, `unset`, and `initial`, with other keywords falling through to numeric parsing/default behavior.
+
+This is a source-level cascade-contract gap, not yet a demonstrated pixel-level mismatch. A safe fix must preserve the non-inherited initial values (opaque black for stop-color, 1 for stop-opacity), explicit inherit semantics, custom-property scope/fallbacks, and gradient-template currentColor routing. Do not simply apply the L1905 filter color-interpolation resolver. No production change or test is claimed in this pass.
+
+**Progress:** consumer path traced for stop-color/stop-opacity 100%; source-level gap identified; regression and production fix 0%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
+
+- **Next:** L1908 — build a stop-specific cascade resolver retaining candidate metadata through var() substitution, then add focused layered rollback/currentColor/href-template regressions in existing `paint_test.go`.
