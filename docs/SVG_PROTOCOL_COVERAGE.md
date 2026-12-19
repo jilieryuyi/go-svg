@@ -14271,3 +14271,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - No production code was changed: this increment adds an integration regression around the existing transform and contextual paint-server mapping.
 - **Coverage status:** selected source audit and regression authoring complete; gofmt, compilation, runtime tests, independent-renderer comparison, and acceptance remain unverified.
 - **Not covered:** exhaustive transform composition, transform-origin, nested transforms, singular matrices, StrokePaint transform parity, and all cache-reuse contexts.
+
+## L1985 — transformed filterRes StrokePaint evidence
+
+- Added `TestSVGFilterPositiveFilterResStrokePaintTransforms` in the existing `filter_test.go`.
+- Covers Gradient and Pattern StrokePaint on target rectangles transformed by rotation, skewX (shear), and nonuniform scaling, through positive `filterRes`.
+- With L1984, the selected matrix families now have authored FillPaint and StrokePaint cases for Gradient and Pattern. Runtime execution remains blocked/unverified.
+- **Coverage status:** selected source audit and regression authoring complete; gofmt, compilation, runtime, independent renderer, and acceptance unverified.
+- **Not covered:** nested transforms, transform-origin, singular matrices, cache isolation across transformed targets, and exhaustive transform combinations.
