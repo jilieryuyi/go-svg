@@ -18662,3 +18662,13 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Test remains in svg2image_test.go; no new test file or production change was made.
 - Runtime execution and independent-browser comparison remain pending.
 - Next: cover mutual (two-node) reference cycles and deeply nested acyclic reference chains at the configured reference-depth boundary.
+
+
+## SVG protocol progress — mutual <use> cycle termination (L1873)
+
+- Added a two-node cycle: reusable group A references B, and B references A.
+- Both groups contribute visible geometry before the recursive edge is reached.
+- Pixel comparison against the equivalent expanded non-recursive scene checks that both paints survive and the cycle terminates.
+- Kept the case in the existing `svg2image_test.go`; no new test file.
+- Renderer source already tracks active reference IDs; this increment adds a regression rather than changing production behavior.
+- Runtime execution and independent-browser validation remain pending.
