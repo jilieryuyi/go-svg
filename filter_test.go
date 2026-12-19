@@ -45952,7 +45952,7 @@ func TestSVGFilterRasterPrimitiveInputRegionAcrossPrimitiveKinds(t *testing.T) {
 		{
 			name: "single named input",
 			primitive: &svgNode{name: "feOffset", attrs: map[string]string{"in": "named"}},
-			want: named["named"],
+			want: named["named"].Intersect(filterRaster),
 		},
 		{
 			name: "dual named and CURRENT inputs",
