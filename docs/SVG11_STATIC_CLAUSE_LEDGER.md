@@ -4141,3 +4141,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: SVG 1.1 §14.3.5 states that a child made invisible by `display` or `visibility` does not contribute to the clipping path. `visibility` is inherited and can be overridden by descendants; the instance's computed value governs the instantiated geometry.
 - Added regressions for `display:none`, `visibility:hidden`, `visibility:collapse`, and visibility on a direct `use` instance.
 - **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2014 — ClipPath resource-ancestor inheritance boundary
+
+- Clause focus: SVG 1.1 §14.3.5 states that properties inherit into a clipPath from its ancestors, not from the element referencing it. SVG 1.1 §5.6 separately roots a referenced use instance's inheritance at the use element and its ancestors.
+- Added conflicting resource/target ancestor cases for \`clip-rule\`, CSS custom properties, and \`visibility\`.
+- **Evidence state:** Authored — regression source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
