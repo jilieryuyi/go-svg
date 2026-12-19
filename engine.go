@@ -7772,7 +7772,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v, ok := resolveSVGStrokeCascade(n, "stroke-linecap", parent); ok {
 		resolved := resolveProperty(v)
 		switch strings.ToLower(resolved) {
-		case "initial": s.lineCap = "butt"
+		case "initial", "revert": s.lineCap = "butt"
 		case "inherit", "unset": s.lineCap = parent.lineCap
 		case "butt", "round", "square": s.lineCap = strings.ToLower(resolved)
 		default: s.lineCap = parent.lineCap
@@ -7781,7 +7781,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v, ok := resolveSVGStrokeCascade(n, "stroke-linejoin", parent); ok {
 		resolved := resolveProperty(v)
 		switch strings.ToLower(resolved) {
-		case "initial": s.lineJoin = "miter"
+		case "initial", "revert": s.lineJoin = "miter"
 		case "inherit", "unset": s.lineJoin = parent.lineJoin
 		case "miter", "miter-clip", "round", "bevel", "arcs": s.lineJoin = strings.ToLower(resolved)
 		default: s.lineJoin = parent.lineJoin
@@ -7790,7 +7790,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 	if v, ok := resolveSVGStrokeCascade(n, "stroke-miterlimit", parent); ok {
 		resolved := resolveProperty(v)
 		switch strings.ToLower(resolved) {
-		case "initial": s.miterLimit = 4
+		case "initial", "revert": s.miterLimit = 4
 		case "inherit", "unset": s.miterLimit = parent.miterLimit
 		default:
 			parsed, err := strconv.ParseFloat(strings.TrimSpace(resolved), 64)
