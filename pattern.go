@@ -996,12 +996,13 @@ func applyPatternClipRect(tile *image.RGBA, node *svgNode, clipRaw string, conte
 	}
 }
 
-func patternContentBaseStyle(node *svgNode, inherited svgStyle) svgStyle {
+func patternContentBaseStyle(node *svgNode, inherited svgStyle) (svgStyle, float64) {
 	style := styleFor(node, inherited)
-	// Opacity is not inherited. Pattern opacity is applied once to the
-	// completed paint server, not to each child as an element opacity.
+	// Opacity is not inherited. Preserve the Pattern element's computed
+	// opacity for paint-server composition, but do not apply it to each child.
+	opacity := style.opacity
 	style.opacity = 1
-	return style
+	return style, opacity
 }
 
 // stripCSSImportant removes a trailing CSS declaration priority annotation.
@@ -1122,7 +1123,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 			release()
 		}
 	}()
-	contentStyle := patternContentBaseStyle(node, inheritedStyle)
+	contentStyle, patternOpacity := patternContentBaseStyle(node, inheritedStyle)
 	selectedXHeight, xHeightErr := svgComputedFontXHeight(contentStyle, budget)
 	if xHeightErr != nil {
 		return nil, nil
@@ -1131,7 +1132,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	p := &svgPattern{
 		x: x, y: y, width: w, height: h,
 		scaleX: float64(pw) / w, scaleY: float64(ph) / h,
-		units: units, contentUnits: contentUnits, transform: identity(), opacity: parseOpacity(node.attrs["opacity"], 1), tile: tile,
+		units: units, contentUnits: contentUnits, transform: identity(), opacity: patternOpacity, tile: tile,
 		contextual: contextual, content: node.children, contentStyle: contentStyle,
 		gradients: gradients, patterns: patterns, ids: ids, budget: budget,
 		dynamicViewportCoordinates: dynamicViewportCoordinates,
