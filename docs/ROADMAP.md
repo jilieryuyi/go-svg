@@ -20355,3 +20355,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This specifically exercises the fractional geometry path through `svgFilterRasterPrimitiveRegion` and `renderFeImageFragment` / `clipFilterSurface`.
 - Status: test source committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - Next L2131: examine fractional primitive-region rasterization against pixel-coverage expectations and compare with an independent SVG renderer before changing clipping implementation.
+
+### L2131 — non-positive feImage primitive subregion disables output
+
+- Added a table-driven public Render regression to the existing `filter_test.go` (no new file).
+- Cases cover `width=0`, negative width, `height=0`, and negative height. The referenced fragment is visibly red, so each case asserts that the disabled primitive contributes transparent output over the entire 8×8 target.
+- Normative basis: Filter Effects §9.4 states that a negative or zero primitive-subregion width or height disables the primitive; the primitive subregion is a hard clip on its result. See https://www.w3.org/TR/filter-effects/#FilterPrimitiveSubRegion.
+- Status: test source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2132:** compare fractional feImage primitive-subregion edge coverage with an independent SVG implementation; determine whether current outward-rounded raster inclusion matches the required hard-clip semantics before changing production clipping.
