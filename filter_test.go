@@ -23540,15 +23540,22 @@ func TestSVGFilterSurfaceNormalUsesAnisotropicKernelsAtNonZeroOriginEdges(t *tes
 
 
 func TestParseSVGFilterLightingAcceptsFiniteDistantElevationsOutsideNinetyDegrees(t *testing.T) {
-	for _, elevation := range []string{"120", "-120", "450"} {
-		t.Run(elevation, func(t *testing.T) {
+	for _, tc := range []struct {
+		raw  string
+		want float64
+	}{
+		{raw: "120", want: 120},
+		{raw: "-120", want: -120},
+		{raw: "450", want: 450},
+	} {
+		t.Run(tc.raw, func(t *testing.T) {
 			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
-				lightingNode("feDistantLight", map[string]string{"elevation": elevation})))
+				lightingNode("feDistantLight", map[string]string{"elevation": tc.raw})))
 			if err != nil {
-				t.Fatalf("finite elevation %s should be accepted: %v", elevation, err)
+				t.Fatalf("finite elevation %s should be accepted: %v", tc.raw, err)
 			}
-			if got.light.values["elevation"] != mustParseSVGFilterTestNumber(t, elevation) {
-				t.Fatalf("parsed elevation = %v, want %s", got.light.values["elevation"], elevation)
+			if got.light.values["elevation"] != tc.want {
+				t.Fatalf("parsed elevation = %v, want %v", got.light.values["elevation"], tc.want)
 			}
 		})
 	}
@@ -23556,19 +23563,20 @@ func TestParseSVGFilterLightingAcceptsFiniteDistantElevationsOutsideNinetyDegree
 
 func TestSVGFilterDistantLightAcceptsFiniteElevationsOutsideNinetyDegrees(t *testing.T) {
 	for _, tc := range []struct {
-		elevation float64
-		azimuth   float64
+		elevation          float64
+		azimuth            float64
+		referenceAzimuth   float64
 		referenceElevation float64
 	}{
-		{elevation: 120, azimuth: 0, referenceElevation: 60},
-		{elevation: -120, azimuth: 0, referenceElevation: -60},
-		{elevation: 450, azimuth: 0, referenceElevation: 90},
+		{elevation: 120, azimuth: 0, referenceAzimuth: 180, referenceElevation: 60},
+		{elevation: -120, azimuth: 0, referenceAzimuth: 180, referenceElevation: -60},
+		{elevation: 450, azimuth: 0, referenceAzimuth: 0, referenceElevation: 90},
 	} {
 		got, err := svgFilterDistantLightDirection(tc.azimuth, tc.elevation)
 		if err != nil {
 			t.Fatalf("elevation %v: %v", tc.elevation, err)
 		}
-		want, err := svgFilterDistantLightDirection(tc.azimuth+180, tc.referenceElevation)
+		want, err := svgFilterDistantLightDirection(tc.referenceAzimuth, tc.referenceElevation)
 		if err != nil {
 			t.Fatal(err)
 		}
