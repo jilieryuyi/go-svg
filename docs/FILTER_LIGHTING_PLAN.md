@@ -768,3 +768,11 @@ The implementation change in this phase is deliberately narrower: preserve wheth
 #### L8 correction — non-positive kernelUnitLength is an error (2026-12-20)
 
 SVG 1.1 Second Edition §15.14 explicitly states that a negative or zero Lighting kernelUnitLength value is an error. The previous parser fallback to 1 for zero/negative components was non-conforming and has been removed. This is distinct from an omitted attribute: omission retains implicit sampling state, while any supplied non-positive component is rejected. The same rule applies to diffuse and specular lighting. Do not carry the feConvolveMatrix behavior or generic fallback assumptions into Lighting.
+
+
+## L9 — Normative kernelUnitLength validation reconciliation (2026-12-20)
+
+- Keep the SVG 1.1 Second Edition Lighting rule separate from the `feConvolveMatrix` rule: for `feDiffuseLighting` and `feSpecularLighting`, a supplied zero or negative `kernelUnitLength` is an error. The older L2190 coverage note that claimed fallback is superseded.
+- Omission is not an invalid value: it retains the implicit `dx/dy` sampling behavior described by §15.14. The implementation must not silently conflate omission with a supplied non-positive number.
+- Parser implementation currently records whether positive explicit values were supplied and rejects non-positive components. This is source-level status only until focused Go tests and CI execute.
+- **Status:** normative interpretation reconciled; parser runtime verification pending; implicit-grid coordinate/resampling algorithm remains open; production affine sampler 0%; independent renderer acceptance 0%.
