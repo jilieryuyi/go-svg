@@ -4471,3 +4471,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added grouped public-Render regressions in the existing `filter_test.go` for both sRGB/linearRGB cascade directions. Each mixed result is compared pixel-for-pixel with a same-space reference render, including the producer-subregion exterior.
 - Specification basis: Filter Effects Level 1, filter primitive input image/subregion semantics and `color-interpolation-filters`.
 - **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2103 — DisplacementMap channel selection after interpolation-space conversion
+
+- Clause focus: `color-interpolation-filters` applies to the DisplacementMap secondary input image used for channel selection; the primary displaced image is not converted merely because the primitive uses linearRGB.
+- Added a grouped public-Render regression in the existing `filter_test.go` with an opaque mid-gray map and a grayscale SourceGraphic ramp. Explicit sample expectations distinguish near-zero sRGB displacement from the larger displacement produced by converting the map channel to linear light.
+- Specification basis: Filter Effects Level 1, DisplacementMap input image processing and `color-interpolation-filters`.
+- **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Pixel expectations are provisional; this entry is not Accepted.
