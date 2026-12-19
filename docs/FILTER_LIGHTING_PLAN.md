@@ -824,3 +824,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - The same test verifies explicitly supplied kernelUnitLength values remain primitive-unit values and are not rewritten by filterRes mapping.
 - This is a transform-wiring regression only. It does not claim that the renderer has an independent intermediate Sobel lattice or correct arbitrary affine lattice-edge classification.
 - **Status:** filterRes mapping regression added to the existing `filter_test.go`; execution pending; independent lattice and resampling remain outstanding.
+
+
+## L14 — Renderer parity under composed filterRes affine mapping (2026-12-20)
+
+- Strengthened the shared Diffuse/Specular renderer parity regression to use a non-square filterRes raster space composed with a non-axis-aligned primitive-unit transform via the production `svgFilterRasterMatrix` helper.
+- The test derives the explicit comparison intervals through `svgFilterLightingKernelUnits`, then verifies both renderer entry points produce byte-identical RGBA output for omitted versus equivalent explicit intervals under the composed transform.
+- This proves renderer wiring for the composed affine/filterRes matrix, not conformance of the full intermediate implicit lattice. Independent lattice origin, transformed boundary support, input resampling, and output resampling remain open.
+- **Status:** regression strengthened in existing `filter_test.go`; execution pending.
