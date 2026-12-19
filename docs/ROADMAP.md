@@ -19734,3 +19734,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Add one grouped raster equivalence test for a nested SVG viewport with a non-zero viewBox origin versus an equivalent translated/scaled Group.
 - Keep viewport overflow clipping as a separate next regression so mapping and clipping failures remain diagnosable.
 - Runtime validation and independent SVG renderer comparison are required before acceptance.
+
+
+### L2031 — nested SVG viewport overflow clipping
+
+- Add one grouped regression proving default nested SVG overflow matches explicit hidden and differs from visible when child geometry protrudes beyond the viewport.
+- Keep this independent from viewBox coordinate mapping; next verify the intersection between the nested viewport clip and the enclosing ClipPath.
+- Runtime validation and independent SVG renderer comparison remain required before acceptance.
