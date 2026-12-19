@@ -19217,3 +19217,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This is an adapter seam only; primitive coordinate math, input/scratch surfaces, region derivation, filterRes, and final resampling are not yet migrated. Positive filterRes remains unsupported.
 - **Status:** persistent output allocation gateway complete; formatting, compilation, runtime tests, vet, and reference-renderer comparison pending.
 - **Next L1944:** migrate `feOffset` coordinate conversion and sampling first, preserving identity-space behavior.
+
+
+### L1944 — feOffset displacement conversion seam
+
+- Added a vector conversion helper that inverts the invocation raster-to-device transform and maps device displacement into raster displacement, excluding translation.
+- Wired `feOffset` sampling through the helper and added tests for scaled raster coordinates/non-zero origin and singular-transform rejection.
+- Active filter rendering remains identity-space. Region propagation, input/scratch surface conversion, and final compositing remain device-space; positive filterRes is still unsupported.
+- **Status:** displacement conversion and sampling seam complete; local verification and full non-identity end-to-end coverage pending.
+- **Next L1945:** migrate feOffset region propagation to the same raster-space transform and add end-to-end coverage.
