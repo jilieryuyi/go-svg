@@ -2920,5 +2920,5 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Regression:** commits `d7d3acb`, `9760b5b`, `146fc60`, and `b60df75` add grouped parser acceptance for -120°, 120°, 450°, and 1e308 in elevation, plus -1e308 azimuth; verify periodic direction equivalence; retain rejection of non-finite NaN; and assert huge finite values yield a finite unit vector.
 - **Files:** existing `filter_lighting_parse.go`, `filter_lighting_geometry.go`, and `filter_test.go`; no new files.
 - **Plan status:** implementation 100%; regression authoring 100%; standalone Go math smoke-check 100%; gofmt/whole-package compile 0%; focused/full tests 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
-- **CI:** prior latest run #17373 (`50512655912`) remained queued; L2197 source/test commits trigger later runs. Verify the newest run after documentation commit. Queued does not mean pass.
+- **CI:** latest observed run #17384 (`50513060226`) remains queued with no job steps or logs. Queued does not mean pass.
 - **Next:** validate L2193–L2197 together; continue checking other light-source and Filter Effects attributes for implementation-imposed constraints absent from SVG 1.1.
