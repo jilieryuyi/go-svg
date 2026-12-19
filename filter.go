@@ -1539,7 +1539,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return allocateFilterPrimitiveAuxiliarySurface(budget, dst.Bounds(), &auxiliaryReleases)
 			}
 			allocatePrimitiveSurface := func() (*image.RGBA, func(), error) {
-				surface, releaseSurface, allocErr := budget.allocate(dst.Bounds())
+				surface, releaseSurface, allocErr := invocation.allocateSurface()
 				if allocErr == nil { pendingRelease = releaseSurface }
 				return surface, releaseSurface, allocErr
 			}
@@ -5461,6 +5461,18 @@ func (invocation *svgFilterRasterInvocation) Close() {
 // allocateSource reserves the invocation's SourceGraphic directly in its
 // raster space. The caller renders the referencing element into the returned
 // surface; ownership remains with the invocation until Close.
+// allocateSurface is the single allocation gateway for persistent
+// primitive outputs. It centralizes raster-space dimensions and budget use.
+func (invocation *svgFilterRasterInvocation) allocateSurface() (*image.RGBA, func(), error) {
+	if invocation == nil || invocation.closed {
+		return nil, nil, fmt.Errorf("SVG filter raster invocation is closed")
+	}
+	if invocation.budget == nil {
+		return nil, nil, fmt.Errorf("SVG filter raster invocation has no surface budget")
+	}
+	return allocateSVGFilterRasterSurface(invocation.context, invocation.budget)
+}
+
 func (invocation *svgFilterRasterInvocation) allocateSource() (*image.RGBA, error) {
 	if invocation == nil || invocation.closed {
 		return nil, fmt.Errorf("SVG filter raster invocation is closed")
