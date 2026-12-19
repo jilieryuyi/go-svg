@@ -714,3 +714,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Source-level reasoning follows the existing `styleFor` inheritance into the <use> renderer, but runtime behavior remains unverified.
 
 **Progress:** source audit 100% for the targeted inheritance path; regression authoring 100%; implementation change 0% (no defect established); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1871 — nested <use> custom-property scopes
+
+- Added pixel-equivalence coverage for an outer <use> host's custom property flowing through a referenced group to a nested <use>.
+- Added a nested inner-host override case and compare both rendered instances against equivalent expanded rectangles.
+- Kept all tests in `svg2image_test.go`; no production change was made without a demonstrated defect.
+
+**Progress:** source audit 100% for the targeted nested inheritance/override paths; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
