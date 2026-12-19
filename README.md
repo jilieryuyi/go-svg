@@ -64,9 +64,10 @@ Pattern, and Image paths. Symbol instances have grouped regression coverage for
 Zero-sized `foreignObject` viewports are non-rendering. Ordered XHTML fragment content is retained and a bounded XHTML layout-tree foundation is in place; positive-sized foreign HTML content remains unsupported pending box layout and raster integration in `docs/ROADMAP.md`.
 Pattern slice clipping follow-up coverage is tracked in [docs/PATTERN_SLICE_CLIPPING.md](docs/PATTERN_SLICE_CLIPPING.md). Pattern implementation and regression inventory are substantially complete,
 but formal acceptance remains pending the local and reference-renderer gates
-in [docs/PATTERN_ACCEPTANCE.md](docs/PATTERN_ACCEPTANCE.md). GitHub Actions
-runner allocation is temporarily waived as a development prerequisite; this
-is not a passing CI result. The next major phase after Pattern acceptance
+in [docs/PATTERN_ACCEPTANCE.md](docs/PATTERN_ACCEPTANCE.md). GitHub Actions validation remains an active development gate. The latest
+observed runner queue and the corrected CLI module import are tracked in
+[docs/INCREMENTAL_PROGRESS.md](docs/INCREMENTAL_PROGRESS.md); queued or unavailable
+runs are not passing results. The next major phase after Pattern acceptance
 remains Text layout and font abstraction, specified in
 [docs/TEXT_LAYOUT_PLAN.md](docs/TEXT_LAYOUT_PLAN.md). The current incremental
 SVG 1.1 `enable-background` / `BackgroundImage` compatibility track is being
