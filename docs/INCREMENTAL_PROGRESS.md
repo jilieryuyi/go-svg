@@ -752,3 +752,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Kept the test in `svg2image_test.go`; no production change made.
 
 **Progress:** boundary test authored 100%; source limit identified (256); runtime execution 0%; cross-engine comparison 0%; acceptance pending.
+
+
+## L1875 — sibling instance reference-scope isolation
+
+- Added two sibling `<use>` instances that share one two-hop acyclic target chain.
+- Exercise both `href` and `xlink:href` on the host instances.
+- Compare rendered pixels with the equivalent pair of direct rectangles at separate offsets.
+- This checks that active reference tracking is released between sibling instances.
+
+**Progress:** regression authored 100%; runtime execution pending; independent browser comparison pending.
