@@ -14835,3 +14835,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **L2088 correction:** set map G=128 for yChannelSelector=G so the one-row fixture samples horizontally without an unintended vertical offset.
 - **L2089:** added TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha in filter_test.go. Public Render checks a half-pixel sample between opaque red and half-transparent blue and asserts premultiplied RGBA channel values.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+## L2090 — two-dimensional DisplacementMap interpolation
+
+- Added TestDisplacementMapBilinearSamplingTwoDimensionalPremultipliedCorners in filter_test.go. A half-pixel X/Y sample combines four distinct premultiplied source corners, including a fully transparent corner; expected RGBA is (64,32,32,128).
+- Corrected L2089's fixture comment to match the green map's actual horizontal half-pixel offset and near-zero vertical offset.
+- Evidence: regression test authored and committed; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
