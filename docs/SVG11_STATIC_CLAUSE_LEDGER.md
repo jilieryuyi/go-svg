@@ -3701,3 +3701,11 @@ A source-level audit of `stroke_test.go` was completed to prevent redundant test
 SVG 1.1 Second Edition defines a zero-sum `stroke-dasharray` as equivalent to `none`, i.e. a solid stroke. Added `TestStrokeDashArrayAllZeroRendersSolid` in `stroke_test.go`, covering one zero, two zeros, and an odd three-zero list with a nonzero dash offset. Each rendered result is compared against an undashed stroke.
 
 **Evidence state:** normative source checked; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. See the [SVG 1.1 Recommendation, stroke-dasharray](https://www.w3.org/TR/SVG11/painting.html#StrokeDasharrayProperty).
+
+## L1896 — all-zero dasharray overrides inherited pattern
+
+SVG 1.1 defines an all-zero `stroke-dasharray` as equivalent to `none`. Source tracing identified that `parseDashArrayWithViewportPathLength` returned nil for a zero sum; `resolveSVGStrokeCascade` interpreted that as invalid and discarded the child declaration. When the parent had a nonzero dash pattern, the inherited pattern incorrectly remained active.
+
+Updated the viewport-aware parser to preserve valid zero entries through cascade validation, including odd-list repetition. The existing `splitDashRuns` implementation already renders a zero-total pattern as a solid path. Added `TestSVGStrokeAllZeroDashArrayOverridesInheritedPattern` in `paint_test.go`, covering single, even, and odd zero lists plus a CSS style-attribute declaration, each compared against explicit `none` under an inherited dashed parent.
+
+**Evidence state:** source defect traced 100%; production fix committed; Render regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. No new test file.
