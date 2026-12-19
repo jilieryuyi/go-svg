@@ -2573,3 +2573,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** tests authored and committed; gofmt, compilation, focused tests, full suite, and independent renderer comparison not run in this environment. Not Accepted.
 - **CI observation:** run queried for earlier L2152 documentation commit `194bd6d` was queued without a conclusion; no push run was returned for `275f305` at query time.
 - **Next L2154:** verify all duplicate-ID regressions and continue auditing remaining resource consumers.
+
+
+## L2154 — use final duplicate-ID target
+
+- Audited shared ID-map use in `use`, Marker bounds, Filter inheritance, clipPath, Mask, Filter, and feImage. Inspected consumers use the final document map and type-check resource targets.
+- Added `TestUseUsesFinalDuplicateIDTarget` to existing `use_test.go`.
+- Commit: `201efa9ecff0d2af416f062f723ff444de7cea99`.
+- **Status:** test authored and committed; gofmt, compilation, focused tests, full suite, and independent renderer comparison not run. Latest GitHub Actions Go workflow was queued, with no result yet.
+- **Next L2155:** inspect textPath and remaining fragment-URL consumers, then expand regression coverage only where the audit finds a gap.
