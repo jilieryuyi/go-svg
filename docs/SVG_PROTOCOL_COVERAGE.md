@@ -14067,3 +14067,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Filter primitive inputs — SourceGraphic / SourceAlpha:** SourceGraphic is rendered in device space, clipped to the filter region, then materialized into the invocation raster. The invocation publishes this raster as SourceGraphic and CURRENT; SourceAlpha is derived lazily from its alpha channel.
 - **Evidence:** `filter.go` source producer and `svgFilterRasterInvocation.setSourceDeviceInput`; grouped invocation regressions in `filter_test.go` cover non-zero device origin, non-identity raster dimensions, alpha identity, invalid bounds, duplicate publication, and closed invocation.
 - **Assessment:** implementation and regression source are present; runtime execution and independent-renderer comparison remain pending. Positive `filterRes` and complete filter coordinate conformance are not claimed.
+
+
+## Incremental conformance evidence — L1959
+
+- **Filter primitive subregions and input dependencies:** the raster-region adapter maps the device filter region into the invocation raster, unions the resolved input regions according to primitive input slots, preserves explicitly empty named-result regions, falls back unresolved/forward named results to CURRENT, and clips the union to the filter region. feMerge unions its individual input regions; input-independent primitives use the filter region.
+- **Evidence:** `svgFilterRasterPrimitiveInputRegion`, `svgFilterRasterTileInputRegion`, `filterPrimitiveInputRegion`, invocation result-region tracking and commit clipping in `filter.go`; table-driven non-identity region regression in `filter_test.go`.
+- **Assessment:** region semantics have focused source-level regression coverage. Runtime execution remains pending, and this evidence does not establish that every primitive's pixel sampling has been migrated to Raster coordinates or that positive `filterRes` is supported.
