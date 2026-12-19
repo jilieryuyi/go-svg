@@ -14382,5 +14382,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 ## L2005 — nested viewport overflow under ancestor rotation
 
 - Added `TestNestedSVGViewportOverflowClipsAfterAncestorRotation` to the existing viewport test suite.
-- Compares visible and hidden overflow beneath `rotate(90 7 7)`. A descendant point outside the nested viewport must remain painted for visible and become transparent for hidden after transformation; an interior point must remain painted in both modes.
+- Compares visible and hidden overflow beneath `rotate(90 7 7)`. Pixel-center inverse mapping was re-audited in L2006 and the expected output samples corrected. A descendant point outside the nested viewport must remain painted for visible and become transparent for hidden after transformation; an interior point must remain painted in both modes.
 - **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Other transform families and resource-effect interactions remain open.
+
+
+## L2006 — nested viewport overflow under non-uniform scale and skew
+
+- Added scale and skew cases to `TestNestedSVGViewportOverflowClipsAfterScaleAndSkew` in the existing `engine_viewport_test.go`.
+- For `scale(2 1)` and `skewX(30)`, compares visible/hidden overflow at transformed exterior and interior pixel samples.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Other affine combinations and clipPath/mask interactions remain open.
