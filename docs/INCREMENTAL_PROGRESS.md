@@ -2424,3 +2424,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `529f45f2c50d0636e6b62e56215f7be4b4a4d573`.
 - **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
 - **Next L2138:** asymmetric fractional clipping on all four edges, including preservation of neighboring content/backdrop under positive filterRes.
+
+## L2138 — asymmetric fractional feImage edges preserve backdrop
+
+- Added `TestSVGFilterPositiveFilterResFeImageAsymmetricFractionalEdgesPreserveBackdrop` to `filter_test.go`; no new test file.
+- Uses a 16×12 viewport, `filterRes="37 29"`, fractional feImage bounds (4.25, 3.5, 5.5, 4.25), and an oversized red referenced fragment. feMerge combines SourceGraphic blue with the feImage output.
+- Verifies red interior samples and preserved blue backdrop at left/right/top/bottom exterior samples and distant neighbors.
+- Commit: `687dcbca54e47b6b41df43c52e7eadc5ef01db6a`.
+- **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
+- **Next L2139:** boundary-adjacent pixel expectations grounded in renderer comparison, then affine-transformed target clipping.
