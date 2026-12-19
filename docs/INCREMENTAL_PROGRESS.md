@@ -1408,3 +1408,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100% for selected fallback/default rules; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime assertions 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** these cases do not exhaust external hrefs, every unit/coordinate combination, all CSS cascade interactions, or StrokePaint variants with transformed targets. Rotation/shear/nonuniform scale remain open.
 - **Next L1984:** add transformed-target filterRes Gradient/Pattern cases using rotation, shear, and nonuniform scale; verify local resource attributes override href-inherited values through StrokePaint only where a distinct integration gap exists.
+
+## L1984 — transformed target Gradient/Pattern integration
+
+- Added `TestSVGFilterPositiveFilterResPaintServersFollowTargetTransformMatrices` to the existing `filter_test.go`.
+- The public `Render` regression applies positive-filterRes FillPaint materialization to objectBoundingBox Gradient and Pattern servers on targets transformed by rotation, skew (shear), and nonuniform scaling.
+- Pixel assertions sample transformed target interiors for both paint-server types. This targets the transform handoff between target geometry, paint-server coordinate mapping, and filterRes input materialization; no production change was justified by source inspection alone.
+- **Status:** source audit 100% for the selected transform path; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime transform assertions 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** the matrix set is representative, not exhaustive. Nested transforms, transform-origin, percentage geometry, objectBoundingBox edge cases, StrokePaint transform parity, and transformed cache reuse remain open.
+- **Next L1985:** add StrokePaint transform parity and mixed-target cache-isolation cases; inspect transform composition order and invalid/singular matrix behavior before expanding assertions.
