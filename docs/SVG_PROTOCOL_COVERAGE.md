@@ -15444,3 +15444,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a regression for inverse-mapping the clipped input subregion through an x-skew composed with the objectBoundingBox mapping.
 - Expected device bounds are `(55,25)-(80,30)`, derived from all four inverse/forward mapped corners.
 - Test is authored but pending execution and independent-renderer validation; it is not yet verified conformance evidence.
+
+
+## L2174/L2175 inverse-map and clip audit
+
+- Corrected L2174's normalized inverse bounds to `u=[0.25,0.5]`, `v=[0.25,0.5]`; expected output is `(55,25)-(65,30)`.
+- Added L2175 to verify input clipping before inverse mapping and final output clipping after forward mapping under objectBoundingBox plus skew. Expected final device bounds: `(56,26)-(70,29)`.
+- These tests remain pending execution and are not counted as verified conformance.

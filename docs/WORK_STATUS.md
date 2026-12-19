@@ -340,3 +340,17 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Independently inverse-mapped input rectangle `(45,25)-(60,30)` to `u=[0.125,0.625]`, `v=[0.25,0.5]`; explicit `x=50%` and inherited remaining components forward-map to `(55,25)-(80,30)`.
 - **Status:** test authored and committed; formatting, compilation, focused/full runtime, race/vet, CI, and independent-renderer comparison pending. Not counted as verified conformance.
 - **Next:** L2175 — combine transformed partial defaults with filter-region clipping at non-zero/negative device origins, without duplicating existing skew/rotation cases.
+
+
+## L2174 follow-up — Correct inverse-mapped skew bounds
+
+- Recomputed all four inverse-mapped corners for input `(45,25)-(60,30)` under `x=30+40u+20v`, `y=20+20v`. The normalized bounds are `u=[0.25,0.5]`, `v=[0.25,0.5]`, not the previously recorded `u=[0.125,0.625]`.
+- Corrected the L2174 expected output to `image.Rect(55,25,65,30)`. The earlier assertion was not reliable and had not been executed.
+
+## L2175 — Skewed partial defaults with filter-region clipping
+
+- Added `TestSVGFilterObjectBoundingBoxPartialDefaultsSkewAndFilterClip` in the existing `filter_test.go`.
+- Input region `(45,25)-(60,30)` is clipped to filter region `(50,26)-(70,29)` before inverse mapping. The clipped bounds map to normalized `u=[0.275,0.6]`, `v=[0.3,0.45]`.
+- Explicit `x=50%` plus inherited components map to `(56,26)-(73,29)`, then final filter clipping yields `(56,26)-(70,29)`.
+- **Status:** both corrected/new tests authored and committed; formatting, compilation, runtime, CI, and independent-renderer verification pending.
+- **Next:** L2176 — validate the same ordering at negative/non-zero viewport origins and with fractional edges/rounding.

@@ -51858,7 +51858,7 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsUnderSkew(t *testing.T) {
 	skew := matrix{a: 1, c: 1, d: 1}
 	viewport := image.Rect(0, 0, 120, 120)
 	// Inverse-mapping this axis-aligned input rectangle gives
-	// u=[0.125,0.625], v=[0.25,0.5].
+	// u=[0.25,0.5], v=[0.25,0.5].
 	inputRegion := image.Rect(45, 25, 60, 30)
 	got, err := svgFilterPrimitiveRegion(
 		viewport, viewport, inputRegion, target, filter, primitive,
@@ -51868,9 +51868,43 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsUnderSkew(t *testing.T) {
 		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
 	}
 	// Explicit x=0.5; inherited y=0.25, width=0.5, height=0.25.
-	// Forward mapping gives device bounds [55,80] x [25,30].
-	want := image.Rect(55, 25, 80, 30)
+	// Forward mapping gives device bounds [55,65] x [25,30].
+	want := image.Rect(55, 25, 65, 30)
 	if got != want {
 		t.Fatalf("skewed objectBoundingBox partial region = %v, want %v", got, want)
+	}
+}
+
+
+// L2175: clip the input subregion to the filter region before inverse-mapping
+// omitted objectBoundingBox primitive components, then clip transformed output.
+func TestSVGFilterObjectBoundingBoxPartialDefaultsSkewAndFilterClip(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "50%",
+	}}
+	skew := matrix{a: 1, c: 1, d: 1}
+	viewport := image.Rect(-20, -20, 120, 120)
+	filterRegion := image.Rect(50, 26, 70, 29)
+	// The source input extends beyond the filter region; only this clipped
+	// rectangle is inverse-mapped: u=[0.275,0.6], v=[0.3,0.45].
+	inputRegion := image.Rect(45, 25, 60, 30)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, filterRegion, inputRegion, target, filter, primitive,
+		skew, nil, 140, 140,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// Explicit x=0.5 and inherited y=0.3, width=0.325, height=0.15
+	// map to x=[56,73], y=[26,29], then clip to filterRegion.
+	want := image.Rect(56, 26, 70, 29)
+	if got != want {
+		t.Fatalf("skewed partial region clipped to filter region = %v, want %v", got, want)
 	}
 }

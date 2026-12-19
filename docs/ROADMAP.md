@@ -20724,3 +20724,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added one grouped regression in `filter_test.go` for an explicit normalized x with y/width/height inherited under an outer x-skew.
 - Kept existing transform tests in the same test file; no additional test file created.
 - Pending execution/CI. L2175 will target transformed defaults plus filter-region clipping and non-zero origins.
+
+
+## L2175 — transformed defaults and filter clipping
+
+- Added a regression combining skewed objectBoundingBox mapping, input-subregion clipping before inverse mapping, and final filter-region clipping after forward mapping.
+- Corrected L2174's independently calculated inverse bounds and expected rectangle; prior values were authored but never executed.
+- Next L2176: fractional edge rounding at negative/non-zero viewport origins, preserving half-open rectangle semantics.
