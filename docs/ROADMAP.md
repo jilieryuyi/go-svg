@@ -19926,3 +19926,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Holds the objectBoundingBox Filter region fixed while comparing tight and expanded objectBoundingBox Mask regions on fractional target bounds under Gaussian blur, nested viewport clipping, and ancestor translation/rotation.
 - Compares nested and flattened full rasters for both Mask regions, and asserts that expanding only the Mask region has an observable effect.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+
+### L2056 — GaussianBlur primitive subregion hard clipping
+
+- Added `TestGaussianBlurPrimitiveSubregionHardClipWithinFilterRegion` to the existing `engine_viewport_test.go`.
+- Keeps the enclosing userSpaceOnUse Filter region fixed while varying the GaussianBlur primitive's explicit subregion and `stdDeviation`.
+- Asserts primitive output is clipped to its own subregion, changing blur spread affects pixels inside the fixed subregion, and widening the primitive subregion changes the raster without escaping the Filter region.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
