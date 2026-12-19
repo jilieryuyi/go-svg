@@ -3996,7 +3996,7 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 
 - Clause focus: nested SVG viewport mapping for a negative nonzero viewBox origin when `preserveAspectRatio="none"` applies independent X/Y scaling; verify downstream Pattern objectBoundingBox target mapping through positive filterRes FillPaint.
 - Planned regression: compare nested viewport output with an explicitly flattened target using the mathematically equivalent signed-origin translation and independent scale factors; assert complete pixel equality and transparent exterior samples in the existing `filter_test.go`.
-- **Evidence state:** Planned — no implementation or runtime evidence yet. Do not promote this clause to Executed or Accepted.
+- **Evidence state:** Authored — source committed, runtime evidence pending. Do not promote this clause to Executed or Accepted.
 - Next: add the consolidated regression, then continue with nested viewport transform composition.
 
 
