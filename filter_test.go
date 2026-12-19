@@ -49716,3 +49716,58 @@ func TestSVGFilterDisplacementMapClipsSecondaryInputAtProducerSubregion(t *testi
 		}
 	}
 }
+
+
+// L2098: each DisplacementMap channel selector observes the corresponding
+// unpremultiplied map channel, while pixels outside the producer subregion
+// behave as transparent black for all four selectors.
+func TestSVGFilterDisplacementMapChannelSelectorsRespectMapSubregion(t *testing.T) {
+	var source strings.Builder
+	for x := 0; x < 9; x++ {
+		value := x * 24
+		fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+			x, value, value, value)
+	}
+	for _, tc := range []struct {
+		name, selector, color string
+	}{
+		{name: "red", selector: "R", color: "#ff0000"},
+		{name: "green", selector: "G", color: "#00ff00"},
+		{name: "blue", selector: "B", color: "#0000ff"},
+		{name: "alpha", selector: "A", color: "#000000"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+				<defs><filter id="channel-subregion" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+					<feFlood flood-color="%s" x="3" y="0" width="2" height="3"
+						result="narrow-map"/>
+					<feDisplacementMap in="SourceGraphic" in2="narrow-map" scale="2"
+						xChannelSelector="%s" yChannelSelector="%s"/>
+				</filter></defs>
+				<g filter="url(#channel-subregion)">%s</g>
+			</svg>`, tc.color, tc.selector, tc.selector, source.String())
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 9, 3
+			img, err := Render([]byte(svg), opts)
+			if err != nil {
+				t.Fatalf("Render %s-channel subregion displacement: %v", tc.name, err)
+			}
+			// Outside the map subregion the selected channel is zero,
+			// producing a one-pixel negative displacement. Inside it the
+			// selected channel is one, producing a one-pixel positive shift.
+			for _, sample := range []struct {
+				x, want int
+			}{
+				{x: 2, want: 24},
+				{x: 3, want: 96},
+			} {
+				got := img.RGBAAt(sample.x, 1)
+				if got.A < 250 || got.R < uint8(sample.want-3) || got.R > uint8(sample.want+3) {
+					t.Errorf("%s selector at x=%d = %#v, want opaque red %d ±3",
+						tc.name, sample.x, got, sample.want)
+				}
+			}
+		})
+	}
+}
