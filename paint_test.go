@@ -6129,7 +6129,7 @@ func TestSVGGradientStopLayerRollbackAndCurrentColor(t *testing.T) {
 
 func TestSVGGradientStopExplicitInheritUsesTemplateHostBoundary(t *testing.T) {
 	host := &svgNode{name: "linearGradient", namespaceURI: svgNamespaceURI,
-		attrs: map[string]string{"stop-color": "blue", "stop-opacity": "0.4"}}
+		attrs: map[string]string{"style": "stop-color: blue; stop-opacity: 0.4"}}
 	template := &svgNode{name: "linearGradient", namespaceURI: svgNamespaceURI}
 	stop := &svgNode{name: "stop", namespaceURI: svgNamespaceURI,
 		attrs: map[string]string{"style": "stop-color: inherit; stop-opacity: inherit"}, parent: template}
