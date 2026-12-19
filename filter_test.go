@@ -54829,3 +54829,23 @@ func TestMorphologyPrimitiveRadiiTransformContract(t *testing.T) {
 		})
 	}
 }
+
+
+// L1973: exercise the morphology transform contract through SVG parsing and
+// rendering, not only through the internal device-radius helper.
+func TestSVGFilterMorphologyRejectsRotatedAndShearedTargetTransforms(t *testing.T) {
+	for _, tc := range []struct { name, transform string }{
+		{name: "quarter-turn", transform: "rotate(90 4 4)"},
+		{name: "arbitrary-rotation", transform: "rotate(30 4 4)"},
+		{name: "shear", transform: "matrix(1 0.25 0.5 1 0 0)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><defs><filter id="f"><feMorphology operator="dilate" radius="2"/></filter></defs><rect x="2" y="2" width="4" height="4" fill="red" transform="` + tc.transform + `" filter="url(#f)"/></svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 12, 12
+			if _, err := Render(src, opts); !errors.Is(err, ErrUnsupportedTransform) {
+				t.Fatalf("Render() error = %v, want ErrUnsupportedTransform", err)
+			}
+		})
+	}
+}
