@@ -1212,8 +1212,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feColorMatrix":
-			mode := strings.TrimSpace(primitive.attrs["type"])
-			if mode == "" { mode = "matrix" }
+			modeRaw,modeSpecified:=p.attrs["type"];mode:=strings.TrimSpace(modeRaw);if !modeSpecified{mode="matrix"}else if mode==""{return fmt.Errorf("invalid empty SVG feColorMatrix type")}
 			if _, err := parseColorMatrixValues(mode, primitive.attrs["values"]); err != nil {
 				return err
 			}
@@ -1267,14 +1266,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feComposite":
-			operator := strings.TrimSpace(primitive.attrs["operator"])
-			if operator == "" { operator = "over" }
+			operatorRaw,operatorSpecified:=primitive.attrs["operator"];operator:=strings.TrimSpace(operatorRaw);if !operatorSpecified{operator="over"}else if operator==""{return fmt.Errorf("invalid empty SVG feComposite operator")}
 			if operator != "over" && operator != "in" && operator != "out" && operator != "atop" && operator != "xor" && operator != "lighter" && operator != "arithmetic" {
 				return fmt.Errorf("unsupported SVG feComposite operator %q", operator)
 			}
 			if operator == "arithmetic" {
 				for _, key := range []string{"k1", "k2", "k3", "k4"} {
-					value, err := parseCompositeCoefficient(primitive.attrs[key])
+					value, err := parseCompositeCoefficientAttribute(primitive,key)
 					if err != nil { return err }
 				}
 			}
@@ -1292,9 +1290,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feDropShadow":
-			dx, err := parseFilterNumber(primitive.attrs["dx"], 2)
+			dx, err := parseFilterNumberAttribute(primitive,"dx",2)
 			if err != nil { return err }
-			dy, err := parseFilterNumber(primitive.attrs["dy"], 2)
+			dy, err := parseFilterNumberAttribute(primitive,"dy",2)
 			if err != nil { return err }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
@@ -1315,9 +1313,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if floodOpacity < 0 || floodOpacity > 1 { return fmt.Errorf("SVG feDropShadow flood-opacity must be between 0 and 1") }
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feOffset":
-			dx, err := parseFilterNumber(primitive.attrs["dx"], 0)
+			dx, err := parseFilterNumberAttribute(primitive,"dx",0)
 			if err != nil { return err }
-			dy, err := parseFilterNumber(primitive.attrs["dy"], 0)
+			dy, err := parseFilterNumberAttribute(primitive,"dy",0)
 			if err != nil { return err }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
@@ -1693,8 +1691,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 
 		case "feColorMatrix":
-			mode := strings.TrimSpace(p.attrs["type"])
-			if mode == "" { mode = "matrix" }
+			modeRaw,modeSpecified:=p.attrs["type"];mode:=strings.TrimSpace(modeRaw);if !modeSpecified{mode="matrix"}else if mode==""{return fmt.Errorf("invalid empty SVG feColorMatrix type")}
 			values, e := parseColorMatrixValues(mode, p.attrs["values"])
 			if e != nil { return e }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
@@ -1845,9 +1842,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			displacementMapRGBAWithTransform(out, in1, displacementMap, scale, rasterTransform, xChannel, yChannel)
 			if releaseMap != nil { releaseMap() }
 		case "feDropShadow":
-			dx, e := parseFilterNumber(p.attrs["dx"], 2)
+			dx, e := parseFilterNumberAttribute(p,"dx",2)
 			if e != nil { return e }
-			dy, e := parseFilterNumber(p.attrs["dy"], 2)
+			dy, e := parseFilterNumberAttribute(p,"dy",2)
 			if e != nil { return e }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
@@ -2046,9 +2043,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feOffset":
-			dx, e := parseFilterNumber(p.attrs["dx"], 0)
+			dx, e := parseFilterNumberAttribute(p,"dx",0)
 			if e != nil { return e }
-			dy, e := parseFilterNumber(p.attrs["dy"], 0)
+			dy, e := parseFilterNumberAttribute(p,"dy",0)
 			if e != nil { return e }
 			unitTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
@@ -2120,10 +2117,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
 			}
-			op:=strings.TrimSpace(p.attrs["operator"]);if op==""{op="over"}
+			opRaw,opSpecified:=p.attrs["operator"];op:=strings.TrimSpace(opRaw);if !opSpecified{op="over"}else if op==""{return fmt.Errorf("invalid empty SVG feComposite operator")}
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="lighter"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
-			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseCompositeCoefficient(p.attrs[key]);if e!=nil{return e}}}
+			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseCompositeCoefficientAttribute(p,key);if e!=nil{return e}}}
 			compositeA,compositeB:=in1,in2
 			var releaseA,releaseB func()
 			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}
@@ -3998,8 +3995,9 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 			return componentTransferFunction{}, fmt.Errorf("%w: SVG %s child %s", ErrUnsupportedElement, node.name, child.name)
 		}
 	}
-	fn := componentTransferFunction{kind: strings.TrimSpace(node.attrs["type"]), slope:1, amplitude:1, exponent:1}
-	if fn.kind == "" { fn.kind = "identity" }
+	kindRaw, kindSpecified := node.attrs["type"]
+ fn := componentTransferFunction{kind: strings.TrimSpace(kindRaw), slope:1, amplitude:1, exponent:1}
+ if !kindSpecified { fn.kind = "identity" } else if fn.kind == "" { return fn,fmt.Errorf("invalid empty SVG component transfer type") }
 	switch fn.kind {
 	case "identity":
 	case "table", "discrete":
@@ -4010,13 +4008,13 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 		fn.values = values
 	case "linear":
 		var err error
-		fn.slope, err = parseFilterNumber(node.attrs["slope"], 1); if err != nil { return fn, err }
-		fn.intercept, err = parseFilterNumber(node.attrs["intercept"], 0); if err != nil { return fn, err }
+		fn.slope, err = parseFilterNumberAttribute(node,"slope",1); if err != nil { return fn, err }
+		fn.intercept, err = parseFilterNumberAttribute(node,"intercept",0); if err != nil { return fn, err }
 	case "gamma":
 		var err error
-		fn.amplitude, err = parseFilterNumber(node.attrs["amplitude"], 1); if err != nil { return fn, err }
-		fn.exponent, err = parseFilterNumber(node.attrs["exponent"], 1); if err != nil { return fn, err }
-		fn.offset, err = parseFilterNumber(node.attrs["offset"], 0); if err != nil { return fn, err }
+		fn.amplitude, err = parseFilterNumberAttribute(node,"amplitude",1); if err != nil { return fn, err }
+		fn.exponent, err = parseFilterNumberAttribute(node,"exponent",1); if err != nil { return fn, err }
+		fn.offset, err = parseFilterNumberAttribute(node,"offset",0); if err != nil { return fn, err }
 		if fn.exponent < 0 { return fn, fmt.Errorf("gamma exponent must not be negative") }
 	default:
 		return fn, fmt.Errorf("unsupported component transfer type %q", fn.kind)
@@ -4203,6 +4201,13 @@ func applyColorMatrix(dst, src *image.RGBA, mode string, values []float64) {
 		}	}
 }
 
+func parseCompositeCoefficientAttribute(node *svgNode,key string) (float64,error) {
+ raw,specified:=node.attrs[key]
+ if !specified { return 0,nil }
+ if strings.TrimSpace(raw)=="" { return 0,fmt.Errorf("invalid empty SVG feComposite %s",key) }
+ return parseCompositeCoefficient(raw)
+}
+
 func parseCompositeCoefficient(raw string) (float64, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -4319,6 +4324,13 @@ func parseSVGFilterRes(raw string) (int, int, bool, error) {
 		return 0, 0, false, fmt.Errorf("invalid SVG filterRes %q", raw)
 	}
 	return x, y, true, nil
+}
+
+func parseFilterNumberAttribute(node *svgNode, key string, fallback float64) (float64,error) {
+ raw, specified := node.attrs[key]
+ if !specified { return fallback,nil }
+ if strings.TrimSpace(raw)=="" { return 0,fmt.Errorf("invalid empty SVG filter %s",key) }
+ return parseFilterNumber(raw,fallback)
 }
 
 func parseFilterNumber(raw string,fallback float64)(float64,error){
@@ -5082,9 +5094,9 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 	}
 	switch primitive.name {
 	case "feOffset":
-		dx, err := parseFilterNumber(primitive.attrs["dx"], 0)
+		dx, err := parseFilterNumberAttribute(primitive,"dx",0)
 		if err != nil { return image.Rectangle{}, false, err }
-		dy, err := parseFilterNumber(primitive.attrs["dy"], 0)
+		dy, err := parseFilterNumberAttribute(primitive,"dy",0)
 		if err != nil { return image.Rectangle{}, false, err }
 		if math.Abs(dx) > 1e9 || math.Abs(dy) > 1e9 { return image.Rectangle{}, false, fmt.Errorf("SVG filter offset exceeds analysis limit") }
 		deviceX, deviceY := transform.a*dx+transform.c*dy, transform.b*dx+transform.d*dy
@@ -5168,7 +5180,7 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		// Geometry depends on scale only. Channel selectors are validated by
 		// filter execution; parseDisplacementMap's viewport-relative safety
 		// limit must not be evaluated against this possibly tiny output rect.
-		scale, err := parseFilterNumber(primitive.attrs["scale"], 0)
+		scale, err := parseFilterNumberAttribute(primitive,"scale",0)
 		if err != nil { return image.Rectangle{}, false, err }
 		// Channel values are in [0,255], so displacement is bounded by
 		// +/- scale/2 in primitive user space. Project that square support
@@ -5180,9 +5192,9 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 			math.Abs(transform.b)*radius+math.Abs(transform.d)*radius+1,
 		)
 	case "feDropShadow":
-		dx, err := parseFilterNumber(primitive.attrs["dx"], 2)
+		dx, err := parseFilterNumberAttribute(primitive,"dx",2)
 		if err != nil { return image.Rectangle{}, false, err }
-		dy, err := parseFilterNumber(primitive.attrs["dy"], 2)
+		dy, err := parseFilterNumberAttribute(primitive,"dy",2)
 		if err != nil { return image.Rectangle{}, false, err }
 		sx, sy, err := parseFilterDeviationAttribute(primitive, "stdDeviation")
 		if err != nil { return image.Rectangle{}, false, err }

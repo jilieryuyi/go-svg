@@ -1151,9 +1151,16 @@ func TestSVGFilterComponentTransferAlphaChannel(t *testing.T) {
 func TestSVGFilterComponentTransferRejectsInvalidFunctions(t *testing.T) {
 	for _, primitive := range []string{
 		`<feFuncR type="table"/>`,
+		`<feFuncR type="table"/>`,
 		`<feFuncG type="discrete" tableValues=""/>`,
 		`<feFuncB type="gamma" exponent="-1"/>`,
 		`<feFuncA type="unknown"/>`,
+		`<feFuncR type=""/>`,
+		`<feFuncR type="linear" slope=""/>`,
+		`<feFuncG type="linear" intercept=" "/>`,
+		`<feFuncB type="gamma" amplitude=""/>`,
+		`<feFuncA type="gamma" exponent=" "/>`,
+		`<feFuncR type="gamma" offset=""/>`,
 		`<feFuncR type="linear" slope="NaN"/>`,
 		`<feFuncR type="linear"/><feFuncR type="linear"/>`,
 		`<feUnknown/>`,
@@ -2258,6 +2265,10 @@ func TestSVGFilterDropShadowRejectsInvalidParameters(t *testing.T) {
 		`<feDropShadow dx="NaN"/>`,
 		`<feDropShadow stdDeviation="-1"/>`,
 		`<feDropShadow flood-opacity="1.5"/>`,
+		`<feDropShadow dx=""/>`,
+		`<feDropShadow dy=" "/>`,
+		`<feOffset dx=""/>`,
+		`<feOffset dy=" "/>`,
 		`<feDropShadow flood-color="not-a-color"/>`,
 	}
 	for _, primitive := range cases {

@@ -20812,3 +20812,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added eight malformed-value integration regressions to the existing filter_test.go; no test files added.
 - **Progress:** source and regression updates committed; test execution pending; CI pending; normative conformance acceptance pending.
 - **Next:** continue the same audit across remaining Filter Effects primitives, then perform a whole-pipeline consistency review and full validation when Actions runners execute.
+
+
+### L2183 — presence-aware numeric and enum validation across filter primitives
+
+- Added an attribute-aware numeric parser for filter primitives; omitted dx/dy retain their defaults while explicit empty values fail consistently in validation, rendering, and region analysis callsites.
+- Applied it to feOffset, feDropShadow, displacement scale, and feComponentTransfer numeric parameters.
+- feComponentTransfer function type now defaults to identity only when omitted; explicit empty type is rejected.
+- Arithmetic feComposite coefficients now distinguish omitted (zero) from explicitly empty (invalid), retaining the lower-level parser contract.
+- Added regression cases to existing filter_test.go; no test file added.
+- **Progress:** parser and regression changes committed; execution pending; CI pending; conformance acceptance pending.
+- **Next:** verify all changed callsites and audit blend/composite/color-matrix enum defaults, then run full tests when CI becomes available.
