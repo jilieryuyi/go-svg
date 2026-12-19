@@ -54895,3 +54895,21 @@ func TestSVGFilterMorphologyObjectBoundingBoxPrimitiveUnits(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterMorphologyObjectBoundingBoxNegativeOrigin(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="-8 -5 12 8"><defs><filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="objectBoundingBox" x="-7" y="-4" width="8" height="6"><feMorphology operator="dilate" radius="0.25 0.5"/></filter></defs><rect x="-4" y="-2" width="4" height="2" fill="red" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() with negative-origin objectBoundingBox: %v", err)
+	}
+	// viewBox translation maps the target to device [4,8)×[3,5).
+	// Its objectBoundingBox radii (0.25, 0.5) expand one pixel per axis.
+	for _, point := range []image.Point{{3, 4}, {6, 2}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A == 0 || got.R < 200 {
+			t.Fatalf("negative-origin morphology boundary at %v = %#v, want expanded red", point, got)
+		}
+	}
+}
