@@ -3046,7 +3046,8 @@ func sampleFilterBilinear(dst *image.RGBA, destX, destY int, src *image.RGBA, x,
 	// Reject non-finite and far-outside coordinates before converting to int.
 	// Keep a one-pixel fringe because bilinear interpolation can still sample
 	// the edge pixel when the sample point lies just outside the image.
-	maxInt := int(^uint(0) >> 1)	minInt := -maxInt - 1
+	maxInt := int(^uint(0) >> 1)
+	minInt := -maxInt - 1
 	if math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) ||
 		x < float64(bounds.Min.X)-1 || x >= float64(bounds.Max.X) ||
 		y < float64(bounds.Min.Y)-1 || y >= float64(bounds.Max.Y) ||
@@ -3578,7 +3579,8 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	// SVG number lists may omit comma-wsp when the next number starts with
 	// a sign. Parse each number lexically instead of using Fields, so values
 	// such as "1-1" and "1e-2+3" are split without confusing exponent signs.
-	kernel := make([]float64, 0, columns*rows)	for offset := 0; offset < len(raw); {
+	kernel := make([]float64, 0, columns*rows)
+	for offset := 0; offset < len(raw); {
 		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
 			offset++
 		}
