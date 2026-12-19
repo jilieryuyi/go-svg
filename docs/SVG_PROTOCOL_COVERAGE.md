@@ -13549,3 +13549,13 @@ Evidence: `paint_test.go`, `TestSVGStrokeDashArrayCustomPropertyCyclesAndNestedF
 - [ ] Compare against an independent browser.
 
 Evidence: `engine.go` computed-value switches and `paint_test.go`, `TestSVGStrokeRevertUsesInitialValues`. Runtime and browser verification remain pending.
+
+### L1900 — revert-layer rollback across importance tiers
+
+- [x] Important stylesheet `revert-layer` preserves normal declarations in the same layer.
+- [x] Important inline `revert-layer` preserves normal inline declarations.
+- [x] After important inline rollback, remaining stylesheet-important declarations still outrank normal inline declarations.
+- [ ] Execute `TestCSSRevertLayerPreservesOtherImportanceTier` and adjacent cascade tests.
+- [ ] Compare importance-tier rollback with an independent browser.
+
+Evidence: `engine.go`, `resolveCSSCascadeCandidates`; `paint_test.go`, `TestCSSRevertLayerPreservesOtherImportanceTier`. Runtime and browser verification remain pending.
