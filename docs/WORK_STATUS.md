@@ -252,3 +252,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Extended the existing grouped public-Render alpha test with a translated 90-degree rotation and explicit expected raster bounds.
 - **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
 - **Next:** L2117 — execute L2115–L2116 and compare with an independent SVG renderer.
+
+
+## L2117 — Correct rendered-alpha expectations to pixel-center clipping
+
+- Review corrected the L2115/L2116 alpha oracle: renderer clipping tests device pixel centers, not mere membership in the outward-rounded geometric bounding rectangle.
+- Updated the existing grouped test's expected opaque pixel bounds for scale, reflection, and quarter-turn rotation; no new test file.
+- **Status:** correction committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+- **Next:** L2118 — execute the corrected test and compare with an independent renderer.
