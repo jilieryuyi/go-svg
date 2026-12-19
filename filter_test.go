@@ -50844,3 +50844,53 @@ func TestSVGFilterFeImageNestedSVGNonZeroViewBoxOriginAndMeetAlignment(t *testin
 		}
 	}
 }
+
+
+// L2126: slice scales the referenced nested SVG until its viewBox covers the
+// feImage viewport, then crops according to the requested alignment.
+func TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping(t *testing.T) {
+	tests := []struct {
+		name string
+		preserve string
+		left color.NRGBA
+		right color.NRGBA
+	}{
+		{name: "xMinYMin keeps left source half", preserve: "xMinYMin slice", left: color.NRGBA{R: 255, A: 255}, right: color.NRGBA{R: 255, A: 255}},
+		{name: "xMidYMid crops both sides", preserve: "xMidYMid slice", left: color.NRGBA{R: 255, A: 255}, right: color.NRGBA{B: 255, A: 255}},
+		{name: "xMaxYMax keeps right source half", preserve: "xMaxYMax slice", left: color.NRGBA{B: 255, A: 255}, right: color.NRGBA{B: 255, A: 255}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
+				<defs>
+					<svg id="source" viewBox="10 20 2 1">
+						<rect x="10" y="20" width="1" height="1" fill="#ff0000"/>
+						<rect x="11" y="20" width="1" height="1" fill="#0000ff"/>
+					</svg>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="12">
+						<feImage href="#source" x="4" y="4" width="4" height="4" preserveAspectRatio="` + tt.preserve + `"/>
+					</filter>
+				</defs>
+				<rect width="12" height="12" fill="#00ff00" filter="url(#f)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 4; y < 8; y++ {
+				for x, want := range []color.NRGBA{tt.left, tt.left, tt.right, tt.right} {
+					got := color.NRGBAModel.Convert(img.At(4+x, y)).(color.NRGBA)
+					if got != want {
+						t.Errorf("pixel (%d,%d) = %#v, want %#v", 4+x, y, got, want)
+					}
+				}
+			}
+			for _, point := range [][2]int{{3, 5}, {8, 5}, {5, 3}, {5, 8}} {
+				got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+				if got.A != 0 {
+					t.Errorf("outside pixel %v = %#v, want transparent", point, got)
+				}
+			}
+		})
+	}
+}
