@@ -2337,3 +2337,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The test asserts the transformed clip intersection remains opaque and representative pixels outside either clip remain transparent. No new test file.
 - **Evidence:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison remain pending. Not Accepted.
 - **Next L2120:** negative/fractional filter-region edges intersecting transformed and non-zero-origin viewports.
+
+
+## L2120 — Negative fractional Filter regions and negative-origin viewport intersection
+
+- Extended the existing Filter region bounds test table in `filter_test.go`, adding two negative-coordinate cases without creating another test file.
+- Case 1 checks outward rounding of a fully negative fractional region: `[-8.25,-2.75] × [-6.5,-2.25]` → `image.Rect(-9,-7,-2,-2)`.
+- Case 2 checks intersection with a negative-origin viewport: `[-6.25,-1.75] × [-3.5,-1.25]` intersect viewport `[-5,-4,8,9)` → `image.Rect(-5,-4,-1,-1)`.
+- **Evidence:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison remain pending. Not Accepted.
+- **Next L2121:** transformed skew and non-uniform scale over negative/fractional coordinates.
