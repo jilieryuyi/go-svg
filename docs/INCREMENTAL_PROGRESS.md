@@ -2451,3 +2451,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commits: semantic correction `9303122dda9f16149443c94308c8287ad4d6e9a3`; final edge sample alignment `7f551be3c0329d4fc4510e07135b2f9082c42844`.
 - **Status:** test changes committed; independent Inkscape fixture executed; gofmt pending; Go compilation pending; focused Go tests pending; full suite pending; same-document renderer comparison pending; acceptance pending.
 - **Next L2141:** verify default objectBoundingBox primitiveUnits against explicit userSpaceOnUse for feImage and related primitives, then add consolidated regressions.
+## L2141 — feImage primitiveUnits default and objectBoundingBox regression
+
+- Added `TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox` to the existing `filter_test.go`; no new test file.
+- The first assertion compares omitted `primitiveUnits` against explicit `userSpaceOnUse` pixel-for-pixel, locking down the SVG filter default.
+- The second assertion uses percentage-valued feImage subregion coordinates against a non-square target bounding box and verifies the normalized objectBoundingBox region is applied at the expected device pixels, with exterior pixels remaining transparent.
+- **Status:** test source committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2142:** compare the same-document fragment fixture with Inkscape or another independent SVG renderer; then extend the objectBoundingBox matrix to non-zero target origins and non-uniform target dimensions.
