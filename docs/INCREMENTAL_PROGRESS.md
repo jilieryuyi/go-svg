@@ -1749,3 +1749,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2034:** verify preserveAspectRatio alignment variants (xMin/xMid/xMax and YMin/YMid/YMax) and the placement of meet letterboxing.
 
+
+
+## L2034 — nested SVG preserveAspectRatio meet alignment
+
+- Added `TestClipPathNestedSVGPreserveAspectRatioMeetAlignment` in the existing `engine_viewport_test.go`.
+- Horizontal letterboxing checks `xMinYMid meet`, `xMidYMid meet`, and `xMaxYMid meet`; vertical letterboxing checks `xMidYMin meet`, `xMidYMid meet`, and `xMidYMax meet`.
+- Fixtures use non-zero viewBox origins and assert both interior painted samples and letterbox transparency.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2035:** verify `slice` alignment and viewport clipping at the four edges, including non-centered alignments.
+
