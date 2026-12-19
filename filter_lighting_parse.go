@@ -45,29 +45,69 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 // numeric attributes before either raster execution or empty-region handling.
 
 
-func computedSVGFilterFloodColor(node *svgNode) color.Color {
-	if node == nil {
-		return color.Black
+// resolveSVGFilterColorProperty preserves author declaration metadata until
+// after var() substitution. This is required because a custom-property fallback
+// may itself produce revert/revert-layer, which must roll back the original
+// declaration's cascade layer rather than being parsed as a literal color.
+func resolveSVGFilterColorProperty(node *svgNode, key, initial string) string {
+	if node == nil || !svg11PropertyAppliesTo(node, key) {
+		return initial
 	}
-	value, specified := styleProperty(node, "flood-color")
-	if !specified {
-		return color.Black // flood-color is not inherited.
+	valid := func(raw string) bool {
+		value := strings.TrimSpace(raw)
+		switch strings.ToLower(value) {
+		case "inherit", "initial", "unset", "revert", "revert-layer", "currentcolor":
+			return true
+		}
+		return strings.Contains(strings.ToLower(value), "var(") || parseColor(value) != nil
 	}
-	value = strings.TrimSpace(value)
+	candidates := cssCascadeCandidates(node, key)
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		if valid(candidate.value) {
+			kept = append(kept, candidate)
+		}
+	}
+	if hint, exists := node.attrs[key]; exists &&
+		svgPresentationAttributeApplies(node, key) && valid(hint) {
+		kept = append(kept, cssCascadeCandidate{value: hint, layer: "\x00presentation", layerRank: -1})
+	}
+	parentStyle := inheritedSVGStyleForNode(node.parent)
+	winner, ok := resolveCSSCascadeCandidates(kept, func(raw string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(node, parentStyle.customPropertyFallback, raw, 0)
+	})
+	if !ok {
+		return initial
+	}
+	value := strings.TrimSpace(winner.value)
 	switch strings.ToLower(value) {
-	case "initial", "unset":
-		return color.Black
+	case "initial", "unset", "revert":
+		return initial
 	case "inherit":
-		return computedSVGFilterFloodColor(node.parent)
+		return resolveSVGFilterColorProperty(node.parent, key, initial)
 	case "currentcolor":
 		current := inheritedSVGStyleForNode(node).currentColor
 		if current == nil {
-			return color.Black
+			current = color.Black
 		}
-		return current
+		resolved := color.NRGBAModel.Convert(current).(color.NRGBA)
+		return fmt.Sprintf("#%02x%02x%02x", resolved.R, resolved.G, resolved.B)
 	default:
-		return parseColor(value)
+		if parseColor(value) == nil {
+			// Invalid-at-computed-value declarations become unset; they do
+			// not expose a lower-priority author declaration or hint.
+			return initial
+		}
+		return value
 	}
+}
+
+func computedSVGFilterFloodColor(node *svgNode) color.Color {
+	value := resolveSVGFilterColorProperty(node, "flood-color", "black")
+	if parsed := parseColor(value); parsed != nil {
+		return parsed
+	}
+	return color.Black
 }
 
 func isSVGFilterLightingColorWideKeyword(value string) bool {
@@ -80,27 +120,7 @@ func isSVGFilterLightingColorWideKeyword(value string) bool {
 }
 
 func computedSVGFilterLightingColor(node *svgNode) string {
-	if node == nil {
-		return "white"
-	}
-	value, specified := styleProperty(node, "lighting-color")
-	if !specified {
-		return "white" // lighting-color is not inherited.
-	}
-	value = strings.TrimSpace(value)
-	switch strings.ToLower(value) {
-	case "initial", "unset":
-		return "white"
-	case "inherit":
-		return computedSVGFilterLightingColor(node.parent)
-	case "currentcolor":
-		current := inheritedSVGStyleForNode(node).currentColor
-		if current == nil { current = color.Black }
-		resolved := color.NRGBAModel.Convert(current).(color.NRGBA)
-		return fmt.Sprintf("#%02x%02x%02x", resolved.R, resolved.G, resolved.B)
-	default:
-		return value
-	}
+	return resolveSVGFilterColorProperty(node, "lighting-color", "white")
 }
 
 func resolveSVGFilterLightingColor(primitive *svgNode, parameters *svgFilterLightingParameters) error {
