@@ -13506,3 +13506,14 @@ This matrix is scoped to pathLength/stroke-dash behavior; it does not claim 100%
 - [ ] Compare the all-zero cases with an independent SVG browser.
 
 Status: regression authored; runtime and interoperability evidence pending.
+
+### L1896 — all-zero dasharray cascade override
+
+- [x] Keep a syntactically valid zero-sum dash list available to stroke cascade validation.
+- [x] Ensure odd zero lists are repeated to an even list before stroke segmentation.
+- [x] Verify an all-zero child declaration overrides an inherited nonzero dash pattern and renders solid.
+- [x] Cover presentation-attribute and CSS style-attribute declarations in the existing `paint_test.go`.
+- [ ] Execute the focused regression and related stroke cascade / dash splitter tests.
+- [ ] Compare inherited all-zero behavior with an independent SVG browser.
+
+**Implementation note:** `splitDashRuns` already treats a zero-total pattern as a solid path. The defect was earlier in cascade validation, which had discarded the valid declaration. The parser now preserves zero entries so the existing renderer rule can be reached.
