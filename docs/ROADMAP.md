@@ -19529,8 +19529,8 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Plan:** extend the positive-filterRes Pattern FillPaint viewport matrix to cover `preserveAspectRatio="none"` with a negative nonzero viewBox origin and child geometry offset from that origin.
 - Compare the nested viewport with explicitly flattened output using independent horizontal/vertical scale factors; verify target bounds, objectBoundingBox Pattern content mapping, and transparent exterior pixels.
 - Keep the regression in the existing `filter_test.go` module suite; do not add a new test file.
-- **Status:** planned; documentation updated before implementation.
-- **Progress:** 0% implementation; 0% runtime validation; 0% independent-renderer comparison.
+- **Status:** regression source implemented and committed; documentation was updated before implementation.
+- **Progress:** 100% planned test-source authoring; 0% runtime validation; 0% independent-renderer comparison.
 - **Acceptance gate:** complete pixel-buffer equality against the flattened equivalent, explicit exterior transparency checks, then gofmt/compile/focused tests/full tests/vet when a working Go environment is available.
 - **Next L1998:** cover nested viewport transform-list composition around the independently scaled viewBox and verify the Pattern target context receives the composed matrix exactly once.
 
