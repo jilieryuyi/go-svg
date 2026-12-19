@@ -1043,3 +1043,66 @@ func TestSVGNodePaintReferenceUsesDocumentURIIdentity(t *testing.T) {
 		t.Fatalf("paint under external XML Base = (%q, %v, %v), want unresolved fragment URI and fallback", ref, fallback, valid)
 	}
 }
+
+
+// TestClassifyURIReferenceNormalizesDocumentIdentity keeps URI resource
+// comparison aligned with RFC 3986 normalization without conflating distinct
+// query strings or explicit non-default ports.
+func TestClassifyURIReferenceNormalizesDocumentIdentity(t *testing.T) {
+	tests := []struct {
+		name, raw, base, document string
+		want                     uriReferenceKind
+	}{
+		{
+			name: "scheme and host are case insensitive",
+			raw: "HTTPS://EXAMPLE.TEST/docs/main.svg#shape",
+			base: "https://example.test/docs/main.svg",
+			document: "https://example.test/docs/main.svg",
+			want: uriReferenceLocalFragment,
+		},
+		{
+			name: "relative dot segment resolves to current document",
+			raw: "./main.svg#shape",
+			base: "https://example.test/docs/main.svg",
+			document: "https://example.test/docs/main.svg",
+			want: uriReferenceLocalFragment,
+		},
+		{
+			name: "escaped unreserved path octet is equivalent",
+			raw: "https://example.test/docs/%6dain.svg#shape",
+			base: "https://example.test/docs/main.svg",
+			document: "https://example.test/docs/main.svg",
+			want: uriReferenceLocalFragment,
+		},
+		{
+			name: "query remains part of resource identity",
+			raw: "https://example.test/docs/main.svg?revision=2#shape",
+			base: "https://example.test/docs/main.svg",
+			document: "https://example.test/docs/main.svg",
+			want: uriReferenceExternal,
+		},
+		{
+			name: "same query identifies same resource",
+			raw: "https://example.test/docs/main.svg?revision=%32#shape",
+			base: "https://example.test/docs/main.svg?revision=2",
+			document: "https://example.test/docs/main.svg?revision=2",
+			want: uriReferenceLocalFragment,
+		},
+		{
+			name: "different explicit port remains external",
+			raw: "https://example.test:8443/docs/main.svg#shape",
+			base: "https://example.test/docs/main.svg",
+			document: "https://example.test/docs/main.svg",
+			want: uriReferenceExternal,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := classifyURIReference(tt.raw, tt.base, tt.document)
+			if got.kind != tt.want {
+				t.Fatalf("classifyURIReference() kind = %v, want %v (raw=%q base=%q document=%q)",
+					got.kind, tt.want, tt.raw, tt.base, tt.document)
+			}
+		})
+	}
+}
