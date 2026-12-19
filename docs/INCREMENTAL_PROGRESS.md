@@ -1486,3 +1486,20 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - The source edit was committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no test pass is claimed.
 - The previously observed GitHub Actions module-loading blocker remains non-blocking per the user's instruction and must not be counted as a test result.
+
+
+## L1989 — nested SVG viewport and viewBox Pattern mapping
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportViewBoxEquivalence` to the existing `filter_test.go`.
+- Compares a nested SVG viewport (`x/y`, explicit viewport size, `viewBox`, and `preserveAspectRatio="none"`) against equivalent flattened rectangle geometry.
+- Both scenes use the same objectBoundingBox-content Pattern and positive-filterRes FillPaint input; the regression compares every output pixel.
+- This is a targeted equivalence case for a 2:1 viewport/viewBox mapping. It does not prove all preserveAspectRatio modes or nested viewport clipping semantics.
+- No production change was made; this increment adds a regression to expose any mismatch in the existing nested viewport transform path.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** only preserveAspectRatio=`none` with exact aspect-ratio match is covered. `meet`, `slice`, all alignment keywords, overflow clipping, nested viewport transforms, and viewBox-origin offsets remain open.
+- **Next L1990:** cover preserveAspectRatio=`xMidYMid meet` with a non-matching viewport/viewBox aspect ratio; verify centering/letterboxing and viewport clipping against a manually equivalent flattened scene.
+
+### L1989 verification update
+
+- Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
+- Existing GitHub Actions package-loading failure remains non-blocking under the user's instruction and is not counted as a test result.
