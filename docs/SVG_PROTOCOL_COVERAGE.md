@@ -14074,3 +14074,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Filter primitive subregions and input dependencies:** the raster-region adapter maps the device filter region into the invocation raster, unions the resolved input regions according to primitive input slots, preserves explicitly empty named-result regions, falls back unresolved/forward named results to CURRENT, and clips the union to the filter region. feMerge unions its individual input regions; input-independent primitives use the filter region.
 - **Evidence:** `svgFilterRasterPrimitiveInputRegion`, `svgFilterRasterTileInputRegion`, `filterPrimitiveInputRegion`, invocation result-region tracking and commit clipping in `filter.go`; table-driven non-identity region regression in `filter_test.go`.
 - **Assessment:** region semantics have focused source-level regression coverage. Runtime execution remains pending, and this evidence does not establish that every primitive's pixel sampling has been migrated to Raster coordinates or that positive `filterRes` is supported.
+
+
+## Incremental conformance evidence — L1960
+
+- **feOffset:** primitive-unit `dx/dy` are transformed to device displacement and converted to invocation raster displacement by inverting the raster-to-device linear matrix before fractional bilinear sampling. Matrix translation does not affect vectors; non-uniform scale and shear/rotation are accounted for.
+- **Evidence:** feOffset branch in `filter.go`, `svgFilterDeviceVectorToRaster`, `offsetRGBAFloat`, and the affine extension to `TestSVGFilterDeviceVectorToRaster` in `filter_test.go`.
+- **Assessment:** operator-level coordinate path and source regression coverage audited. Runtime test execution and end-to-end non-identity filterRes support remain unverified; no positive-filterRes conformance claim is made.
