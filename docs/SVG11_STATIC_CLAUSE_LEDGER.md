@@ -5160,3 +5160,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Corrected the grouped tests only; implementation remains unchanged. No new test file.
 - feComponentTransfer gap matrix now records authored coverage as Authored; unverified. Runtime test execution and independent renderer comparison remain outstanding.
 - Test commit: `7b6687a453ac51f393fbea95b4d954cca8e85ddf`. Exact-head Actions #17853 was pending at initial inspection; latest exact-head status must be rechecked after documentation commits. No protocol percentage or clause acceptance changes.
+
+
+## L2253 — feMorphology zero-radius result (2026-12-20)
+
+- SVG 1.1 Second Edition §15.20 `radius`: a zero value disables the filter primitive and produces transparent black; omission is equivalent to zero.
+- The renderer previously treated `radius="0"` as identity and `radius="1 0"` / `"0 1"` as one-axis morphology. This was inconsistent with the selected SVG 1.1 edition.
+- `filter.go` now clears the output whenever either transformed radius is zero. Positive radii continue through the two-dimensional component-wise min/max implementation.
+- Public Render regressions in the existing `filter_test.go` cover both-zero, zero-X, zero-Y and omitted radius. Related SourceAlpha, color-space and gap tests now use positive two-axis radii. No new test file.
+- Status: Authored; unverified. Exact-head Actions #17860 pending with zero jobs exposed at inspection; no Test/Vet logs or independent renderer comparison. No clause accepted and no coverage percentage changes.
+- Open: rotated/sheared morphology kernel transforms, infinite constant/tile input semantics, full region interactions, and executed renderer comparison.
