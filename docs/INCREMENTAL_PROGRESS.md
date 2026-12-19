@@ -2656,3 +2656,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commits: `2dbae18d5a52889c60a1ca00e4a40adb0a2d5209`, `bb08f64761a52d06d00d859b0698d8a81baf5895`.
 - **Status:** authored/committed; runtime and static validation pending. Not Accepted.
 - **Next L2162:** verify opacity inheritance alongside nested Pattern and ancestor Group compositing; then continue Pattern acceptance review.
+
+
+
+## L2162 — Pattern opacity inheritance boundary
+
+- Existing tests already cover nested Pattern opacity, ancestor Group opacity composition, and href-derived Pattern opacity inheritance/override; avoided duplicating them.
+- Added `TestPatternOpacityInheritUsesImmediateDefinitionParent` to existing `pattern_test.go`. It proves an explicit Pattern `opacity: inherit` takes the immediate intermediate Group's initial opacity rather than leaking a more distant `defs opacity="0.5"` value.
+- Commit: `a2d7449cd6aeb1aba9b9381154a309b7b44a7fd5`.
+- **Status:** committed, unexecuted; not Accepted.
+- **Next L2163:** inspect CSS cascade on href-derived Patterns and monitor queued CI.
