@@ -15672,3 +15672,10 @@ The current implementation maps kernel offsets through the affine transform whil
 - Aligned transfer-function parsing with §9.7: all six numeric attributes are SVG `<number>` values, not restricted to [-16, 16], and gamma exponent is not specified as non-negative-only.
 - Added a dedicated finite tableValues parser with a 256-value defensive count limit; removed the artificial magnitude cap and negative-exponent rejection for component transfer only.
 - Consolidated regressions in existing `filter_test.go`. Implementation and test source are committed; test execution and independent reference-renderer parity are still unverified. Do not mark feComponentTransfer fully accepted until runtime and reference comparisons pass.
+
+
+### 2026-12-20 — ComponentTransfer color interpolation
+
+- Verified implementation resolves the computed `color-interpolation-filters` value and performs linearRGB conversion around the non-premultiplied transfer operation; explicit sRGB uses the encoded channel values directly.
+- Added a default-linearRGB versus explicit-sRGB pixel regression in the existing `filter_test.go`. Source commit: `4804c1b563193299064b5c43d0e78b79feea35b0`.
+- This closes a test-coverage gap only; the test is not considered passed until CI or a local Go test run executes it.
