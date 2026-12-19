@@ -2840,3 +2840,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added parser coverage for both lighting primitives and rendering coverage for diffuse/specular paths. Invalid-sampling preflight regressions now use NaN.
 - Commits: parser `588b8875262234afd8ab66f6fb871cc169f84e04`; geometry `4c707aba381bd483068f6891e6d03764c7e0fdae`; tests `ee3314f9bb20ac7b12d634e2159aa47fd78ccc9b`.
 - **Verification:** committed only; runtime and CI confirmation pending.
+## L2192 — Correct `feSpotLight.specularExponent` range
+
+- The W3C note explicitly says the `feSpotLight` exponent serves a different use case from the `feSpecularLighting` exponent. Its attribute definition is `<number>` with no 1–128 bound.
+- Removed 1–128 checks from spot-light parser, preflight validation, and attenuation calculation. Retained finite-number validation. The `feSpecularLighting` primitive exponent remains constrained to 1–128.
+- Added parser tests for `0`, `0.5`, `129`, and `-1`, and direct formula tests for zero, fractional, large, and negative exponents.
+- Commits: parser `8f82718274fb0fb935ad35e4a27c0d8375dd34e4`; geometry `09657333bba9ff2134c10a35951f83e484af0b57`; tests `d9e60382537b0584875368e7e800c11b713d7d92`.
+- **Verification:** changes committed; Go execution and renderer comparison pending.
