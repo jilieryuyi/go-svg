@@ -15836,3 +15836,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - The immediate feComposite arithmetic channel rule and later intermediate-surface behavior must remain separate in the ledger. The latter has unresolved cross-renderer interoperability questions; no blanket claim of SVG 1.1 acceptance is made.
 - No numeric protocol coverage percentage is published because the profile/denominator and execution/reference-renderer gates are not closed. Do not count authored but unexecuted regressions as covered acceptance.
 - Next: public Render arithmetic → color matrix → component transfer chain, with transparent-RGB and RGB-greater-than-alpha checkpoints; execute it and compare with at least one independent renderer before closing the clause slice. Tests remain grouped in `filter_test.go`.
+
+
+### L48 — Arithmetic intermediate revealed by ColorMatrix
+
+- Added a public Render regression in the existing `filter_test.go`: arithmetic creates transparent red RGB, ColorMatrix replaces alpha with one, and ComponentTransfer identity carries the visible result to final output.
+- Test name: `TestSVGCompositeArithmeticColorMatrixThenComponentTransferRevealsZeroAlphaRGB`; commit `591fa881d18a19b1aa14f5a87067876884a7b410`.
+- Runtime execution, full suite, vet/race, and independent renderer parity are pending. The expected opaque-red pixel is not yet accepted evidence. Keep the protocol coverage percentage unchanged until execution and reference comparison complete.
