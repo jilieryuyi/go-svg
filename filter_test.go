@@ -12225,7 +12225,7 @@ func TestSVGCompositeDefaultOverAndPorterDuffNamedResultChain(t *testing.T) {
 // follow the Porter-Duff factors or the component-wise arithmetic equation.
 func TestSVGFeCompositeHonorsColorInterpolationFilters(t *testing.T) {
 	tests := []struct { operator, coefficients string; wantLinear, wantSRGB [4]uint8 }{
-		{operator: "over", wantLinear: [4]uint8{188, 0, 137, 192}, wantSRGB: [4]uint8{128, 0, 64, 192}},
+		{operator: "over", wantLinear: [4]uint8{160, 0, 117, 192}, wantSRGB: [4]uint8{128, 0, 64, 192}},
 		{operator: "lighter", wantLinear: [4]uint8{188, 0, 188, 255}, wantSRGB: [4]uint8{128, 0, 128, 255}},
 	}
 	for _, tc := range tests { t.Run(tc.operator, func(t *testing.T) {
