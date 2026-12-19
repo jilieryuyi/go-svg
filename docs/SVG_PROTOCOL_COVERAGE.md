@@ -15621,3 +15621,13 @@ The current implementation maps kernel offsets through the affine transform whil
 - Added public-renderer regressions for Diffuse and Specular Lighting under anisotropic `filterRes`, affine shear, and a restricted primitive subregion.
 - Added allocation-failure regressions covering both lattice scratch surfaces and verifying temporary-pixel budget rollback when either allocation fails.
 - These tests are committed but not yet executed. They strengthen implementation coverage; they do not mark filterRes/subregion or Lighting protocol conformance complete until CI and independent reference-renderer comparisons pass.
+
+
+
+## L2234 — Lighting production-path verification gate (2026-12-20)
+
+- Rechecked the current `main` head `2e4292a98f58aa1cdf6127517ba9616a33b8aa58`: the production Diffuse/Specular path now routes through the affine sampling lattice, and consolidated `filter_test.go` regressions cover identity-grid equivalence for Distant/Point/Spot lights, affine diffuse opacity, anisotropic `filterRes` with a restricted primitive subregion, and scratch-allocation budget rollback.
+- The latest Go Actions run (#17560, run ID `50523003661`) is still `queued`; its only job has no runner assigned and no steps recorded. Earlier superseded same-ref runs were cancelled by the workflow concurrency policy. Neither state is a passing test result or a code failure.
+- Confirmed `go.mod` declares `github.com/jilieryuyi/go-svg`, matching the repository import path. The older module-path mismatch note elsewhere in this inventory must not be treated as a current diagnosis without a fresh failing log.
+- **Status:** source implementation and regression authoring present; runtime tests, vet, race checks, and independent-renderer parity remain unverified. No Lighting protocol slice is accepted as complete on source inspection alone.
+- **Next:** once a runner starts, inspect the complete job log; fix any actual compile/test/vet failure before adding more implementation. Then extend affine Lighting checks to non-zero/negative raster origins, degenerate/extreme transforms, clipping order, and independent-renderer output comparison.
