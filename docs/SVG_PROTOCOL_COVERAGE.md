@@ -14851,3 +14851,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 - Added TestDisplacementMapBilinearSamplingAllFourSourceEdges in filter_test.go. Independently samples across left/right/top/bottom boundaries using a constant 2×2 source and checks the half-weight premultiplied RGBA result.
 - Evidence: regression test authored and committed; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+## L2093 — Filter-region clipping and DisplacementMap subregion
+
+- Added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filter_test.go.
+- Public Render checks final clipping to filter region [2,6)×[0,3), while feFlood map content is limited to [3,5)×[0,3). Samples immediately outside and inside the map subregion are checked for opposite displacement directions.
+- Evidence: test authored and committed; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; pixel expectations are provisional until executed and compared.
