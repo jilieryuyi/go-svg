@@ -21189,3 +21189,55 @@ func TestClipPathResourceAndChildClipPathsComposeAcrossSiblingUnion(t *testing.T
 		}
 	}
 }
+
+
+// L2017: recursive clipPath resource references must terminate without
+// allowing cyclic resource geometry to leak into the final clipping mask.
+func TestClipPathSelfAndMutualResourceCyclesTerminate(t *testing.T) {
+	cases := []struct {
+		name string
+		defs string
+		clip string
+	}{
+		{
+			name: "self reference",
+			defs: `<clipPath id="a" clipPathUnits="userSpaceOnUse" clip-path="url(#a)">
+				<rect x="1" y="1" width="4" height="4"/>
+			</clipPath>`,
+			clip: "a",
+		},
+		{
+			name: "mutual reference",
+			defs: `<clipPath id="a" clipPathUnits="userSpaceOnUse" clip-path="url(#b)">
+				<rect x="1" y="1" width="4" height="4"/>
+			</clipPath>
+			<clipPath id="b" clipPathUnits="userSpaceOnUse" clip-path="url(#a)">
+				<rect x="1" y="1" width="4" height="4"/>
+			</clipPath>`,
+			clip: "a",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs>` + tc.defs + `</defs>
+				<rect width="8" height="8" fill="red" clip-path="url(#` + tc.clip + `)"/>
+				<rect x="6" y="6" width="1" height="1" fill="blue"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(cyclic clipPath): %v", err)
+			}
+			for _, point := range [][2]int{{2, 2}, {3, 3}} {
+				got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+				if got.A != 0 {
+					t.Errorf("cyclic clipPath painted at %v: %#v, want transparent", point, got)
+				}
+			}
+			unrelated := color.NRGBAModel.Convert(img.At(6, 6)).(color.NRGBA)
+			if unrelated.B < 180 || unrelated.A < 240 {
+				t.Errorf("unrelated sibling paint = %#v, want opaque blue", unrelated)
+			}
+		})
+	}
+}
