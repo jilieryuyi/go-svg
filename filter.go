@@ -1436,7 +1436,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	resultRegions:=map[string]image.Rectangle{}
 	current:=source
 	currentRegion:=region
-	var sourceAlpha *image.RGBA
 	paintInputs := make(map[string]*image.RGBA, 2)
 	var emptyBackground *image.RGBA
 	transparentBackground := func() (*image.RGBA, error) {
