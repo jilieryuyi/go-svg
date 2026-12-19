@@ -19935,3 +19935,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Keeps the enclosing userSpaceOnUse Filter region fixed while varying the GaussianBlur primitive's explicit subregion and `stdDeviation`.
 - Asserts primitive output is clipped to its own subregion, changing blur spread affects pixels inside the fixed subregion, and widening the primitive subregion changes the raster without escaping the Filter region.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2057 — Filter primitive result references and implicit chain input
+
+- Added `TestSVGFilterImplicitAndExplicitPrimitiveResultChainEquivalence` to the existing `filter_test.go`.
+- Compares a three-primitive chain using the implicit previous-result input against the equivalent explicit `in="shifted"` reference, while the final primitive consumes a separately named intermediate result.
+- Checks complete raster equality, ordered output placement, and absence of stale source/intermediate pixels.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
