@@ -3200,3 +3200,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **CI checkpoint:** latest three main runs remain `queued` with no conclusion; no runner logs or test output exist. This is neither a pass nor a failure.
 - **Plan status:** Filter Background source/inventory reconciliation 100%; executable C3/C4 acceptance 0%; complete SVG 1.1 denominator and clause closure 0%; full Go/vet/race and renderer acceptance 0%.
 - **Next:** use the first available runner to execute the existing Background, Filter, Pattern, and Lighting test groups; triage actual output before authoring more overlapping regressions.
+
+
+## 2026-12-20 — L2226 Filter inventory stale-status cleanup
+
+- Cross-checked the top-level Filter Effects row against the dedicated Background Inputs row and Phase C plan.
+- Removed the obsolete statement that Phase C Background inputs are still under development. The Filter Effects row now distinguishes the broader incomplete Filter Effects module and unaccepted Lighting implementations from the separately tracked Background C1-C4 source paths / C5 validation gate.
+- No runtime behavior or test source changed; this is a consistency correction so the protocol inventory does not simultaneously claim C1-C4 implemented and Background Phase C generally unimplemented.
+- **Validation:** latest main Actions runs are still queued without runner assignment or logs. No Go test result can be inferred.
+- **Plan status:** inventory consistency correction 100%; Filter Effects runtime acceptance remains open; SVG 1.1 clause denominator and full conformance closure remain open.
+- **Next:** resume clause-level implementation only after executable feedback becomes available; prioritize the already-authored Lighting affine-boundary probes and Background/Filter focused suites rather than expanding duplicate source-only tests.
