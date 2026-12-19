@@ -2091,3 +2091,25 @@ func TestDuplicateMaskIDUsesFinalResource(t *testing.T) {
 		t.Fatalf("final Mask target was not used: %#v, want opaque red", got)
 	}
 }
+
+
+func TestMaskCSSReferenceRespectsDocumentURIIdentity(t *testing.T) {
+	root := &svgNode{documentBaseURI: "https://example.test/art.svg"}
+	maskConsumer := &svgNode{
+		name: "rect", parent: root,
+		effectiveBaseURI: "https://example.test/art.svg",
+	}
+	if got := svgNodeCSSURLReference(maskConsumer, "url(https://example.test/art.svg#mask)"); got != "mask" {
+		t.Fatalf("same-document Mask URL = %q, want mask", got)
+	}
+	if got := svgNodeCSSURLReference(maskConsumer, "url(https://cdn.example.test/other.svg#mask)"); got != "" {
+		t.Fatalf("external-document Mask URL = %q, want unresolved", got)
+	}
+	externalBaseConsumer := &svgNode{
+		name: "rect", parent: root,
+		effectiveBaseURI: "https://cdn.example.test/fragment.svg",
+	}
+	if got := svgNodeCSSURLReference(externalBaseConsumer, "url(#mask)"); got != "" {
+		t.Fatalf("Mask fragment under external XML Base = %q, want unresolved", got)
+	}
+}
