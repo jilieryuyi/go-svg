@@ -6173,7 +6173,7 @@ func TestSVGGradientStopCascadeRollback(t *testing.T) {
 
 func TestSVGPaintServerCustomPropertyResolvesInDocumentURIContext(t *testing.T) {
 	const baseURI = "https://example.test/art.svg"
-	render := func(t *testing.T, customProperty, consumerAttrs, expectedFill string) []byte {
+	render := func(t *testing.T, customProperty, consumerAttrs string) []byte {
 		t.Helper()
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" style="--paint: ` + customProperty + `">
 			<defs><linearGradient id="paint"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/></linearGradient></defs>
@@ -6187,16 +6187,16 @@ func TestSVGPaintServerCustomPropertyResolvesInDocumentURIContext(t *testing.T) 
 	}
 
 	t.Run("absolute URI to current document resolves Gradient", func(t *testing.T) {
-		got := render(t, "url(https://example.test/art.svg#paint)", `style="fill: var(--paint) blue"`, "")
-		want := render(t, "url(#paint)", `style="fill: var(--paint) blue"`, "")
+		got := render(t, "url(https://example.test/art.svg#paint)", `style="fill: var(--paint) blue"`)
+		want := render(t, "url(#paint)", `style="fill: var(--paint) blue"`)
 		if !bytes.Equal(got, want) {
 			t.Fatal("same-document absolute URI supplied through var() did not resolve to the local Gradient")
 		}
 	})
 
 	t.Run("XML Base externalizes fragment and uses fallback", func(t *testing.T) {
-		got := render(t, "url(#paint)", `xml:base="https://cdn.example.test/other.svg" style="fill: var(--paint) blue"`, "")
-		want := render(t, "url(#missing)", `style="fill: var(--paint) blue"`, "")
+		got := render(t, "url(#paint)", `xml:base="https://cdn.example.test/other.svg" style="fill: var(--paint) blue"`)
+		want := render(t, "url(#missing)", `style="fill: var(--paint) blue"`)
 		if !bytes.Equal(got, want) {
 			t.Fatal("fragment under external XML Base incorrectly resolved to the local Gradient instead of using fallback")
 		}
