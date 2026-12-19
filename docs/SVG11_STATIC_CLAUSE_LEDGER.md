@@ -4962,3 +4962,8 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 ### L2202 — feColorMatrix linearRGB extended-input path review
 
 The current implementation evaluates the 4x5 matrix in float64 in the selected interpolation space, with clamping only after each output row. This preserves valid extended RGB values from arithmetic composite inputs until matrix evaluation. The helper and its regression were formatting-normalized in existing files; this is not new normative coverage. Source review is complete, but formatting execution, Go tests, vet/race, and independent-renderer evidence remain pending. Commits: b84344703f66bbd95d6f802ebc04d842bc304e70, f330b2ef8c145a783fe8e6b012832fba074573f8.
+
+
+### L2202 — linearRGB matrix regression expected-value correction
+
+The authored extended-input fixture represents unassociated sRGB red 2. Applying the sRGB transfer curve, the 0.2 matrix coefficient, the inverse transfer curve, and alpha premultiplication yields a red byte of 64, not 43. The expected value was corrected in filter_test.go (commit 567dc2502b16ee7dcfe419db3622364ee43cc789). This is arithmetic review only; execution and independent renderer verification remain pending.
