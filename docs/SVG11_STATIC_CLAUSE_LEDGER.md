@@ -4909,3 +4909,13 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - This is a diagnostic reproduction, not a Go test run, CI result, or independent browser-renderer comparison. L2212/L2213 remain unaccepted until actual execution.
 - The candidate correction must derive boundary support from transformed sample positions while preserving normative SVG 1.1 coefficient tables for identity/axis-aligned cases. Validate rotation, shear, reflection, corners, and anisotropic kernel units before changing production code.
 - **Evidence state:** static numerical audit only; implementation 0%; Go execution, vet, CI, independent renderer comparison pending. Not Accepted.
+
+
+## L2227 — Lighting implicit kernel-grid resampling requirement
+
+- SVG 1.1 Second Edition §15.14 states that `kernelUnitLength` establishes an implicit pixel grid in filter-effects coordinates. If that grid does not match the filter image grid, the input is temporarily rescaled to the kernel grid, Sobel is applied there, and the result is resampled back; bilinear or bicubic interpolation is recommended for high-quality viewers.
+- The current implementation directly samples transformed offsets in the device raster and chooses Sobel support tables from device-space edge flags. This does not establish equivalence to the normative resampling pipeline for arbitrary affine transforms.
+- A static numerical mirror of the current algorithm on the L2218 quarter-turn constant-alpha fixture yields a non-zero derivative at the top-left device corner. This is diagnostic evidence only; no Go test or CI result is claimed.
+- A table-index rotation is insufficient for shear and fractional anisotropic support. Track the full resample → kernel-grid Sobel → resample-back path as L8 in `FILTER_LIGHTING_PLAN.md`.
+- **Evidence state:** normative requirement audited; diagnostic model completed; production correction, Go execution, and independent renderer comparison remain open.
+- Normative reference: https://www.w3.org/TR/SVG11/filters.html#feDiffuseLighting
