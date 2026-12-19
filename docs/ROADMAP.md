@@ -19254,3 +19254,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Positive `filterRes` remains disabled: SourceGraphic production, all primitive coordinate paths, and final composition are not yet connected as one raster-space pipeline.
 - **Status:** producer source complete; runtime execution, formatting, compilation, vet, independent-renderer comparison, and formal acceptance pending.
 - **Next L1958:** migrate SourceGraphic via device scratch + invocation materialization, then derive SourceAlpha from the rasterized source.
+
+
+### L1958 — SourceGraphic / SourceAlpha raster input migration
+
+- Render SourceGraphic into a bounded device-space scratch surface, clip it to the filter region, and materialize it into the invocation raster via `setSourceDeviceInput`.
+- Publish the materialized raster as both SourceGraphic and CURRENT. Derive SourceAlpha lazily from that raster source, never from the pre-resampled device scratch.
+- Add grouped invocation tests for non-zero device origins, non-identity raster dimensions, alpha-channel identity, duplicate publication, mismatched bounds, and closed invocation handling.
+- The existing filter execution still creates an identity raster context; this increment does not enable positive `filterRes`. Primitive coordinate paths and final composition remain incomplete.
+- **Status:** implementation and focused test source complete; gofmt, compilation, runtime tests, independent-renderer comparison, and formal acceptance pending.
+- **Next L1959:** audit SourceGraphic-dependent primitive coordinates and region tracking; establish an end-to-end raster-space regression before considering positive `filterRes` activation.
