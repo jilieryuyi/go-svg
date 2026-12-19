@@ -45848,3 +45848,74 @@ func TestSVGFilterInvocationMaterializeDeviceInputRejectsMismatchedAndClosed(t *
 		t.Fatal("expected closed invocation to be rejected")
 	}
 }
+
+
+// L1958: SourceGraphic is rendered in device space, then published in the
+// invocation raster; SourceAlpha must be derived from that materialized image.
+func TestSVGFilterInvocationSetsRasterSourceAndDerivesSourceAlpha(t *testing.T) {
+	deviceBounds := image.Rect(7, 13, 11, 17)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 8, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer invocation.Close()
+
+	device := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			device.SetRGBA(x, y, color.RGBA{R: 180, G: 70, B: 25, A: 123})
+		}
+	}
+	source, err := invocation.setSourceDeviceInput(device)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := source.Bounds(), context.rasterBounds(); got != want {
+		t.Fatalf("SourceGraphic bounds = %v, want raster bounds %v", got, want)
+	}
+	if invocation.source != source || invocation.current != source {
+		t.Fatal("materialized SourceGraphic was not published as source and CURRENT")
+	}
+	alpha, err := invocation.lookup("SourceAlpha")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if alpha.Bounds() != source.Bounds() {
+		t.Fatalf("SourceAlpha bounds = %v, want %v", alpha.Bounds(), source.Bounds())
+	}
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			s := source.RGBAAt(x, y)
+			a := alpha.RGBAAt(x, y)
+			if a.A != s.A || a.R != 0 || a.G != 0 || a.B != 0 {
+				t.Fatalf("SourceAlpha at (%d,%d) = %#v, SourceGraphic = %#v", x, y, a, s)
+			}
+		}
+	}
+	if _, err := invocation.setSourceDeviceInput(device); err == nil {
+		t.Fatal("expected duplicate SourceGraphic publication to be rejected")
+	}
+}
+
+func TestSVGFilterInvocationSetSourceDeviceInputRejectsMismatchedAndClosed(t *testing.T) {
+	deviceBounds := image.Rect(3, 5, 6, 8)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 6, 6)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := invocation.setSourceDeviceInput(image.NewRGBA(image.Rect(0, 0, 2, 2))); err == nil {
+		t.Fatal("expected mismatched device bounds to be rejected")
+	}
+	invocation.Close()
+	if _, err := invocation.setSourceDeviceInput(image.NewRGBA(deviceBounds)); err == nil {
+		t.Fatal("expected closed invocation to be rejected")
+	}
+}
