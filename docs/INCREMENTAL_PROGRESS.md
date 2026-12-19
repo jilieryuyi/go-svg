@@ -3923,3 +3923,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This closes the attribute-presence distinction at the SVG input boundary without creating another test file.
 - Commit: `7496c247c4a1d79755d93ecd3c03de0126013e72`.
 - Validation: authored, not executed; CI has not provided an executable job for the current commits.
+
+
+### L1975 — feMorphology axis-aligned target scale regression (2026-12-20)
+
+- Added `TestSVGFilterMorphologySupportsAxisAlignedTargetScale` to the existing `filter_test.go`.
+- The SVG-level test verifies a `scale(2)` target remains supported and that a radius-one dilation expands by two device pixels. This complements the fail-closed rotation/shear cases with a positive axis-aligned affine case.
+- Commit: `0a88834ca5010660ba13693221f2e5d649d43ada`.
+- Validation: authored, not executed; no current-head CI job result is available yet.
