@@ -3485,3 +3485,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Status: source review 100%; gofmt execution pending; focused/full Go tests, vet/race, and independent renderer comparison all 0% executed. Authored regression is not accepted until it runs.
 - Actions run #17625 (50528672971) is pending with no job evidence; earlier attempts are cancelled. No CI failure log exists to repair and no passing result is claimed.
 - Next: get a real test run for the current main head, then add one public-Render integration regression for arithmetic output consumed by color matrix and component transfer, keeping it in filter_test.go.
+
+
+## 2026-12-20 — L2202 linearRGB expected-pixel correction
+
+- Independently recomputed the new feColorMatrix linearRGB extended-input fixture. For unassociated sRGB red 2, linear input is approximately 4.95385; multiplying by 0.2 gives 0.99077; encoding and premultiplying by alpha 64/255 rounds to 64.
+- Corrected the expected red channel from 43 to 64 in filter_test.go. Commit: 567dc2502b16ee7dcfe419db3622364ee43cc789.
+- This fixes the test oracle only; the regression remains unexecuted and is not accepted. Full Go validation and independent renderer comparison remain pending.
