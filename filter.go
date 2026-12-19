@@ -4045,6 +4045,44 @@ func parseCompositeCoefficient(raw string) (float64, error) {
 
 // parseSVGFilterRes parses SVG 1.1's number-optional-number filterRes.
 // Values are truncated toward zero after checking the non-negative constraint.
+// svgFilterRasterSpace maps the user-space filter region to the explicitly
+// requested SVG 1.1 intermediate raster. The raster origin is always (0,0);
+// the inverse mapping is used when sampling the completed result back into
+// the device-space destination.
+type svgFilterRasterSpace struct {
+	userBounds image.Rectangle
+	rasterBounds image.Rectangle
+	userToRaster matrix
+	rasterToUser matrix
+}
+
+func newSVGFilterRasterSpace(userBounds image.Rectangle, width, height int) (svgFilterRasterSpace, error) {
+	if userBounds.Empty() || width <= 0 || height <= 0 {
+		return svgFilterRasterSpace{}, fmt.Errorf("invalid SVG filter raster dimensions")
+	}
+	w, h := uint64(width), uint64(height)
+	if w > uint64(maxTemporarySurfacePixels) || h > uint64(maxTemporarySurfacePixels) ||
+		(h != 0 && w > uint64(maxTemporarySurfacePixels)/h) {
+		return svgFilterRasterSpace{}, ErrTemporaryPixelLimit
+	}
+	userWidth, userHeight := float64(userBounds.Dx()), float64(userBounds.Dy())
+	scaleX, scaleY := float64(width)/userWidth, float64(height)/userHeight
+	if !finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) || scaleX <= 0 || scaleY <= 0 {
+		return svgFilterRasterSpace{}, fmt.Errorf("invalid SVG filter raster transform")
+	}
+	toRaster := matrix{a: scaleX, d: scaleY, e: -float64(userBounds.Min.X)*scaleX, f: -float64(userBounds.Min.Y)*scaleY}
+	toUser := matrix{a: 1/scaleX, d: 1/scaleY, e: float64(userBounds.Min.X), f: float64(userBounds.Min.Y)}
+	if !toRaster.finite() || !toUser.finite() {
+		return svgFilterRasterSpace{}, fmt.Errorf("non-finite SVG filter raster transform")
+	}
+	return svgFilterRasterSpace{
+		userBounds: userBounds,
+		rasterBounds: image.Rect(0, 0, width, height),
+		userToRaster: toRaster,
+		rasterToUser: toUser,
+	}, nil
+}
+
 func parseSVGFilterRes(raw string) (int, int, bool, error) {
 	i := skipSVGWhitespace(raw, 0)
 	if i == len(raw) {
