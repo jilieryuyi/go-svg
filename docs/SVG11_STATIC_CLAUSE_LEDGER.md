@@ -4603,3 +4603,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Replaced it with `TestFilterPrimitiveInputRegionFeMergeWithoutReferencedNodesUsesFilterRegion`. The grouped test covers both no children and descriptive-only children (`title`, `desc`, `metadata`), all of which provide no referenced input images.
 - This is a test expectation correction; no production behavior changed in L2169.
 - **Evidence state:** test authored; runtime execution and renderer parity pending. Not Accepted.
+
+
+## L2170 — empty feMerge named-result propagation
+
+- Audited `svgFilterRasterInvocation.commitPrimitive`: it clips the completed surface to the primitive region, commits it as CURRENT, and records both the surface and region for a non-empty `result` name. The empty `feMerge` path allocates a cleared output surface and executes zero merge operations, so its output remains transparent black while its named result is still committed.
+- Extended the existing `TestSVGFilterMergeAllowsNoMergeNodes` table with a case where all merge nodes are excluded by conditional processing, the empty merge is stored as `result="empty"`, and a following `feOffset` consumes that result. The expected rendered pixel remains transparent.
+- This is authored regression coverage, not a runtime pass. Independent renderer comparison remains pending.
+- **Evidence state:** source-path audit and test authored; execution pending. Not Accepted.
