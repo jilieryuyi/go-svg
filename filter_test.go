@@ -9896,6 +9896,40 @@ func renderComponentTransferFixture(t *testing.T, filterBody, fill string) color
 	return img.RGBAAt(4, 4)
 }
 
+// The initial color-interpolation-filters value is linearRGB. Component
+// transfer must run on linear-light, unassociated channels by default, while
+// an explicit sRGB value must preserve gamma-encoded channel arithmetic.
+func TestRenderComponentTransferHonorsColorInterpolationFilters(t *testing.T) {
+	render := func(filterAttrs string) color.RGBA {
+		t.Helper()
+		svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+			<defs><filter id="f" ` + filterAttrs + `><feComponentTransfer>
+				<feFuncR type="linear" slope="0.5" intercept="0"/>
+				<feFuncG type="linear" slope="0.5" intercept="0"/>
+				<feFuncB type="linear" slope="0.5" intercept="0"/>
+			</feComponentTransfer></filter></defs>
+			<rect width="4" height="4" fill="#808080" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 4, 4
+		img, err := Render(svg, opts)
+		if err != nil { t.Fatalf("Render(%q): %v", filterAttrs, err) }
+		return img.RGBAAt(2, 2)
+	}
+
+	linear := render("")
+	srgb := render(`color-interpolation-filters="sRGB"`)
+	if linear.R < 88 || linear.R > 100 || linear.G != linear.R || linear.B != linear.R || linear.A != 255 {
+		t.Fatalf("default linearRGB component transfer = %#v, want opaque gray near 94", linear)
+	}
+	if srgb.R < 60 || srgb.R > 68 || srgb.G != srgb.R || srgb.B != srgb.R || srgb.A != 255 {
+		t.Fatalf("explicit sRGB component transfer = %#v, want opaque gray near 64", srgb)
+	}
+	if linear.R <= srgb.R+20 {
+		t.Fatalf("linearRGB result %d should be brighter than sRGB result %d", linear.R, srgb.R)
+	}
+}
+
 func TestRenderComponentTransferTableAndDiscreteExactSamples(t *testing.T) {
 	tests := []struct {
 		name, function string
