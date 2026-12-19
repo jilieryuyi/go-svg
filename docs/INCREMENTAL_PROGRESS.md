@@ -1655,9 +1655,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 ## L2014 — ClipPath resource-ancestor inheritance boundary
 
-- Added \`TestClipPathInheritsFromResourceAncestorsNotReferencingElement\` for resource-vs-target conflicts in inherited clip-rule, custom-property resolution, and visibility.
+- Added `TestClipPathInheritsFromResourceAncestorsNotReferencingElement` for resource-vs-target conflicts in inherited clip-rule, custom-property resolution, and visibility.
 - **Status:** regression authoring 100%; implementation change 0% (pending runtime evidence); gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; independent-renderer comparison 0%; acceptance 0%.
-- **Next L2015:** inspect clipPath's own \`clip-path\` and child-level \`clip-path\` inheritance/intersection behavior, including the rule that clipPath resources do not inherit clipping paths from their document ancestors.
+- **Next L2015:** inspect clipPath's own `clip-path` and child-level `clip-path` inheritance/intersection behavior, including the rule that clipPath resources do not inherit clipping paths from their document ancestors.
 
 ### L2014 verification update
 
