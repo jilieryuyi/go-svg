@@ -13350,3 +13350,14 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Execute focused L1883 Go regression and related Marker cleanup tests.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### Filter reference-scope counter cleanup and same-context retry (L1884)
+- [x] Exercise a Filter invocation that fails while resolving an `feImage` fragment.
+- [x] Assert the Filter stack, nested use/clip stacks, temporary pixel allocation, and render-wide `activeReferenceScopes` all return to baseline.
+- [x] Repair the missing target and retry with the same render state.
+- [x] Assert the successful retry also leaves every scope and allocation counter at baseline.
+- [x] Extend the existing retry regression in `filter_test.go`; no new test file.
+- [ ] Execute focused L1884 Filter failure/retry and auxiliary-surface cleanup tests.
+
+Protocol acceptance remains pending runtime validation.
