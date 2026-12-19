@@ -20777,3 +20777,38 @@ func TestClipPathUseDirectReferenceValidationAndRecursion(t *testing.T) {
 		}
 	})
 }
+
+
+// L2010: every SVG 1.1 directly referenceable clipPath child geometry kind
+// is accepted through both href and legacy xlink:href spellings.
+func TestClipPathUseDirectGeometryKindsAndHrefSpellings(t *testing.T) {
+	cases := []struct {
+		name, definition string
+	}{
+		{name: "path", definition: `<path id="shape" d="M1 1 H7 V7 H1 Z"/>`},
+		{name: "text", definition: `<text id="shape" x="1" y="7" font-size="6">X</text>`},
+		{name: "rect", definition: `<rect id="shape" x="1" y="1" width="6" height="6"/>`},
+		{name: "circle", definition: `<circle id="shape" cx="4" cy="4" r="3"/>`},
+		{name: "ellipse", definition: `<ellipse id="shape" cx="4" cy="4" rx="3" ry="2"/>`},
+		{name: "line", definition: `<line id="shape" x1="1" y1="1" x2="7" y2="7"/>`},
+		{name: "polygon", definition: `<polygon id="shape" points="1,1 7,1 4,7"/>`},
+		{name: "polyline", definition: `<polyline id="shape" points="1,1 7,1 4,7"/>`},
+	}
+	for _, tc := range cases {
+		for _, attr := range []string{"href", "xlink:href"} {
+			t.Run(tc.name+"/"+attr, func(t *testing.T) {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="10" height="10">
+					<defs>` + tc.definition + `
+						<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+							<use ` + attr + `="#shape"/>
+						</clipPath>
+					</defs>
+					<rect width="10" height="10" fill="red" clip-path="url(#clip)"/>
+				</svg>`)
+				if _, err := Render(src, Options{Width: 10, Height: 10}); err != nil {
+					t.Fatalf("Render(direct %s reference via %s): %v", tc.name, attr, err)
+				}
+			})
+		}
+	}
+}
