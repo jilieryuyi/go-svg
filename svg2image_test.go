@@ -2500,3 +2500,41 @@ func TestCSSCustomPropertiesAcrossNestedUseInstances(t *testing.T) {
 		assertSame("nested use override isolation", got, want)
 	})
 }
+
+
+// L1872: a recursive <use> reference terminates at the active instance
+// boundary while preserving paint from non-recursive siblings.
+func TestRecursiveUseReferenceTerminatesAndKeepsSiblingPaint(t *testing.T) {
+	render := func(source string) image.Image {
+		t.Helper()
+		img, err := Render([]byte(source), Options{Width: 48, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+	got := render(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">
+		<defs>
+			<g id="recursive">
+				<rect x="2" y="3" width="18" height="18" fill="red"/>
+				<use href="#recursive" x="4" y="4"/>
+				<circle cx="34" cy="12" r="8" fill="blue"/>
+			</g>
+		</defs>
+		<use href="#recursive"/>
+	</svg>`)
+	want := render(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="32">
+		<rect x="2" y="3" width="18" height="18" fill="red"/>
+		<circle cx="34" cy="12" r="8" fill="blue"/>
+	</svg>`)
+	for y := 0; y < 32; y++ {
+		for x := 0; x < 48; x++ {
+			gr, gg, gb, ga := got.At(x, y).RGBA()
+			wr, wg, wb, wa := want.At(x, y).RGBA()
+			if gr != wr || gg != wg || gb != wb || ga != wa {
+				t.Fatalf("recursive use termination differs at (%d,%d): got %#v want %#v",
+					x, y, got.At(x, y), want.At(x, y))
+			}
+		}
+	}
+}
