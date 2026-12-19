@@ -24523,7 +24523,7 @@ func TestParseSVGFilterLightingDistinguishesOmittedAndZeroLimitingCone(t *testin
 
 
 func TestParseSVGFilterSpotLightAcceptsFiniteNumberFocusExponent(t *testing.T) {
-	for _, exponent := range []string{"0", "0.5", "129", "-1"} {
+	for _, exponent := range []string{"0", "0.5", "129", "-1", "1e308", "-1e308"} {
 		t.Run(exponent, func(t *testing.T) {
 			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
 				lightingNode("feSpotLight", map[string]string{"specularExponent": exponent})))
@@ -24546,7 +24546,7 @@ func TestSVGFilterSpotLightFactorUsesUnrestrictedFiniteExponent(t *testing.T) {
 	for _, test := range []struct {
 		exponent float64
 		want float64
-	}{{0, 1}, {0.5, math.Sqrt(0.5)}, {129, math.Pow(math.Sqrt(0.5), 129)}, {-1, math.Sqrt(2)}, {-1e6, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}} {
+	}{{0, 1}, {0.5, math.Sqrt(0.5)}, {129, math.Pow(math.Sqrt(0.5), 129)}, {-1, math.Sqrt(2)}, {-1e6, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}, {-1e308, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}} {
 		got, err := svgFilterSpotLightFactor(light, target, surface, test.exponent, nil)
 		if err != nil {
 			t.Fatalf("exponent %v: %v", test.exponent, err)
@@ -24598,7 +24598,7 @@ func TestSVGFilterLightingNegativeSpotExponentSaturatesWithoutOverflow(t *testin
 				light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
 					"x": 1.5, "y": 1.5, "z": 10,
 					"pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0,
-					"specularExponent": -1e6,
+					"specularExponent": -1e308,
 				}},
 			}
 			var err error
