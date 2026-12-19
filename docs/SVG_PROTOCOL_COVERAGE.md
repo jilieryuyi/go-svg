@@ -13609,3 +13609,17 @@ Evidence: `engine.go`, `resolveSVGStrokeCascade` and `styleFor`; `paint_test.go`
 - [ ] Compare direct/fallback revert and layered revert-layer with an independent browser.
 
 Evidence: engine.go, resolveSVGMaskTypeCascade and styleFor; mask_test.go, TestSVGMaskTypeVarCSSWideKeywordsPreserveCascade. Source audit, production change, and regression authoring complete; runtime verification pending.
+
+
+### L1905 — color-interpolation-filters CSS-wide rollback
+
+- [x] Preserve author cascade candidate metadata through var() substitution.
+- [x] Roll back fallback-generated revert-layer to the preceding stylesheet layer.
+- [x] Restore the SVG presentation hint after all author layers are rolled back.
+- [x] Resolve direct and fallback-generated author-origin revert to the initial linearRGB value in the author-only origin model.
+- [x] Resolve invalid-at-computed-value declarations as unset/inherited.
+- [x] Keep focused tests in existing filter_test.go.
+- [ ] Execute TestSVGFilterColorInterpolationFiltersVarCSSWideCascade and adjacent filter tests.
+- [ ] Compare layered rollback and presentation-hint fallback with an independent browser.
+
+Evidence: engine.go, resolveSVGColorInterpolationFiltersCascade and styleFor; filter_test.go, TestSVGFilterColorInterpolationFiltersVarCSSWideCascade. Source audit, production change, and regression authoring complete; runtime verification pending.
