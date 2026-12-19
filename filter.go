@@ -1653,7 +1653,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
-			sx, sy, e = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
+			sx, sy, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, sx, sy, true)
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG filter blur deviation exceeds limit") }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
@@ -5354,6 +5354,18 @@ func resampleFilterSurfaceToDevice(dst, src *image.RGBA, space svgFilterRasterSp
 // existing user-to-device transform. Filter primitive geometry can then be
 // evaluated in the intermediate raster coordinate system without changing
 // the original element transform.
+// svgFilterRasterPrimitiveRadii converts primitive-unit radii into the
+// active intermediate-raster pixel axes. The existing separable kernels can
+// represent axis-aligned transforms and isotropic rotations, but must reject
+// general shear/anisotropic rotation rather than silently approximate them.
+func svgFilterRasterPrimitiveRadii(context svgFilterSurfaceContext, userToDevice matrix, x, y float64, allowIsotropicRotation bool) (float64, float64, error) {
+	rasterMatrix, err := svgFilterRasterMatrix(context.rasterSpace, userToDevice)
+	if err != nil {
+		return 0, 0, err
+	}
+	return filterPrimitiveDeviceRadii(rasterMatrix, x, y, allowIsotropicRotation)
+}
+
 func svgFilterRasterMatrix(space svgFilterRasterSpace, userToDevice matrix) (matrix, error) {
 	if !userToDevice.finite() || !space.userToRaster.finite() || space.userBounds.Empty() || space.rasterBounds.Empty() {
 		return matrix{}, fmt.Errorf("invalid SVG filter raster matrix input")
