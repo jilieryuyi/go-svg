@@ -2582,3 +2582,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `201efa9ecff0d2af416f062f723ff444de7cea99`.
 - **Status:** test authored and committed; gofmt, compilation, focused tests, full suite, and independent renderer comparison not run. Latest GitHub Actions Go workflow was queued, with no result yet.
 - **Next L2155:** inspect textPath and remaining fragment-URL consumers, then expand regression coverage only where the audit finds a gap.
+
+
+## L2155 — textPath and fragment-reference audit
+
+- Confirmed `textPath` is not implemented: no href rendering consumer exists, and the main renderer explicitly rejects `text` with `ErrUnsupportedElement`.
+- Audited remaining href handling: `use` resolves against the final shared ID map; embedded SVG image href is treated as an image/document source; other resource references have dedicated consumers.
+- Added `TestUseSymbolUsesFinalDuplicateIDTarget` in existing `use_test.go`.
+- Commit: `926b8edb8753a562bf1128d6edc6ef55a9636c67`.
+- **Status:** source committed; gofmt, compile, focused tests, full suite, and independent renderer comparison not run. Not Accepted.
+- **Next L2156:** audit image href/data URI/external-document semantics and establish explicit implementation priorities for unsupported SVG text features.
