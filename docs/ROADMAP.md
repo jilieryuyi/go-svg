@@ -18643,3 +18643,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - This isolates the ancestor-to-host-to-instance inheritance path; it does not claim complete <use> shadow-tree style conformance.
 - Runtime execution and independent-browser comparison remain pending.
 - Next: verify nested <use> boundaries and ensure inner instances inherit the correct outer computed custom-property scope without leaking sibling values.
+
+
+## SVG protocol progress — nested <use> custom-property scopes (L1871)
+
+- Added rendering comparisons for an outer <use> custom property inherited through a referenced group to an inner <use> and its referenced geometry.
+- Added a separate nested-instance override case to compare outer and inner computed values against expanded geometry.
+- Tests remain grouped in svg2image_test.go; no new test file or production change was made.
+- Runtime execution and independent-browser comparison remain pending.
+- Next: inspect nested-use style-scope construction and test recursive-reference termination plus sibling nested-instance isolation.
