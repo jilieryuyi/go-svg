@@ -1818,3 +1818,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2049 — Mask + ClipPath interaction under nested viewport transform
+
+- Added `TestNestedSVGObjectBoundingBoxMaskIntersectsClipPathUnderTransform` to the existing `engine_viewport_test.go`.
+- Combines an objectBoundingBox Mask, a userSpaceOnUse ClipPath, nested SVG viewport clipping, and ancestor translation/rotation. The nested output is compared pixel-for-pixel with equivalent flattened target and clip geometry.
+- **Status:** source/regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2050:** audit Mask + Filter region interaction on nested transformed targets, including fractional filter bounds and clipping/compositing order; retain related tests in `engine_viewport_test.go`.
+
+### L2049 verification update
+
+- Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
