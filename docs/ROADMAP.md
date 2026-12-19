@@ -20007,3 +20007,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Added a public-render regression for a fractional-coordinate named map producer feeding a non-zero-scale displacement map.
 - Compares every pixel of a cropped viewport with the corresponding full-render crop; execution remains pending.
+
+
+### L2067 — DisplacementMap premultiplied RGB and alpha selectors
+
+- Added a grouped regression in `filter_test.go` for partially transparent premultiplied map pixels, direct alpha selection, and transparent-black RGB selection.
+- Runtime verification and independent renderer comparison remain pending.
