@@ -52438,3 +52438,47 @@ func TestSVGFilterFloodPresentationAttributesIgnoreExplicitEmptyValues(t *testin
 		})
 	}
 }
+
+
+// L2202: unrestricted finite light coordinates remain valid through an
+// identity primitiveUnits transform, while an affine transform whose result
+// is not representable as float64 is rejected before raster execution.
+func TestSVGFilterLightingTransformedUnboundedCoordinates(t *testing.T) {
+	for _, kind := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(kind, func(t *testing.T) {
+			values := map[string]float64{"x": 1e308, "y": 1e308, "z": 1e308}
+			if kind == "feSpotLight" {
+				values["pointsAtX"] = 0
+				values["pointsAtY"] = 0
+				values["pointsAtZ"] = 0
+				values["specularExponent"] = 1
+			}
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 1, diffuseConstant: 1, specularConstant: 1,
+				specularExponent: 1, kernelUnitX: 1, kernelUnitY: 1,
+				lightingColor: "white",
+				light: svgFilterLightSource{kind: kind, values: values},
+			}
+			src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+
+			for _, primitive := range []string{"diffuse", "specular"} {
+				t.Run(primitive, func(t *testing.T) {
+					render := func(transform matrix) error {
+						dst := image.NewRGBA(src.Bounds())
+						if primitive == "diffuse" {
+							return renderSVGFilterDiffuseLighting(dst, src, parameters, transform, "sRGB")
+						}
+						return renderSVGFilterSpecularLighting(dst, src, parameters, transform, "sRGB")
+					}
+					if err := render(identity()); err != nil {
+						t.Fatalf("identity transform must preserve finite unrestricted light coordinates: %v", err)
+					}
+					if err := render(matrix{a: 2, d: 2}); err == nil {
+						t.Fatal("non-representable transformed light coordinates unexpectedly rendered")
+					}
+				})
+			}
+		})
+	}
+}
