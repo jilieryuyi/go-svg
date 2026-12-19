@@ -319,3 +319,9 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Tests: `TestGaussianBlurPreservesArithmeticRGBAboveAlpha`, `TestOffsetRGBAFloatPreservesZeroAlphaArithmeticRGB` in `filter_test.go`.
 - `mergeFilterSurface` source-over math and integer `offsetRGBA` were inspected; both already preserve the source RGB components in this scenario. No additional change made.
 - Commits `3cc5453`, `519f2af`. Runtime verification pending.
+
+
+### L2210 — public Render coverage for arithmetic RGB through spatial primitives
+
+- Added `TestSVGCompositeArithmeticSpatialFiltersPreserveZeroAlphaRGB` in `filter_test.go`. Public Render scenarios cover arithmetic -> Gaussian blur -> alpha reveal and arithmetic -> fractional offset -> alpha reveal.
+- Commit `3a77ab9`. Runtime verification pending; this is a regression test, not a completed protocol acceptance claim.

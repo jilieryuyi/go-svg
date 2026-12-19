@@ -127,3 +127,11 @@ Last updated: 2026-12-20
 - Reviewed `mergeFilterSurface`: its source-over component equation retains source RGB when source alpha is zero, so no additional merge clamp fix is indicated by this path. Integer `offsetRGBA` copies all four channels unchanged.
 - Commits: `3cc545351376cf474c590a673d1184ce0ba9cbc9` (production), `519f2afc48c54ffbd8f6ab8b7e003e56ce836acc` (tests).
 - Status: authored/committed only. gofmt, compilation, focused/full tests, vet/race and renderer parity remain unverified. This is implementation robustness for arithmetic intermediate propagation, not a claim that SVG requires preserving hidden RGB through every primitive.
+
+
+## L2210 — Public Render regression for spatial filters carrying arithmetic RGB (2026-12-20)
+
+- Added `TestSVGCompositeArithmeticSpatialFiltersPreserveZeroAlphaRGB` to the existing `filter_test.go`. It exercises two public Render chains: arithmetic composite -> Gaussian blur (duplicate edge mode) -> component-transfer alpha reveal, and arithmetic composite -> fractional offset -> alpha reveal.
+- The test asserts that hidden nonzero red survives spatial processing and becomes visible after the later alpha transfer. It complements the lower-level L2209 unit tests and covers the optimized transparent-zero blur path as well as the fractional offset path through actual SVG markup.
+- Commit: `3a77ab9f8a08447a0b39916644a9aa480d0e1b11`.
+- Status: test authored and committed; execution, gofmt, compilation, full test, vet/race and independent renderer parity remain unverified. No protocol conformance percentage is raised.
