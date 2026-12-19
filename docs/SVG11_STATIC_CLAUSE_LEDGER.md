@@ -3723,3 +3723,9 @@ Added `TestSVGStrokeDashArrayVarComputedValueAndFallback` in the existing `paint
 Audited the CSS custom-property dependency graph and substitution paths. The dependency-cycle walker visits references inside fallback branches as well as primary references; the resolver recursively evaluates nested fallback expressions and rejects unresolved/cyclic custom properties. Added `TestSVGStrokeDashArrayCustomPropertyCyclesAndNestedFallbacks` in the existing `paint_test.go`, covering mutual cycles, fallback-branch self-cycles, and nested missing-variable fallbacks. No production change was needed based on source inspection.
 
 **Evidence state:** source audit 100%; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
+
+## L1899 — CSS-wide revert for stroke line geometry
+
+Fixed computed-value handling for `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit`: author-origin `revert` now resolves to the lower-origin initial values represented by this renderer (`butt`, `miter`, and `4`) rather than incorrectly retaining inherited parent values. Added `TestSVGStrokeRevertUsesInitialValues` in `paint_test.go`, covering both direct `revert` and `var()` fallback-generated `revert`. `revert-layer` remains handled separately by the metadata-preserving candidate rollback.
+
+**Evidence state:** implementation committed; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Note: the renderer's cascade model does not currently model user-origin or UA-origin declarations.
