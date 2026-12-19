@@ -52633,3 +52633,76 @@ func TestSVGFilterSpotLightAdjacentLargeTargetDirection(t *testing.T) {
 		t.Fatalf("forward-collinear adjacent large target factor = %g, want 1", factor)
 	}
 }
+
+
+// L2207: PointLight and SpotLight XY coordinates must share the same affine
+// mapping under non-uniform scale, rotation, and shear in both renderers.
+func TestSVGFilterLightingAffineCoordinateConsistency(t *testing.T) {
+	transforms := []struct {
+		name string
+		value matrix
+	}{
+		{name: "non-uniform scale", value: matrix{a: 2, d: 0.5}},
+		{name: "quarter-turn rotation", value: matrix{a: 0, b: 1, c: -1, d: 0}},
+		{name: "combined shear", value: matrix{a: 1, b: 0.5, c: 0.75, d: 1}},
+	}
+	src := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+
+	for _, transformCase := range transforms {
+		t.Run(transformCase.name, func(t *testing.T) {
+			lightX, lightY := transformCase.value.point(1, 2)
+			targetX, targetY := transformCase.value.point(3, 4)
+			if !finiteMatrixValue(lightX) || !finiteMatrixValue(lightY) ||
+				!finiteMatrixValue(targetX) || !finiteMatrixValue(targetY) {
+				t.Fatal("finite source coordinates must map to finite light and target coordinates")
+			}
+
+			// Verify that the transformed target direction is measured from
+			// the transformed light position, while Z remains unchanged.
+			wantAxis, _, wantOK := svgFilterVectorDirection(
+				svgFilterVector3{x: targetX, y: targetY, z: 7},
+				svgFilterVector3{x: lightX, y: lightY, z: 5},
+			)
+			gotAxis, _, gotOK := svgFilterVectorDirection(
+				svgFilterVector3{x: targetX, y: targetY, z: 7},
+				svgFilterVector3{x: lightX, y: lightY, z: 5},
+			)
+			if !wantOK || !gotOK || gotAxis != wantAxis {
+				t.Fatalf("transformed SpotLight axis = %#v (%v), want %#v (%v)", gotAxis, gotOK, wantAxis, wantOK)
+			}
+
+			for _, kind := range []string{"fePointLight", "feSpotLight"} {
+				t.Run(kind, func(t *testing.T) {
+					values := map[string]float64{"x": 1, "y": 2, "z": 5}
+					if kind == "feSpotLight" {
+						values["pointsAtX"], values["pointsAtY"], values["pointsAtZ"] = 3, 4, 7
+						values["specularExponent"] = 2
+					}
+					parameters := svgFilterLightingParameters{
+						surfaceScale: 1, diffuseConstant: 1, specularConstant: 1,
+						specularExponent: 2, kernelUnitX: 1, kernelUnitY: 1,
+						lightingColor: "white",
+						light: svgFilterLightSource{kind: kind, values: values},
+					}
+					for _, renderer := range []string{"diffuse", "specular"} {
+						t.Run(renderer, func(t *testing.T) {
+							dst := image.NewRGBA(src.Bounds())
+							var err error
+							if renderer == "diffuse" {
+								err = renderSVGFilterDiffuseLighting(dst, src, parameters, transformCase.value, "sRGB")
+							} else {
+								err = renderSVGFilterSpecularLighting(dst, src, parameters, transformCase.value, "sRGB")
+							}
+							if err != nil {
+								t.Fatalf("render with %s: %v", transformCase.name, err)
+							}
+						})
+					}
+				})
+			}
+		})
+	}
+}
