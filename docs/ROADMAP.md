@@ -20939,3 +20939,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Added a consolidated pixel regression proving default linearRGB and explicit sRGB produce different expected transfer outputs. Commit: `4804c1b563193299064b5c43d0e78b79feea35b0`.
 - Test execution is still pending; do not count this as verified acceptance.
+
+
+### feColorMatrix numeric-domain increment — 2026-12-20
+
+- Removed arbitrary [-16,16] coefficient/angle rejection; added a dedicated 20-value SVG-number parser and SVG 1.1 saturate [0,1] validation.
+- Added grouped tests in `filter_test.go`. Commits: `10cb325ddbec3ad2948e88b8d6c4e1033a12dd4c`, `a8ca8826e79062aa433ab74eedab99f4af2bd959`.
+- Runtime and renderer verification pending.
