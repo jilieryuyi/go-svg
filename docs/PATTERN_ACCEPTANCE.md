@@ -1114,3 +1114,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Source review confirmed SVG Pattern href templating copies only the defined template attributes; presentation attributes and style declarations on the derived Pattern remain its own declarations.
 - Added `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` to existing `pattern_test.go`, covering both derived inline style and a stylesheet ID selector overriding a template Pattern's 50% opacity with 25%.
 - This guards against accidentally taking opacity from the template Pattern or bypassing the derived Pattern's computed style. Regression is committed but unexecuted; not Accepted.
+
+
+
+#### href-derived Pattern custom-property opacity (2026-12-19)
+
+- Extended `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` in existing `pattern_test.go` with a stylesheet custom property declared on `:root` and consumed by the derived Pattern's ID selector.
+- The case ensures custom-property substitution is resolved in the derived Pattern's own style context rather than inherited from the template's opacity. Expected final alpha is approximately 64 (25%).
+- Regression source committed; execution and independent renderer comparison remain pending. Not Accepted.
