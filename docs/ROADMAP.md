@@ -20270,3 +20270,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - These cases cover floor/ceil behavior for negative values and intersection against a viewport whose origin is not (0,0).
 - **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not counted as verified conformance.
 - **Next L2121:** add transformed skew/non-uniform-scale cases with negative and fractional coordinates.
+
+
+### L2121 — Skewed Filter bounds under translated non-uniform affine transforms
+
+- Extended the existing `TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds` table in `filter_test.go`; no new test file.
+- Added an explicit affine matrix combining translation, x/y non-uniform scale, and skew: `matrix(1.5 0 1 0.75 -2.25 1.5)`.
+- Fractional Filter rectangle `[-1.25,1.25] × [-2.5,0.75]` maps to `[-6.625,0.375] × [-0.375,2.0625]`; expected outward raster bounds are `image.Rect(-7,-1,1,3)`, within a negative-origin viewport.
+- **Status:** source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2122:** validate transformed Filter bounds and clipping consistency across intermediate surfaces and final composition.
