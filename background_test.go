@@ -17310,3 +17310,65 @@ func TestBackgroundCapturePublishesTransformedUseInstanceExactlyOnce(t *testing.
 		}
 	}
 }
+
+
+func TestSVGFilterInvocationMaterializesPinnedBackgroundImageAndAlpha(t *testing.T) {
+	deviceBounds := image.Rect(9, 15, 12, 17)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 6, 4)
+	if err != nil { t.Fatal(err) }
+	budget := &temporarySurfaceBudget{}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, budget)
+	if err != nil { t.Fatal(err) }
+	backdrop := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			backdrop.SetRGBA(x, y, color.RGBA{R: 40, G: 80, B: 120, A: uint8(30 + (x-deviceBounds.Min.X)*40 + (y-deviceBounds.Min.Y)*20)})
+		}
+	}
+	backgroundImage, backgroundAlpha, err := invocation.materializeBackgroundInputs(backdrop)
+	if err != nil { invocation.Close(); t.Fatal(err) }
+	if backgroundImage.Bounds() != context.rasterBounds() || backgroundAlpha.Bounds() != context.rasterBounds() {
+		invocation.Close()
+		t.Fatalf("background bounds = image %v alpha %v, want %v", backgroundImage.Bounds(), backgroundAlpha.Bounds(), context.rasterBounds())
+	}
+	// The invocation owns an immutable snapshot even if the active frame is
+	// later changed by nested rendering.
+	backdrop.SetRGBA(deviceBounds.Min.X, deviceBounds.Min.Y, color.RGBA{A: 255})
+	for _, point := range []image.Point{
+		{X: backgroundImage.Bounds().Min.X + 1, Y: backgroundImage.Bounds().Min.Y + 1},
+		{X: backgroundImage.Bounds().Max.X - 2, Y: backgroundImage.Bounds().Max.Y - 2},
+	} {
+		gotImage := backgroundImage.RGBAAt(point.X, point.Y)
+		gotAlpha := backgroundAlpha.RGBAAt(point.X, point.Y)
+		if gotImage.A == 0 || gotAlpha.A != gotImage.A {
+			invocation.Close()
+			t.Errorf("pinned background image/alpha at %v = %#v / %#v", point, gotImage, gotAlpha)
+		}
+		if gotAlpha.R != 0 || gotAlpha.G != 0 || gotAlpha.B != 0 {
+			invocation.Close()
+			t.Errorf("BackgroundAlpha RGB at %v = %#v, want zero RGB", point, gotAlpha)
+		}
+	}
+	if budget.usedPixels != int64(context.rasterBounds().Dx()*context.rasterBounds().Dy()*2) {
+		invocation.Close()
+		t.Fatalf("reserved pixels = %d, want two raster surfaces (%v)", budget.usedPixels, context.rasterBounds())
+	}
+	invocation.Close()
+	if budget.usedPixels != 0 { t.Fatalf("invocation cleanup left %d reserved pixels", budget.usedPixels) }
+}
+
+func TestSVGFilterInvocationBackgroundMaterializationRejectsInvalidFrame(t *testing.T) {
+	deviceBounds := image.Rect(2, 4, 4, 6)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 4, 4)
+	if err != nil { t.Fatal(err) }
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil { t.Fatal(err) }
+	if _, _, err := invocation.materializeBackgroundInputs(image.NewRGBA(image.Rect(0, 0, 2, 2))); err == nil {
+		invocation.Close()
+		t.Fatal("expected mismatched background bounds to be rejected")
+	}
+	invocation.Close()
+	if _, _, err := invocation.materializeBackgroundInputs(image.NewRGBA(deviceBounds)); err == nil {
+		t.Fatal("expected closed invocation to be rejected")
+	}
+}
