@@ -14391,3 +14391,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added scale and skew cases to `TestNestedSVGViewportOverflowClipsAfterScaleAndSkew` in the existing `engine_viewport_test.go`.
 - For `scale(2 1)` and `skewX(30)`, compares visible/hidden overflow at transformed exterior and interior pixel samples.
 - **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Other affine combinations and clipPath/mask interactions remain open.
+
+
+## L2007 — nested viewport overflow and child clipPath intersection
+
+- Added `TestNestedSVGViewportOverflowIntersectsChildClipPath` to the existing `engine_viewport_test.go` suite.
+- Covers equivalent crossing-strip clip geometry with `clipPathUnits="userSpaceOnUse"` and `objectBoundingBox`. For each, verifies visible overflow preserves the clipped exterior strip, hidden overflow removes it, both retain the shared intersection, and neither paints beyond the clipPath.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Nested clipPath resources and transform combinations remain open.
