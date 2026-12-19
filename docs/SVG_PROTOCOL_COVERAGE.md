@@ -15827,3 +15827,12 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Corrected the new public Render test's expected output ranges after recalculating the fixture: the arithmetic red component is 0.5 in linearRGB (not 1.0); duplicate-edge blur should render approximately sRGB 188, while a 0.25px fractional offset attenuates it to approximately sRGB 165 before alpha reveal. Test commit: `9155b9e4579ce9de41392a9d4cdda81499211cd1`.
 - This is an expectation correction only; runtime execution remains pending.
+
+
+## 2026-12-20 — L47 arithmetic-chain acceptance status
+
+- Latest checked main code commit: `310cf97d9b8cdab7532854c862eec8ece23f8919`. The push Actions run #17717 was cancelled and returned zero jobs; there is no execution evidence.
+- The L2204 zero-alpha RGB preservation fix, L2206 public Render component-transfer reveal, L2207–L2210 blend/spatial propagation, and L46 five-step arithmetic regression remain implementation/test-source evidence only.
+- The immediate feComposite arithmetic channel rule and later intermediate-surface behavior must remain separate in the ledger. The latter has unresolved cross-renderer interoperability questions; no blanket claim of SVG 1.1 acceptance is made.
+- No numeric protocol coverage percentage is published because the profile/denominator and execution/reference-renderer gates are not closed. Do not count authored but unexecuted regressions as covered acceptance.
+- Next: public Render arithmetic → color matrix → component transfer chain, with transparent-RGB and RGB-greater-than-alpha checkpoints; execute it and compare with at least one independent renderer before closing the clause slice. Tests remain grouped in `filter_test.go`.
