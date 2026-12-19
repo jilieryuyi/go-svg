@@ -14231,3 +14231,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Covers a userSpace radialGradient through FillPaint with center/edge color assertions.
 - Covers a derived Pattern inheriting tile geometry and child content through `href` while applying `patternTransform`; pixel samples assert the translated opaque mark and transparent gap.
 - **Assessment:** regression source committed. Runtime results, transform edge cases, objectBoundingBox variants, CSS transform cascade, cycles/missing href behavior, gofmt, and independent-renderer comparison remain unverified. This is not full Gradient/Pattern conformance acceptance.
+
+## Incremental conformance evidence — L1980
+
+- Added `TestSVGFilterPositiveFilterResPaintInputsPreserveObjectBoundingBoxCoordinates` in the existing `filter_test.go`.
+- Covers an objectBoundingBox linearGradient on a translated target; pixel samples assert the gradient spans the transformed target bounds rather than the pre-transform geometry.
+- Covers an objectBoundingBox Pattern with objectBoundingBox content; pixel samples assert the expected opaque mark and transparent tile gap after target translation.
+- Both cases execute through positive `filterRes` and the FillPaint materialization path.
+- **Assessment:** focused regression source committed. Runtime assertions, alternate transforms (rotation/shear/nonuniform scale), percentage geometry, cache isolation across differently transformed targets, and independent-renderer comparison remain unverified. Not full coordinate-system conformance acceptance.
