@@ -18960,3 +18960,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Tests remain consolidated in `filter_test.go`; no new test file created. Existing L1911–L1913 regressions cover flood/lighting computed values and rendering.
 - Validation: source audit and cleanup committed; Go formatting, compilation, focused/full tests, vet, and independent browser comparison have not been run. CI remains waived per project instruction.
 - **Next L1916:** audit filter primitive `display` handling end-to-end (computed cascade, `var()`, CSS-wide keywords, primitive indexing/input graph, and render skip semantics); add regressions to existing `filter_test.go` only for proven gaps.
+
+
+### L1916 — Filter primitive display computed-value consistency
+
+- Replaced raw `nodeProperty(..., "display") == none` checks throughout filter primitive indexing, dependency planning, region analysis, preflight, empty-tree detection, and execution with a shared `filterPrimitiveDisplayNone` helper.
+- The helper computes the filter resource's custom-property environment and resolves each primitive's `display` through `svgNodeDisplayNone`. This closes the gap where `display: var(--x)` and fallback expressions were read as literal strings and incorrectly treated as visible.
+- Added three regressions to existing `filter_test.go`: inherited custom property resolving to none, var() fallback resolving to none, and invalid-at-computed-value var() behaving as unset for non-inherited display. No new test file.
+- Validation: implementation and test source committed. Go formatting, focused/full tests, compilation, vet, and browser comparison remain unrun in this environment. CI remains waived per instruction.
+- **Next L1917:** audit whether `filterPrimitiveDisplayNone` uses the correct inherited custom-property environment for nested filter resources and referenced filter nodes; then inspect other filter-side non-inherited CSS properties currently read through raw `nodeProperty`.
