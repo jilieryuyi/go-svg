@@ -19264,3 +19264,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The existing filter execution still creates an identity raster context; this increment does not enable positive `filterRes`. Primitive coordinate paths and final composition remain incomplete.
 - **Status:** implementation and focused test source complete; gofmt, compilation, runtime tests, independent-renderer comparison, and formal acceptance pending.
 - **Next L1959:** audit SourceGraphic-dependent primitive coordinates and region tracking; establish an end-to-end raster-space regression before considering positive `filterRes` activation.
+
+
+### L1959 — Primitive input-region propagation audit
+
+- Confirmed the primitive loop derives default input regions using invocation raster-space CURRENT and named-result regions; primitive subregions are mapped through the raster matrix; committed outputs are hard-clipped and publish their raster region for subsequent references.
+- Added a grouped table-driven regression in `filter_test.go` for named inputs, dual-input union, omitted second-input SourceGraphic default, feMerge union, unresolved forward-result fallback, defined empty results, and input-independent feFlood.
+- The regression uses a non-zero device origin and translated 2x raster mapping with a clipped filter region.
+- **Status:** audit and test source complete; formatting, compile, test execution, non-identity end-to-end execution, and independent-renderer comparison pending.
+- **Boundary:** region propagation coverage is not equivalent to pixel-operator coordinate coverage. Positive `filterRes` remains disabled.
+- **Next L1960:** migrate and test primitive pixel-coordinate sampling one operator at a time, starting with a full audit of offset, blur, morphology, convolution, displacement, tile, and merge.
