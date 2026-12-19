@@ -15514,3 +15514,8 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Removed a conflicting negative fixture that rejected duplicate valid channel functions; retained the dedicated last-duplicate-wins regression. No production code changed.
 - Evidence: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-type
 - **Status:** test suite consistency corrected; runtime and independent renderer verification pending.
+## L2190 — Lighting kernelUnitLength fallback
+
+- Corrected both lighting primitives to follow Filter Effects §9.10: a zero or negative `kernelUnitLength` component uses the default sampling interval, rather than causing an error. For two-component values, fallback is applied independently per axis.
+- Added a dedicated lighting parser rather than changing shared deviation parsing semantics used by other SVG primitives. Regression coverage includes both lighting primitives, scalar and anisotropic forms, and malformed/empty rejection.
+- **Status:** implementation and tests committed; runtime and independent renderer verification pending. Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength
