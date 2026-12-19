@@ -21271,3 +21271,34 @@ func TestClipPathObjectBoundingBoxMapsGeometryToTargetBounds(t *testing.T) {
 		}
 	}
 }
+
+
+// L2019: objectBoundingBox clip coordinates are mapped in the target's local
+// geometry space, then carried through the target's transform.
+func TestClipPathObjectBoundingBoxMapsThroughTargetTranslation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="10">
+		<defs>
+			<clipPath id="middle" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0" width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="2" y="2" width="8" height="4" transform="translate(2 1)"
+			fill="red" clip-path="url(#middle)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(transformed objectBoundingBox clipPath): %v", err)
+	}
+	for _, point := range [][2]int{{6, 3}, {7, 3}, {8, 4}, {9, 5}, {10, 6}, {11, 6}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 180 || got.A < 240 {
+			t.Errorf("translated objectBoundingBox clip should include %v: %#v", point, got)
+		}
+	}
+	for _, point := range [][2]int{{4, 3}, {5, 3}, {12, 3}, {13, 3}, {8, 2}, {8, 7}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("translated objectBoundingBox clip should exclude %v: %#v", point, got)
+		}
+	}
+}
