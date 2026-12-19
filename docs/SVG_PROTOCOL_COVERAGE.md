@@ -13145,3 +13145,19 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### inherited custom-property computed-value context (L1868)
+
+- [x] Ancestor stylesheet selector supplies an inherited custom property.
+- [x] Descendant override does not rebind an inherited computed value.
+- [x] Sibling consumers share the ancestor's computed value.
+- [x] Invalid inherited computed values are not rescued by descendant declarations.
+- [x] Explicit `inherit` preserves the ancestor definition context.
+- [x] `unset` inherits the nearest ancestor value.
+- [x] A child-local declaration resolves dependencies in the child context.
+- [ ] Execute focused L1862–L1868 Go regressions.
+- [ ] Compare inheritance/computed-value behavior with an independent browser.
+- [ ] Resolve any demonstrated mismatch before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.

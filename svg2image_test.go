@@ -2312,3 +2312,42 @@ func TestCSSCustomPropertyImportanceInlineAndInvalidWinner(t *testing.T) {
 	}
 	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){assertSame(tc.name,render(tc.parent,tc.sheet,tc.inline),tc.want)}) }
 }
+
+
+// L1868: inherited custom properties retain the computed-value context of
+// their defining ancestor; descendants and siblings cannot rebind var() names.
+func TestCSSCustomPropertyInheritanceComputedContext(t *testing.T) {
+	render:=func(parentStyle,childStyle,sheet string) image.Image {
+		t.Helper()
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32">
+			<style>`+sheet+`</style>
+			<g class="parent" style="`+parentStyle+`">
+				<rect x="2" y="4" width="16" height="24" rx="2" ry="2" style="`+childStyle+`" fill="red"/>
+				<rect x="22" y="4" width="16" height="24" rx="2" ry="2" style="`+childStyle+`" fill="red"/>
+			</g>
+		</svg>`)
+		img,err:=Render(src,Options{Width:40,Height:32})
+		if err!=nil { t.Fatalf("Render(parent=%q child=%q sheet=%q): %v",parentStyle,childStyle,sheet,err) }
+		return img
+	}
+	assertSame:=func(name string,got,want image.Image){
+		t.Helper()
+		for y:=0;y<32;y++ { for x:=0;x<40;x++ {
+			gr,gg,gb,ga:=got.At(x,y).RGBA()
+			wr,wg,wb,wa:=want.At(x,y).RGBA()
+			if gr!=wr || gg!=wg || gb!=wb || ga!=wa { t.Fatalf("%s differs at (%d,%d)",name,x,y) }
+		} }
+	}
+	blue4:=render("--radius: 4px; --computed: var(--radius)","","")
+	blue8:=render("--radius: 8px; --computed: var(--radius)","","")
+	cases:=[]struct{name,parent,child,sheet string; want image.Image}{
+		{name:"ancestor stylesheet selector supplies inherited property",sheet:".parent { --radius: 4px; }",child:"rx: var(--radius); ry: var(--radius)",want:blue4},
+		{name:"child override cannot rebind inherited computed value",parent:"--radius: 4px; --computed: var(--radius)",child:"--radius: 8px; rx: var(--computed); ry: var(--computed)",want:blue4},
+		{name:"sibling references share ancestor computed value",parent:"--radius: 4px; --computed: var(--radius)",child:"--radius: 8px; rx: var(--computed); ry: var(--computed)",want:blue4},
+		{name:"parent invalid computed value is not rescued by child dependency",parent:"--computed: var(--missing)",child:"--missing: 8px; rx: var(--computed, 4px); ry: var(--computed, 4px)",want:blue4},
+		{name:"explicit child inherit keeps ancestor definition context",parent:"--radius: 4px; --computed: var(--radius)",child:"--radius: 8px; --computed: inherit; rx: var(--computed); ry: var(--computed)",want:blue4},
+		{name:"unset on child inherits nearest ancestor value",parent:"--radius: 4px",child:"--radius: unset; rx: var(--radius); ry: var(--radius)",want:blue4},
+		{name:"local child declaration uses child dependency context",parent:"--radius: 4px",child:"--radius: var(--local); --local: 8px; rx: var(--radius); ry: var(--radius)",want:blue8},
+	}
+	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){assertSame(tc.name,render(tc.parent,tc.child,tc.sheet),tc.want)}) }
+}

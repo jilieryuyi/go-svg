@@ -685,3 +685,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Synchronized the roadmap and protocol coverage ledger.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1868 — inherited custom-property computed-value context
+
+- Added seven end-to-end cases covering ancestor stylesheet declarations, descendants, siblings, invalid inherited values, `inherit`, `unset`, and child-local dependency resolution.
+- Confirmed the resolver carries the defining node alongside an inherited custom-property value.
+- No implementation change was justified by the current source audit.
+- Updated the roadmap and protocol coverage ledger.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Runtime-unverified.

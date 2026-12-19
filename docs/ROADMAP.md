@@ -18627,3 +18627,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added nine rendering regressions for stylesheet-important versus inline-normal, inline-important precedence, important layer order, normal inline precedence, same-priority source order, invalid winning values, case-sensitive names, and child initial versus inherited parent value.
 - No production edit: the inspected candidate comparator already orders importance before inline status, then layer/specificity/source order; invalid winning substitution is computed as unset.
 - Runtime tests and browser comparison remain pending.
+
+
+## SVG protocol progress — inherited computed-value context (L1868)
+
+- Added seven rendering regressions for ancestor selector inheritance, descendant override isolation, sibling reuse, invalid inherited values, explicit `inherit`, `unset`, and locally computed child dependencies.
+- Source audit confirms `cssCustomPropertyValueWithNode` returns the defining node and variable substitution resolves inherited values against that node.
+- No production edit was justified; runtime tests and browser comparison remain pending.
