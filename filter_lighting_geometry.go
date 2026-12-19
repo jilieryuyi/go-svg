@@ -6,6 +6,93 @@ import (
 	"math"
 )
 
+
+type svgFilterLightingSamplingLattice struct {
+	bounds image.Rectangle
+	rasterToLattice matrix
+	latticeToRaster matrix
+}
+
+// newSVGFilterLightingSamplingLattice anchors lattice pixel centers to the
+// first input-raster pixel center. Its axes follow the transformed primitive
+// X/Y kernel vectors, so rotation, shear, reflection, and anisotropic filterRes
+// are represented without collapsing the grid back onto device X/Y axes.
+func newSVGFilterLightingSamplingLattice(rasterBounds image.Rectangle, rasterTransform matrix, kernelUnitX, kernelUnitY float64) (svgFilterLightingSamplingLattice, error) {
+	if rasterBounds.Empty() || !rasterTransform.finite() ||
+		!finiteMatrixValue(kernelUnitX) || !finiteMatrixValue(kernelUnitY) ||
+		kernelUnitX <= 0 || kernelUnitY <= 0 {
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("invalid SVG Lighting sampling lattice input")
+	}
+	latticeToRaster := matrix{
+		a: rasterTransform.a * kernelUnitX,
+		b: rasterTransform.b * kernelUnitX,
+		c: rasterTransform.c * kernelUnitY,
+		d: rasterTransform.d * kernelUnitY,
+	}
+	anchorX, anchorY := float64(rasterBounds.Min.X)+0.5, float64(rasterBounds.Min.Y)+0.5
+	latticeToRaster.e = anchorX - 0.5*(latticeToRaster.a+latticeToRaster.c)
+	latticeToRaster.f = anchorY - 0.5*(latticeToRaster.b+latticeToRaster.d)
+	if !latticeToRaster.finite() {
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("non-finite SVG Lighting sampling lattice transform")
+	}
+	inverse, ok := newAffineInverse(latticeToRaster)
+	if !ok {
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("singular SVG Lighting sampling lattice transform")
+	}
+	corners := [4][2]float64{
+		{float64(rasterBounds.Min.X), float64(rasterBounds.Min.Y)},
+		{float64(rasterBounds.Max.X), float64(rasterBounds.Min.Y)},
+		{float64(rasterBounds.Min.X), float64(rasterBounds.Max.Y)},
+		{float64(rasterBounds.Max.X), float64(rasterBounds.Max.Y)},
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range corners {
+		x, y, valid := inverse.point(latticeToRaster, corner[0], corner[1])
+		if !valid {
+			return svgFilterLightingSamplingLattice{}, fmt.Errorf("invalid SVG Lighting lattice bounds")
+		}
+		minX, minY = math.Min(minX, x), math.Min(minY, y)
+		maxX, maxY = math.Max(maxX, x), math.Max(maxY, y)
+	}
+	minInt, maxInt := float64(-int(^uint(0)>>1)-1), float64(int(^uint(0)>>1))
+	if !finiteMatrixValue(minX) || !finiteMatrixValue(minY) ||
+		!finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
+		minX < minInt || minY < minInt || maxX > maxInt || maxY > maxInt {
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("SVG Lighting sampling lattice bounds overflow")
+	}
+	bounds := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)),
+		int(math.Ceil(maxX)), int(math.Ceil(maxY)))
+	if bounds.Empty() {
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("empty SVG Lighting sampling lattice")
+	}
+	width, height := uint64(bounds.Dx()), uint64(bounds.Dy())
+	if width > uint64(maxTemporarySurfacePixels) ||
+		height > uint64(maxTemporarySurfacePixels) ||
+		(height != 0 && width > uint64(maxTemporarySurfacePixels)/height) {
+		return svgFilterLightingSamplingLattice{}, ErrTemporaryPixelLimit
+	}
+	rasterToLattice, ok := newAffineInverse(latticeToRaster)
+	if !ok {
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("singular SVG Lighting sampling lattice transform")
+	}
+	// Store the inverse as an affine matrix for cheap point mapping.
+	inverseMatrix := matrix{
+		a: (rasterToLattice.d / rasterToLattice.det) * rasterToLattice.invScaleX,
+		b: (-rasterToLattice.b / rasterToLattice.det) * rasterToLattice.invScaleY,
+		c: (-rasterToLattice.c / rasterToLattice.det) * rasterToLattice.invScaleX,
+		d: (rasterToLattice.a / rasterToLattice.det) * rasterToLattice.invScaleY,
+	}
+	inverseMatrix.e = -(inverseMatrix.a*latticeToRaster.e + inverseMatrix.c*latticeToRaster.f)
+	inverseMatrix.f = -(inverseMatrix.b*latticeToRaster.e + inverseMatrix.d*latticeToRaster.f)
+	if !inverseMatrix.finite() {
+		return svgFilterLightingSamplingLattice{}, fmt.Errorf("non-finite inverse SVG Lighting sampling lattice transform")
+	}
+	return svgFilterLightingSamplingLattice{
+		bounds: bounds, rasterToLattice: inverseMatrix, latticeToRaster: latticeToRaster,
+	}, nil
+}
+
 // cloneSVGFilterLightingSource snapshots the source pixels before rendering.
 // SVG lighting repeatedly samples neighboring alpha values; dst may alias src
 // (including through overlapping subimages), so writes must not affect later
