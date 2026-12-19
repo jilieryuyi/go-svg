@@ -12198,18 +12198,18 @@ func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 	return true
 }
 
-// conditionalProcessingAppliesToDirectRendering follows SVG 1.1 §5.8.1.
-// These attributes affect the listed text/link/foreignObject elements, but
-// have no effect on ordinary shape/container elements or resource containers
-// such as mask, clipPath and pattern. <switch> performs its own tests on each
-// direct child regardless of the child's element name.
+// conditionalProcessingAppliesToDirectRendering reports whether the node is
+// itself processed as rendered content. SVG 1.1 test attributes act as a
+// simple switch on an element when used outside <switch>; never-rendered
+// resource roots are the exceptions. A <switch> always evaluates its direct
+// children separately, including resource-like child types if present.
 func conditionalProcessingAppliesToDirectRendering(n *svgNode) bool {
 	if n == nil { return false }
 	switch n.name {
-	case "a", "altGlyph", "foreignObject", "textPath", "tref", "tspan":
-		return true
-	default:
+	case "defs", "cursor", "mask", "clipPath", "pattern", "linearGradient", "radialGradient":
 		return false
+	default:
+		return true
 	}
 }
 
