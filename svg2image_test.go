@@ -2648,3 +2648,41 @@ func TestSiblingUseInstancesReuseAcyclicReferenceChain(t *testing.T) {
 		}
 	}
 }
+
+
+// L1876: unresolved references inside a reusable subtree are ignored without
+// poisoning later paint or subsequent sibling instances of that subtree.
+func TestUnresolvedUseReferenceDoesNotAffectFollowingInstances(t *testing.T) {
+	render := func(source string) image.Image {
+		t.Helper()
+		img, err := Render([]byte(source), Options{Width: 48, Height: 20})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+	got := render(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="20">
+		<defs>
+			<g id="reusable">
+				<use href="#missing-target"/>
+				<rect x="1" y="2" width="12" height="14" fill="red"/>
+			</g>
+		</defs>
+		<use href="#reusable" x="2"/>
+		<use href="#reusable" x="28"/>
+	</svg>`)
+	want := render(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="20">
+		<rect x="3" y="2" width="12" height="14" fill="red"/>
+		<rect x="29" y="2" width="12" height="14" fill="red"/>
+	</svg>`)
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 48; x++ {
+			gr, gg, gb, ga := got.At(x, y).RGBA()
+			wr, wg, wb, wa := want.At(x, y).RGBA()
+			if gr != wr || gg != wg || gb != wb || ga != wa {
+				t.Fatalf("unresolved use affected later paint at (%d,%d): got %#v want %#v",
+					x, y, got.At(x, y), want.At(x, y))
+			}
+		}
+	}
+}
