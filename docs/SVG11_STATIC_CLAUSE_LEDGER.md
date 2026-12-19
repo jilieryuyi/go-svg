@@ -4841,4 +4841,4 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added a grouped regression using collinear vectors with different magnitudes whose normalized dot product rounds below 1. Increased the outside-axis sample from an angular offset below reliable double precision to a clearly distinguishable small offset, so the regression tests actual outside-cone rejection rather than rounding noise.
 - Existing test file `filter_test.go` only; no new file.
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-limitingconeangle
-- **Evidence state:** implementation commit `28c7ef6`; regression commit `33063fa`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
+- **Evidence state:** implementation commit `28c7ef6`; regression commit `33063fa`, with test declaration correction `6da3078`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.

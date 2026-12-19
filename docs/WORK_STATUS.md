@@ -9,7 +9,7 @@ Last updated: 2026-12-20
 - Latest implementation increment: L2195 preserves the inclusive 90° limiting-cone boundary under floating-point rounding; L2194 handles exact perpendicular power semantics and L2193 prevents extreme negative focus exponent overflow. `feSpotLight.specularExponent` remains an unrestricted finite number, distinct from `feSpecularLighting.specularExponent`'s 1–128 interval.
 - Recent implementation increments L2188–L2195 cover ComponentTransfer table/discrete defaults, duplicate channel precedence, lighting `kernelUnitLength` fallback, signed `surfaceScale`, Spotlight focus exponent semantics, and overflow-safe rendering.
 - Current code/test evidence is authored and committed; local Go formatting, compilation, focused/full test execution, and independent renderer comparison have not been verified in this session. Do not report these increments as accepted.
-- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Runs #17349–#17363 target L2193–L2195 source and documentation commits; all observed runs remain `queued`. Latest previously observed run #17363 (ID `50511752070`) targets the L2195 regression commit; no compiler/test diagnostics are available yet.
+- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Latest observed Actions run #17368 (ID `50512207941`) targets the L2196 regression commit and remains `queued`; the job has no execution steps or logs. The queue has not yielded compiler/test diagnostics, so runtime validation remains pending.
 - The prior CLI import mismatch was corrected on 2026-12-19, but the correction is not yet CI-verified. Do not change or weaken CI to mask the runner queue.
 
 ## Operating constraints
@@ -22,7 +22,7 @@ Last updated: 2026-12-20
 
 ## Active priority
 
-**Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2196 batch is committed on `main`; L2195 uses exact 90° normalization, and L2196 separately protects the zero-degree axis against a few ULPs of normalization error while preserving strict rejection outside the cone. Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
+**Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2196 batch is committed on `main`; L2195 uses exact 90° normalization, and L2196 separately protects the zero-degree axis against a few ULPs of normalization error while preserving strict rejection outside the cone. L2196's grouped regression was reviewed for declaration and threshold consistency; full Go validation is still pending. Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
 
 | Increment | Scope | Implementation / regression | Formatting / compile | Focused / full tests | Independent renderer | Acceptance |
 |---|---|---|---:|---:|---:|---:|
