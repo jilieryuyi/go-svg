@@ -5049,3 +5049,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - `filter_test.go` currently contains 223 test declarations whose names identify lighting/diffuse/specular/light-source coverage. The existing single grouped test file covers parsing/defaults, alpha-derived height, color-space handling, affine transforms, surface normals, kernel units, filter/primitive regions, clip/mask composition, spotlight angular behavior, extreme finite inputs, and pipeline integration.
 - **Evidence level:** implementation/source plus authored test inventory. None of the 223 declarations is counted as passing solely from its presence. Latest Actions run #17739 remains pending with zero jobs; no execution output exists. No protocol coverage percentage or acceptance state changes.
 - **Next:** obtain a real Test job; execute focused lighting group and full `go test ./...`/`go vet ./...`; compare representative diffuse/specular cases with an independent SVG renderer before closing the normative clauses.
+
+
+## L2241 — SVG Text chapter status and dependency boundary (2026-12-20)
+
+- **Target-profile classification:** SVG 1.1 Chapter 10 Text is in-scope for the intended static-rendering target, but currently **unsupported**. The main renderer rejects ordinary SVG `<text>`; no accepted text-layout/rendering pipeline exists.
+- Do not conflate the font-provider interfaces, the optional x/image glyph rasterizer, or XHTML text inside `foreignObject` with SVG Text chapter support. Those components do not implement SVG `<text>`, `<tspan>`, `<tref>`, or `<textPath>` semantics.
+- Generic SVG character data is not retained as an ordered mixed sequence around child elements. `xml:space` declarations are retained by expanded XML name, but inherited effective whitespace processing is not yet built. The parser baseline regression in `xml_test.go` is authored but unexecuted.
+- **Dependency gate:** `docs/TEXT_LAYOUT_PLAN.md` requires Pattern Phase 1 acceptance before production SVG text capture/layout/rendering. Pattern acceptance remains open pending Go execution, vet, and independent-renderer evidence. Keep all text constructs fail-closed until that gate closes.
+- **Evidence status:** implementation absence/source audit confirmed; no text conformance acceptance. Do not increase the protocol coverage percentage.
