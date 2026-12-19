@@ -49987,3 +49987,62 @@ func TestSVGFilterDisplacementMapInterpolationCascadeWithPartialAlphaSubregion(t
 		})
 	}
 }
+
+
+// L2103: DisplacementMap converts only its map input to linearRGB before
+// selecting channels; the primary SourceGraphic remains in its existing space.
+func TestSVGFilterDisplacementMapLinearRGBChannelSamplingUsesConvertedMap(t *testing.T) {
+	render := func(interpolation string) *image.RGBA {
+		t.Helper()
+		var source strings.Builder
+		for x := 0; x < 9; x++ {
+			value := x * 40
+			fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+				x, value, value, value)
+		}
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+			<defs><filter id="displacement-map-channel-space" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#808080" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="4"
+					xChannelSelector="R" yChannelSelector="G"
+					color-interpolation-filters="%s"/>
+			</filter></defs>
+			<g filter="url(#displacement-map-channel-space)">%s</g>
+		</svg>`, interpolation, source.String())
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 9, 3
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render %s DisplacementMap: %v", interpolation, err)
+		}
+		return img
+	}
+
+	sRGB := render("sRGB")
+	linearRGB := render("linearRGB")
+	// The source ramp remains encoded sRGB in both cases. With a map channel
+	// of 128, sRGB produces almost zero displacement (sample near x=4,
+	// gray≈160); linearRGB converts 128/255 to ≈0.216, producing an offset
+	// near -1.14 pixels (sample near x=2.86, gray≈114).
+	for _, tc := range []struct {
+		name string
+		img  *image.RGBA
+		want uint8
+	}{
+		{name: "sRGB-map-channel", img: sRGB, want: 160},
+		{name: "linearRGB-converted-map-channel", img: linearRGB, want: 114},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := tc.img.RGBAAt(4, 1)
+			if got.A < 250 || got.R < tc.want-3 || got.R > tc.want+3 ||
+				got.G < tc.want-3 || got.G > tc.want+3 ||
+				got.B < tc.want-3 || got.B > tc.want+3 {
+				t.Errorf("sample at (4,1) = %#v, want opaque gray %d ±3", got, tc.want)
+			}
+		})
+	}
+	if got, want := sRGB.RGBAAt(4, 1), linearRGB.RGBAAt(4, 1); got == want {
+		t.Errorf("sRGB and linearRGB map-channel samples unexpectedly match: %#v", got)
+	}
+}
