@@ -3092,3 +3092,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **CI:** latest observed run #17434 for the then-current main head remained queued, as did #17430–#17433. No job logs exist; no CI failure has yet been observed. Local Go toolchain execution was unavailable in this pass.
 - **Status:** audit hypothesis 100%; production fix 0%; Go focused/full tests 0%; vet 0%; CI confirmation 0%; independent renderer comparison 0%; conformance acceptance 0%.
 - **Next:** wait for an executable runner result. If L2212 fails, implement support-aware affine boundary handling in filter_lighting_geometry.go, retain grouped regressions in filter_test.go, then run gofmt, focused test, go test ./..., go vet ./..., and reference-renderer comparison before acceptance.
+
+
+## 2026-12-20 — L2215 normative sampling-grid clarification
+
+- Re-read SVG 1.1 Second Edition §15.14 (W3C Recommendation, 2011-08-16), especially the implicit pixel-grid and resampling requirements and the complete interior/edge/corner Sobel tables.
+- Normative detail: `kernelUnitLength` defines an implicit pixel grid in filter-effects coordinates. When it does not match `filterRes`, the input is temporarily resampled to that grid, the 3×3 Sobel operation is applied there, and the result is resampled back. The tables classify interior, edge, and corner pixels in that calculation grid. This is more precise than describing the issue only as device-space edge classification.
+- Current implementation instead evaluates transformed kernel offsets directly against the existing device raster and selects Sobel tables from that raster's axis-aligned bounds. That is a potential mismatch with the specified implicit-grid/resampling model for rotated or sheared transforms. The exact expected behavior still needs a reproducible renderer comparison; do not label it a confirmed browser bug.
+- L2212/L2213 remain source-authored tests only. Their planar-ramp expectations are useful diagnostics, but they do not alone prove SVG conformance because the input raster boundary, transformed sample footprint, and normative intermediate-grid resampling must be modeled consistently.
+- CI runs #17430–#17438 remain queued in the latest observed Actions listing; no runner or step logs are available. No local Go toolchain result is available in this environment.
+- **Status:** normative clarification 100%; implementation 0%; Go execution 0%; CI 0%; independent renderer comparison 0%; acceptance 0%.
+- **Next:** construct a fixture whose input field and clipping are defined in filter-effects coordinates, derive its implicit kernel grid, then compare output with librsvg/browser. Prefer an explicit intermediate-grid resampling path if required by evidence; preserve the normative edge/corner kernels on that grid.
