@@ -13496,3 +13496,13 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Mark clause acceptance only after runtime and interoperability evidence.
 
 This matrix is scoped to pathLength/stroke-dash behavior; it does not claim 100% SVG 1.1 protocol coverage.
+
+### L1895 follow-up — all-zero dasharray renders solid
+
+- [x] Cross-check the all-zero rule against SVG 1.1 Second Edition.
+- [x] Add Render-level comparisons for `stroke-dasharray="0"`, `"0 0"`, and odd-length `"0 0 0"` against the undashed solid baseline.
+- [x] Include a nonzero dash offset to ensure zero-sum patterns bypass phase effects.
+- [ ] Execute `TestStrokeDashArrayAllZeroRendersSolid` and related parser/splitter tests.
+- [ ] Compare the all-zero cases with an independent SVG browser.
+
+Status: regression authored; runtime and interoperability evidence pending.
