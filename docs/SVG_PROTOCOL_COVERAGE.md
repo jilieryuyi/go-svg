@@ -13677,3 +13677,9 @@ Evidence: paint_test.go, TestSVGGradientStopLayerRollbackAndCurrentColor and Tes
 - [ ] Execute focused filter tests and browser comparison.
 
 Evidence: engine.go, svg11PropertyAppliesTo, styleProperty, and nodeProperty; filter.go, feFlood/feDropShadow validation and execution branches. Source-level risk identified; exact color computation and lighting end-to-end trace incomplete. No implementation or test change in this pass; runtime verification pending.
+
+
+### L1911 — Filter flood/lighting color cascade
+- `feFlood` / `feDropShadow` `flood-color` and `feDiffuseLighting` / `feSpecularLighting` `lighting-color` now resolve CSS custom properties before color parsing and preserve cascade-layer metadata until CSS-wide rollback is applied.
+- Coverage added: layered `var(--missing, red)` fallback, custom-property values for both properties, and `currentColor` for flood color.
+- Status: implementation and regression tests committed; execution status is unverified (no Go test/CI/browser run). `flood-opacity` still needs its own post-substitution cascade path.
