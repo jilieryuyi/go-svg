@@ -19312,3 +19312,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Found a remaining integration gap: backward required-input/support expansion still uses device-space transforms and has not been adapted to non-identity invocation Raster coordinates.
 - **Status:** edge sampler audit and test source complete; backward dependency migration and all runtime verification pending.
 - **Next L1964:** add a context-aware conservative conversion for Raster requested output -> device dependency analysis -> outward-rounded Raster input bounds, including wrap's complete-input dependency.
+
+
+### L1964 — Raster backward dependency adapter
+
+- Added a conservative Raster -> device -> dependency planner -> Raster adapter with outward rounding and device-bound clipping.
+- Added grouped tests for anisotropic Raster mapping, non-zero origins, clipping, and a Flood-to-Offset dependency graph.
+- **Status:** helper and test source complete; production caller integration and all runtime verification pending.
+- **Next L1965:** connect the adapter to the active dependency-analysis path and validate Gaussian blur / DropShadow support expansion under non-identity Raster mapping, including wrap and filter-region clipping.
