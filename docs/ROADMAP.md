@@ -19419,3 +19419,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The regression asserts the nested error is propagated as ErrUnsupportedElement, all temporary pixel reservations are released, caller background and backdrop bytes remain unchanged, and filter/mask/use/clip/reference-scope state is restored.
 - **Status:** regression source committed; no successful runtime execution is recorded. The current Actions workflow remains blocked at package compilation by the known `cmd/svg2image` import issue.
 - **Next L1975:** audit and test FillPaint/StrokePaint input materialization and release on both successful multi-consumer use and late failure; then cover nested feImage failure followed by same-budget retry.
+
+
+### L1975 — Repeated FillPaint / StrokePaint consumption
+
+- Strengthened `TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults`: the first `feOffset` materializes each built-in input into a named result; a later `feBlend` consumes that named result and independently references the same original built-in input again. This exercises the invocation-level cache for FillPaint and StrokePaint as well as BackgroundImage/BackgroundAlpha.
+- The production path renders the paint-only device surface, clips it to the filter region, materializes it into the invocation Raster, releases the device surface, and retains the Raster input for subsequent consumers. The regression now explicitly traverses the repeated-consumer path.
+- **Status:** regression source committed; runtime execution remains unverified because the known module import failure blocks package tests before execution. The test currently checks successful render/bounds, not pixel-exact paint-server semantics or forced allocation failure.
+- **Next L1976:** add direct pixel assertions distinguishing FillPaint from StrokePaint and exercise paint materialization failure after device-surface allocation; verify all temporary reservations are restored.
