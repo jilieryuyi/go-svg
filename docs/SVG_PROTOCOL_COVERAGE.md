@@ -14931,3 +14931,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapLinearRGBChannelSamplingUsesConvertedMap` in the existing `filter_test.go`.
 - Uses an opaque #808080 map and a grayscale source ramp to assert explicit sRGB versus linearRGB displacement samples. The test verifies that linearRGB conversion affects the secondary map channel values used to calculate displacement, while the primary SourceGraphic remains in its existing encoded space.
 - Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; pixel expectations remain provisional until executed.
+
+
+## L2104 — Partial-alpha RGB selector conversion versus invariant alpha selector
+
+- Added `TestSVGFilterDisplacementMapLinearRGBConvertsRGBSelectorsNotAlpha` in the existing `filter_test.go`.
+- A half-opacity `#8040c0` displacement map drives independent R/G/B/A selector cases. Expected samples encode the linear-light conversion of unassociated RGB while alpha remains unchanged by the color-space conversion.
+- Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Pixel expectations remain provisional pending execution.
