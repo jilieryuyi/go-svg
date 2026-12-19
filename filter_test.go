@@ -47249,3 +47249,45 @@ func TestSVGFilterPositiveFilterResPaintServersFollowTargetTransformMatrices(t *
 		}
 	}
 }
+
+// L1985: StrokePaint uses the same transformed target coordinate context as
+// FillPaint, and repeated Pattern definitions must not reuse another target's
+// transformed contextual tile.
+func TestSVGFilterPositiveFilterResStrokePaintTransformsAndPatternCacheIsolation(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="32">
+		<defs>
+			<linearGradient id="g" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/>
+			</linearGradient>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="0.5" height="0.5">
+				<rect width="1" height="1" fill="lime"/>
+			</pattern>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="52" height="32" filterRes="104 64">
+				<feOffset in="StrokePaint" dx="0" dy="0"/>
+			</filter>
+		</defs>
+		<g fill="none" stroke-width="2" filter="url(#f)">
+			<rect x="0" y="0" width="8" height="4" transform="translate(8 6) rotate(30)" stroke="url(#g)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(20 6) skewX(20)" stroke="url(#g)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(34 6) scale(1.5 0.75)" stroke="url(#g)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(8 20) rotate(30)" stroke="url(#p)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(20 20) skewX(20)" stroke="url(#p)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(34 20) scale(1.5 0.75)" stroke="url(#p)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 52, Height: 32})
+	if err != nil {
+		t.Fatalf("Render transformed filterRes StrokePaint servers: %v", err)
+	}
+	for _, point := range []image.Point{{11, 8}, {24, 6}, {40, 6}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("transformed Gradient StrokePaint missing at %v: %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{11, 22}, {24, 20}, {40, 20}} {
+		if got := img.RGBAAt(point.X, point.Y); got.G < 240 || got.A < 240 {
+			t.Fatalf("transformed Pattern StrokePaint missing at %v: %#v", point, got)
+		}
+	}
+}
