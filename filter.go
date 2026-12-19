@@ -932,6 +932,37 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 	return nil
 }
 
+// compositeSVGFilterDeviceSurface composites a device-space filter result
+// into the destination. The optional clip predicate receives device pixel
+// centers; raster-space callers must first resample into a device-space
+// surface rather than passing a raster surface here.
+func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rectangle, opacity float64, clip func(float64, float64) bool) {
+	if dst == nil || current == nil || opacity <= 0 {
+		return
+	}
+	opacity = math.Min(1, opacity)
+	region = region.Intersect(dst.Bounds()).Intersect(current.Bounds())
+	for y := region.Min.Y; y < region.Max.Y; y++ {
+		for x := region.Min.X; x < region.Max.X; x++ {
+			if clip != nil && !clip(float64(x)+0.5, float64(y)+0.5) {
+				continue
+			}
+			i := current.PixOffset(x, y)
+			a := current.Pix[i+3]
+			if a == 0 {
+				continue
+			}
+			outA := uint8(math.Round(float64(a) * opacity))
+			blend(dst, x, y, color.NRGBA{
+				R: uint8(min(255, uint32(current.Pix[i])*255/uint32(a))),
+				G: uint8(min(255, uint32(current.Pix[i+1])*255/uint32(a))),
+				B: uint8(min(255, uint32(current.Pix[i+2])*255/uint32(a))),
+				A: outA,
+			})
+		}
+	}
+}
+
 func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget, ref string) error {
 	filter:=ids[ref]
 	if filter==nil||filter.name!="filter" {return fmt.Errorf("%w: filter reference",ErrUnsupportedElement)}
@@ -2121,29 +2152,36 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}()
 		if primitiveErr != nil { return primitiveErr }
 	}
-	// The viewport transform is constant for the whole filter surface. Build
-	// its inverse once rather than recomputing a matrix determinant per pixel.
+	// The viewport inverses are constant for the whole filter surface.
+	// Build them once and keep clipping in device coordinates.
 	var clipInverse affineInverse
 	clipInverseOK := !nestedViewportClip
 	if nestedViewportClip {
 		clipInverse, clipInverseOK = newAffineInverse(clipTransform)
 	}
-	for y:=region.Min.Y;y<region.Max.Y;y++{for x:=region.Min.X;x<region.Max.X;x++{
+	deviceClip := func(x, y float64) bool {
 		if nestedViewportClip {
-			if !clipInverseOK { continue }
-			ux, uy, ok := clipInverse.point(clipTransform, float64(x)+0.5, float64(y)+0.5)
-			if !ok || ux < clipX || ux >= clipX+clipWidth || uy < clipY || uy >= clipY+clipHeight { continue }
+			if !clipInverseOK {
+				return false
+			}
+			ux, uy, ok := clipInverse.point(clipTransform, x, y)
+			if !ok || ux < clipX || ux >= clipX+clipWidth || uy < clipY || uy >= clipY+clipHeight {
+				return false
+			}
 		}
 		if legacyClipPresent {
-			if !legacyClipBounds.valid || !legacyClipInverseOK { continue }
-			ux, uy, ok := legacyClipInverse.point(legacyClipTransform, float64(x)+0.5, float64(y)+0.5)
+			if !legacyClipBounds.valid || !legacyClipInverseOK {
+				return false
+			}
+			ux, uy, ok := legacyClipInverse.point(legacyClipTransform, x, y)
 			if !ok || ux < legacyClipBounds.minX || ux >= legacyClipBounds.maxX ||
-				uy < legacyClipBounds.minY || uy >= legacyClipBounds.maxY { continue }
+				uy < legacyClipBounds.minY || uy >= legacyClipBounds.maxY {
+				return false
+			}
 		}
-		i:=invocation.current.PixOffset(x,y);a:=invocation.current.Pix[i+3];if a==0 || opacity==0{continue}
-		outA:=uint8(math.Round(float64(a)*opacity))
-		blend(dst,x,y,color.NRGBA{R:uint8(min(255,uint32(invocation.current.Pix[i])*255/uint32(a))),G:uint8(min(255,uint32(invocation.current.Pix[i+1])*255/uint32(a))),B:uint8(min(255,uint32(invocation.current.Pix[i+2])*255/uint32(a))),A:outA})
-	}}
+		return true
+	}
+	compositeSVGFilterDeviceSurface(dst, invocation.current, region, opacity, deviceClip)
 	return nil
 }
 
