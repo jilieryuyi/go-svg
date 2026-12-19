@@ -15100,3 +15100,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a table-driven public Render test for nested SVG fragment viewBox sources with a non-zero origin, using distinct red/blue halves to make slice cropping observable.
 - Covers xMinYMin slice, xMidYMid slice, and xMaxYMax slice, plus transparency immediately outside the feImage viewport.
 - Evidence state: source authored and committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+
+## L2127 — Nested feImage fractional viewport clipping
+
+- Added a public Render regression for a nested SVG fragment with fractional x/y origin and fractional viewport dimensions, while child geometry deliberately overflows the viewport.
+- Verifies interior paint and that no pixels escape the feImage target viewport; exercises nested viewport clipping together with fractional geometry.
+- Evidence state: source authored and committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
