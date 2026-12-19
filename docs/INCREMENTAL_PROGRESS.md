@@ -3330,3 +3330,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added `resampleSVGFilterLightingResult` to map lattice-rendered premultiplied RGBA back to raster pixel centers using bilinear interpolation and transparent-black out-of-bounds sampling.
 - Added grouped tests in `filter_test.go` for identity exactness, affine output resampling/premultiplied channels, and invalid geometry.
 - Renderer integration remains pending, including consistent light-position and surface-coordinate mapping. Tests have not been executed.
+
+
+## 2026-12-20 — L36 current-main CI and protocol acceptance checkpoint
+
+- Current `main` HEAD: `23560c6b1b4b9d0c21907c8711acdaa616292b74`. Branch inventory returns only `main`; no branch or PR was created.
+- Current push Actions run #17570 (run ID `50524368882`) is `pending`. The workflow-run job listing is empty: no hosted runner has started, no Test/Vet steps exist, and no job logs can be inspected. This is a runner-availability wait, not a passing result and not a reproduced code failure.
+- The immediately preceding progress note (#17569) was associated with an earlier main head; #17570 is the run attached to the current head. Superseded/cancelled runs are not treated as failures or passes.
+- Source audit of the latest Filter Lighting path confirms production Diffuse/Specular dispatch uses the affine sampling-lattice pipeline, including alpha resampling, lattice Sobel normals, device-space surface mapping, light evaluation, and output resampling. Existing grouped `filter_test.go` cases cover identity parity, all light-source kinds, affine transforms, anisotropic `filterRes`, primitive subregions, negative raster origins, transparent-black edges, degenerate/extreme transforms, and temporary-surface budget rollback.
+- This source audit does not establish execution or full SVG 1.1 §15.14 conformance. The normative implicit-grid/resampling and boundary semantics still require runtime verification and independent-renderer comparison.
+- **Status:** main-only constraint 100%; current CI run observed 100% / runner execution 0%; source-path audit 100%; focused/full Go test execution 0%; vet/race 0%; independent renderer comparison 0%; Lighting acceptance 0%; overall SVG protocol 100% target remains open.
+- **Next:** wait for #17570 to acquire a runner; inspect Test and Vet job steps/logs immediately when available. Fix any reproduced repository defect without weakening workflow gates. Once the Go suite runs, prioritize the existing Lighting, Background Filter, Pattern, and parser regression groups; do not add duplicate source-only tests before receiving runtime feedback.
