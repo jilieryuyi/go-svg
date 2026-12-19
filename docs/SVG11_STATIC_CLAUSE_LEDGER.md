@@ -4957,3 +4957,8 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Omitted attribute remains distinct from supplied values and retains implicit sampling state. Positive explicit values retain independent X/Y specified flags.
 - Existing grouped tests in filter_test.go cover zero/negative scalar and per-axis values for both lighting primitives.
 - Runtime implicit-grid mapping/resampling remains unimplemented.
+
+
+### L2202 — feColorMatrix linearRGB extended-input path review
+
+The current implementation evaluates the 4x5 matrix in float64 in the selected interpolation space, with clamping only after each output row. This preserves valid extended RGB values from arithmetic composite inputs until matrix evaluation. The helper and its regression were formatting-normalized in existing files; this is not new normative coverage. Source review is complete, but formatting execution, Go tests, vet/race, and independent-renderer evidence remain pending. Commits: b84344703f66bbd95d6f802ebc04d842bc304e70, f330b2ef8c145a783fe8e6b012832fba074573f8.
