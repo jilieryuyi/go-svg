@@ -4447,3 +4447,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added a public-render regression using a fractional red channel value inside the named map result and transparent black outside, with expected bilinear source-ramp samples on both sides of the producer boundary.
 - Test is grouped in the existing `filter_test.go`; no new test file.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2100 — DisplacementMap partial-alpha channel values at fractional scale
+
+- Clause focus: DisplacementMap channel selection uses the selected component of the displacement input; RGB components represent unassociated color while A represents alpha coverage. Fractional scale produces fractional source coordinates.
+- Added a grouped public-Render regression in the existing `filter_test.go` for R/G/B/A selectors over a half-opacity `#bf8040` map producer. The source ramp distinguishes the resulting fractional samples, and the transparent producer-subregion exterior supplies a zero-channel control.
+- Specification basis: Filter Effects Level 1, DisplacementMap primitive and filter input image semantics.
+- **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
