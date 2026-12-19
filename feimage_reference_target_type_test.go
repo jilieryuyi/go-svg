@@ -419,3 +419,53 @@ func TestSVGDataURIHeaderRejectsMalformedMetadata(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterFeImageUsesDocumentURIIdentity(t *testing.T) {
+	tests := []struct {
+		name, rootAttrs, href, baseURI string
+		wantError bool
+	}{
+		{
+			name: "absolute URI naming current document",
+			href: "https://example.test/drawing.svg#target",
+			baseURI: "https://example.test/drawing.svg",
+		},
+		{
+			name: "fragment resolved against external XML Base",
+			rootAttrs: ` xml:base="https://cdn.example.test/sprite.svg"`,
+			href: "#target",
+			baseURI: "https://example.test/drawing.svg",
+			wantError: true,
+		},
+		{
+			name: "absolute URI naming another document",
+			href: "https://cdn.example.test/other.svg#target",
+			baseURI: "https://example.test/drawing.svg",
+			wantError: true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"` + tc.rootAttrs + `>
+				<defs>
+					<g id="target"><rect width="8" height="8" fill="orange"/></g>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+						<feImage href="` + tc.href + `" x="0" y="0" width="8" height="8" preserveAspectRatio="none"/>
+					</filter>
+				</defs>
+				<rect width="8" height="8" fill="none" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8, BaseURI: tc.baseURI})
+			if tc.wantError {
+				if err == nil { t.Fatal("Render() unexpectedly accepted a reference to another document") }
+				return
+			}
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := img.RGBAAt(4, 4)
+			if got.R < 200 || got.G < 80 || got.A < 240 {
+				t.Fatalf("feImage pixel = %#v, want opaque orange from current document", got)
+			}
+		})
+	}
+}
