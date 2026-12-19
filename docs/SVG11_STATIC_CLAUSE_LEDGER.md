@@ -3774,3 +3774,18 @@ Added resolveSVGColorInterpolationFiltersCascade, preserving the author candidat
 Added TestSVGFilterColorInterpolationFiltersVarCSSWideCascade to existing filter_test.go, covering preceding-layer rollback, presentation-hint restoration, direct/fallback revert, and invalid substitution.
 
 **Evidence state:** source defect traced 100%; production fix committed; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified; SVG 1.1 filter-primitive applicability remains enforced.
+
+ 
+## L1906 — filter and gradient color-property applicability inventory
+
+| Property | SVG 1.1 applicability gate | Consumer area | Audit state |
+|---|---|---|---|
+| lighting-color | feDiffuseLighting / feSpecularLighting | Filter lighting computation | Applicability verified; consumer trace pending |
+| flood-color | feFlood | Filter flood / drop-shadow processing | Applicability verified; consumer trace pending |
+| flood-opacity | feFlood | Filter flood / drop-shadow processing | Applicability verified; consumer trace pending |
+| stop-color | stop | Gradient stop computation | Applicability verified; href/currentColor/cascade trace pending |
+| stop-opacity | stop | Gradient stop computation | Applicability verified; href/cascade trace pending |
+
+The five properties do not share one computed-value contract: stop properties are non-inherited by default with explicit inheritance, while filter primitive properties have their own inherited/default semantics and currentColor dependencies. Do not apply the L1905 color-interpolation-filters resolver mechanically. The follow-up must trace the full declaration-to-render path and establish a concrete mismatch before changing implementation.
+
+**Evidence state:** applies-to inventory 100%; first-pass consumer mapping 100%; complete source trace partial; regression 0%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. No implementation change in L1906.
