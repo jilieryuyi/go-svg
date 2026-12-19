@@ -20063,3 +20063,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The map input is a separate full-region `feFlood`, isolating clipping of the primary input from clipping of the secondary map input.
 - **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
 - **Next L2097:** isolate secondary DisplacementMap input clipping at its producer subregion, keeping the primary input full-region.
+
+
+### L2097 — DisplacementMap secondary input clipped to producer subregion
+
+- Added `TestSVGFilterDisplacementMapClipsSecondaryInputAtProducerSubregion` to the existing `filter_test.go`.
+- Keeps `SourceGraphic` as the full-region primary input and supplies a white `feFlood` named result restricted to `[3,5)×[0,3)` as `in2`.
+- The test distinguishes the map's in-region white channels (one-pixel right/down displacement) from the transparent-black pixels outside its producer subregion (one-pixel left/up displacement), checking source-gradient samples at both sides and inside the map region.
+- **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
+- **Next L2098:** test map channel selection and alpha/transparent-black behavior across producer-subregion boundaries, then verify fractional/edge sampling.
