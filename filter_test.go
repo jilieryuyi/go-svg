@@ -22678,6 +22678,18 @@ func TestSVGFilterSpotLightFocusExponentAndConeBoundary(t *testing.T) {
 	if factor != 1 {
 		t.Fatalf("spot factor at exact 90-degree cone boundary = %v, want 1", factor)
 	}
+
+	// Do not use a broad epsilon: a narrow cone must still reject even a
+	// small but genuinely off-axis sample.
+	narrowCone := 0.0
+	narrowOutside := svgFilterVector3{x: 1e-7, y: 0, z: 0}
+	factor, err = svgFilterSpotLightFactor(light, target, narrowOutside, 0, &narrowCone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor != 0 {
+		t.Fatalf("spot factor just outside zero-degree cone = %v, want 0", factor)
+	}
 }
 
 func TestSVGFilterSpotLightRejectsInvalidFocusAndTarget(t *testing.T) {
