@@ -1423,3 +1423,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - GitHub Actions push run [50464923975](https://github.com/jilieryuyi/go-svg/actions/runs/50464923975) completed with failure in both Test and Vet before package loading.
 - Both steps stop at `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`. The new transformed Gradient/Pattern pixel assertions did not execute.
 - This is the known module/import blocker, not evidence that the new assertions passed or failed. Per the user's instruction, the blocker remains documented while protocol work continues.
+
+## L1985 — transformed filterRes StrokePaint parity
+
+- Added `TestSVGFilterPositiveFilterResStrokePaintTransforms` to the existing `filter_test.go`.
+- Exercises Gradient and Pattern StrokePaint under rotation, skewX (shear), and nonuniform scaling, with positive `filterRes` and pixel assertions at transformed stroke locations.
+- Together with L1984, the selected transform families now have authored FillPaint and StrokePaint integration coverage for both paint-server types.
+- No production change was made: current source paths already carry the target transform into Gradient sampling and Pattern contextual tile/sampling.
+- **Status:** source audit 100% for selected transform handoff; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime assertions 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** no claim of exhaustive transform coverage. Nested transforms, transform-origin, singular matrices, cache-key collision/isolation across distinct transformed targets, and renderer differential checks remain open.
+- **Next L1986:** add Pattern cache-isolation assertions for differently transformed and differently sized targets using visibly distinguishable objectBoundingBox content; inspect inverse/singular transform fail-closed behavior.
