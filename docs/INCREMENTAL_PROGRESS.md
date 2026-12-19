@@ -1058,3 +1058,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Cycle scanning now checks display through `svgNodeDisplayNone` with the referenced node's original DOM ancestor computed style, rather than raw `nodeProperty`. This preserves inherited custom properties and CSS `var()` fallback behavior for referenced subtree visibility.
 - Added ancestor-custom-property and `var()` fallback regression cases to existing `filter_test.go`; no new test file.
 - Scope note: this fixes cycle-validation visibility; it is not a claim that every `<use>` shadow-tree inheritance behavior is complete. Formatting, compilation, tests, vet, and browser comparison remain unverified. Next L1919 audits filter non-inherited CSS property consumers.
+
+
+## L1919 — feImage primitive opacity computed-value resolution
+
+- Replaced raw `styleProperty` parsing of `feImage` opacity with a computed style path: ancestor style → filter style → primitive style. This ensures CSS custom-property substitution and cascade are applied while preserving opacity's non-inherited compositing boundary.
+- Added a root custom-property → `feImage opacity:var(...)` rendering regression to existing `filter_test.go`; no new test file.
+- Formatting, compilation, tests, vet, and browser comparison remain unverified. Next L1920 audits remaining filter primitive values and separates CSS presentation properties from primitive XML parameters.
