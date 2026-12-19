@@ -14132,3 +14132,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Evidence:** applySVGFilter, newSVGFilterRasterExecutionContext, newSVGFilterRasterInvocation, compositeSVGFilterRasterSurface, TestSVGFilterPositiveFilterResRunsRasterPipeline, and TestSVGFilterPositiveFilterResGaussianBlur.
 - **Qualification:** this is the first production-path integration, not complete filterRes conformance. Per-primitive dependency behavior, DropShadow, multi-input/non-local sampling, auxiliary inputs, and all cleanup/error paths still require audit and runtime verification.
 - **Assessment:** source and public-renderer regression tests committed. gofmt, compilation, focused/full tests, budget-failure tests, and independent-renderer comparison have not yet been verified. No complete filterRes conformance claim is made.
+
+
+## Incremental conformance evidence — L1967
+
+- **Raster-space primitive coordinates:** feMorphology radii, feDisplacementMap sampling vectors, feConvolveMatrix kernelUnitLength vectors, and diffuse/specular lighting transforms now compose through the invocation's user-to-raster mapping.
+- **Convolution default spacing:** positive filterRes execution uses the mapped one-unit kernel spacing when kernelUnitLength is omitted, preserving the device-space default path when filterRes is absent.
+- **Referenced content:** same-document feImage subtrees now receive the raster-composed transform when rendered into a filter primitive surface.
+- **Evidence:** svgFilterRasterPrimitiveRadii, svgFilterRasterMatrix, displacementMapRGBAWithTransform, convolveMatrixRGBAWithUnitLength, lighting execution branches, feImage rendering branch, and TestSVGFilterPositiveFilterResRasterSensitivePrimitives.
+- **Remaining gap:** turbulence frequency/phase mapping and broader auxiliary/non-local input semantics remain open. Runtime test execution and independent renderer comparison are still pending; this is not a complete positive-filterRes conformance claim.
