@@ -5106,3 +5106,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - No I/O is permitted in URI-1. External resource loading is a separate opt-in scope requiring scheme/origin, redirect, resource-count, byte/pixel, recursion, and cancellation limits. External IRI coverage must be classified by the chosen SVG profile, not automatically counted against SVG 1.1 static rendering.
 - This entry records design only; no production API/resolver was implemented and no tests/vet/race/renderer comparison ran. Pattern Phase 1 remains OPEN; Filter Effects acceptance pending; SVG Text remains gated; no coverage percentage changes.
 - Next: validate the design against target clauses, then implement URI-1 with regression cases grouped in existing xml_test.go and reference_test.go.
+
+
+## L2247 — Exact-main Actions queue recheck (2026-12-20)
+
+- Current inspected HEAD: `3214e58c2f628c006f619df9740d8bd8c672811b`; branch inventory contains only `main`.
+- Exact-head push Actions run #17760 (ID `50538535850`) is pending. The workflow-run endpoint currently exposes zero jobs, so no Test/Vet step has started and there is no failure log to diagnose or repository error to fix from this run.
+- The prior CLI module-path issue is already recorded as corrected; do not repeat that diagnosis without a new failing log.
+- URI-1 remains design-only per L2246. Do not add another unexecuted source/test batch while the runner has not allocated jobs. Next: wait for an actual job result; if a job fails, inspect its step/log and fix the reproduced issue. Once Test/Vet execution is available, resume URI-1 in the existing `engine.go`, `svg2image.go`, `xml_test.go`, and `reference_test.go` files; do not create per-feature test files.
+- No protocol acceptance or coverage percentage changes in this checkpoint.
