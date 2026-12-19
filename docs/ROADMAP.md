@@ -20338,3 +20338,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Existing tests separately cover `overflow="visible"`; this case locks down the default-versus-hidden equivalence at fractional viewport coordinates.
 - Status: regression source committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - Next L2129: inspect feImage's nested-fragment raster bounds and fractional edge coverage against an independent SVG renderer; add edge probes only after establishing reference pixel semantics.
+
+
+### L2129 — feImage overflow-visible primitive-region clipping
+
+- Corrected the existing `TestFeImageReferencedNestedSVGOverflowVisible` expectation: visible overflow may escape the referenced nested SVG viewport, but the rendered feImage result must still be clipped to the feImage primitive subregion.
+- The regression now checks a painted interior pixel and transparent pixels immediately outside the primitive region on all four sides. This closes a gap where the previous assertions incorrectly expected paint to escape the feImage region.
+- Status: test source committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- Next L2130: audit filter primitive subregion clipping for feImage against the Filter Effects specification and independent renderer output, including non-integer x/y/width/height.
