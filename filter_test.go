@@ -48033,11 +48033,10 @@ func TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition(t *t
 				</svg>
 			</g>`
 		} else {
-			// Inner viewport maps the rect to (24,19) size 12x8.
-			// The outer viewport maps that to (52,41) size 24x16.
-			// T(2,1)*S(1.5,1) yields (80,42) size 36x16.
-			// Keep the expected target within the 96x64 test canvas.
-			target = `<rect x="80" y="42" width="36" height="16" fill="url(#contextual)"/>`
+			// Inner viewBox maps the rect to (10,8) size 6x4 in its viewport.
+			// The outer viewport maps it to (40,31) size 12x8.
+			// T(2,1)*S(1.5,1) yields (62,32) size 18x8.
+			target = `<rect x="62" y="32" width="18" height="8" fill="url(#contextual)"/>`
 		}
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64">
 			<defs>
@@ -48072,8 +48071,8 @@ func TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition(t *t
 	}
 
 	painted := 0
-	for y := 42; y < 58; y++ {
-		for x := 80; x < 96; x++ {
+	for y := 32; y < 40; y++ {
+		for x := 62; x < 80; x++ {
 			got := color.NRGBAModel.Convert(nested.At(x, y)).(color.NRGBA)
 			if got.A != 0 {
 				painted++
@@ -48086,7 +48085,7 @@ func TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition(t *t
 	if painted == 0 {
 		t.Fatal("two-level nested viewport produced no visible Pattern pixels")
 	}
-	for _, point := range [][2]int{{79, 50}, {95, 50}, {88, 41}, {88, 58}} {
+	for _, point := range [][2]int{{61, 36}, {80, 36}, {70, 31}, {70, 40}} {
 		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
 			t.Fatalf("two-level viewport exterior pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
 		}
