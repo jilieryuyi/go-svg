@@ -12465,3 +12465,10 @@ Added a grouped regression in the existing `engine_viewport_test.go` to combine 
 Added a table-driven render regression in the existing `engine_viewport_test.go` for a clipPath that references itself and a pair of clipPath resources that reference each other. Both cases assert that cyclic clip geometry does not paint through the clipped target, that rendering terminates without error, and that unrelated sibling paint remains intact.
 
 **Progress:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified. Follow-up: verify cycle semantics against SVG specifications and at least one independent renderer before treating transparent cyclic output as normative.
+
+
+## L1841 — ClipPath objectBoundingBox coordinate mapping
+
+Added a render-level regression in the existing `engine_viewport_test.go` using a non-origin target rectangle and a fractional clip rectangle. The included and excluded pixel assertions distinguish mapping through the target geometry bounds from incorrectly treating fractional clip coordinates as document user units.
+
+**Progress:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified. Next extend the matrix to non-square targets, transformed targets, and degenerate object bounds; verify behavior against the SVG specification before acceptance.
