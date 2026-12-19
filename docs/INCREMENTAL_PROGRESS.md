@@ -1870,3 +1870,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2053 — Filter/Mask region overflow at nested viewport edges
+
+- Added `TestNestedSVGFilterAndMaskRegionOverflowAtViewportEdges` to the existing `engine_viewport_test.go`.
+- Exercises expanded objectBoundingBox Filter and Mask regions around a fractional target, Gaussian blur, partial-alpha mask content, child ClipPath, nested viewport clipping, and ancestor translation/rotation. Compares nested and flattened full rasters and checks for partial-alpha output pixels.
+- **Status:** source/regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2054:** isolate Filter-region overflow from Mask-region overflow, then reverse which region extends beyond the target to detect incorrect shared-bound calculations; keep tests grouped in `engine_viewport_test.go`.
+
+### L2053 verification update
+
+- Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
