@@ -13881,3 +13881,13 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Not yet wired into `applySVGFilter`:** the primitive executor also derives regions, offsets, kernel-unit vectors, turbulence tile bounds, and feImage placement from the same transform. Wiring only the top-level matrix would produce inconsistent geometry. Positive `filterRes` remains unsupported.
 - Status: matrix composition helpers 100%; regression authoring 100%; invocation transform wiring 0%; primitive-region/tile/feImage migration 0%; input and result surface migration 0%; final device-space composite 0%; gofmt/compile/test/vet/browser comparison 0%.
 - Next L1939: inventory and migrate every transform consumer behind one raster-space execution context; then switch allocation bounds and input/result surfaces together.
+
+
+## L1939 — Raster-space primitive region and input bookkeeping
+
+- Added raster-space adapters for primitive subregion evaluation, primitive input-region inference, and feTile source-region lookup.
+- All device-space rectangles (CURRENT, built-in inputs, named results, filter region) are mapped through the invocation's shared raster-space context before dependency rules run. Primitive geometry composes the original user-to-device matrix with the raster transform while retaining SVG viewport percentages and origin in user units.
+- Added focused regression tests in the existing `filter_test.go` for named-result, SourceAlpha, unresolved-result fallback, and feTile region mapping.
+- **Not yet wired into `applySVGFilter`:** source/result surfaces and their bookkeeping remain device-space; switching only region calculations would mix coordinate spaces. Positive `filterRes` remains explicitly rejected.
+- Status: raster input/region adapters 100%; applySVGFilter invocation wiring 0%; raster source/result surfaces 0%; primitive pixel operations and offsets 0%; final device composite 0%; gofmt/compile/test/vet/browser comparison 0%.
+- Next L1940: create one invocation-scoped raster execution context and migrate source/current/named result surfaces plus their regions atomically.

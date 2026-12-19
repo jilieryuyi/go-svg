@@ -45093,3 +45093,44 @@ func TestSVGFilterRasterMatrixRejectsNonFiniteTransforms(t *testing.T) {
 		t.Fatal("expected non-finite raster transform to fail")
 	}
 }
+
+
+// L1939: primitive region and input-subregion adapters map every rectangle
+// into the invocation raster before applying the existing SVG dependency rules.
+func TestSVGFilterRasterPrimitiveInputRegions(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(10, 20, 50, 60), 80, 40)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(image.Rect(0, 0, 100, 100), space)
+	if err != nil { t.Fatal(err) }
+	filterRegion := image.Rect(10, 20, 50, 60)
+	currentRegion := image.Rect(20, 25, 35, 45)
+	named := map[string]image.Rectangle{"blurred": image.Rect(30, 30, 45, 50)}
+	primitive := &svgNode{name:"feGaussianBlur",attrs:map[string]string{"in":"blurred"}}
+	got := svgFilterRasterPrimitiveInputRegion(context, primitive, currentRegion, filterRegion, named)
+	want := image.Rect(40, 10, 70, 30)
+	if got != want { t.Fatalf("named input raster region = %v, want %v",got,want) }
+
+	primitive.attrs["in"] = "SourceAlpha"
+	got = svgFilterRasterPrimitiveInputRegion(context, primitive, currentRegion, filterRegion, named)
+	if got != image.Rect(0,0,80,40) { t.Fatalf("SourceAlpha raster region = %v",got) }
+
+	primitive.attrs["in"] = "missing"
+	got = svgFilterRasterPrimitiveInputRegion(context, primitive, currentRegion, filterRegion, named)
+	if got != image.Rect(20,5,50,25) { t.Fatalf("missing result should use CURRENT raster region, got %v",got) }
+}
+
+func TestSVGFilterRasterTileInputRegion(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(-10, 10, 30, 50), 40, 80)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(image.Rect(-20,0,40,60),space)
+	if err != nil { t.Fatal(err) }
+	current := image.Rect(-5,15,5,25)
+	filter := image.Rect(-10,10,30,50)
+	named := map[string]image.Rectangle{"tile":image.Rect(10,20,20,30)}
+	if got,want:=svgFilterRasterTileInputRegion(context,"tile",current,filter,named),image.Rect(20,20,30,40);got!=want {
+		t.Fatalf("named feTile raster region = %v, want %v",got,want)
+	}
+	if got,want:=svgFilterRasterTileInputRegion(context,"",current,filter,named),image.Rect(5,10,15,30);got!=want {
+		t.Fatalf("CURRENT feTile raster region = %v, want %v",got,want)
+	}
+}

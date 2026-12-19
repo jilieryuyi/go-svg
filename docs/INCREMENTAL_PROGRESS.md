@@ -1137,3 +1137,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Helpers are not wired into `applySVGFilter`; changing only its top-level transform would leave primitive subregions, offsets, kernel vectors, turbulence, and feImage in mixed coordinate spaces. Positive filterRes remains unsupported.
 - **Progress:** affine helpers 100%; focused regression authoring 100%; invocation transform wiring 0%; geometry consumer migration 0%; input/result surfaces 0%; final composite 0%; gofmt/compile/test/vet/browser comparison 0%; formal acceptance 0%.
 - **Next:** L1939 — inventory and migrate all primitive geometry consumers through one raster-space execution context.
+
+
+## L1939 — Raster-space primitive region and input bookkeeping
+
+- Added `svgFilterRasterPrimitiveRegion`, `svgFilterRasterPrimitiveInputRegion`, and `svgFilterRasterTileInputRegion`.
+- Added tests for named-result regions, SourceAlpha, unresolved result fallback, and feTile source regions.
+- The adapters do not yet change `applySVGFilter`; all existing execution surfaces remain device-space and non-zero filterRes is still rejected.
+- **Progress:** primitive region/input adapters 100%; applySVGFilter wiring 0%; raster source/result surfaces 0%; primitive pixel ops/offsets 0%; final device composite 0%; verification 0%; formal filterRes acceptance 0%.
+- **Next:** L1940 — invocation-scoped raster execution context and atomic migration of source/current/named surfaces plus regions.

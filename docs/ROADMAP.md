@@ -19170,3 +19170,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added tests to the existing filter test file for affine round-trip and invalid transforms.
 - The helpers are preparatory only. Primitive subregions, offsets, kernel-unit vectors, turbulence, and feImage all consume the transform and must migrate together before enabling filterRes.
 - **Next L1939:** unify those geometry consumers behind one raster execution context, then migrate all surface bounds and result bookkeeping.
+
+
+### L1939 — Raster-space primitive region and input bookkeeping
+
+- Added adapters that evaluate primitive subregions with a composed user-to-raster transform and map CURRENT, built-in, named-result, and feTile input regions into the same raster coordinate system.
+- SVG viewport percentage resolution remains in user units before transformation.
+- Tests are grouped in the existing `filter_test.go`.
+- Adapters are preparatory: `applySVGFilter` still executes with device-space surfaces. Do not enable positive filterRes until source/results, primitive operations, and final compositing migrate together.
+- **Next L1940:** introduce the invocation-scoped raster execution context and migrate source/current/named surfaces and regions atomically.
