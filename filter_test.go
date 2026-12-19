@@ -44491,7 +44491,7 @@ func TestSVGFilterColorPropertiesResolveVarFallbackCascade(t *testing.T) {
 }
 
 func TestSVGFilterColorPropertiesResolveCustomPropertiesAndCurrentColor(t *testing.T) {
-	root := &svgNode{name: "svg", attrs: map[string]string{"style": "--flood: #00ff00; --light: #d08040; color: #204060"}}
+	root := &svgNode{name: "svg", attrs: map[string]string{"style": "--flood: #00ff00; --light: #d08040; color: #20406080"}}
 	flood := &svgNode{name: "feFlood", parent: root, attrs: map[string]string{"style": "flood-color: var(--flood)"}}
 	lighting := &svgNode{name: "feDiffuseLighting", parent: root, attrs: map[string]string{"style": "lighting-color: var(--light)"}}
 	current := &svgNode{name: "feFlood", parent: root, attrs: map[string]string{"style": "flood-color: currentColor"}}
@@ -44501,7 +44501,7 @@ func TestSVGFilterColorPropertiesResolveCustomPropertiesAndCurrentColor(t *testi
 	if got := computedSVGFilterLightingColor(lighting); got != "#d08040" {
 		t.Fatalf("custom lighting-color = %q, want #d08040", got)
 	}
-	if got := color.NRGBAModel.Convert(computedSVGFilterFloodColor(current)).(color.NRGBA); got.R != 32 || got.G != 64 || got.B != 96 {
+	if got := color.NRGBAModel.Convert(computedSVGFilterFloodColor(current)).(color.NRGBA); got.R != 32 || got.G != 64 || got.B != 96 || got.A < 127 || got.A > 129 {
 		t.Fatalf("currentColor flood-color = %#v, want #204060", got)
 	}
 }
