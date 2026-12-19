@@ -15508,3 +15508,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added grouped parser regressions in `filter_test.go`; removed stale invalid-render fixtures for the valid omitted-table case.
 - Source: W3C Filter Effects Module Level 1, `tableValues` definition: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-tablevalues
 - **Evidence status:** implementation and tests authored, not executed. No CI run is currently associated with the latest source/test SHA; previous run #17308 remained queued. Not a conformance sign-off.
+## L2189 — feComponentTransfer duplicate-channel rule
+
+- Filter Effects §9.7 requires the last transfer-function element of a repeated channel to be used. Existing parser and accepted rendering regression implement this behavior.
+- Removed a conflicting negative fixture that rejected duplicate valid channel functions; retained the dedicated last-duplicate-wins regression. No production code changed.
+- Evidence: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-type
+- **Status:** test suite consistency corrected; runtime and independent renderer verification pending.
