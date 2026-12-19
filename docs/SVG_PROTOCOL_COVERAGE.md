@@ -15172,3 +15172,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Uses device bounds `(11,7)-(24,16)` with a `19×13` filter raster, yielding non-integer X/Y scale ratios. Verifies device-to-raster outward rounding, raster-to-device outward rounding, containment in the invocation bounds, and clipping of an out-of-bounds request to the raster allocation.
 - This is a geometry/mapping regression test; pixel-level end-to-end resampling and independent-renderer checks remain separate acceptance requirements.
 - **Evidence state:** source committed at `fdacbed`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+
+## L2137 — fractional filterRes with nonzero viewBox origins
+
+- Added `TestSVGFilterPositiveFilterResFeImageFractionalViewBoxOriginDoesNotLeak` to the existing `filter_test.go`.
+- End-to-end `Render` input uses a root `viewBox="10 20 13 9"`, referenced fragment `viewBox="100 200 4 4"`, and anisotropic non-integer filterRes ratios (`19×13` over a `13×9` user-space region).
+- The feImage primitive subregion has fractional origin and dimensions. The test checks opaque interior samples and transparent samples beyond all four sides after filterRes raster resampling.
+- **Evidence state:** source committed at `529f45f`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
