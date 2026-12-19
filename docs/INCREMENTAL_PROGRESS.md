@@ -2547,3 +2547,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No production change was made. Missing public-render regression cases for clipPath, mask, filter, marker, and feImage are now tracked as a distinct coverage gap.
 - **Status:** source audit complete; integration regression matrix pending; not Accepted.
 - **Next L2152:** add compact grouped integration tests for those remaining consumers in existing module test files.
+
+
+## L2152 — duplicate-ID resource consumer regression matrix
+
+- Added tests in existing files:
+  - `clip_test.go`: later non-clipPath target disables earlier clipPath.
+  - `mask_test.go`: later non-Mask target disables earlier fully transparent Mask.
+  - `filter_test.go`: later non-Filter target disables earlier Filter; feImage samples the final duplicate target.
+  - `marker_test.go`: later non-Marker target disables earlier Marker.
+- Commits: `4107deaba2b2caf7bc2dde14784c68afdae3822e`, `6eaefbb09e87e19c571399ceb4b3be7df50f43c0`, `598af2b52184df90da20a9ca829b8c3c013dbe09`, `f4946b08c8a34cda7ec959e424bac0b3dd9b5de6`.
+- **Status:** tests authored and committed; gofmt, compile, focused tests, full suite, and independent renderer comparison not run in this environment. Not Accepted.
+- **Next L2153:** execute/verify the regression matrix and add same-type resource replacement cases if needed.
