@@ -1167,3 +1167,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - The workflow still defines `go test ./...` and `go vet ./...`; no workflow dispatch operation is available in this session. No dispatch/retry is claimed.
 - Pattern Phase 1 remains **OPEN**. Implementation and regression inventory are not acceptance evidence until tests execute, normative review completes, resource/race checks pass, and independent-renderer comparison is recorded.
 - This checkpoint supersedes earlier current-run references in this document; historical run IDs remain historical. No SVG 1.1 coverage percentage is increased.
+
+
+## Exact-main checkpoint — XML Base / IRI audit (2026-12-20)
+
+- Current main HEAD: `abea51bb9450ec932dacf9c5122e06744b08e1c8`; only branch is `main`. Exact-head Actions #17758 (ID `50537993273`) remains pending with zero jobs and zero commit checks.
+- Source review confirms parser preservation of per-element `xml:base`, but no effective inherited base-URI computation. Local references use document IDs; relative/external paint IRIs remain unresolved and SVG 2 fallback paint is retained. No generic external SVG document loader was found in the audited consumers.
+- This is not a passing validation result. No Go tests, vet, race, or independent renderer comparison executed. Pattern Phase 1 remains **OPEN**; SVG Text remains gated; no clause acceptance or coverage percentage is increased.
+- Next: specify URI/base-resolution and resource-loader security boundaries before implementation. Keep external loading disabled by default.

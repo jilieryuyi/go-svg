@@ -3696,3 +3696,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Reconfirmed workflow commands `go test ./...` and `go vet ./...`, and `cancel-in-progress: false`. Workflow declares manual dispatch, but no dispatch operation is exposed by the available GitHub tools. No dispatch/retry or local Go execution occurred.
 - No source-level failure log exists; no speculative production patch or additional unexecuted test assertions were added. Pattern Phase 1 remains open; SVG Text remains gated; no protocol coverage percentage or acceptance state changes.
 - **Next:** obtain a real runner job or working Go checkout; prioritize executing existing Pattern/Filter Effects groups and full Test/Vet before expanding regression inventory.
+
+
+### L60 — XML Base / IRI reference audit and current-head reconciliation (2026-12-20)
+
+- Rechecked `main`: HEAD `abea51bb9450ec932dacf9c5122e06744b08e1c8`; the branch inventory contains only `main`.
+- Exact-head Actions #17758 (ID `50537993273`) is still pending with zero jobs and zero commit checks. Runs #17747–#17757 were cancelled without exposed jobs. Workflow Test/Vet steps remain configured; no execution logs exist.
+- Audited `xml:base` preservation and reference consumers. XML Base is retained per node but not resolved into effective inherited base URIs. Local fragment references use the document ID map; external/relative paint IRIs remain unresolved and can use SVG 2 fallback paint. No document-base-aware resolver or external SVG document loader was found in the audited paths.
+- This establishes an explicit URI/base-resolution capability gap; it does not automatically make all external-resource loading part of the SVG 1.1 static-rendering target. Keep no-network-by-default behavior and define explicit resource-loader/security/budget policy before external loading.
+- No production code or tests changed in this checkpoint. Go tests, vet, race, and independent renderer comparison remain unexecuted. Pattern Phase 1 remains OPEN; Filter Effects acceptance pending; SVG Text remains gated; global protocol coverage remains unmeasured.
+- **Next:** specify the base-URI/IRI contract and scope; continue monitoring for an actual Actions job. Avoid adding more unexecuted tests while CI has no jobs.

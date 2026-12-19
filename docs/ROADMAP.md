@@ -21043,3 +21043,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Active workflow still runs `go test ./...` and `go vet ./...`; `cancel-in-progress: false`. Workflow declares `workflow_dispatch`, but no dispatch operation is available in this session. No Test/Vet execution evidence exists.
 - Pattern Phase 1 and Filter Effects acceptance remain open. SVG Text remains gated on Pattern acceptance. No SVG 1.1 total coverage percentage is measured.
 - This checkpoint supersedes older current-run summaries in this roadmap; those are historical only. Do not weaken CI or add unexecuted tests while the execution gate is blocked.
+
+
+## 2026-12-20 — XML Base / IRI audit and exact-main CI checkpoint
+
+- Rechecked the only branch (`main`) at HEAD `abea51bb9450ec932dacf9c5122e06744b08e1c8`. Exact-head push run #17758 (ID `50537993273`) is pending with zero jobs and zero commit checks; recent runs #17747–#17757 were cancelled without exposing jobs.
+- Audited XML Base and reference resolution: `xml:base` is retained per element, but no effective inherited base-URI computation exists. Local references resolve against the document ID map; relative/external paint IRIs remain unresolved with SVG 2 fallback behavior. <use> consumers are local-fragment-only. No generic document-base-aware resolver/external SVG loader was found in the audited paths.
+- Treat this as a scoped capability gap. Do not add implicit network access. First define a base URI input, XML Base inheritance, URI normalization, and error semantics; external loading, if in scope, requires explicit opt-in loader plus scheme/origin policy, byte/pixel budgets, and recursion limits.
+- No speculative production patch was made. Tests/vet/race and renderer comparisons remain unexecuted. Pattern Phase 1 remains OPEN; Filter Effects acceptance pending; SVG Text remains gated; 100% protocol coverage is not claimed.
+- Next: write the URI/base-resolution design and keep the CI execution gate visible; implement only after the target profile and resource policy are explicit.

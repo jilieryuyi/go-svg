@@ -5079,3 +5079,21 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - This checkpoint supersedes the earlier L2236/L2238/L2239/L2242 current-run references. Those entries remain historical evidence only.
 - **Evidence state:** branch, exact-head run, jobs, commit status, and workflow configuration inspected. Go execution, vet/race, and independent-renderer comparison remain unverified. No SVG 1.1 coverage percentage or acceptance state changes.
 - **Next:** wait for a real Actions job or a working Go checkout. Do not add more unexecuted regression assertions while execution is blocked; inspect exact Test/Vet logs if a job appears.
+
+
+## L2244 — XML Base and external IRI reference audit (2026-12-20)
+
+- Re-read the XML namespace/parser regressions and reference consumers at the current main HEAD. `xml:base` is retained per element (including alternate XML namespace prefixes), but the parser does not compute inherited effective base URIs; `TestParseSVGPreservesXMLBasePerElement` explicitly asserts that inheritance is not synthesized into descendants.
+- Paint-server `url(...)` parsing preserves external/relative IRIs as unresolved references so SVG 2 fallback paint can apply. Local fragment resolution is separate. `<use>` bounds/rendering paths and other local-reference consumers resolve IDs from the in-document ID map; no document-base-aware URI resolver or external SVG document loader was found in the audited paths.
+- This is a confirmed capability gap, not a claim that all external IRI behavior is required by the SVG 1.1 static profile. SVG 1.1 feature clauses, SVG 2 extensions, XML Base, and external-resource loading must be classified separately before assigning coverage.
+- Safe implementation boundary: preserve current no-network-by-default behavior. Before adding external resolution, define an explicit base-URI input, effective `xml:base` inheritance, URI normalization/fragment handling, opt-in resource-loader contract, scheme/origin policy, byte/pixel budgets, recursion/cycle limits, and deterministic error/fallback behavior. Do not silently fetch arbitrary URLs.
+- **Evidence:** source/parser/test audit only. No Go test, vet, race, or external-renderer comparison executed. No clause accepted and no coverage percentage changed.
+- **Next:** design and document the URI/base-resolution contract; implement only the in-scope local/effective-base semantics first, then add opt-in external loading only if explicitly included in the target profile.
+
+
+## L2245 — Exact-main CI and Pattern gate checkpoint (2026-12-20)
+
+- Current HEAD at inspection: `abea51bb9450ec932dacf9c5122e06744b08e1c8`; only branch is `main`.
+- Exact-head push Actions run #17758 (ID `50537993273`) remains pending with zero jobs; combined commit status reports zero checks. Runs #17747–#17757 are cancelled without exposed jobs. The active workflow still contains `go test ./...` and `go vet ./...`; no job log exists to diagnose.
+- Pattern Phase 1 remains OPEN; Filter Effects acceptance remains pending; SVG Text remains gated. No tests/vet/race or independent renderer were executed and no SVG 1.1 100% claim is made.
+- This entry supersedes earlier exact-head run references as current status; historical checkpoints remain historical.
