@@ -2538,3 +2538,44 @@ func TestRecursiveUseReferenceTerminatesAndKeepsSiblingPaint(t *testing.T) {
 		}
 	}
 }
+
+
+// L1873: mutual references between two reusable groups terminate at the
+// active reference boundary without suppressing paint from either group.
+func TestMutuallyRecursiveUseReferencesPreserveBothGroups(t *testing.T) {
+	render := func(source string) image.Image {
+		t.Helper()
+		img, err := Render([]byte(source), Options{Width: 56, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+	got := render(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="32">
+		<defs>
+			<g id="group-a">
+				<rect x="2" y="4" width="16" height="16" fill="red"/>
+				<use href="#group-b" x="20"/>
+			</g>
+			<g id="group-b">
+				<circle cx="8" cy="12" r="7" fill="blue"/>
+				<use href="#group-a" x="20"/>
+			</g>
+		</defs>
+		<use href="#group-a"/>
+	</svg>`)
+	want := render(`<svg xmlns="http://www.w3.org/2000/svg" width="56" height="32">
+		<rect x="2" y="4" width="16" height="16" fill="red"/>
+		<circle cx="28" cy="12" r="7" fill="blue"/>
+	</svg>`)
+	for y := 0; y < 32; y++ {
+		for x := 0; x < 56; x++ {
+			gr, gg, gb, ga := got.At(x, y).RGBA()
+			wr, wg, wb, wa := want.At(x, y).RGBA()
+			if gr != wr || gg != wg || gb != wb || ga != wa {
+				t.Fatalf("mutually recursive use differs at (%d,%d): got %#v want %#v",
+					x, y, got.At(x, y), want.At(x, y))
+			}
+		}
+	}
+}
