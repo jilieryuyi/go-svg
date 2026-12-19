@@ -4232,3 +4232,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: objectBoundingBox Mask region and content coordinate systems must remain attached to the target geometry through nested SVG viewBox mapping and ancestor affine transforms.
 - Added a full-raster comparison between nested non-zero-origin viewBox geometry and equivalent flattened outer-space geometry under translation and rotation.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2048 — fractional Mask mapping with nested viewBox meet/slice
+
+- Clause focus: objectBoundingBox Mask region/content mapping remains tied to fractional target geometry across nested viewBox preserveAspectRatio alignment; meet letterboxing and slice cropping must compose with the nested viewport clip and ancestor transform.
+- Added meet and slice full-raster equivalence cases against flattened outer-space geometry with an explicit viewport clip.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
