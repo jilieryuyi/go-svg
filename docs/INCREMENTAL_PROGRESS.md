@@ -21,7 +21,7 @@ Last updated: 2026-12-20
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | URI helper micro-check only; repository validation unverified | Go 1.23.2 standalone URI identity helper check passed its expected boundary matrix. Repository gofmt, compile, focused/full tests, vet, race/resource checks remain unverified. |
-| GitHub Actions | Exact-source-head run pending; no job exposed | Push run #17940 (`50556274487`) targets source HEAD `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; Jobs endpoint returns zero jobs and combined status has no checks. No Test/Vet logs exist. Documentation reconciliation commits trigger a newer run; inspect that exact final HEAD. Do not infer pass/failure from queue state. |
+| GitHub Actions | Exact-source-head run pending; no job exposed | Push run #17940 (`50556274487`) targets source HEAD `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; Jobs endpoint returns zero jobs and combined status has no checks. No Test/Vet logs exist. Documentation-only reconciliation commits currently have no newer push run attached; #17940 remains the latest observed source-validation run. Do not infer pass/failure from queue state. |
 
 ## Latest increments
 
