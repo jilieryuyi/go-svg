@@ -965,6 +965,38 @@ func TestApplyColorMatrixFullHueRotationIsIdentity(t *testing.T) {
 	}
 }
 
+// TestApplyColorMatrixPreservesTransparentArithmeticRGB verifies that a
+// component-wise arithmetic result with zero alpha still supplies its stored
+// RGB values to a later color matrix. The alpha row deliberately makes the
+// result opaque so the transformed RGB remains observable.
+func TestApplyColorMatrixPreservesTransparentArithmeticRGB(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	copy(src.Pix, []byte{128, 64, 32, 0})
+	values := []float64{
+		1, 0, 0, 0, 0,
+		0, 1, 0, 0, 0,
+		0, 0, 1, 0, 0,
+		0, 0, 0, 0, 1,
+	}
+	for _, tc := range []struct {
+		name      string
+		linearRGB bool
+	}{
+		{name: "sRGB", linearRGB: false},
+		{name: "linearRGB", linearRGB: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(src.Bounds())
+			applyColorMatrixInColorSpace(dst, src, "matrix", values, tc.linearRGB)
+			got := dst.RGBAAt(0, 0)
+			want := color.RGBA{R: 128, G: 64, B: 32, A: 255}
+			if got != want {
+				t.Fatalf("matrix result from transparent arithmetic RGB = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
+
 func TestApplyColorMatrixLinearRGBPreservesExtendedArithmeticInput(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	copy(src.Pix, []byte{128, 0, 0, 64})
