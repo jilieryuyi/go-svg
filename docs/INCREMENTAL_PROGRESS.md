@@ -934,3 +934,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production code changed and no new test file was created.
 
 **Progress:** regression authoring 100%; fixture semantics source-reviewed 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+## L1894 — pathLength calibration on a non-uniform vertical transform
+
+- Existing `TestPathLengthCalibrationOnTransformedPathAndNonScalingStroke` covers a horizontal path under `scale(2 1)`; this increment adds the complementary vertical axis under `scale(2 3)`.
+- Added `TestPathLengthCalibrationOnNonUniformlyTransformedVerticalPath` to the existing `stroke_test.go`.
+- Ordinary stroke compares calibrated `2 2` / offset `1` against uncalibrated `4 4` / offset `2`, preserving local path calibration before the CTM.
+- For non-scaling stroke, the transformed vertical length is 30 units and author pathLength is 5; calibrated values are compared with host-space dash `12 12` / offset `6`.
+- No production code changed and no new test file was created.
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
