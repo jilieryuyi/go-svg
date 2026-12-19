@@ -21599,3 +21599,27 @@ func TestClipPathNestedGroupTransformsMatchCombinedTransform(t *testing.T) {
 		t.Fatal("nested Group translation and non-uniform scaling differ from the equivalent combined transform list")
 	}
 }
+
+
+// L2030: a nested SVG viewport inside a clipPath must map its viewBox into
+// the viewport exactly like the equivalent translated/scaled Group.
+func TestClipPathNestedSVGViewBoxMatchesEquivalentGroupTransform(t *testing.T) {
+	render := func(content string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+			<defs><clipPath id="clip">` + content + `</clipPath></defs>
+			<rect width="100" height="60" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(nested SVG clipPath content %q): %v", content, err)
+		}
+		return img
+	}
+
+	nestedViewport := render(`<svg x="10" y="5" width="40" height="30" viewBox="-5 2 20 15"><rect x="-5" y="2" width="20" height="15"/></svg>`)
+	equivalentGroup := render(`<g transform="translate(20 1) scale(2)"><rect x="-5" y="2" width="20" height="15"/></g>`)
+	if !bytes.Equal(nestedViewport.Pix, equivalentGroup.Pix) {
+		t.Fatal("nested SVG viewBox mapping differs from the equivalent translated/scaled Group inside clipPath")
+	}
+}
