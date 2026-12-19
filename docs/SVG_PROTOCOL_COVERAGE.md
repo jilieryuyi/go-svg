@@ -13635,3 +13635,15 @@ Evidence: engine.go, resolveSVGColorInterpolationFiltersCascade and styleFor; fi
 - [ ] Execute focused and adjacent tests; compare with an independent browser.
 
 Evidence: engine.go SVG 1.1 property/applicability gates; filter.go filter primitive validation/rendering; gradient.go computed stop color/opacity. First-pass source inventory complete; end-to-end computed-value trace and runtime verification remain pending. No production or test changes in this pass.
+
+
+### L1907 — stop-color / stop-opacity post-substitution cascade audit
+
+- [x] Trace computedGradientStopRGBA, computedGradientStopColor, and computedGradientStopOpacity.
+- [x] Confirm the current path calls styleProperty before var() substitution, losing declaration candidate/layer metadata.
+- [x] Identify missing explicit revert/revert-layer handling in stop-color and stop-opacity computed-value switches.
+- [ ] Implement a stop-specific cascade resolver preserving non-inherited initial values and explicit inherit semantics.
+- [ ] Add layered stylesheet, inline rollback, var()-generated rollback, currentColor, and href-template regressions in existing paint_test.go.
+- [ ] Execute focused/adjacent tests and compare with a browser.
+
+Evidence: gradient.go computedGradientStopRGBA, computedGradientStopColor, computedGradientStopOpacity; engine.go styleProperty and cssCascadeCandidates. This is a source-level defect candidate; pixel-level regression and runtime verification remain pending. No production/test change in L1907.
