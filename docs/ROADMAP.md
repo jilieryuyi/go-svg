@@ -19591,3 +19591,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Assert complete pixel equality, visible Pattern paint, and transparent exterior samples in `filter_test.go`.
 - **Status:** regression source authored and committed; source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance pending.
 - Matrix audit: inner → (10,8), 6x4; middle → (24,19), 12x8; outer → (50,40), 24x16; ancestor transform → (77,41), 36x16.
+
+
+### L2001 — four-level nested viewport transform composition
+
+- **Plan:** extend the contextual Pattern FillPaint regression to four nested SVG viewport boundaries, including a negative-origin innermost viewBox, three outer `preserveAspectRatio="none"` mappings, and an ancestor transform-list.
+- Compare the nested rendering against a single flattened rectangle; assert complete pixel equality, visible Pattern paint, and transparent exterior samples. Keep the case in `filter_test.go`.
+- Matrix audit: inner → (10,8), 6x4; second → (24,19), 12x8; third → (50,40), 24x16; fourth → (104,82), 48x32; ancestor transform → (158,83), 72x32.
+- **Status:** regression source authored and committed; source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance pending.
