@@ -2685,7 +2685,12 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 			cx := float64(x) + 0.5
 			if cx < left || cx >= contentRight { continue }
 			sx := bounds.Min.X + int((cx-left)/scaleX)
-			if sx < bounds.Min.X { sx = bounds.Min.X }; if sx >= bounds.Max.X { sx = bounds.Max.X-1 }
+			if sx < bounds.Min.X {
+				sx = bounds.Min.X
+			}
+			if sx >= bounds.Max.X {
+				sx = bounds.Max.X - 1
+			}
 			dst.Set(x, y, src.At(sx, sy))
 		}
 	}
@@ -3608,7 +3613,8 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
 			offset++
 		}
-		hasWhitespace := offset > whitespaceStart		if offset < len(raw) && raw[offset] == ',' {
+		hasWhitespace := offset > whitespaceStart
+		if offset < len(raw) && raw[offset] == ',' {
 			offset++
 			for offset < len(raw) && isSVGWhitespace(raw[offset]) {
 				offset++

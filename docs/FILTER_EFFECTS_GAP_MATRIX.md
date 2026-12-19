@@ -423,3 +423,6 @@ L2229 update (2026-12-20): added `TestSVGFilterMorphologyNamedResultFeedsTileWit
 
 
 L2230 update (2026-12-20): added `TestSVGFilterMorphologyNonSquareNamedResultFeedsTile` to the consolidated `filter_test.go`. The public Render fixture chains a finite 4×2 flood through horizontal-only erosion (`radius="1 0"`) into feTile. The expected 4×2 period has two opaque middle columns and transparent outer columns, repeated vertically and horizontally. This distinguishes non-square period dimensions and verifies that morphology's named result region, not merely its surviving opaque bounds, determines the tile period. Authored/source-reviewed only; execution and independent renderer comparison remain pending.
+
+
+CI blocker audit (2026-12-20): Actions run 50555544176 reported parser failures before tests could execute: a duplicate package clause in filter_test.go and three malformed statement boundaries in filter.go. These are source-format/syntax blockers, not morphology/tile assertion failures. Fixed in L2231; revalidation is required before treating any tests as passing.

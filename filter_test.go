@@ -9945,10 +9945,6 @@ func TestApplyComponentTransferKeepsZeroAlphaRGBTransparent(t *testing.T) {
 	}
 }
 
-package svg2image
-
-
-
 func TestApplyComponentTransferTableAlphaRePremultipliesRGB(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	src.Pix[0], src.Pix[1], src.Pix[2], src.Pix[3] = 100, 50, 25, 128

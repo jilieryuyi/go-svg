@@ -368,3 +368,11 @@ Last updated: 2026-12-20
 - No production code change was made; the fixture extends integration coverage without asserting protocol completion.
 - Status: authored/source-reviewed only; gofmt, compile, focused/full tests, vet, race and independent renderer comparison remain unverified.
 - Next: validate explicit feTile output subregion against a morphology-produced non-square named result; then audit built-in/infinite inputs and transform edge cases.
+
+
+## 2026-12-20 — L2231 repair CI syntax blockers
+
+- CI run 50555544176 (commit 68693bd) failed before executing tests: filter_test.go had a second package declaration at line 9948; filter.go had malformed statement boundaries at lines 1771, 2684 and 3611.
+- Removed the duplicate package clause and split the affected filter.go statements into valid Go statement boundaries.
+- These fixes address observed parser errors; they do not establish that subsequent compiler, test or vet stages pass.
+- Status: committed; latest Actions run must validate. Existing morphology/tile fixtures remain authored but unverified until runner completion.
