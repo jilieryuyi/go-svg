@@ -3815,3 +3815,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Matrix reconciliation:** `docs/FILTER_EFFECTS_GAP_MATRIX.md` now records existing feColorMatrix authored coverage: number-list grammar, malformed separators/counts, numeric domains, four operation types, defaults, color space, alpha, and primitive subregion. Status is Authored; unverified.
 - **Validation:** code and test source are committed; repository gofmt, compilation, focused/full tests, vet, race/resource checks, and independent renderer comparison are unverified. No acceptance or global SVG percentage changes.
 - **CI:** exact-head run #17848 (ID `50549754851`) is queued with zero jobs exposed; #17847 is pending. No Test/Vet logs exist.
+
+
+### L1726 — feComponentTransfer empty-table test contract (2026-12-20)
+
+- **Normative basis:** SVG 1.1 Second Edition §15.11: empty `tableValues` for `type="table"` is identity; `discrete` requires at least one value to define its step intervals.
+- **Finding:** the parser already rejected empty discrete lists, but three existing test groups contradicted it by expecting empty discrete to be identity (helper omitted values, whitespace-only values, and public-Render identity comparison). Another test group already expected empty discrete rejection.
+- **Correction:** changed only existing `filter_test.go` cases: empty/whitespace-only identity assertions now cover `table` only; public-Render empty-table identity no longer constructs an invalid empty-discrete primitive. Kept implementation unchanged. No new test file.
+- **Commit:** `7b6687a453ac51f393fbea95b4d954cca8e85ddf`.
+- **CI:** exact-head run #17853 (ID `50549983343`) pending; job result not available at documentation update. Do not claim tests pass until Test and Vet logs exist.
+- **Remaining:** execute focused/full suite, gofmt, vet, race/resource checks; finish short/single-entry table, channel/color-space/alpha/region matrix and independent renderer comparison. No global SVG coverage percentage or acceptance status changes.
