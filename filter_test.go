@@ -53504,3 +53504,50 @@ func TestSVGFilterLightingAlignedKernelSupportKeepsFlatSurface(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterLightingResamplersPreflightCoordinatesBeforeWriting(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	source := image.NewRGBA(bounds)
+	for i := range source.Pix {
+		source.Pix[i] = 0x40
+	}
+
+	t.Run("height map preserves destination on late coordinate overflow", func(t *testing.T) {
+		destination := image.NewRGBA(bounds)
+		for i := range destination.Pix {
+			destination.Pix[i] = 0xA5
+		}
+		before := append([]byte(nil), destination.Pix...)
+		lattice := svgFilterLightingSamplingLattice{
+			bounds: bounds,
+			latticeToRaster: matrix{a: math.MaxFloat64, d: 1, e: -math.MaxFloat64 * 0.25},
+			rasterToLattice: identity(),
+		}
+		if err := resampleSVGFilterLightingHeightMap(destination, source, lattice); err == nil {
+			t.Fatal("expected non-finite late height-map coordinate to be rejected")
+		}
+		if !bytes.Equal(destination.Pix, before) {
+			t.Fatal("height-map resampling partially modified destination before rejecting coordinate overflow")
+		}
+	})
+
+	t.Run("output preserves destination on late coordinate overflow", func(t *testing.T) {
+		destination := image.NewRGBA(bounds)
+		for i := range destination.Pix {
+			destination.Pix[i] = 0x5A
+		}
+		before := append([]byte(nil), destination.Pix...)
+		lattice := svgFilterLightingSamplingLattice{
+			bounds: bounds,
+			latticeToRaster: identity(),
+			rasterToLattice: matrix{a: math.MaxFloat64, d: 1, e: -math.MaxFloat64 * 0.25},
+		}
+		if err := resampleSVGFilterLightingResult(destination, source, bounds, lattice); err == nil {
+			t.Fatal("expected non-finite late output coordinate to be rejected")
+		}
+		if !bytes.Equal(destination.Pix, before) {
+			t.Fatal("output resampling partially modified destination before rejecting coordinate overflow")
+		}
+	})
+}
