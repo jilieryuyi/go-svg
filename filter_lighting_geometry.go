@@ -100,6 +100,34 @@ func newSVGFilterLightingSamplingLattice(rasterBounds image.Rectangle, rasterTra
 	}, nil
 }
 
+// resampleSVGFilterLightingHeightMap maps source alpha coverage onto the
+// independent affine lattice. Destination pixel centers are mapped back into
+// source edge coordinates and use the same transparent-black bilinear alpha
+// sampler as the existing Lighting height-map path.
+func resampleSVGFilterLightingHeightMap(dst, src *image.RGBA, lattice svgFilterLightingSamplingLattice) error {
+	if dst == nil || src == nil {
+		return fmt.Errorf("SVG Lighting height-map resampling requires input and output surfaces")
+	}
+	if dst.Bounds().Empty() || src.Bounds().Empty() || lattice.bounds.Empty() ||
+		dst.Bounds() != lattice.bounds || !lattice.rasterToLattice.finite() ||
+		!lattice.latticeToRaster.finite() {
+		return fmt.Errorf("invalid SVG Lighting height-map resampling geometry")
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			rasterX, rasterY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(rasterX) || !finiteMatrixValue(rasterY) {
+				return fmt.Errorf("non-finite SVG Lighting height-map sample coordinate")
+			}
+			alpha := svgFilterAlphaHeightAt(src, rasterX, rasterY, 1)
+			offset := dst.PixOffset(x, y)
+			dst.Pix[offset], dst.Pix[offset+1], dst.Pix[offset+2] = 0, 0, 0
+			dst.Pix[offset+3] = filterByte(alpha * 255)
+		}
+	}
+	return nil
+}
+
 // cloneSVGFilterLightingSource snapshots the source pixels before rendering.
 // SVG lighting repeatedly samples neighboring alpha values; dst may alias src
 // (including through overlapping subimages), so writes must not affect later
