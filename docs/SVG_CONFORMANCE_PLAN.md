@@ -12546,3 +12546,10 @@ Added a public-render regression that compares a cropped viewport with the match
 Added a grouped pixel-level regression that distinguishes unpremultiplied RGB channel selection from alpha selection using explicit premultiplied RGBA samples, including a fully transparent map pixel.
 
 **Progress:** regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+
+## L2068 — Fractional displacement sampling with partial alpha
+
+Added a grouped low-level pixel regression where a partially transparent map sample creates a fractional displacement and the source interpolation crosses a partially transparent pixel into transparent black. The expected output is checked in premultiplied RGBA.
+
+**Progress:** regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
