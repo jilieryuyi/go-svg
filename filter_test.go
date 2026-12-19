@@ -23560,6 +23560,15 @@ func TestParseSVGFilterLightingAcceptsFiniteDistantElevationsOutsideNinetyDegree
 			}
 		})
 	}
+
+	got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
+		lightingNode("feDistantLight", map[string]string{"azimuth": "-1e308"})))
+	if err != nil {
+		t.Fatalf("large finite azimuth should be accepted: %v", err)
+	}
+	if got.light.values["azimuth"] != -1e308 {
+		t.Fatalf("parsed azimuth = %v, want -1e308", got.light.values["azimuth"])
+	}
 }
 
 func TestSVGFilterDistantLightAcceptsFiniteElevationsOutsideNinetyDegrees(t *testing.T) {
