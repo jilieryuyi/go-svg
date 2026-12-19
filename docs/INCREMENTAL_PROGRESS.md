@@ -15,13 +15,13 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2250; current-main evidence is recorded in L69 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2254 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
 | Filter Effects | Active; affine Lighting kernel-lattice path integrated, acceptance pending | Production Diffuse/Specular dispatch uses the affine lattice, input/output resampling, lattice Sobel normals, and transformed light evaluation. Omitted-unit spacing resolves to one active raster-pixel step per transformed primitive axis; verify SVG 1.1 pixel-center/origin and affine edge semantics against an independent renderer. Filter arithmetic L2204 and all Go runtime evidence remain pending. See `FILTER_LIGHTING_PLAN.md` L38–L40 and ledger L2232–L2233. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | URI helper micro-check only; repository validation unverified | Go 1.23.2 standalone URI identity helper check passed its expected boundary matrix. Repository gofmt, compile, focused/full tests, vet, race/resource checks remain unverified. |
-| GitHub Actions | Exact-head run pending; job not yet exposed | Push run #17842 (`50549559203`) targets HEAD `b5f4d17ae6ee60a7de7468d836351a11425a69f9`; Jobs endpoint returned zero jobs. #17841 and #17839 were cancelled before jobs appeared. No Test/Vet logs exist. Do not infer pass/failure from queue state. |
+| GitHub Actions | Exact-source-head run pending; no job exposed | Push run #17940 (`50556274487`) targets source HEAD `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; Jobs endpoint returns zero jobs and combined status has no checks. No Test/Vet logs exist. Documentation reconciliation commits trigger a newer run; inspect that exact final HEAD. Do not infer pass/failure from queue state. |
 
 ## Latest increments
 
@@ -3968,3 +3968,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commits: `025f7a219e8244eaf8eb1f2b7618c4078459f35e` (fix), `e24cc6a87c31a0b9ec555dba727ef76f7b4374c0` (tests).
 - Validation: authored, not executed; GitHub Actions has not allocated an executing test job for the outstanding run.
 
+
+
+## 2026-12-20 — Current-main Filter Effects and CI reconciliation (L2254)
+
+- Branch inventory: only `main`. Source HEAD before this documentation reconciliation: `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`.
+- Exact-head push Actions run #17940 (ID `50556274487`) is pending; the Jobs endpoint exposes zero jobs and combined commit status exposes zero checks. No Test/Vet step has run and no failure log is available. This is unverified infrastructure state, not a pass and not a reproduced code failure.
+- Recent additions remain grouped in the existing `filter_test.go`: finite-surface morphology corner semantics; morphology translation invariance for non-origin bounds; periodic `feTile` phase with negative destination bounds and clipped source regions; named morphology result feeding `feTile`; non-square tile periods; output-subregion phase; and partial alpha through `SourceAlpha`.
+- The morphology affine contract deliberately rejects rotated/sheared rectangular kernels with `ErrUnsupportedTransform`; this avoids silently substituting an incorrect axis-aligned approximation. Infinite constant/tile input semantics and broader primitive-region interactions remain open.
+- **Evidence state:** regression authoring is present; repository gofmt/compiler, focused/full Go tests, vet, race/resource checks, and independent-renderer comparison remain unverified. No Filter Effects clause is accepted and no global SVG coverage percentage is claimed.
+- **Next:** wait for an executing runner or a usable local Go environment; inspect exact Test/Vet logs and fix only reproduced defects. Then run the consolidated Filter tests, `go test ./...`, `go vet ./...`, race/resource checks, and named independent-renderer comparisons. Do not add redundant source-only tests while execution is blocked.
