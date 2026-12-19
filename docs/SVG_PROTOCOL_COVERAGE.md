@@ -15288,3 +15288,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Existing integration tests cover Gradient and Pattern duplicate-ID shadowing, including nested Pattern dependencies and a Pattern-contained `use` dependency. No concrete stale-ID bug was found in this audit.
 - Public-render regression coverage remains incomplete for duplicate-ID shadowing in clipPath, mask, filter, marker, and feImage. Source plumbing alone does not close those coverage gaps.
 - **Status:** source audit complete; cross-consumer tests pending; not Accepted.
+
+
+## L2152 — duplicate-ID resource consumer regression matrix
+
+- Added public `Render` integration tests for final duplicate-ID targets across clipPath, mask, filter, marker, and feImage.
+- clipPath/mask/filter/marker tests assert that an earlier resource is not resurrected when a later non-resource element owns the same ID. The feImage test asserts that the final duplicate target (blue) is selected instead of the earlier target (green).
+- Tests were added to existing module test files; no test file proliferation.
+- Commits: `4107dea` (clipPath), `6eaefbb` (mask), `598af2b` (filter + feImage), `f4946b0` (marker).
+- **Evidence state:** test source committed only; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
