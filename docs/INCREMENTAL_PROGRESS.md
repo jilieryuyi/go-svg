@@ -1596,3 +1596,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
 - Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
+
+
+## L1996 — negative viewBox origin with offset child
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginChildOffset` in the existing `filter_test.go`.
+- Uses `viewBox="-3 -2 6 2"` and child geometry at `(-2,-1.5)`, exercising signed subtraction of negative viewBox origins.
+- The meet transform maps the child to `(10,9)` with size `6x2`; the flattened equivalent is compared pixel-for-pixel under positive-filterRes Pattern FillPaint.
+- Checks representative pixels outside the transformed child remain transparent.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L1997:** exercise `preserveAspectRatio="none"` with a nonzero, negative viewBox origin to validate independent x/y scaling and Pattern mapping.
+
+### L1996 verification update
+
+- Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
+- Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
