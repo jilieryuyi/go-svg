@@ -4825,11 +4825,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-specularexponent
 - **Evidence state:** source commit `b586b9f`; regression commit `f77c725`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
 
-## L2195 — Inclusive 90-degree SpotLight cone boundary under floating-point rounding
+## L2195 — Exact 90-degree SpotLight cone threshold
 
-- Filter Effects §9.10 defines the no-light condition as `-L·S < cos(limitingConeAngle)`; equality is inside the cone. At a 90° cone edge, the exact dot product is zero, while binary floating-point `cos(90°)` evaluates to a tiny positive value.
-- The previous strict floating-point comparison therefore incorrectly rejected a mathematically perpendicular sample at the exact 90° boundary.
-- Added a small eight-ULP comparison tolerance to absorb only representational error at the boundary; genuinely outside samples remain rejected. Cone-edge antialiasing remains unchanged.
-- Added a regression to the existing `TestSVGFilterSpotLightFocusExponentAndConeBoundary` for a perpendicular sample at 90° with exponent zero, which must retain the `pow(0,0)=1` boundary result. No new test file.
+- Filter Effects §9.10 excludes light when `-L·S < cos(limitingConeAngle)`; the cone boundary itself is inclusive.
+- Binary floating-point `cos(π/2)` is a small positive residue, while the exact mathematical threshold at 90° is zero. Comparing a perpendicular sample against the raw result incorrectly rejects the inclusive boundary.
+- Normalize only the exact `limitingConeAngle == 90` case to a zero threshold. Avoid a broad epsilon: it can admit genuinely outside samples for narrow cones.
+- The existing `filter_test.go` regression checks the perpendicular 90° boundary and confirms a slightly off-axis sample remains excluded by a zero-degree cone. No new test file.
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-specularexponent
-- **Evidence state:** implementation commit `f5395f8`; regression commit `0b4c472`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
+- **Evidence state:** initial implementation `f5395f8` and regression `0b4c472` were refined by `b50ab4b` (exact right-angle normalization) and `849ea11` (narrow-cone regression). Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.

@@ -22,7 +22,7 @@ Last updated: 2026-12-20
 
 ## Active priority
 
-**Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2195 batch is committed on `main`; Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
+**Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2195 batch is committed on `main`; the L2195 initial broad epsilon was tightened to an exact 90° normalization to avoid admitting samples outside narrow cones. Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
 
 | Increment | Scope | Implementation / regression | Formatting / compile | Focused / full tests | Independent renderer | Acceptance |
 |---|---|---|---:|---:|---:|---:|
@@ -35,7 +35,7 @@ Last updated: 2026-12-20
 | L2192 | `feSpotLight.specularExponent` unrestricted finite number | Implemented; parser and attenuation formula regressions | Pending | Pending | Pending | 0% |
 | L2193 | Negative finite Spotlight focus exponent overflow | Clamp extreme focus factors to safe finite headroom; grouped helper + diffuse/specular render regressions | Authored | Pending | Pending | Pending |
 | L2194 | Exact perpendicular Spotlight axis boundary | Apply power semantics at cosine zero; grouped negative/zero/positive exponent regressions | Authored | Pending | Pending | Pending |
-| L2195 | Inclusive 90° SpotLight cone boundary | Eight-ULP comparison tolerance; grouped exact-boundary regression | Authored | Pending | Pending | Pending |
+| L2195 | Exact 90° SpotLight cone boundary | Normalize cos(90°) residue only; keep narrow cones strict | Authored | Pending | Pending | Pending |
 
 **Next execution sequence:** (1) re-check the newest push run for L2193; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent and 90° cone-edge behavior against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
 

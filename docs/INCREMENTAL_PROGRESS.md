@@ -2895,8 +2895,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 ## 2026-12-20 — L2195 inclusive 90° SpotLight cone boundary
 
 - **Finding:** Filter Effects §9.10 excludes a sample only when `-L·S < cos(limitingConeAngle)`; the boundary is inclusive. At exactly 90°, floating-point `cos(π/2)` is a tiny positive value, so the strict comparison rejected a mathematically exact perpendicular sample.
-- **Implementation:** commit `f5395f8` adds an eight-ULP tolerance to the cone-edge comparison, preserving equality against trigonometric/dot-product rounding while continuing to reject samples genuinely outside the cone.
-- **Regression:** commit `0b4c472` extends the existing cone-boundary test with a 90° perpendicular sample and exponent zero, asserting the exact `pow(0,0)=1` boundary behavior. No new test file.
+- **Implementation:** commit `f5395f8` normalizes only the exact 90° threshold to zero, avoiding a broad epsilon that could admit samples just outside narrow cones.
+- **Regression:** commit `0b4c472` extends the existing cone-boundary test with a 90° perpendicular sample and exponent zero, asserting the exact `pow(0,0)=1` boundary behavior, plus a slightly off-axis sample rejected by a zero-degree cone. No new test file.
 - **Plan status:** implementation 100%; regression authoring 100%; gofmt/compile 0%; focused/full test execution 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
 - **CI:** L2195 source run #17359 (`50511513119`) and regression run #17360 (`50511533504`) are queued; no execution logs are available. Earlier runs also remain queued.
 - **Next:** validate L2193–L2195 with focused Spotlight/Lighting tests, `go test ./...`, `go vet ./...`, and an independent renderer; then continue the Filter Effects clause audit.
+
+- **Numerical precision refinement:** the initial absolute epsilon was removed after review because it could widen narrow cones. The implementation now corrects only the exact 90° cosine residue; a second regression protects the zero-degree cone edge.
