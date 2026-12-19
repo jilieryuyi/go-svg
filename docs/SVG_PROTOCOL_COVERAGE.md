@@ -13654,3 +13654,14 @@ Evidence: gradient.go computedGradientStopRGBA, computedGradientStopColor, compu
 - Implemented a stop-specific candidate resolver for stop-color and stop-opacity, preserving cascade metadata through var() substitution and layer rollback. Presentation hints remain lower-priority candidates; author revert and exhausted cascades use non-inherited initial values.
 - Added focused inline rollback, presentation hint, revert, invalid substitution and ordinary override cases in paint_test.go. No new test file.
 - Source-level implementation and test cases added; Go tests, browser comparison and CI verification have not been run. Layered stylesheet, currentColor and href-template regression coverage remain to be expanded before claiming full coverage.
+
+
+### L1909 — Gradient stop cascade follow-up regressions
+
+- [x] Cover stylesheet-layer rollback for both stop-color and stop-opacity when revert-layer is produced by var() fallback.
+- [x] Cover currentColor produced by a var() fallback without losing the supplied resource color context.
+- [x] Cover explicit inherit redirected from a referenced template stop to the derived gradient host's computed style.
+- [ ] Execute focused and adjacent gradient/paint tests.
+- [ ] Compare with an independent browser, including actual rendered gradient output.
+
+Evidence: paint_test.go, TestSVGGradientStopLayerRollbackAndCurrentColor and TestSVGGradientStopExplicitInheritUsesTemplateHostBoundary. Tests are authored but not executed; browser verification and formal acceptance remain pending.
