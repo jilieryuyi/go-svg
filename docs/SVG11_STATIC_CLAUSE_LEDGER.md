@@ -5180,3 +5180,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Exact-source-head push Actions run #17940 (ID `50556274487`) is pending with zero jobs exposed; combined commit status reports zero checks. No Test/Vet log exists. Do not classify this as a code failure or a pass.
 - Regression authoring is present, but repository formatting, compilation, focused/full tests, vet, race/resource checks, independent-renderer comparison, and clause acceptance remain unverified. No SVG protocol coverage percentage changes.
 - **Next:** obtain runner-backed Test/Vet execution, inspect and fix reproduced failures, then validate the consolidated Filter module and full repository before expanding the source-only regression inventory.
+
+
+## L2255 — Morphology path source audit and queued CI job (2026-12-20)
+
+- Audited the current Morphology path across filter preflight, primitive execution, transform conversion, and the shared RGBA morphology kernel. Preflight validates radius syntax, operator, filter color-interpolation, and the restricted affine kernel contract. Execution converts primitive radii into raster-space radii, applies the selected SVG 1.1 zero-radius transparent-black behavior, and uses the consolidated separable RGBA helper.
+- No new conformance claim follows from this source inspection. Rotated/sheared rectangular kernels remain explicitly rejected; infinite input semantics and complete primitive-region behavior remain open. Existing filter_test.go regressions remain authored but unexecuted.
+- Latest docs-head push run #17945 (ID `50556419971`) exposes one `test` job in `queued` state, with no assigned runner, steps, or logs. Source-head run #17940 (ID `50556274487`) remains pending with zero jobs. Neither provides Test/Vet evidence.
+- Repository gofmt/compiler, focused/full tests, Vet, race/resource checks, independent renderer comparison, and acceptance remain unverified. No clause is accepted and no global coverage percentage is claimed.
+- **Next:** inspect the first actual Test/Vet logs from an executing runner, fix only reproduced failures, and use the resulting execution evidence before expanding the unverified regression inventory.
