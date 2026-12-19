@@ -46110,3 +46110,30 @@ func TestSVGFilterGaussianBlurEdgeIndexSinglePixelDomain(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterRasterRectToDeviceUsesOutwardBounds(t *testing.T) {
+	deviceBounds := image.Rect(-10, 20, 10, 40)
+	space, err := newSVGFilterRasterSpace(deviceBounds, 40, 60)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil { t.Fatal(err) }
+	got := svgFilterRasterRectToDevice(context, image.Rect(11, 16, 19, 29))
+	want := image.Rect(-5, 25, 0, 30)
+	if got != want {
+		t.Fatalf("raster dependency mapped to device %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterRasterRectToDeviceClipsRasterBounds(t *testing.T) {
+	deviceBounds := image.Rect(5, -7, 15, 3)
+	space, err := newSVGFilterRasterSpace(deviceBounds, 20, 30)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil { t.Fatal(err) }
+	got := svgFilterRasterRectToDevice(context, image.Rect(-20, -20, 5, 5))
+	want := deviceBounds
+	if got != want {
+		t.Fatalf("clipped raster dependency mapped to device %v, want %v", got, want)
+	}
+}
