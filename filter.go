@@ -5156,6 +5156,25 @@ func (context svgFilterSurfaceContext) rasterBounds() image.Rectangle {
 }
 
 
+// allocateSVGFilterRasterSurface creates the invocation-owned intermediate
+// surface using the render-wide temporary-pixel budget. The returned release
+// callback must be called on every exit path, including primitive failures.
+func allocateSVGFilterRasterSurface(context svgFilterSurfaceContext, budget *temporarySurfaceBudget) (*image.RGBA, func(), error) {
+	if budget == nil {
+		return nil, nil, fmt.Errorf("nil temporary surface budget for SVG filter raster")
+	}
+	bounds := context.rasterBounds()
+	if bounds.Empty() {
+		return nil, nil, fmt.Errorf("empty SVG filter raster bounds")
+	}
+	surface, release, err := budget.allocate(bounds)
+	if err != nil {
+		return nil, nil, fmt.Errorf("allocate SVG filter intermediate raster: %w", err)
+	}
+	return surface, release, nil
+}
+
+
 // resampleFilterSurfaceToRaster converts a device/user-space input surface to
 // the explicitly sized filterRes intermediate raster. Pixel centers are
 // mapped through the shared raster transform; subtracting 0.5 converts SVG

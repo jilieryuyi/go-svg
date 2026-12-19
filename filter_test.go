@@ -44964,3 +44964,41 @@ func TestSVGFilterSurfaceResamplingRejectsMismatchedBounds(t *testing.T) {
 		t.Fatal("expected mismatched raster source bounds to be rejected")
 	}
 }
+
+
+// L1936: filterRes raster allocations participate in the render-wide
+// temporary-pixel budget and release their reservation exactly once.
+func TestAllocateSVGFilterRasterSurfaceUsesTemporaryBudget(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(-5, 7, 15, 27), 12, 9)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(image.Rect(-10, 0, 30, 40), space)
+	if err != nil { t.Fatal(err) }
+	budget := &temporarySurfaceBudget{}
+	surface, release, err := allocateSVGFilterRasterSurface(context, budget)
+	if err != nil { t.Fatal(err) }
+	if got, want := surface.Bounds(), image.Rect(0, 0, 12, 9); got != want {
+		t.Fatalf("allocated bounds = %v, want %v", got, want)
+	}
+	if got, want := budget.usedPixels, int64(108); got != want {
+		t.Fatalf("reserved pixels = %d, want %d", got, want)
+	}
+	release()
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("pixel reservation after idempotent release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestAllocateSVGFilterRasterSurfaceRejectsInvalidBudgetAndLimit(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(0, 0, 20, 20), 20, 20)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(image.Rect(0, 0, 20, 20), space)
+	if err != nil { t.Fatal(err) }
+	if _, _, err := allocateSVGFilterRasterSurface(context, nil); err == nil {
+		t.Fatal("expected nil budget to be rejected")
+	}
+	budget := &temporarySurfaceBudget{usedPixels: maxTemporarySurfacePixels}
+	if _, _, err := allocateSVGFilterRasterSurface(context, budget); err == nil {
+		t.Fatal("expected exhausted temporary pixel budget to be rejected")
+	}
+}

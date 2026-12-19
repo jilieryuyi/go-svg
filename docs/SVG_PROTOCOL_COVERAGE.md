@@ -13854,3 +13854,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Pipeline integration remains pending:** `applySVGFilter` still allocates SourceGraphic, paint/background inputs, and primitive results in device-space. These adapters are tested building blocks, not completed `filterRes` rendering.
 - Status: adapter implementation 100%; focused test authoring 100%; formatting/compile/runtime execution 0%; input materialization integration 0%; primitive execution integration 0%; final compositing integration 0%; formal SVG 1.1 acceptance 0%.
 - Next L1936: add a single invocation-owned raster-surface allocator with temporary-pixel-budget accounting, then migrate SourceGraphic and all external inputs together so every primitive receives one consistent raster coordinate space.
+
+
+## L1936 — Budget-accounted filter raster allocator
+
+- Added `allocateSVGFilterRasterSurface`, which allocates the canonical `filterRes` raster bounds through the render-wide `temporarySurfaceBudget.allocate` mechanism. The returned release callback follows the existing idempotent budget contract; nil budgets and empty bounds fail explicitly.
+- Added two focused tests to the existing `filter_test.go`: exact raster dimensions/pixel reservation/idempotent release, plus nil-budget and exhausted-budget rejection.
+- **Integration remains pending:** `applySVGFilter` still rejects non-zero `filterRes` before rendering. The allocator is not yet called by the filter execution path; no protocol support is claimed.
+- Status: allocator bridge 100%; regression authoring 100%; gofmt/compile/runtime execution 0%; applySVGFilter integration 0%; input migration 0%; primitive migration 0%; final composite migration 0%; formal SVG 1.1 acceptance 0%.
+- Next L1937: plan a single filter invocation lifecycle that reserves all required surfaces before mutation and migrates SourceGraphic/SourceAlpha while preserving the existing device-space destination contract.

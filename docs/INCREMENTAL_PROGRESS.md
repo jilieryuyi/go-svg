@@ -1111,3 +1111,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - These helpers are **not yet connected** to `applySVGFilter`; all primitive execution still uses device-space surfaces and non-zero `filterRes` remains unsupported.
 - **Progress:** adapter implementation 100%; focused regression authoring 100%; gofmt/compile/runtime execution 0%; input migration 0%; primitive migration 0%; final composite migration 0%; formal acceptance 0%.
 - **Next:** L1936 — add a budget-accounted invocation-owned raster allocator, then migrate SourceGraphic and external inputs as one consistent surface contract.
+
+
+## L1936 — Budget-accounted filter raster allocator
+
+- Added `allocateSVGFilterRasterSurface` to allocate the canonical filterRes raster through the existing render-wide temporary-pixel budget. It rejects nil budgets/empty bounds and returns the budget's idempotent release callback.
+- Added two focused tests to existing `filter_test.go`: dimensions and pixel reservation, idempotent release, nil budget, and exhausted budget.
+- The helper is **not integrated**: `applySVGFilter` still rejects positive `filterRes`; this is not protocol completion.
+- **Progress:** allocator bridge 100%; focused test authoring 100%; gofmt/compile/runtime execution 0%; applySVGFilter integration 0%; input/primitive/final-composite migration 0%; formal acceptance 0%.
+- **Next:** L1937 — define invocation-level allocation and cleanup lifecycle, then migrate SourceGraphic/SourceAlpha without changing final device-space compositing.

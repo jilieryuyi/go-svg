@@ -19145,3 +19145,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Not yet wired into `applySVGFilter`:** SourceGraphic, paint/background inputs, primitive outputs, and final compositing remain device-space. Non-zero `filterRes` is still explicitly rejected.
 - **L1935 status:** adapters and test authoring complete; formatting, compilation, test execution, vet, and browser comparison pending. CI remains non-blocking.
 - **Next L1936:** introduce a budget-accounted invocation-owned raster-surface allocator and migrate SourceGraphic plus external inputs together.
+
+
+### L1936 — Budget-accounted filter raster allocator
+
+- Added a small adapter from `svgFilterSurfaceContext` to the existing render-wide `temporarySurfaceBudget.allocate` API. This ensures intermediate raster dimensions are budgeted by pixel count and the caller receives the established idempotent release callback.
+- Added two tests to the existing `filter_test.go`; no additional test file.
+- **Not integrated:** `applySVGFilter` still rejects positive `filterRes`. The helper is infrastructure only; no end-to-end rendering support is claimed.
+- **L1936 status:** helper and test authoring complete; formatting, compile, test, vet, and browser comparison pending.
+- **Next L1937:** define the invocation surface lifecycle and migrate SourceGraphic/SourceAlpha with explicit allocation cleanup and unchanged device-space destination semantics.
