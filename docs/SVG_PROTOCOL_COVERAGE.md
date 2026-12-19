@@ -14961,3 +14961,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - This checks signed scale handling without relying on hand-estimated interpolation samples and covers both displacement axes in one grouped regression.
 - Specification basis: SVG Filter Effects Level 1, `feDisplacementMap` `scale` and channel-selector semantics.
 - **Evidence state:** source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. This entry is not Accepted.
+
+
+## L2108 — DisplacementMap affine transform direction
+
+- Added `TestDisplacementMapPrimitiveUnitsTransformRotationsAndReflections` to the existing `filter_test.go`.
+- A constant opaque map selects full positive R/G channels, producing a known local displacement vector. The table verifies quarter-turn, half-turn, horizontal reflection, vertical reflection, and rotation-plus-shear mappings by checking the exact source pixel sampled at a fixed destination.
+- Includes negative determinant transforms; no extra test file.
+- **Evidence state:** source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.

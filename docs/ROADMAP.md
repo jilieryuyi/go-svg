@@ -20161,3 +20161,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - No new test file. CI remains informational and is not used as a protocol-development gate.
 - **Status:** source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
 - **Next L2108:** audit affine transform coupling for DisplacementMap, including rotation/shear and negative determinants, against the primitiveUnits coordinate-space formula.
+
+
+### L2108 — DisplacementMap affine transform direction
+
+- Added a table-driven regression in the existing `filter_test.go` for quarter-turn, half-turn, horizontal/vertical reflection, and rotation-plus-shear transforms.
+- Uses a fixed positive local displacement vector and verifies the exact mapped source coordinate, including transforms with negative determinant.
+- **Status:** source authored and committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending.
+- **Next L2109:** exercise non-uniform scale and translation components in the primitiveUnits mapping, then verify the same transform through public SVG `Render` rather than only the raster primitive helper.

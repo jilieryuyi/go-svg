@@ -190,3 +190,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Compares `scale=-4` with `#bf8040` against `scale=+4` with the exact complementary map `#407fbf`; both selected R/G offsets reverse, so full output rasters should be identical.
 - **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
 - **Next:** L2108 — affine transform coupling for DisplacementMap (rotation/shear/reflection) and primitiveUnits mapping.
+
+
+## L2108 — DisplacementMap affine transform direction
+
+- Added `TestDisplacementMapPrimitiveUnitsTransformRotationsAndReflections` to `filter_test.go`.
+- Covers quarter/half turns, both axis reflections, and a coupled rotation/shear matrix. The expected source coordinates are derived from the transformed local displacement vector.
+- **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+- **Next:** L2109 — non-uniform scale and translation in primitiveUnits, with public `Render` coverage.

@@ -50274,3 +50274,44 @@ func TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets(t *testing.
 		}
 	}
 }
+
+
+// L2108: the primitiveUnits transform maps the complete local displacement
+// vector, including rotations, reflections, and general affine coupling.
+func TestDisplacementMapPrimitiveUnitsTransformRotationsAndReflections(t *testing.T) {
+	bounds := image.Rect(0, 0, 11, 11)
+	source := image.NewRGBA(bounds)
+	mapping := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			source.SetRGBA(x, y, color.RGBA{
+				R: uint8(x * 17), G: uint8(y * 17), B: uint8((x + y) * 8), A: 255,
+			})
+			mapping.SetRGBA(x, y, color.RGBA{R: 255, G: 255, A: 255})
+		}
+	}
+
+	tests := []struct {
+		name      string
+		transform matrix
+		wantX     int
+		wantY     int
+	}{
+		{name: "quarter turn", transform: matrix{a: 0, b: 1, c: -1, d: 0}, wantX: 4, wantY: 6},
+		{name: "half turn", transform: matrix{a: -1, d: -1}, wantX: 4, wantY: 4},
+		{name: "horizontal reflection", transform: matrix{a: -1, d: 1}, wantX: 4, wantY: 6},
+		{name: "vertical reflection", transform: matrix{a: 1, d: -1}, wantX: 6, wantY: 4},
+		{name: "rotation with shear", transform: matrix{a: 1, b: 2, c: 3, d: 1}, wantX: 9, wantY: 8},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			displacementMapRGBAWithTransform(dst, source, mapping, 2, tt.transform, 0, 1)
+			got, want := dst.RGBAAt(5, 5), source.RGBAAt(tt.wantX, tt.wantY)
+			if got != want {
+				t.Fatalf("transformed displacement at (5,5) = %#v, want source (%d,%d) = %#v",
+					got, tt.wantX, tt.wantY, want)
+			}
+		})
+	}
+}
