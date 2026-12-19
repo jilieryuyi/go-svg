@@ -15121,3 +15121,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Tightened the existing nested-SVG `overflow="visible"` regression: overflow may escape the nested SVG viewport but must not escape the feImage primitive subregion.
 - Checks painted content inside the primitive region and transparency immediately outside its four edges.
 - Evidence state: test source authored and committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+
+## L2130 — fractional feImage primitive subregion clipping
+
+- Added a nested-SVG `overflow="visible"` Render regression with fractional primitive bounds (`2.25, 2.25, 4.5 × 3.5`).
+- Confirms the current outward-rounded raster subregion includes its intersecting edge pixels while excluding adjacent pixels beyond the primitive bounds.
+- Evidence state: test source authored and committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
