@@ -4260,3 +4260,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: filter output, geometric clipping, and masking must compose on a common target without losing their independent coordinate systems; nested viewport clipping must constrain the final visible result, including blur overflow at clip boundaries.
 - Added a full-raster nested-versus-flattened regression with fractional target bounds, Gaussian blur, child ClipPath, objectBoundingBox Mask, and ancestor transform.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2052 — Alpha and luminance Mask semantics with Filter
+
+- Clause focus: `mask-type="alpha"` derives coverage from mask alpha, whereas `mask-type="luminance"` derives coverage from mask color and alpha; opaque black mask content therefore distinguishes the two semantics even when the target is translucent and filtered.
+- Added nested-versus-flattened full-raster checks for both mask types, plus an aggregate-alpha distinction assertion under nested viewport and ancestor transform.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
