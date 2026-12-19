@@ -4388,3 +4388,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: `feDisplacementMap` consumes the second input in the primitive's `color-interpolation-filters` space; the resulting channel values control displacement. Partial-alpha map RGB is evaluated as unassociated color.
 - Added a public-render regression comparing full and cropped viewports for both sRGB and linearRGB, with a fractional half-opacity map producer and a source color boundary.
 - **CI note:** current Go workflow fails before test execution on the unrelated CLI import/module-path mismatch (`github.com/jilieryuyi/svg2image` vs module `github.com/jilieryuyi/go-svg`). This clause remains unverified and is not Accepted.
+
+
+## L2070 — Displacement channel selection and default
+
+- Added low-level coverage for independent R/G/B/A channel selection using a partially transparent map. RGB selectors use unassociated color; Alpha uses coverage.
+- Added public-render assertion that omitted `xChannelSelector` is equivalent to `A`.
+- CI remains blocked before package tests by the CLI import/module-path mismatch (`github.com/jilieryuyi/svg2image` vs `github.com/jilieryuyi/go-svg`). This clause is not Accepted until runtime and independent renderer verification.
