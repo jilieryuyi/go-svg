@@ -288,3 +288,10 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Added a public Render regression for `over` and `lighter`, comparing the default linearRGB path with explicit sRGB. The `over` case verifies linear-light compositing and alpha-aware re-encoding; `lighter` verifies additive premultiplied compositing and clamping.
 - Test: `TestSVGFeCompositeHonorsColorInterpolationFilters`, in the existing `filter_test.go`. Test commits: `53526820b5f90513575b959f6d94b8cbecc50a34` and expected-pixel correction `f78d18ea91e9a6f035bc7749a85173817561fb2c`.
 - Runtime Go test/vet/race and independent-renderer parity remain pending.
+
+
+
+### Public Render: arithmetic zero-alpha RGB revealed by component transfer (L2206)
+
+- End-to-end regression combines two `feFlood` inputs, `feComposite operator="arithmetic"`, and `feComponentTransfer` changing alpha from zero to one while preserving RGB. Runs under inherited linearRGB.
+- Test: `TestSVGCompositeArithmeticComponentTransferRevealsZeroAlphaRGB` in `filter_test.go`. Authored but not executed; renderer parity pending.

@@ -15784,3 +15784,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Preserve non-zero stored RGB from an arithmetic intermediate whose alpha is zero when a later component-transfer primitive changes alpha and makes the sample visible.
 - Added paired sRGB/linearRGB regression coverage in the existing `filter_test.go`; source behavior is unchanged. Test execution and independent renderer comparison remain pending, so this case is not yet accepted.
+
+
+
+### Public Render: arithmetic zero-alpha RGB revealed by component transfer (L2206)
+
+- End-to-end regression combines two `feFlood` inputs, `feComposite operator="arithmetic"`, and `feComponentTransfer` changing alpha from zero to one while preserving RGB. Runs under inherited linearRGB.
+- Test: `TestSVGCompositeArithmeticComponentTransferRevealsZeroAlphaRGB` in `filter_test.go`. Authored but not executed; renderer parity pending.

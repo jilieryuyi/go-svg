@@ -87,3 +87,10 @@ Last updated: 2026-12-20
 - Added a paired sRGB/linearRGB regression in the existing `filter_test.go` for a valid arithmetic intermediate containing non-zero RGB with zero alpha, followed by an alpha transfer that raises alpha to one.
 - The test asserts that the stored RGB survives the transfer and becomes visible when the output alpha changes. This locks down the existing extended-intermediate handling; no production change or new test file was needed.
 - Test commit: `c40d354e3580db0cf8f7505987805980d223f942`. Status: authored/committed; formatting, compilation, execution, full suite, vet/race, and independent renderer parity remain unverified. Do not increase accepted coverage.
+
+## L2206 — Public Render arithmetic → component-transfer alpha reveal (2026-12-20)
+
+- Added `TestSVGCompositeArithmeticComponentTransferRevealsZeroAlphaRGB` to the existing `filter_test.go`. The SVG uses two half-opacity flood inputs and arithmetic subtraction to produce a red non-zero/zero-alpha intermediate, then raises alpha with `feFuncA` so the RGB becomes visible.
+- This exercises the complete public `Render` pipeline in inherited linearRGB, complementing L2205's helper-level sRGB/linearRGB matrix and transfer tests. Expected pixel is `RGBA{128, 0, 0, 255}`.
+- Test commit: `c531b6d072843ea46235e4f82fe1006dc4f5c086`.
+- Status: authored/committed; gofmt, compilation, execution, full suite, vet/race, and independent renderer parity remain unverified. Do not mark accepted or increase the verified protocol coverage percentage.
