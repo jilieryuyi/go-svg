@@ -4978,3 +4978,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - SVG 1.1 §15.14 allows implementations to use one intermediate offscreen pixel for the implicit sampling interval. The exact pixel-center/origin convention, affine edge/corner behavior, and output interpolation parity still require independent-renderer comparison. Implementation presence is not equivalent to conformance acceptance.
 - Existing consolidated `filter_test.go` cases cover implicit/equivalent-explicit spacing under affine transforms and anisotropic filterRes, explicit-unit preservation, lattice pixel centers, Sobel edge/corner support, negative/fractional origins, SpotLight subpixel sampling, and transactional resampling failures. These cases are authored but not runtime-verified.
 - **Evidence state:** production integration confirmed by source inspection; regression inventory confirmed; Go test/vet/race execution and independent-renderer comparison unverified; Lighting acceptance open.
+
+
+## L2233 — SVG 1.1 omitted Lighting kernelUnitLength and offscreen grid
+
+- SVG 1.1 Second Edition §15.14 states that when `kernelUnitLength` is omitted, the `dx` and `dy` values should be very small relative to the sample position and may be implemented as one pixel in the intermediate offscreen bitmap.
+- When the implicit kernel pixel grid does not match the `filterRes` pixel grid, SVG 1.1 describes temporary input resampling, 3×3 filtering on the resampled image, and resampling back. It recommends appropriate high-quality interpolation (for example bilinear or bicubic) when resampling is required.
+- Current code resolves each omitted primitive-axis interval so its transformed basis vector has one active raster-pixel magnitude, then uses an affine lattice anchored at the first input-raster pixel center. Explicit positive `kernelUnitLength` values remain in primitive units.
+- Existing tests cover resolver values, anisotropic `filterRes`, affine lattice round trips, center anchoring, Sobel edge/corner cases, and transparent-black output interpolation. They are authored but not runtime-verified.
+- The exact phase/origin under fractional translations and parity under rotation/shear are not established by source inspection. Independent renderer fixtures are required before acceptance.
+- **Evidence state:** normative description cross-checked; production path present; test execution and independent-renderer comparison pending.

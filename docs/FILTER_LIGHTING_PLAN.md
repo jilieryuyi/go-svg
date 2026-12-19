@@ -1007,3 +1007,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Current Actions run #17709 (ID `50532375779`) for main HEAD `3018ef858e7ca5ace052fa5023f664ac033ff60e` is Pending with zero jobs exposed. No test or vet step has started and no failure log exists. This is not a pass or a source failure.
 - **Status:** affine lattice production integration present; grouped regression authoring present; formatting/compile/runtime/full suite/vet/race/independent-renderer comparison/acceptance remain unverified. Do not mark Lighting or global SVG protocol coverage complete.
 - **Next:** first obtain runner-backed Go execution. Then resolve the omitted-kernel-unit default and compare canonical diffuse/specular fixtures against an independent renderer. Add only genuinely missing edge cases discovered by that evidence, keeping them in `filter_test.go`.
+
+
+## L39 — SVG 1.1 implicit sampling-grid contract and acceptance probes (2026-12-20)
+
+- Normative clarification: SVG 1.1 Second Edition §15.14 says omitted `kernelUnitLength` deltas may be implemented as one pixel in the intermediate offscreen bitmap. If the kernel pixel grid does not match the `filterRes` pixel grid, the input is temporarily resampled, the 3×3 filters execute on that image, and the result is resampled back. High-quality interpolation is recommended; bilinear and bicubic are examples, not a mandated single algorithm.
+- Current omitted-unit resolver computes a primitive-axis interval whose transformed basis vector has one active raster-pixel magnitude. The lattice is anchored at the first input raster pixel center. This is a deliberate offscreen-pixel approximation, not a claim that every affine transform's grid origin is identical to every browser renderer.
+- Existing `filter_test.go` tests cover the arithmetic of the resolver and affine lattice round trips, but do not replace cross-renderer evidence for grid origin, phase, fractional translation, shear, and transformed edge/corner treatment.
+- **Status:** specification wording and current source behavior reconciled; runtime and independent-renderer acceptance remain open. The Lighting plan must retain this as a conformance gate.

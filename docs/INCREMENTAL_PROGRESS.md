@@ -21,7 +21,7 @@ Last updated: 2026-12-20
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Runner availability blocked / unverified | Run #17711 (`50532463302`) for prior main HEAD `a0971f2fbe6fd61ab5f273355a8002525b93bb1f` is now cancelled with zero jobs. No Test/Vet step or failure log exists; latest documentation commit has not yet produced an observable run. |
+| GitHub Actions | Runner availability blocked / unverified | Run #17713 (`50532628458`) for main HEAD `567d96f9cc9cd628c0db8017b3199ab21629b1c9` is pending with zero jobs exposed. No Test/Vet step or failure log exists. The workflow includes `workflow_dispatch`, but this session has no dispatch action. |
 
 ## Latest increments
 
@@ -3522,3 +3522,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Latest observed Actions run #17711 (`50532463302`) is pending with zero jobs; no Go test or vet step has started. Do not treat it as pass/fail. This session has no working Go checkout, so local tests cannot be honestly reported.
 - **Status:** source path present; grouped regression source present; runtime/compile/vet/race/renderer parity/acceptance unverified. No global SVG coverage percentage change.
 - **Next:** obtain a completed Go Actions run; compare Lighting fixtures in an independent SVG renderer; then resolve any observed omitted-grid origin or edge discrepancies before closing the clause slice.
+
+
+### L40 — Verify SVG 1.1 implicit Lighting sampling-grid contract (2026-12-20)
+
+- Rechecked SVG 1.1 Second Edition §15.14 against the production default resolver. The normative text says omitted `kernelUnitLength` uses very small deltas and may be implemented as one pixel in the intermediate offscreen bitmap; when the kernel grid and `filterRes` grid do not match, the input is resampled, the 3×3 filters run on the resampled image, and the result is resampled back.
+- Current `svgFilterLightingKernelUnits` derives omitted X/Y intervals from the effective raster transform, so each transformed primitive-axis step has one active-raster-pixel magnitude. Explicit values remain in primitive units. This is a documented implementation choice, not proof of exact pixel-grid equivalence under every affine transform.
+- Re-inspected the grouped tests: they assert identity, scale, rotation, shear, reflection, anisotropic `filterRes`, explicit-unit preservation, affine lattice round trips, pixel-center anchoring, edge/corner Sobel support, and transparent-black output interpolation. They are source-authored but still not executed.
+- The SVG 1.1 recommendation to align temporary-image and kernel pixel grids where possible makes global lattice origin and affine edge behavior important independent-renderer acceptance cases. Do not infer acceptance from the current unit tests.
+- **Status:** normative default behavior cross-checked; implementation present; runtime, renderer parity, and acceptance remain open. No coverage percentage change.
+- **Next:** once a runner starts, execute focused Lighting tests and full suite. Compare identical filterRes/kernelUnitLength fixtures in at least one independent renderer, including translation, rotation, shear, and fractional origins; adjust origin/bounds only where observed behavior and the specification justify it.
