@@ -24443,6 +24443,32 @@ func TestSVGFilterSpotLightFactorUsesUnrestrictedFiniteExponent(t *testing.T) {
 	}
 }
 
+func TestSVGFilterSpotLightPerpendicularAxisUsesPowerSemantics(t *testing.T) {
+	light := svgFilterVector3{x: 0, y: 0, z: 2}
+	target := svgFilterVector3{x: 0, y: 0, z: 0}
+	perpendicular := svgFilterVector3{x: 1, y: 0, z: 2}
+	cases := []struct {
+		name string
+		exponent float64
+		want float64
+	}{
+		{name: "negative exponent saturates zero cosine", exponent: -1, want: math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)},
+		{name: "zero exponent evaluates zero to zero as one", exponent: 0, want: 1},
+		{name: "positive exponent evaluates zero to zero", exponent: 2, want: 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := svgFilterSpotLightFactor(light, target, perpendicular, tc.exponent, nil)
+			if err != nil {
+				t.Fatalf("spot factor: %v", err)
+			}
+			if !finiteMatrixValue(got) || math.Abs(got-tc.want) > 1e-12*math.Max(1, tc.want) {
+				t.Fatalf("perpendicular spot factor = %.15g, want %.15g", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestSVGFilterLightingNegativeSpotExponentSaturatesWithoutOverflow(t *testing.T) {
 	for _, primitive := range []string{"diffuse", "specular"} {
 		t.Run(primitive, func(t *testing.T) {
