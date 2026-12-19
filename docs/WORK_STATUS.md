@@ -198,3 +198,10 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Covers quarter/half turns, both axis reflections, and a coupled rotation/shear matrix. The expected source coordinates are derived from the transformed local displacement vector.
 - **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
 - **Next:** L2109 — non-uniform scale and translation in primitiveUnits, with public `Render` coverage.
+
+
+## L2109 — DisplacementMap non-uniform scale and translation
+
+- Added `TestDisplacementMapPrimitiveUnitsNonUniformScaleIgnoresTranslation` in `filter_test.go`.
+- Verifies non-uniform axis scaling and that matrix e/f translation does not alter displacement-vector sampling.
+- **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.

@@ -20169,3 +20169,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Uses a fixed positive local displacement vector and verifies the exact mapped source coordinate, including transforms with negative determinant.
 - **Status:** source authored and committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending.
 - **Next L2109:** exercise non-uniform scale and translation components in the primitiveUnits mapping, then verify the same transform through public SVG `Render` rather than only the raster primitive helper.
+
+
+### L2109 — DisplacementMap non-uniform scale and translation
+
+- Added a grouped helper-level regression for non-uniform X/Y scale, with a paired transform containing large translation components. Both must sample the same source coordinate because displacement is a vector, not a point.
+- **Status:** source authored and committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending.
+- **Next L2110:** audit the actual SVG filter execution path for transform composition order, then add public-Render coverage where an SVG transform and primitiveUnits mapping are composed.

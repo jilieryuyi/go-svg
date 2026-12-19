@@ -50315,3 +50315,38 @@ func TestDisplacementMapPrimitiveUnitsTransformRotationsAndReflections(t *testin
 		})
 	}
 }
+
+
+// L2109: displacement is a vector, so affine translation must not be
+// applied to it. Non-uniform scale and translation are checked together.
+func TestDisplacementMapPrimitiveUnitsNonUniformScaleIgnoresTranslation(t *testing.T) {
+	bounds := image.Rect(0, 0, 20, 20)
+	source := image.NewRGBA(bounds)
+	mapping := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: uint8(x * 10), G: uint8(y * 10), B: uint8((x + y) * 5), A: 255})
+			mapping.SetRGBA(x, y, color.RGBA{R: 255, G: 255, A: 255})
+		}
+	}
+
+	tests := []struct {
+		name string
+		transform matrix
+		wantX, wantY int
+	}{
+		{name: "non-uniform scale", transform: matrix{a: 2, d: 3}, wantX: 7, wantY: 8},
+		{name: "non-uniform scale with translation", transform: matrix{a: 2, d: 3, e: 100, f: -70}, wantX: 7, wantY: 8},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			displacementMapRGBAWithTransform(dst, source, mapping, 2, tt.transform, 0, 1)
+			got, want := dst.RGBAAt(5, 5), source.RGBAAt(tt.wantX, tt.wantY)
+			if got != want {
+				t.Fatalf("displaced pixel = %#v, want source (%d,%d) = %#v",
+					got, tt.wantX, tt.wantY, want)
+			}
+		})
+	}
+}
