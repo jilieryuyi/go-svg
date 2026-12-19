@@ -3733,3 +3733,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Workflow audit:** `.github/workflows/go.yml` still runs `go test ./...` and `go vet ./...`; `cancel-in-progress: false`. Do not weaken CI, infer a pass from an empty job list, or claim a source failure without logs.
 - **Plan status:** URI-1/URI-2 design and source integration are progressing; latest Pattern dependency fix is committed. Runtime tests, vet, race, and independent browser/reference-renderer comparison remain unverified for this exact code line. No SVG protocol coverage percentage or acceptance status is increased.
 - **Next actions:** (1) complete the Gradient shadow-tree/`use` custom-property dependency audit; (2) wait for an exact-head runner and inspect Test/Vet logs; (3) fix only reproduced failures; (4) execute grouped Pattern and URI/reference tests, then full tests/vet/race; (5) record independent-renderer results and only then update clause acceptance/coverage. Keep related tests in existing module test files.
+
+
+### L63 — Use-host CSS variable Gradient dependency fix (2026-12-20)
+
+- **Main HEAD:** `819f0f01c817c868214c12cf22700371ae98555c`; development remains directly on `main`.
+- **Source defect found:** `gradientTemplateFallbackNodes` scanned raw `fill`/`stroke` values. When a referenced `<use>` subtree used `fill="var(--instance-paint)"` and the custom property was declared on the `<use>` host, dependency discovery skipped the external Gradient even though the render-time cascade could resolve that variable.
+- **Fix committed:** dependency discovery now resolves CSS custom properties using the active inherited instance scopes before validating and classifying the CSS paint URL. The `<use>` caller supplies `useContext.customPropertyFallback`; nested SVG callers supply their inherited fallback scopes. URI/document identity classification remains node-aware and external resource loading remains disabled.
+- **Regression committed:** added `TestGradientUseHostCustomPropertyDiscoversExternalPaintServer` to the existing `gradient_test.go`. It renders two instances of one referenced subtree, with each Use host supplying a distinct paint URL/stop color; both must render their own host-specific color. No test file was added.
+- **Commits:** `0ee139c` (resolver), `5cf052d` (scope propagation), `819f0f0` (grouped regression).
+- **CI:** exact-head run #17824 (ID `50541862582`) is queued; Jobs endpoint currently returns no jobs. Previous intermediate runs #17822–#17823 were cancelled/superseded before exposing test logs. This is not a test pass or a failure diagnosis.
+- **Acceptance/progress:** source fix and regression authoring complete; formatting/compiler/focused test/full test/vet/race/reference-renderer execution remain unverified. No SVG protocol coverage percentage or conformance acceptance is increased until evidence exists.
+- **Next:** inspect exact-head CI when a job is assigned; fix any reproduced Test/Vet issue. Then execute grouped Gradient/Use/URI regressions and the full suite. Continue the final resource-consumer audit without creating separate test files for related cases.
