@@ -1769,3 +1769,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2036:** exercise the full nine-way X/Y alignment matrix with slice and check corner clipping, including mixed alignments such as `xMinYMax` and `xMaxYMin`.
 
+
+
+## L2036 — nested SVG preserveAspectRatio nine-way slice alignment
+
+- Added `TestClipPathNestedSVGPreserveAspectRatioSliceNineWayAlignment` in the existing `engine_viewport_test.go`.
+- Covers all nine X/Y alignment combinations with `slice`. The deliberately horizontal-only overflow distinguishes X crop offsets while asserting Y alignment does not shift content when no vertical letterboxing/cropping is needed.
+- Checks painted samples within the nested viewport and transparent samples at its bottom/right exterior boundaries.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2037:** cover slice clipping at all four viewport edges using child geometry extending beyond every side, then verify mixed alignment against explicitly flattened equivalents.
+
