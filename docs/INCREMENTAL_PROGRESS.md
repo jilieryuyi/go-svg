@@ -3714,3 +3714,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - External loading remains out of scope until separately approved and protected by an explicit loader/security/budget contract. Do not classify all external references as an automatic SVG 1.1 static-rendering requirement.
 - No production API or resolver has been added yet. Existing local-reference consumers remain unchanged. Tests/vet/race and renderer comparison are unexecuted; acceptance and coverage values are unchanged.
 - Next implementation step: add focused tests in existing xml_test.go and reference_test.go, then implement URI-1. Preserve legacy standalone fragment behavior when BaseURI is empty.
+
+
+### L61 — Exact-main Actions run #17761 recheck (2026-12-20)
+
+- HEAD `0c1abbdb123cc1e6bd5347836ca21efa44ebc488`; only branch is `main`.
+- Push run #17761 / ID `50539229919` is pending; jobs endpoint returned zero jobs. Test/Vet has not started; there are no logs to diagnose.
+- No workflow dispatch operation or local Go execution is available in this pass. Do not report CI as passing and do not invent a source fix.
+- URI-1 implementation remains queued behind executable validation capacity. No new unexecuted tests were added. Resume the existing-file implementation plan when a runner/job or working Go environment is available.
