@@ -20152,3 +20152,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Builds adjacent fully transparent and 50%-opaque white map regions. At the transparent side, RGB and A both resolve to zero. At the partial-alpha side, RGB unpremultiplies to 255 while A remains 128; the test checks the resulting distinct displacement samples.
 - **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Pixel expectations are analytical and runtime-unverified.
 - **Next L2107:** exercise map-edge behavior under non-integer raster scaling and explicit filterRes, checking that alpha and unassociated RGB remain correctly associated with their source pixels.
+
+
+### L2107 — Negative DisplacementMap scale and direction reversal
+
+- Added a grouped public-Render regression to the existing `filter_test.go`.
+- The fixture compares negative scale with an RGB map against positive scale with complementary R/G channels. Pixel-for-pixel equality verifies that signed scale reverses both channel-derived displacement components.
+- No new test file. CI remains informational and is not used as a protocol-development gate.
+- **Status:** source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
+- **Next L2108:** audit affine transform coupling for DisplacementMap, including rotation/shear and negative determinants, against the primitiveUnits coordinate-space formula.

@@ -50224,3 +50224,53 @@ func TestSVGFilterDisplacementMapAlphaBoundaryKeepsRGBAndAlphaSelectorsDistinct(
 		})
 	}
 }
+
+
+// L2107: a negative DisplacementMap scale reverses both channel-derived
+// offsets. Complementary opaque map channels with positive scale must produce
+// the same raster as the original channels with the corresponding negative scale.
+func TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets(t *testing.T) {
+	render := func(scale int, mapColor string) *image.RGBA {
+		t.Helper()
+		var source strings.Builder
+		for x := 0; x < 11; x++ {
+			value := x * 24
+			fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"5\" fill=\"#%02x%02x%02x\"/>",
+				x, value, value, value)
+		}
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="11" height="5">
+			<defs><filter id="negative-displacement-scale" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="11" height="5" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="%s" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="%d"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g filter="url(#negative-displacement-scale)">%s</g>
+		</svg>`, mapColor, scale, source.String())
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 11, 5
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render scale=%d map=%s: %v", scale, mapColor, err)
+		}
+		return img
+	}
+
+	// #bf8040 and its channel-wise complement #407fbf have exact 8-bit
+	// complementary R/G values. Since displacement is scale*(channel/255-.5),
+	// negating scale is equivalent to complementing the selected map channels.
+	negative := render(-4, "#bf8040")
+	complementaryPositive := render(4, "#407fbf")
+	if negative.Bounds() != complementaryPositive.Bounds() {
+		t.Fatalf("bounds: negative=%v complementary positive=%v",
+			negative.Bounds(), complementaryPositive.Bounds())
+	}
+	for y := negative.Bounds().Min.Y; y < negative.Bounds().Max.Y; y++ {
+		for x := negative.Bounds().Min.X; x < negative.Bounds().Max.X; x++ {
+			if got, want := negative.RGBAAt(x, y), complementaryPositive.RGBAAt(x, y); got != want {
+				t.Errorf("pixel (%d,%d): negative scale=%#v, complementary positive scale=%#v",
+					x, y, got, want)
+			}
+		}
+	}
+}

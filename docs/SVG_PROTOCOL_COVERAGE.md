@@ -14952,3 +14952,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapAlphaBoundaryKeepsRGBAndAlphaSelectorsDistinct` in the existing `filter_test.go`.
 - Adjacent zero-alpha and half-alpha white map regions distinguish transparent-black channels from unassociated RGB=255 and alpha=128. Explicit output samples check R versus A selector displacement on both sides of the boundary.
 - Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Pixel expectations are analytical and runtime-unverified.
+
+
+## L2107 — Negative DisplacementMap scale reverses selected-channel offsets
+
+- Added `TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets` to the existing `filter_test.go`.
+- Public `Render` compares scale=-4 with an opaque map `#bf8040` against scale=+4 with its channel-wise complement `#407fbf`. The selected R/G displacement offsets must be exact opposites, so the complete output rasters must match.
+- This checks signed scale handling without relying on hand-estimated interpolation samples and covers both displacement axes in one grouped regression.
+- Specification basis: SVG Filter Effects Level 1, `feDisplacementMap` `scale` and channel-selector semantics.
+- **Evidence state:** source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. This entry is not Accepted.

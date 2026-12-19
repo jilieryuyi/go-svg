@@ -182,3 +182,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
 3. L2094: inspect whether filter-region clipping affects SourceGraphic sampling at displacement edges; compare the L2093 expected samples with the SVG filter model and an independent renderer.
 4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
+
+
+## L2107 — Negative DisplacementMap scale
+
+- Added `TestSVGFilterDisplacementMapNegativeScaleReversesChannelOffsets` to the existing `filter_test.go`.
+- Compares `scale=-4` with `#bf8040` against `scale=+4` with the exact complementary map `#407fbf`; both selected R/G offsets reverse, so full output rasters should be identical.
+- **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+- **Next:** L2108 — affine transform coupling for DisplacementMap (rotation/shear/reflection) and primitiveUnits mapping.
