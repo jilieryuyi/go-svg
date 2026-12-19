@@ -15,13 +15,13 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2193 | Reconcile clauses against source/tests; distinguish unsupported, authored, executed, compared, and accepted states. |
-| Filter Effects | Active implementation through L2193 | L2186–L2193 are committed; runtime, vet, and independent renderer evidence remain pending. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2194 | Reconcile clauses against source/tests; distinguish unsupported, authored, executed, compared, and accepted states. |
+| Filter Effects | Active implementation through L2194 | L2186–L2194 are committed; runtime, vet, and independent renderer evidence remain pending. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Active; L2193 push runs #17349–#17352 queued | Latest observed run #17352 (`50511026254`) has a queued job with zero steps and no logs. Queue is neither pass nor failure. |
+| GitHub Actions | Active; L2193/L2194 push runs #17349–#17356 queued | Latest observed run #17356 (`50511237738`) has a queued job with zero steps and no logs. Queue is neither pass nor failure. |
 
 ## Latest increments
 
@@ -2880,3 +2880,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Plan status:** implementation 100%; regression authoring 100%; gofmt/compile 0%; focused/full test execution 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
 - **CI:** L2193 source and documentation push runs #17349–#17352 remain queued; latest observed #17352 (`50511026254`) has zero job steps and no logs. Do not treat queued runs as successful.
 - **Next:** execute focused Spotlight/Lighting regressions, `go test ./...`, and `go vet ./...`; compare extreme negative exponent behavior against an independent renderer. Continue SVG 1.1 Filter Effects clause audit only after the validation evidence is recorded.
+
+
+## 2026-12-20 — L2194 SpotLight perpendicular boundary
+
+- **Finding:** the Filter Effects formula suppresses light when `L·S` is positive. The exact perpendicular boundary (`L·S == 0`) must still flow through `pow((-L·S), specularExponent)`; it must not be collapsed into the strictly outside-axis case.
+- **Implementation:** commit `b586b9f` changes the spotlight guard from `cosine <= 0` to `cosine < 0`, so exponent semantics decide the zero-base case. Negative exponents use L2193's finite headroom handling.
+- **Regression:** commit `f77c725` adds grouped tests for negative, zero, and positive exponents at exact perpendicular alignment in existing `filter_test.go`. No new test file.
+- **Plan status:** implementation 100%; regression authoring 100%; gofmt/compile 0%; focused/full test execution 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
+- **CI:** L2193/L2194 push runs #17349–#17356 remain queued. Latest observed pre-documentation run #17356 (`50511237738`) has zero job steps and no logs.
+- **Next:** validate L2193/L2194 with focused Lighting tests, `go test ./...`, `go vet ./...`, and an independent renderer; then continue the Filter Effects clause audit.

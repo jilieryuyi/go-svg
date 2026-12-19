@@ -4816,3 +4816,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clamped focus factors at a finite headroom bound derived from the implementation's maximum lighting coefficient and the 16-sample cone integration budget. This prevents overflow in later multiplication and cone accumulation; final channel conversion saturates values beyond the output range.
 - Added a grouped helper regression for exponent `-1e6` and end-to-end diffuse/specular lighting regressions that require the off-axis highlight to saturate to opaque white. Extended the existing `filter_test.go`; no new test file.
 - **Evidence state:** implementation committed in `2ed2167`; regression tests committed in `aa7148d`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain unexecuted; Not Accepted.
+
+## L2194 — SpotLight perpendicular boundary follows the focus power
+
+- Filter Effects defines the spot-light direction through `pow((-L·S), specularExponent)` and suppresses light when `L·S` is positive. The exact perpendicular case (`L·S == 0`) is therefore not the same as the strictly outside-axis case.
+- The renderer stores `-L·S` as `cosine`; its previous `cosine <= 0` guard discarded the equality case before applying the exponent. Changed the guard to `cosine < 0`, allowing the power function to determine the zero-base result for negative, zero, and positive exponents.
+- Added grouped regressions for `0^(-1)` overflow saturation, `0^0`, and `0^2` through the existing `filter_test.go`; no new test file.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-specularexponent
+- **Evidence state:** source commit `b586b9f`; regression commit `f77c725`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.

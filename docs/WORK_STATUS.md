@@ -5,11 +5,11 @@ Last updated: 2026-12-20
 ## Current verified checkpoint
 
 - Active branch: `main`; branch inventory currently contains only `main`.
-- Latest implementation commits: `2ed2167` (SpotLight overflow saturation) and `aa7148d` (grouped regression tests); subsequent documentation commits reconcile the clause ledger and progress records.
-- Latest implementation increment: L2193, finite saturation for extreme negative `feSpotLight.specularExponent` values; L2192's unrestricted finite-number semantics remain intact, while `feSpecularLighting.specularExponent` retains its separate 1–128 constraint.
-- Recent implementation increments L2188–L2193 cover ComponentTransfer table/discrete defaults, duplicate channel precedence, lighting `kernelUnitLength` fallback, signed `surfaceScale`, Spotlight focus exponent semantics, and overflow-safe rendering.
+- Latest implementation commits: `2ed2167` / `aa7148d` (L2193 overflow saturation + tests) and `b586b9f` / `f77c725` (L2194 perpendicular-boundary semantics + tests); documentation commits reconcile the clause ledger and progress records.
+- Latest implementation increment: L2194, the exact perpendicular Spotlight boundary now follows the exponent power semantics; L2193 also prevents extreme negative focus exponent overflow. `feSpotLight.specularExponent` remains an unrestricted finite number, distinct from `feSpecularLighting.specularExponent`'s 1–128 interval.
+- Recent implementation increments L2188–L2194 cover ComponentTransfer table/discrete defaults, duplicate channel precedence, lighting `kernelUnitLength` fallback, signed `surfaceScale`, Spotlight focus exponent semantics, and overflow-safe rendering.
 - Current code/test evidence is authored and committed; local Go formatting, compilation, focused/full test execution, and independent renderer comparison have not been verified in this session. Do not report these increments as accepted.
-- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Runs #17349–#17352 target the L2193 source and documentation commits; all remain `queued`. Latest observed run #17352 (ID `50511026254`) has no completed job steps or logs. No compiler/test diagnostics are available to repair yet.
+- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Runs #17349–#17356 target L2193/L2194 source and documentation commits; all remain `queued`. Latest observed pre-documentation run #17356 (ID `50511237738`) has no completed job steps or logs. No compiler/test diagnostics are available to repair yet.
 - The prior CLI import mismatch was corrected on 2026-12-19, but the correction is not yet CI-verified. Do not change or weaken CI to mask the runner queue.
 
 ## Operating constraints
@@ -22,7 +22,7 @@ Last updated: 2026-12-20
 
 ## Active priority
 
-**Validation-first gate:** L2193 fixes a concrete numerical overflow in Spotlight focus evaluation. The full L2186–L2193 batch is committed on `main`; Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
+**Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2194 batch is committed on `main`; Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
 
 | Increment | Scope | Implementation / regression | Formatting / compile | Focused / full tests | Independent renderer | Acceptance |
 |---|---|---|---:|---:|---:|---:|
@@ -34,7 +34,8 @@ Last updated: 2026-12-20
 | L2191 | Signed finite `surfaceScale` | Implemented; parser/render regressions | Pending | Pending | Pending | 0% |
 | L2192 | `feSpotLight.specularExponent` unrestricted finite number | Implemented; parser and attenuation formula regressions | Pending | Pending | Pending | 0% |
 | L2193 | Negative finite Spotlight focus exponent overflow | Clamp extreme focus factors to safe finite headroom; grouped helper + diffuse/specular render regressions | Authored | Pending | Pending | Pending |
+| L2194 | Exact perpendicular Spotlight axis boundary | Apply power semantics at cosine zero; grouped negative/zero/positive exponent regressions | Authored | Pending | Pending | Pending |
 
-**Next execution sequence:** (1) re-check the newest push run for L2193; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent and cone behavior against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
+**Next execution sequence:** (1) re-check the newest push run for L2193; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent and perpendicular boundary behavior against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
 
 
