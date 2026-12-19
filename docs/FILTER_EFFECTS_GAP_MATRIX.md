@@ -184,3 +184,11 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 
 
 - **L2173 update (2026-12-19):** added shared region-resolver tests for all-empty and mixed empty/non-empty named operands across `feBlend`, `feComposite`, and `feDisplacementMap`, plus omitted-`in2` defaulting to `SourceGraphic`. Execution and renderer parity pending.
+
+
+## L2187 — enum and attribute-presence audit checkpoint (2026-12-20)
+
+- Inspected Filter Effects attribute presence/default handling for `feTurbulence`, `feConvolveMatrix`, `feBlend`, and `feMorphology` in preflight and render paths.
+- Existing grouped `filter_test.go` coverage already includes the relevant empty/invalid enum and numeric cases. No redundant test cases or new files added.
+- L2186 flood empty-value cases are present in the source but not executed: latest Actions run #17308 remains queued with no steps. `go test`, `go vet`, and independent renderer parity remain pending.
+- Next: continue audit of `feComponentTransfer` function attributes and lighting primitive attribute defaults/validation, comparing specification requirements with preflight and raster execution.
