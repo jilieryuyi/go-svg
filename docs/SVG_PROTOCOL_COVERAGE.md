@@ -14288,3 +14288,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Existing `pattern_test.go` already contains focused cache-key and affine-target isolation tests; this increment adds the separate public filter integration boundary rather than duplicating them.
 - **Coverage status:** selected source audit and regression authoring complete; gofmt, compilation, runtime, independent renderer, and acceptance remain unverified.
 - **Not covered:** near-singular transforms, nested composition, transformed-target cache reuse through filterRes, and exhaustive singular-matrix behavior.
+
+
+## L1997 — negative viewBox origin with preserveAspectRatio none
+
+- Planned a positive-filterRes Pattern FillPaint regression for a nested SVG viewport using a negative nonzero viewBox origin and `preserveAspectRatio="none"`.
+- The fixture will compare independently scaled nested geometry with the equivalent flattened target, including objectBoundingBox Pattern content and transparent exterior pixels.
+- Test location: existing `filter_test.go`; no new test file.
+- **Coverage status:** source audit 0%; regression authoring 0%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. This is a planned increment, not evidence of conformance.
