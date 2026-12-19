@@ -15898,3 +15898,12 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added grouped `use_test.go` regressions for absolute same-document references, external XML Base references, and standalone compatibility.
 - **URI-2 remains partial:** CSS `url()`, Marker/Mask/ClipPath and other remaining consumers still need node-context migration. External resource loading remains intentionally disabled.
 - **Verification:** CI has not produced a completed test/vet result for this sequence. Runtime and acceptance remain 0 until a successful run for the final HEAD is observed.
+
+
+## 2026-12-20 — URI-2 CSS reference migration follow-up
+
+- Added `svgNodeGradientReference`, preserving the existing CSS `url()` tokenizer while applying the shared current-document identity check to the extracted URI-reference.
+- Migrated the existing CSS paint-server/reference consumers in the render/geometry paths, Marker resolution, and Pattern dependency discovery. This also covers CSS URL references used by the engine's Filter, Mask, and ClipPath resource lookups where those paths previously called the fragment-only parser.
+- Added grouped helper regressions in `reference_test.go` for same-document absolute href/CSS URLs, external URLs, standalone fragments, and fragments under external XML Base.
+- Correction to the preceding checkpoint: CSS URL and Marker/Pattern paths are now partially migrated; remaining work is to audit every resource consumer, especially specialized parsing/discovery paths and any consumer that bypasses these helpers.
+- **Acceptance remains blocked:** the latest Actions run for the current code is pending and has no job records. Do not claim tests or vet pass until a completed run matches the final HEAD.
