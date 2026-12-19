@@ -19427,3 +19427,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The production path renders the paint-only device surface, clips it to the filter region, materializes it into the invocation Raster, releases the device surface, and retains the Raster input for subsequent consumers. The regression now explicitly traverses the repeated-consumer path.
 - **Status:** regression source committed; runtime execution remains unverified because the known module import failure blocks package tests before execution. The test currently checks successful render/bounds, not pixel-exact paint-server semantics or forced allocation failure.
 - **Next L1976:** add direct pixel assertions distinguishing FillPaint from StrokePaint and exercise paint materialization failure after device-surface allocation; verify all temporary reservations are restored.
+
+
+### L1987 — filterRes Pattern context isolation across affine targets
+
+- Added a public-render regression for one contextual objectBoundingBox-content Pattern reused by differently sized targets with distinct affine transforms through positive-filterRes FillPaint.
+- The regression checks visible Pattern output in each transformed target region and distinguishes their target-relative content results.
+- **Status:** regression source committed; runtime execution, formatting, compilation, full-suite validation, and independent-renderer comparison pending.
+- **Remaining gap:** nested ancestor/child transform composition, singular and near-singular transforms, transformed StrokePaint cache reuse, and exhaustive objectBoundingBox edge cases.
+- **Next L1988:** add nested transform composition coverage for contextual Pattern sampling under positive filterRes; verify that the composed affine matrix is applied exactly once.
