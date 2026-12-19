@@ -58,10 +58,10 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	return value, nil
 }
 
-// parseSVGFilterLightingKernelUnitLength parses the Lighting sampling
-// distances. Filter Effects Module Level 1 specifies that each non-positive
-// component independently falls back to the default sampling interval (1).
-// The specified flags still record that the author supplied the attribute.
+// parseSVGFilterLightingKernelLength parses the Lighting sampling distances
+// under the SVG 1.1 compatibility profile. SVG 1.1 treats zero or negative
+// components as an error; Filter Effects Module Level 1 has different
+// fallback semantics, which must not be silently mixed into this profile.
 func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, bool, bool, error) {
 	i := skipSVGWhitespace(raw, 0)
 	if i == len(raw) {
@@ -98,11 +98,8 @@ func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, bool,
 		x > maxSVGFilterLightCoordinate || y > maxSVGFilterLightCoordinate {
 		return 0, 0, false, false, fmt.Errorf("kernelUnitLength exceeds supported range")
 	}
-	if x <= 0 {
-		x = 1
-	}
-	if y <= 0 {
-		y = 1
+	if x <= 0 || y <= 0 {
+		return 0, 0, false, false, fmt.Errorf("kernelUnitLength values must be positive under SVG 1.1")
 	}
 	return x, y, true, true, nil
 }
