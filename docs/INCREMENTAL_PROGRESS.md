@@ -2969,3 +2969,5 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Commits:** `9d5fe60` parser; `8b1e95a` tests.
 - **Runtime boundary:** an affine transform producing a non-finite transformed coordinate remains rejected; this is a float64 representability boundary, not a parser-level arbitrary cap.
 - **Next:** inspect the exact transformed-position behavior and test identity/non-identity transforms; validate L2193–L2201 together.
+
+- **CI recheck after L2201:** push run #17399 (`50514687262`, HEAD `9b33099`) is still `queued`; its `test` job has no steps or logs yet. This is not a pass. Earlier queued runs #17396–#17398 are also not evidence of test success.
