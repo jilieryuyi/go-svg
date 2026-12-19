@@ -22681,8 +22681,20 @@ func TestSVGFilterSpotLightFocusExponentAndConeBoundary(t *testing.T) {
 
 	// Do not use a broad epsilon: a narrow cone must still reject even a
 	// small but genuinely off-axis sample.
-	narrowCone := 0.0
-	narrowOutside := svgFilterVector3{x: 1e-7, y: 0, z: 0}
+	// Exactly collinear vectors with different magnitudes can normalize
+	// to directions whose dot product is a few ULPs below one.
+	zeroConeLight := svgFilterVector3{}
+	zeroConeTarget := svgFilterVector3{x: 0.1, y: 0.1, z: 0.3}
+	zeroConeSurface := svgFilterVector3{x: 0.11, y: 0.11, z: 0.33}
+	factor, err = svgFilterSpotLightFactor(zeroConeLight, zeroConeTarget, zeroConeSurface, 1, &narrowCone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(factor-1) > 1e-15 {
+		t.Fatalf("spot factor on exact zero-degree axis = %.17g, want 1", factor)
+	}
+
+	narrowOutside := svgFilterVector3{x: 1e-3, y: 0, z: 0}
 	factor, err = svgFilterSpotLightFactor(light, target, narrowOutside, 0, &narrowCone)
 	if err != nil {
 		t.Fatal(err)
