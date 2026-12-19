@@ -46256,3 +46256,57 @@ func TestSVGFilterPositiveFilterResGaussianBlur(t *testing.T) {
 		t.Fatalf("filterRes blur edge alpha = %d, center alpha = %d; want a soft partial edge", edge.A, center.A)
 	}
 }
+
+
+// L1967: keep raster-sensitive primitive regressions together. Each case
+// exercises a primitive whose sampling footprint must follow filterRes,
+// rather than accidentally remaining in device-pixel units.
+func TestSVGFilterPositiveFilterResRasterSensitivePrimitives(t *testing.T) {
+	tests := []struct {
+		name, primitive string
+		check            func(*testing.T, *image.RGBA)
+	}{
+		{
+			name: "morphology radius",
+			primitive: `<feMorphology in="SourceGraphic" operator="dilate" radius="1"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				if got := img.RGBAAt(6, 8); got.A == 0 {
+					t.Fatalf("dilated fringe pixel = %#v, want visible", got)
+				}
+			},
+		},
+		{
+			name: "displacement map transform",
+			primitive: `<feFlood flood-color="white" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="1"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				if got := img.RGBAAt(8, 8); got.R < 200 || got.A == 0 {
+					t.Fatalf("displaced source pixel = %#v, want opaque red", got)
+				}
+			},
+		},
+		{
+			name: "convolution default kernel spacing",
+			primitive: `<feConvolveMatrix order="3 1" kernelMatrix="1 0 0" targetX="1" targetY="0"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				if got := img.RGBAAt(8, 8); got.R < 200 || got.A == 0 {
+					t.Fatalf("convolved source pixel = %#v, want shifted opaque red", got)
+				}
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" filterRes="40 40">` + tc.primitive + `</filter></defs>
+				<rect x="7" y="7" width="3" height="3" fill="red" filter="url(#f)"/>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 20, 20
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render positive filterRes %s: %v", tc.name, err)
+			}
+			tc.check(t, img)
+		})
+	}
+}
