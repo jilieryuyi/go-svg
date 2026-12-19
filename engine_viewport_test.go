@@ -21810,3 +21810,96 @@ func TestClipPathNestedSVGPreserveAspectRatioMeetAlignment(t *testing.T) {
 		}
 	})
 }
+
+
+// L2035: slice alignment shifts oversized viewBox content before the nested
+// SVG viewport clips it. Non-centered alignment must remain observable.
+func TestClipPathNestedSVGPreserveAspectRatioSliceAlignment(t *testing.T) {
+	render := func(viewBox, preserve, rect string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="50" viewBox="0 0 70 50">
+			<defs><clipPath id="clip">
+				<svg x="10" y="5" width="40" height="30" viewBox="` + viewBox + `" preserveAspectRatio="` + preserve + `">
+					` + rect + `
+				</svg>
+			</clipPath></defs>
+			<rect width="70" height="50" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 70, Height: 50})
+		if err != nil {
+			t.Fatalf("Render(viewBox=%q preserveAspectRatio=%q): %v", viewBox, preserve, err)
+		}
+		return img
+	}
+
+	t.Run("horizontal slice alignment", func(t *testing.T) {
+		// The 20x10 viewBox is scaled by 3 to 60x30 inside a 40x30 viewport.
+		// A left-side 10x10 rect maps to x=[10,40], [0,30], and [-10,20].
+		cases := []struct {
+			name string
+			preserve string
+			x25 bool
+			x35 bool
+		}{
+			{name: "xMin", preserve: "xMinYMid slice", x25: true, x35: true},
+			{name: "xMid", preserve: "xMidYMid slice", x25: true, x35: false},
+			{name: "xMax", preserve: "xMaxYMid slice", x25: false, x35: false},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				img := render("-5 7 20 10", tc.preserve, `<rect x="-5" y="7" width="10" height="10"/>`)
+				if got := img.RGBAAt(15, 20).A; got == 0 {
+					t.Fatal("expected shared painted sample at (15,20)")
+				}
+				if got := img.RGBAAt(25, 20).A != 0; got != tc.x25 {
+					t.Fatalf("paint at (25,20) = %v, want %v", got, tc.x25)
+				}
+				if got := img.RGBAAt(35, 20).A != 0; got != tc.x35 {
+					t.Fatalf("paint at (35,20) = %v, want %v", got, tc.x35)
+				}
+			})
+		}
+	})
+
+	t.Run("vertical slice alignment", func(t *testing.T) {
+		// The 10x20 viewBox is scaled by 4 to 40x80 inside a 40x30 viewport.
+		// A top-side 10x10 rect maps to y=[5,45], [-20,20], and [-45,-5].
+		cases := []struct {
+			name string
+			preserve string
+			y25 bool
+			y32 bool
+		}{
+			{name: "yMin", preserve: "xMidYMin slice", y25: true, y32: true},
+			{name: "yMid", preserve: "xMidYMid slice", y25: false, y32: false},
+			{name: "yMax", preserve: "xMidYMax slice", y25: false, y32: false},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				img := render("-5 7 10 20", tc.preserve, `<rect x="-5" y="7" width="10" height="10"/>`)
+				if got := img.RGBAAt(30, 10).A; got == 0 {
+					t.Fatal("expected shared painted sample at (30,10)")
+				}
+				if got := img.RGBAAt(30, 25).A != 0; got != tc.y25 {
+					t.Fatalf("paint at (30,25) = %v, want %v", got, tc.y25)
+				}
+				if got := img.RGBAAt(30, 32).A != 0; got != tc.y32 {
+					t.Fatalf("paint at (30,32) = %v, want %v", got, tc.y32)
+				}
+			})
+		}
+	})
+
+	t.Run("viewport clips slice overflow", func(t *testing.T) {
+		img := render("-5 7 20 10", "xMinYMid slice", `<rect x="-5" y="7" width="20" height="10"/>`)
+		if got := img.RGBAAt(49, 20).A; got == 0 {
+			t.Fatal("expected paint up to the nested viewport's right edge")
+		}
+		if got := img.RGBAAt(50, 20).A; got != 0 {
+			t.Fatalf("paint escaped nested viewport at x=50: alpha=%d", got)
+		}
+		if got := img.RGBAAt(55, 20).A; got != 0 {
+			t.Fatalf("paint escaped nested viewport at x=55: alpha=%d", got)
+		}
+	})
+}
