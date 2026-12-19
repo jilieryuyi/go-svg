@@ -2215,3 +2215,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No new test file.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2092:** inspect coordinate/rasterization semantics and extend source-boundary coverage to all four sides.
+
+## L2092 — all four source-boundary directions
+
+- Added TestDisplacementMapBilinearSamplingAllFourSourceEdges to the existing filter_test.go.
+- Uses a constant 2×2 premultiplied source and tests left, right, top, and bottom independently. Each sample crosses the selected boundary by half a pixel; the orthogonal axis remains fully in-bounds.
+- Expected result in each case is half of source RGBA: (50,30,10,100).
+- No new test file.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2093:** public Render tests for clipped source/filter subregions interacting with displacement sampling.
