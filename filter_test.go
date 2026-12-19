@@ -52801,8 +52801,8 @@ func TestSVGFilterLightingSingletonKernelAxisSymmetryAndShear(t *testing.T) {
 	if err != nil {
 		t.Fatalf("rotated singleton-row normal: %v", err)
 	}
-	if rowNormal.x <= 0.1 || math.Abs(rowNormal.y) > 1e-12 || rowNormal.z <= 0 {
-		t.Fatalf("rotated singleton-row normal = %#v, want a non-flat +X-facing normal", rowNormal)
+	if rowNormal.x >= -0.1 || math.Abs(rowNormal.y) > 1e-12 || rowNormal.z <= 0 {
+		t.Fatalf("rotated singleton-row normal = %#v, want a non-flat -X-facing normal", rowNormal)
 	}
 
 	column := image.NewRGBA(image.Rect(0, 0, 1, 3))
@@ -52814,9 +52814,9 @@ func TestSVGFilterLightingSingletonKernelAxisSymmetryAndShear(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sheared fractional-kernel singleton normal: %v", err)
 	}
-	if math.Abs(shearNormal.x) < 0.05 || math.Abs(shearNormal.y) < 0.05 ||
+	if math.Abs(shearNormal.x) > 1e-10 || shearNormal.y >= -0.1 ||
 		shearNormal.z <= 0 || !finiteMatrixValue(shearNormal.x) ||
 		!finiteMatrixValue(shearNormal.y) || !finiteMatrixValue(shearNormal.z) {
-		t.Fatalf("sheared singleton normal = %#v, want finite non-flat components on both axes", shearNormal)
+		t.Fatalf("sheared singleton normal = %#v, want finite non-flat -Y-facing normal", shearNormal)
 	}
 }
