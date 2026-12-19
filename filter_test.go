@@ -22912,6 +22912,33 @@ func TestParseSVGFilterLightingKernelUnitLengthPreservesAxisValues(t *testing.T)
 	}
 }
 
+func TestParseSVGFilterLightingNonPositiveKernelUnitLengthUsesDefault(t *testing.T) {
+	tests := []struct {
+		name, raw string
+		wantX, wantY float64
+	}{
+		{name: "zero scalar", raw: "0", wantX: 1, wantY: 1},
+		{name: "negative scalar", raw: "-2", wantX: 1, wantY: 1},
+		{name: "zero first axis", raw: "0 2", wantX: 1, wantY: 2},
+		{name: "negative second axis", raw: "2 -3", wantX: 2, wantY: 1},
+	}
+	for _, test := range tests {
+		for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+			t.Run(primitiveName+"/"+test.name, func(t *testing.T) {
+				got, err := parseSVGFilterLighting(lightingNode(primitiveName,
+					map[string]string{"kernelUnitLength": test.raw},
+					lightingNode("feDistantLight", nil)))
+				if err != nil {
+					t.Fatalf("parseSVGFilterLighting: %v", err)
+				}
+				if got.kernelUnitX != test.wantX || got.kernelUnitY != test.wantY {
+					t.Fatalf("kernel units = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, test.wantX, test.wantY)
+				}
+			})
+		}
+	}
+}
+
 
 func TestSVGFilterSpotLightLimitingConeExtremeAngles(t *testing.T) {
 	light := svgFilterVector3{}
@@ -24172,7 +24199,6 @@ func TestParseSVGFilterLightingRejectsInvalidContent(t *testing.T) {
 		{"negative surface scale", lightingNode("feDiffuseLighting", map[string]string{"surfaceScale":"-1"}, lightingNode("fePointLight", nil)), "surfaceScale"},
 		{"negative diffuse constant", lightingNode("feDiffuseLighting", map[string]string{"diffuseConstant":"-0.1"}, lightingNode("fePointLight", nil)), "diffuseConstant"},
 		{"specular exponent too high", lightingNode("feSpecularLighting", map[string]string{"specularExponent":"129"}, lightingNode("fePointLight", nil)), "specularExponent"},
-		{"zero kernel unit", lightingNode("feDiffuseLighting", map[string]string{"kernelUnitLength":"0"}, lightingNode("fePointLight", nil)), "kernelUnitLength"},
 		{"invalid lighting color", lightingNode("feDiffuseLighting", map[string]string{"lighting-color":"not-a-color"}, lightingNode("fePointLight", nil)), "lighting-color"},
 		{"distant elevation range", lightingNode("feDiffuseLighting", nil, lightingNode("feDistantLight", map[string]string{"elevation":"91"})), "elevation"},
 		{"spot exponent range", lightingNode("feSpecularLighting", nil, lightingNode("feSpotLight", map[string]string{"specularExponent":"0"})), "specularExponent"},
