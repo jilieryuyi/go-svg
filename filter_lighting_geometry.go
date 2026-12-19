@@ -155,8 +155,11 @@ func svgFilterDistantLightDirection(azimuthDegrees, elevationDegrees float64) (s
 	if !finiteMatrixValue(azimuthDegrees) || !finiteMatrixValue(elevationDegrees) {
 		return svgFilterVector3{}, fmt.Errorf("invalid SVG distant-light angles")
 	}
-	azimuth := azimuthDegrees * math.Pi / 180
-	elevation := elevationDegrees * math.Pi / 180
+	// Reduce finite degree values before converting to radians. This is
+	// mathematically equivalent for trigonometric directions and prevents
+	// large but finite SVG <number> values from overflowing during conversion.
+	azimuth := math.Mod(azimuthDegrees, 360) * math.Pi / 180
+	elevation := math.Mod(elevationDegrees, 360) * math.Pi / 180
 	direction := svgFilterVector3{
 		x: math.Cos(azimuth) * math.Cos(elevation),
 		y: math.Sin(azimuth) * math.Cos(elevation),
