@@ -19341,3 +19341,16 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** production-path source and focused end-to-end regression source committed; formatting, compilation, focused/full test execution, budget-failure-path verification, and independent-renderer comparison pending.
 - **Remaining gap:** audit every primitive's required input support and any algorithm whose behavior depends on full-source bounds; specifically verify feDropShadow, feDisplacementMap, feTile, feTurbulence stitchTiles, BackgroundImage/Alpha, FillPaint/StrokePaint, and non-zero device origins under positive filterRes.
 - **Next L1967:** run focused and full tests, fix integration regressions, then add grouped production-path tests for DropShadow and multi-input/named-result graphs. Do not mark filterRes conformance complete until these cases and independent-renderer comparisons pass.
+
+
+### L1967 — Raster-sensitive primitive coordinate audit
+
+- Migrated feMorphology radii through the invocation Raster transform.
+- Migrated feDisplacementMap sampling vectors and safety bounds into Raster coordinates.
+- Migrated feConvolveMatrix kernelUnitLength vectors into Raster coordinates, including the implicit one-unit kernel spacing when positive filterRes is active.
+- Migrated feDiffuseLighting and feSpecularLighting primitive-unit transforms into Raster coordinates.
+- Migrated same-document feImage fragment rendering to the invocation Raster transform; data-URI image materialization already targets the primitive Raster region.
+- Added grouped public-renderer regressions for positive-filterRes morphology, displacement mapping, and default convolution kernel spacing.
+- **Status:** source and regression test source committed; formatting, compilation, focused/full test execution, and pixel-level renderer comparison pending.
+- **Remaining gap:** feTurbulence baseFrequency/stitchTiles coordinate mapping, comprehensive feImage and nested-filter behavior, BackgroundImage/Alpha and paint-server inputs, DropShadow support expansion, and all non-local dependency cases still require verification.
+- **Next L1968:** audit feTurbulence frequency and phase mapping under non-identity Raster transforms; reject transforms the current separable noise implementation cannot represent rather than silently changing the noise field.
