@@ -15560,3 +15560,13 @@ The current implementation maps kernel offsets through the affine transform whil
 - Current parser behavior is intended to reject supplied non-positive components while preserving omission as the separate implicit-sampling case. The implicit sampling grid/resampling path remains unimplemented and unverified.
 - Normative evidence: SVG 1.1 Second Edition §15.14 states that a negative or zero Lighting kernelUnitLength is an error; see the W3C Recommendation text and the explicit Lighting definition.
 - **Status:** documentation contradiction resolved; implementation source exists; Go execution, CI completion, affine-grid implementation, and independent-renderer acceptance remain pending.
+
+
+## L2233 — Lighting implicit-grid implementation and acceptance checkpoint (2026-12-20)
+
+- The implementation now contains an affine sampling-lattice model that represents transformed X/Y kernel vectors independently, including rotation, shear, reflection, non-uniform scale, and anisotropic kernel intervals. The lattice is anchored at the first input-raster pixel center and derives bounded integer lattice bounds.
+- Alpha-height input is resampled onto the lattice with transparent-black bilinear sampling; Sobel neighborhoods are evaluated in lattice coordinates and their gradients are transformed back with the affine inverse transpose. Lighting output is resampled back to the requested raster bounds using premultiplied-channel interpolation.
+- Source-level regressions already exist in the consolidated `filter_test.go` for lattice geometry, invalid geometry/resource bounds, affine pixel-center mapping, lattice-space normals, and implicit kernel-unit renderer dispatch. No new test file is warranted for this module.
+- This supersedes the L2215 statement that the implicit lattice/resampling path is wholly unimplemented. It does **not** close acceptance: the code and regressions have not been executed in a Go environment, and independent-renderer output parity has not been measured.
+- Next audit: verify that both diffuse and specular renderers use the lattice consistently for every light-source type; verify filterRes mapping, primitive subregion clipping order, non-zero/negative raster origins, degenerate and extreme affine transforms, alpha interpolation, and destination atomicity on failure. Then run focused tests, `go test ./...`, `go vet ./...`, race checks, and canonical comparisons against an independent SVG renderer.
+- **Status:** implementation/source tests present; runtime verification and normative acceptance pending. Do not count this item as accepted protocol coverage yet.
