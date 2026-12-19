@@ -18758,3 +18758,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Compared `pathLength="10"` with dash array/offset `2 2` / `1` against the equivalent uncalibrated values `4 4` / `2`, proving one path-wide calibration factor is applied consistently.
 - Kept the test in the existing stroke module; no new test file and no production change.
 - Runtime execution and independent-browser comparison remain pending; this is authored regression coverage, not a conformance pass or global coverage percentage.
+
+## SVG protocol progress — closed and mixed-subpath pathLength calibration (L1890)
+
+- Added render-level pixel-equivalence coverage for a closed rectangle and a path combining a closed rectangle with an open subpath.
+- The closed rectangle fixture requires the implicit Z closing segment to contribute to the calibrated path length; the mixed fixture requires the aggregate closed-plus-open length to be used.
+- Kept both related cases together in the existing `stroke_test.go`; no new test file and no production change.
+- Runtime execution and independent-browser comparison remain pending. Do not count this authored regression as protocol acceptance.
