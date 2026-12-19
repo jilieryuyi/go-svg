@@ -5828,3 +5828,45 @@ func TestSVGStrokeAllZeroDashArrayOverridesInheritedPattern(t *testing.T) {
 		})
 	}
 }
+
+// L1897: var() substitution is validated at computed-value time. An invalid
+// substituted dash list computes as unset (stroke-dasharray is inherited),
+// while a valid var() fallback remains an explicit child value.
+func TestSVGStrokeDashArrayVarComputedValueAndFallback(t *testing.T) {
+	render := func(childStyle string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
+			<g fill="none" stroke="black" stroke-width="4" stroke-linecap="butt"
+				stroke-dasharray="4 4">
+				<path d="M2 6 H38" style="` + childStyle + `"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 40, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(style=%q): %v", childStyle, err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		if !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("%s: rendered pixels differ from expected computed-value behavior", name)
+		}
+	}
+
+	t.Run("invalid substituted negative list computes as unset", func(t *testing.T) {
+		got := render(`--bad-dash: -1; stroke-dasharray: 2 2; stroke-dasharray: var(--bad-dash)`)
+		want := render(`stroke-dasharray: unset`)
+		assertSame("invalid var() must inherit parent pattern, not revive lower declaration", got, want)
+	})
+	t.Run("valid fallback is substituted", func(t *testing.T) {
+		got := render(`stroke-dasharray: var(--missing-dash, 2 2)`)
+		want := render(`stroke-dasharray: 2 2`)
+		assertSame("var() fallback", got, want)
+	})
+	t.Run("invalid fallback computes as unset", func(t *testing.T) {
+		got := render(`stroke-dasharray: var(--missing-dash, -1)`)
+		want := render(`stroke-dasharray: unset`)
+		assertSame("invalid var() fallback", got, want)
+	})
+}
