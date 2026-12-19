@@ -19987,3 +19987,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added end-to-end render coverage for disjoint named inputs to `feComposite` and `feDisplacementMap`.
 - Confirms Composite preserves both operands, zero-scale displacement preserves its primary input, and neither result leaks into the gap or outside Filter.
 - Runtime verification remains pending.
+
+
+### L2064 — DisplacementMap viewport-crop equivalence
+
+- Added a public-render regression comparing a non-zero-scale, two-named-input displacement filter in a cropped viewBox against the matching crop of a full render.
+- Covers preservation of the displacement source/map subregions through a named-result consumer.
+- Runtime verification remains pending.
