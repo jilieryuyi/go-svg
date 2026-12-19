@@ -1883,3 +1883,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2054 — Filter region expansion independent of Mask region
+
+- Added `TestNestedSVGFilterRegionExpansionKeepsMaskRegionIndependent` to the existing `engine_viewport_test.go`.
+- Keeps objectBoundingBox Mask region fixed while changing only the objectBoundingBox Filter region; compares tight and expanded cases between nested and flattened geometry under Gaussian blur, fractional bounds, viewport clipping, and ancestor transform.
+- **Status:** source/regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2055:** reverse the isolation: expand Mask region while keeping Filter region fixed, and verify Mask changes do not enlarge filter intermediate bounds or alter blur clipping.
+
+### L2054 verification update
+
+- Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
