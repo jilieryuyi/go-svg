@@ -1651,3 +1651,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Tests and planning records are committed remotely. No local Go runtime was available in this edit session; no test pass is claimed.
 - GitHub Actions package-loading failures remain non-blocking per project instruction and are not counted as feature-test results.
+
+
+## L2014 — ClipPath resource-ancestor inheritance boundary
+
+- Added \`TestClipPathInheritsFromResourceAncestorsNotReferencingElement\` for resource-vs-target conflicts in inherited clip-rule, custom-property resolution, and visibility.
+- **Status:** regression authoring 100%; implementation change 0% (pending runtime evidence); gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L2015:** inspect clipPath's own \`clip-path\` and child-level \`clip-path\` inheritance/intersection behavior, including the rule that clipPath resources do not inherit clipping paths from their document ancestors.
+
+### L2014 verification update
+
+- Tests and planning records are committed remotely. Runtime validation remains pending; no pass is claimed.
+- GitHub Actions package-loading failures remain non-blocking per project instruction and are not counted as feature-test results.
