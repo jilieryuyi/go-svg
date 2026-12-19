@@ -49446,3 +49446,45 @@ func TestSVGFilterDisplacementMapTwoAxisFractionalTransparentCorners(t *testing.
 		t.Errorf("two-axis transparent-corner alpha = %d, want 128 ±3 (pixel %#v)", got.A, got)
 	}
 }
+
+// L2092: all four source bounds edges retain only the in-bounds half of a
+// bilinear footprint. Use a 2×2 constant source so the orthogonal axis has
+// full coverage while the tested axis crosses exactly one image boundary.
+func TestDisplacementMapBilinearSamplingAllFourSourceEdges(t *testing.T) {
+	sourceBounds := image.Rect(0, 0, 2, 2)
+	source := image.NewRGBA(sourceBounds)
+	for y := sourceBounds.Min.Y; y < sourceBounds.Max.Y; y++ {
+		for x := sourceBounds.Min.X; x < sourceBounds.Max.X; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: 100, G: 60, B: 20, A: 200})
+		}
+	}
+
+	tests := []struct {
+		name    string
+		mapRGBA color.RGBA
+		scale   float64
+		want    color.RGBA
+	}{
+		{name: "left", mapRGBA: color.RGBA{G: 128, A: 255}, scale: 1,
+			want: color.RGBA{R: 50, G: 30, B: 10, A: 100}},
+		{name: "right", mapRGBA: color.RGBA{R: 255, G: 128, A: 255}, scale: 3,
+			want: color.RGBA{R: 50, G: 30, B: 10, A: 100}},
+		{name: "top", mapRGBA: color.RGBA{R: 128, A: 255}, scale: 1,
+			want: color.RGBA{R: 50, G: 30, B: 10, A: 100}},
+		{name: "bottom", mapRGBA: color.RGBA{R: 128, G: 255, A: 255}, scale: 3,
+			want: color.RGBA{R: 50, G: 30, B: 10, A: 100}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dstBounds := image.Rect(0, 0, 1, 1)
+			mapping := image.NewRGBA(dstBounds)
+			mapping.SetRGBA(0, 0, tc.mapRGBA)
+			dst := image.NewRGBA(dstBounds)
+			displacementMapRGBA(dst, source, mapping, tc.scale, 0, 1)
+			if got := dst.RGBAAt(0, 0); got != tc.want {
+				t.Fatalf("%s edge sample = %#v, want %#v", tc.name, got, tc.want)
+			}
+		})
+	}
+}
