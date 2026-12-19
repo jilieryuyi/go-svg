@@ -1611,3 +1611,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
 - Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
+
+
+## L2011 — ClipPath child use placement and transform composition
+
+- Added \`TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry\` to the existing \`engine_viewport_test.go\`.
+- The fixture combines \`use x/y\`, non-uniform \`use transform\`, and a transform on the directly referenced rectangle. It compares the complete raster against an equivalent flattened rectangle and checks representative interior/exterior pixels.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L2012:** audit ClipPath child \`use\` inheritance and computed presentation properties against SVG 1.1 instance-tree semantics, separating normative requirements from renderer-specific unsupported behavior.
+
+### L2011 verification update
+
+- Source and planning updates are committed remotely. No local Go runtime was available in this edit session, so formatting, compilation, and execution are not claimed.
+- GitHub Actions package-loading failures remain non-blocking under the user's instruction and are not counted as feature-test results.
