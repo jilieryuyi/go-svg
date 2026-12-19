@@ -1850,10 +1850,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
 			}
-			rasterPrimitiveTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
-			if rasterErr != nil { return rasterErr }
-			dx, dy = rasterPrimitiveTransform.a*dx+rasterPrimitiveTransform.c*dy,
-				rasterPrimitiveTransform.b*dx+rasterPrimitiveTransform.d*dy
+			dx, dy, e = svgFilterRasterPrimitiveVector(invocation.context, primitiveUnitsTransform, dx, dy)
+			if e != nil { return e }
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
 			sx, sy, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, sx, sy, true)
@@ -5367,6 +5365,25 @@ func svgFilterRasterPrimitiveRadii(context svgFilterSurfaceContext, userToDevice
 		return 0, 0, err
 	}
 	return filterPrimitiveDeviceRadii(rasterMatrix, x, y, allowIsotropicRotation)
+}
+
+// svgFilterRasterPrimitiveVector maps a displacement in primitive user
+// units directly into the active intermediate-raster axes. Translation is
+// excluded because offsets are vectors, not points.
+func svgFilterRasterPrimitiveVector(context svgFilterSurfaceContext, userToDevice matrix, dx, dy float64) (float64, float64, error) {
+	if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
+		return 0, 0, fmt.Errorf("non-finite SVG filter primitive displacement")
+	}
+	rasterMatrix, err := svgFilterRasterMatrix(context.rasterSpace, userToDevice)
+	if err != nil {
+		return 0, 0, err
+	}
+	rasterDX := rasterMatrix.a*dx + rasterMatrix.c*dy
+	rasterDY := rasterMatrix.b*dx + rasterMatrix.d*dy
+	if !finiteMatrixValue(rasterDX) || !finiteMatrixValue(rasterDY) {
+		return 0, 0, fmt.Errorf("non-finite SVG filter raster displacement")
+	}
+	return rasterDX, rasterDY, nil
 }
 
 func svgFilterRasterMatrix(space svgFilterRasterSpace, userToDevice matrix) (matrix, error) {
