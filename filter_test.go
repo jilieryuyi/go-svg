@@ -23066,6 +23066,89 @@ func TestSVGFilterLightingImplicitKernelUnitsUseFilterResMapping(t *testing.T) {
 }
 
 
+func TestSVGFilterLightingResultResamplingPreservesIdentityPixels(t *testing.T) {
+	bounds := image.Rect(-4, 7, 3, 12)
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := image.NewRGBA(lattice.bounds)
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			offset := source.PixOffset(x, y)
+			source.Pix[offset], source.Pix[offset+1] = byte(x+10), byte(y+20)
+			source.Pix[offset+2], source.Pix[offset+3] = 17, 200
+		}
+	}
+	destination := image.NewRGBA(bounds)
+	if err := resampleSVGFilterLightingResult(destination, source, bounds, lattice); err != nil {
+		t.Fatalf("identity output resampling: %v", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got := destination.Pix[destination.PixOffset(x, y):]
+			want := source.Pix[source.PixOffset(x, y):]
+			for channel := 0; channel < 4; channel++ {
+				if got[channel] != want[channel] {
+					t.Fatalf("identity resample pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], want[channel])
+				}
+			}
+		}
+	}
+}
+
+func TestSVGFilterLightingResultResamplingHandlesAffinePremultipliedPixels(t *testing.T) {
+	bounds := image.Rect(2, -3, 11, 8)
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, matrix{a: 0.8, b: 0.3, c: -0.2, d: 1.1}, 0.75, 1.25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := image.NewRGBA(lattice.bounds)
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			offset := source.PixOffset(x, y)
+			source.Pix[offset], source.Pix[offset+1], source.Pix[offset+2], source.Pix[offset+3] = 20, 40, 60, 100
+		}
+	}
+	destination := image.NewRGBA(bounds)
+	if err := resampleSVGFilterLightingResult(destination, source, bounds, lattice); err != nil {
+		t.Fatalf("affine output resampling: %v", err)
+	}
+	nonTransparent := 0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			pixel := destination.Pix[destination.PixOffset(x, y):]
+			if pixel[0] > pixel[3] || pixel[1] > pixel[3] || pixel[2] > pixel[3] {
+				t.Fatalf("resampled pixel (%d,%d) is not premultiplied: %v", x, y, pixel[:4])
+			}
+			if pixel[3] > 0 {
+				nonTransparent++
+			}
+		}
+	}
+	if nonTransparent == 0 {
+		t.Fatal("affine output resampling produced no covered pixels")
+	}
+}
+
+func TestSVGFilterLightingResultResamplingRejectsInvalidSurfaces(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, destination := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	if err := resampleSVGFilterLightingResult(nil, source, bounds, lattice); err == nil {
+		t.Fatal("expected nil destination to be rejected")
+	}
+	if err := resampleSVGFilterLightingResult(destination, source, image.Rectangle{}, lattice); err == nil {
+		t.Fatal("expected empty raster bounds to be rejected")
+	}
+	if err := resampleSVGFilterLightingResult(destination, source, bounds, svgFilterLightingSamplingLattice{}); err == nil {
+		t.Fatal("expected empty lattice geometry to be rejected")
+	}
+}
+
 func TestSVGFilterLightingLatticeSurfaceNormalUsesLatticeNeighbors(t *testing.T) {
 	source := image.NewRGBA(image.Rect(4, -2, 12, 6))
 	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
