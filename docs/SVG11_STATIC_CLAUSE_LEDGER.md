@@ -4274,3 +4274,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: Filter and Mask regions are independently defined relative to target bounds and may extend beyond the target; the nested SVG viewport still clips the resulting rendered output. Fractional edges and partial alpha must not collapse into binary clipping.
 - Added full-raster nested-versus-flattened comparison with expanded objectBoundingBox regions, Gaussian blur, translucent alpha-mask content, child ClipPath, and ancestor transform.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2054 — Filter region expansion independent of Mask region
+
+- Clause focus: Filter and Mask region geometry are independent. Expanding an objectBoundingBox Filter region must not implicitly expand, translate, or otherwise alter the fixed objectBoundingBox Mask region; nested viewport clipping remains a separate final constraint.
+- Added nested-versus-flattened full-raster comparisons for tight and expanded Filter regions while keeping Mask geometry unchanged, plus an observable-output-difference assertion.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
