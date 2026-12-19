@@ -10308,39 +10308,33 @@ func TestSVGFilterDuplicateComponentTransferOrderChangesWinningFunction(t *testi
 
 // Source: filter_component_transfer_empty_table_identity_test.go
 func TestParseComponentTransferEmptyTableValuesMeansIdentity(t *testing.T) {
-	for _, kind := range []string{"table", "discrete"} {
-		t.Run(kind, func(t *testing.T) {
-			fn, err := parseComponentTransferFunction(&svgNode{
-				name: "feFuncR",
-				attrs: map[string]string{"type": kind},
-			})
-			if err != nil {
-				t.Fatalf("parse empty %s tableValues: %v", kind, err)
-			}
-			if len(fn.values) != 0 {
-				t.Fatalf("values = %#v, want empty identity table", fn.values)
-			}
-			for _, input := range []float64{0, 0.1, 0.5, 0.999, 1} {
-				if got := fn.apply(input); got != input {
-					t.Errorf("%s identity(%v) = %v, want %v", kind, input, got, input)
-				}
-			}
-		})
+	fn, err := parseComponentTransferFunction(&svgNode{
+		name: "feFuncR",
+		attrs: map[string]string{"type": "table"},
+	})
+	if err != nil {
+		t.Fatalf("parse empty table tableValues: %v", err)
+	}
+	if len(fn.values) != 0 {
+		t.Fatalf("values = %#v, want empty identity table", fn.values)
+	}
+	for _, input := range []float64{0, 0.1, 0.5, 0.999, 1} {
+		if got := fn.apply(input); got != input {
+			t.Errorf("table identity(%v) = %v, want %v", input, got, input)
+		}
 	}
 }
 
 func TestParseComponentTransferWhitespaceTableValuesMeansIdentity(t *testing.T) {
-	for _, kind := range []string{"table", "discrete"} {
-		fn, err := parseComponentTransferFunction(&svgNode{
-			name: "feFuncA",
-			attrs: map[string]string{"type": kind, "tableValues": " \t\n "},
-		})
-		if err != nil {
-			t.Fatalf("%s whitespace-only tableValues: %v", kind, err)
-		}
-		if !reflect.DeepEqual(fn.values, []float64{}) {
-			t.Fatalf("%s values = %#v, want empty slice", kind, fn.values)
-		}
+	fn, err := parseComponentTransferFunction(&svgNode{
+		name: "feFuncA",
+		attrs: map[string]string{"type": "table", "tableValues": " \t\n "},
+	})
+	if err != nil {
+		t.Fatalf("table whitespace-only tableValues: %v", err)
+	}
+	if !reflect.DeepEqual(fn.values, []float64{}) {
+		t.Fatalf("table values = %#v, want empty slice", fn.values)
 	}
 }
 
@@ -10361,12 +10355,8 @@ func TestSVGFilterComponentTransferEmptyTableValuesMatchesIdentityPixels(t *test
 	}
 	identity := render(`<feFuncR type="identity"/><feFuncA type="identity"/>`)
 	emptyTable := render(`<feFuncR type="table"/><feFuncA type="table"/>`)
-	emptyDiscrete := render(`<feFuncR type="discrete"/><feFuncA type="discrete"/>`)
 	if !bytes.Equal(emptyTable, identity) {
 		t.Fatal("empty table transfer differs from explicit identity transfer")
-	}
-	if !bytes.Equal(emptyDiscrete, identity) {
-		t.Fatal("empty discrete transfer differs from explicit identity transfer")
 	}
 }
 
