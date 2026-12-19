@@ -24539,6 +24539,31 @@ func TestParseSVGFilterSpotLightAcceptsFiniteNumberFocusExponent(t *testing.T) {
 	}
 }
 
+func TestParseSVGFilterLightingAcceptsUnrestrictedFiniteLightingConstants(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		primitive string
+		key string
+	}{
+		{name: "diffuse constant", primitive: "feDiffuseLighting", key: "diffuseConstant"},
+		{name: "specular constant", primitive: "feSpecularLighting", key: "specularConstant"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode(tc.primitive,
+				map[string]string{tc.key: "1e308"},
+				lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatalf("parse finite %s: %v", tc.key, err)
+			}
+			value := got.diffuseConstant
+			if tc.key == "specularConstant" { value = got.specularConstant }
+			if value != 1e308 {
+				t.Fatalf("%s = %g, want 1e308", tc.key, value)
+			}
+		})
+	}
+}
+
 func TestSVGFilterSpotLightFactorUsesUnrestrictedFiniteExponent(t *testing.T) {
 	light := svgFilterVector3{x: 0, y: 0, z: 2}
 	target := svgFilterVector3{x: 0, y: 0, z: 0}

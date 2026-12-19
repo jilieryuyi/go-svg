@@ -105,7 +105,10 @@ func renderSVGFilterSpecularLightingInternal(dst, src *image.RGBA, parameters sv
 			halfVector, ok := (svgFilterVector3{x: direction.x+viewer.x, y: direction.y+viewer.y, z: direction.z+viewer.z}).normalized()
 			if !ok { continue }
 			highlight := parameters.specularConstant * math.Pow(math.Max(0, normal.dot(halfVector)), parameters.specularExponent) * spotFactor
-			if !finiteMatrixValue(highlight) || highlight <= 0 { continue }
+			// A very large but finite specularConstant can overflow the
+			// intermediate highlight to +Inf. That represents a saturated
+			// highlight, not an invalid/transparent sample. NaN remains invalid.
+			if math.IsNaN(highlight) || highlight <= 0 { continue }
 			var straight [3]float64
 			for channel := range straight {
 				value := math.Min(1, lightRGB[channel]*highlight)

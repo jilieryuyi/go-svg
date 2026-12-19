@@ -42,7 +42,9 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	// feSpotLight focus exponent is a power parameter rather than a spatial
 	// coordinate. Their finite magnitude does not use the coordinate safety cap.
 	unboundedNumber := (node.name == "feDistantLight" && (key == "azimuth" || key == "elevation")) ||
-		(node.name == "feSpotLight" && key == "specularExponent")
+		(node.name == "feSpotLight" && key == "specularExponent") ||
+		(node.name == "feDiffuseLighting" && key == "diffuseConstant") ||
+		(node.name == "feSpecularLighting" && key == "specularConstant")
 	if !unboundedNumber && math.Abs(value) > maxSVGFilterLightCoordinate {
 		return 0, fmt.Errorf("SVG %s %s exceeds supported range", node.name, key)
 	}
