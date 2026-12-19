@@ -1,6 +1,6 @@
 # SVG Filter Background Inputs — Phase C Plan
 
-Status: implementation in progress. C1 and C2 implementation are present; C3 compositor-boundary regression coverage has started. Runtime Go execution and independent-renderer comparison remain outstanding.
+Status: C1-C4 have source-level implementation paths and extensive grouped regression coverage. C3 integration and C4 BackgroundImage/BackgroundAlpha resolution are implemented in the current source tree; C5 acceptance remains OPEN. Runtime Go execution, full-suite/vet/race validation, and independent-renderer comparison remain outstanding. Do not treat source presence or queued CI runs as acceptance.
 
 ## Goal
 
