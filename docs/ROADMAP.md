@@ -19959,3 +19959,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Covers all-omitted component defaults for a narrowed named-result input, a built-in Filter-region input, an input crossing the Filter boundary, and an empty input.
 - Existing L573-L575 tests cover partial component inheritance and all explicit/omitted component combinations.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2060 — Multi-input primitive default-region unions
+
+- Added `TestSVGFilterMultiInputPrimitiveDefaultRegionUsesClippedOperandUnion` to the existing `filter_test.go`.
+- Exercises all-omitted and mixed omitted/explicit input slots, named-result unions, Filter-region clipping, and empty operands for two-input primitive defaults.
+- Supplements existing primitive dispatch and end-to-end equivalence tests; keeps coverage in the existing Filter test file.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
