@@ -18672,3 +18672,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Kept the case in the existing `svg2image_test.go`; no new test file.
 - Renderer source already tracks active reference IDs; this increment adds a regression rather than changing production behavior.
 - Runtime execution and independent-browser validation remain pending.
+
+
+## SVG protocol progress — acyclic <use> reference depth boundary (L1874)
+
+- Added generated shallow-tree fixtures with long acyclic reference chains, avoiding XML element nesting limits.
+- The chain at exactly `maxSVGReferenceDepth` must render successfully.
+- A chain one reference beyond the limit must return `ErrDocumentTooComplex`.
+- Test is grouped in `svg2image_test.go`; no new test file and no production change.
+- Runtime execution and cross-engine behavior comparison remain pending.
