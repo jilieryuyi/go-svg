@@ -20371,3 +20371,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Normative basis: Filter Effects §9.4 requires intermediate offscreens to include pixels that even partly intersect a primitive subregion, while the subregion hard-clips the primitive result. https://www.w3.org/TR/filter-effects/#FilterPrimitiveSubRegion.
 - Status: test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2133:** verify primitive-subregion clipping after non-identity target transforms and filterRes raster-space mapping; compare against an independent renderer before changing edge coverage.
+
+### L2133 — feImage primitive subregion under target affine transforms
+
+- Added `TestSVGFilterFeImagePrimitiveRegionUnderTargetAffineTransforms` to `filter_test.go` (existing filter test module).
+- Cases cover translation, non-uniform scale, shear, and fractional translation. The test invokes the production `svgFilterPrimitiveRegion` resolver and asserts exact device-pixel bounds after transformed-corner mapping and outward rounding.
+- Status: test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2134:** verify the same transformed primitive region when filterRes maps user space to a non-origin raster-space rectangle; assert the resolved region and raster mapping stay consistent.
