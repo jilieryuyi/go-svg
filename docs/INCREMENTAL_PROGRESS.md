@@ -1438,3 +1438,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - GitHub Actions push run [50465145988](https://github.com/jilieryuyi/go-svg/actions/runs/50465145988) completed with failure. The known `cmd/svg2image/main.go` unresolved import has continued to prevent package loading in this repository's `go test ./...` and `go vet ./...` workflow.
 - L1985 transformed StrokePaint pixel assertions therefore remain unexecuted; no runtime pass/fail conclusion is claimed.
+
+## L1986 — singular filterRes paint-server transforms
+
+- Added `TestSVGFilterPositiveFilterResSingularPaintServerTransformsFailClosed` to the existing `filter_test.go`.
+- Exercises userSpaceOnUse Gradient and Pattern servers whose transform is singular (`scale(0)), materialized through positive-filterRes FillPaint.
+- The regression asserts transparent output at representative target pixels, matching the inverse-matrix failure path in both paint samplers.
+- Existing Pattern cache tests already exercise exact target-matrix key separation, including every affine component and distinct affine target contexts; this increment therefore avoids duplicating those unit tests.
+- **Status:** source-path audit and regression authoring complete; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime assertions 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** only zero-scale singular transforms are authored here. Near-singular matrices, nested transform composition, transformed-target cache behavior through filterRes, and differential renderer checks remain open.
+- **Next L1987:** add a public-render integration case for one contextual Pattern reused by targets with distinct affine transforms and distinguishable objectBoundingBox content; inspect nested transform composition without duplicating existing matrix-key unit tests.
