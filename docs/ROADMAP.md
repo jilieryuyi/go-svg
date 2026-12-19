@@ -19069,3 +19069,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Existing consolidated `filter_test.go` includes focused blend modes, Porter-Duff/arithmetic operators, alpha preservation, linearRGB/sRGB conversion, and clamping regressions. This pass found no independently demonstrated defect; no duplicate tests or files added.
 - **L1927 status:** source-audited only; tests remain unexecuted and independent renderer comparison pending. Do not promote evidence beyond Authored — unverified. CI remains non-blocking by request.
 - **Next L1928:** audit lighting primitives (`feDiffuseLighting`, `feSpecularLighting`), normal estimation, surfaceScale/kernelUnitLength, light-source coordinate transforms, color/alpha composition, and edge sampling; identify spec gaps before changing implementation.
+
+
+### L1928 — Lighting primitives and surface-normal audit
+
+- Audited `parseSVGFilterLighting`, light-source content validation, `feDistantLight` direction construction and affine transformation, point/spot light vector calculations, spot cone attenuation, bilinear alpha-height sampling, Sobel edge/corner kernels, singleton-axis handling, inverse-transpose normal transformation, diffuse output, and specular highlight/alpha generation.
+- Confirmed lighting height derives from input alpha (not RGB), out-of-source samples use transparent black, and source snapshots protect neighborhood reads from destination aliasing. Distant-light directions ignore translation; point/spot XY positions and spot targets use the affine point transform while Z remains independent. Normals use transformed kernel offsets and inverse-transpose mapping.
+- Confirmed parser requires exactly one supported light source, validates lighting constants/exponents, positive kernelUnitLength, color and light geometry before empty-region short-circuiting. Existing consolidated tests include diffuse/specular modes, all three light source types, edge/corner normals, non-uniform/rotated transforms, spot cones, and degenerate dimensions. No specific normative mismatch was established in this source pass; no implementation or test-file proliferation.
+- **L1928 status:** source-audited; tests not executed and renderer comparison pending. Evidence remains unverified. CI remains non-blocking.
+- **Next L1929:** audit filter primitive input/output color-space transitions and primitive opacity/style inheritance, including lighting output composition, flood color/opacity, CSS cascade/custom properties, and `color-interpolation-filters` inheritance.
