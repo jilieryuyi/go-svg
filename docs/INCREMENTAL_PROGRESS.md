@@ -2826,3 +2826,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Removed the contradictory duplicate-element fixture from `TestSVGFilterComponentTransferRejectsInvalidFunctions`, where it was incorrectly classified as invalid. No source implementation change; tests remain grouped in `filter_test.go`.
 - Commit: `f493d04a910df3310f08979b8c78cb0a09008533`.
 - **Verification:** test expectation aligned with normative behavior; suite not executed. CI execution remains pending.
+## L2190 — Lighting kernelUnitLength default semantics
+
+- W3C Filter Effects §9.10 states that zero or negative `kernelUnitLength` values use the default. The previous parser rejected zero and inherited negative rejection from the generic deviation parser.
+- Added a lighting-specific parser: non-positive X/Y components independently fall back to `1`; positive components remain unchanged. Shared deviation parsing for other SVG primitives is untouched.
+- Added coverage for both `feDiffuseLighting` and `feSpecularLighting`, including zero/negative scalar and mixed-axis inputs; removed the contradictory zero-is-invalid case.
+- Commits: implementation `871a78c358faeab889132f1806fb6a3f11362f28`; tests `24f5ce1820b8564432d609076c88e3d18bc5c669`.
+- **Verification:** source/test changes committed; suite execution and CI confirmation pending.
