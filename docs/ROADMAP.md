@@ -19967,3 +19967,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Exercises all-omitted and mixed omitted/explicit input slots, named-result unions, Filter-region clipping, and empty operands for two-input primitive defaults.
 - Supplements existing primitive dispatch and end-to-end equivalence tests; keeps coverage in the existing Filter test file.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2061 — Multi-input partial dependency propagation
+
+- Added `TestSVGFilterMultiInputPartialDependencyUsesBothProducerSubregions` to `filter_test.go`.
+- Verifies reverse dependency propagation from a partial `feComposite` output to both named-result producers, clipping each required input to its producer's resolved primitive region.
+- Complements existing end-to-end SVG render regressions; execution remains pending.
