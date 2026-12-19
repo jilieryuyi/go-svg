@@ -14279,3 +14279,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - With L1984, the selected matrix families now have authored FillPaint and StrokePaint cases for Gradient and Pattern. Runtime execution remains blocked/unverified.
 - **Coverage status:** selected source audit and regression authoring complete; gofmt, compilation, runtime, independent renderer, and acceptance unverified.
 - **Not covered:** nested transforms, transform-origin, singular matrices, cache isolation across transformed targets, and exhaustive transform combinations.
+
+## L1986 — singular filterRes paint-server evidence
+
+- Added `TestSVGFilterPositiveFilterResSingularPaintServerTransformsFailClosed` in the existing `filter_test.go`.
+- Covers singular `scale(0)` transforms on userSpaceOnUse Gradient and Pattern servers while their FillPaint is materialized through positive `filterRes`.
+- Assertions require transparent filter output when paint-server sampling cannot invert its transform.
+- Existing `pattern_test.go` already contains focused cache-key and affine-target isolation tests; this increment adds the separate public filter integration boundary rather than duplicating them.
+- **Coverage status:** selected source audit and regression authoring complete; gofmt, compilation, runtime, independent renderer, and acceptance remain unverified.
+- **Not covered:** near-singular transforms, nested composition, transformed-target cache reuse through filterRes, and exhaustive singular-matrix behavior.
