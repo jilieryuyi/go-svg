@@ -2301,3 +2301,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The source rectangle covers the viewport, isolating filter-region clipping from source-shape coverage. Expected pixel bounds are explicit and derived from transformed rectangle edges with outward floor/ceil rounding.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2116:** run focused execution and compare edge alpha coverage with an independent SVG renderer.
+
+
+## L2116 — Rotated fractional filter-region alpha coverage
+
+- Extended the grouped rendered-alpha test in `filter_test.go` with a translated quarter-turn rotation.
+- Explicit transformed bounds `[4.65,6.85)×[2.70,5.80)` must rasterize to `[4,7)×[2,6)`; the test checks opaque interior and transparent exterior pixels.
+- **Status:** source committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2117:** execute L2115–L2116 and compare edge pixels with an independent SVG renderer.
