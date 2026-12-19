@@ -1356,3 +1356,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; rotation/shear/nonuniform-scale matrix cases 0%; transformed-target cache-isolation verification 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** source-level test additions only; no claim of runtime success or complete SVG coordinate-system coverage. Known CI package-loading blocker remains waived per instruction to continue development.
 - **Next L1981:** add transformed-target cache isolation and Pattern contextual content checks; audit Gradient/Pattern href cycles, missing targets, invalid units, and local-attribute override behavior specifically through the filterRes Paint input path.
+
+### L1980 verification update
+
+- GitHub Actions run [50464017085](https://github.com/jilieryuyi/go-svg/actions/runs/50464017085) completed with failure in both `go test ./...` and `go vet ./...`.
+- Both commands stop before package tests load: `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`.
+- Therefore the new L1980 pixel assertions have **not** executed in CI. No pass is claimed; the known package/module blocker remains deferred per the requested workflow.
