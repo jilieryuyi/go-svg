@@ -206,3 +206,16 @@ Last updated: 2026-12-20
 - Current HEAD before this status entry: `5343eaadab0cfec0ed96742be490612c3f4d2422`. Main branch only.
 - Latest Actions at start of audit: #17680 remained pending with no jobs; prior runs cancelled. No Go tests, vet, race checks or pixel oracle were executed in this checkpoint.
 - Next: map Chapter 3 existing test names into a compact acceptance matrix, then audit Appendix G's normative referenced feature string and XML dependency clauses. Do not change coverage percentage until executable and oracle evidence exists.
+
+
+## 2026-12-20 — L2216 SVG-static feature-string denominator and XML blocker
+
+- Audited normative SVG 1.1 Appendix O.2: `SVG-static` expands to **22** feature strings: CoreAttribute, Structure, ContainerAttribute, ConditionalProcessing, Image, Style, ViewportAttribute, Shape, Text, PaintAttribute, OpacityAttribute, GraphicsAttribute, Marker, ColorProfile, Gradient, Pattern, Clip, Mask, Filter, XlinkAttribute, Font, Extensibility.
+- Added all 22 feature rows to `docs/SVG11_CONFORMANCE_LEDGER.md`, with scope summary, repository evidence pointers and conservative initial status. This is a finite feature-string denominator only; each feature still needs clause expansion. Appendix G.8 viewer-common criteria remain a separate denominator.
+- Cross-checked existing `docs/SVG_FEATURE_COVERAGE.md` and `docs/SVG_PROTOCOL_COVERAGE.md`: the former explicitly lists multiple families as not yet inventoried; the latter records a broad but incomplete static subset. No coverage percentage is justified.
+- Identified a concrete XML conformance conflict: existing `xml_test.go` contains `TestParseSVGRejectsDocumentTypeDeclarations`. A blanket DOCTYPE rejection is a deliberate security profile choice, but it is not complete XML 1.0 parsing. Do not weaken XXE/resource protections; decide and document whether to support safe internal-subset syntax without external resolution, or explicitly narrow the claimed input profile. This is a conformance blocker rather than a test-count gap.
+- Existing XML tests cover namespace scopes/prefix shadowing, reserved namespace bindings, QName validation, duplicate expanded attributes, XML declaration placement/grammar, UTF-8 boundaries, XML character validity, predefined/numeric references, comments, CDATA and processing instructions. These are useful targeted regressions, not proof of all XML 1.0 grammar and Namespaces in XML.
+- Normative source: SVG 1.1 Appendix O.2 https://www.w3.org/TR/SVG11/feature and Appendix G https://www.w3.org/TR/SVG11/conform.html. Appendix O is normative; `SVG-static` requires all 22 listed feature groups. <Cite refs={["turn531481search1","turn531481search0"]}/> 
+- Commits in this checkpoint: `11b720e8fce9e6be588f22ce032652b724180cf6` (feature matrix) and `44bd19d99e49270267a0729f0c69292ec69a5b29` (count correction). Both on `main`.
+- CI at audit start: #17682 was pending; preceding runs were cancelled. No local Go tests, vet, race or independent renderer comparison executed.
+- Next: expand ConditionalProcessing/Core/Structure clauses; inspect current parser behavior before any XML source change. Preserve test consolidation and do not add a new test file unless a distinct module truly requires it.
