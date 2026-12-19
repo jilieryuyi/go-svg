@@ -14598,3 +14598,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Uses a non-zero nested viewBox origin and compares the combined viewport/child-clip result against the expected intersection rectangle.
 - Adds a disjoint case to ensure non-overlapping clipping regions render no visible pixels.
 - **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2033 — nested SVG preserveAspectRatio in ClipPath
+
+- Added `TestClipPathNestedSVGPreserveAspectRatioModes` to the existing `engine_viewport_test.go`.
+- Exercises `xMidYMid meet`, `xMidYMid slice`, and `none` for nested SVG content whose viewBox and viewport have different aspect ratios.
+- Uses overflowing child geometry so meet/slice scaling and viewport clipping remain observable in the ClipPath raster.
+- **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
