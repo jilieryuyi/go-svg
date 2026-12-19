@@ -14846,3 +14846,8 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 - Added TestSVGFilterDisplacementMapTwoAxisFractionalTransparentCorners in filter_test.go. Public Render checks simultaneous -0.5 X/Y displacement with source-corner alpha values 255/128/128/0; expected center alpha is approximately 128.
 - Evidence: regression test authored and committed; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+## L2092 — all four DisplacementMap source edges
+
+- Added TestDisplacementMapBilinearSamplingAllFourSourceEdges in filter_test.go. Independently samples across left/right/top/bottom boundaries using a constant 2×2 source and checks the half-weight premultiplied RGBA result.
+- Evidence: regression test authored and committed; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
