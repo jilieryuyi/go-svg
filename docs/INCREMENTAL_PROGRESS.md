@@ -3844,3 +3844,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Scope: regression coverage for non-origin intermediate-raster indexing only; morphology remains unaccepted.
 - Validation: authored, not executed. Exact-head Actions Test/Vet results and independent renderer comparison are still required.
 - Next: specify and implement correct general-affine morphology kernel sampling/dependency bounds; retain explicit unsupported behavior rather than silently approximating rotated/sheared kernels. Then audit infinite input and primitive-region clipping.
+
+### L1970 follow-up — erosion and dilation offset-bounds coverage (2026-12-20)
+
+- Expanded `TestMorphologyRGBAWithNonOriginBoundsMatchesTranslatedImage` in the existing `filter_test.go` to exercise both `erode` and `dilate` with equivalent origin and translated non-origin bounds.
+- The fixture now has a nonzero neighborhood and a distinct center pixel, so erosion remains observable rather than collapsing the entire sparse fixture to transparent output. Every output pixel is compared under the coordinate translation.
+- Commits: `3c2bf1bb29ff554431c4371af055f7b8485b43d2`, `b83c3abf342bebaaf6e8259a46f385569b95764c`; ledger updated in `6d52ad34075956b43bf29859f40d8c2e0f2788c8`.
+- Validation remains pending: GitHub Actions runs associated with intermediate commits were cancelled by workflow concurrency/superseding activity; the latest run is queued. No successful Go test/Vet result is available yet.
+- Status remains Authored; unverified. This is not SVG 1.1 morphology acceptance and does not close transformed-kernel, infinite-input, or primitive-region gaps.
