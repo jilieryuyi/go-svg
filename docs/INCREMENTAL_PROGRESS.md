@@ -2110,3 +2110,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - A partially transparent map pixel produces a fractional X displacement after RGB unpremultiplication. The displaced source sample crosses a partially transparent/transparent edge and must retain premultiplied bilinear output.
 - **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2069:** exercise the same fractional sample through public SVG rendering and compare sRGB/linearRGB behavior with an independent reference.
+
+
+## L2069 — Public partial-alpha displacement, color space, and crop parity
+
+- Added `TestSVGFilterDisplacementMapPartialAlphaLinearRGBCropMatchesFullRender` to the existing `filter_test.go`.
+- Exercises public `Render` with a fractional `feFlood` map producer at 50% opacity and `feDisplacementMap`; compares every cropped pixel with its full-render counterpart in both sRGB and linearRGB.
+- Includes a source color edge so the converted map channel must produce a distinguishable displacement between the two interpolation spaces.
+- **CI diagnosis:** run `50482320311` fails before tests execute because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which is not provided by this module (`go.mod` declares `github.com/jilieryuyi/go-svg`). This is the existing CLI/module-path mismatch; per project instruction it is not a blocker for SVG protocol development.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2070:** add public-render coverage for non-zero-alpha map RGB selectors across all R/G/B/A combinations and default Alpha selection, including a transparent-map exterior.
