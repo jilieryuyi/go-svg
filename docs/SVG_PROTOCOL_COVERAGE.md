@@ -14159,3 +14159,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Dependency audit:** the existing device-space planner treats DropShadow as a union of direct and shadow input dependencies; the Raster adapter maps those dependencies outward. Production currently keeps full invocation surfaces rather than using cropped dependency allocations.
 - **Evidence:** feDropShadow execution branch, svgFilterRequiredPrimitiveInputRegionsWithSubregions, svgFilterRequiredRasterPrimitiveInputRegions, invocation materializePaint/materializeBackgroundInputs, and new L1969 tests in filter_test.go.
 - **Assessment:** source and test additions committed; runtime tests, nested/non-zero-origin cases, budget-failure rollback, and independent renderer comparisons remain pending. Do not treat this as complete filterRes conformance.
+
+
+## Incremental conformance evidence — L1970
+
+- **Non-zero device origin:** added a production applySVGFilter regression with device bounds (11,17)-(14,19), a translated user-space filter region, positive anisotropic filterRes, and BackgroundAlpha consumed by feComposite. The assertion covers resulting premultiplied pixels, backdrop immutability, temporary-surface accounting, and caller scope restoration.
+- **Budget rollback:** added an exhausted temporary-pixel-budget regression for a positive-filterRes DropShadow invocation. It verifies ErrTemporaryPixelLimit and preservation of the caller's pre-existing pixel reservation, background pointer, and recursion stack.
+- **Evidence:** new TestSVGFilterPositiveFilterResBackgroundAlphaNonZeroDeviceOrigin and TestSVGFilterPositiveFilterResBudgetFailureRollsBack in filter_test.go.
+- **Assessment:** test source committed; formatting, compilation, focused/full execution, and late-failure rollback remain unverified. Coverage of BackgroundImage, FillPaint, StrokePaint, nested filter reads, and successful retry is still open. No complete positive-filterRes conformance claim is made.
