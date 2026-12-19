@@ -49914,7 +49914,7 @@ func TestSVGFilterDisplacementMapPrimitiveColorInterpolationOverridesFilter(t *t
 		t.Run(tc.name, func(t *testing.T) {
 			got := render(tc.filterSpace, tc.primitiveSpace)
 			want := render(tc.expectedSpace, tc.expectedSpace)
-			if !got.Bounds().Eq(want.Bounds()) {
+			if got.Bounds() != want.Bounds() {
 				t.Fatalf("bounds with mixed interpolation = %v, uniform %s = %v",
 					got.Bounds(), tc.expectedSpace, want.Bounds())
 			}
