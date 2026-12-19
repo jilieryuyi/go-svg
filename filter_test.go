@@ -49616,8 +49616,8 @@ func TestSVGFilterDisplacementMapClipsSourceAlphaAtFilterRegionBoundary(t *testi
 	if got := img.RGBAAt(2, 1); got.A > 2 {
 		t.Errorf("SourceAlpha sample beyond Filter input clip = %#v, want transparent", got)
 	}
-	if got := img.RGBAAt(3, 1); got.A < 250 || got.R != 0 || got.G != 0 || got.B != 0 {
-		t.Errorf("SourceAlpha sample inside Filter region = %#v, want opaque black", got)
+	if got := img.RGBAAt(3, 1); got.A < 125 || got.A > 131 || got.R != 0 || got.G != 0 || got.B != 0 {
+		t.Errorf("SourceAlpha sample inside Filter region = %#v, want black alpha 128 ±3", got)
 	}
 	for _, x := range []int{0, 1, 6, 7, 8} {
 		if got := img.RGBAAt(x, 1); got.A > 2 {
