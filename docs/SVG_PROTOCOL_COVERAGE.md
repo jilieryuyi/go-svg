@@ -15370,3 +15370,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 - Extended existing Pattern opacity regression coverage for important stylesheet precedence, `initial`, `unset`, and `revert-layer` fallback to presentation-attribute opacity.
 - Tests are authored but not executed. Pattern acceptance remains open; this does not constitute SVG conformance acceptance.
+
+
+
+## L2161 — explicit inherited Pattern opacity
+
+- Preserved computed opacity in the Pattern-definition ancestry context so explicit `opacity: inherit` can resolve the immediate parent's computed value. Normal descendants remain non-inherited through `styleFor` reset semantics.
+- Added a grouped regression in existing `pattern_test.go`; runtime verification and independent renderer comparison remain pending.
