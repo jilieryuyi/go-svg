@@ -13962,3 +13962,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Limitations: active production context remains identity; primitive clipping/commit and sampling plus source/input/auxiliary surfaces/final composition are not yet fully migrated. Positive filterRes remains unsupported.
 - Status: input-region helper routing 100%; helper regression cases authored 100%; full non-identity execution 0%; local verification and formal acceptance pending.
 - Next L1947: audit and migrate remaining region consumers, clipping/commit and tile sampling.
+
+## L1947 — empty primitive-region commit semantics
+
+- `svgFilterRasterInvocation.commitPrimitive` now accepts an empty raster subregion after intersection with the invocation raster bounds. A zero-width/zero-height or fully clipped primitive must produce transparent black, not abort the whole filter invocation.
+- The empty output still advances CURRENT and is published under `result` when present; its empty region is retained so downstream input-region calculations see the correct extent. Surface ownership remains transactional and is released by invocation `Close`.
+- Added grouped `filter_test.go` coverage for zero-width, zero-height, and fully out-of-raster regions, including CURRENT/result publication, primitive count, and cleanup.
+- Status: empty-region commit behavior implemented 100%; focused regression source added 100%; local execution and independent-renderer acceptance pending. This does not complete non-identity primitive clipping, input-surface clipping, tile sampling, or positive `filterRes` execution.
+- Next L1948: audit the primitive-subregion hard-clip contract for both inputs and results, then migrate `feTile` source-region sampling and final raster-to-device composition without mixing coordinate spaces.
