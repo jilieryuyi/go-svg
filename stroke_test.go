@@ -1063,3 +1063,59 @@ func TestPathLengthCalibrationUsesTotalMultiSubpathLength(t *testing.T) {
 		}
 	}
 }
+
+// L1890: pathLength calibration must include implicit closing segments and
+// combine the lengths of closed and open subpaths before scaling dash values.
+func TestPathLengthCalibrationIncludesClosedAndMixedSubpaths(t *testing.T) {
+	render := func(pathData, pathLength, dashArray, dashOffset string) *image.RGBA {
+		t.Helper()
+		calibration := ""
+		if pathLength != "" {
+			calibration = ` pathLength="` + pathLength + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16" viewBox="0 0 40 16">
+			<path d="` + pathData + `" fill="none" stroke="black" stroke-width="2"
+				stroke-linecap="butt" stroke-linejoin="miter" stroke-dasharray="` + dashArray +
+			`" stroke-dashoffset="` + dashOffset + `"` + calibration + `/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 40, Height: 16})
+		if err != nil {
+			t.Fatalf("Render(path=%q, pathLength=%q): %v", pathData, pathLength, err)
+		}
+		return img
+	}
+
+	cases := []struct {
+		name, path, pathLength string
+	}{
+		{
+			name: "closed subpath includes implicit closing segment",
+			path: "M2 2 H8 V8 H2 Z",
+			// Rectangle perimeter is 24; author length 12 gives scale 2.
+			pathLength: "12",
+		},
+		{
+			name: "mixed closed and open subpaths use aggregate length",
+			path: "M2 2 H8 V8 H2 Z M20 5 H30",
+			// Closed rectangle perimeter 24 + open segment 10 = 34.
+			// Author length 17 gives scale 2.
+			pathLength: "17",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.path, tc.pathLength, "2 2", "1")
+			want := render(tc.path, "", "4 4", "2")
+			if !bytes.Equal(got.Pix, want.Pix) {
+				for y := 0; y < got.Bounds().Dy(); y++ {
+					for x := 0; x < got.Bounds().Dx(); x++ {
+						if got.RGBAAt(x, y) != want.RGBAAt(x, y) {
+							t.Fatalf("pathLength calibration differs at (%d,%d): got %#v, want %#v",
+								x, y, got.RGBAAt(x, y), want.RGBAAt(x, y))
+						}
+					}
+				}
+			}
+		})
+	}
+}
