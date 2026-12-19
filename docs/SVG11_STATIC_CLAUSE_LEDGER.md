@@ -4304,3 +4304,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: filter primitives execute in document order; when `in` is omitted, the primitive consumes the immediately preceding primitive's result (or SourceGraphic for the first primitive). A named `result` can be referenced explicitly by later primitives.
 - Added a full-raster equivalence regression comparing implicit previous-result input with the corresponding explicit `in` reference in a multi-step chain, including a later named-result reference.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2058 — Named intermediate results preserve primitive subregion clipping
+
+- Clause focus: each primitive's subregion clips its output before that output becomes CURRENT or a named `result`. A later primitive consuming that result must receive the already-clipped intermediate surface; a wider downstream subregion must not resurrect pixels discarded upstream.
+- Added an invocation-level regression that commits a full-raster surface through a smaller primitive region, resolves the named result, and propagates it into a downstream primitive with a wider output region.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
