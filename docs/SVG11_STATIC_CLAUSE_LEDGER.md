@@ -3935,3 +3935,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Reviewed the static filter profile's required-input domains for local-kernel and non-local primitives: Gaussian Blur, Morphology, Convolve Matrix, Displacement Map, Drop Shadow, and Tile. The source computes conservative transformed support and falls back to full-domain analysis for wrap/tile cases.
 - Existing regressions map to the relevant implementation paths, but none have been executed in this work session. Evidence remains **Authored — unverified**; no clause is promoted to Accepted.
 - Next: L1926 audits the edge-index and sampling algorithms themselves, including boundary inclusion and degenerate source extents.
+
+
+## L1926 — Filter edge modes and sampling boundaries
+
+- Reviewed edge extension and sampling behavior for Gaussian Blur and Convolve Matrix, including transparent `none`, clamped `duplicate`, modulo `wrap`, edge-inclusive `mirror`, fractional bilinear samples, negative/non-zero origins, and degenerate one-pixel extents.
+- Existing consolidated tests exercise these cases and cross-check mirror mapping between primitives. Displacement bilinear sampling uses transparent extension as a separate sampling contract. No new conformance gap was confirmed in this source-only pass.
+- Evidence remains **Authored — unverified**; no clauses promoted to Executed or Accepted. Next: L1927 color/alpha/compositing semantics.
