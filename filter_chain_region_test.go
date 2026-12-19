@@ -307,3 +307,45 @@ func TestSVGFilterPositiveFilterResFractionalPrimitiveSubregionClipping(t *testi
 		})
 	}
 }
+
+func TestSVGFilterResampleFilterResFractionalPrimitiveEdges(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(0, 0, 14, 6), 28, 12)
+	if err != nil {
+		t.Fatalf("newSVGFilterRasterSpace: %v", err)
+	}
+	raster := image.NewRGBA(space.rasterBounds)
+	// The clipped primitive subregion [-0.5,2.5) x [1.25,3.75)
+	// maps to raster pixels [0,5) x [2,8) after outward rounding.
+	for y := 2; y < 8; y++ {
+		for x := 0; x < 5; x++ {
+			raster.SetRGBA(x, y, color.RGBA{B: 255, A: 255})
+		}
+	}
+	device := image.NewRGBA(image.Rect(0, 0, 14, 6))
+	if err := resampleFilterSurfaceToDevice(device, raster, space); err != nil {
+		t.Fatalf("resampleFilterSurfaceToDevice: %v", err)
+	}
+
+	// Device pixel centers on the fractional right/bottom edges sample
+	// half-covered and quarter-covered raster neighborhoods respectively.
+	for _, tc := range []struct {
+		name string
+		x, y int
+		wantAlpha uint8
+	}{
+		{name: "fully covered interior", x: 1, y: 2, wantAlpha: 255},
+		{name: "half covered right edge", x: 2, y: 1, wantAlpha: 128},
+		{name: "quarter covered bottom-right corner", x: 2, y: 3, wantAlpha: 64},
+		{name: "outside right edge", x: 3, y: 2, wantAlpha: 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := device.RGBAAt(tc.x, tc.y)
+			if delta := int(got.A) - int(tc.wantAlpha); delta < -1 || delta > 1 {
+				t.Errorf("alpha at (%d,%d) = %d, want %d ±1", tc.x, tc.y, got.A, tc.wantAlpha)
+			}
+			if got.A != 0 && (got.R != 0 || got.G != 0 || got.B != got.A) {
+				t.Errorf("premultiplied blue sample at (%d,%d) = %#v", tc.x, tc.y, got)
+			}
+		})
+	}
+}
