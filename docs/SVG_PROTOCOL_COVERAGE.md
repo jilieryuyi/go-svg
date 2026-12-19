@@ -14174,3 +14174,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Late failure after allocations:** added `TestSVGFilterPositiveFilterResLateFailureReleasesAndRetries`. The first primitive consumes SourceAlpha and writes a named feOffset result; a later feTurbulence fails because the element transform induces a sheared Raster mapping that the current separable turbulence implementation explicitly rejects.
 - **Cleanup/retry assertions:** the regression checks ErrUnsupportedTransform, complete temporary-pixel reservation release, unchanged caller background and filter recursion state, and a successful valid filter invocation using the exact same budget object.
 - **Assessment:** regression source committed; no local or Actions test execution has yet demonstrated this test passes. The case does not establish complete filterRes behavior for nested feImage/filter or paint-input late failures.
+
+
+## Incremental conformance evidence — L1972
+
+- **Nested feImage / BackgroundAlpha isolation:** added `TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot`. The outer filter uses positive filterRes, renders a same-document feImage fragment containing an `enable-background="new"` group and nested BackgroundImage-reading filter, then consumes its own BackgroundAlpha snapshot.
+- **Lifetime assertions:** checks alpha from the caller's original backdrop, immutable caller backdrop bytes, zero temporary pixel reservations, and restored filter/mask/use/clip/reference-scope state.
+- **Assessment:** source-level regression added; no successful local or Actions execution is recorded yet. BackgroundImage color preservation and nested failure paths remain open.
