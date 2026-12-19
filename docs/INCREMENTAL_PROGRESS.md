@@ -970,3 +970,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 4. **Transform + `pathLength` + `non-scaling-stroke` ordering remains a compatibility-sensitive area.** Existing pixel-equivalence tests assert internal consistency; independent browser parity is still required.
 
 **Progress:** source inventory 100%; clause matrix 100%; gap triage 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%. Direct main documentation update.
+
+### L1895 follow-up — all-zero dasharray normative behavior
+
+- Checked the SVG 1.1 Second Edition stroke-dasharray definition: when the sum of dash-array values is zero, the stroke is rendered as if `none` were specified.
+- Added `TestStrokeDashArrayAllZeroRendersSolid` to the existing `stroke_test.go`.
+- Cases cover a single zero, an even two-zero list, and an odd three-zero list (which must be repeated to an even list), with a nonzero `stroke-dashoffset`. Each raster is compared with the undashed solid baseline.
+- This is a focused regression for a normative edge, not an assertion that all percentage/transform combinations are accepted.
+
+**Progress:** normative source review 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%.
