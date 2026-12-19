@@ -19377,3 +19377,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Audit finding:** the existing backward dependency planner already models DropShadow as the union of direct-input and blurred/offset shadow dependencies, and its Raster adapter maps those regions outward. The production pipeline still allocates full invocation surfaces; dependency-based partial allocation is not yet wired into execution, so memory optimization and cropped-input correctness remain open.
 - **Remaining gap:** verify backdrop and paint input behavior under nested filters and non-zero device origins with positive filterRes; prove budget ownership and rollback for each materialized built-in input; validate DropShadow blur edges and named-result multi-consumer lifetimes.
 - **Next L1970:** add non-zero device-origin and nested-filter production tests for the four built-in inputs, plus a tight temporary-surface-budget failure/retry test for DropShadow and built-in input materialization. Keep full-surface execution until dependency planning is integrated safely.
+
+
+### L1970 — Non-zero device origin and budget rollback
+
+- Added a production-entry regression for positive filterRes with a non-zero device origin, non-zero filter-region origin, and BackgroundAlpha consumed by feComposite. The test checks output alpha/color, backdrop immutability, temporary-pixel accounting, and restoration of caller background/filter-stack state.
+- Added an exhausted-budget regression that drives a positive-filterRes DropShadow invocation into ErrTemporaryPixelLimit and checks that the caller's existing pixel reservation, background pointer, and recursion stack are unchanged.
+- **Status:** focused regression source committed; gofmt, compilation, test execution, and pixel-level comparison remain pending.
+- **Remaining gap:** extend the non-zero-origin production matrix to BackgroundImage, FillPaint, and StrokePaint; exercise nested feImage/filter reads of caller backdrop snapshots under positive filterRes; test failures after partial allocation (not only failure at the first budget reservation); verify DropShadow multi-consumer named-result lifetime and successful retry using the same budget.
+- **Next L1971:** add late-failure/retry coverage after one or more raster surfaces have been allocated, including nested backdrop reads and paint-input materialization. Keep all cases grouped in filter_test.go.
