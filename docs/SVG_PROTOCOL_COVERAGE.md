@@ -15165,3 +15165,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Checks retained interior red pixels and transparent samples beyond all four primitive-subregion edges after raster-to-device resampling.
 - The assertions intentionally sample beyond the fractional edge rather than asserting a particular antialiasing value on the boundary pixel.
 - **Evidence state:** test source committed at `594ba25`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+
+## L2136 — fractional filterRes round-trip with nonzero device origin
+
+- Added `TestSVGFilterFeImageRegionRoundTripsFractionalFilterResWithNonzeroOrigin` to the existing `filter_test.go`.
+- Uses device bounds `(11,7)-(24,16)` with a `19×13` filter raster, yielding non-integer X/Y scale ratios. Verifies device-to-raster outward rounding, raster-to-device outward rounding, containment in the invocation bounds, and clipping of an out-of-bounds request to the raster allocation.
+- This is a geometry/mapping regression test; pixel-level end-to-end resampling and independent-renderer checks remain separate acceptance requirements.
+- **Evidence state:** source committed at `fdacbed`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
