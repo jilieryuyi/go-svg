@@ -49929,3 +49929,61 @@ func TestSVGFilterDisplacementMapPrimitiveColorInterpolationOverridesFilter(t *t
 		})
 	}
 }
+
+
+// L2102: primitive interpolation overrides must remain effective when the
+// displacement map contains partial alpha and is clipped at its producer edge.
+func TestSVGFilterDisplacementMapInterpolationCascadeWithPartialAlphaSubregion(t *testing.T) {
+	render := func(filterSpace, primitiveSpace string) *image.RGBA {
+		t.Helper()
+		var source strings.Builder
+		for x := 0; x < 9; x++ {
+			value := x * 24
+			fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+				x, value, value, value)
+		}
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+			<defs><filter id="partial-alpha-interpolation" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="%s">
+				<feFlood flood-color="#bf8040" flood-opacity="0.5"
+					x="3" y="0" width="2" height="3" result="partial-map"/>
+				<feDisplacementMap in="SourceGraphic" in2="partial-map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"
+					color-interpolation-filters="%s"/>
+			</filter></defs>
+			<g filter="url(#partial-alpha-interpolation)">%s</g>
+		</svg>`, filterSpace, primitiveSpace, source.String())
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 9, 3
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render filter=%s primitive=%s: %v", filterSpace, primitiveSpace, err)
+		}
+		return img
+	}
+
+	for _, tc := range []struct {
+		name, filterSpace, primitiveSpace, expectedSpace string
+	}{
+		{name: "sRGB-primitive-over-linear-filter", filterSpace: "linearRGB", primitiveSpace: "sRGB", expectedSpace: "sRGB"},
+		{name: "linear-primitive-over-sRGB-filter", filterSpace: "sRGB", primitiveSpace: "linearRGB", expectedSpace: "linearRGB"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.filterSpace, tc.primitiveSpace)
+			want := render(tc.expectedSpace, tc.expectedSpace)
+			if got.Bounds() != want.Bounds() {
+				t.Fatalf("mixed cascade bounds = %v, uniform %s bounds = %v",
+					got.Bounds(), tc.expectedSpace, want.Bounds())
+			}
+			for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+				for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+					if actual, expected := got.RGBAAt(x, y), want.RGBAAt(x, y); actual != expected {
+						t.Errorf("pixel (%d,%d) mixed partial-alpha/subregion cascade = %#v, uniform %s = %#v",
+							x, y, actual, tc.expectedSpace, expected)
+					}
+				}
+			}
+		})
+	}
+}
