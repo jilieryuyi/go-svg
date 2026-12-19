@@ -3600,3 +3600,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This is authored public-Render coverage only. It has not been executed; expected pixel is a source-derived oracle pending runtime confirmation and independent-renderer comparison. No acceptance or coverage percentage is upgraded.
 - Actions lookup for the new commit returned no push workflow run. Continue monitoring CI; do not treat absent workflow data as success.
 - Next: obtain a runnable CI/local Go execution; if this test fails, inspect actual job output and correct the implementation or oracle based on evidence. Then compare the same SVG fixture in an independent renderer.
+
+
+### L49 — CI execution-gate recheck (2026-12-20)
+
+- Re-read active workflow `.github/workflows/go.yml`: it has push/pull_request triggers for `main`, a `workflow_dispatch` trigger, one `ubuntu-latest` test job, a 30-minute timeout, `go test ./...`, and `go vet ./...` with diagnostics artifact upload. Concurrency is configured with `cancel-in-progress: false`; no workflow configuration defect explaining the cancellations was established by this inspection.
+- Latest observed run for the L48 test commit #17725 (ID `50533875581`) is cancelled with zero jobs. The subsequent docs-triggered run #17728 (ID `50533911681`) remains pending and also exposes zero jobs at recheck time.
+- The workflow is active. Since no workflow-dispatch/write action is available in this session and no job has started, do not claim to have retried CI or run tests. No code modification is justified by these infrastructure-only observations.
+- L48 remains authored/unexecuted. Next gate is an actual runner/job: inspect Test/Vet logs and fix any demonstrated code failure; otherwise keep acceptance pending. Do not inflate coverage counts.
