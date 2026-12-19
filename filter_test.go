@@ -50551,3 +50551,60 @@ func TestSVGFilterDisplacementMapTransformedFractionalRegionCropMatchesFullRende
 		}
 	}
 }
+
+
+// L2114: filter-region bounds are transformed as geometry, rounded outward
+// to raster coverage, and finally intersected with the active viewport.
+func TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds(t *testing.T) {
+	tests := []struct {
+		name     string
+		viewport image.Rectangle
+		target   map[string]string
+		filter   map[string]string
+		want     image.Rectangle
+	}{
+		{
+			name:     "identity exact edges",
+			viewport: image.Rect(0, 0, 20, 20),
+			target:   map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
+			filter:   map[string]string{"filterUnits": "userSpaceOnUse", "x": "2", "y": "1", "width": "3", "height": "2"},
+			want:     image.Rect(2, 1, 5, 3),
+		},
+		{
+			name:     "translated nonuniform scale fractional edges",
+			viewport: image.Rect(0, 0, 30, 30),
+			target:   map[string]string{"x": "0", "y": "0", "width": "10", "height": "10", "transform": "translate(3 4) scale(2 3)"},
+			filter:   map[string]string{"filterUnits": "userSpaceOnUse", "x": "1.25", "y": "2.25", "width": "2.5", "height": "1.5"},
+			// Transformed bounds are [5.5,10.5] × [10.75,15.25].
+			want: image.Rect(5, 10, 11, 16),
+		},
+		{
+			name:     "horizontal reflection reverses edge order",
+			viewport: image.Rect(0, 0, 20, 20),
+			target:   map[string]string{"x": "0", "y": "0", "width": "10", "height": "10", "transform": "translate(12 0) scale(-2 1)"},
+			filter:   map[string]string{"filterUnits": "userSpaceOnUse", "x": "2", "y": "1", "width": "3", "height": "2"},
+			want:     image.Rect(2, 1, 8, 3),
+		},
+		{
+			name:     "fractional edges clipped by viewport",
+			viewport: image.Rect(0, 0, 8, 8),
+			target:   map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
+			filter:   map[string]string{"filterUnits": "userSpaceOnUse", "x": "-1.25", "y": "1.25", "width": "3.5", "height": "2.5"},
+			want:     image.Rect(0, 1, 3, 4),
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			target := &svgNode{name: "rect", attrs: tc.target}
+			filter := &svgNode{name: "filter", attrs: tc.filter}
+			got, err := svgFilterRegion(tc.viewport, target, filter, identity(), nil, 20, 20)
+			if err != nil {
+				t.Fatalf("svgFilterRegion() error = %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("svgFilterRegion() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

@@ -20204,3 +20204,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Add a full-render versus viewBox-crop equivalence regression with fractional filter producer subregions and a translated, non-uniformly scaled filtered target.
 - **Status:** source committed; runtime and independent-renderer verification pending.
 - **Next L2114:** establish expected pixel behavior at transformed filter-region boundaries using explicit inside/on/outside samples, rather than equivalence-only comparisons.
+
+
+### L2114 — Explicit transformed filter-region edge bounds
+
+- Added direct geometry assertions for integer and fractional filter-region edges under affine transforms, reflection, and viewport clipping.
+- **Status:** source committed; runtime and independent-renderer verification pending.
+- **Next L2115:** validate rendered alpha coverage on both sides of these transformed half-open raster bounds and investigate any discrepancy between geometry bounds and actual filter output.

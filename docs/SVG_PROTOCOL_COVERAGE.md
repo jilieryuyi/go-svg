@@ -15005,3 +15005,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapTransformedFractionalRegionCropMatchesFullRender` to the existing filter test file.
 - Uses fractional named source/map producer regions, non-uniform target scaling plus translation, and compares every cropped viewport pixel with the corresponding full-render pixel.
 - **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
+
+
+## L2114 — Explicit transformed filter-region edge bounds
+
+- Added `TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds` to the existing filter tests.
+- Asserts exact expected raster rectangles for identity/integer edges, translated non-uniform scaling with fractional edges, horizontal reflection, and viewport clipping. The expectations are derived from transformed rectangle corners, outward floor/ceil coverage, and viewport intersection—not from comparing two renderer paths.
+- **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.

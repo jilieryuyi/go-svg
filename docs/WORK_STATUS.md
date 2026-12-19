@@ -231,3 +231,9 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 
 - Added public-Render crop-equivalence coverage combining fractional named producer subregions with target translation and non-uniform scaling.
 - **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+
+
+## L2114 — Explicit transformed filter-region edge bounds
+
+- Added table-driven direct `svgFilterRegion` assertions with explicit expected rectangles for transformed fractional edges, reflection, and viewport intersection.
+- **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
