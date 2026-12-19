@@ -50926,3 +50926,53 @@ func TestFeImageReferencedNestedSVGFractionalViewportClipsChildOverflow(t *testi
 		}
 	}
 }
+
+
+// L2128: omitted overflow and explicit hidden must produce identical pixels
+// for a fractional nested-SVG viewport referenced through feImage.
+func TestFeImageReferencedNestedSVGFractionalViewportDefaultOverflowMatchesHidden(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		overflowAttr := ""
+		if overflow != "" {
+			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+			<defs>
+				<svg id="fragment" x="0.25" y="0.25" width="3.5" height="2.5"
+					viewBox="0 0 7 5"` + overflowAttr + `>
+					<rect x="-2" y="-2" width="11" height="9" fill="#ff0000"/>
+					<rect x="1" y="1" width="2" height="2" fill="#0000ff"/>
+				</svg>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="10">
+					<feImage href="#fragment" x="2" y="2" width="8" height="6" preserveAspectRatio="none"/>
+				</filter>
+			</defs>
+			<rect width="12" height="10" fill="none" filter="url(#f)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 12, Height: 10})
+		if err != nil {
+			t.Fatalf("Render(overflow=%q): %v", overflow, err)
+		}
+		rgba, ok := img.(*image.RGBA)
+		if !ok {
+			t.Fatalf("Render(overflow=%q) returned %T, want *image.RGBA", overflow, img)
+		}
+		return rgba
+	}
+
+	defaultOverflow := render("")
+	hiddenOverflow := render("hidden")
+	if defaultOverflow.Bounds() != hiddenOverflow.Bounds() {
+		t.Fatalf("bounds differ: default=%v hidden=%v", defaultOverflow.Bounds(), hiddenOverflow.Bounds())
+	}
+	if !bytes.Equal(defaultOverflow.Pix, hiddenOverflow.Pix) {
+		for y := defaultOverflow.Bounds().Min.Y; y < defaultOverflow.Bounds().Max.Y; y++ {
+			for x := defaultOverflow.Bounds().Min.X; x < defaultOverflow.Bounds().Max.X; x++ {
+				if got, want := defaultOverflow.RGBAAt(x, y), hiddenOverflow.RGBAAt(x, y); got != want {
+					t.Fatalf("pixel (%d,%d): omitted overflow = %#v, explicit hidden = %#v", x, y, got, want)
+				}
+			}
+		}
+		t.Fatal("default overflow and explicit hidden differ")
+	}
+}
