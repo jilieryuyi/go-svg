@@ -44921,3 +44921,46 @@ func TestSVGFilterSurfaceContextRejectsDisjointBounds(t *testing.T) {
 		t.Fatal("expected disjoint device and filter bounds to be rejected")
 	}
 }
+
+
+// L1935: device/raster surface adapters share pixel-center mapping and
+// preserve transparent pixels outside the filter region.
+func TestSVGFilterSurfaceResamplingAdapters(t *testing.T) {
+	userBounds := image.Rect(10, 20, 14, 24)
+	space, err := newSVGFilterRasterSpace(userBounds, 8, 6)
+	if err != nil { t.Fatal(err) }
+	device := image.NewRGBA(image.Rect(8, 18, 16, 26))
+	for y := userBounds.Min.Y; y < userBounds.Max.Y; y++ {
+		for x := userBounds.Min.X; x < userBounds.Max.X; x++ {
+			device.SetRGBA(x, y, color.RGBA{R: 80, G: 120, B: 160, A: 255})
+		}
+	}
+	raster := image.NewRGBA(space.rasterBounds)
+	if err := resampleFilterSurfaceToRaster(raster, device, space); err != nil { t.Fatal(err) }
+	for y := raster.Bounds().Min.Y; y < raster.Bounds().Max.Y; y++ {
+		for x := raster.Bounds().Min.X; x < raster.Bounds().Max.X; x++ {
+			if got := raster.RGBAAt(x, y); got != (color.RGBA{R: 80, G: 120, B: 160, A: 255}) {
+				t.Fatalf("raster pixel (%d,%d) = %#v", x, y, got)
+			}
+		}
+	}
+	roundTrip := image.NewRGBA(device.Bounds())
+	if err := resampleFilterSurfaceToDevice(roundTrip, raster, space); err != nil { t.Fatal(err) }
+	if got := roundTrip.RGBAAt(9, 20); got.A != 0 {
+		t.Fatalf("pixel outside filter region should remain transparent, got %#v", got)
+	}
+	if got := roundTrip.RGBAAt(11, 21); got != (color.RGBA{R: 80, G: 120, B: 160, A: 255}) {
+		t.Fatalf("round-trip interior pixel = %#v", got)
+	}
+}
+
+func TestSVGFilterSurfaceResamplingRejectsMismatchedBounds(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(0, 0, 4, 4), 8, 8)
+	if err != nil { t.Fatal(err) }
+	if err := resampleFilterSurfaceToRaster(image.NewRGBA(image.Rect(0, 0, 7, 8)), image.NewRGBA(image.Rect(0, 0, 4, 4)), space); err == nil {
+		t.Fatal("expected mismatched raster destination bounds to be rejected")
+	}
+	if err := resampleFilterSurfaceToDevice(image.NewRGBA(image.Rect(0, 0, 4, 4)), image.NewRGBA(image.Rect(0, 0, 7, 8)), space); err == nil {
+		t.Fatal("expected mismatched raster source bounds to be rejected")
+	}
+}

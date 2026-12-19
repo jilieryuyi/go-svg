@@ -19136,3 +19136,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Not yet integrated into `applySVGFilter`:** all existing input materialization, primitive surfaces, kernel sampling, subregion tracking, and final compositing still assume device-space bounds. Positive `filterRes` remains unsupported and must not be marked covered.
 - **L1934 status:** shared context implementation and test authoring complete; formatting, compilation, test execution, vet, and browser comparison pending. CI remains non-blocking.
 - **Next L1935:** migrate SourceGraphic/SourceAlpha and paint/background input materialization through the context, retaining a device-space final-composite boundary; then migrate primitive surfaces and sampling consistently.
+
+
+### L1935 — Filter surface resampling adapters
+
+- Added checked surface conversion helpers in `filter.go` for device/user-space inputs to explicit filterRes rasters and completed raster outputs back to device-space. Both use pixel-center transforms and the existing bilinear sampler; output outside the filter region remains transparent.
+- Added two regression tests to existing `filter_test.go`; no new test file.
+- **Not yet wired into `applySVGFilter`:** SourceGraphic, paint/background inputs, primitive outputs, and final compositing remain device-space. Non-zero `filterRes` is still explicitly rejected.
+- **L1935 status:** adapters and test authoring complete; formatting, compilation, test execution, vet, and browser comparison pending. CI remains non-blocking.
+- **Next L1936:** introduce a budget-accounted invocation-owned raster-surface allocator and migrate SourceGraphic plus external inputs together.
