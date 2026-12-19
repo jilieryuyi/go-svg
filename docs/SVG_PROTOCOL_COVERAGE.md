@@ -14500,3 +14500,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestClipPathObjectBoundingBoxMapsThroughTargetScale` to `engine_viewport_test.go`.
 - Exercises a non-uniform target scale and checks pixels inside and outside the resulting central-half clip.
 - **Evidence state:** source-level expectation review 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer/specification comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2021 — ClipPath objectBoundingBox under target rotation
+
+- Added `TestClipPathObjectBoundingBoxMapsThroughTargetRotation` to `engine_viewport_test.go`.
+- Rotates the target by 90 degrees and translates it into the viewport; verifies the central-half clip rotates with the target.
+- Source audit confirms the render path composes target transform, local object-bounds mapping, clipPath transform, and child transforms in that order.
+- Normative reference: SVG coordinate-system rules describe objectBoundingBox as a supplemental transformation mapping the unit square to the target's tight object bounding box.
+- **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified.
