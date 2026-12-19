@@ -74,10 +74,12 @@ L2077: added `TestSVGFilterResampleCompositeBlendDefaultLinearRGB` to the existi
 
 L2074 execution attempt: GitHub Actions push run `50481208450` for the latest prior HEAD fails in both `go test ./...` and `go vet ./...` before package tests because `cmd/svg2image/main.go` imports missing module `github.com/jilieryuyi/svg2image`. This is the known CI/module-layout issue intentionally not changed per instruction. A direct local clone/test attempt was also blocked because this execution environment cannot resolve `github.com`; therefore no focused root-package test has been executed and no runtime pass is claimed.
 
+L2078 static color-space review: verified the checked-in sRGB transfer functions and the `feBlend` linearRGB conversion path against the L2077 analytical expectation. For encoded channel 128/255, the implementation's sRGB decode gives linear ≈0.21586; screen of two equal channels gives ≈0.38513; encoding back gives ≈166.75, rounded to 167. The test's 165–169 tolerance allows small byte-rounding differences while clearly distinguishing sRGB-space screen (≈191). This validates the expectation against the implementation math only; no independent renderer or runtime test was available.
+
 ## Next queue
 
 1. L2074: execute root-package focused tests for L2072, L2069, L2075, and L2077 in an environment with repository checkout/network access; do not route through the currently broken cmd/svg2image package.
-2. L2078: cross-review the default linearRGB mid-gray expectation in L2077 against an independent SVG renderer; adjust only on concrete observed/spec mismatch.
+2. L2079: compare L2077's default linearRGB mid-gray output and L2075's explicit-sRGB overlap output against an independent SVG renderer; record exact renderer/version and observed pixels.
 3. Run `go test ./...`, `go vet ./...`, and independent-renderer comparisons before formal acceptance. Keep the known cmd/svg2image CI failure separate from root-package test status.
 
 ## Scope and reporting
