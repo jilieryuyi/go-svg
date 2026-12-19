@@ -905,3 +905,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Added a consolidated `filter_test.go` analytic plane regression using an offset-origin source, affine rotation/shear, anisotropic kernel spacing, and non-zero surfaceScale. It compares the lattice normal with the expected raster-space plane normal, rather than merely checking finiteness or unit length.
 - This establishes the coordinate contract needed for a safe renderer integration: lattice sampling may be used for height/normal generation, while point/spot positions and distant-light vectors must remain in the same device frame as the returned normal. Surface XY positions for lattice pixels must be mapped through `latticeToRaster` before evaluating positional lights.
 - **Status:** regression source committed; execution remains pending. Full Diffuse/Specular lifecycle integration remains open.
+
+
+## L26 — Centralize lattice surface positions in device coordinates (2026-12-20)
+
+- Added `svgFilterLightingLatticeSurfacePoint`, a shared primitive that maps a lattice pixel center through `latticeToRaster` and combines its device-space XY position with the alpha-derived surface height.
+- The helper rejects mismatched/empty height maps, out-of-bounds lattice coordinates, non-finite surface scales, and non-finite mapped positions before returning a point. This makes the positional-light coordinate contract executable rather than leaving each renderer to reconstruct it independently.
+- Added consolidated `filter_test.go` regressions for affine mapping with offset raster origin and anisotropic lattice spacing, expected alpha-derived Z, and invalid/overflow inputs.
+- **Status:** shared surface-point primitive and regression source committed. Diffuse/Specular renderers have not yet been switched to the lattice; execution and independent-renderer acceptance remain pending.
