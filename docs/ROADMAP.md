@@ -20220,3 +20220,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Expected bounds are derived from the transformed fractional filter rectangle: `[5.05,9.70)×[4.25,7.00)` becomes `[5,10)×[4,7)`; the reflected case `[5.80,10.45)×[4.25,7.00)` becomes `[5,11)×[4,7)`.
 - **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; not counted as verified conformance.
 - **Next L2116:** execute the focused cases and compare their edge alpha coverage with an independent SVG renderer; resolve any discrepancy between geometry bounds and raster output.
+
+
+### L2116 — Rotated fractional filter-region alpha coverage
+
+- Extended `TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha` in the existing `filter_test.go` with a quarter-turn rotation plus translation.
+- The transformed filter rectangle is `x=[4.65,6.85)`, `y=[2.70,5.80)`; expected outward-rounded raster coverage is `[4,7)×[2,6)`.
+- This adds rendered alpha assertions for rotation alongside scaling and reflection, using the same viewport-covering source to isolate filter clipping.
+- **Status:** source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; not counted as verified conformance.
+- **Next L2117:** execute L2115–L2116 and compare the exact edge pixels against an independent SVG renderer; investigate any mismatch before expanding the matrix further.
