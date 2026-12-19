@@ -14223,3 +14223,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Pattern paint inputs:** added FillPaint and StrokePaint cases using a repeating userSpaceOnUse Pattern with transparent tile gaps. Pixel samples assert both opaque pattern marks and transparent gaps, preventing a solid-color or bounding-box-only false positive.
 - **Evidence:** `TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern` in the existing `filter_test.go`; paint input materialization continues through the common `renderNode` path with the invocation's gradient/pattern registries.
 - **Assessment:** source-level regressions committed. gofmt, compilation, focused/full test execution, transformed paint-server variants, and independent renderer comparison remain outstanding. No Gradient/Pattern positive-filterRes conformance acceptance is claimed yet.
+
+## Incremental conformance evidence — L1979
+
+- Added `TestSVGFilterPositiveFilterResPaintInputsPreserveTemplateAndTransforms` in the existing `filter_test.go`.
+- Covers a derived linearGradient inheriting stops and userSpace coordinates through `href` while applying a local `gradientTransform`; pixel samples assert the transformed red-to-blue progression.
+- Covers a userSpace radialGradient through FillPaint with center/edge color assertions.
+- Covers a derived Pattern inheriting tile geometry and child content through `href` while applying `patternTransform`; pixel samples assert the translated opaque mark and transparent gap.
+- **Assessment:** regression source committed. Runtime results, transform edge cases, objectBoundingBox variants, CSS transform cascade, cycles/missing href behavior, gofmt, and independent-renderer comparison remain unverified. This is not full Gradient/Pattern conformance acceptance.
