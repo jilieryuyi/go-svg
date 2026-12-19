@@ -14089,3 +14089,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Affine constraint:** the current separable Gaussian kernel rejects general shear and anisotropic rotation rather than approximating an elliptical/non-separable blur incorrectly.
 - **Evidence:** `svgFilterRasterPrimitiveRadii`, the feGaussianBlur execution branch, and `TestSVGFilterRasterPrimitiveRadiiUseRasterPixelScale` / `TestSVGFilterRasterPrimitiveRadiiRejectUnsupportedShear` in `filter_test.go`.
 - **Assessment:** source migration and focused test source are present. Formatting, compilation, test execution, full non-identity filter pipeline, and independent-renderer comparison remain pending; no positive-filterRes conformance claim is made.
+
+
+## Incremental conformance evidence — L1962
+
+- **feDropShadow blur units:** blur deviations now use the same invocation Raster-axis conversion as feGaussianBlur.
+- **feDropShadow offset units:** primitive displacement is mapped through the combined user-to-device and device-to-raster linear transforms; translation is excluded.
+- **Evidence:** `svgFilterRasterPrimitiveRadii`, `svgFilterRasterPrimitiveVector`, and `TestSVGFilterRasterPrimitiveVectorUsesRasterAxesAndIgnoresTranslation` in `filter.go` / `filter_test.go`.
+- **Edge/support qualification:** edge-mode sampling implementations exist for none, duplicate, wrap, and mirror, but required-input region behavior has not yet been fully validated with non-identity Raster invocation. No end-to-end positive-`filterRes` conformance claim is made.
+- **Assessment:** source migration and focused test source present; gofmt, compilation, test execution, integrated raster validation, and independent renderer comparison pending.
