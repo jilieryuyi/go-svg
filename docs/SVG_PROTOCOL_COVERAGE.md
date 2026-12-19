@@ -15035,3 +15035,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Updated the grouped alpha assertions in `filter_test.go` to expect pixel-center coverage: scale `[5,10)×[4,7)`; reflection `[6,10)×[4,7)`; 90-degree rotation `[5,7)×[3,6)`.
 - L2114 remains the geometric-bound test; rendered-alpha expectations no longer incorrectly equate its outward-rounded rectangle with fully opaque pixels.
 - **Evidence state:** corrected source committed; formatting, compilation, focused runtime, full suite, and independent-renderer comparison remain unverified. Not Accepted.
+
+
+## L2118 — Reconcile filter-region raster bounds with compositor clipping
+
+- Supersedes L2117: the pixel-center predicate in the final compositor is for optional nested viewport/legacy clipping, not for filter-region clipping.
+- Filter-region clipping uses the outward-rounded integer rectangle returned by `svgFilterRegion` and the filter-surface clipping path. Restored expected alpha rectangles: scale `[5,10)×[4,7)`; reflection `[5,11)×[4,7)`; 90° rotation `[4,7)×[2,6)`.
+- The prior CI run failed before tests due to the unrelated missing import `github.com/jilieryuyi/svg2image` in `cmd/svg2image/main.go`; deliberately not addressed under the current scope.
+- **Evidence state:** source audit and corrected test source committed; runtime and independent renderer comparison pending; not Accepted.
