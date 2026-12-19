@@ -876,3 +876,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Existing mixed-depth fixtures already cover Mask/use/Filter/feImage/Marker/ClipPath depth boundaries; this new regression fills the reverse-direction nested cleanup case without duplicating those fixtures.
 
 **Progress:** regression authored; runtime execution pending. No production change was justified by source tracing.
+
+
+## L1888 — Mask → use → Filter caller-baseline restoration
+- Traced the reverse composition path: Mask rendering paints its child list while the Mask reference scope is active; a child `<use>` instantiates a referenced shape, and that shape can enter its Filter scope.
+- Added `TestMaskUseNestedFilterFailurePreservesCallerScopesAndCanRetry` to the existing `mask_test.go`. The nested Filter deliberately fails on an unsupported primitive.
+- The regression seeds a caller-owned use-stack key and a nonzero aggregate scope baseline. It verifies that Mask/use/Filter cleanup restores the caller's exact baseline, not an unconditional zero, and releases temporary pixels.
+- After replacing only the failing Filter primitive, the test retries with the same resource graph, reference maps, destination, and budget, then checks visible output and preservation of the caller scope.
+- No production defect was demonstrated by source tracing; no new test file was added.
+
+**Progress:** regression authored; runtime execution pending.
