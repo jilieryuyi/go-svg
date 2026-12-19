@@ -1000,11 +1000,21 @@ func TestSVGNodeReferenceHelpersRespectDocumentIdentity(t *testing.T) {
 	if got := svgNodeLocalFragmentReference(node, "https://cdn.example.test/other.svg#shape"); got != "" {
 		t.Errorf("external href fragment = %q, want unresolved", got)
 	}
-	if got := svgNodeGradientReference(node, "url(https://example.test/drawing.svg#paint)"); got != "paint" {
+	if got := svgNodeCSSURLReference(node, "url(https://example.test/drawing.svg#paint)"); got != "paint" {
 		t.Errorf("same-document CSS url fragment = %q, want paint", got)
 	}
-	if got := svgNodeGradientReference(node, "url(https://cdn.example.test/other.svg#paint)"); got != "" {
+	if got := svgNodeCSSURLReference(node, "url(https://cdn.example.test/other.svg#paint)"); got != "" {
 		t.Errorf("external CSS url fragment = %q, want unresolved", got)
+	}
+	if got := svgNodeCSSURLPaintReference(node, "url(https://example.test/drawing.svg#paint) blue"); got != "paint" {
+		t.Errorf("same-document CSS paint fallback URL = %q, want paint", got)
+	}
+	if got := svgNodeCSSURLPaintReference(node, "url(https://cdn.example.test/other.svg#paint) blue"); got != "" {
+		t.Errorf("external CSS paint fallback URL = %q, want unresolved", got)
+	}
+	externalBaseNodeForPaint := &svgNode{parent: root, effectiveBaseURI: "https://cdn.example.test/sprite.svg"}
+	if got := svgNodeCSSURLPaintReference(externalBaseNodeForPaint, "url(#paint) blue"); got != "" {
+		t.Errorf("CSS paint fallback under external XML Base = %q, want unresolved", got)
 	}
 
 	standaloneRoot := &svgNode{}
