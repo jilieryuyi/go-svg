@@ -1119,3 +1119,42 @@ func TestPathLengthCalibrationIncludesClosedAndMixedSubpaths(t *testing.T) {
 		})
 	}
 }
+
+// L1891: pathLength scaling must preserve the sign and full-period phase of
+// dash offsets, including offsets that cross multiple pattern repetitions.
+func TestPathLengthCalibrationPreservesNegativeAndMultiPeriodDashOffset(t *testing.T) {
+	path := "M2 2 H8 V8 H2 Z M20 5 H30"
+	render := func(pathLength, dashArray, dashOffset string) *image.RGBA {
+		t.Helper()
+		calibration := ""
+		if pathLength != "" {
+			calibration = ` pathLength="` + pathLength + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="16" viewBox="0 0 40 16">
+			<path d="` + path + `" fill="none" stroke="black" stroke-width="2"
+				stroke-linecap="butt" stroke-linejoin="miter" stroke-dasharray="` + dashArray +
+			`" stroke-dashoffset="` + dashOffset + `"` + calibration + `/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 40, Height: 16})
+		if err != nil {
+			t.Fatalf("Render(pathLength=%q, dashoffset=%q): %v", pathLength, dashOffset, err)
+		}
+		return img
+	}
+
+	for _, tc := range []struct {
+		name, calibratedOffset, equivalentOffset string
+	}{
+		{name: "negative offset", calibratedOffset: "-5", equivalentOffset: "-10"},
+		{name: "positive offset beyond multiple periods", calibratedOffset: "9", equivalentOffset: "18"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render("17", "2 2", tc.calibratedOffset)
+			want := render("", "4 4", tc.equivalentOffset)
+			if !bytes.Equal(got.Pix, want.Pix) {
+				t.Fatalf("pathLength dash phase differs for offset %q (equivalent uncalibrated offset %q)",
+					tc.calibratedOffset, tc.equivalentOffset)
+			}
+		})
+	}
+}
