@@ -54651,6 +54651,45 @@ func TestSVGFeColorMatrixPublicRenderDistinguishesOmittedAndEmptyValues(t *testi
 	}
 }
 
+// morphologyLineWithDeque is compared with a deliberately simple window
+// oracle across short scanlines, edge windows, and radii larger than the line.
+func TestMorphologyLineWithDequeMatchesWindowOracle(t *testing.T) {
+	for length := 1; length <= 19; length++ {
+		src := make([]uint8, length)
+		for i := range src {
+			// Repeated and non-monotonic values exercise deque tie handling.
+			src[i] = uint8((i*i*17 + i*31 + length*13) % 256)
+		}
+		for radius := 0; radius <= length+2; radius++ {
+			for _, dilate := range []bool{false, true} {
+				name := "erode"
+				if dilate { name = "dilate" }
+				t.Run(fmt.Sprintf("length=%d/radius=%d/%s", length, radius, name), func(t *testing.T) {
+					got := make([]uint8, length)
+					morphologyLineWithDeque(got, src, radius, dilate, make([]int, length))
+					for i := range src {
+						left, right := i-radius, i+radius
+						want := uint8(0)
+						if dilate {
+							for j := max(0, left); j <= min(length-1, right); j++ {
+								if src[j] > want { want = src[j] }
+							}
+						} else if left >= 0 && right < length {
+							want = 255
+							for j := left; j <= right; j++ {
+								if src[j] < want { want = src[j] }
+							}
+						}
+						if got[i] != want {
+							t.Fatalf("output[%d] = %d, want %d; src=%v radius=%d dilate=%t", i, got[i], want, src, radius, dilate)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
 // L1970: morphology must honor non-origin image bounds when its separable
 // horizontal/vertical passes reuse shared scanline workspaces.
 func TestMorphologyRGBAWithNonOriginBoundsMatchesTranslatedImage(t *testing.T) {
