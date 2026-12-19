@@ -47646,3 +47646,64 @@ func TestSVGFilterPositiveFilterResPatternNestedViewportXMinYMinSlice(t *testing
 		}
 	}
 }
+
+
+// L1993: preserveAspectRatio="xMaxYMax slice" anchors oversized viewBox
+// content at the nested viewport's bottom-right and clips the left overflow.
+// The filtered Pattern FillPaint output must match explicit flattened clipping.
+func TestSVGFilterPositiveFilterResPatternNestedViewportXMaxYMaxSlice(t *testing.T) {
+	render := func(nested bool) image.Image {
+		var target string
+		if nested {
+			target = `<svg x="8" y="6" width="12" height="8" viewBox="0 0 6 2" preserveAspectRatio="xMaxYMax slice">
+				<rect x="0" y="0" width="6" height="2" fill="url(#contextual)"/>
+			</svg>`
+		} else {
+			// slice scale is 4: the 6x2 viewBox becomes 24x8.
+			// xMaxYMax anchors its right edge at x=20, so it starts
+			// at x=-4; the viewport clips the left-side overflow.
+			target = `<g clip-path="url(#viewportClip)">
+				<rect x="-4" y="6" width="24" height="8" fill="url(#contextual)"/>
+			</g>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<clipPath id="viewportClip" clipPathUnits="userSpaceOnUse">
+					<rect x="8" y="6" width="12" height="8"/>
+				</clipPath>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="28" filterRes="72 56">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 36, Height: 28})
+		if err != nil {
+			t.Fatalf("Render nested=%v preserveAspectRatio xMaxYMax slice: %v", nested, err)
+		}
+		return img
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("nested xMaxYMax slice bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+				t.Fatalf("nested xMaxYMax slice differs from flattened clipped geometry at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+			}
+		}
+	}
+	// The nested viewport clips all content outside x=[8,20), y=[6,14).
+	for _, point := range [][2]int{{7, 10}, {20, 10}, {14, 5}, {14, 14}} {
+		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("xMaxYMax slice viewport-exterior pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
