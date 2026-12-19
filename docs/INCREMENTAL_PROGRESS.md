@@ -849,3 +849,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Reused `filter_test.go`; no production change or additional test file was justified.
 
 **Progress:** regression assertions authored 100%; runtime execution pending. This validates internal cleanup/retry invariants rather than browser rendering.
+
+
+## L1885 — Cross-kind Mask-to-Filter depth guard and recovery
+- Audited existing mixed-reference boundary coverage and the Filter depth-guard retry test. The latter previously used only a manually seeded use stack, so it did not directly exercise the render-wide Mask counter while entering a Filter.
+- Strengthened `TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding` to seed a full Mask stack together with the matching `activeReferenceScopes` baseline.
+- The Filter must be rejected at the aggregate limit without mutating caller state. After one Mask scope is unwound, the same Filter must succeed and return both the Mask stack and aggregate counter to the caller's reduced baseline.
+- Reused `filter_test.go`; no production-code change or new test file was needed.
+
+**Progress:** regression authored 100%; runtime execution pending. This is cross-kind reference accounting, not browser-rendering conformance.
