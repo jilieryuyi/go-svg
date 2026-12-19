@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-19
 
+L2062 audit: no duplicate regression was added because `filter_test.go` already contains `TestSVGFilterPrimitiveRegionAllComponentPresenceCombinations`, `TestSVGFilterPrimitiveRegionNumericEdgeCases`, `TestSVGFilterPrimitiveUserSpaceNegativeFractionalSubregionClipsToFilterRegion`, `TestSVGFilterPrimitiveRegionAllOmittedUsesInputSubregionDefault`, `TestSVGFilterPrimitiveRegionClipsDefaultRegionToViewport`, and `TestSVGFilterMultiInputPrimitiveDefaultRegionUsesClippedOperandUnion`. This is a source/test inventory audit only; those tests have not been executed in this environment.
+
 L2061 regression commits: `9f2b4c77adde8d5818512000e2a367022d008a3a` (test addition) and `3f54ecf4284a34f828b56ec67c9aaf8b73033a13` (imports). The grouped `feComposite` render test covers `over` with disjoint input bounds and `in` with partially overlapping bounds. Authored only; execution and acceptance remain pending.
 
 L2060 test commit: `f3840fe67061deb4e60b7ed7bea3f2b5e828e615`. The case combines two disjoint named flood surfaces through `feBlend` while declaring a full-canvas primitive subregion; the expected output is only the union of the two source rectangles. Authored only; execution and acceptance remain pending.
@@ -26,14 +28,15 @@ Filter Effects primitive input/subregion propagation and cross-primitive composi
 | L2059 | Clipped named result remains bounded across two downstream operations with oversized explicit primitive regions | Existing path under regression probe; no production change asserted | 100% | 0% | 0% | 0% | 0% |
 | L2060 | Two-input feBlend combines disjoint clipped input surfaces without filling the full primitive subregion | Existing path under regression probe; no production change asserted | 100% | 0% | 0% | 0% | 0% |
 | L2061 | Two-input feComposite: disjoint `over` union and partial-overlap `in` intersection | Existing path under regression probe; no production change asserted | 100% | 0% | 0% | 0% | 0% |
+| L2062 | Audit default/explicit primitive subregions against Filter and viewport bounds, including empty and fractional cases | Existing implementation and consolidated tests inventoried; no production change asserted | Existing coverage audited | 0% | 0% | 0% | Pending execution/review |
 
 L2058 regression: `filter_chain_region_test.go`, commit `99e1282089038aef25a044958bbe13aa0717715a`. L2059 regression: commit `e2c1b1ab534f2a49d743a7247213f7cefdfda8b2`. L2060 regression: commit `f3840fe67061deb4e60b7ed7bea3f2b5e828e615`; covers disjoint red/green `feFlood` named inputs combined by `feBlend`, asserting only the two input rectangles are opaque. L2061 regression: commits `9f2b4c77adde8d5818512000e2a367022d008a3a` and `3f54ecf4284a34f828b56ec67c9aaf8b73033a13`; covers disjoint `over` and partially overlapping `in`. All four increments are authored but unexecuted; no production behavior change is claimed.
 
 ## Next queue
 
-1. L2062: audit default and explicit primitive subregions against the enclosing Filter region, including empty and negative/fractional bounds.
-2. L2063: extend Filter + Mask + ClipPath composition matrix without duplicating existing cases.
-3. L2064: add `feComposite` out/atop/xor region cases only where the existing suite does not already cover the operator semantics.
+1. L2063: audit and extend Filter + Mask + ClipPath composition matrix, first checking existing consolidated tests.
+2. L2064: add `feComposite` out/atop/xor region cases only where the existing suite does not already cover the operator semantics.
+3. Review L2058–L2062 together for assertion consistency and possible false positives before runtime validation.
 4. Run focused Go tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons when a compatible Go environment is available.
 
 ## Scope and reporting
