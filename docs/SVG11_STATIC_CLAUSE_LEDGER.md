@@ -3853,3 +3853,5 @@ engine.go shows nodeProperty delegates to styleProperty. styleProperty selects s
 Source trace found that the renderer consumer still called `nodeProperty` even though L1905 had introduced a metadata-preserving resolver used by `styleFor`. This bypass could reject a valid `var(--missing, revert-layer)` computed value at filter or primitive scope. `filterColorInterpolation` now resolves the filter style from its inherited parent style, then resolves the primitive style against that result. Regression coverage compares render output for filter-level and primitive-level rollback with explicit lower-layer sRGB.
 
 **Evidence state:** source consumer gap identified and implementation updated; render-level regression authored — unverified; local Go execution 0%; independent browser comparison 0%; formal acceptance 0%. This modern CSS cascade-layer behavior is an extension and must not inflate the SVG 1.1 baseline denominator.
+
+L1914 follow-up: `filter` is handled as a renderer inheritance host for the filter-level setting, not counted as a new SVG 1.1 applies-to expansion. The SVG 1.1 baseline applicability inventory remains unchanged.
