@@ -452,3 +452,15 @@ Review nested SVG viewport sizing across font-relative units (`em`, `rem`, `ex`)
 ## 2026-12-18 — SVG path-distance dependency note (L1431)
 
 The renderer's current element dispatch returns `ErrUnsupportedElement` for `text`. Consequently, `textPath` cannot yet be rendered, and SVG 2 path-distance behavior for text-on-path is not implemented. This is a dependency, not a narrow `path-length` dash-calibration defect: a correct implementation first requires text shaping/layout, glyph placement, text-anchor/direction handling, path traversal and startOffset semantics, and a stable text paint pipeline. Do not add `textPath` to the supported feature matrix until those prerequisites and the relevant SVG text clauses have tests. The existing text-layout roadmap remains the prerequisite workstream.
+
+
+
+## L2157 — parser and renderer boundary clarification (2026-12-19)
+
+Source inspection confirms that ordinary SVG character data is not currently retained in the generic `svgNode.text` or ordered `svgNode.content` representation. The parser retains text for style elements and for the bounded foreignObject mixed-content path only. The main SVG renderer also explicitly rejects `text`. Consequently, the existing font-provider, glyph-rasterizer, and foreignObject painter work must not be described as SVG `text` support.
+
+Before Phase 2C layout work can be exposed through SVG, Phase 2A must first add an ordered mixed-content representation for ordinary SVG text containers and preserve expanded-name `xml:space` so inherited `default` / `preserve` processing can be computed. The representation must retain source-character positions independently of eventual glyph count. Keep `text`, `tspan`, `tref`, and `textPath` fail-closed until their respective content/reference/layout semantics are implemented. Preserve the existing foreignObject mixed-content behavior and its resource bounds.
+
+### Next parser increment L2158
+
+Define the text-content node representation and XML-space inheritance algorithm. Add focused cases to existing `xml_test.go` for interleaved text and child spans, CDATA boundaries, comments, empty spans, explicit `xml:space=default/preserve`, inherited overrides, and unsupported XML-space values. These tests should assert source order and effective whitespace mode, not prematurely assert rendered glyph pixels. Do not begin production glyph rendering until the Pattern entry gate is met.
