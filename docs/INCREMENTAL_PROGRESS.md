@@ -2206,3 +2206,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Corrected L2089's explanatory comment to reflect its actual #008000 map: horizontal displacement -0.5, vertical displacement approximately zero.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2091:** public Render coverage for two-axis fractional displacement and transparent source corners.
+
+## L2091 — public two-axis fractional displacement
+
+- Added TestSVGFilterDisplacementMapTwoAxisFractionalTransparentCorners to the existing filter_test.go.
+- Uses public Render with an opaque black displacement map, selecting -0.5 on both axes.
+- The four source-corner alpha values are 255, 128, 128, and 0; bilinear interpolation at the center should yield alpha approximately 128.
+- No new test file.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2092:** inspect coordinate/rasterization semantics and extend source-boundary coverage to all four sides.
