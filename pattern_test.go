@@ -18148,6 +18148,31 @@ func TestPatternOpacityUsesComputedCSSCascade(t *testing.T) {
 			stylesheet: `:root { --pattern-alpha: 50%; } pattern { opacity: var(--pattern-alpha); }`,
 			wantAlpha: 128,
 		},
+		{
+			name: "important stylesheet overrides normal inline style",
+			patternAttrs: `opacity="0.1"`,
+			stylesheet: `pattern { opacity: 75% !important; }`,
+			inlineStyle: "opacity: 0.25",
+			wantAlpha: 191,
+		},
+		{
+			name: "initial resets presentation opacity",
+			patternAttrs: `opacity="0.25"`,
+			stylesheet: `pattern { opacity: initial; }`,
+			wantAlpha: 255,
+		},
+		{
+			name: "unset resets non-inherited opacity",
+			patternAttrs: `opacity="0.25"`,
+			stylesheet: `pattern { opacity: unset; }`,
+			wantAlpha: 255,
+		},
+		{
+			name: "revert-layer falls back to presentation opacity",
+			patternAttrs: `opacity="0.25"`,
+			stylesheet: `@layer theme { pattern { opacity: revert-layer; } }`,
+			wantAlpha: 64,
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
