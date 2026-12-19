@@ -3789,3 +3789,16 @@ Added TestSVGFilterColorInterpolationFiltersVarCSSWideCascade to existing filter
 The five properties do not share one computed-value contract: stop properties are non-inherited by default with explicit inheritance, while filter primitive properties have their own inherited/default semantics and currentColor dependencies. Do not apply the L1905 color-interpolation-filters resolver mechanically. The follow-up must trace the full declaration-to-render path and establish a concrete mismatch before changing implementation.
 
 **Evidence state:** applies-to inventory 100%; first-pass consumer mapping 100%; complete source trace partial; regression 0%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. No implementation change in L1906.
+
+
+## L1907 — gradient stop computed-value cascade trace
+
+| Consumer | Existing resolution order | Identified gap |
+|---|---|---|
+| computedGradientStopRGBA | styleProperty → custom-property substitution → keyword/value parsing | Declaration/layer metadata is unavailable after styleProperty; revert/revert-layer are not explicitly resolved |
+| computedGradientStopColor | styleProperty → custom-property substitution → keyword/value parsing | Same metadata loss; explicit revert/revert-layer branches absent |
+| computedGradientStopOpacity | styleProperty → custom-property substitution → opacity parsing | Same metadata loss; CSS-wide rollback keywords fall through to parseOpacity fallback |
+
+The stop properties are non-inherited by default. Their initial computed values must remain opaque black and 1 respectively; explicit inherit follows the gradient-stop/template inheritance chain, including currentColor context. A future fix must retain custom-property fallback scopes and template-host redirection rather than using a generic filter-property resolver.
+
+**Evidence state:** consumer source trace 100%; cascade gap identified at source level; regression 0%; production fix 0%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Pixel-level impact is not yet independently verified.
