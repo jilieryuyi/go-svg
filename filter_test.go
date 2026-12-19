@@ -36696,6 +36696,31 @@ func TestSVGFilterUserSpaceDefaultRegionUsesViewportExtents(t *testing.T) {
 	}
 }
 
+func TestSVGFilterObjectBoundingBoxDefaultRegionUsesNormalizedCoordinates(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "10", "y": "20", "width": "20", "height": "10"},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "objectBoundingBox"},
+	}
+
+	got, err := svgFilterRegion(
+		image.Rect(0, 0, 100, 80), target, filter, identity(),
+		nil, 100, 80,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterRegion() failed: %v", err)
+	}
+	// The default objectBoundingBox region is (-0.1,-0.1,1.2,1.2).
+	// The target bbox transform must scale these normalized values once.
+	want := image.Rect(8, 19, 32, 31)
+	if got != want {
+		t.Fatalf("default objectBoundingBox filter region = %v, want %v", got, want)
+	}
+}
+
 func TestSVGFilterObjectBoundingBoxPercentagesRemainTargetRelative(t *testing.T) {
 	target := &svgNode{
 		name: "rect",
