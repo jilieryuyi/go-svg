@@ -2035,3 +2035,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - End-to-end SVG test and plan records are committed to `main`; files were read back.
 - Formatting, compilation, and test execution remain pending; no runtime pass is claimed.
+
+
+## L2064 — DisplacementMap viewport-crop equivalence
+
+- Added `TestSVGFilterDisplacementMapViewportCropMatchesFullRenderCrop` to the existing `filter_test.go`.
+- Exercises a non-zero-scale displacement map whose named primary source and named map occupy different subregions, followed by a named-result consumer.
+- Compares every pixel of a cropped viewport render with the corresponding pixels from a full render. This checks that viewport cropping does not alter displacement sampling or named-result propagation.
+- **Status:** test source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2065:** add explicit boundary assertions for map samples just inside and outside the map producer's committed subregion, including transparent map pixels and non-zero displacement.
+
+
+### L2064 verification update
+
+- The crop-equivalence regression and planning records are committed to `main` and read back.
+- Formatting, compilation, and focused/full test execution remain pending; no runtime pass is claimed.
