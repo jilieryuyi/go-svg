@@ -3416,3 +3416,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Test commit: 74c43c7c5976ad44079b589b7aa9d6f881de1d3e.
 - Status: normative/source audit 100%; regression authoring 100%; runtime execution 0%; full Go tests/vet/race 0%; independent renderer comparison 0%; feComposite arithmetic acceptance remains open.
 - Next: execute both new regressions and the complete Filter Effects test group; if CI starts, inspect Test and Vet job logs before further source changes. Then compare arithmetic cases with a browser/reference renderer, especially negative coefficients, transparent RGB, and linearRGB/sRGB transitions.
+
+
+## 2026-12-20 — L45 CI checkpoint
+
+- The test commit 74c43c7c5976ad44079b589b7aa9d6f881de1d3e was associated with Go Actions run #17617 (ID 50526619060), which is cancelled; its job list is empty, so no Test/Vet step started and no diagnostic log exists.
+- The prior run #17616 (ID 50526223498) remains pending with an empty job list. The documentation-only follow-up commits do not have a push run returned.
+- This is unavailable/cancelled runner execution, not a reproduced code failure and not a passing result. The new regressions remain unexecuted; do not mark them accepted. Main remains the only branch.
