@@ -15,12 +15,12 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2243; current-main evidence is recorded in L67 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2250; current-main evidence is recorded in L69 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
 | Filter Effects | Active; affine Lighting kernel-lattice path integrated, acceptance pending | Production Diffuse/Specular dispatch uses the affine lattice, input/output resampling, lattice Sobel normals, and transformed light evaluation. Omitted-unit spacing resolves to one active raster-pixel step per transformed primitive axis; verify SVG 1.1 pixel-center/origin and affine edge semantics against an independent renderer. Filter arithmetic L2204 and all Go runtime evidence remain pending. See `FILTER_LIGHTING_PLAN.md` L38–L40 and ledger L2232–L2233. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
-| Local Go validation | URI normalization regressions authored; execution unverified | Run gofmt, focused URI/reference tests, `go test ./...`, `go vet ./...`, and race/resource checks when a runner is available. |
+| Local Go validation | URI helper micro-check only; repository validation unverified | Go 1.23.2 standalone URI identity helper check passed its expected boundary matrix. Repository gofmt, compile, focused/full tests, vet, race/resource checks remain unverified. |
 | GitHub Actions | Exact-head run pending; job not yet exposed | Push run #17842 (`50549559203`) targets HEAD `b5f4d17ae6ee60a7de7468d836351a11425a69f9`; Jobs endpoint returned zero jobs. #17841 and #17839 were cancelled before jobs appeared. No Test/Vet logs exist. Do not infer pass/failure from queue state. |
 
 ## Latest increments
@@ -3805,3 +3805,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **CI:** exact-head run #17842 (ID `50549559203`) is pending and exposes zero jobs. Prior exact-head runs #17841 and #17839 were cancelled before jobs appeared. Workflow configuration is intact: `go test ./...`, `go vet ./...`, Vet runs with `if: always()`, and diagnostics are uploaded. There are no Test/Vet logs and no reproduced repository error to patch.
 - **Validation:** repository gofmt, compilation, focused tests, full suite, vet, race/resource checks, and independent browser/WPT comparison remain unverified. No SVG clause acceptance or global coverage percentage changes.
 - **Next:** inspect Filter Effects acceptance matrix and current primitive dispatch for remaining concrete gaps; continue clause-driven implementation in existing module/test files. Recheck exact-head Actions before declaring any test result.
+
+
+### L1725 — feColorMatrix values attribute presence semantics (2026-12-20)
+
+- **Normative basis:** SVG 1.1 Second Edition §15.10 gives type-specific defaults when `values` is omitted. Explicitly present but empty is not the same as omitted.
+- **Implementation:** `filter.go` now passes the `values` map-presence bit into `parseColorMatrixValuesWithPresence` from both preflight validation and execution. The omitted defaults remain identity matrix / saturation 1 / hue rotation 0; explicit empty lists fail validation.
+- **Grouped tests:** existing `filter_test.go` adds helper-level omitted-vs-empty cases and public-Render coverage for omitted type/default values and explicit empty values on matrix, saturate, hueRotate, and luminanceToAlpha. No new test file.
+- **Matrix reconciliation:** `docs/FILTER_EFFECTS_GAP_MATRIX.md` now records existing feColorMatrix authored coverage: number-list grammar, malformed separators/counts, numeric domains, four operation types, defaults, color space, alpha, and primitive subregion. Status is Authored; unverified.
+- **Validation:** code and test source are committed; repository gofmt, compilation, focused/full tests, vet, race/resource checks, and independent renderer comparison are unverified. No acceptance or global SVG percentage changes.
+- **CI:** exact-head run #17848 (ID `50549754851`) is queued with zero jobs exposed; #17847 is pending. No Test/Vet logs exist.
