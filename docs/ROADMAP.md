@@ -18811,3 +18811,7 @@ Source audit found a cascade defect: the viewport-aware dash parser rejected a s
 ## L1897 — stroke-dasharray var() computed-value semantics
 
 Added a focused cascade regression in the existing `paint_test.go` for CSS custom-property substitution. A syntactically valid `var()` declaration that substitutes a negative dash component must become invalid at computed-value time and, because `stroke-dasharray` is inherited, compute as `unset` (the parent's dash pattern). It must not revive an earlier lower-priority declaration on the same element. Valid `var()` fallbacks must be substituted, while invalid fallbacks must also compute as unset. Normative basis: CSS Custom Properties §3.1; runtime and browser checks remain pending.
+
+## L1898 — cyclic custom properties and nested fallbacks in stroke-dasharray
+
+Extended the existing paint regression suite to cover mutual custom-property dependency cycles, references inside fallback branches (which also participate in dependency-cycle detection), and nested fallback resolution. The tests compare rendered pixels with explicit computed-value baselines. No production change was made: source audit found the dependency graph walker already traverses fallback references and the substitution routine already supports nested fallbacks. Runtime and browser verification remain open.
