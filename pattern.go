@@ -1337,7 +1337,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			for _, property := range []string{"fill", "stroke"} {
 				if raw, exists := styleProperty(n, property); exists {
 					if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, inheritedUseStyles, raw, 0); valid { raw = resolved } else { raw = "" }
-					if ref := parseGradientReference(raw); ref != "" {
+					if ref := svgNodeGradientReference(n, raw); ref != "" {
 						if definitions[ref] != nil {
 							// A previously built Pattern still consumes one reference
 							// frame from this caller. Do not let definition order bypass
