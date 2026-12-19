@@ -3709,3 +3709,11 @@ SVG 1.1 defines an all-zero `stroke-dasharray` as equivalent to `none`. Source t
 Updated the viewport-aware parser to preserve valid zero entries through cascade validation, including odd-list repetition. The existing `splitDashRuns` implementation already renders a zero-total pattern as a solid path. Added `TestSVGStrokeAllZeroDashArrayOverridesInheritedPattern` in `paint_test.go`, covering single, even, and odd zero lists plus a CSS style-attribute declaration, each compared against explicit `none` under an inherited dashed parent.
 
 **Evidence state:** source defect traced 100%; production fix committed; Render regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. No new test file.
+
+## L1897 — stroke-dasharray var() computed-value semantics
+
+CSS Custom Properties §3.1 specifies that a declaration invalid after variable substitution computes as if `unset` had been specified. Since `stroke-dasharray` is inherited, the child uses its inherited dash pattern; the lower-priority declaration is not revived after the winning declaration becomes invalid at computed-value time.
+
+Added `TestSVGStrokeDashArrayVarComputedValueAndFallback` in the existing `paint_test.go`. It covers a winning variable declaration substituting a negative dash value (including a lower-priority valid declaration that must not be revived), a valid `var()` fallback, and an invalid fallback. No production change was made because the current cascade-resolution and inherited-style fallback path appears to implement this behavior.
+
+**Evidence state:** normative source reviewed; source path audited; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Reference: [CSS Custom Properties §3.1 — Invalid Variables](https://www.w3.org/TR/css-variables-1/#invalid-variables).
