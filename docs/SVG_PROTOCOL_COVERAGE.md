@@ -15643,3 +15643,9 @@ The current implementation maps kernel offsets through the affine transform whil
 
 - Added a focused regression in existing `filter_test.go`: a finite inverse-affine matrix overflows when mapped across the raster; the output resampler must reject it during preflight and preserve the destination byte-for-byte.
 - Test source is committed but not yet executed. It is not counted as passed coverage.
+
+
+### 2026-12-20 — Atomic height-map resampling overflow regression
+
+- Added a test in the existing consolidated `filter_test.go` suite to verify that `resampleSVGFilterLightingHeightMap` rejects non-finite mapped coordinates before modifying the destination.
+- Test source only; runtime verification remains pending.

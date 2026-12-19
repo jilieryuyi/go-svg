@@ -962,3 +962,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Verifies `resampleSVGFilterLightingResult` rejects the non-finite mapped coordinate during preflight and leaves the destination byte-for-byte unchanged.
 - **Status:** test source committed; CI execution remains pending. This validates the transactional failure contract once executed, not yet a passing result.
 - **Next:** obtain a non-cancelled Actions run, fix any reproduced failures, then continue with source-height-map preflight and clipping/resampling edge cases.
+
+
+## L33 — Atomic height-map resampling overflow regression (2026-12-20)
+
+- Added a consolidated regression in the existing `filter_test.go` for a finite lattice-to-raster transform that overflows during height-map sample-coordinate evaluation.
+- The test requires preflight rejection and byte-for-byte preservation of the destination height map.
+- **Status:** test source committed; pending CI execution. Do not count this as passing until a non-cancelled workflow executes it.
+- **Next:** investigate the persistent Actions queue state, then execute the Lighting regression suite and continue clipping/interpolation boundary coverage.
