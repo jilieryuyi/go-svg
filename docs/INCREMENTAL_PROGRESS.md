@@ -1169,3 +1169,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The remaining primitive result maps, CURRENT advancement, auxiliary surfaces, paint/background inputs, and final composition still use the legacy path. Positive `filterRes` remains explicitly rejected; no end-to-end filterRes support is claimed.
 - **Progress:** invocation SourceGraphic allocation/ownership 100%; SourceGraphic/SourceAlpha lookup integration 100%; regression authoring 100%; CURRENT/named-result migration 0%; primitive raster allocation/operations 0%; filterRes coordinate conversion 0%; final device composite 0%; gofmt/compile/runtime tests/vet/reference comparison 0%; formal acceptance 0%.
 - **Next L1942:** migrate CURRENT and named-result surfaces/regions to invocation-owned state, retaining the existing device-space primitive execution until raster-space operators can be migrated as a complete unit.
+
+
+## L1942 — CURRENT and named-result ownership migration
+
+- Replaced the local `current`, `currentRegion`, `results`, and `resultRegions` stores in `applySVGFilter` with the invocation-owned state. Default primitive input, merge-node input, named-result lookup, primitive input-region calculation, tile input-region calculation, and final compositing now read from the invocation.
+- Primitive output publication now goes through `commitPrimitive`, which validates the surface/region, advances CURRENT, updates a named result when present, enforces the primitive-count limit, and transfers release ownership as one operation.
+- Added `ownSurface` for auxiliary paint/background surfaces so the invocation owns their cleanup too. The existing auxiliary surfaces that have their own shorter lifetime remain on their existing scoped release path.
+- Expanded the grouped invocation regression to cover result-name replacement: the newest result becomes the lookup target, the associated region is updated, and the superseded surface remains budget-accounted until invocation close.
+- **Important boundary:** the invocation still uses an identity raster context in `applySVGFilter`. Primitive implementations still allocate and calculate in device space. Positive `filterRes` remains rejected; this increment is state/ownership integration, not end-to-end filterRes rendering.
+- **Progress:** SourceGraphic/SourceAlpha integration 100%; CURRENT/named-result/region integration 100%; persistent primitive and auxiliary surface ownership 100%; raster-space primitive operations 0%; filterRes coordinate conversion 0%; final device-space resampling 0%; gofmt/compile/runtime tests/vet/reference comparison 0%; formal acceptance 0%.
+- **Next L1943:** inventory and migrate primitive allocation/output coordinate assumptions behind a single raster-space adapter, starting with primitives whose operations are already pixel-local and whose region handling is explicit. Preserve the identity adapter path as the regression baseline.
