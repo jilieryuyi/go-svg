@@ -4325,3 +4325,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: for two-input primitives, omitted `in` resolves to CURRENT and omitted `in2` resolves to SourceGraphic; the default primitive subregion is the union of both input subregions, clipped to the enclosing Filter region. Explicit named inputs contribute their own producer regions, including defined-empty regions.
 - Added a regression for both omitted slots, mixed defaults, disjoint named operands, Filter-boundary clipping, and empty operand combinations.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2061 — Multi-input partial dependency propagation
+
+- Clause focus: when a partial output of a two-input filter primitive is requested, dependency analysis must propagate the required region to both input producers and intersect each propagated region with that producer's primitive subregion.
+- Added a reverse-dependency regression using two disjoint named-result producer regions and a partially requested `feComposite` output.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
