@@ -14606,3 +14606,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Exercises `xMidYMid meet`, `xMidYMid slice`, and `none` for nested SVG content whose viewBox and viewport have different aspect ratios.
 - Uses overflowing child geometry so meet/slice scaling and viewport clipping remain observable in the ClipPath raster.
 - **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2034 — nested SVG preserveAspectRatio meet alignment
+
+- Added `TestClipPathNestedSVGPreserveAspectRatioMeetAlignment` to the existing `engine_viewport_test.go`.
+- Covers `xMin/xMid/xMax` alignment with horizontal letterboxing and `YMin/YMid/YMax` alignment with vertical letterboxing.
+- Uses non-zero viewBox origins and checks painted versus transparent samples inside the nested SVG viewport, making alignment offsets observable through ClipPath.
+- **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
