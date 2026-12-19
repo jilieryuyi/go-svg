@@ -2321,3 +2321,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Kept L2114's geometric outward-rounding checks conceptually separate from rendered pixel-center alpha checks.
 - **Status:** correction committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2118:** execute the corrected test and compare edge pixels against an independent SVG renderer.
+
+
+## L2118 — Reconcile filter-region raster bounds with compositor clipping
+
+- Corrected the L2117 conclusion after tracing the full render path. The compositor's pixel-center predicate applies only to the optional nested-viewport/legacy device clip. Filter-region clipping instead uses the integer surface bounds from `svgFilterRegion` (outward floor/ceil) and `clipFilterSurface(..., region)`.
+- Restored the rendered-alpha expectations to the outward-rounded filter rectangle: scale `[5,10)×[4,7)`; reflection `[5,11)×[4,7)`; quarter-turn rotation `[4,7)×[2,6)`. This supersedes L2117's narrower expectations.
+- The preceding GitHub Actions run failed before test execution because `cmd/svg2image/main.go` imports the unavailable module path `github.com/jilieryuyi/svg2image`. This unrelated CI issue remains intentionally out of scope.
+- **Status:** source-path audit and test-oracle correction committed; focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified.
