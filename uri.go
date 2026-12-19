@@ -121,7 +121,7 @@ func classifyURIReference(raw, effectiveBase, documentBase string) resolvedURIRe
 		return result
 	}
 	if documentBase == "" {
-		if ref.Scheme == "" && ref.Host == "" && ref.Path == "" && ref.RawQuery == "" && strings.HasPrefix(raw, "#") {
+		if effectiveBase == "" && ref.Scheme == "" && ref.Host == "" && ref.Path == "" && ref.RawQuery == "" && strings.HasPrefix(raw, "#") {
 			result.kind = uriReferenceLocalFragment
 		} else {
 			result.kind = uriReferenceExternal
