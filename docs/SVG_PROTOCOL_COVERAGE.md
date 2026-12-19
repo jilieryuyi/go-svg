@@ -15961,3 +15961,12 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added an end-to-end Render regression in the existing `paint_test.go`: an inherited custom property supplies an absolute URI to the current SVG document and must resolve the local Gradient; a fragment supplied through that same custom property under an external `xml:base` must remain external and use the explicit SVG2 fallback paint.
 - The test compares complete raster output against equivalent local-reference and fallback fixtures, checking the interaction between CSS variable substitution, XML Base, URI identity, Gradient lookup, and fallback painting.
 - **Acceptance:** implementation and regression are committed, but execution is not yet verified. Full `go test ./...`, `go vet ./...`, formatting, and independent browser/WPT comparisons remain outstanding; SVG protocol coverage is not declared complete.
+
+
+## 2026-12-20 — Nested Pattern paint-fallback dependency discovery
+
+- Found a concrete consumer mismatch in Pattern tile dependency discovery: computed `fill`/`stroke` values were correctly resolved after CSS custom-property substitution, but the dependency walker then called the URL-only `svgNodeCSSURLReference`. Valid SVG2 values such as `url(#inner) blue` were therefore skipped even though the renderer supports the fallback grammar.
+- Switched the Pattern dependency walker to `svgNodeCSSURLPaintReference`, preserving node/document URI identity while accepting the complete paint-server value.
+- Added a consolidated render regression in `pattern_test.go`: a nested Pattern referenced from Pattern content with an explicit fallback must render identically to the same nested Pattern reference without fallback. A resolved paint server must take precedence over fallback paint.
+- Gradient shadow-tree dependency discovery remains under audit for CSS custom properties inherited from a `use` host; this is tracked as a follow-up rather than assumed complete.
+- **Acceptance:** targeted regression is committed but has not yet been executed in a completed CI run. Full tests, vet, and protocol conformance remain outstanding.
