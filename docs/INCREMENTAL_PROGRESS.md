@@ -1336,3 +1336,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - GitHub Actions push run for the L1978 test commit completed with failure in both `go test ./...` and `go vet ./...`.
 - The reported blocker is package loading for `cmd/svg2image/main.go`: the module does not provide `github.com/jilieryuyi/svg2image`. The workflow did not reach the Go test assertions, so L1978 runtime test status remains **unverified**, not failed-at-test and not passed.
 - Per the active development instruction, this known CI/import issue is recorded but does not block further SVG protocol work.
+
+## L1979 — positive-filterRes paint-server inheritance and transforms
+
+- Added grouped public-Render regressions in the existing `filter_test.go`; no new test file.
+- LinearGradient: derived href template inherits stops and userSpace coordinates, then applies local `gradientTransform`; red/blue pixel progression is asserted.
+- RadialGradient: FillPaint center and edge samples assert radial color progression through the filterRes paint-only path.
+- Pattern: derived href template inherits tile geometry and content, then applies `patternTransform`; opaque mark and transparent gap positions are asserted after translation.
+- **Status:** focused source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; objectBoundingBox/complex transform matrix cases 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** source-level tests only. Test runtime is still blocked at package loading by the known cmd/svg2image module import error in the current CI workflow; this is recorded separately and remains waived for continued protocol work.
+- **Next L1980:** audit objectBoundingBox Gradient/Pattern coordinates and composed target transforms under filterRes; add reference-cycle and invalid-template fallbacks where existing coverage does not already establish them.
