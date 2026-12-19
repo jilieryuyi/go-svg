@@ -10740,3 +10740,24 @@ func TestDuplicateIDWonByNonClipPathDisablesEarlierClipPath(t *testing.T) {
 		t.Fatalf("shadowed clipPath remained active: pixel = %#v, want opaque lime outside earlier clip geometry", got)
 	}
 }
+
+
+// L2153: when multiple clipPaths share an ID, the final document target
+// supplies the clipping geometry.
+func TestDuplicateClipPathIDUsesFinalResource(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<clipPath id="shared"><rect width="2" height="4"/></clipPath>
+			<clipPath id="shared"><rect width="6" height="4"/></clipPath>
+		</defs>
+		<rect width="8" height="4" fill="lime" clip-path="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render duplicate clipPath resources: %v", err) }
+	if got := img.RGBAAt(4, 2); got.G < 240 || got.R > 15 || got.A < 240 {
+		t.Fatalf("final clipPath geometry missing at x=4: %#v, want opaque lime", got)
+	}
+	if got := img.RGBAAt(7, 2); got.A != 0 {
+		t.Fatalf("earlier/wrong clipPath geometry used beyond final clip: %#v, want transparent", got)
+	}
+}
