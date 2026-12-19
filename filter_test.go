@@ -44353,3 +44353,74 @@ func TestSVGFilterLightingRequiredInputRegionsRespectHrefPrimitiveUnits(t *testi
 		})
 	}
 }
+
+
+// L1887: exercise the reverse cross-kind chain Filter -> feImage -> Mask.
+// A descendant failure inside the referenced Mask must unwind all three
+// reference scopes; repairing that descendant must permit same-budget retry.
+func TestFilterFeImageNestedMaskFailureUnwindsScopesAndCanRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 2)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "3", "height": "2"},
+		children: []*svgNode{{
+			name: "feImage",
+			attrs: map[string]string{"href": "#masked-image-source", "x": "0", "y": "0", "width": "3", "height": "2"},
+		}},
+	}
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"mask-type": "alpha", "maskUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "3", "height": "2",
+		},
+		children: []*svgNode{{name: "unsupported-mask-descendant"}},
+	}
+	nestedTarget := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "3", "height": "2", "fill": "white", "mask": "url(#nested-mask)",
+		},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "3", "height": "2"}}
+	ids := map[string]*svgNode{
+		"outer-filter": filter, "nested-mask": mask, "masked-image-source": nestedTarget,
+	}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 3, viewportHeight: 2,
+		filterStack: make(map[string]bool), maskStack: make(map[string]bool),
+	}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	dst := image.NewRGBA(bounds)
+
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer-filter")
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Filter -> feImage -> Mask descendant failure = %v, want ErrUnsupportedElement", err)
+	}
+	if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 ||
+		budget.activeReferenceScopes != 0 || budget.usedPixels != 0 {
+		t.Fatalf("cross-kind failure leaked state: filter=%v mask=%v use=%v clip=%v active=%d pixels=%d",
+			budget.filterStack, budget.maskStack, useStack, clipStack,
+			budget.activeReferenceScopes, budget.usedPixels)
+	}
+
+	// Repair only the Mask descendant and retry with the same Filter, feImage,
+	// Mask, destination, recursion maps, and temporary-surface budget.
+	mask.children[0] = &svgNode{
+		name: "rect", attrs: map[string]string{"width": "3", "height": "2", "fill": "white"},
+	}
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "outer-filter"); err != nil {
+		t.Fatalf("same-budget Filter -> feImage -> Mask retry failed: %v", err)
+	}
+	if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 ||
+		budget.activeReferenceScopes != 0 || budget.usedPixels != 0 {
+		t.Fatalf("cross-kind retry leaked state: filter=%v mask=%v use=%v clip=%v active=%d pixels=%d",
+			budget.filterStack, budget.maskStack, useStack, clipStack,
+			budget.activeReferenceScopes, budget.usedPixels)
+	}
+	if got := dst.RGBAAt(1, 1); got.A == 0 {
+		t.Fatal("successful Filter -> feImage -> Mask retry produced no visible output")
+	}
+}
