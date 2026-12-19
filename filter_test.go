@@ -553,6 +553,8 @@ func TestFilterPrimitiveDeviceRadiiCoordinateTransforms(t *testing.T) {
 		{name:"diagonal object bounding box", transform:matrix{a:8,d:4}, x:.1,y:.2,wantX:.8,wantY:.8},
 		{name:"axis swap", transform:matrix{b:3,c:5}, x:.1,y:.2,wantX:1,wantY:.3},
 		{name:"isotropic rotated blur", transform:matrix{b:2,c:-2}, x:.5,y:.5,allowRotation:true,wantX:1,wantY:1},
+		{name:"isotropic rotated morphology rejected", transform:matrix{b:2,c:-2}, x:.5,y:.5,allowRotation:false,wantErr:true},
+		{name:"anisotropic rotated morphology rejected", transform:matrix{a:0,b:2,c:-1,d:0}, x:.5,y:1,allowRotation:false,wantErr:true},
 		{name:"anisotropic rotation rejected", transform:matrix{b:2,c:-1}, x:.5,y:1,allowRotation:true,wantErr:true},
 		{name:"shear rejected", transform:matrix{a:1,c:.5,d:1}, x:1,y:1,wantErr:true},
 		{name:"zero radius remains a no-op under shear", transform:matrix{a:1,c:.5,d:1}, x:0,y:0,wantX:0,wantY:0},
