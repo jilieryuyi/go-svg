@@ -53832,3 +53832,89 @@ func TestSVGFilterDiffuseLightingLatticeRendererKeepsOpaqueAlpha(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVGFilterLightingLatticeScratchAllocationRestoresBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		initialUsed int64
+	}{
+		{name: "height map allocation", initialUsed: maxTemporarySurfacePixels - 4},
+		{name: "lattice output allocation", initialUsed: maxTemporarySurfacePixels - 8},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			filter := &svgNode{
+				name: "filter",
+				attrs: map[string]string{"id": "f"},
+				children: []*svgNode{{
+					name: "feDiffuseLighting",
+					attrs: map[string]string{"surfaceScale": "1", "diffuseConstant": "1", "lighting-color": "#ffffff"},
+					children: []*svgNode{{
+						name: "feDistantLight",
+						attrs: map[string]string{"azimuth": "0", "elevation": "90"},
+					}},
+				}},
+			}
+			node := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2", "fill": "red"}}
+			parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+			budget := &temporarySurfaceBudget{usedPixels: tc.initialUsed}
+			err := applySVGFilter(dst, node, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f")
+			if !errors.Is(err, ErrTemporaryPixelLimit) {
+				t.Fatalf("filter error = %v, want ErrTemporaryPixelLimit", err)
+			}
+			if budget.usedPixels != tc.initialUsed {
+				t.Fatalf("temporary budget after failed Lighting allocation = %d, want restored value %d", budget.usedPixels, tc.initialUsed)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingProductionPathUsesAnisotropicFilterRes(t *testing.T) {
+	for _, primitive := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitive, func(t *testing.T) {
+			lightingAttrs := `surfaceScale="2.5" lighting-color="#d08040"`
+			if primitive == "feDiffuseLighting" {
+				lightingAttrs += ` diffuseConstant="1"`
+			} else {
+				lightingAttrs += ` specularConstant="1" specularExponent="5"`
+			}
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="16" primitiveUnits="userSpaceOnUse" filterRes="40 24" color-interpolation-filters="sRGB">
+					<PRIMITIVE in="SourceGraphic" x="2" y="2" width="8" height="6" ` + lightingAttrs + `>
+						<feDistantLight azimuth="35" elevation="55"/>
+					</PRIMITIVE>
+				</filter></defs>
+				<g transform="matrix(1 0 0.35 1 0.25 0.5)" filter="url(#f)">
+					<rect x="2" y="2" width="4" height="6" fill="black" opacity="0.25"/>
+					<rect x="6" y="2" width="4" height="6" fill="black"/>
+				</g>
+			</svg>`
+			svg = strings.ReplaceAll(svg, "PRIMITIVE", primitive)
+			img, err := Render([]byte(svg), Options{Width: 20, Height: 16})
+			if err != nil {
+				t.Fatalf("Render %s with anisotropic filterRes: %v", primitive, err)
+			}
+			visible, distinct := 0, make(map[[4]uint8]bool)
+			for y := 0; y < 16; y++ {
+				for x := 0; x < 20; x++ {
+					pixel := img.RGBAAt(x, y)
+					if pixel.A == 0 {
+						continue
+					}
+					visible++
+					if x < 2 || x >= 13 || y < 2 || y >= 9 {
+						t.Errorf("%s leaked beyond transformed primitive region at (%d,%d): %#v", primitive, x, y, pixel)
+					}
+					if primitive == "feDiffuseLighting" && pixel.A != 255 {
+						t.Errorf("diffuse alpha at (%d,%d) = %d, want opaque", x, y, pixel.A)
+					}
+					distinct[[4]uint8{pixel.R, pixel.G, pixel.B, pixel.A}] = true
+				}
+			}
+			if visible == 0 || len(distinct) < 2 {
+				t.Fatalf("%s produced %d visible pixels and %d distinct colors; want non-empty varying lighting", primitive, visible, len(distinct))
+			}
+		})
+	}
+}
