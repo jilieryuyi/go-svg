@@ -3323,3 +3323,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added `svgFilterLightingLatticeSurfaceNormal`, applying Sobel in lattice pixel coordinates and transforming its gradient with the inverse-transpose affine basis.
 - Added grouped tests in `filter_test.go`: identity lattice matches the existing normal path, affine lattice produces finite unit normals, and mismatched geometry is rejected.
 - Renderer integration and output resampling remain outstanding. Tests have not been executed.
+
+
+## 2026-12-20 — L18 Lighting result resampling from affine lattice
+
+- Added `resampleSVGFilterLightingResult` to map lattice-rendered premultiplied RGBA back to raster pixel centers using bilinear interpolation and transparent-black out-of-bounds sampling.
+- Added grouped tests in `filter_test.go` for identity exactness, affine output resampling/premultiplied channels, and invalid geometry.
+- Renderer integration remains pending, including consistent light-position and surface-coordinate mapping. Tests have not been executed.
