@@ -3949,3 +3949,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This exercises the shared primitive-unit transform in the SVG render path, beyond direct helper tests and userSpaceOnUse scale cases.
 - Commit: `5f671c2a8de861770bb09c1f5a33f85eb732c492`.
 - Validation: authored, not executed. The workflow definition has `cancel-in-progress: false`; the observed long-queued run is not explained by automatic cancellation, and no runner/test result is available.
+
+
+### L1978 — feMorphology objectBoundingBox with negative user-space origin (2026-12-20)
+
+- Added `TestSVGFilterMorphologyObjectBoundingBoxNegativeOrigin` to the existing `filter_test.go`.
+- The fixture uses a negative-origin `viewBox`, a negative-coordinate target rectangle, explicit user-space filter region, and `primitiveUnits="objectBoundingBox"` with non-square target bounds. It checks dilation just beyond the mapped left and top edges.
+- This guards against treating objectBoundingBox radii as absolute lengths or losing the bbox origin while mapping primitive coordinates.
+- Commit: `57d0473b90c7992f869a67f69850810cf82cf88d`.
+- Validation: authored, not executed; Actions has not allocated an executing job for the outstanding push run.
