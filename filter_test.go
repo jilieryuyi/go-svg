@@ -31947,6 +31947,39 @@ func TestFilterPrimitiveInputRegionUnionsEmptyAndNonEmptyNamedResults(t *testing
 	if got != want { t.Fatalf("union with empty named input = %v, want %v", got, want) }
 }
 
+// L2173: multi-input primitives must distinguish defined-empty operands
+// from missing operands, and union only the regions of their actual inputs.
+func TestFilterPrimitiveInputRegionAllEmptyAndMixedNamedOperands(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 20, 16)
+	current := image.Rect(2, 3, 8, 9)
+	named := map[string]image.Rectangle{
+		"emptyA": {},
+		"emptyB": {},
+		"visible": image.Rect(11, 4, 15, 10),
+	}
+	cases := []struct {
+		name string
+		primitive *svgNode
+		want image.Rectangle
+	}{
+		{name: "blend both named operands empty", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "emptyA", "in2": "emptyB"}}, want: image.Rectangle{}},
+		{name: "composite both named operands empty", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "emptyA", "in2": "emptyB"}}, want: image.Rectangle{}},
+		{name: "displacement map both named operands empty", primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{"in": "emptyA", "in2": "emptyB"}}, want: image.Rectangle{}},
+		{name: "blend empty primary and visible secondary", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "emptyA", "in2": "visible"}}, want: image.Rect(11, 4, 15, 10)},
+		{name: "composite visible primary and empty secondary", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "visible", "in2": "emptyB"}}, want: image.Rect(11, 4, 15, 10)},
+		{name: "displacement map empty primary and visible secondary", primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{"in": "emptyA", "in2": "visible"}}, want: image.Rect(11, 4, 15, 10)},
+		{name: "omitted secondary defaults to source graphic", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "emptyA"}}, want: filterRegion},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := filterPrimitiveInputRegion(tc.primitive, current, filterRegion, named)
+			if got != tc.want {
+				t.Fatalf("filterPrimitiveInputRegion() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestFilterPrimitiveInputRegionRetainsTransparentResultSubregion(t *testing.T) {
 	filterRegion := image.Rect(0, 0, 10, 8)
 	transparentButBounded := image.Rect(2, 3, 5, 6)
