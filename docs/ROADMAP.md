@@ -20385,3 +20385,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Covers nonzero device/user origin, non-origin raster bounds, anisotropic filterRes scale, and target translation. Checks exact mapped raster coordinates and containment.
 - Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2135:** add end-to-end rendering coverage for feImage under positive filterRes, verifying that the primitive hard clip survives raster-to-device resampling and does not leak into neighboring device pixels.
+
+### L2135 — feImage primitive clipping through positive filterRes resampling
+
+- Added `TestSVGFilterPositiveFilterResFeImagePrimitiveRegionDoesNotLeakOnResample` to the existing `filter_test.go`.
+- End-to-end render uses an oversized referenced nested SVG, fractional feImage subregion, and `filterRes="32 24"`. Checks interior pixels remain red and samples beyond each edge remain transparent after resampling.
+- Boundary-adjacent fractional pixels are deliberately not assigned exact alpha expectations until independent-renderer comparison is available.
+- Status: test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2136:** cover filterRes values that are not integer multiples of the device viewport and exercise nonzero device destination bounds; verify the clip mapping remains stable with fractional raster scale.
