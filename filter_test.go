@@ -40798,13 +40798,15 @@ func TestSVGFilterMergeAllowsNoMergeNodes(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		children string
+		afterMerge string
 	}{
 		{name: "empty merge"},
 		{name: "all merge nodes excluded by conditional processing", children: `<feMergeNode in="SourceGraphic" requiredFeatures="urn:unsupported" requiredExtensions="urn:unsupported" systemLanguage="fr"/>`},
+		{name: "empty merge named result remains transparent downstream", afterMerge: `<feOffset in="empty" dx="2" dy="0"/>`, children: `<feMergeNode in="SourceGraphic" requiredFeatures="urn:unsupported" requiredExtensions="urn:unsupported" systemLanguage="fr"/>`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs>
-				<filter id="f"><feMerge>` + tc.children + `</feMerge></filter>
+				<filter id="f"><feMerge result="empty">` + tc.children + `</feMerge>` + tc.afterMerge + `</filter>
 				</defs><rect x="2" y="2" width="5" height="5" fill="red" filter="url(#f)"/></svg>`)
 			img, err := Render(src, Options{Width:12, Height:10, Languages:[]string{"en"}})
 			if err != nil { t.Fatalf("Render(empty feMerge): %v", err) }
