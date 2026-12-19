@@ -2346,3 +2346,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Case 2 checks intersection with a negative-origin viewport: `[-6.25,-1.75] × [-3.5,-1.25]` intersect viewport `[-5,-4,8,9)` → `image.Rect(-5,-4,-1,-1)`.
 - **Evidence:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison remain pending. Not Accepted.
 - **Next L2121:** transformed skew and non-uniform scale over negative/fractional coordinates.
+
+
+## L2121 — Skewed Filter bounds under translated non-uniform affine transforms
+
+- Extended the existing Filter-region bounds table; no new test file.
+- Added a combined affine transform with translation, non-uniform scale, and skew (`matrix(1.5 0 1 0.75 -2.25 1.5)`) over a fractional negative-coordinate Filter rectangle.
+- Expected transformed geometric bounds: `[-6.625,0.375] × [-0.375,2.0625]`; expected outward integer bounds: `image.Rect(-7,-1,1,3)`.
+- **Evidence:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2122:** intermediate filter-surface and final-composition clipping consistency.
