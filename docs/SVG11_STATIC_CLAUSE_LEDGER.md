@@ -5170,3 +5170,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Public Render regressions in the existing `filter_test.go` cover both-zero, zero-X, zero-Y and omitted radius. Related SourceAlpha, color-space and gap tests now use positive two-axis radii. No new test file.
 - Status: Authored; unverified. Exact-head Actions #17860 pending with zero jobs exposed at inspection; no Test/Vet logs or independent renderer comparison. No clause accepted and no coverage percentage changes.
 - Open: rotated/sheared morphology kernel transforms, infinite constant/tile input semantics, full region interactions, and executed renderer comparison.
+
+
+## L2254 — Current-main Filter Effects test inventory and CI checkpoint (2026-12-20)
+
+- Source HEAD inspected: `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; branch inventory contains only `main`.
+- Existing `filter_test.go` now groups regressions for finite-surface morphology corners, morphology output under translated non-origin bounds, periodic `feTile` phase across negative destination bounds, clipping of requested tile source regions before phase calculation, morphology named-result tiling, non-square periods, output-subregion phase, and partial alpha through `SourceAlpha`.
+- Morphology rectangular-kernel transforms are only supported for axis-aligned scale/reflection; quarter-turn, arbitrary rotation, and shear fail closed with `ErrUnsupportedTransform`. This explicit limitation is not full SVG 1.1 conformance. Infinite constant/tile input behavior and remaining primitive-region interactions remain open.
+- Exact-source-head push Actions run #17940 (ID `50556274487`) is pending with zero jobs exposed; combined commit status reports zero checks. No Test/Vet log exists. Do not classify this as a code failure or a pass.
+- Regression authoring is present, but repository formatting, compilation, focused/full tests, vet, race/resource checks, independent-renderer comparison, and clause acceptance remain unverified. No SVG protocol coverage percentage changes.
+- **Next:** obtain runner-backed Test/Vet execution, inspect and fix reproduced failures, then validate the consolidated Filter module and full repository before expanding the source-only regression inventory.
