@@ -3375,3 +3375,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Associated Actions run #17589 (`50525211561`) is `cancelled`; GitHub reports no jobs for the run, so neither Go Test nor Go Vet started. This is infrastructure/run scheduling status, not a test failure and not a pass.
 - Subsequent documentation-only commits are at HEAD `67464b82ada9ee73f31e581a78f127ad7cc6ae76`; no push run was returned for that docs-only head when checked.
 - Keep ComponentTransfer pixel acceptance open until the regression and full package suite actually execute.
+
+
+## 2026-12-20 — L41 feColorMatrix numeric-domain correction
+
+- Found that `feColorMatrix` incorrectly inherited the generic filter-number [-16,16] restriction. SVG 1.1 defines matrix coefficients and hueRotate angles as SVG `<number>` values without that artificial cap.
+- Added a dedicated finite number-list parser with SVG comma-wsp/adjacent-sign grammar and a 20-value maximum. Enforced the SVG 1.1 saturate [0,1] range separately; later Filter Effects Level 1 semantics remain a distinct profile.
+- Added consolidated tests for ±100 matrix coefficients, large hueRotate angle, saturate endpoints, and out-of-range rejection in `filter_test.go`.
+- Commits: `10cb325ddbec3ad2948e88b8d6c4e1033a12dd4c` (implementation), `a8ca8826e79062aa433ab74eedab99f4af2bd959` (tests).
+- **Status:** source and regression tests committed; Go test/vet/race and independent-renderer comparison have not yet executed.
