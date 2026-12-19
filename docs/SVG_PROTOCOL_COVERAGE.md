@@ -15585,3 +15585,10 @@ The current implementation maps kernel offsets through the affine transform whil
 - Height-map and output resampling now preflight every affine pixel-center mapping before writing destination pixels. This prevents late non-finite coordinates (possible even with finite matrix coefficients) from leaving partially modified output.
 - Added a consolidated `filter_test.go` regression for both resampling directions, checking an overflow at a later pixel and asserting byte-for-byte destination preservation.
 - This is a robustness fix to existing lattice helpers; it does not mark implicit-grid Lighting conformance complete. Production Diffuse/Specular lattice integration and runtime/independent-renderer acceptance remain open.
+
+
+### 2026-12-20 — Lattice normal coordinate-frame regression
+
+- Added an analytic planar-alpha test for `svgFilterLightingLatticeSurfaceNormal` under an affine transform and anisotropic kernel spacing. The expected result is derived in raster/device coordinates, validating the inverse-transpose conversion rather than only checking that the normal is finite and normalized.
+- The test documents the renderer integration contract: lattice pixel centers must map back through `latticeToRaster` for PointLight/SpotLight surface positions; distant-light vectors and transformed light positions remain in the same device frame as the returned normals.
+- This is a focused geometry regression, not proof of production renderer integration or complete SVG Lighting conformance.
