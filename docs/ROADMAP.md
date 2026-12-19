@@ -19636,3 +19636,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Plan:** cover `scale(2 1)` and `skewX(30)` on an ancestor of a nested SVG. For each transform, compare visible and hidden overflow at transformed exterior/interior samples.
 - Keep the cases consolidated in `engine_viewport_test.go`; no additional test file. Pixel samples are chosen from output pixel centers and checked against the inverse-mapped viewport geometry.
 - **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+
+### L2007 — nested viewport overflow intersected with child clipPath
+
+- **Plan:** attach a clipPath to geometry inside a nested SVG. The clip admits a strip crossing the viewport edge; compare visible and hidden overflow at an exterior point, the shared intersection, and a point beyond the clipPath.
+- Cover both `clipPathUnits="userSpaceOnUse"` and `objectBoundingBox` with equivalent geometry. Keep tests in `engine_viewport_test.go`; no additional test file.
+- **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
