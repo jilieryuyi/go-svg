@@ -271,3 +271,27 @@ Added to the existing `svg2image_test.go`:
 This replaces the earlier broad statement that the early gate was uniformly wrong for every resource element. The verified defect is specifically the referenced-target/direct-rendering distinction. Resource-element applicability (including mask, clipPath, pattern, gradients, defs, cursor) remains a separate clause audit; do not infer it is complete from this fix.
 
 Normative source: SVG 1.1 §5.8.1 explicitly says conditional-processing attributes affect direct rendering but do not prevent successful references. <Cite refs={["turn736530search0","turn736530search2"]}/>
+
+
+### ConditionalProcessing — SVG 1.1 element applicability correction (2026-12-20)
+
+A clause-level re-check against the SVG 1.1 Second Edition Recommendation exposed a second conformance defect: the previous `renderNode` gate applied `systemLanguage`, `requiredFeatures`, and `requiredExtensions` to ordinary shapes and containers, although SVG 1.1 §5.8.1 does not make those attributes general-purpose display switches.
+
+**Normative applicability implemented:**
+- Direct-rendering checks apply to `a`, `altGlyph`, `foreignObject`, `textPath`, `tref`, and `tspan`.
+- The attributes have no effect on `mask`, `clipPath`, and `pattern`; they do not apply to non-render-tree `defs` and `cursor`.
+- `switch` remains special: it evaluates all three tests on each direct child in document order, irrespective of the child's element name, and selects the first passing child.
+- Referenced targets remain available through `use`; the target's own direct-rendering test is bypassed for the reference instance, while applicable descendants still evaluate their own tests.
+
+**Code change:** added `conditionalProcessingAppliesToDirectRendering` and restricted the ordinary `renderNode` gate to the SVG 1.1 applicable element set. Kept `conditionalProcessingMatches` general-purpose for `switch` child selection.
+
+**Regression test corrections/additions in existing `svg2image_test.go`:**
+- Updated individual-element language gating to use `a` rather than `rect`.
+- Added `TestSVG11ConditionalProcessingHasNoEffectOnOrdinaryShapeOutsideSwitch` to ensure a language attribute on a shape does not gate its direct rendering.
+- Updated the `use` reference regression to reference a conditionally gated `a` target.
+- Updated the shadow-tree test so a nested `a` is gated while the referenced group remains available.
+- Existing `switch` tests continue to place conditions on `rect` children, verifying that `switch` evaluates its direct children regardless of their normal direct-rendering applicability.
+
+This corrects the earlier test's invalid assumption that `systemLanguage` on an ordinary `rect` gates direct rendering. The element applicability rule is now explicit in both code and tests. Animation element timing/activation is outside the current static renderer and remains unsupported; it is not counted as implemented.
+
+Normative source: SVG 1.1 Second Edition §5.8.1. <Cite refs={["turn924546search25","turn924546search0"]}/>
