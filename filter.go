@@ -4033,12 +4033,8 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 		fn.amplitude, err = parseFilterNumberAttribute(node,"amplitude",1); if err != nil { return fn, err }
 		fn.exponent, err = parseFilterNumberAttribute(node,"exponent",1); if err != nil { return fn, err }
 		fn.offset, err = parseFilterNumberAttribute(node,"offset",0); if err != nil { return fn, err }
-		if fn.exponent < 0 { return fn, fmt.Errorf("gamma exponent must not be negative") }
 	default:
 		return fn, fmt.Errorf("unsupported component transfer type %q", fn.kind)
-	}
-	for _, v := range []float64{fn.slope, fn.intercept, fn.amplitude, fn.exponent, fn.offset} {
-		if math.Abs(v) > 16 { return fn, fmt.Errorf("component transfer parameter exceeds limit") }
 	}
 	return fn, nil
 }
@@ -4047,14 +4043,43 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 // by tableValues. In addition to comma-wsp, SVG permits adjacent numbers when
 // the following number begins with an explicit sign (for example, "0.2-0.4").
 func parseComponentTransferTableValues(raw string) ([]float64, error) {
-	values, err := parseSVGFilterNumberList(raw, 256)
-	if err != nil {
-		return nil, err
+	// Transfer-function table entries are unrestricted SVG <number> values;
+	// unlike several other filter parameter lists, they are not limited to
+	// [-16, 16]. Keep a count bound for predictable memory use, while the
+	// shared SVG number parser rejects non-finite values.
+	values := make([]float64, 0, 8)
+	offset := skipSVGWhitespace(raw, 0)
+	if offset == len(raw) {
+		return values, nil
 	}
-	// Filter Effects defines an empty tableValues list as an identity
-	// transfer function. Preserve the empty slice so apply() can distinguish
-	// this case from a one-entry lookup table.
-	return values, nil
+	for {
+		value, next, err := parseSVGNumberAt(raw, offset)
+		if err != nil {
+			return nil, fmt.Errorf("invalid component transfer table number at byte %d", offset)
+		}
+		values = append(values, value)
+		if len(values) > 256 {
+			return nil, fmt.Errorf("component transfer tableValues count exceeds limit")
+		}
+		offset = next
+		whitespaceStart := offset
+		offset = skipSVGWhitespace(raw, offset)
+		hasWhitespace := offset > whitespaceStart
+		if offset == len(raw) {
+			return values, nil
+		}
+		if raw[offset] == ',' {
+			offset++
+			offset = skipSVGWhitespace(raw, offset)
+			if offset == len(raw) || raw[offset] == ',' {
+				return nil, fmt.Errorf("invalid component transfer tableValues separator")
+			}
+			continue
+		}
+		if !hasWhitespace && raw[offset] != '+' && raw[offset] != '-' {
+			return nil, fmt.Errorf("invalid component transfer tableValues separator at byte %d", offset)
+		}
+	}
 }
 
 // parseSVGFilterNumberList parses an SVG comma-wsp number list, including
