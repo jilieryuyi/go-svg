@@ -245,3 +245,10 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - The expected raster rectangles are explicit; the test checks both opaque interior pixels and transparent exterior pixels.
 - **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
 - **Next:** L2116 — execute the focused cases and compare rendered edge coverage with an independent SVG renderer.
+
+
+## L2116 — Rotated fractional filter-region alpha coverage
+
+- Extended the existing grouped public-Render alpha test with a translated 90-degree rotation and explicit expected raster bounds.
+- **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+- **Next:** L2117 — execute L2115–L2116 and compare with an independent SVG renderer.
