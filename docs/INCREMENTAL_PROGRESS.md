@@ -3907,3 +3907,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The tests pin the current fail-closed contract: axis-aligned transforms scale the rectangular radii; rotated/sheared morphology kernels return `ErrUnsupportedTransform`. A quarter-turn is rejected even for equal radii because a rectangular morphology neighborhood is not rotation-invariant (unlike an isotropic Gaussian).
 - Commit: `2ab35cb07aa053043a2c146355e714dea0bbdee2`. No new test file created.
 - Validation: authored, not yet executed. Keep the feature marked partial until Go Test/Vet and independent-renderer semantics are verified.
+
+
+### L1973 — feMorphology SVG-level affine rejection regression (2026-12-20)
+
+- Added an input-to-render regression table to the existing `filter_test.go` for quarter-turn rotation, arbitrary rotation, and shear on the filtered target.
+- The test asserts `Render` returns `ErrUnsupportedTransform`, verifying the public SVG path propagates the kernel limitation rather than only checking the internal radius helper.
+- Commit: `cba3c177ef37d75d5195a2f1e26b7e9e22e754ae`. No new test file created.
+- Validation: authored, not executed. CI for the preceding morphology contract/doc commits remains pending or cancelled; this test is not accepted until a current-head run executes.
