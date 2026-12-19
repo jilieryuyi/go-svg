@@ -15355,3 +15355,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Parser source already preserves per-element expanded-name `xml:space`; inherited effective whitespace mode is not yet calculated. Existing parser tests cover namespace-aware per-element preservation.
 - Production text parser/layout/rendering work remains blocked by the Pattern acceptance gate in `PATTERN_ACCEPTANCE.md`; its validation evidence is still authored/unverified.
 - **Evidence state:** baseline test authored; runtime not executed; no text implementation; Not Accepted.
+
+
+
+## L2159 — Pattern opacity computed CSS cascade
+
+- Corrected Pattern opacity to use the shared computed opacity cascade rather than reading only the raw presentation attribute. The computed Pattern opacity is stored separately from child content style and composited once at paint-server level.
+- Added grouped coverage to existing `pattern_test.go` for presentation-attribute opacity, inline override, stylesheet override, and custom-property percentage.
+- Runtime execution, gofmt, vet, race, and independent renderer comparison remain pending. This closes a source-identified cascade defect but does not close Pattern acceptance or establish overall SVG conformance.
