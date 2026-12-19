@@ -47156,3 +47156,53 @@ func TestSVGFilterPositiveFilterResPaintServerHrefFailuresAndInvalidUnits(t *tes
 		}
 	}
 }
+
+// L1983: StrokePaint must resolve Gradient/Pattern templates and invalid
+// resource units under the same filterRes materialization contract as FillPaint.
+func TestSVGFilterPositiveFilterResStrokePaintServerFallbackAndInvalidUnits(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="8">
+		<defs>
+			<linearGradient id="g-missing" href="#absent-g" x1="0" y1="0" x2="1" y2="0">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/>
+			</linearGradient>
+			<linearGradient id="g-cycle-a" href="#g-cycle-b"/>
+			<linearGradient id="g-cycle-b" href="#g-cycle-a"/>
+			<linearGradient id="g-invalid-units" gradientUnits="invalid" x1="0" y1="0" x2="1" y2="0">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/>
+			</linearGradient>
+			<pattern id="p-missing" href="#absent-p" patternUnits="userSpaceOnUse" width="4" height="4">
+				<rect width="4" height="4" fill="lime"/>
+			</pattern>
+			<pattern id="p-cycle-a" href="#p-cycle-b"/>
+			<pattern id="p-cycle-b" href="#p-cycle-a"/>
+			<pattern id="p-invalid-content" patternUnits="userSpaceOnUse" patternContentUnits="invalid" width="4" height="4">
+				<rect width="2" height="4" fill="cyan"/>
+			</pattern>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="8" filterRes="48 16">
+				<feOffset in="StrokePaint" dx="0" dy="0"/>
+			</filter>
+		</defs>
+		<g fill="none" stroke-width="3" filter="url(#f)">
+			<path d="M1 2H4" stroke="url(#g-missing)"/>
+			<path d="M5 2H8" stroke="url(#g-cycle-a)"/>
+			<path d="M9 2H12" stroke="url(#g-invalid-units)"/>
+			<path d="M13 2H16" stroke="url(#p-missing)"/>
+			<path d="M17 2H20" stroke="url(#p-cycle-a)"/>
+			<path d="M21 2H23" stroke="url(#p-invalid-content)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 24, Height: 8})
+	if err != nil {
+		t.Fatalf("Render filterRes StrokePaint server cases: %v", err)
+	}
+	for _, point := range []image.Point{{2, 2}, {10, 2}, {14, 2}, {21, 2}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A < 240 {
+			t.Fatalf("StrokePaint fallback/default-unit pixel at %v is transparent: %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{6, 2}, {18, 2}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A > 5 {
+			t.Fatalf("cyclic StrokePaint server painted at %v: %#v; want transparent", point, got)
+		}
+	}
+}
