@@ -51460,3 +51460,50 @@ func TestSVGFilterFeImageRendersPercentEncodedPlusFragment(t *testing.T) {
 		t.Fatalf("percent-encoded plus fragment pixel = %#v, want opaque green", got)
 	}
 }
+
+
+// L2147: percent-encoded reserved delimiters are decoded only inside a
+// fragment-only reference; external-document URLs remain unsupported.
+func TestSVGFilterFeImageEncodedReservedDelimiterAndExternalDocumentReferences(t *testing.T) {
+	t.Run("encoded colon in same-document ID", func(t *testing.T) {
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+			<defs>
+				<rect id="ns:icon" x="1" y="1" width="3" height="3" fill="#00ff00"/>
+				<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+					<feImage href="#ns%3Aicon" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+				</filter>
+			</defs>
+			<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+		if err != nil {
+			t.Fatalf("Render() with percent-encoded reserved colon: %v", err)
+		}
+		got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+		if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+			t.Fatalf("encoded reserved delimiter pixel = %#v, want opaque green", got)
+		}
+	})
+
+	for _, href := range []string{
+		"other.svg#icon",
+		"/assets/icon.svg#icon",
+		"//example.test/icon.svg#icon",
+		"https://example.test/icon.svg#icon",
+	} {
+		t.Run("reject external "+href, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+				<defs>
+					<rect id="icon" width="2" height="2" fill="#00ff00"/>
+					<filter id="f" x="0" y="0" width="4" height="4" filterUnits="userSpaceOnUse">
+						<feImage href="` + href + `"/>
+					</filter>
+				</defs>
+				<rect width="4" height="4" fill="#0000ff" filter="url(#f)"/>
+			</svg>`
+			if _, err := Render([]byte(source), Options{Width: 4, Height: 4}); err == nil {
+				t.Fatalf("Render() accepted unsupported external-document feImage reference %q", href)
+			}
+		})
+	}
+}
