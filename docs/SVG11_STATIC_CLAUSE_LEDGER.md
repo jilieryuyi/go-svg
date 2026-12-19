@@ -4353,3 +4353,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: non-zero displacement sampling must remain consistent when the SVG viewport is cropped; named primary and displacement-map inputs retain their own subregion semantics.
 - Added a pixel-for-pixel comparison between a cropped public render and the corresponding full-render crop, with a downstream named-result consumer.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2065 — DisplacementMap producer-subregion sampling boundaries
+
+- Clause focus: the secondary input to `feDisplacementMap` is sampled at each output coordinate. Where the named map input has no committed pixels, the map sample is transparent black; samples immediately inside and outside the producer subregion must therefore select the corresponding channel-derived displacement values without bleeding across the subregion boundary.
+- Added a grouped pixel-level regression in the existing `filter_test.go`, covering left/right/top/bottom edges, both channel selectors, non-zero scale, and the transparent exterior of the map producer region.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
