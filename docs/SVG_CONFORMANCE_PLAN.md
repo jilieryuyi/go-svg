@@ -12525,3 +12525,10 @@ Added `TestClipPathObjectBoundingBoxTransformMatchesEquivalentChildGeometry`. It
 Added `TestClipPathTransformOriginFillBoxMatchesExplicitMatrix`. For an objectBoundingBox clipPath whose child geometry occupies a non-square normalized fill box, a 90-degree rotation around `transform-origin: 50% 50%` with `transform-box: fill-box` is compared pixel-for-pixel against the equivalent explicit translate-plus-rotate matrix around the origin. This isolates CSS transform reference-box resolution from the later target-bbox mapping.
 
 **Progress:** regression authored; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2065 — DisplacementMap producer-subregion sampling boundaries
+
+Added a grouped pixel regression for non-zero displacement at the left, right, top, and bottom edges of a named map producer's committed subregion. It verifies that transparent pixels outside the producer region use transparent-black channel values and do not inherit adjacent opaque map samples.
+
+**Progress:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
