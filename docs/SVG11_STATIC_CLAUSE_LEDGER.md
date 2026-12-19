@@ -3752,3 +3752,14 @@ No production change was justified by this source audit. **Evidence state:** sou
 Reviewed CSS Variables Level 1 §3: after valid `var()` substitution, a declaration whose resulting value consists solely of a CSS-wide keyword is processed as if that keyword had been specified directly. The existing stroke cascade resolves the fallback before applying the `stroke-linecap` computed-value switch. Added `TestSVGStrokeLinecapCSSWideKeywordVarFallbacks` to the existing `paint_test.go`, covering fallback `initial`, `inherit`, `unset`, `revert`, case folding, and the distinct case where a custom property's own `initial` value is guaranteed-invalid and therefore activates the `var()` fallback.
 
 No production change was justified by source inspection. **Evidence state:** normative source reviewed; source audit complete; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Reference: [CSS Custom Properties Level 1 §3](https://www.w3.org/TR/css-variables-1/#using-variables).
+
+
+## L1904 — mask-type CSS-wide keywords after var() substitution
+
+The mask-type computed-value path previously called styleProperty before custom-property substitution. This lost cascade-layer metadata and caused fallback-generated revert-layer to be treated as an invalid inherited value instead of rolling back the declaration's layer. It also failed to distinguish author-origin revert from ordinary inherited fallback in the current author-only origin model.
+
+Added resolveSVGMaskTypeCascade to preserve candidate metadata through substitution and delegate revert-layer rollback to resolveCSSCascadeCandidates. Initial and author-only revert resolve to the initial luminance; inherit and unset use the parent computed value; invalid-at-computed-value values behave as unset. styleFor now uses this resolver.
+
+Added TestSVGMaskTypeVarCSSWideKeywordsPreserveCascade in existing mask_test.go, covering direct/fallback revert, fallback-generated stylesheet-layer revert-layer, and the inline rollback case with no remaining author declaration.
+
+**Evidence state:** source defect traced 100%; production fix committed; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified. The author-only revert behavior is explicitly scoped to the renderer's current cascade-origin model.
