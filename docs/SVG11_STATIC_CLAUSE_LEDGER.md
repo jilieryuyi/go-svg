@@ -4405,3 +4405,12 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Test is grouped in the existing `filter_test.go`; no new test file.
 - Specification basis: Filter Effects Level 1 §9.4, Filter primitive subregion.
 - **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2095 — SourceAlpha Filter-region input clipping
+
+- Clause focus: SourceAlpha has the same source-image rules as SourceGraphic except that only the alpha channel is used; the Filter region hard-clips primitive input images.
+- Added a public-render DisplacementMap regression sampling SourceAlpha immediately beyond and inside the Filter region boundary.
+- Verifies transparent exterior sampling, alpha-only RGB=0 behavior, preservation of partial alpha, and final output clipping.
+- Specification basis: Filter Effects Level 1 §§9.2 and 9.4.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
