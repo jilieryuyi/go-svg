@@ -2727,3 +2727,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Historical progress notes that describe a prior waiver remain historical records only and do not override the current working rules.
 - **Status:** module-path source correction committed; workflow definition inspected; CI execution still pending; Pattern acceptance and SVG protocol 100% acceptance remain open.
 - **Next:** monitor the queued workflow until a job starts; then inspect actual Test/Vet results. Do not add more Pattern opacity cases before executing the existing grouped matrix.
+
+
+## L2167 — empty feMerge default primitive subregion
+
+- Static audit against Filter Effects Level 1 §9.4 found that an empty `feMerge` (permitted to have any number of `feMergeNode` children) has no referenced input images and therefore defaults its primitive subregion to the complete filter region.
+- Fixed the empty-`feMerge` fallback in `filterPrimitiveInputRegion`; non-empty merge input union behavior is unchanged.
+- Added one boundary regression to existing `filter_test.go`; test files were not proliferated.
+- **Status:** implementation and regression committed next; runtime verification, full suite, vet, and reference-renderer comparison pending. Not Accepted.
+- **Next L2168:** continue Filter Effects clause audit for primitives whose input list can be empty or contain only descriptive children; distinguish normative default-region rules from the implementation's bounded resource behavior.
