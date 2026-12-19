@@ -4431,3 +4431,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - The test distinguishes transparent-black map pixels outside the producer subregion from white map pixels inside it through their opposite displacement directions.
 - Test is grouped in the existing `filter_test.go`; no new test file.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2098 — DisplacementMap channel selectors at map-subregion edges
+
+- Clause focus: the `xChannelSelector` and `yChannelSelector` attributes select the corresponding R/G/B/A component of the displacement input; pixels outside the producer's primitive subregion are transparent black.
+- Added public-render subtests for all four selectors using a pure selected channel inside a narrow named Flood result and transparent black outside.
+- Test is grouped in the existing `filter_test.go`; no new test file.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
