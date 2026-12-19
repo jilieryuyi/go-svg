@@ -4239,3 +4239,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: objectBoundingBox Mask region/content mapping remains tied to fractional target geometry across nested viewBox preserveAspectRatio alignment; meet letterboxing and slice cropping must compose with the nested viewport clip and ancestor transform.
 - Added meet and slice full-raster equivalence cases against flattened outer-space geometry with an explicit viewport clip.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2049 — Mask and ClipPath intersection on transformed nested SVG
+
+- Clause focus: Mask and ClipPath constrain the same target independently; applying both to a nested SVG target must preserve objectBoundingBox Mask mapping, userSpaceOnUse ClipPath mapping, and ancestor transform composition.
+- Added a full-raster equivalence regression against flattened outer-space geometry with the corresponding transformed clip region.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
