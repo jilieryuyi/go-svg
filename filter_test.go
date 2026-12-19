@@ -19995,6 +19995,24 @@ func TestSVGFilterFeImageOpacityCompositesReferencedSubtreeOnce(t *testing.T) {
 	}
 }
 
+func TestSVGFilterFeImageOpacityResolvesInheritedCustomProperty(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" style="--image-opacity:0.5">
+		<defs>
+			<rect id="source" x="1" y="1" width="4" height="4" fill="#ff0000"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#source" opacity="var(--image-opacity)"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 120 || got.A > 136 {
+		t.Fatalf("feImage inherited custom-property opacity pixel = %#v, want red with approximately 50%% alpha", got)
+	}
+}
+
 func TestSVGFilterFeImageSymbolFragmentEstablishesViewport(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
 		<defs>
