@@ -306,3 +306,12 @@ Last updated: 2026-12-20
 - Local fragment, duplicate-ID resolution, defs/symbol/use, and root viewBox have extensive tests, but this does not establish complete structure conformance or independent renderer parity.
 - No implementation changes in this audit step; no Go tests executed.
 - Ledger commit follows; next inspect xml:base URI behavior and decide whether to document a deliberate unsupported profile or implement safe resolution, then continue CoreAttribute details.
+
+
+## 2026-12-20 — Main-branch verification reconciliation
+
+- Repository default branch is `main`; current inspected HEAD: `3d9c2be06220ecd996c9ca9ab8f706399f5bc3c3`. Repository permissions allow direct pushes; no development branch was created.
+- CI workflow `.github/workflows/go.yml` runs `go test ./...` and `go vet ./...` and retains diagnostics. Latest inspected run #17924 (ID `50554205531`) targets this exact HEAD but remains `pending`; its Jobs endpoint reports zero jobs. This is an infrastructure/runner wait, not evidence of a test failure or pass. Recent preceding runs are cancelled and expose no test logs.
+- Reconciled the previously documented CLI module-path blocker: current `go.mod` declares `github.com/jilieryuyi/go-svg`, and `cmd/svg2image/main.go` imports that exact module path. Repository code search found no remaining `github.com/jilieryuyi/svg2image` import. The old blocker statement is historical and must not be used as the current failure diagnosis.
+- No local execution is available through the GitHub repository interface used for this pass. Therefore gofmt, compile, focused tests, full tests, vet, race, and independent renderer parity remain unverified. Do not infer success from authored tests or an unassigned Actions run.
+- Next gate: obtain an assigned runner for exact HEAD; inspect Test/Vet job logs and patch only reproduced errors. In parallel, continue clause-by-clause SVG 1.1/SVG 2 audit and grouped regression work in existing module test files.
