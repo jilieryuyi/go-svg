@@ -4998,9 +4998,10 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - **Evidence state:** source/spec and test expectation reconciled; test execution and renderer comparison remain pending.
 
 
-## L2235 — SVG 1.1 feComposite arithmetic does not clamp RGB to alpha
+## L2235 — SVG 1.1 feComposite arithmetic channel clamp (2026-12-20)
 
-- SVG 1.1 Second Edition §15.12 defines arithmetic as a component-wise operation and clamps the result to [0,1]. It does not apply the Porter–Duff premultiplied-color invariant as an additional clamp.
-- Corrected a contradictory grouped regression that explicitly described RGB values above alpha but then required them to be clamped to alpha. The new expectation checks independent channel results `{191,255,255,127}` for the chosen fixture.
-- This aligns with the production branch, which already preserves component-wise arithmetic output, and with the existing color-space conversion path that carries extended arithmetic intermediates between primitives.
-- **Evidence state:** contradictory test expectation corrected; Go execution and independent-renderer comparison remain pending.
+- SVG 1.1 Second Edition §15.12 defines arithmetic per corresponding pixel channel and says the result is clamped to [0,1]. The per-primitive arithmetic formula therefore must not be replaced by a Porter–Duff RGB≤alpha clamp.
+- Corrected a contradictory grouped regression that generated RGB above alpha but asserted that RGB must be clamped to alpha. The direct operator test now checks `{191,255,255,127}` for its chosen input.
+- **Important scope boundary:** this establishes the component-wise output of the arithmetic primitive. It does not, by itself, settle how invalid premultiplied intermediates (RGB>alpha, including nonzero RGB with zero alpha) are normalized when consumed by later primitives or emitted as the final filter result.
+- A 2012 www-svg discussion explicitly records this ambiguity and competing implementation strategies; it is discussion evidence, not a normative amendment. The current renderer deliberately retains extended channels across primitives, including zero-alpha RGB. Treat this as an implementation policy pending independent browser comparisons, not as a settled SVG 1.1 cross-renderer requirement.
+- **Evidence state:** immediate arithmetic result contract corrected; intermediate/final normalization semantics remain an open interoperability item. Go execution and independent-renderer comparison pending.
