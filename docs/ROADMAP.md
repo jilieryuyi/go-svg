@@ -20717,3 +20717,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Existing tests already exercise partial primitive defaults under skew, non-uniform scaling, and a rotated/non-uniform combination. Do not add duplicate cases merely to advance the work number.
 - L2173's expected bounds were re-derived from the full composed matrix and restored to `(71,34)-(77,48)`; execution remains pending.
 - Next: inspect test overlap and extend a genuinely distinct combination (for example clipped input bounds plus skewed objectBoundingBox mapping), with independently derived corner bounds.
+
+
+## L2174 — skewed objectBoundingBox partial defaults
+
+- Added one grouped regression in `filter_test.go` for an explicit normalized x with y/width/height inherited under an outer x-skew.
+- Kept existing transform tests in the same test file; no additional test file created.
+- Pending execution/CI. L2175 will target transformed defaults plus filter-region clipping and non-zero origins.

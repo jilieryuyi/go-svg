@@ -51838,3 +51838,39 @@ func TestSVGFilterObjectBoundingBoxPartialPrimitiveDefaultsUnderRotation(t *test
 		t.Fatalf("partial objectBoundingBox region under rotation = %v, want %v", got, want)
 	}
 }
+
+
+// L2174: objectBoundingBox partial defaults under an outer x-skew.
+// The input device rectangle is inverse-mapped through the combined
+// skew and object-box transforms before omitted components are inherited.
+func TestSVGFilterObjectBoundingBoxPartialDefaultsUnderSkew(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "50%",
+	}}
+	// Combined mapping: device x = 30 + 40*u + 20*v,
+	// device y = 20 + 20*v.
+	skew := matrix{a: 1, c: 1, d: 1}
+	viewport := image.Rect(0, 0, 120, 120)
+	// Inverse-mapping this axis-aligned input rectangle gives
+	// u=[0.125,0.625], v=[0.25,0.5].
+	inputRegion := image.Rect(45, 25, 60, 30)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, inputRegion, target, filter, primitive,
+		skew, nil, 120, 120,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// Explicit x=0.5; inherited y=0.25, width=0.5, height=0.25.
+	// Forward mapping gives device bounds [55,80] x [25,30].
+	want := image.Rect(55, 25, 80, 30)
+	if got != want {
+		t.Fatalf("skewed objectBoundingBox partial region = %v, want %v", got, want)
+	}
+}

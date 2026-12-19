@@ -331,3 +331,12 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - The intermediate L2173 correction to x=[73,79] was itself incorrect; restored the mathematically consistent `image.Rect(71, 34, 77, 48)` assertion.
 - L2174 audit found existing grouped coverage for rotated/non-uniform transforms and skew (`TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsComposeRotatedNonUniformTransform`, `TestSVGFilterPartialPrimitiveDefaultsMapThroughSkew`, and `TestSVGFilterObjectBoundingBoxPartialDefaultsMapThroughNonUniformTargetTransform`). Avoided duplicating these cases; next work should inspect their assertions and identify a distinct uncovered interaction.
 - **Status:** source expectation corrected and committed; runtime/CI remains pending due to Actions jobs queued without runner assignment.
+
+
+## L2174 — objectBoundingBox partial defaults under skew
+
+- Added `TestSVGFilterObjectBoundingBoxPartialDefaultsUnderSkew` to the existing `filter_test.go`; no new test file.
+- Uses target bbox `(10,20)-(50,40)` and an outer x-skew. The combined mapping is `x=30+40u+20v`, `y=20+20v`.
+- Independently inverse-mapped input rectangle `(45,25)-(60,30)` to `u=[0.125,0.625]`, `v=[0.25,0.5]`; explicit `x=50%` and inherited remaining components forward-map to `(55,25)-(80,30)`.
+- **Status:** test authored and committed; formatting, compilation, focused/full runtime, race/vet, CI, and independent-renderer comparison pending. Not counted as verified conformance.
+- **Next:** L2175 — combine transformed partial defaults with filter-region clipping at non-zero/negative device origins, without duplicating existing skew/rotation cases.

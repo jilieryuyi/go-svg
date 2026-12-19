@@ -15437,3 +15437,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 - Recomputed the actual composed objectBoundingBox mapping: `x_device = 80 - 15*v`, `y_device = 10 + 30*u`. With explicit `x=0.8` and inherited `y=0.2`, `width≈0.4667`, `height=0.4`, the correct outward-rounded result is `image.Rect(71, 34, 77, 48)`.
 - Reverted the intervening incorrect expectation change. This remains pending execution; it is not claimed as verified conformance.
+
+
+## L2174 — skewed objectBoundingBox partial defaults
+
+- Added a regression for inverse-mapping the clipped input subregion through an x-skew composed with the objectBoundingBox mapping.
+- Expected device bounds are `(55,25)-(80,30)`, derived from all four inverse/forward mapped corners.
+- Test is authored but pending execution and independent-renderer validation; it is not yet verified conformance evidence.
