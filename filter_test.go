@@ -49375,7 +49375,7 @@ func TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha(t *t
 		t.Fatalf("Render fractional displacement: %v", err)
 	}
 
-	// #000080 gives dx=-0.5. At destination x=4, the source footprint is
+	// #008000 gives dx=-0.5 and dy≈0. At destination x=4, the source footprint is
 	// half opaque red and half 50%-alpha blue. Premultiplied interpolation
 	// yields premultiplied (R,B,A) approximately (128,64,191).
 	got := img.RGBAAt(4, 1)
@@ -49387,5 +49387,28 @@ func TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha(t *t
 		if delta := int(check.got) - check.want; delta < -3 || delta > 3 {
 			t.Errorf("%s at fractional sample = %d, want %d ±3 (pixel %#v)", check.name, check.got, check.want, got)
 		}
+	}
+}
+
+// L2090: exercise a two-dimensional half-pixel footprint whose four source
+// corners have distinct premultiplied colors and alpha values.
+func TestDisplacementMapBilinearSamplingTwoDimensionalPremultipliedCorners(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	source.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{G: 128, A: 128})
+	source.SetRGBA(0, 1, color.RGBA{B: 128, A: 128})
+	// The fourth corner is fully transparent; its RGB contribution is zero.
+	source.SetRGBA(1, 1, color.RGBA{})
+
+	bounds := image.Rect(1, 1, 2, 2)
+	mapping := image.NewRGBA(bounds)
+	mapping.SetRGBA(1, 1, color.RGBA{A: 255}) // R=G=0 => dx=dy=-0.5.
+	dst := image.NewRGBA(bounds)
+	displacementMapRGBA(dst, source, mapping, 1, 0, 1)
+
+	got := dst.RGBAAt(1, 1)
+	want := color.RGBA{R: 64, G: 32, B: 32, A: 128}
+	if got != want {
+		t.Fatalf("two-dimensional premultiplied corner sample = %#v, want %#v", got, want)
 	}
 }
