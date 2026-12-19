@@ -15336,3 +15336,13 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Existing embedded-resource tests cover PNG/JPEG/GIF and SVG data URIs; Base64 and percent-encoded payloads; MIME parameters/case handling; malformed escapes; media-type/decoder mismatch; strict Base64/padding; decoded-size boundaries; and temporary pixel/embedded-byte budget release and rollback.
 - No new test was added because the focused cases already exist in the same image-element test module. This audit does not establish that those tests pass or that the entire SVG image protocol is conformant.
 - **Evidence state:** source/test inventory audited; runtime execution pending; independent-renderer comparison pending; not Accepted.
+
+
+
+## L2157 — SVG text-family implementation boundary
+
+- Renderer dispatch explicitly rejects `text` with `ErrUnsupportedElement`; no text glyph paint is reachable through ordinary SVG traversal. `tspan`, `tref`, and `textPath` consequently remain unsupported as text-content features.
+- Parser audit: `svgNode` exposes `text`, `hasText`, and `content`, but ordinary SVG character-data tokens are not retained in these fields. Character data is currently collected for style elements and the bounded foreignObject mixed-content path. A dispatch-only change would not render the source text.
+- A conforming next step requires source-order-preserving text/element content, `xml:space` expanded-name capture and inherited mode computation, then span/style/positioning layout. Code-point-to-glyph iteration alone is not an adequate shaping substitute.
+- The existing Text Layout Plan correctly gates rendering on Pattern acceptance and keeps complex shaping, bidi, ligatures, textPath, vertical writing, and external font discovery outside its initial subset. Existing font-provider/glyph-painter primitives do not close the SVG text coverage gap.
+- **Evidence state:** parser/dispatch source audit complete; implementation and runtime evidence absent; not Accepted.
