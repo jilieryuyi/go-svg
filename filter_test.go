@@ -45134,3 +45134,107 @@ func TestSVGFilterRasterTileInputRegion(t *testing.T) {
 		t.Fatalf("CURRENT feTile raster region = %v, want %v",got,want)
 	}
 }
+
+
+// L1940: one filterRes invocation owns SourceGraphic, lazily materialized
+// SourceAlpha, named results, CURRENT, regions, and all budget releases.
+func TestSVGFilterRasterInvocationOwnsInputsAndResults(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(0, 0, 4, 4), 8, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(image.Rect(0, 0, 10, 10), space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceDevice := image.NewRGBA(image.Rect(0, 0, 10, 10))
+	for y := 0; y < 10; y++ {
+		for x := 0; x < 10; x++ {
+			sourceDevice.SetRGBA(x, y, color.RGBA{R: 80, G: 40, B: 20, A: 200})
+		}
+	}
+	budget := &temporarySurfaceBudget{}
+	invocation, err := newSVGFilterRasterInvocation(context, sourceDevice, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := invocation.source.Bounds(), image.Rect(0, 0, 8, 8); got != want {
+		t.Fatalf("SourceGraphic bounds = %v, want %v", got, want)
+	}
+	sourceAlpha, err := invocation.lookup(" SourceAlpha ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sourceAlpha.RGBAAt(4, 4); got != (color.RGBA{A: 200}) {
+		t.Fatalf("SourceAlpha pixel = %#v, want alpha-only 200", got)
+	}
+
+	result, release, err := allocateSVGFilterRasterSurface(context, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result.SetRGBA(2, 3, color.RGBA{R: 10, G: 20, B: 30, A: 255})
+	region := image.Rect(1, 2, 7, 6)
+	if err := invocation.commitPrimitive(result, region, "blurred", release); err != nil {
+		release()
+		t.Fatal(err)
+	}
+	if got, err := invocation.lookup("blurred"); err != nil || got != result {
+		t.Fatalf("named result lookup = %p, %v; want %p", got, err, result)
+	}
+	if got, err := invocation.lookup("missing-forward-result"); err != nil || got != result {
+		t.Fatalf("missing result fallback = %p, %v; want CURRENT %p", got, err, result)
+	}
+	if got, want := invocation.currentRegion, region; got != want {
+		t.Fatalf("CURRENT region = %v, want %v", got, want)
+	}
+	if got, want := invocation.resultRegions["blurred"], region; got != want {
+		t.Fatalf("named result region = %v, want %v", got, want)
+	}
+	if budget.usedPixels != 192 {
+		t.Fatalf("reserved pixels = %d, want 192", budget.usedPixels)
+	}
+	invocation.Close()
+	invocation.Close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after Close = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestSVGFilterRasterInvocationCommitIsAtomicAndBounded(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(0, 0, 4, 4), 4, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(image.Rect(0, 0, 4, 4), space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	budget := &temporarySurfaceBudget{}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	surface, release, err := allocateSVGFilterRasterSurface(context, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := invocation.commitPrimitive(surface, image.Rectangle{}, "invalid", release); err == nil {
+		release()
+		t.Fatal("empty primitive region should be rejected")
+	}
+	if invocation.current != nil || invocation.primitiveCount != 0 || len(invocation.releases) != 0 {
+		t.Fatal("failed commit changed invocation state")
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("failed commit reservation = %d, want 0", budget.usedPixels)
+	}
+	if _, err := invocation.lookup("SourceAlpha"); err == nil {
+		t.Fatal("SourceAlpha without SourceGraphic should fail")
+	}
+	invocation.Close()
+	if _, err := invocation.lookup("SourceGraphic"); err == nil {
+		t.Fatal("lookup after Close should fail")
+	}
+}
