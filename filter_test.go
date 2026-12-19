@@ -46065,3 +46065,48 @@ func TestSVGFilterRasterPrimitiveVectorUsesRasterAxesAndIgnoresTranslation(t *te
 		t.Fatalf("raster primitive vector = (%v, %v), want (14, 15)", dx, dy)
 	}
 }
+
+
+func TestSVGFilterGaussianBlurEdgeIndexNonZeroOrigin(t *testing.T) {
+	const minValue, maxValue = 7, 10
+	tests := []struct {
+		name string
+		mode string
+		value int
+		want int
+		ok bool
+	}{
+		{name: "inside", mode: "none", value: 8, want: 8, ok: true},
+		{name: "none left transparent", mode: "none", value: 6, ok: false},
+		{name: "none right transparent", mode: "none", value: 10, ok: false},
+		{name: "duplicate left", mode: "duplicate", value: 5, want: 7, ok: true},
+		{name: "duplicate right", mode: "duplicate", value: 12, want: 9, ok: true},
+		{name: "wrap left", mode: "wrap", value: 6, want: 9, ok: true},
+		{name: "wrap right", mode: "wrap", value: 10, want: 7, ok: true},
+		{name: "mirror left", mode: "mirror", value: 6, want: 7, ok: true},
+		{name: "mirror right", mode: "mirror", value: 10, want: 9, ok: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := blurEdgeIndex(tt.value, minValue, maxValue, tt.mode)
+			if ok != tt.ok || (ok && got != tt.want) {
+				t.Fatalf("blurEdgeIndex(%d, %d, %d, %q) = (%d, %v), want (%d, %v)", tt.value, minValue, maxValue, tt.mode, got, ok, tt.want, tt.ok)
+			}
+		})
+	}
+}
+
+func TestSVGFilterGaussianBlurEdgeIndexSinglePixelDomain(t *testing.T) {
+	for _, mode := range []string{"none", "duplicate", "wrap", "mirror"} {
+		t.Run(mode, func(t *testing.T) {
+			got, ok := blurEdgeIndex(-100, 23, 24, mode)
+			if mode == "none" {
+				if ok { t.Fatalf("none mode unexpectedly mapped out-of-range tap to %d", got) }
+				return
+			}
+			if !ok || got != 23 {
+				t.Fatalf("%s mode mapped single-pixel domain to (%d, %v), want (23, true)", mode, got, ok)
+			}
+		})
+	}
+}
