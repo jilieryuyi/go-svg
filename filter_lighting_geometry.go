@@ -228,7 +228,16 @@ func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExpo
 		// mathematical threshold at exactly 90 degrees is zero. Normalize
 		// this cardinal-angle case instead of adding a broad epsilon that
 		// could incorrectly admit samples just outside narrow cones.
-		if *limitingConeAngle == 90 {
+		switch *limitingConeAngle {
+		case 0:
+			// Independently normalized but exactly collinear vectors can
+			// produce a dot product a few ULPs below one. Keep the zero-angle
+			// boundary inclusive without widening ordinary narrow cones.
+			minimumCosine = 1
+			for i := 0; i < 4; i++ {
+				minimumCosine = math.Nextafter(minimumCosine, 0)
+			}
+		case 90:
 			minimumCosine = 0
 		}
 		if cosine < minimumCosine {
