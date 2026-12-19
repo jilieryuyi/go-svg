@@ -13187,3 +13187,16 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### nested <use> custom-property scopes (L1871)
+
+- [x] Outer <use> host custom property reaches a nested <use> through a referenced group.
+- [x] Nested inner <use> override is compared against its own expanded geometry.
+- [x] Outer and inner instances are checked together for correct per-instance computed values.
+- [ ] Execute focused L1871 Go regressions.
+- [ ] Run the complete Go test suite and go vet.
+- [ ] Compare nested instance computed styles with an independent browser.
+- [ ] Verify recursive-reference termination and sibling nested-instance isolation before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.
