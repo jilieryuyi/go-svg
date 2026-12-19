@@ -1489,7 +1489,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	var backgroundAlphaInput *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
 		name=strings.TrimSpace(name)
-		if name==""||name=="SourceGraphic"{return source,nil}
+		if name==""||name=="SourceGraphic"{return invocation.lookup(name)}
 		if name=="SourceAlpha" {
 			return invocation.lookup(name)
 		}
