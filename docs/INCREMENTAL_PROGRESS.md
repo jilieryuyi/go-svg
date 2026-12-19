@@ -3931,3 +3931,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The SVG-level test verifies a `scale(2)` target remains supported and that a radius-one dilation expands by two device pixels. This complements the fail-closed rotation/shear cases with a positive axis-aligned affine case.
 - Commit: `0a88834ca5010660ba13693221f2e5d649d43ada`.
 - Validation: authored, not executed; no current-head CI job result is available yet.
+
+
+### L1976 — feMorphology transformed device-radius limit (2026-12-20)
+
+- Added `TestSVGFilterMorphologyRejectsDeviceRadiusOverLimit` to the existing `filter_test.go`.
+- The SVG fixture uses a primitive radius of 17 under a 2× target transform; the resulting device-space radius is 34 and must be rejected by the implementation's 32-pixel safety limit.
+- This covers the post-transform guard separately from the raw-attribute `radius="33"` validation case.
+- Commit: `2fced48d8a515da1153ef4be538b0c2fdc8a60e6`.
+- Validation: authored, not executed; Actions runs #17913/#17915 have not yielded an executing test job.
