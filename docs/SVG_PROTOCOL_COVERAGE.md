@@ -15945,3 +15945,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added focused tests for same-document absolute paint URLs, external-document URLs, and fragment URLs under an external XML Base.
 - Mask, ClipPath, Pattern, Filter, and href/XLink call sites continue to use the node-aware resolver where local element references are required.
 - **Acceptance:** full runtime test and vet verification remain pending; latest Actions jobs have not yet provided a completed result. URI-2 remains in progress and is not marked 100%.
+
+
+## 2026-12-20 — Mask reference identity regression coverage
+
+- Audited Mask consumers in the render path and Marker bounds helpers. Their CSS URL references consistently pass the referring node to `svgNodeCSSURLReference`; no fragment-only shortcut was found in these paths.
+- Added consolidated Mask regression coverage for same-document absolute URLs, external-document URLs, and fragment URLs under an external XML Base. Only the same-document reference may resolve through the local ID map.
+- Confirmed `href`-over-`xlink:href` handling remains presence-based in the relevant resource resolvers: a present empty SVG 2 `href` does not silently fall back to legacy XLink. Namespace-aware parsing retains only the actual XLink namespace, including alternate prefixes.
+- **Acceptance:** this is targeted regression coverage, not proof of complete Mask or SVG protocol conformance. Full Go tests, vet, and CI are still required; no 100% claim is made.
