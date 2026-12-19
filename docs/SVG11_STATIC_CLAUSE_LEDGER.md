@@ -4281,3 +4281,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: Filter and Mask region geometry are independent. Expanding an objectBoundingBox Filter region must not implicitly expand, translate, or otherwise alter the fixed objectBoundingBox Mask region; nested viewport clipping remains a separate final constraint.
 - Added nested-versus-flattened full-raster comparisons for tight and expanded Filter regions while keeping Mask geometry unchanged, plus an observable-output-difference assertion.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+
+## L2055 — Mask region expansion independent of Filter region
+
+- Clause focus: Filter and Mask region geometry are independent. Expanding an objectBoundingBox Mask region must not implicitly expand, translate, or otherwise alter the fixed objectBoundingBox Filter region; nested viewport clipping remains a separate final constraint.
+- Added nested-versus-flattened full-raster comparisons for tight and expanded Mask regions while keeping Filter geometry and GaussianBlur parameters unchanged, plus an observable-output-difference assertion.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
