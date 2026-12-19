@@ -13174,3 +13174,16 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### inherited custom properties on the <use> host (L1870)
+
+- [x] An ancestor group's custom property is inherited by the <use> host.
+- [x] The referenced geometry consumes the inherited value through var().
+- [x] Rendered output is compared pixel-for-pixel with equivalent expanded geometry.
+- [ ] Execute focused L1870 Go regression.
+- [ ] Run the complete Go test suite and go vet.
+- [ ] Compare computed style and rendered output with an independent browser.
+- [ ] Resolve any demonstrated mismatch before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.
