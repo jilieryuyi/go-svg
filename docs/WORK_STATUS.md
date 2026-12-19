@@ -94,3 +94,9 @@ Last updated: 2026-12-20
 - This exercises the complete public `Render` pipeline in inherited linearRGB, complementing L2205's helper-level sRGB/linearRGB matrix and transfer tests. Expected pixel is `RGBA{128, 0, 0, 255}`.
 - Test commit: `c531b6d072843ea46235e4f82fe1006dc4f5c086`.
 - Status: authored/committed; gofmt, compilation, execution, full suite, vet/race, and independent renderer parity remain unverified. Do not mark accepted or increase the verified protocol coverage percentage.
+
+
+### L2206 oracle correction
+
+- Re-evaluated the two-stage linearRGB path: arithmetic output is converted back to encoded sRGB between primitives, including the zero-alpha stored RGB, then component transfer decodes and re-encodes it. A linear-light component of 0.5 therefore yields encoded red byte 188, not 128. Corrected the public Render test oracle accordingly in `filter_test.go`.
+- Correction commit: `4d81e75f1b1977b17a3fa8e5e11bd97bf2719e45`. This is a source-level calculation only; runtime verification remains pending.

@@ -15791,3 +15791,6 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - End-to-end regression combines two `feFlood` inputs, `feComposite operator="arithmetic"`, and `feComponentTransfer` changing alpha from zero to one while preserving RGB. Runs under inherited linearRGB.
 - Test: `TestSVGCompositeArithmeticComponentTransferRevealsZeroAlphaRGB` in `filter_test.go`. Authored but not executed; renderer parity pending.
+
+
+- Expected public Render pixel corrected to `RGBA{188, 0, 0, 255}`: the intermediate crosses the linearRGB-to-sRGB boundary between primitives, then is decoded/re-encoded by component transfer. Correction commit `4d81e75f1b1977b17a3fa8e5e11bd97bf2719e45`; still unexecuted.
