@@ -44468,3 +44468,40 @@ func TestSVGFilterColorInterpolationFiltersVarCSSWideCascade(t *testing.T) {
 		if got != "srgb" { t.Fatalf("color-interpolation-filters = %q, want inherited srgb", got) }
 	})
 }
+
+func TestSVGFilterColorPropertiesResolveVarFallbackCascade(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<style>
+			@layer base { feFlood { flood-color: lime; } }
+			@layer override { feFlood { flood-color: var(--missing, red); } }
+		</style>
+		<defs><filter id="f"><feFlood/></filter></defs>
+		<rect width="8" height="8" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := img.RGBAAt(4, 4)
+	if got.R < 240 || got.G > 12 || got.B > 12 || got.A < 240 {
+		t.Fatalf("var() fallback flood color = %#v, want opaque red", got)
+	}
+}
+
+func TestSVGFilterColorPropertiesResolveCustomPropertiesAndCurrentColor(t *testing.T) {
+	root := &svgNode{name: "svg", attrs: map[string]string{"style": "--flood: #00ff00; --light: #d08040; color: #204060"}}
+	flood := &svgNode{name: "feFlood", parent: root, attrs: map[string]string{"style": "flood-color: var(--flood)"}}
+	lighting := &svgNode{name: "feDiffuseLighting", parent: root, attrs: map[string]string{"style": "lighting-color: var(--light)"}}
+	current := &svgNode{name: "feFlood", parent: root, attrs: map[string]string{"style": "flood-color: currentColor"}}
+	if got := color.NRGBAModel.Convert(computedSVGFilterFloodColor(flood)).(color.NRGBA); got.G < 240 || got.R > 12 {
+		t.Fatalf("custom flood-color = %#v, want green", got)
+	}
+	if got := computedSVGFilterLightingColor(lighting); got != "#d08040" {
+		t.Fatalf("custom lighting-color = %q, want #d08040", got)
+	}
+	if got := color.NRGBAModel.Convert(computedSVGFilterFloodColor(current)).(color.NRGBA); got.R != 32 || got.G != 64 || got.B != 96 {
+		t.Fatalf("currentColor flood-color = %#v, want #204060", got)
+	}
+}
