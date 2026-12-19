@@ -4367,3 +4367,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: a partial viewport must not change the result of a displacement map whose named secondary input has a fractional primitive subregion. Region propagation and map sampling must agree with the corresponding pixels of a full rendering.
 - Added a public-render pixel-for-pixel crop regression using a fractional `feFlood` map producer, non-zero scale, and explicit channel selectors.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2067 — DisplacementMap premultiplied RGB and alpha selectors
+
+- Clause focus: RGB channel selectors use unpremultiplied color values, while the alpha selector uses alpha coverage. Fully transparent pixels contribute zero RGB channel values.
+- Added a grouped low-level pixel regression with explicit premultiplied byte values for partial alpha and fully transparent map pixels.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
