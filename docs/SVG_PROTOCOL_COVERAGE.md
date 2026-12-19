@@ -13473,3 +13473,26 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Compare ordinary and non-scaling stroke results with an independent SVG browser.
 
 Protocol acceptance remains pending runtime validation.
+
+### L1895 — pathLength / stroke-dash clause matrix audit
+
+| Semantic area | Current test evidence | Status |
+|---|---|---|
+| Positive/invalid `pathLength` | `TestSVGPathLengthRejectsNonPositiveValues`, `TestSVGPathLengthScaleRejectsInvalidAuthorLengths` | Authored; unverified |
+| Aggregate length, closed edges, multiple subpaths | `TestSVGPathLengthScaleSumsSubpathsAndClosedGeometry`, L1889–L1890 | Authored; unverified |
+| Curve/arc measurement and precision fallback | `TestSVGPathLengthCurveAndArcMeasurementTolerance`, `TestSVGPathLengthMeasurementPathsFallback` | Authored; unverified |
+| Dash parsing, odd-list repetition, limits | Existing dash parser/splitter tests in `stroke_test.go` | Authored; unverified |
+| Dasharray/dashoffset calibration | L1692–L1694, L1889–L1891 | Authored; unverified |
+| Percentage and CSS math components | L1694, `TestStrokeDashOffsetPathLengthComponents` | Authored; unverified |
+| Negative/multi-period phase; per-subpath reset | L1891–L1892 | Authored; unverified |
+| Closed seam merge and true near-seam gap | Existing splitter tests and L1893 | Authored; unverified |
+| Non-uniform transform / non-scaling stroke | Existing horizontal test and L1894 | Authored; unverified |
+
+**Audit result:** source inventory and gap triage complete; no duplicate test added. Remaining targeted gaps are percentage-only/mixed dash-list normative parity, all-zero pattern semantics, and the ordering of pathLength with non-scaling stroke under transforms. These require normative/browser comparison before deciding whether new fixtures or code changes are warranted.
+
+- [ ] Execute focused pathLength and dash tests, including L1889–L1894.
+- [ ] Compare percentage and all-zero dash edge cases with an independent SVG browser.
+- [ ] Compare transformed pathLength + non-scaling-stroke ordering with an independent browser.
+- [ ] Mark clause acceptance only after runtime and interoperability evidence.
+
+This matrix is scoped to pathLength/stroke-dash behavior; it does not claim 100% SVG 1.1 protocol coverage.
