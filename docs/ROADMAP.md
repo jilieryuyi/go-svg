@@ -20313,3 +20313,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The feImage target viewport is square and uses xMaxYMax meet. The test checks bottom-aligned red content and transparent letterbox/outside pixels, exercising viewBox origin translation plus preserveAspectRatio fitting together.
 - Status: regression source committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - Next L2126: add complementary slice/cropping and xMin/xMid alignment cases for nested SVG fragment sources, then validate edge pixels against an independent SVG renderer.
+
+
+### L2126 — Nested feImage viewBox slice alignment and crop matrix
+
+- Added one table-driven public Render regression in the existing filter_test.go for nested SVG fragment sources with a non-zero viewBox origin.
+- Covers xMinYMin slice, xMidYMid slice, and xMaxYMax slice using distinct red/blue source halves, checking alignment-dependent crop results and transparent pixels outside the target viewport.
+- Status: regression source committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- Next L2127: verify nested SVG overflow clipping and fractional viewport edges, then compare raster output with an independent SVG renderer.
