@@ -781,3 +781,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Consolidated the regression in `use_test.go`, the existing Use-specific test module.
 
 **Progress:** regression authored 100%; runtime execution pending; independent browser comparison pending.
+
+
+## L1878 — local fragment reference validation
+
+- Added negative cases for absolute external URL, relative external document URL, bare identifier, malformed percent escape, and empty fragment.
+- Every case includes a local element named `shape`; all must remain unpainted unless the input is a valid local fragment reference.
+- This isolates local-fragment parsing from target lookup and prevents accidental suffix-based matching.
+
+**Progress:** regression authored 100%; runtime execution pending; browser comparison pending.
