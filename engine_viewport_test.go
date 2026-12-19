@@ -22714,3 +22714,65 @@ func TestNestedSVGFilterSemiTransparentContentAlphaVsLuminanceMask(t *testing.T)
 		t.Fatal("opaque black mask should retain alpha-mask content but suppress luminance-mask content")
 	}
 }
+
+
+// L2053: Filter and Mask regions independently extend beyond the target,
+// while the nested SVG viewport remains the final physical clipping boundary.
+func TestNestedSVGFilterAndMaskRegionOverflowAtViewportEdges(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<filter id="overflow-filter" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse"
+					x="-0.2" y="-0.2" width="1.4" height="1.4">
+					<feGaussianBlur stdDeviation="2.25"/>
+				</filter>
+				<mask id="overflow-mask" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="-0.25" y="-0.15" width="1.5" height="1.3" mask-type="alpha">
+					<rect x="0" y="0" width="1" height="1" fill="white" fill-opacity="0.65"/>
+				</mask>
+				<clipPath id="overflow-child-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="5" y="3" width="50" height="34"/>
+				</clipPath>
+				<clipPath id="overflow-viewport-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="20" y="10" width="60" height="40"/>
+				</clipPath>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<g transform="translate(8 4) rotate(10 50 30)">
+		<svg x="20" y="10" width="60" height="40" viewBox="0 0 60 40" overflow="hidden">
+			<rect x="7.5" y="5.25" width="50.5" height="32.5" fill="red"
+				filter="url(#overflow-filter)" mask="url(#overflow-mask)"
+				clip-path="url(#overflow-child-clip)"/>
+		</svg>
+	</g>`)
+	flattened := render(`<g transform="translate(8 4) rotate(10 50 30)">
+		<rect x="27.5" y="15.25" width="50.5" height="32.5" fill="red"
+			filter="url(#overflow-filter)" mask="url(#overflow-mask)"
+			clip-path="url(#overflow-child-clip)" />
+		<rect x="20" y="10" width="60" height="40" fill="none"
+			clip-path="url(#overflow-viewport-clip)"/>
+	</g>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("nested Filter and Mask region overflow differs from equivalent flattened geometry clipped by the viewport")
+	}
+
+	// The semi-transparent mask must leave partially covered pixels rather
+	// than silently becoming a binary clip at the region boundary.
+	var partial int
+	for i := 3; i < len(nested.Pix); i += 4 {
+		if nested.Pix[i] > 0 && nested.Pix[i] < 255 {
+			partial++
+		}
+	}
+	if partial == 0 {
+		t.Fatal("expected partially transparent pixels from the alpha mask and filtered edges")
+	}
+}
