@@ -13683,3 +13683,9 @@ Evidence: engine.go, svg11PropertyAppliesTo, styleProperty, and nodeProperty; fi
 - `feFlood` / `feDropShadow` `flood-color` and `feDiffuseLighting` / `feSpecularLighting` `lighting-color` now resolve CSS custom properties before color parsing and preserve cascade-layer metadata until CSS-wide rollback is applied.
 - Coverage added: layered `var(--missing, red)` fallback, custom-property values for both properties, and `currentColor` for flood color.
 - Status: implementation and regression tests committed; execution status is unverified (no Go test/CI/browser run). `flood-opacity` still needs its own post-substitution cascade path.
+
+
+### L1912 — Filter flood-opacity cascade
+- `flood-opacity` now resolves through the declaration-candidate cascade before alpha parsing in both `feFlood` and `feDropShadow`, including var() fallback, post-substitution `revert` / `revert-layer`, explicit inheritance, and initial/unset handling.
+- Regression coverage: layered custom-property fallback (25% versus lower-layer 90%) through actual SVG rendering.
+- Status: implementation and regression committed; tests have not been executed in this session.
