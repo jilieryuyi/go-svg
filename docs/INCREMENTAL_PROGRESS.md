@@ -905,3 +905,14 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production code changed and no new test file was created.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+## L1891 — pathLength dash-offset sign and multi-period phase
+
+- Added `TestPathLengthCalibrationPreservesNegativeAndMultiPeriodDashOffset` to the existing `stroke_test.go`.
+- Reuses a mixed closed/open path and compares calibrated dash array `2 2` with uncalibrated `4 4`.
+- Negative offset case: `-5` calibrated is compared with `-10` uncalibrated.
+- Multi-period case: `9` calibrated is compared with `18` uncalibrated.
+- Pixel equivalence checks the scaled phase at the renderer boundary, including preservation of the offset sign and offsets beyond one pattern period.
+- No production code changed and no new test file was created.
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
