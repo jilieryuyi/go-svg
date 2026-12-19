@@ -5667,3 +5667,38 @@ func TestCSSRevertLayerInheritanceAndInvalidVarBoundary(t *testing.T) {
   if got!="fallback" { t.Fatalf("resolved value = %q, want use-site fallback; invalid winner must not expose base layer",got) }
  })
 }
+
+
+// L1739: Gradient dependency discovery resolves paint URLs supplied through
+// CSS custom properties inherited from each Use host. The referenced subtree
+// must rebuild the external Gradient in the host's custom-property scope.
+func TestGradientUseHostCustomPropertyDiscoversExternalPaintServer(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8" viewBox="0 0 20 8">
+		<defs>
+			<linearGradient id="shared-paint">
+				<stop offset="0" stop-color="var(--instance-stop)"/>
+				<stop offset="1" stop-color="var(--instance-stop)"/>
+			</linearGradient>
+			<g id="shape"><rect width="10" height="8" fill="var(--instance-paint)"/></g>
+		</defs>
+		<use href="#shape" x="0" style="--instance-paint: url(#shared-paint); --instance-stop: #ff0000"/>
+		<use href="#shape" x="10" style="--instance-paint: url(#shared-paint); --instance-stop: #0000ff"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 8})
+	if err != nil { t.Fatalf("Render(Use-host custom-property Gradient reference): %v", err) }
+	for _, tc := range []struct {
+		name string
+		x int
+		want color.NRGBA
+	}{
+		{name: "first Use host", x: 4, want: color.NRGBA{R: 255, A: 255}},
+		{name: "second Use host", x: 15, want: color.NRGBA{B: 255, A: 255}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := color.NRGBAModel.Convert(img.At(tc.x, 4)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("Use-host custom-property Gradient pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
