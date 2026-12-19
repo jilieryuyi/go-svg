@@ -19436,3 +19436,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** regression source committed; runtime execution, formatting, compilation, full-suite validation, and independent-renderer comparison pending.
 - **Remaining gap:** nested ancestor/child transform composition, singular and near-singular transforms, transformed StrokePaint cache reuse, and exhaustive objectBoundingBox edge cases.
 - **Next L1988:** add nested transform composition coverage for contextual Pattern sampling under positive filterRes; verify that the composed affine matrix is applied exactly once.
+
+
+### L1988 — filterRes Pattern nested transform composition
+
+- Added a public-render regression comparing equivalent Pattern FillPaint scenes where affine transforms are split across an ancestor group and child target versus flattened onto the target.
+- Compares complete RGBA buffers under positive filterRes to detect missing, reordered, or double-applied transform components.
+- **Status:** test source committed; formatting, compilation, focused/full execution, and independent-renderer comparison pending.
+- **Remaining gap:** nested viewport/viewBox composition, transform-list ordering matrix, transform-origin, StrokePaint parity, and near-singular matrices.
+- **Next L1989:** audit nested SVG viewport/viewBox transform composition at the filterRes paint-input boundary and add a paired equivalence regression where supported.
