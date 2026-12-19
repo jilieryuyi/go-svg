@@ -18772,3 +18772,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Each calibrated offset is compared with its exactly scaled uncalibrated equivalent; this guards sign preservation and phase scaling.
 - Reused `stroke_test.go`; no new test file and no production change.
 - Runtime execution and browser comparison remain pending.
+
+## SVG protocol progress — dash phase restart at subpath boundaries (L1892)
+
+- Added a render-level comparison between a single path containing two open subpaths and two separate path elements with identical stroke/dash styling.
+- Pixel equivalence verifies that the dash pattern begins at the authored phase for each subpath rather than carrying the first subpath's residual phase into the next.
+- Kept the regression in `stroke_test.go`; no new test file or production change.
+- Runtime execution and independent-browser comparison remain pending.
