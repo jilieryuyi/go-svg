@@ -54792,3 +54792,40 @@ func TestMorphologyRGBAWithNonOriginBoundsMatchesTranslatedImage(t *testing.T) {
 		})
 	}
 }
+
+
+// L1972: feMorphology's rectangular raster kernel is only exact when its
+// transformed axes remain aligned with the raster axes. Unlike an isotropic
+// Gaussian, even an isotropic morphology neighborhood becomes a diamond under
+// a quarter-turn in device space, so rotated and sheared kernels fail closed.
+func TestMorphologyPrimitiveRadiiTransformContract(t *testing.T) {
+	cases := []struct {
+		name string
+		transform matrix
+		rx, ry float64
+		wantX, wantY float64
+		wantErr bool
+	}{
+		{name: "identity", transform: identity(), rx: 2, ry: 3, wantX: 2, wantY: 3},
+		{name: "nonuniform scale", transform: matrix{a: 2, d: 3}, rx: 2, ry: 3, wantX: 4, wantY: 9},
+		{name: "axis reflection", transform: matrix{a: -2, d: 3}, rx: 2, ry: 3, wantX: 4, wantY: 9},
+		{name: "quarter turn isotropic", transform: matrix{a: 0, b: 1, c: -1, d: 0}, rx: 2, ry: 2, wantErr: true},
+		{name: "quarter turn anisotropic", transform: matrix{a: 0, b: 1, c: -1, d: 0}, rx: 2, ry: 3, wantErr: true},
+		{name: "shear", transform: matrix{a: 1, b: 0.25, c: 0.5, d: 1}, rx: 2, ry: 3, wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gotX, gotY, err := filterPrimitiveDeviceRadii(tc.transform, tc.rx, tc.ry, false)
+			if tc.wantErr {
+				if !errors.Is(err, ErrUnsupportedTransform) {
+					t.Fatalf("filterPrimitiveDeviceRadii error = %v, want ErrUnsupportedTransform", err)
+				}
+				return
+			}
+			if err != nil { t.Fatalf("filterPrimitiveDeviceRadii: %v", err) }
+			if gotX != tc.wantX || gotY != tc.wantY {
+				t.Fatalf("device radii = (%v, %v), want (%v, %v)", gotX, gotY, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
