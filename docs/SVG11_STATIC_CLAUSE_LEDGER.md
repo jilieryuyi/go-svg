@@ -4311,3 +4311,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: each primitive's subregion clips its output before that output becomes CURRENT or a named `result`. A later primitive consuming that result must receive the already-clipped intermediate surface; a wider downstream subregion must not resurrect pixels discarded upstream.
 - Added an invocation-level regression that commits a full-raster surface through a smaller primitive region, resolves the named result, and propagates it into a downstream primitive with a wider output region.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2059 — All-omitted primitive subregion defaults
+
+- Clause focus: when all primitive subregion components are omitted, the primitive's default subregion is derived from its input subregion(s); built-in inputs such as SourceGraphic use the enclosing Filter region. The resolved region is clipped to the Filter region.
+- Added a regression covering narrowed prior-result input, built-in input, boundary intersection, and empty input. Existing L573-L575 coverage addresses independently omitted components.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
