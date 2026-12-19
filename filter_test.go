@@ -48832,11 +48832,7 @@ func TestSVGFilterDisplacementMapViewportCropMatchesFullRenderCrop(t *testing.T)
 		if err != nil {
 			t.Fatalf("Render(viewBox=%q): %v", viewBox, err)
 		}
-		rgba, ok := img.(*image.RGBA)
-		if !ok {
-			t.Fatalf("Render returned %T, want *image.RGBA", img)
-		}
-		return rgba
+		return img
 	}
 	full := render(fullWidth, fullHeight, "0 0 12 8")
 	cropped := render(cropWidth, cropHeight, "4 0 5 8")
