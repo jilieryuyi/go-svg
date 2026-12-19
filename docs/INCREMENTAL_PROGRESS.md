@@ -2239,7 +2239,7 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 ## L2094 — SourceGraphic input clipping at the Filter boundary
 
 - Added `TestSVGFilterDisplacementMapClipsSourceGraphicAtFilterRegionBoundary` to the existing `filter_test.go`.
-- The Filter region is `[2,6)×[0,3)`. A green displacement map samples one pixel left of the region at the first output pixel; that SourceGraphic sample must be transparent. The adjacent in-region sample remains opaque and retains its grayscale value.
+- The Filter region is `[2,6)×[0,3)`. An opaque black displacement map samples one pixel left of the region at the first output pixel; the repeated source rows isolate horizontal clipping, and that SourceGraphic sample must be transparent. The adjacent in-region sample remains opaque and retains its grayscale value.
 - Covers the distinction between clipping filter primitive input images to the Filter region and clipping the final output. No new test file.
 - Specification basis: Filter Effects Level 1 §9.4 says the Filter region is a hard clip on filter primitive input images.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
