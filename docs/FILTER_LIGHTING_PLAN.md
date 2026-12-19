@@ -897,3 +897,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Updated both height-map and output resamplers to preflight all mapped coordinates before the first destination write.
 - Added one consolidated `filter_test.go` regression covering late-coordinate overflow and byte-for-byte destination preservation for both resampling directions.
 - **Status:** implementation and regression source committed; Go execution, full suite, vet, race, and independent-renderer checks remain pending. This closes only the partial-write failure mode, not full Lighting renderer integration.
+
+
+## L25 — Verify affine lattice normals return to device coordinates (2026-12-20)
+
+- Confirmed the lattice-normal helper computes Sobel derivatives in lattice pixel coordinates and applies the inverse-transpose lattice basis, returning a device/raster-space unit normal.
+- Added a consolidated `filter_test.go` analytic plane regression using an offset-origin source, affine rotation/shear, anisotropic kernel spacing, and non-zero surfaceScale. It compares the lattice normal with the expected raster-space plane normal, rather than merely checking finiteness or unit length.
+- This establishes the coordinate contract needed for a safe renderer integration: lattice sampling may be used for height/normal generation, while point/spot positions and distant-light vectors must remain in the same device frame as the returned normal. Surface XY positions for lattice pixels must be mapped through `latticeToRaster` before evaluating positional lights.
+- **Status:** regression source committed; execution remains pending. Full Diffuse/Specular lifecycle integration remains open.
