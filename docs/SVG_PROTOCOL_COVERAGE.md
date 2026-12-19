@@ -15599,3 +15599,10 @@ The current implementation maps kernel offsets through the affine transform whil
 - Added a shared Lighting lattice helper that maps lattice pixel centers back to device-space XY and derives Z from the sampled alpha height map. This is the required coordinate bridge for PointLight and SpotLight surface positions when the renderers adopt lattice sampling.
 - Added focused source regressions for affine mapping, non-zero raster origin, anisotropic lattice intervals, alpha-derived height, and invalid/overflow coordinates.
 - This is preparatory geometry support only. Production Diffuse/Specular dispatch still uses the existing raster-grid renderers; no SVG Lighting protocol coverage is newly marked complete. Runtime execution and independent-renderer validation remain outstanding.
+
+
+### 2026-12-20 — Affine-lattice SpotLight sampling helper
+
+- Added lattice-aware SpotLight pixel-factor evaluation. The 4×4 limiting-cone coverage samples now have a shared geometry path that samples height in lattice coordinates and maps sample XY positions into device space before evaluating light direction and cone falloff.
+- Added source regressions for identity-grid equivalence against the existing raster helper, affine device-space sample mapping, and invalid geometry.
+- This is preparatory implementation only: the production Lighting dispatch has not yet adopted the lattice-aware helper, so no new protocol feature is marked complete. Runtime test execution and independent-renderer validation remain outstanding.
