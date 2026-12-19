@@ -91,7 +91,7 @@ func resolveSVGFilterColorProperty(node *svgNode, key, initial string) string {
 			current = color.Black
 		}
 		resolved := color.NRGBAModel.Convert(current).(color.NRGBA)
-		return fmt.Sprintf("#%02x%02x%02x", resolved.R, resolved.G, resolved.B)
+		return fmt.Sprintf("rgba(%d, %d, %d, %g)", resolved.R, resolved.G, resolved.B, float64(resolved.A)/255)
 	default:
 		if parseColor(value) == nil {
 			// Invalid-at-computed-value declarations become unset; they do
