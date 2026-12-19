@@ -1812,15 +1812,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
 			}
-			scale, xChannel, yChannel, e := parseDisplacementMap(p, dst.Bounds())
+			scale, xChannel, yChannel, e := parseDisplacementMap(p, invocation.context.rasterBounds())
 			if e != nil { return e }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
-			maxDX := math.Abs(scale) * (math.Abs(primitiveUnitsTransform.a)+math.Abs(primitiveUnitsTransform.c)) / 2
-			maxDY := math.Abs(scale) * (math.Abs(primitiveUnitsTransform.b)+math.Abs(primitiveUnitsTransform.d)) / 2
-			if !primitiveUnitsTransform.finite() || !finiteMatrixValue(maxDX) || !finiteMatrixValue(maxDY) ||
-				maxDX > float64(dst.Bounds().Dx())*4 || maxDY > float64(dst.Bounds().Dy())*4 {
-				return fmt.Errorf("SVG feDisplacementMap scale exceeds viewport limit")
+			rasterTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
+			if rasterErr != nil { return rasterErr }
+			maxDX := math.Abs(scale) * (math.Abs(rasterTransform.a)+math.Abs(rasterTransform.c)) / 2
+			maxDY := math.Abs(scale) * (math.Abs(rasterTransform.b)+math.Abs(rasterTransform.d)) / 2
+			if !rasterTransform.finite() || !finiteMatrixValue(maxDX) || !finiteMatrixValue(maxDY) ||
+				maxDX > float64(invocation.context.rasterBounds().Dx())*4 || maxDY > float64(invocation.context.rasterBounds().Dy())*4 {
+				return fmt.Errorf("SVG feDisplacementMap scale exceeds raster limit")
 			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
@@ -1838,7 +1840,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseMap != nil { releaseMap() }
 				return err
 			}
-			displacementMapRGBAWithTransform(out, in1, displacementMap, scale, primitiveUnitsTransform, xChannel, yChannel)
+			displacementMapRGBAWithTransform(out, in1, displacementMap, scale, rasterTransform, xChannel, yChannel)
 			if releaseMap != nil { releaseMap() }
 		case "feDropShadow":
 			dx, e := parseFilterNumber(p.attrs["dx"], 2)
@@ -1972,8 +1974,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseInput != nil { releaseInput() }
 					return matrixErr
 				}
-				stepX := matrix{a: unitMatrix.a * unitX, b: unitMatrix.b * unitX}
-				stepY := matrix{a: unitMatrix.c * unitY, b: unitMatrix.d * unitY}
+				rasterUnitMatrix, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, unitMatrix)
+				if rasterErr != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return rasterErr
+				}
+				stepX := matrix{a: rasterUnitMatrix.a * unitX, b: rasterUnitMatrix.b * unitX}
+				stepY := matrix{a: rasterUnitMatrix.c * unitY, b: rasterUnitMatrix.d * unitY}
 				if !stepX.finite() || !stepY.finite() {
 					release()
 					if releaseInput != nil { releaseInput() }
@@ -1992,7 +2000,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
-			radiusX, radiusY, e = filterPrimitiveDeviceRadii(primitiveUnitsTransform, radiusX, radiusY, false)
+			radiusX, radiusY, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, radiusX, radiusY, false)
 			if e != nil { return e }
 			if radiusX > 32 || radiusY > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
 			operator := strings.TrimSpace(p.attrs["operator"])
@@ -2137,6 +2145,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if colorErr != nil { return colorErr }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
+			rasterPrimitiveUnitsTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
+			if rasterErr != nil { return rasterErr }
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
 			snapshot, _, snapshotErr := allocateAuxiliarySurface()
@@ -2145,7 +2155,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return snapshotErr
 			}
 			copyFilterSurface(snapshot, in1)
-			if err = renderSVGFilterSpecularLightingInternal(out, snapshot, parameters, primitiveUnitsTransform, colorSpace, false); err != nil {
+			if err = renderSVGFilterSpecularLightingInternal(out, snapshot, parameters, rasterPrimitiveUnitsTransform, colorSpace, false); err != nil {
 				release()
 				return err
 			}
@@ -2165,7 +2175,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return snapshotErr
 			}
 			copyFilterSurface(snapshot, in1)
-			if err = renderSVGFilterDiffuseLightingInternal(out, snapshot, parameters, primitiveUnitsTransform, colorSpace, false); err != nil {
+			if err = renderSVGFilterDiffuseLightingInternal(out, snapshot, parameters, rasterPrimitiveUnitsTransform, colorSpace, false); err != nil {
 				release()
 				return err
 			}
