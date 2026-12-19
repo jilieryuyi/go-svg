@@ -45449,11 +45449,15 @@ func TestSVGFilterRasterInvocationCommitsEmptyPrimitiveRegion(t *testing.T) {
 		{name: "zero width", region: image.Rect(9, 10, 9, 12)},
 		{name: "zero height", region: image.Rect(9, 11, 12, 11)},
 		{name: "clipped outside raster", region: image.Rect(20, 20, 22, 22)},
+		{name: "clips pixels outside primitive subregion", region: image.Rect(8, 10, 10, 12)},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			surface := image.NewRGBA(bounds)
+			for i := range surface.Pix {
+				surface.Pix[i] = 0x7f
+			}
 			invocation := &svgFilterRasterInvocation{
 				context: svgFilterSurfaceContext{
 					deviceBounds: image.Rect(0, 0, 4, 3),
@@ -45480,6 +45484,21 @@ func TestSVGFilterRasterInvocationCommitsEmptyPrimitiveRegion(t *testing.T) {
 			}
 			if invocation.primitiveCount != 1 {
 				t.Fatalf("primitive count = %d, want 1", invocation.primitiveCount)
+			}
+			clippedRegion := tt.region.Intersect(bounds)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					offset := surface.PixOffset(x, y)
+					want := uint8(0)
+					if image.Pt(x, y).In(clippedRegion) {
+						want = 0x7f
+					}
+					for channel := 0; channel < 4; channel++ {
+						if got := surface.Pix[offset+channel]; got != want {
+							t.Fatalf("pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got, want)
+						}
+					}
+				}
 			}
 			invocation.Close()
 			if !released {
