@@ -2292,3 +2292,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The test expects gray 36 at x=2 (source x=1.5) and gray 78 at x=3 (source x=3.25), directly exercising bilinear source sampling on both sides of the producer-subregion edge.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2100:** cover partially transparent map pixels, unpremultiplied RGB channel selection, alpha selection, and independent-renderer comparison.
+
+
+## L2115 — Rendered alpha coverage at transformed filter-region edges
+
+- Added `TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha` to the existing `filter_test.go`.
+- Public `Render` coverage asserts exact alpha on both sides of transformed, fractional, half-open filter-region raster bounds for translated non-uniform scaling and horizontal reflection.
+- The source rectangle covers the viewport, isolating filter-region clipping from source-shape coverage. Expected pixel bounds are explicit and derived from transformed rectangle edges with outward floor/ceil rounding.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2116:** run focused execution and compare edge alpha coverage with an independent SVG renderer.
