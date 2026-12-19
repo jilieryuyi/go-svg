@@ -2373,3 +2373,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `1b7229bde8a48adaa7011968b72ee2d1e04a7137`.
 - **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending. No conformance claim.
 - **Next L2132:** compare fractional feImage primitive-subregion edge coverage with an independent SVG implementation before altering the current outward-rounded raster clipping.
+
+## L2132 — percentage-valued feImage primitive subregion clipping
+
+- Added `TestFeImagePercentagePrimitiveSubregionClipsReferencedSVGOverflow` to `filter_test.go`; no additional test file.
+- Covers percentage x/y/width/height resolution on a 12×10 viewport (`1.5, 2, 6, 5` user-space bounds) and overflow-visible referenced SVG content. Verifies intersecting raster edge pixels are retained and wholly external pixels remain transparent.
+- Normative reference: Filter Effects §9.4, https://www.w3.org/TR/filter-effects/#FilterPrimitiveSubRegion.
+- Commit: `12ebda09f315c85ae5c083693b0f2fde2027e5b1`.
+- **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending. No conformance claim.
+- **Next L2133:** test clipping through a non-identity target transform and filterRes raster mapping; establish reference-renderer edge behavior before production changes.
