@@ -47764,3 +47764,58 @@ func TestSVGFilterPositiveFilterResPatternNestedViewportNonzeroViewBoxOrigin(t *
 		}
 	}
 }
+
+
+// L1995: child geometry offset from a nonzero viewBox origin must retain
+// the same transformed bounds, and therefore the same objectBoundingBox
+// Pattern mapping, as an explicitly flattened target.
+func TestSVGFilterPositiveFilterResPatternNestedViewportNonzeroViewBoxChildOffset(t *testing.T) {
+	render := func(nested bool) image.Image {
+		var target string
+		if nested {
+			target = `<svg x="8" y="6" width="12" height="8" viewBox="3 2 6 2" preserveAspectRatio="xMidYMid meet">
+				<rect x="4" y="2.5" width="3" height="1" fill="url(#contextual)"/>
+			</svg>`
+		} else {
+			// x: 8+(4-3)*2=10; y: 8+(2.5-2)*2=9.
+			// The child becomes a 6x2 target after the meet transform.
+			target = `<rect x="10" y="9" width="6" height="2" fill="url(#contextual)"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="28" filterRes="72 56">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 36, Height: 28})
+		if err != nil {
+			t.Fatalf("Render nested=%v nonzero viewBox child offset Pattern: %v", nested, err)
+		}
+		return img
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("nested child-offset bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+				t.Fatalf("nested nonzero-origin child-offset Pattern differs at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+			}
+		}
+	}
+	// The transformed child occupies x=[10,16), y=[9,11).
+	for _, point := range [][2]int{{9, 10}, {16, 10}, {12, 8}, {12, 11}} {
+		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("nonzero-origin child-offset exterior pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
