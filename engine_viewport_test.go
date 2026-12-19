@@ -22547,3 +22547,49 @@ func TestNestedSVGObjectBoundingBoxMaskIntersectsClipPathUnderTransform(t *testi
 		t.Fatal("nested SVG objectBoundingBox Mask and ClipPath intersection differs from equivalent flattened target under ancestor transform")
 	}
 }
+
+
+// L2050: Filter output and Mask compositing must retain equivalent bounds
+// when the target is rendered through a nested SVG viewport.
+func TestNestedSVGObjectBoundingBoxMaskAndFilterRegionEquivalence(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<mask id="bbox-mask" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="-0.1" y="-0.1" width="1.2" height="1.2" mask-type="alpha">
+					<rect x="0" y="0" width="0.72" height="1" fill="white"/>
+				</mask>
+				<filter id="bbox-filter" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse"
+					x="-0.2" y="-0.2" width="1.4" height="1.4">
+					<feGaussianBlur stdDeviation="1.25"/>
+				</filter>
+				<clipPath id="nested-filter-viewport" clipPathUnits="userSpaceOnUse">
+					<rect x="20" y="10" width="60" height="40"/>
+				</clipPath>
+				<clipPath id="flat-filter-viewport" clipPathUnits="userSpaceOnUse">
+					<rect x="20" y="10" width="60" height="40"/>
+				</clipPath>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<g transform="translate(7 4) rotate(9 48 30)">
+		<svg x="20" y="10" width="60" height="40" viewBox="0 0 60 40" overflow="hidden">
+			<rect x="9.25" y="7.5" width="42.5" height="26.25" fill="red"
+				filter="url(#bbox-filter)" mask="url(#bbox-mask)"/>
+		</svg>
+	</g>`)
+	flattened := render(`<g transform="translate(7 4) rotate(9 48 30)">
+		<rect x="29.25" y="17.5" width="42.5" height="26.25" fill="red"
+			filter="url(#bbox-filter)" mask="url(#bbox-mask)" clip-path="url(#flat-filter-viewport)"/>
+	</g>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("nested SVG objectBoundingBox Mask and Filter region differ from equivalent flattened geometry with viewport clipping")
+	}
+}
