@@ -9858,3 +9858,36 @@ func TestUseHrefPrecedenceOverXLinkHref(t *testing.T) {
 		})
 	}
 }
+
+
+// L1878: <use> accepts only valid local fragment references; external document
+// URLs, bare identifiers, and malformed fragment escapes must not bind to a
+// coincidentally named local element.
+func TestUseRejectsNonLocalAndMalformedReferences(t *testing.T) {
+	tests := []struct {
+		name string
+		href string
+	}{
+		{name: "absolute external URL", href: "https://example.invalid/asset.svg#shape"},
+		{name: "relative external document URL", href: "asset.svg#shape"},
+		{name: "bare identifier without fragment marker", href: "shape"},
+		{name: "malformed percent escape", href: "#shape%ZZ"},
+		{name: "empty fragment", href: "#"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+				<defs><rect id="shape" width="12" height="10" fill="red"/></defs>
+				<use href="` + tt.href + `"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+			if got.A != 0 {
+				t.Fatalf("reference %q unexpectedly resolved to local #shape: %#v", tt.href, got)
+			}
+		})
+	}
+}
