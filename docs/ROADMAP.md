@@ -19284,3 +19284,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** feOffset source audit and focused regression source complete; formatting, compilation, test execution, runtime positive-filterRes, and independent-renderer comparison pending.
 - **Boundary:** this is an operator-level coordinate audit, not end-to-end filterRes enablement. The top-level invocation remains identity-raster.
 - **Next L1961:** migrate feGaussianBlur kernel deviations and sampling into raster pixels, preserving anisotropic and affine transform behavior and edge-mode semantics.
+
+
+### L1961 — feGaussianBlur raster-pixel deviation conversion
+
+- Added a helper that composes primitive user-to-device and invocation user-to-raster transforms before deriving separable Gaussian radii in raster pixels.
+- Updated feGaussianBlur execution to use invocation raster radii, including independent X/Y scaling for non-uniform raster dimensions.
+- General shear and anisotropic rotation are explicitly rejected by the existing separable-kernel transform constraints; no inaccurate scalar approximation is used.
+- Added grouped tests in `filter_test.go` for 2x/3x raster scaling and unsupported shear rejection.
+- **Status:** source and regression test source complete; formatting, compile, test execution, full pipeline, and renderer comparison pending.
+- **Boundary:** positive `filterRes` remains unavailable until all primitive operators, blur support regions, source materialization, and final composition use the same raster coordinate system.
+- **Next L1962:** validate Gaussian edge-mode sampling/support regions in raster coordinates and migrate feDropShadow's blur radius conversion.
