@@ -20501,3 +20501,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This is a cross-consumer consistency regression, not proof that every SVG ID lexical constraint is validated. XML parser ID typing/duplicate-ID behavior still requires a separate source audit.
 - **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
 - **Next L2150:** audit XML parsing and document ID indexing for empty IDs, duplicate IDs, and non-ASCII IDs; determine the normative behavior and verify all reference consumers use the same winning document target.
+
+
+### L2150 — XML ID parsing and document index audit
+
+- Audited `parseSVG` in `engine.go`: it preserves the unqualified `id` attribute value as parsed XML character data; namespace-qualified attributes are stored under an expanded-name key and do not alias the unqualified `id`.
+- Audited the document ID collector in the root render path: it indexes only non-empty `n.attrs["id"]` values and walks the tree in document order. Repeated values overwrite earlier map entries, so the final occurrence wins.
+- The collector does not normalize, trim, percent-decode, or validate ID lexical syntax. This is distinct from URI fragment decoding, which happens at reference resolution. Existing parser tests already cover preservation of whitespace and separation of namespaced `id` from unqualified `id`; no duplicate test file or speculative production validation was added.
+- **Gap:** the parser does not appear to enforce SVG's ID lexical constraints at the XML boundary. Whether this renderer should reject invalid ID values or simply leave them unaddressable needs a normative clause review and cross-consumer behavior tests before changing behavior. Empty IDs are omitted from the lookup index; duplicate IDs use last-in-document-order wins as a deterministic recovery policy.
+- **Status:** source audit complete; normative conformance decision and additional runtime tests pending. No implementation change.
+- **Next L2151:** compare duplicate-ID resolution across Gradient, Pattern, clipPath, mask, filter, marker, `use`, and `feImage` consumers; find any collectors that bypass the final document ID map or keep stale earlier definitions.
