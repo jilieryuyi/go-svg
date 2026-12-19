@@ -14081,3 +14081,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **feOffset:** primitive-unit `dx/dy` are transformed to device displacement and converted to invocation raster displacement by inverting the raster-to-device linear matrix before fractional bilinear sampling. Matrix translation does not affect vectors; non-uniform scale and shear/rotation are accounted for.
 - **Evidence:** feOffset branch in `filter.go`, `svgFilterDeviceVectorToRaster`, `offsetRGBAFloat`, and the affine extension to `TestSVGFilterDeviceVectorToRaster` in `filter_test.go`.
 - **Assessment:** operator-level coordinate path and source regression coverage audited. Runtime test execution and end-to-end non-identity filterRes support remain unverified; no positive-filterRes conformance claim is made.
+
+
+## Incremental conformance evidence — L1961
+
+- **feGaussianBlur deviation units:** execution now composes the invocation raster transform with the primitive-units transform before converting `stdDeviation` to X/Y raster-pixel radii. Non-uniform raster scale is handled per axis.
+- **Affine constraint:** the current separable Gaussian kernel rejects general shear and anisotropic rotation rather than approximating an elliptical/non-separable blur incorrectly.
+- **Evidence:** `svgFilterRasterPrimitiveRadii`, the feGaussianBlur execution branch, and `TestSVGFilterRasterPrimitiveRadiiUseRasterPixelScale` / `TestSVGFilterRasterPrimitiveRadiiRejectUnsupportedShear` in `filter_test.go`.
+- **Assessment:** source migration and focused test source are present. Formatting, compilation, test execution, full non-identity filter pipeline, and independent-renderer comparison remain pending; no positive-filterRes conformance claim is made.
