@@ -19694,3 +19694,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Plan:** verify SVG 1.1 §14.3.5: properties inherit into a clipPath from its document-tree ancestors, but not from the referencing graphics element. Cover inherited `clip-rule`, inherited `visibility`, and custom-property resolution when resource and target ancestor values conflict.
 - **Tests:** add three focused raster subtests to `engine_viewport_test.go`; no new test file. Existing L2012 coverage continues to verify the separate `<use>` instance inheritance boundary under §5.6.
 - **Status:** regression source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
+
+
+### L2015 — ClipPath resource/child clip-path composition
+
+- **Plan:** enforce SVG 1.1 §14.3.5 distinctions: a clip-path on the clipPath resource intersects its aggregate silhouette; a clip-path on one child clips that child's silhouette before sibling OR; clipping paths on document ancestors of the clipPath do not propagate into the resource.
+- **Tests:** add three raster subtests to the existing \`engine_viewport_test.go\`; no new test file.
+- **Implementation review:** current \`engine.go\` already has a resource-level intersection pass and renders each child through the ordinary clip pipeline. This task first adds focused regressions to verify those paths and ancestor isolation before changing implementation.
+- **Status:** regression source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
