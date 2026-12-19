@@ -13725,3 +13725,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Corrected the L1916 helper to derive the filter resource's full computed style using `svgComputedStyleForNode(filter)`. This includes custom properties inherited from ancestors (`svg`, `g`, `defs`) instead of starting with an empty style at the filter node.
 - Extended the existing `filter_test.go` regression table with an ancestor/root custom-property case. Tests remain consolidated; no new file.
 - Source and tests committed; formatting, compilation, Go tests, vet, and browser comparison remain unverified. Next L1918 audits feImage referenced-subtree cycle scans and remaining raw display consumers.
+
+
+## L1918 — feImage referenced-subtree computed display
+
+- Cycle scanning now checks display through `svgNodeDisplayNone` with the referenced node's original DOM ancestor computed style, rather than raw `nodeProperty`. This preserves inherited custom properties and CSS `var()` fallback behavior for referenced subtree visibility.
+- Added ancestor-custom-property and `var()` fallback regression cases to existing `filter_test.go`; no new test file.
+- Scope note: this fixes cycle-validation visibility; it is not a claim that every `<use>` shadow-tree inheritance behavior is complete. Formatting, compilation, tests, vet, and browser comparison remain unverified. Next L1919 audits filter non-inherited CSS property consumers.
