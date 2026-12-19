@@ -4092,3 +4092,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: affine transform-space correctness for nested SVG viewport overflow clipping under non-uniform scaling and horizontal skew.
 - Added paired visible/hidden cases for `scale(2 1)` and `skewX(30)`, checking transformed exterior paint and retained interior paint.
 - **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2007 — Nested viewport overflow and child clipPath intersection
+
+- Clause focus: independent composition of nested SVG viewport overflow clipping and a child geometry's clipPath.
+- Added equivalent crossing-strip clipPath cases for `userSpaceOnUse` and `objectBoundingBox`. Assertions distinguish the clipPath-only exterior, the intersection of both clips, and the area outside the clipPath.
+- **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
