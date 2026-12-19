@@ -14325,3 +14325,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Planned regression for two nested SVG viewports, each with its own placement/viewBox mapping, under an ancestor transform list; compare with the equivalent flattened geometry and retain positive-filterRes Pattern FillPaint.
 - Test location: existing `filter_test.go`; no new test file.
 - **Coverage status:** plan 100%; source audit 0%; regression authoring 0%; runtime 0%; independent renderer 0%; acceptance 0%.
+
+
+### L1999 progress update
+
+- Added `TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition` in the existing `filter_test.go`.
+- Covers two nested viewport mappings (including the inner negative viewBox origin), ancestor transform-list composition, positive-filterRes Pattern FillPaint, objectBoundingBox Pattern content, full pixel comparison against flattened geometry, visible paint, and transparent exterior points.
+- The flattened target is (62,32) with dimensions 18x8 based on the composed viewport and ancestor matrices.
+- **Coverage status:** regression authoring 100% (source committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
