@@ -865,3 +865,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Samples outside the lattice use transparent black. The helper validates matching raster/lattice bounds and finite mappings.
 - Added grouped tests for identity pixel-exact round trips, affine resampling with premultiplied-alpha invariants, and invalid input rejection.
 - **Status:** output-resampling primitive and tests added. The independent-lattice path is still not integrated into either renderer; light geometry/coordinates must be mapped consistently before renderer integration. Tests pending.
+
+
+## L21 — Reconcile affine lattice helpers with renderer integration (2026-12-20)
+
+- The repository contains lattice geometry, alpha-height resampling, lattice-space Sobel normal, and output-resampling helper functions, with grouped source regressions in `filter_test.go`.
+- These helper functions are **not yet proven to be wired into the production Diffuse/Specular renderer path**. L15–L18's statements that renderer integration remains outstanding are still the controlling status; helper presence alone is not completed implicit-grid conformance.
+- Next implementation task: trace the common lighting dispatch and integrate a single bounded lattice lifecycle for both diffuse and specular rendering, including transformed light/surface coordinates and correct temporary-surface accounting. Preserve transactional destination behavior on every failure path. Add end-to-end Render regressions in `filter_test.go` for filterRes, rotation, shear, reflection, anisotropic kernel intervals, non-zero origins, and clipping.
+- **Status:** helper primitives implemented; production integration, execution, and independent-renderer acceptance open.
