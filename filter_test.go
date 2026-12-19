@@ -54937,3 +54937,37 @@ func TestConvolvePrimitiveUnitMatrixRejectsDegenerateObjectBoundingBox(t *testin
 		t.Fatal("objectBoundingBox primitiveUnits must reject a target without positive-area bounds")
 	}
 }
+
+
+// L2226: the two-dimensional morphology window treats every sample beyond
+// the finite input surface as transparent black, including diagonal corners.
+func TestMorphologyTwoDimensionalFiniteSurfaceCorners(t *testing.T) {
+	bounds := image.Rect(-3, 4, 2, 9)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{R: 80, G: 120, B: 200, A: 255})
+		}
+	}
+	tmp := image.NewRGBA(bounds)
+	dilated := image.NewRGBA(bounds)
+	eroded := image.NewRGBA(bounds)
+	morphologyRGBA(dilated, tmp, src, 1, 1, true)
+	morphologyRGBA(eroded, tmp, src, 1, 1, false)
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			if got, want := dilated.RGBAAt(x, y), (color.RGBA{R: 80, G: 120, B: 200, A: 255}); got != want {
+				t.Fatalf("dilate pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+			edge := x == bounds.Min.X || x == bounds.Max.X-1 || y == bounds.Min.Y || y == bounds.Max.Y-1
+			want := color.RGBA{R: 80, G: 120, B: 200, A: 255}
+			if edge {
+				want = color.RGBA{}
+			}
+			if got := eroded.RGBAAt(x, y); got != want {
+				t.Fatalf("erode pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			}
+		}
+	}
+}

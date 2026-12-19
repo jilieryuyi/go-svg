@@ -407,3 +407,7 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Repaired the nested clip viewport fixture using an explicitly nested composite literal.
 - Relevant commits: `dd549a6`, `f361a05`, `3a3ea9a` (plus earlier targeted scanner/fixture repairs).
 - This is a compile-recovery effort only; SVG conformance status is unchanged. Exact current-head Actions run `50552983110` is queued/pending and has not yet validated these repairs.
+
+
+
+L2226 update (2026-12-20): added `TestMorphologyTwoDimensionalFiniteSurfaceCorners` to the existing consolidated `filter_test.go`. It checks both dilation and erosion over a non-origin 5×5 finite input with a 2D 3×3 neighborhood: dilation must retain the constant surface at all corners, while erosion must treat out-of-surface horizontal/vertical samples as transparent black and clear the complete outer border. This complements the prior one-axis edge cases and rectangular-window oracle; authored only, not executed. Transformed primitive-coordinate kernels and periodic/infinite inputs remain separate open contracts.
