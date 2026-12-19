@@ -19189,3 +19189,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This is still preparatory: `applySVGFilter` continues to reject positive `filterRes`; no end-to-end filterRes support is claimed.
 - **Status:** invocation ownership and helper tests authored; formatting, compilation, runtime tests, vet, and independent-renderer comparison pending.
 - **Next L1941:** migrate SourceGraphic and primary input lookup into this invocation object without changing the existing device-space behavior when filterRes is omitted.
+
+
+### L1941 — applySVGFilter SourceGraphic ownership migration
+
+- Wired the invocation state into the existing no-filterRes path with an identity raster context.
+- SourceGraphic allocation/release and SourceGraphic/SourceAlpha lookup now use invocation-owned state; focused regression tests cover non-zero-origin bounds and budget cleanup.
+- CURRENT/named-result maps and primitive execution remain on the legacy device-space path. Positive filterRes remains rejected until all primitive operations and final composition are migrated.
+- **Status:** source ownership/lookup integration and regression authoring complete; formatting, compilation, runtime tests, vet, and reference-renderer comparison pending.
+- **Next L1942:** migrate CURRENT and named-result surfaces/regions to invocation-owned state.
