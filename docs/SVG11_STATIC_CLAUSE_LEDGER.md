@@ -4495,3 +4495,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added grouped public-Render coverage in the existing `filter_test.go` for R/G/B/A selectors using a zero-opacity colored flood input. Selector outputs are expected to agree because all four channels are zero.
 - Specification basis: Filter Effects Level 1, filter intermediate image representation and DisplacementMap channel selection.
 - **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2106 — DisplacementMap channel semantics across a sharp alpha boundary
+
+- Clause focus: channel selection at adjacent zero-alpha and partially transparent pixels; RGB channel values are unassociated while alpha remains the coverage channel.
+- Added grouped public-Render cases for R and A selectors over a merged transparent/half-opacity map, asserting distinct samples on the partially transparent side and matching zero-channel behavior on the transparent side.
+- Specification basis: Filter Effects Level 1, DisplacementMap channel selection and intermediate image alpha representation.
+- **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
