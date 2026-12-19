@@ -13161,3 +13161,16 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### custom-property inheritance into SVG <use> instances (L1869)
+
+- [x] A custom property declared on the `<use>` host is consumed by a referenced rectangle's `rx`/`ry` declarations.
+- [x] A rendered `<use>` instance is compared pixel-for-pixel with equivalent expanded geometry.
+- [x] Sibling instances with different custom-property values are checked for cross-instance isolation.
+- [ ] Execute focused L1869 Go regressions.
+- [ ] Run the complete `go test ./...` suite and `go vet ./...`.
+- [ ] Compare the instance-tree inheritance cases with an independent browser.
+- [ ] Resolve any demonstrated mismatch before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.
