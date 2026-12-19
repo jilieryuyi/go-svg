@@ -1581,3 +1581,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
 - Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
+
+
+## L1995 — offset child in nonzero viewBox
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportNonzeroViewBoxChildOffset` to the existing `filter_test.go`.
+- Keeps `viewBox="3 2 6 2"` and positions the child at `x=4,y=2.5`, offset from the viewBox origin.
+- Explicitly derives the mapped target as `x=10,y=9,width=6,height=2` under the meet transform.
+- Compares every output pixel against the flattened target using positive-filterRes Pattern FillPaint and checks representative exterior pixels remain transparent.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L1996:** cover a negative nonzero viewBox origin and an offset child, checking that signed origin translation and Pattern mapping remain aligned.
+
+### L1995 verification update
+
+- Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
+- Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
