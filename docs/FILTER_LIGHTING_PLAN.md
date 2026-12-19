@@ -746,3 +746,13 @@ The replacement lighting sampler must not infer implicit-grid edge classes from 
 Important coordinate distinction: `kernelUnitLength` spacing is in primitive units, while `filterRes` controls the active intermediate raster density. Treating either as a replacement for the other is incorrect. Do not assume that the current direct transformed-tap method is equivalent for fractional, rotated, reflected, or sheared mappings.
 
 **Still unresolved before implementation:** exact lattice-origin/pixel-center alignment at fractional filter-region origins; how the specification's implicit grid behaves when a transformed filter region is a parallelogram; whether edge tables are applied at the clipped filter-region boundary or the finite resampled input's actual support; and reference-renderer interpolation behavior. Resolve these with targeted fixtures before committing to a production sampler.
+
+
+#### L8 design checkpoint — implicit default spacing (2026-12-20)
+
+- Current parser initializes `kernelUnitX` and `kernelUnitY` to primitive-unit values `1, 1` when the attribute is absent.
+- SVG 1.1 §15.13 explicitly says that when `kernelUnitLength` is absent, the default is one pixel in the offscreen bitmap (a pixel-based coordinate system). SVG 1.1 §15.14 applies the same implicit-grid/resample principle to diffuse lighting and says the Sobel deltas are determined by the explicit or implicit `kernelUnitLength`.
+- Consequently, an explicit `filterRes` can make the omitted-attribute default differ from one primitive unit. The parser cannot resolve this correctly by itself: the default depends on the active filter raster mapping and must be resolved at invocation time.
+- Add an explicit `kernelUnitLengthSpecified` bit (or equivalent optional representation) to preserve whether the author supplied the attribute. At lighting dispatch, resolve the omitted case against the current offscreen raster pixel grid; do not overload `1,1` to mean both “one primitive unit” and “one raster pixel”.
+- Under rotated/sheared/non-uniform mappings, a raster-pixel-aligned default grid cannot generally be represented by merely changing two scalar kernel spacings while retaining the primitive-unit transform. The sampling grid and normal-coordinate transform must be modeled separately.
+- **Status:** discrepancy identified; production correction 0%; tests and runtime verification 0%.
