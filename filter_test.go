@@ -49210,3 +49210,53 @@ func TestSVGFilterDisplacementMapPublicSelectorsUsePartialAlphaChannels(t *testi
 		})
 	}
 }
+
+// L2086: the transparent exterior of a displacement map has zero channel
+// values. Verify this through public Render for RGB and Alpha selectors, and
+// contrast it with an opaque red map pixel inside the producer's subregion.
+func TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels(t *testing.T) {
+	for _, selector := range []string{"R", "G", "B", "A"} {
+		t.Run(selector, func(t *testing.T) {
+			var source strings.Builder
+			for x := 0; x < 9; x++ {
+				value := x * 24
+				fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+					x, value, value, value)
+			}
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+				<defs><filter id="transparent-map-exterior" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+					<feFlood x="3" y="0" width="3" height="3" flood-color="red" result="map"/>
+					<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+						xChannelSelector="%s" yChannelSelector="A"/>
+				</filter></defs>
+				<g filter="url(#transparent-map-exterior)">%s</g>
+			</svg>`, selector, source.String())
+
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 9, 3
+			img, err := Render([]byte(svg), opts)
+			if err != nil {
+				t.Fatalf("Render(selector=%s): %v", selector, err)
+			}
+
+			// Outside the flood subregion the map is transparent black, so
+			// every selector is zero and x=1 samples source x=0 (scale=2).
+			gotExterior := img.RGBAAt(1, 1)
+			if gotExterior.R > 2 || gotExterior.G > 2 || gotExterior.B > 2 || gotExterior.A < 250 {
+				t.Errorf("transparent map exterior at (1,1) = %#v, want opaque black source sample", gotExterior)
+			}
+
+			// Inside the red map subregion, R=255 and A=255, so the same
+			// destination samples source x=5 (x=4 plus one pixel).
+			gotInterior := img.RGBAAt(4, 1)
+			wantInterior := uint8(5 * 24)
+			if delta := int(gotInterior.R) - int(wantInterior); delta < -2 || delta > 2 {
+				t.Errorf("opaque map interior R at (4,1) = %d, want %d ±2", gotInterior.R, wantInterior)
+			}
+			if gotInterior.A < 250 {
+				t.Errorf("opaque map interior alpha = %d, want opaque", gotInterior.A)
+			}
+		})
+	}
+}
