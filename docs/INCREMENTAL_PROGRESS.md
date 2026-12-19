@@ -2020,3 +2020,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The end-to-end SVG regression and planning records are committed to `main` and read back.
 - Formatting, compilation, focused execution, and full-suite execution remain pending.
 - Existing CI failures remain temporarily waived per project instruction and are not counted as passing verification.
+
+
+## L2063 — Composite and DisplacementMap named-input rendering
+
+- Added `TestSVGFilterCompositeAndDisplacementMapNamedInputUnionsRender` to the existing `filter_test.go`.
+- Exercises actual `Render` calls for `feComposite operator="over"` and `feDisplacementMap scale="0"`, both consuming two disjoint named `feFlood` results.
+- Checks the Composite retains both colored operands; DisplacementMap retains its primary source; both cases preserve the transparent gap and Filter exterior.
+- **Status:** test source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2064:** verify nonzero displacement sampling across the map input's own subregion boundaries and compare partial output against a full-render crop.
+
+
+### L2063 verification update
+
+- End-to-end SVG test and plan records are committed to `main`; files were read back.
+- Formatting, compilation, and test execution remain pending; no runtime pass is claimed.
