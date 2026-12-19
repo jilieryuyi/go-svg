@@ -15502,3 +15502,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Source inspection covered turbulence, convolution, blend, and morphology primitive attributes across preflight and raster execution. Explicit empty values are rejected for the audited required enumerations/parameters, while omitted attributes preserve defaults. Shared enum parsing is used in both preflight and render for blend/morphology.
 - No source changes or duplicate tests warranted; existing grouped tests remain in `filter_test.go`.
 - CI run #17308 is queued with no executed steps. L2186 remains authored-only, not verified. Independent renderer comparison also remains pending; no 100% conformance claim.
+## L2188 — feComponentTransfer table/discrete list semantics
+
+- Implemented the normative distinction for `tableValues`: an empty or omitted list yields identity for `type="table"`; an empty or omitted list is rejected for `type="discrete"`, which otherwise has no step output to select.
+- Added grouped parser regressions in `filter_test.go`; removed stale invalid-render fixtures for the valid omitted-table case.
+- Source: W3C Filter Effects Module Level 1, `tableValues` definition: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-tablevalues
+- **Evidence status:** implementation and tests authored, not executed. No CI run is currently associated with the latest source/test SHA; previous run #17308 remained queued. Not a conformance sign-off.
