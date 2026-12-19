@@ -19463,3 +19463,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** test source committed; formatting, compilation, focused/full tests, and independent-renderer comparison pending.
 - **Remaining gap:** other alignment keywords, slice behavior, viewport overflow/clipping, nonzero viewBox origins, and nested transform composition.
 - **Next L1991:** cover `preserveAspectRatio="xMaxYMax meet"` and verify bottom/right alignment and corresponding letterbox bands.
+
+
+### L1991 — xMaxYMax meet alignment at filterRes Pattern input
+
+- Added a paired regression for `preserveAspectRatio="xMaxYMax meet"` with mismatched viewport/viewBox aspect ratios, comparing bottom/right-aligned nested content against flattened geometry.
+- Compares complete output pixels under positive-filterRes Pattern FillPaint and checks representative top/left letterbox pixels remain transparent.
+- **Status:** test source committed; formatting, compilation, focused/full tests, and independent-renderer comparison pending.
+- **Remaining gap:** remaining meet alignments, slice, clipping/overflow, nonzero viewBox origins, and nested transform composition.
+- **Next L1992:** cover `preserveAspectRatio="xMinYMin slice"` with a mismatched aspect ratio and explicit viewport clipping.
