@@ -2492,3 +2492,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Kept the cases alongside the existing feImage integration tests; no new test file.
 - **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Runtime-unverified.
 - **Next L2146:** cover valid UTF-8 fragment references containing reserved characters and confirm percent-decoding does not reinterpret literal plus signs or alter ID matching.
+
+## L2146 — percent-encoded plus in feImage fragment
+
+- Added an end-to-end `Render` regression in the existing `filter_test.go`: the document ID is `icon+name`, while `feImage` references it as `#icon%2Bname`.
+- Verifies percent decoding preserves the literal plus sign through document ID lookup and final filter raster output. Complements the existing raw-plus integration case.
+- No new test file.
+- **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Runtime-unverified.
+- **Next L2147:** review percent-encoded reserved delimiters and ensure fragment parsing decodes only the identifier component without accepting external-document references.
