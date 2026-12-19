@@ -18893,3 +18893,10 @@ This is a source-level cascade-contract gap, not yet a demonstrated pixel-level 
 **Progress:** consumer path traced for stop-color/stop-opacity 100%; source-level gap identified; regression and production fix 0%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
 
 - **Next:** L1908 — build a stop-specific cascade resolver retaining candidate metadata through var() substitution, then add focused layered rollback/currentColor/href-template regressions in existing `paint_test.go`.
+
+
+### L1908 — Gradient stop cascade rollback
+
+- Implemented a stop-specific candidate resolver for stop-color and stop-opacity, preserving cascade metadata through var() substitution and layer rollback. Presentation hints remain lower-priority candidates; author revert and exhausted cascades use non-inherited initial values.
+- Added focused inline rollback, presentation hint, revert, invalid substitution and ordinary override cases in paint_test.go. No new test file.
+- Source-level implementation and test cases added; Go tests, browser comparison and CI verification have not been run. Layered stylesheet, currentColor and href-template regression coverage remain to be expanded before claiming full coverage.
