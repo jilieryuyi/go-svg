@@ -9965,3 +9965,22 @@ func TestUsePercentEscapeHexCaseAndDecodedHyphen(t *testing.T) {
 		})
 	}
 }
+
+
+// L2154: use resolves its fragment against the final document ID target,
+// including when a later graphics element replaces an earlier target.
+func TestUseUsesFinalDuplicateIDTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<g id="shared"><rect width="4" height="4" fill="red"/></g>
+			<g id="shared"><rect width="4" height="4" fill="blue"/></g>
+		</defs>
+		<use href="#shared" x="2" y="1"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil { t.Fatalf("Render use final duplicate ID target: %v", err) }
+	got := img.RGBAAt(3, 2)
+	if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+		t.Fatalf("use pixel = %#v, want opaque blue from final duplicate ID target", got)
+	}
+}
