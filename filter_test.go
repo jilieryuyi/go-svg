@@ -23065,6 +23065,69 @@ func TestSVGFilterLightingImplicitKernelUnitsUseFilterResMapping(t *testing.T) {
 	}
 }
 
+
+func TestSVGFilterLightingSamplingLatticeAffineGeometry(t *testing.T) {
+	rasterBounds := image.Rect(13, 19, 43, 37)
+	transforms := []struct {
+		name string
+		transform matrix
+	}{
+		{name: "rotation and shear", transform: matrix{a: 0.8, b: 0.6, c: -0.35, d: 1.1, e: 5, f: -3}},
+		{name: "reflection", transform: matrix{a: -1.2, b: 0.25, c: 0.4, d: 0.9}},
+		{name: "nonuniform scale", transform: matrix{a: 2, d: 0.5}},
+	}
+	for _, testCase := range transforms {
+		t.Run(testCase.name, func(t *testing.T) {
+			lattice, err := newSVGFilterLightingSamplingLattice(rasterBounds, testCase.transform, 0.75, 1.4)
+			if err != nil {
+				t.Fatalf("create affine sampling lattice: %v", err)
+			}
+			anchorX, anchorY := float64(rasterBounds.Min.X)+0.5, float64(rasterBounds.Min.Y)+0.5
+			gotAnchorX, gotAnchorY := lattice.latticeToRaster.point(0.5, 0.5)
+			if math.Abs(gotAnchorX-anchorX) > 1e-10 || math.Abs(gotAnchorY-anchorY) > 1e-10 {
+				t.Fatalf("first lattice pixel center = (%v,%v), want (%v,%v)", gotAnchorX, gotAnchorY, anchorX, anchorY)
+			}
+			for _, point := range [][2]float64{
+				{float64(rasterBounds.Min.X), float64(rasterBounds.Min.Y)},
+				{float64(rasterBounds.Max.X), float64(rasterBounds.Min.Y)},
+				{float64(rasterBounds.Min.X), float64(rasterBounds.Max.Y)},
+				{float64(rasterBounds.Max.X), float64(rasterBounds.Max.Y)},
+				{float64(rasterBounds.Min.X) + 8.25, float64(rasterBounds.Min.Y) + 6.75},
+			} {
+				lx, ly := lattice.rasterToLattice.point(point[0], point[1])
+				rx, ry := lattice.latticeToRaster.point(lx, ly)
+				if math.Abs(rx-point[0]) > 1e-9 || math.Abs(ry-point[1]) > 1e-9 {
+					t.Fatalf("affine lattice round trip (%v,%v) = (%v,%v)", point[0], point[1], rx, ry)
+				}
+			}
+			if lattice.bounds.Empty() {
+				t.Fatal("sampling lattice has empty bounds")
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingSamplingLatticeRejectsInvalidGeometry(t *testing.T) {
+	tests := []struct {
+		name string
+		bounds image.Rectangle
+		transform matrix
+		kernelX, kernelY float64
+	}{
+		{name: "empty raster", bounds: image.Rectangle{}, transform: identity(), kernelX: 1, kernelY: 1},
+		{name: "singular transform", bounds: image.Rect(0, 0, 4, 4), transform: matrix{a: 1, c: 2, b: 2, d: 4}, kernelX: 1, kernelY: 1},
+		{name: "zero X interval", bounds: image.Rect(0, 0, 4, 4), transform: identity(), kernelX: 0, kernelY: 1},
+		{name: "non-finite transform", bounds: image.Rect(0, 0, 4, 4), transform: matrix{a: math.Inf(1), d: 1}, kernelX: 1, kernelY: 1},
+	}
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			if _, err := newSVGFilterLightingSamplingLattice(testCase.bounds, testCase.transform, testCase.kernelX, testCase.kernelY); err == nil {
+				t.Fatal("expected invalid sampling lattice geometry to be rejected")
+			}
+		})
+	}
+}
+
 func TestSVGFilterLightingRenderersConsumeImplicitKernelUnits(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 7, 7))
 	for y := 0; y < 7; y++ {
