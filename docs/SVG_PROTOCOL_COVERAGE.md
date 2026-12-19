@@ -14263,3 +14263,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Together with L1982, this supplies authored FillPaint and StrokePaint integration cases for selected href and invalid-unit behaviors.
 - **Coverage status:** source audit and test authoring complete for selected cases; gofmt, compilation, focused/full runtime tests, independent renderer, and acceptance remain unverified.
 - **Not covered:** all coordinate systems, transform families, external references, and full paint-server conformance.
+
+## L1984 — transformed filterRes paint-server evidence
+
+- Added `TestSVGFilterPositiveFilterResPaintServersFollowTargetTransformMatrices` in the existing `filter_test.go`.
+- Covers Gradient and Pattern FillPaint on target rectangles using rotation, skewX (shear), and nonuniform scaling, all through positive `filterRes`; assertions sample transformed interiors.
+- No production code was changed: this increment adds an integration regression around the existing transform and contextual paint-server mapping.
+- **Coverage status:** selected source audit and regression authoring complete; gofmt, compilation, runtime tests, independent-renderer comparison, and acceptance remain unverified.
+- **Not covered:** exhaustive transform composition, transform-origin, nested transforms, singular matrices, StrokePaint transform parity, and all cache-reuse contexts.
