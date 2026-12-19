@@ -5058,3 +5058,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Generic SVG character data is not retained as an ordered mixed sequence around child elements. `xml:space` declarations are retained by expanded XML name, but inherited effective whitespace processing is not yet built. The parser baseline regression in `xml_test.go` is authored but unexecuted.
 - **Dependency gate:** `docs/TEXT_LAYOUT_PLAN.md` requires Pattern Phase 1 acceptance before production SVG text capture/layout/rendering. Pattern acceptance remains open pending Go execution, vet, and independent-renderer evidence. Keep all text constructs fail-closed until that gate closes.
 - **Evidence status:** implementation absence/source audit confirmed; no text conformance acceptance. Do not increase the protocol coverage percentage.
+
+
+## L2242 — Current-main CI runner allocation checkpoint (2026-12-20)
+
+- Current main HEAD at inspection: `33870b08349ec1f5bb53b086302a512972ff95b6`; branch inventory contains only `main`.
+- Exact-head push Actions run #17744 (ID `50534725090`) is pending. Its Jobs endpoint returns an empty list; combined commit status is pending with zero reported status checks.
+- Recent runs #17735–#17743 repeatedly cancelled without exposing jobs. No Test/Vet step started and no failure log exists. This is not a source failure and not a passing result.
+- The active workflow still contains Test and Vet steps and `cancel-in-progress: false`; inspection has not established a repository-side cause for runner allocation failure. No manual dispatch/retry was performed.
+- **Evidence state:** branch/HEAD/workflow and run metadata inspected; Go execution, vet/race, and renderer comparison remain unverified. No protocol coverage percentage or acceptance status changes.
+- **Next:** monitor exact-head Actions job allocation; when a job exists, inspect actual step logs and fix only reproduced code defects. Avoid adding unexecuted regression cases while this execution gate remains blocked.
