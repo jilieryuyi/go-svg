@@ -46044,3 +46044,24 @@ func TestSVGFilterRasterPrimitiveRadiiRejectUnsupportedShear(t *testing.T) {
 		t.Fatalf("sheared blur transform error = %v, want ErrUnsupportedTransform", err)
 	}
 }
+
+
+func TestSVGFilterRasterPrimitiveVectorUsesRasterAxesAndIgnoresTranslation(t *testing.T) {
+	deviceBounds := image.Rect(-3, 5, 5, 11)
+	rasterBounds := image.Rect(7, 9, 23, 27)
+	space := svgFilterRasterSpace{
+		userBounds: deviceBounds,
+		rasterBounds: rasterBounds,
+		userToRaster: matrix{a: 2, d: 3, e: 13, f: -6},
+		rasterToUser: matrix{a: 0.5, d: 1.0 / 3, e: -6.5, f: 2},
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil { t.Fatal(err) }
+	userToDevice := matrix{a: 3, b: 0.5, c: 1, d: 4, e: 100, f: -50}
+	dx, dy, err := svgFilterRasterPrimitiveVector(context, userToDevice, 2, 1)
+	if err != nil { t.Fatal(err) }
+	// user -> device: (7, 5); device -> raster: (14, 15).
+	if dx != 14 || dy != 15 {
+		t.Fatalf("raster primitive vector = (%v, %v), want (14, 15)", dx, dy)
+	}
+}
