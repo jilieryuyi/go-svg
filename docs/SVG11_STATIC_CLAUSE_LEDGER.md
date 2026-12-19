@@ -4893,3 +4893,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Runtime transform overflow remains a separate representability boundary: an affine transform whose mathematically transformed coordinate exceeds float64 cannot be represented and is rejected by existing finite-position validation.
 - **Evidence state:** parser and regression implementation committed as `9d5fe60`, `8b1e95a`; gofmt, compile, focused/full tests, vet, and independent renderer comparison remain pending.
 - Normative reference: https://www.w3.org/TR/SVG11/filters.html#fePointLightElement and https://www.w3.org/TR/SVG11/filters.html#feSpotLightElement.
+
+
+## L2213 — Sheared anisotropic Sobel boundary regression
+
+- Added TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges in the existing filter_test.go. The fixture uses a non-zero-origin planar alpha field, a non-orthogonal affine shear, and unequal fractional kernelUnitX/kernelUnitY; every pixel, including edges and corners, must recover the independently derived plane normal.
+- The alpha ramp stays within the 8-bit range, avoiding wraparound as a false source of edge error.
+- This is a regression probe, not a confirmed production defect. Device-edge coefficient selection versus transformed sample support must be judged by execution and independent reference comparison before changing the normative axis-aligned tables.
+- **Evidence state:** authored/committed; gofmt, focused execution, full go test ./..., go vet ./..., CI, and independent renderer comparison remain pending. Not Accepted.
