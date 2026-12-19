@@ -87,3 +87,44 @@ func TestSVGFilterClippedNamedResultSurvivesMultipleDownstreamOperations(t *test
 		}
 	}
 }
+
+ 
+// L2060: a two-input primitive combines only the actual clipped input
+// surfaces. The disjoint input bounds must remain disjoint in the output;
+// the full primitive subregion must not become opaque output by itself.
+func TestSVGFilterMultiInputBlendPreservesDisjointInputBounds(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="6">
+		<defs><filter id="two-input" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="6" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+			<feFlood flood-color="lime" x="10" y="1" width="2" height="2" result="right"/>
+			<feBlend in="left" in2="right" mode="normal" x="0" y="0" width="14" height="6"/>
+		</filter></defs>
+		<rect width="14" height="6" fill="white" filter="url(#two-input)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 14, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(two-input blend): %v", err)
+	}
+
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 14; x++ {
+			got := img.RGBAAt(x, y)
+			left := x >= 1 && x < 3 && y >= 1 && y < 3
+			right := x >= 10 && x < 12 && y >= 1 && y < 3
+			switch {
+			case left:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("left blend input at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case right:
+				if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("right blend input at (%d,%d) = %#v, want opaque green", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside both input bounds at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
