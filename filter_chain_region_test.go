@@ -131,22 +131,21 @@ func TestSVGFilterMultiInputBlendPreservesDisjointInputBounds(t *testing.T) {
 	}
 }
 
- 
 // L2061: feComposite's two-input output must follow the selected
 // Porter-Duff operator while remaining bounded by the actual input surfaces.
 func TestSVGFilterCompositeTwoInputRegionCases(t *testing.T) {
 	tests := []struct {
-		name      string
-		width     int
-		firstX    int
-		firstW    int
-		firstColor string
-		secondX   int
-		secondW   int
+		name        string
+		width       int
+		firstX      int
+		firstW      int
+		firstColor  string
+		secondX     int
+		secondW     int
 		secondColor string
-		operator  string
-		inside    func(x, y int) bool
-		want      color.RGBA
+		operator    string
+		inside      func(x, y int) bool
+		want        color.RGBA
 	}{
 		{
 			name: "over unions disjoint inputs",
