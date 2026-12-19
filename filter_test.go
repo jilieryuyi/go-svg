@@ -46601,16 +46601,16 @@ func TestSVGFilterPositiveFilterResLateFailureReleasesAndRetries(t *testing.T) {
 }
 
 
-// L1972: a nested feImage subtree may establish its own enable-background
+// L1973: a nested feImage subtree may establish its own enable-background
 // scope and execute a nested filter. The caller's positive-filterRes
-// BackgroundAlpha must remain bound to the outer invocation's original
-// backdrop snapshot after that nested render completes.
+// BackgroundImage must retain the exact original premultiplied pixels after
+// that nested render completes.
 func TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot(t *testing.T) {
 	bounds := image.Rect(3, 5, 7, 9)
 	backdrop := image.NewRGBA(bounds)
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			backdrop.SetRGBA(x, y, color.RGBA{R: 180, G: 60, B: 20, A: 128})
+			backdrop.SetRGBA(x, y, color.RGBA{R: 90, G: 30, B: 10, A: 128})
 		}
 	}
 	beforeBackdrop := append([]byte(nil), backdrop.Pix...)
@@ -46672,7 +46672,7 @@ func TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot(t *tes
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			got := dst.RGBAAt(x, y)
-			want := (color.RGBA{R: 180, G: 60, B: 20, A: 128})
+			want := (color.RGBA{R: 90, G: 30, B: 10, A: 128})
 			if got != want {
 				t.Fatalf("outer BackgroundImage pixel (%d,%d) = %#v, want original caller snapshot %#v", x, y, got, want)
 			}
