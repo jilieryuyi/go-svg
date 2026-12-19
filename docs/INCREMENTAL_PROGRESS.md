@@ -800,3 +800,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Added the L1879 acceptance checklist to `SVG_PROTOCOL_COVERAGE.md`.
 
 **Progress:** regression authored 100%; runtime execution pending; independent browser comparison pending.
+
+
+## L1880 — percent-escape hex case normalization
+
+- Source inspection confirmed the shared SVG fragment decoder uses URI path unescaping, which treats hexadecimal escape digits case-insensitively.
+- Added end-to-end rendering cases for uppercase `%2D`, lowercase `%2d`, and the equivalent literal hyphen in an XML-name-safe target ID.
+- Kept the regression in the existing `use_test.go` file.
+- Added the L1880 checklist to `SVG_PROTOCOL_COVERAGE.md`.
+
+**Progress:** regression authored 100%; runtime execution pending; independent browser comparison pending.
