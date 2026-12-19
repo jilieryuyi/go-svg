@@ -873,3 +873,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - These helper functions are **not yet proven to be wired into the production Diffuse/Specular renderer path**. L15–L18's statements that renderer integration remains outstanding are still the controlling status; helper presence alone is not completed implicit-grid conformance.
 - Next implementation task: trace the common lighting dispatch and integrate a single bounded lattice lifecycle for both diffuse and specular rendering, including transformed light/surface coordinates and correct temporary-surface accounting. Preserve transactional destination behavior on every failure path. Add end-to-end Render regressions in `filter_test.go` for filterRes, rotation, shear, reflection, anisotropic kernel intervals, non-zero origins, and clipping.
 - **Status:** helper primitives implemented; production integration, execution, and independent-renderer acceptance open.
+
+
+## L22 — CI queue and verification gate (2026-12-20)
+
+- Inspected the latest main-branch Actions runs for commits `a756ae23`, `adeb6f76`, and `9262255e`. Each currently reports its `test` job as `queued`, with no execution steps recorded and no runner assigned.
+- This is an infrastructure queue state, not a passing or failing test result. No compile/test failure is currently exposed to fix, and the repository must not be marked runtime-verified on this evidence.
+- The local execution environment for this continuation does not contain a checked-out repository, so Go tests cannot be run locally here.
+- **Status:** CI observation complete; runtime verification blocked pending runner execution. Once a run starts, inspect every failed step/log before changing source.
