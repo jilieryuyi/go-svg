@@ -46635,7 +46635,7 @@ func TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot(t *tes
 				"href": "#nested-backdrop-reader", "x": "3", "y": "5", "width": "4", "height": "4",
 			}},
 			{name: "feComposite", attrs: map[string]string{
-				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+				"in": "BackgroundImage", "in2": "SourceGraphic", "operator": "in",
 			}},
 		},
 	}
@@ -46672,8 +46672,9 @@ func TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot(t *tes
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			got := dst.RGBAAt(x, y)
-			if got.A < 126 || got.A > 130 {
-				t.Fatalf("outer BackgroundAlpha pixel (%d,%d) = %#v, want alpha 128 from caller snapshot", x, y, got)
+			want := (color.RGBA{R: 180, G: 60, B: 20, A: 128})
+			if got != want {
+				t.Fatalf("outer BackgroundImage pixel (%d,%d) = %#v, want original caller snapshot %#v", x, y, got, want)
 			}
 		}
 	}
