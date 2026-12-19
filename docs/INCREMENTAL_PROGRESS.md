@@ -3887,3 +3887,5 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - CI logs exposed additional parser blockers in `filter.go`, `engine.go`, and `clip_test.go`; repaired CSS escape rune literals, a duplicated filter switch fragment, malformed subpath rasterizer statement boundaries, `floatBounds.height`, `preserveAspectRatio` alignment statements, and nested clip fixture braces.
 - Commits include `dd549a6`, `f361a05`, `3a3ea9a`.
 - Current exact-head run `50552983110` is queued/pending. No Go Test/Vet pass is claimed. Morphology coverage remains authored but not yet validated by CI.
+
+- Follow-up source review found one additional unmatched closing brace left after restoring `floatBounds.height()`; removed it in `6bb0247`. The new exact-head CI run `50553151460` is queued, so this is not yet validated by Go Test/Vet.
