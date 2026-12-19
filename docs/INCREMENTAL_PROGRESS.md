@@ -2382,3 +2382,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `12ebda09f315c85ae5c083693b0f2fde2027e5b1`.
 - **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending. No conformance claim.
 - **Next L2133:** test clipping through a non-identity target transform and filterRes raster mapping; establish reference-renderer edge behavior before production changes.
+
+## L2133 — feImage primitive subregion under target affine transforms
+
+- Added `TestSVGFilterFeImagePrimitiveRegionUnderTargetAffineTransforms` to `filter_test.go`; no additional test file.
+- Four exact-bounds cases cover translation, non-uniform scale, shear, and fractional translation, exercising the production `svgFilterPrimitiveRegion` resolver and outward device-pixel rounding.
+- Commit: `1e5fd339de789e818acb0e0b6c963da1b1604360`.
+- **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending. No conformance claim.
+- **Next L2134:** verify transformed primitive-region mapping under non-origin filterRes raster coordinates.
