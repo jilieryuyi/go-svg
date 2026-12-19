@@ -2114,8 +2114,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		default:
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
- 		clipFilterSurface(out, primitiveRegion)
-			resultName := strings.TrimSpace(p.attrs["result"])
+ 			resultName := strings.TrimSpace(p.attrs["result"])
 			if commitErr := invocation.commitPrimitive(out, primitiveRegion, resultName, release); commitErr != nil { return commitErr }
 			pendingRelease = nil
 			return nil
@@ -5442,6 +5441,10 @@ func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA
 	if invocation.primitiveCount >= 32 {
 		return ErrDocumentTooComplex
 	}
+	// Enforce the SVG filter-region and primitive-subregion hard clip at the
+	// ownership boundary. This also guarantees that an empty subregion is
+	// transparent black before CURRENT or a named result can expose the surface.
+	clipFilterSurface(surface, region)
 	// No state is changed until every validation above has succeeded.
 	if err := invocation.ownSurface(surface, release); err != nil {
 		return err
