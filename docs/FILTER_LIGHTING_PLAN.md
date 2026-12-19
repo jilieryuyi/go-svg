@@ -832,3 +832,12 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - The test derives the explicit comparison intervals through `svgFilterLightingKernelUnits`, then verifies both renderer entry points produce byte-identical RGBA output for omitted versus equivalent explicit intervals under the composed transform.
 - This proves renderer wiring for the composed affine/filterRes matrix, not conformance of the full intermediate implicit lattice. Independent lattice origin, transformed boundary support, input resampling, and output resampling remain open.
 - **Status:** regression strengthened in existing `filter_test.go`; execution pending.
+
+
+## L15 — Affine Lighting sampling-lattice geometry (2026-12-20)
+
+- Added an explicit lattice geometry descriptor with raster-to-lattice and lattice-to-raster affine mappings.
+- The lattice basis follows the transformed primitive X/Y kernel vectors; the first lattice pixel center is anchored to the first source-raster pixel center. This preserves rotated, sheared, reflected, and anisotropically scaled bases.
+- The lattice bounds are computed by inverse-mapping all four source-raster rectangle corners and outward-rounding. Non-finite, singular, integer-overflow, empty, and over-budget geometry is rejected before any image allocation.
+- Added grouped tests for center anchoring, affine round trips, rotation/shear, reflection, nonuniform scale, invalid transforms, and temporary pixel-budget rejection.
+- **Status:** geometry foundation and tests added; not yet wired into Lighting rendering. Input resampling, lattice Sobel, and output resampling remain outstanding; test execution pending.
