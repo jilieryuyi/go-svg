@@ -4414,3 +4414,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Verifies transparent exterior sampling, alpha-only RGB=0 behavior, preservation of partial alpha, and final output clipping.
 - Specification basis: Filter Effects Level 1 §§9.2 and 9.4.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2096 — DisplacementMap primary input producer-subregion clipping
+
+- Clause focus: a named primitive result is clipped to its producer's primitive subregion before downstream primitives consume it; this applies independently to each input image.
+- Added a public-render regression with a named, narrow `feOffset` primary result and a separate full-region displacement map. Sampling outside the primary producer region must yield transparent black; an adjacent in-region sample remains visible.
+- Test is grouped in the existing `filter_test.go`; no new test file.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
