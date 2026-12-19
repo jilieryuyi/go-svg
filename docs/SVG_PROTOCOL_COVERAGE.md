@@ -14791,3 +14791,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapPartialAlphaLinearRGBCropMatchesFullRender`.
 - Public `Render` coverage includes 50%-opacity fractional map region, sRGB/linearRGB channel conversion, full-versus-cropped per-pixel parity, and a source edge that distinguishes displacement values.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. CI currently fails before package tests because the CLI imports a mismatched module path; no conformance claim.
+
+
+## L2070 — Displacement channel selection and default
+
+- Added `TestDisplacementMapSelectsEachUnpremultipliedChannel` for R/G/B/A with fractional sampling and partial map alpha.
+- Added `TestSVGFilterDisplacementMapDefaultsToAlphaChannel` through public `Render`.
+- Evidence state: source authored and committed; formatting, compilation, focused runtime, full-suite, independent-renderer comparison, and acceptance remain pending (0% verified).
+- CI diagnosis: package test and vet commands fail before package execution because the CLI imports a module path not declared in `go.mod`.
