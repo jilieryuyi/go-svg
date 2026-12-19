@@ -15519,3 +15519,8 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Corrected both lighting primitives to follow Filter Effects §9.10: a zero or negative `kernelUnitLength` component uses the default sampling interval, rather than causing an error. For two-component values, fallback is applied independently per axis.
 - Added a dedicated lighting parser rather than changing shared deviation parsing semantics used by other SVG primitives. Regression coverage includes both lighting primitives, scalar and anisotropic forms, and malformed/empty rejection.
 - **Status:** implementation and tests committed; runtime and independent renderer verification pending. Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength
+## L2191 — Lighting surfaceScale signed-number semantics
+
+- `surfaceScale` is specified as `<number>` and is not constrained to non-negative values. Removed negative-value rejection from parsing and all lighting height/normal validation paths while retaining finite-number checks.
+- Both `feDiffuseLighting` and `feSpecularLighting` now accept signed values. Added parser and render-path regressions; non-finite values continue to fail preflight.
+- **Status:** implementation/tests committed; runtime suite and independent renderer parity pending. Normative references: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-surfacescale
