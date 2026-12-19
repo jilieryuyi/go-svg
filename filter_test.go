@@ -47528,3 +47528,59 @@ func TestSVGFilterPositiveFilterResPatternNestedViewportMeetLetterboxing(t *test
 		}
 	}
 }
+
+
+// L1991: xMaxYMax meet aligns the fitted viewBox content to the bottom-right
+// of its nested viewport. Positive-filterRes Pattern FillPaint must preserve
+// this offset and leave the top/left letterbox bands transparent.
+func TestSVGFilterPositiveFilterResPatternNestedViewportXMaxYMaxMeet(t *testing.T) {
+	render := func(nested bool) image.Image {
+		var target string
+		if nested {
+			target = `<svg x="8" y="6" width="12" height="8" viewBox="0 0 6 2" preserveAspectRatio="xMaxYMax meet">
+				<rect x="0" y="0" width="6" height="2" fill="url(#contextual)"/>
+			</svg>`
+		} else {
+			// meet scale is 2; content is 12x4 and bottom-aligned
+			// within the 12x8 viewport, so its top edge is y=10.
+			target = `<rect x="8" y="10" width="12" height="4" fill="url(#contextual)"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="28" filterRes="72 56">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 36, Height: 28})
+		if err != nil {
+			t.Fatalf("Render nested=%v preserveAspectRatio xMaxYMax meet: %v", nested, err)
+		}
+		return img
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("nested xMaxYMax meet bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+				t.Fatalf("nested xMaxYMax meet differs from flattened bottom-right geometry at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+			}
+		}
+	}
+	// The content occupies x=[8,20), y=[10,14). Check representative
+	// pixels in the top and left letterbox bands.
+	for _, point := range [][2]int{{10, 6}, {10, 9}, {7, 12}, {8 - 1, 13}} {
+		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("xMaxYMax meet letterbox pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
