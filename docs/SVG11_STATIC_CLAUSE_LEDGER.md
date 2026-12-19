@@ -3625,3 +3625,11 @@ Added a single regression group to the existing test file for the rectangle radi
 **Specification boundary:** the `auto` geometry-property behavior is an SVG 2/CSS geometry extension, not an SVG 1.1 feature. The ledger records it as a compatibility extension rather than claiming it as SVG 1.1 conformance. Negative `rx/ry` values are invalid and resolve through the existing geometry-value validation/cascade path; this test directly verifies the used-value helper and rendering outcome.
 
 No production code changed. Runtime test execution and browser comparison remain pending.
+
+## L1889 — pathLength calibration across multiple subpaths
+
+Added a render-level pixel-equivalence regression to the existing `stroke_test.go`. A single path contains two open subpaths with a combined length of 20 user units and declares `pathLength="10"`. The calibrated dash array/offset (`2 2` / `1`) is compared against the equivalent uncalibrated values (`4 4` / `2`), checking that the author-to-user-unit scale applies path-wide rather than independently or inconsistently at the raster boundary. No production code or new test file was needed.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1890 — audit pathLength calibration across mixed open/closed subpaths and closed-path seam dash continuity, including implicit closing-segment measurement; retain related cases in `stroke_test.go`.
