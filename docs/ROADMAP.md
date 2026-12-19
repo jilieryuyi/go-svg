@@ -18834,3 +18834,8 @@ Fixed a cascade rollback defect in `resolveCSSCascadeCandidates`: `revert-layer`
 - [ ] Compare the computed result with an independent browser.
 - **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent comparison 0%; formal acceptance 0%.
 - Runtime-unverified; no new test file. Continue directly on `main`.
+
+
+## L1902 — custom-property CSS-wide keyword semantics
+
+Audited all CSS-wide keywords in the custom-property resolver and added one grouped Render regression in existing `paint_test.go`. The matrix checks `inherit` and `unset` inheritance, guaranteed-invalid `initial` and author-only `revert` through a `var()` fallback, ASCII case-insensitivity, and `revert-layer` exposing a preceding cascade layer. No production change was made because the inspected resolver already implements these branches. Focused runtime execution and independent-browser comparison remain pending.
