@@ -48847,3 +48847,56 @@ func TestSVGFilterDisplacementMapViewportCropMatchesFullRenderCrop(t *testing.T)
 		}
 	}
 }
+
+
+// L2065: displacement-map samples immediately inside and outside the map
+// producer's committed subregion. Pixels outside that subregion are
+// transparent black and therefore select the negative half-scale offset.
+func TestSVGFilterDisplacementMapSamplesMapProducerSubregionBoundaries(t *testing.T) {
+	const width, height = 8, 5
+	source := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			source.SetRGBA(x, y, color.RGBA{
+				R: uint8(10 + x*20),
+				G: uint8(20 + y*30),
+				B: uint8(5 + x + y*width),
+				A: 255,
+			})
+		}
+	}
+
+	// Model a committed feFlood result region [3,5) x [1,3).
+	// The rest of the full-sized intermediate surface remains transparent.
+	mapImage := image.NewRGBA(source.Bounds())
+	for y := 1; y < 3; y++ {
+		for x := 3; x < 5; x++ {
+			mapImage.SetRGBA(x, y, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+		}
+	}
+
+	got := image.NewRGBA(source.Bounds())
+	displacementMapRGBAWithTransform(got, source, mapImage, 2, identity(), 0, 1)
+
+	cases := []struct {
+		name string
+		dst  image.Point
+		src  image.Point
+	}{
+		{name: "inside top-left", dst: image.Pt(3, 1), src: image.Pt(4, 2)},
+		{name: "inside bottom-right", dst: image.Pt(4, 2), src: image.Pt(5, 3)},
+		{name: "immediately left", dst: image.Pt(2, 1), src: image.Pt(1, 0)},
+		{name: "immediately right", dst: image.Pt(5, 1), src: image.Pt(4, 0)},
+		{name: "immediately above", dst: image.Pt(3, 0), src: image.Pt(2, 0)},
+		{name: "immediately below", dst: image.Pt(3, 3), src: image.Pt(2, 2)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			want := source.RGBAAt(tc.src.X, tc.src.Y)
+			if actual := got.RGBAAt(tc.dst.X, tc.dst.Y); actual != want {
+				t.Fatalf("displaced pixel at %v = %#v, want source pixel %v = %#v",
+					tc.dst, actual, tc.src, want)
+			}
+		})
+	}
+}
