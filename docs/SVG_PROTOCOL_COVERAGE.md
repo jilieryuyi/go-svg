@@ -14296,3 +14296,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - The fixture will compare independently scaled nested geometry with the equivalent flattened target, including objectBoundingBox Pattern content and transparent exterior pixels.
 - Test location: existing `filter_test.go`; no new test file.
 - **Coverage status:** source audit 0%; regression authoring 0%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. This is a planned increment, not evidence of conformance.
+
+
+### L1997 progress update
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginNone` in the existing `filter_test.go`.
+- The regression checks independent X/Y viewBox scaling, signed negative-origin translation, objectBoundingBox Pattern content through positive-filterRes FillPaint, full pixel equality with flattened geometry, visible paint, and transparent exterior points.
+- **Coverage status:** regression authoring 100%; source committed. Runtime/gofmt/compile/full suite/vet 0%; independent renderer 0%; acceptance 0%.
