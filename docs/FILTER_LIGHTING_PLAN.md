@@ -881,3 +881,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - This is an infrastructure queue state, not a passing or failing test result. No compile/test failure is currently exposed to fix, and the repository must not be marked runtime-verified on this evidence.
 - The local execution environment for this continuation does not contain a checked-out repository, so Go tests cannot be run locally here.
 - **Status:** CI observation complete; runtime verification blocked pending runner execution. Once a run starts, inspect every failed step/log before changing source.
+
+
+## L23 — Keep main CI focused on the newest revision (2026-12-20)
+
+- The workflow audit found repeated `main` push runs accumulating in `queued`, with no jobs started. The workflow had no concurrency policy, so every documentation-only or implementation commit retained an independent queued run.
+- Added workflow-level concurrency keyed by workflow and ref, with `cancel-in-progress: true`. This keeps the newest `main` revision as the active verification target and cancels superseded queued/running runs on that same ref; pull-request refs remain isolated by their own ref key.
+- Re-audited Lighting helper boundaries: lattice height-map generation currently samples source alpha at affine lattice pixel centers; lattice normals operate in lattice coordinates and transform normals back; output resampling maps raster centers into the lattice. Production renderers still calculate light vectors and surface positions in raster coordinates. Integration must therefore map point/spot light XY and sample positions into lattice coordinates consistently, transform distant-light directions correctly, and keep spot-cone evaluation in the same coordinate frame. A blind helper call would mix coordinate systems and silently corrupt lighting.
+- **Status:** CI supersession policy implemented; Lighting renderer integration remains open pending a coordinate-frame-safe design and end-to-end regressions. No renderer source change is claimed in this step.
