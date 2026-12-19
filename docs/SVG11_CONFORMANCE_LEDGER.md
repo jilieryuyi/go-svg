@@ -295,3 +295,12 @@ A clause-level re-check against the SVG 1.1 Second Edition Recommendation expose
 This corrects the earlier test's invalid assumption that `systemLanguage` on an ordinary `rect` gates direct rendering. The element applicability rule is now explicit in both code and tests. Animation element timing/activation is outside the current static renderer and remains unsupported; it is not counted as implemented.
 
 Normative source: SVG 1.1 Second Edition §5.8.1. <Cite refs={["turn924546search25","turn924546search0"]}/>
+
+
+### ConditionalProcessing — switch candidate selection versus display/visibility
+
+SVG 1.1 §5.8.2 specifies that `switch` evaluates conditional attributes on direct children in document order; presentation properties `display` and `visibility` do not participate in that eligibility test. The current code selects a child using `conditionalProcessingMatches` before the selected child enters normal rendering, where `display:none` can suppress its paint. Thus a hidden first eligible child must not cause fallback to a later child.
+
+Added `TestSVG11SwitchEligibilityIgnoresDisplayAndVisibility` to the existing `svg2image_test.go`, covering both `display="none"` and `visibility="hidden"` on the first eligible child. Expected result is no painted pixel, not the later blue fallback. This preserves the distinction between candidate selection and subsequent painting.
+
+Normative source: SVG 1.1 §5.8.2. <Cite refs={["turn924546search25","turn924546search0"]}/>
