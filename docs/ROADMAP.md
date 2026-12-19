@@ -18815,3 +18815,7 @@ Added a focused cascade regression in the existing `paint_test.go` for CSS custo
 ## L1898 — cyclic custom properties and nested fallbacks in stroke-dasharray
 
 Extended the existing paint regression suite to cover mutual custom-property dependency cycles, references inside fallback branches (which also participate in dependency-cycle detection), and nested fallback resolution. The tests compare rendered pixels with explicit computed-value baselines. No production change was made: source audit found the dependency graph walker already traverses fallback references and the substitution routine already supports nested fallbacks. Runtime and browser verification remain open.
+
+## L1899 — stroke property revert computes to initial values
+
+Source audit found a concrete CSS-wide keyword gap: `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` handled `initial`, `inherit`, and `unset`, but fell through to the inherited parent value for `revert`. In the renderer's author-only cascade model, author-origin `revert` reaches the lower-origin initial result. Updated all three computed-value branches so `revert` maps to their initial values (`butt`, `miter`, and `4`). Added direct and var()-fallback regression cases in `paint_test.go`. User/UA origin declarations are not modeled, so the documented behavior is the renderer's lower-origin fallback model.
