@@ -13781,3 +13781,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Audited reverse dependency propagation and conservative required-input bounds for Gaussian Blur, Morphology, Convolve Matrix, Displacement Map, Drop Shadow, and Tile. Local kernels expand requested regions using transformed support; wrap/tile paths retain the complete source domain; displacement-map secondary input remains the output footprint; named producer inputs are clipped to producer subregions.
 - Existing consolidated `filter_test.go` covers the principal bounds and fallback paths. No new source defect was confirmed and no redundant tests were added.
 - Status: source-audited; execution and independent-renderer comparison remain pending. Next L1926: compare edge-index/sampling semantics with the bounds model at degenerate source extents.
+
+
+## L1926 — Filter edge-index and pixel-sampling audit
+
+- Audited Gaussian Blur and Convolve Matrix edge sampling, mirror index mapping, non-zero/negative origins, bilinear interpolation, and empty/one-pixel extents. Existing tests cover `none`/`duplicate`/`wrap`/`mirror`, one-pixel axes, repeated reflections, and cross-primitive mapping.
+- `sampleFilterBilinear` intentionally uses transparent extension for displacement-style sampling; Convolve Matrix independently maps bilinear neighbor indices according to its edge mode. No confirmed source/test mismatch was found; no code or duplicate test files added.
+- Status: source-audited, execution unverified. Formatting, compile, `go test ./...`, `go vet ./...`, and independent renderer comparison remain pending. Next L1927: color-space, alpha, compositing, blend and rounding audit.
