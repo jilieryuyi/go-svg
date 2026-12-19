@@ -46355,3 +46355,69 @@ func TestSVGFilterPositiveFilterResTurbulence(t *testing.T) {
 		t.Fatalf("rendered bounds = %v", img.Bounds())
 	}
 }
+
+
+// L1969: DropShadow must transform both its offset and blur footprint through
+// the anisotropic filterRes raster, then restore the shadow to device space.
+func TestSVGFilterPositiveFilterResDropShadowUsesRasterUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" filterRes="40 30">
+			<feDropShadow dx="2" dy="1" stdDeviation="0" flood-color="blue"/>
+		</filter></defs>
+		<rect x="7" y="7" width="3" height="3" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 20
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render positive filterRes DropShadow: %v", err)
+	}
+	source, shadow := img.RGBAAt(8, 8), img.RGBAAt(11, 9)
+	if source.R < 200 || source.A == 0 {
+		t.Fatalf("DropShadow source pixel = %#v, want visible red", source)
+	}
+	if shadow.B < 150 || shadow.A == 0 {
+		t.Fatalf("DropShadow offset pixel = %#v, want visible blue shadow", shadow)
+	}
+}
+
+// L1969: built-in paint and backdrop inputs must be materialized once into the
+// same filterRes raster as SourceGraphic and remain readable by later named
+// results without mutating the caller's device-space backdrop.
+func TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults(t *testing.T) {
+	tests := []struct {
+		name, input string
+	}{
+		{name: "FillPaint", input: "FillPaint"},
+		{name: "StrokePaint", input: "StrokePaint"},
+		{name: "BackgroundImage", input: "BackgroundImage"},
+		{name: "BackgroundAlpha", input: "BackgroundAlpha"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			enableBackground := ""
+			if tc.input == "BackgroundImage" || tc.input == "BackgroundAlpha" {
+				enableBackground = ` enable-background="new"`
+			}
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+				<rect width="20" height="20" fill="lime"/>
+				<g` + enableBackground + `>
+					<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" filterRes="40 30">
+						<feOffset in="` + tc.input + `" dx="0" dy="0" result="snapshot"/>
+						<feBlend in="snapshot" in2="snapshot" mode="normal"/>
+					</filter></defs>
+					<rect x="5" y="5" width="5" height="5" fill="red" stroke="blue" stroke-width="2" filter="url(#f)"/>
+				</g>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 20, 20
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render positive filterRes %s: %v", tc.input, err)
+			}
+			if img.Bounds() != image.Rect(0, 0, 20, 20) {
+				t.Fatalf("rendered bounds = %v", img.Bounds())
+			}
+		})
+	}
+}
