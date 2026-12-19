@@ -1805,3 +1805,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2048 — fractional Mask mapping with nested viewBox meet/slice
+
+- Added `TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip` to the existing `engine_viewport_test.go`.
+- Adds two equivalence subtests: meet with vertical letterboxing and slice with horizontal cropping. Both use fractional target bounds and ancestor translation/rotation; flattened references use equivalent outer-space coordinates and an explicit nested viewport clip.
+- **Status:** source/regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2049:** audit Mask + ClipPath interaction under nested viewport transforms, then Mask + Filter region interaction; keep each related regression in the existing viewport test file.
+
+### L2048 verification update
+
+- Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
