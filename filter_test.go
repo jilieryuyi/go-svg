@@ -48706,3 +48706,41 @@ func TestSVGFilterMultiInputPartialDependencyUsesBothProducerSubregions(t *testi
 		t.Fatalf("required primitive map has %d entries, want exactly %d: %#v", len(got), len(want), got)
 	}
 }
+
+
+// L2062: a two-input primitive must retain pixels from both disjoint named
+// producer subregions, and a downstream named-result consumer must preserve
+// that union without leaking pixels into the gap or outside the Filter region.
+func TestSVGFilterMultiInputNamedResultUnionSurvivesDownstreamConsumer(t *testing.T) {
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+				x="0" y="0" width="12" height="8">
+				<feFlood x="1" y="1" width="3" height="3" flood-color="red" result="left"/>
+				<feFlood x="7" y="1" width="3" height="3" flood-color="blue" result="right"/>
+				<feBlend in="left" in2="right" result="combined"/>
+				<feOffset in="combined" dx="0" dy="0"/>
+			</filter>
+		</defs>
+		<rect x="0" y="0" width="12" height="8" fill="white" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(svg, Options{Width: 12, Height: 8})
+	if err != nil {
+		t.Fatalf("Render multi-input named-result union: %v", err)
+	}
+	for _, point := range []image.Point{{1, 1}, {3, 3}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+			t.Errorf("left producer pixel at %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range []image.Point{{7, 1}, {9, 3}} {
+		if got := img.RGBAAt(point.X, point.Y); got.B < 240 || got.R > 10 || got.G > 10 || got.A < 240 {
+			t.Errorf("right producer pixel at %v = %#v, want opaque blue", point, got)
+		}
+	}
+	for _, point := range []image.Point{{5, 2}, {0, 0}, {11, 7}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Errorf("union gap or Filter exterior at %v = %#v, want transparent", point, got)
+		}
+	}
+}
