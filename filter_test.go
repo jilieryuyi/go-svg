@@ -49669,3 +49669,50 @@ func TestSVGFilterDisplacementMapClipsPrimaryInputAtProducerSubregion(t *testing
 		}
 	}
 }
+
+
+// L2097: the secondary DisplacementMap input is clipped to its producer
+// subregion independently of the full-region primary SourceGraphic.
+func TestSVGFilterDisplacementMapClipsSecondaryInputAtProducerSubregion(t *testing.T) {
+	var source strings.Builder
+	for x := 0; x < 9; x++ {
+		value := x * 24
+		fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+			x, value, value, value)
+	}
+	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs><filter id="secondary-producer-clip" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="#ffffff" x="3" y="0" width="2" height="3"
+				result="narrow-map"/>
+			<feDisplacementMap in="SourceGraphic" in2="narrow-map" scale="2"
+				xChannelSelector="R" yChannelSelector="G"/>
+		</filter></defs>
+		<g filter="url(#secondary-producer-clip)">%s</g>
+	</svg>`, source.String())
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 3
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render secondary producer-subregion displacement: %v", err)
+	}
+
+	// Within the white map subregion [3,5), R/G=255 displaces one pixel
+	// right/down. Outside it, the clipped transparent-black map has R/G=0
+	// and displaces one pixel left/up. Repeated source rows isolate x.
+	for _, sample := range []struct {
+		x, want int
+	}{
+		{x: 2, want: 24},  // transparent map: sample SourceGraphic x=1
+		{x: 3, want: 96},  // white map: sample SourceGraphic x=4
+		{x: 6, want: 120}, // transparent map: sample SourceGraphic x=5
+	} {
+		got := img.RGBAAt(sample.x, 1)
+		if got.A < 250 || got.R < uint8(sample.want-3) || got.R > uint8(sample.want+3) ||
+			got.G < uint8(sample.want-3) || got.G > uint8(sample.want+3) ||
+			got.B < uint8(sample.want-3) || got.B > uint8(sample.want+3) {
+			t.Errorf("secondary map sample at x=%d = %#v, want opaque gray %d ±3",
+				sample.x, got, sample.want)
+		}
+	}
+}
