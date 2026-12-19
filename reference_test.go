@@ -1027,3 +1027,19 @@ func TestSVGNodeReferenceHelpersRespectDocumentIdentity(t *testing.T) {
 		t.Errorf("fragment under external XML Base = %q, want unresolved", got)
 	}
 }
+
+
+func TestSVGNodePaintReferenceUsesDocumentURIIdentity(t *testing.T) {
+	root := &svgNode{documentBaseURI: "https://example.test/drawing.svg"}
+	node := &svgNode{parent: root, effectiveBaseURI: "https://example.test/drawing.svg"}
+	if ref, fallback, valid := parseSVGNodePaintReference(node, "url(https://example.test/drawing.svg#paint) blue", color.Black); !valid || ref != "paint" || fallback == nil {
+		t.Fatalf("same-document paint = (%q, %v, %v), want local paint reference and fallback", ref, fallback, valid)
+	}
+	if ref, fallback, valid := parseSVGNodePaintReference(node, "url(https://cdn.example.test/other.svg#paint) blue", color.Black); !valid || ref != "https://cdn.example.test/other.svg#paint" || fallback == nil {
+		t.Fatalf("external paint = (%q, %v, %v), want unresolved external URI and fallback", ref, fallback, valid)
+	}
+	externalBaseNode := &svgNode{parent: root, effectiveBaseURI: "https://cdn.example.test/sprite.svg"}
+	if ref, fallback, valid := parseSVGNodePaintReference(externalBaseNode, "url(#paint) blue", color.Black); !valid || ref != "#paint" || fallback == nil {
+		t.Fatalf("paint under external XML Base = (%q, %v, %v), want unresolved fragment URI and fallback", ref, fallback, valid)
+	}
+}
