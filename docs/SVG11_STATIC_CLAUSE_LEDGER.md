@@ -4535,3 +4535,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - The index does not trim or percent-decode IDs and does not validate their lexical form. URI fragment percent-decoding occurs separately when resolving references.
 - Existing XML parser tests cover preservation of whitespace in attribute values and namespaced/unqualified `id` separation. No duplicate test was added.
 - **Open normative question:** establish the precise SVG 1.1/XML ID lexical constraints and the renderer's intended error/recovery behavior before introducing rejection. Audit is not equivalent to conformance acceptance.
+
+
+## L2151 — document-wide duplicate-ID winner consistency
+
+- Reviewed the shared root ID map and its consumers: clipPath, mask, filter, marker, `use`, and feImage use the final map for reference lookup. Gradient and Pattern registries additionally verify that a candidate definition is the final node selected for its ID.
+- Existing tests cover duplicate-ID paint-server shadowing for Gradient and Pattern, including nested Pattern dependency paths.
+- No concrete implementation defect was identified in the reviewed source. Missing integration tests for clipPath, mask, filter, marker, and feImage remain explicit coverage gaps; this audit is not protocol acceptance.
