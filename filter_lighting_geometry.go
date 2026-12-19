@@ -177,6 +177,28 @@ func svgFilterDistantLightDirection(azimuthDegrees, elevationDegrees float64) (s
 // distance may be +Inf when the true distance exceeds float64's range; the
 // direction remains usable because it is normalized before rescaling.
 func svgFilterVectorDirection(a, b svgFilterVector3) (svgFilterVector3, float64, bool) {
+	// Subtract first whenever the component differences are representable.
+	// Scaling both endpoints before subtraction can round distinct, adjacent
+	// large float64 coordinates to the same quotient and erase a real vector.
+	delta := svgFilterVector3{x: a.x - b.x, y: a.y - b.y, z: a.z - b.z}
+	if finiteMatrixValue(delta.x) && finiteMatrixValue(delta.y) && finiteMatrixValue(delta.z) {
+		scale := math.Max(math.Abs(delta.x), math.Max(math.Abs(delta.y), math.Abs(delta.z)))
+		if scale == 0 {
+			return svgFilterVector3{}, 0, false
+		}
+		scaled := svgFilterVector3{x: delta.x / scale, y: delta.y / scale, z: delta.z / scale}
+		length := scaled.length()
+		if !finiteMatrixValue(length) || length == 0 {
+			return svgFilterVector3{}, 0, false
+		}
+		direction := svgFilterVector3{x: scaled.x / length, y: scaled.y / length, z: scaled.z / length}
+		return direction, scale * length, true
+	}
+
+	// Opposite-sign extreme coordinates can overflow during direct
+	// subtraction. In that case normalize endpoints by their shared maximum
+	// magnitude before subtracting; the direction remains representable even
+	// when the true distance exceeds float64.
 	scale := math.Max(
 		math.Max(math.Abs(a.x), math.Abs(a.y)),
 		math.Max(math.Max(math.Abs(a.z), math.Abs(b.x)),
@@ -185,7 +207,7 @@ func svgFilterVectorDirection(a, b svgFilterVector3) (svgFilterVector3, float64,
 	if !finiteMatrixValue(scale) || scale == 0 {
 		return svgFilterVector3{}, 0, false
 	}
-	delta := svgFilterVector3{
+	delta = svgFilterVector3{
 		x: a.x/scale - b.x/scale,
 		y: a.y/scale - b.y/scale,
 		z: a.z/scale - b.z/scale,
