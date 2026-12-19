@@ -20044,3 +20044,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Specification basis: [Filter Effects Level 1, §9.4 Filter primitive subregion](https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion), which states that the Filter region hard-clips primitive input images.
 - **Status:** regression authored and committed to `main`; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Do not count this as verified conformance.
 - **Next L2095:** compare SourceAlpha and SourceGraphic boundary clipping, then continue checking source-input clipping against primitive subregions.
+
+
+### L2095 — SourceAlpha clipping at the Filter region boundary
+
+- Added `TestSVGFilterDisplacementMapClipsSourceAlphaAtFilterRegionBoundary` to the existing `filter_test.go`.
+- Uses a black displacement map to sample SourceAlpha one pixel beyond the left Filter boundary and at an adjacent in-region sample.
+- Checks transparent output for the outside sample, preserved alpha-only behavior and partial alpha (128 ±3) for the inside sample, plus final Filter-region output clipping.
+- Specification basis: Filter Effects Level 1 §9.2 defines SourceAlpha as SourceGraphic with only its alpha channel; §9.4 makes the Filter region a hard clip on primitive input images.
+- **Status:** test source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
+- **Next L2096:** isolate primitive-subregion clipping from Filter-region clipping, including primary and secondary DisplacementMap inputs.
