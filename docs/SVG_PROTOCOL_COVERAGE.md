@@ -14574,3 +14574,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Compares nested Group translation plus non-uniform scaling with the equivalent combined transform list on one Group, using complete raster equality.
 - Covers parent/child transform composition within a ClipPath without creating a new test file.
 - **Evidence state:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2030 — nested SVG viewport and viewBox inside ClipPath
+
+- Added `TestClipPathNestedSVGViewBoxMatchesEquivalentGroupTransform` to the existing `engine_viewport_test.go`.
+- Uses a nested SVG viewport with a non-zero viewBox origin and compares its mapped rectangle against the equivalent translated/scaled Group, using complete raster equality.
+- The fixture checks the viewBox-to-viewport mapping in a ClipPath resource without creating another test file.
+- **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
