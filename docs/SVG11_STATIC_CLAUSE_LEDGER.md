@@ -3900,3 +3900,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Audited flood/lighting presentation properties: `flood-color` and `lighting-color` use the computed color-property resolver (including ancestor custom properties, `var()`, cascade rollback, and `currentColor`); `flood-opacity` uses the opacity cascade resolver and number/percentage parser. No additional production-code defect was confirmed in these consumers.
 - Added a render regression to existing `filter_test.go` for root-level custom property inheritance into `feFlood flood-opacity:var(...)` (25% alpha). Existing cascade fallback and color tests remain in place. No new test file.
 - Tests not executed; formatting, compile, vet, and browser comparison remain unverified. Next L1921 audits XML-only lighting and geometry parameters against CSS property applicability.
+
+
+## L1921 — Lighting primitive numeric parameter applicability
+
+- Reviewed lighting primitive and light-source numeric parameters, their XML-attribute status, defaults, range checks, content model, and spotlight cone omission semantics. These numeric parameters correctly remain XML-only; `lighting-color` is handled separately as a CSS presentation property.
+- Added `TestParseSVGFilterLightingKeepsNumericParametersXMLOnly` in the existing `filter_test.go` to ensure CSS style declarations cannot override XML-only values or create an omitted cone angle. Existing tests cover invalid values, ranges, defaults, and child structure. No new test file.
+- No production-code defect confirmed in this pass. Formatting, compilation, Go tests, vet, and browser comparison remain unverified. Next L1922 audits filter region and primitive geometry parameter semantics.
