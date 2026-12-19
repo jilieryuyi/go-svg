@@ -1388,12 +1388,22 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// Filters that begin with an input-independent primitive can avoid
 	// rendering SourceGraphic unless the primary tree explicitly references it.
 	needsSource := filterNeedsSourceGraphic(filter)
+	// The no-filterRes execution uses an identity raster context. This keeps
+	// the existing device-space pixel contract while moving SourceGraphic and
+	// SourceAlpha ownership into the invocation object.
+	identitySpace := svgFilterRasterSpace{
+		userBounds: dst.Bounds(), rasterBounds: dst.Bounds(),
+		userToRaster: identity(), rasterToUser: identity(),
+	}
+	surfaceContext, contextErr := newSVGFilterSurfaceContext(dst.Bounds(), identitySpace)
+	if contextErr != nil { return contextErr }
+	invocation, invocationErr := newSVGFilterRasterInvocation(surfaceContext, nil, budget)
+	if invocationErr != nil { return invocationErr }
+	defer invocation.Close()
 	var source *image.RGBA
 	if needsSource {
-		var releaseSource func()
-		source, releaseSource, err = budget.allocate(dst.Bounds())
+		source, err = invocation.allocateSource()
 		if err != nil { return err }
-		defer releaseSource()
 	}
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
@@ -1482,13 +1492,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		name=strings.TrimSpace(name)
 		if name==""||name=="SourceGraphic"{return source,nil}
 		if name=="SourceAlpha" {
-			if sourceAlpha!=nil{return sourceAlpha,nil}
-			var release func()
-			var allocErr error
-			sourceAlpha,release,allocErr=budget.allocate(dst.Bounds());if allocErr!=nil{return nil,allocErr}
-			for y:=dst.Bounds().Min.Y;y<dst.Bounds().Max.Y;y++{for x:=dst.Bounds().Min.X;x<dst.Bounds().Max.X;x++{si,di:=source.PixOffset(x,y),sourceAlpha.PixOffset(x,y);sourceAlpha.Pix[di+3]=source.Pix[si+3]}}
-			releases=append(releases,release)
-			return sourceAlpha,nil
+			return invocation.lookup(name)
 		}
 		if name == "FillPaint" || name == "StrokePaint" { return materializePaint(name) }
 		if name == "BackgroundImage" || name == "BackgroundAlpha" {
