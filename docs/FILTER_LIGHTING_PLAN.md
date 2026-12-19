@@ -802,7 +802,7 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 
 ## L11 — Consume implicit Lighting sampling state (2026-12-20)
 
-- Added `svgFilterLightingKernelUnits`: omitted X/Y intervals resolve independently to one device-pixel step along the corresponding transformed primitive-unit basis vector. This uses the SVG 1.1 §15.14 implementation latitude that an implementation may use an offscreen pixel as its implicit sampling interval.
+- Added `svgFilterLightingKernelUnits`: omitted X/Y intervals resolve independently to one active filter-raster-pixel step along the corresponding transformed primitive-unit basis vector. This uses the SVG 1.1 §15.14 implementation latitude that an implementation may use an offscreen pixel as its implicit sampling interval.
 - Explicit positive `kernelUnitLength` values remain unchanged in primitive units; omitted X and Y axes are resolved independently, including under nonuniform scale, rotation, reflection, and shear.
 - Both diffuse and specular raster paths now call the resolver before sampling, so the parser's `Specified` flags affect actual rendering instead of leaving the legacy `1,1` placeholders active.
 - Added grouped tests to the existing `filter_test.go` for identity, nonuniform scale, rotated basis, shear, reflection, and explicit-value preservation.
