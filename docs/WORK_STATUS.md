@@ -331,3 +331,12 @@ Last updated: 2026-12-20
 - Exercises XML language parsing, stylesheet parsing, :lang() selector matching and public Render in one fixture. Pixel assertions distinguish inherited fr-CA, nearest xml:lang=en-US override, and xml:lang empty reset (which must retain the presentation-attribute lime fill rather than matching the ancestor).
 - This complements L2224's direct matcher table; it is authored/source-reviewed only. gofmt, compile, focused/full Go tests, vet, race and independent browser comparison remain unverified. No conformance acceptance or global percentage is increased.
 - Next: obtain runner-backed validation. Continue Filter Effects P2 at the feMorphology/feTile boundary only after auditing actual periodic source-region and filter-region semantics; preserve explicit rejection of transformed kernels until exact affine sampling is specified.
+
+
+## 2026-12-20 — L2227 feTile negative destination phase
+
+- Added TestTileFilterSurfacePreservesPhaseAcrossNegativeDestinationBounds to the existing consolidated filter_test.go; no new test file.
+- The source tile and destination both use non-origin/negative coordinates. A two-row six-column tile contains distinct channel colors and transparent gaps; every output pixel is checked against independently computed positive-modulo source coordinates.
+- This extends existing source-negative/destination-origin phase coverage. No production change was justified by source inspection.
+- Status: authored/source-reviewed only; gofmt, compile, focused/full tests, vet, race and independent renderer comparison remain unverified. No conformance acceptance or coverage percentage is increased.
+- Next: exercise feTile with morphology-produced finite subregions through public Render; distinguish tile source region from filter/primitive output clipping, then audit infinite built-in inputs and transformed morphology kernels.

@@ -54971,3 +54971,30 @@ func TestMorphologyTwoDimensionalFiniteSurfaceCorners(t *testing.T) {
 		}
 	}
 }
+
+
+// L2227: periodic feTile sampling must preserve phase when both the input
+// tile and destination surface have negative, non-origin coordinates.
+func TestTileFilterSurfacePreservesPhaseAcrossNegativeDestinationBounds(t *testing.T) {
+	sourceBounds := image.Rect(-2, 3, 4, 5)
+	src := image.NewRGBA(sourceBounds)
+	src.SetRGBA(-1, 3, color.RGBA{R: 10, A: 255})
+	src.SetRGBA(1, 3, color.RGBA{B: 30, A: 255})
+	src.SetRGBA(-1, 4, color.RGBA{G: 20, A: 255})
+	src.SetRGBA(1, 4, color.RGBA{R: 40, A: 255})
+
+	destBounds := image.Rect(-5, -2, 4, 1)
+	dst := image.NewRGBA(destBounds)
+	tileFilterSurface(dst, src, sourceBounds)
+
+	for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
+		sourceY := sourceBounds.Min.Y + ((y-sourceBounds.Min.Y)%sourceBounds.Dy()+sourceBounds.Dy())%sourceBounds.Dy()
+		for x := destBounds.Min.X; x < destBounds.Max.X; x++ {
+			sourceX := sourceBounds.Min.X + ((x-sourceBounds.Min.X)%sourceBounds.Dx()+sourceBounds.Dx())%sourceBounds.Dx()
+			want := src.RGBAAt(sourceX, sourceY)
+			if got := dst.RGBAAt(x, y); got != want {
+				t.Errorf("negative-origin tiled pixel (%d,%d) = %#v, want source (%d,%d) %#v", x, y, got, sourceX, sourceY, want)
+			}
+		}
+	}
+}

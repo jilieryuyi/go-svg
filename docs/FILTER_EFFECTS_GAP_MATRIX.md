@@ -411,3 +411,6 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 
 
 L2226 update (2026-12-20): added `TestMorphologyTwoDimensionalFiniteSurfaceCorners` to the existing consolidated `filter_test.go`. It checks both dilation and erosion over a non-origin 5×5 finite input with a 2D 3×3 neighborhood: dilation must retain the constant surface at all corners, while erosion must treat out-of-surface horizontal/vertical samples as transparent black and clear the complete outer border. This complements the prior one-axis edge cases and rectangular-window oracle; authored only, not executed. Transformed primitive-coordinate kernels and periodic/infinite inputs remain separate open contracts.
+
+
+L2227 update (2026-12-20): added `TestTileFilterSurfacePreservesPhaseAcrossNegativeDestinationBounds` to the consolidated `filter_test.go`. Unlike the existing non-origin-source test, the destination now also has negative coordinates; the 2×6 source tile contains distinct colors on both rows and transparent gaps. Every destination pixel is compared against independently calculated positive-modulo source coordinates. This locks phase for negative destination origins and vertical repetition without changing production code. Authored only; execution and independent renderer comparison remain pending.
