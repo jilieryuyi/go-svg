@@ -2366,7 +2366,8 @@ func transformedFilterBounds(base matrix, x, y, width, height float64) (floatBou
 
 // filterPrimitiveInputRegion returns the default subregion for a primitive
 // from the subregions of its inputs. Standard inputs and input-independent
-// primitives use the complete filter region; feTile also defaults to it.
+// primitives use the complete filter region; feTile and an empty feMerge also
+// default to it because they have no referenced input images.
 func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, filterRegion image.Rectangle, named map[string]image.Rectangle) image.Rectangle {
 	if primitive == nil {
 		return filterRegion
@@ -2415,6 +2416,12 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		}
 	}
 	if len(inputs) == 0 {
+		// feMerge permits zero feMergeNode children. With no referenced
+		// inputs its default primitive subregion is the complete filter
+		// region, not the preceding primitive's region.
+		if primitive.name == "feMerge" {
+			return filterRegion
+		}
 		return current
 	}
 	var union image.Rectangle
