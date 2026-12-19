@@ -15135,3 +15135,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Table-driven Render cases cover zero and negative width, and zero and negative height. Each case references a visibly painted same-document nested SVG fragment and asserts the complete filtered output remains transparent.
 - This locks down the normative disabled-primitive behavior and prevents outward raster rounding from turning an empty/invalid subregion into painted edge pixels.
 - **Evidence state:** test source committed at `1b7229b`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison remain pending. Not Accepted.
+
+## L2132 — percentage-valued feImage primitive subregion clipping
+
+- Added `TestFeImagePercentagePrimitiveSubregionClipsReferencedSVGOverflow` to the existing `filter_test.go`; no new test file.
+- Exercises percentage x/y/width/height against a 12×10 active viewport (`12.5%, 20%, 50%, 50%` => user-space region `1.5, 2, 6, 5`) while the referenced nested SVG paints beyond its viewport with `overflow="visible"`.
+- Checks intersecting edge pixels are retained by the current outward-rounded raster bounds and pixels wholly beyond each side remain transparent.
+- Normative reference: Filter Effects §9.4 requires offscreens to include pixels that partly intersect primitive subregions and defines the primitive subregion as a hard clip on the result: https://www.w3.org/TR/filter-effects/#FilterPrimitiveSubRegion.
+- **Evidence state:** test source committed at `12ebda0`; formatting, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
