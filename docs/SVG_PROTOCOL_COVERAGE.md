@@ -13718,3 +13718,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Applied consistently to primitive indexing, dependency graphs, region analysis, preflight, effective-tree detection, and rendering execution. This prevents display:none primitives expressed through `var()` from publishing results or shifting graph indices.
 - Added regressions to existing `filter_test.go` for inherited custom properties, fallback values, and invalid variable references. No additional test file.
 - Implementation and test source committed; formatting, compile, Go tests, vet, and independent browser comparison not yet executed. Next L1917 audits custom-property ancestry for nested/referenced filters and remaining non-inherited property consumers.
+
+
+## L1917 — Filter resource ancestor custom-property environment
+
+- Corrected the L1916 helper to derive the filter resource's full computed style using `svgComputedStyleForNode(filter)`. This includes custom properties inherited from ancestors (`svg`, `g`, `defs`) instead of starting with an empty style at the filter node.
+- Extended the existing `filter_test.go` regression table with an ancestor/root custom-property case. Tests remain consolidated; no new file.
+- Source and tests committed; formatting, compilation, Go tests, vet, and browser comparison remain unverified. Next L1918 audits feImage referenced-subtree cycle scans and remaining raw display consumers.
