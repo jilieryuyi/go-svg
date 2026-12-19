@@ -20769,3 +20769,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - All fixes were committed directly to `main`; no new test files were created. The repository still has only the `main` branch.
 - **Progress:** failure diagnosis 100%; source corrections committed 100%; local gofmt/test/vet 0% (not available in this execution); GitHub Actions for the three repair commits queued; protocol acceptance 0%.
 - **Next L2178:** inspect the newest Actions run and fix any remaining compile/test/vet failures. Once CI executes, run the consolidated Filter subregion cases L2172–L2175, then full tests/vet/race and independent renderer comparisons. Do not advance to more speculative geometry cases until these gates are evidenced.
+
+
+### L2179 — reject explicitly empty SVG lighting numeric attributes
+
+- Found a parser conformance gap: the shared lighting-number parser treated a present-but-empty/whitespace numeric attribute as if the attribute were omitted, incorrectly applying the default value.
+- Corrected presence handling for lighting numeric attributes, kernelUnitLength, and limitingConeAngle: defaults now apply only when the attribute is absent; explicitly empty values are rejected.
+- Added grouped negative regressions to the existing filter_test.go; no new test file was created.
+- **Progress:** source correction 100%; regression cases authored 100%; local execution 0% (Go test execution unavailable in this environment); CI execution pending; protocol acceptance pending successful test and independent conformance validation.
+- **Next:** verify the new commit's CI, then continue the Filter Effects attribute/value audit without duplicating existing cases.

@@ -26,9 +26,12 @@ type svgFilterLightingParameters struct {
 const maxSVGFilterLightCoordinate = 1e6
 
 func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (float64, error) {
-	raw := node.attrs[key]
-	if strings.TrimSpace(raw) == "" {
+	raw, specified := node.attrs[key]
+	if !specified {
 		return fallback, nil
+	}
+	if strings.TrimSpace(raw) == "" {
+		return 0, fmt.Errorf("invalid SVG %s %s %q", node.name, key, raw)
 	}
 	start := skipSVGWhitespace(raw, 0)
 	value, next, err := parseSVGNumberAt(raw, start)
@@ -182,7 +185,10 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 	}
 
 	result.kernelUnitX, result.kernelUnitY = 1, 1
-	if raw := strings.TrimSpace(primitive.attrs["kernelUnitLength"]); raw != "" {
+	if raw, specified := primitive.attrs["kernelUnitLength"]; specified {
+		if strings.TrimSpace(raw) == "" {
+			return result, fmt.Errorf("invalid SVG lighting kernelUnitLength %q", raw)
+		}
 		x, y, parseErr := parseFilterDeviation(raw)
 		if parseErr != nil { return result, fmt.Errorf("invalid SVG lighting kernelUnitLength: %w", parseErr) }
 		if x <= 0 || y <= 0 { return result, fmt.Errorf("SVG lighting kernelUnitLength must be positive") }
@@ -241,7 +247,10 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 	} else if light.name == "feSpotLight" {
 		exponent := result.light.values["specularExponent"]
 		if exponent < 1 || exponent > 128 { return result, fmt.Errorf("SVG feSpotLight specularExponent must be between 1 and 128") }
-		if raw := strings.TrimSpace(light.attrs["limitingConeAngle"]); raw != "" {
+		if raw, specified := light.attrs["limitingConeAngle"]; specified {
+			if strings.TrimSpace(raw) == "" {
+				return result, fmt.Errorf("invalid SVG feSpotLight limitingConeAngle %q", raw)
+			}
 			angle, parseErr := parseSVGFilterLightingNumber(light, "limitingConeAngle", 0)
 			if parseErr != nil { return result, parseErr }
 			if angle < 0 || angle > 180 { return result, fmt.Errorf("SVG feSpotLight limitingConeAngle must be between 0 and 180") }
