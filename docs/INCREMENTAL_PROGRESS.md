@@ -20,7 +20,7 @@ Last updated: 2026-12-19
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% remains the target, not a measured current result | Maintain clause-level evidence and explicit unsupported/partial status. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` when a working Go environment is available. |
-| GitHub Actions | Temporarily waived | Infrastructure/package-loading failures are not treated as successful validation. |
+| GitHub Actions | Active; latest observed run remains queued | CLI module-path mismatch corrected in CI-1; push-run result for the fix is pending. Queued/missing results are unverified. |
 
 ## Latest increments
 
@@ -121,6 +121,7 @@ Progress for L1712:
 3. Prefer end-to-end Render oracles for observable semantics; retain helper tests for parser/math/geometry boundaries.
 4. Keep all related foreignObject layout tests in `engine_viewport_test.go`, and keep stroke/path tests in `stroke_test.go`.
 5. Revisit formal acceptance only after local Go tests, vet, and independent SVG renderer comparisons have actually run.
+6. Monitor the queued Go Actions run and confirm the corrected CLI package-loading path before adding more unexecuted conformance cases.
 
 
 
