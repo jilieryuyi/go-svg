@@ -51189,3 +51189,40 @@ func TestSVGFilterPositiveFilterResFeImagePrimitiveRegionDoesNotLeakOnResample(t
 		}
 	}
 }
+
+// L2136: fractional filterRes/device scale ratios preserve conservative
+// clipping when user/device bounds have a nonzero origin.
+func TestSVGFilterFeImageRegionRoundTripsFractionalFilterResWithNonzeroOrigin(t *testing.T) {
+	deviceBounds := image.Rect(11, 7, 24, 16)
+	rasterSpace, err := newSVGFilterRasterSpace(deviceBounds, 19, 13)
+	if err != nil {
+		t.Fatalf("newSVGFilterRasterSpace: %v", err)
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, rasterSpace)
+	if err != nil {
+		t.Fatalf("newSVGFilterSurfaceContext: %v", err)
+	}
+
+	userRegion := image.Rect(13, 9, 18, 12)
+	gotRaster := context.deviceRectToRaster(userRegion)
+	wantRaster := image.Rect(2, 2, 11, 8)
+	if gotRaster != wantRaster {
+		t.Fatalf("fractional filterRes device-to-raster region = %v, want %v", gotRaster, wantRaster)
+	}
+
+	gotDevice := svgFilterRasterRectToDevice(context, gotRaster)
+	wantDevice := image.Rect(12, 8, 19, 13)
+	if gotDevice != wantDevice {
+		t.Fatalf("fractional filterRes raster-to-device region = %v, want %v", gotDevice, wantDevice)
+	}
+	if gotDevice.Intersect(deviceBounds) != gotDevice {
+		t.Fatalf("round-tripped device region %v escaped invocation bounds %v", gotDevice, deviceBounds)
+	}
+
+	// A request extending beyond the invocation is clipped before raster
+	// conversion; it must not acquire pixels outside the raster allocation.
+	clipped := context.deviceRectToRaster(image.Rect(8, 5, 28, 18))
+	if clipped != rasterSpace.rasterBounds {
+		t.Fatalf("out-of-bounds device request maps to %v, want complete raster bounds %v", clipped, rasterSpace.rasterBounds)
+	}
+}
