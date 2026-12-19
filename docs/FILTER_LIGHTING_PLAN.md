@@ -921,3 +921,12 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - For cone sub-samples, alpha-height lookup remains in lattice pixel coordinates, while each sub-sample's XY position is transformed through `latticeToRaster` before evaluating the SpotLight axis, target, and cone. This avoids comparing lattice-local positions against device-space light coordinates.
 - Added consolidated tests for identity-grid equivalence with the raster implementation (both cone and no-cone paths), affine subpixel device-space mapping, and invalid/overflow geometry.
 - **Status:** lattice-aware SpotLight factor helper and regression source committed. Production Diffuse/Specular renderers still call the raster helper; switching renderer allocation, normal sampling, surface points, and SpotLight calls as one budget-safe integration remains open. Test execution and independent-renderer acceptance remain pending.
+
+
+## L28 — Route production Diffuse/Specular Lighting through the affine lattice (2026-12-20)
+
+- Added a shared production lattice renderer used by both `feDiffuseLighting` and `feSpecularLighting`. It builds the alpha height map, evaluates lattice Sobel normals and device-space surface positions, applies distant/point/spot lighting, and resamples the completed lattice result into the primitive raster.
+- Updated the production filter dispatch to allocate the height map and lattice output through the shared temporary-surface budget. The lattice bounds are validated before allocation; both scratch surfaces are released by the primitive-local cleanup stack on success and failure.
+- SpotLight cone coverage now uses the lattice-aware subpixel sampler in the production path. Diffuse output alpha is explicitly restored to opaque after interpolation; Specular output remains premultiplied.
+- Added consolidated regressions comparing both production lattice renderers with the legacy raster renderers on an identity grid for distant, point, and SpotLight sources, plus affine-grid diffuse opacity coverage.
+- **Status:** production dispatch now uses the affine lattice for both Lighting primitives; source regressions are committed. CI execution is queued/cancelled by same-ref concurrency as newer commits arrive; local Go test/vet/race and independent-renderer validation have not been run. SVG protocol coverage is not yet 100%; subregion, filterRes, memory-pressure, edge behavior, and independent reference-renderer comparisons remain to be validated.
