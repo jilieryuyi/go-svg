@@ -10720,7 +10720,13 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	if n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI {
 		return nil
 	}
-	if !conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
+	// SVG 1.1 §5.8.1: conditional-processing tests affect direct rendering,
+	// but do not make an element unavailable to a referencing element such as
+	// <use>. renderWithSVGReferenceStack marks the referenced target ID while
+	// its shadow-tree instance is rendered; bypass only the target's own test.
+	// Descendants still undergo their own conditional-processing tests.
+	referencedUseTarget := n.attrs["id"] != "" && useStack[n.attrs["id"]]
+	if !referencedUseTarget && !conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if svgNodeDisplayNone(n, parent) { return nil }
 	raw,_:=styleProperty(n,"clip-path")
