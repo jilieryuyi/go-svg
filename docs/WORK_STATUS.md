@@ -264,3 +264,13 @@ Last updated: 2026-12-20
 - Commits: `8658242f58dbfa94c9131ad3edbf927324efc926` (implementation), `a55f307b18448bcb9f73ab02b8707173f2dc3dfd` (tests), ledger commit follows.
 - Validation remains source review only; no Go test run. CI status must be rechecked against the final documentation commit.
 - Next: inspect switch/display interaction (display and visibility must not affect candidate eligibility), verify resource child conditional behavior, then continue CoreAttribute/Structure.
+
+
+## 2026-12-20 — L2220 Switch selection is independent of display and visibility
+
+- Added `TestSVG11SwitchEligibilityIgnoresDisplayAndVisibility` to existing `svg2image_test.go`, covering first eligible child with `display:none` and `visibility:hidden`.
+- The expected behavior is no painted output from the selected child, not fallback to the next child: switch eligibility is decided by conditional attributes before ordinary painting.
+- Added the §5.8.2 distinction to the conformance ledger. Source review confirms current control flow selects first matching child before render-time display suppression.
+- Normative source: SVG 1.1 §5.8.2 https://www.w3.org/TR/SVG11/struct.html. <Cite refs={["turn924546search25","turn924546search0"]}/>
+- Commit: `6de34ab33b6989c03861d9a2d113c3197ced9d56` (test); ledger commit follows.
+- Tests remain unexecuted; source-level control-flow review only. Next: validate resource child processing and then audit CoreAttribute/Structure.
