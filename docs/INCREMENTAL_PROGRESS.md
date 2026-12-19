@@ -15,13 +15,13 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2194 | Reconcile clauses against source/tests; distinguish unsupported, authored, executed, compared, and accepted states. |
-| Filter Effects | Active implementation through L2194 | L2186–L2194 are committed; runtime, vet, and independent renderer evidence remain pending. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2195 | Reconcile clauses against source/tests; distinguish unsupported, authored, executed, compared, and accepted states. |
+| Filter Effects | Active implementation through L2195 | L2186–L2195 are committed; runtime, vet, and independent renderer evidence remain pending. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Active; L2193/L2194 push runs #17349–#17356 queued | Latest observed run #17356 (`50511237738`) has a queued job with zero steps and no logs. Queue is neither pass nor failure. |
+| GitHub Actions | Active; L2193–L2195 push runs #17349–#17360 queued | Latest run #17360 (`50511533504`) is queued. Queue is neither pass nor failure. |
 
 ## Latest increments
 
@@ -2890,3 +2890,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Plan status:** implementation 100%; regression authoring 100%; gofmt/compile 0%; focused/full test execution 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
 - **CI:** L2193/L2194 push runs #17349–#17356 remain queued. Latest observed pre-documentation run #17356 (`50511237738`) has zero job steps and no logs.
 - **Next:** validate L2193/L2194 with focused Lighting tests, `go test ./...`, `go vet ./...`, and an independent renderer; then continue the Filter Effects clause audit.
+
+
+## 2026-12-20 — L2195 inclusive 90° SpotLight cone boundary
+
+- **Finding:** Filter Effects §9.10 excludes a sample only when `-L·S < cos(limitingConeAngle)`; the boundary is inclusive. At exactly 90°, floating-point `cos(π/2)` is a tiny positive value, so the strict comparison rejected a mathematically exact perpendicular sample.
+- **Implementation:** commit `f5395f8` adds an eight-ULP tolerance to the cone-edge comparison, preserving equality against trigonometric/dot-product rounding while continuing to reject samples genuinely outside the cone.
+- **Regression:** commit `0b4c472` extends the existing cone-boundary test with a 90° perpendicular sample and exponent zero, asserting the exact `pow(0,0)=1` boundary behavior. No new test file.
+- **Plan status:** implementation 100%; regression authoring 100%; gofmt/compile 0%; focused/full test execution 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
+- **CI:** L2195 source run #17359 (`50511513119`) and regression run #17360 (`50511533504`) are queued; no execution logs are available. Earlier runs also remain queued.
+- **Next:** validate L2193–L2195 with focused Spotlight/Lighting tests, `go test ./...`, `go vet ./...`, and an independent renderer; then continue the Filter Effects clause audit.

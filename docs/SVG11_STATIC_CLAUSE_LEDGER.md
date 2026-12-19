@@ -4824,3 +4824,12 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added grouped regressions for `0^(-1)` overflow saturation, `0^0`, and `0^2` through the existing `filter_test.go`; no new test file.
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-specularexponent
 - **Evidence state:** source commit `b586b9f`; regression commit `f77c725`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
+
+## L2195 — Inclusive 90-degree SpotLight cone boundary under floating-point rounding
+
+- Filter Effects §9.10 defines the no-light condition as `-L·S < cos(limitingConeAngle)`; equality is inside the cone. At a 90° cone edge, the exact dot product is zero, while binary floating-point `cos(90°)` evaluates to a tiny positive value.
+- The previous strict floating-point comparison therefore incorrectly rejected a mathematically perpendicular sample at the exact 90° boundary.
+- Added a small eight-ULP comparison tolerance to absorb only representational error at the boundary; genuinely outside samples remain rejected. Cone-edge antialiasing remains unchanged.
+- Added a regression to the existing `TestSVGFilterSpotLightFocusExponentAndConeBoundary` for a perpendicular sample at 90° with exponent zero, which must retain the `pow(0,0)=1` boundary result. No new test file.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-specularexponent
+- **Evidence state:** implementation commit `f5395f8`; regression commit `0b4c472`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
