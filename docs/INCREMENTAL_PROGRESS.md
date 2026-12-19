@@ -3241,3 +3241,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Under general affine transforms, a raster-aligned default lattice cannot be modeled safely as two scalar primitive-unit spacings while reusing the same transform for gradient normals.
 - Next change should preserve an explicit “attribute specified” flag in parsed lighting parameters and resolve the omitted case at dispatch. Tests must cover omitted/explicit kernelUnitLength × default/explicit filterRes × identity/scale/rotation/shear, including non-zero filter-region origins.
 - **Status:** source discrepancy audited; implementation 0%; runtime tests 0%; independent renderer acceptance 0%.
+
+
+## 2026-12-20 — L2230 correction and parser-state implementation
+
+- Corrected the previous L2229 interpretation: SVG 1.1 §15.13's exact “default is one pixel in the offscreen bitmap” wording is for feConvolveMatrix, not a mandatory fixed default for Lighting.
+- SVG 1.1 §15.14 Lighting describes omitted dx/dy as very small deltas and says implementations may use one pixel in the intermediate offscreen bitmap. Treat this as an implementation possibility, not a universal primitive-unit value.
+- Implemented parser-state preservation: svgFilterLightingParameters now carries kernelUnitXSpecified and kernelUnitYSpecified; positive explicit axis values set their corresponding flags, while omitted or non-positive axes retain implicit/default state. The legacy numeric fallback placeholders remain 1 for now and are not treated as a resolved runtime sampling distance.
+- Added grouped assertions in the existing filter_test.go for omitted, positive explicit, and per-axis non-positive cases. No new test file.
+- Verification: source edits committed; Go tests and CI execution remain unverified.
+- Next: resolve the implicit delta against the active filter raster in the lighting invocation, with affine coordinate and budget semantics specified before implementing resampling.
