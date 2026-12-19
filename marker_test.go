@@ -14984,3 +14984,53 @@ func TestDuplicateMarkerIDUsesFinalResource(t *testing.T) {
 		t.Fatalf("final Marker target was not used at marker body: %#v, want opaque blue", got)
 	}
 }
+
+
+func TestMarkerChildClipPathReferenceUsesDocumentURIContext(t *testing.T) {
+	tests := []struct {
+		name, href, effectiveBase string
+		wantSupported bool
+	}{
+		{
+			name: "absolute URI for current document",
+			href: `url("https://example.test/drawing.svg#clip")`,
+			effectiveBase: "https://example.test/drawing.svg",
+			wantSupported: true,
+		},
+		{
+			name: "fragment under external XML Base",
+			href: "url(#clip)",
+			effectiveBase: "https://cdn.example.test/sprite.svg",
+			wantSupported: false,
+		},
+		{
+			name: "absolute URI for another document",
+			href: "url(https://cdn.example.test/other.svg#clip)",
+			effectiveBase: "https://example.test/drawing.svg",
+			wantSupported: false,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{documentBaseURI: "https://example.test/drawing.svg"}
+			child := &svgNode{
+				name: "rect",
+				attrs: map[string]string{"clip-path": tc.href},
+				parent: root,
+				effectiveBaseURI: tc.effectiveBase,
+			}
+			clip := &svgNode{name: "clipPath", namespaceURI: svgNamespaceURI}
+			_, supported, err := markerChildClipPathBoundsRecursive(
+				child, floatBounds{}, map[string]*svgNode{"clip": clip},
+				make(map[string]bool), 100, 100, 16, 16, nil, svgStyle{},
+				make(map[*svgNode]bool),
+			)
+			if err != nil {
+				t.Fatalf("markerChildClipPathBoundsRecursive() error = %v", err)
+			}
+			if supported != tc.wantSupported {
+				t.Fatalf("supported = %v, want %v", supported, tc.wantSupported)
+			}
+		})
+	}
+}
