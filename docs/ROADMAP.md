@@ -18807,3 +18807,7 @@ The normative SVG 1.1 rule says a dash array whose sum is zero renders as if `no
 ## L1896 — all-zero dasharray cascade override
 
 Source audit found a cascade defect: the viewport-aware dash parser rejected a syntactically valid zero-sum list by returning no parsed values. The stroke cascade therefore discarded the child declaration and retained the inherited dash pattern, even though SVG specifies that an all-zero list is equivalent to `none`. Updated `parseDashArrayWithViewportPathLength` to preserve valid zero entries through cascade validation; the existing dash splitter already maps a zero-total pattern to a solid path. Added a Render regression covering presentation attributes and a CSS style attribute against an inherited dashed parent. Runtime execution and browser comparison remain pending.
+
+## L1897 — stroke-dasharray var() computed-value semantics
+
+Added a focused cascade regression in the existing `paint_test.go` for CSS custom-property substitution. A syntactically valid `var()` declaration that substitutes a negative dash component must become invalid at computed-value time and, because `stroke-dasharray` is inherited, compute as `unset` (the parent's dash pattern). It must not revive an earlier lower-priority declaration on the same element. Valid `var()` fallbacks must be substituted, while invalid fallbacks must also compute as unset. Normative basis: CSS Custom Properties §3.1; runtime and browser checks remain pending.
