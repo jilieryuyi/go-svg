@@ -224,7 +224,12 @@ func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExpo
 			return 0, fmt.Errorf("invalid SVG spot-light limiting cone angle")
 		}
 		minimumCosine := math.Cos(*limitingConeAngle * math.Pi / 180)
-		if cosine < minimumCosine {
+		// Trigonometric and normalized-dot calculations can differ by a few
+		// ULPs at the exact cone edge (notably cos(90°), which is not exactly
+		// zero in binary floating point). Preserve the spec's inclusive
+		// boundary while still rejecting genuinely outside samples.
+		coneBoundaryTolerance := 8 * (math.Nextafter(1, 2) - 1)
+		if cosine < minimumCosine && minimumCosine-cosine > coneBoundaryTolerance {
 			return 0, nil
 		}
 	}
