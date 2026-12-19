@@ -5712,6 +5712,16 @@ func TestFilterPrimitiveInputRegionInputIndependentUsesFilterRegion(t *testing.T
 	}
 }
 
+func TestFilterPrimitiveInputRegionEmptyFeMergeUsesFilterRegion(t *testing.T) {
+	filterRegion := image.Rect(3, 4, 93, 74)
+	current := image.Rect(20, 20, 30, 30)
+	primitive := &svgNode{name: "feMerge"}
+	got := filterPrimitiveInputRegion(primitive, current, filterRegion, nil)
+	if got != filterRegion {
+		t.Fatalf("empty feMerge default subregion = %v, want complete filter region %v", got, filterRegion)
+	}
+}
+
 func TestFilterPrimitiveInputRegionFeMergeIncludesImplicitCurrentInput(t *testing.T) {
 	filterRegion := image.Rect(0, 0, 100, 80)
 	current := image.Rect(10, 10, 25, 25)
