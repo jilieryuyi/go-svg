@@ -19551,3 +19551,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** planned; source implementation not yet committed.
 - **Progress:** plan 100%; regression authoring 0%; gofmt/compile/runtime 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Next L1999:** cover a second nested viewport level and ensure each viewport transform is composed once across the full ancestor chain.
+
+
+### L1998 progress update
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportTransformListComposition` to the existing `filter_test.go`.
+- The nested fixture composes the viewport mapping (child → (10,8), 6x4) with ancestor `translate(2 3) scale(1.5 0.5)`, giving the flattened target (17,7), 9x2.
+- The test compares every pixel with the flattened target, requires visible lime-dominant Pattern paint, and checks transparent exterior samples.
+- **Status:** regression source authored and committed. Test-source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance pending.
