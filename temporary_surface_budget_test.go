@@ -295,3 +295,60 @@ func TestRenderTreeWithBudgetRestoresNestedViewportAndCachesAfterError(t *testin
 			budget.usedEmbeddedSVGBytes, budget.usedPixels, budget.embeddedSVGDepth, budget.embeddedSVGStack)
 	}
 }
+
+
+// L1881: a failed reference callback must unwind both the local key and the
+// render-wide scope counter, so a later independent traversal can reuse it.
+func TestSVGReferenceScopeUnwindsAfterCallbackError(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	stack := make(map[string]bool)
+	wantErr := errors.New("synthetic referenced render failure")
+
+	err := renderWithSVGReferenceStack(stack, "shared-target", func() error {
+		if !stack["shared-target"] {
+			t.Fatal("reference key was not installed for callback")
+		}
+		if budget.activeReferenceScopes != 1 {
+			t.Fatalf("active reference scopes in callback = %d, want 1", budget.activeReferenceScopes)
+		}
+		return wantErr
+	}, budget)
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("renderWithSVGReferenceStack() error = %v, want %v", err, wantErr)
+	}
+	if stack["shared-target"] || len(stack) != 0 {
+		t.Fatalf("reference stack after callback error = %v, want empty", stack)
+	}
+	if budget.activeReferenceScopes != 0 {
+		t.Fatalf("active reference scopes after callback error = %d, want 0", budget.activeReferenceScopes)
+	}
+
+	// The same target must be enterable after the failed callback unwinds.
+	err = renderWithSVGReferenceStack(stack, "shared-target", func() error {
+		if !stack["shared-target"] {
+			t.Fatal("reference key was not restored for subsequent callback")
+		}
+		return nil
+	}, budget)
+	if err != nil {
+		t.Fatalf("subsequent reference traversal failed: %v", err)
+	}
+	if len(stack) != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("reference scope after subsequent traversal: stack=%v active=%d, want empty/0",
+			stack, budget.activeReferenceScopes)
+	}
+}
+
+func TestSVGReferenceScopeReleaseIsIdempotent(t *testing.T) {
+	budget := &temporarySurfaceBudget{}
+	stack := make(map[string]bool)
+	leave := enterSVGReferenceStackWithBudget(stack, "target", budget)
+	if budget.activeReferenceScopes != 1 || !stack["target"] {
+		t.Fatalf("entered scope: stack=%v active=%d, want target/1", stack, budget.activeReferenceScopes)
+	}
+	leave()
+	leave()
+	if len(stack) != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("scope after repeated release: stack=%v active=%d, want empty/0", stack, budget.activeReferenceScopes)
+	}
+}
