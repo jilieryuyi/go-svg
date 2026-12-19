@@ -21085,3 +21085,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - URI-1/URI-2 source integration is present: optional absolute `Options.BaseURI`, inherited `xml:base`, shared node-aware URI classification, one-time fragment decoding, and migrated local-reference consumers. No external URI is fetched. Existing tests are grouped in `reference_test.go` and `xml_test.go`.
 - Next source increment: complete the RFC 3986 document-identity comparison matrix in existing `reference_test.go` (dot segments, scheme/host case, escaped unreserved path octets, query preservation, explicit ports). Only change the shared resolver in `uri.go` when a normative regression demonstrates a defect. Preserve external-resource no-I/O policy.
 - Validation remains open: exact-head Actions execution, focused URI/reference/XML/Gradient/Pattern/Filter tests, `go test ./...`, `go vet ./...`, race/resource-budget checks, and independent browser/WPT comparison. Do not mark Pattern or Filter Effects accepted or report 100% SVG protocol coverage until clause-level evidence is complete.
+
+
+## 2026-12-20 — RFC 3986 URI identity normalization increment
+
+- Source change committed on `main`: `uri.go` adds URI-resource identity normalization for case-insensitive scheme/host comparison and percent-encoding normalization (decode unreserved octets; uppercase retained reserved escapes). Fragment is excluded from resource identity; query and explicit port remain significant. No external resource is fetched.
+- Regression source committed in existing `reference_test.go`; table covers scheme/host case, dot-segment resolution, escaped unreserved path octets, query distinction/equivalence, and a distinct explicit port. No test file proliferation.
+- Current implementation/test state is authored, not accepted: gofmt/compiler/focused tests/full suite/vet/race/resource budgets and independent browser/WPT comparison have not executed in this session.
+- Exact-head Go Actions run #17839 (ID `50549328661`) is pending with zero jobs exposed; preceding #17838 was cancelled before a job appeared. No Test/Vet log exists, so no source failure has been demonstrated. Do not weaken CI or infer a pass.
+- Next: execute the URI matrix and cross-module reference consumers; inspect Test/Vet diagnostics and fix reproduced issues. Then run full suite, vet, race/resource checks, and named independent-renderer comparison before changing clause acceptance or the 100% coverage ledger.
