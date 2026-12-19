@@ -3121,3 +3121,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No new test file and no production algorithm change.
 - Test is authored but not executed. The GitHub Actions queue has not started runners in the latest observation; local repository clone remains unavailable in this environment.
 - **Status:** authored 100%; local execution 0%; CI 0%; production fix 0%; renderer comparison 0%; conformance acceptance 0%.
+
+
+## 2026-12-20 — L2218 quarter-turn support derivation
+
+- Derived the exact top-left 3×3 in-bounds mask for the 90° matrix: rows 0–1, columns 1–2.
+- Compared it with the currently selected device-space top-left Sobel table. Its nonzero `ky` taps overlap the valid constant-alpha samples asymmetrically, producing `sumY=-3h`; the corner factor yields `dv=-2h`. The expected normal therefore has a nonzero X component (about -0.708 for alpha 128/255).
+- This is a hand-derived source-level prediction, **not** a test execution or CI failure report. L2218 is expected to expose the mismatch once a runner starts.
+- Do not apply a simple corner-label swap as a general affine fix; arbitrary rotation/shear requires a correct implicit sampling-grid and resampling model.
+- CI run #17445 remains queued at last check; no job logs are available.
+- **Status:** derivation 100%; runtime reproduction 0%; general affine model 0%; production fix 0%; CI 0%.
