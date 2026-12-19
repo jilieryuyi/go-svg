@@ -4339,3 +4339,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: a two-input primitive's default subregion must cover the union of its input subregions; the committed named result must remain consumable by a downstream primitive without filling the gap or escaping the Filter region.
 - Added a real SVG rendering regression with disjoint named `feFlood` inputs, `feBlend`, and a downstream `feOffset`.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2063 — Composite and DisplacementMap named-input rendering
+
+- Clause focus: two-input primitives must resolve both explicit named inputs; Composite's over operator preserves non-overlapping operand pixels, while zero-scale DisplacementMap preserves the primary input and respects its primitive output region.
+- Added public `Render` regressions using disjoint named flood results, checking visible pixels and transparent gaps.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
