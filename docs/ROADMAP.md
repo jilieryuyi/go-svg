@@ -20832,3 +20832,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This follow-up supersedes the intermediate L2183 source revision; tests remain unexecuted pending available runners.
 
 - **Additional pipeline consistency:** Drop-shadow transform normalization now uses the same presence-aware dx/dy parser before rewriting transformed attributes, preventing explicit empty source values from being normalized into valid defaults ahead of preflight.
+
+
+### L2184 — reject explicitly empty Filter Effects enumerated modes
+
+- Added a shared presence-aware enum parser: defaults apply only when an attribute is omitted; explicit empty/whitespace values fail.
+- Applied it to feMorphology operator (default erode) and feBlend mode (default normal) in both preflight and rendering paths.
+- Added explicit-empty and whitespace-only regression coverage to existing filter_test.go; no new test file.
+- **Progress:** implementation and static source review committed; test execution pending; CI pending; normative conformance acceptance pending.
+- **Next:** continue attribute-presence audit for flood-color/flood-opacity and remaining filter primitive attributes; then validate parser/render consistency across all filter paths.

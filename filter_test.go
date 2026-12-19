@@ -1256,9 +1256,22 @@ func TestSVGFilterMorphologyErodesEdges(t *testing.T) {
 	if got := img.RGBAAt(4,4); got.A < 240 || got.B < 240 { t.Fatalf("eroded interior = %#v, want opaque blue", got) }
 }
 
+func TestSVGFilterBlendRejectsExplicitEmptyMode(t *testing.T) {
+ for _,mode:=range []string{`mode=""`,`mode=" "`} {
+  t.Run(mode,func(t *testing.T){
+   src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feBlend `+mode+`/></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+   opts:=DefaultOptions();opts.Width,opts.Height=8,8
+   if _,err:=Render(src,opts);err==nil{t.Fatal("explicit empty blend mode should be rejected")}
+  })
+ }
+}
+
+
 func TestSVGFilterMorphologyRejectsInvalidParameters(t *testing.T) {
 	for _, primitive := range []string{
 		`<feMorphology operator="unknown" radius="1"/>`,
+		`<feMorphology operator="" radius="1"/>`,
+		`<feMorphology operator=" " radius="1"/>`,
 		`<feMorphology operator="erode" radius="-1"/>`,
 		`<feMorphology operator="dilate" radius="33"/>`,
 		`<feMorphology operator="erode" radius="1 2 3"/>`,

@@ -1256,8 +1256,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if computedSVGFilterFloodColor(primitive) == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
 			if _, err := computedSVGFilterFloodOpacity(primitive); err != nil { return err }
 		case "feBlend":
-			mode := strings.TrimSpace(primitive.attrs["mode"])
-			if mode == "" { mode = "normal" }
+			mode, err := parseFilterEnumAttribute(primitive,"mode","normal")
+			if err != nil { return err }
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
 				mode != "color-dodge" && mode != "color-burn" && mode != "hard-light" && mode != "soft-light" &&
 				mode != "difference" && mode != "exclusion" && mode != "overlay" &&
@@ -1285,8 +1285,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			rx, ry, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, rx, ry, false)
 			if err != nil { return err }
 			if rx > 32 || ry > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
-			operator := strings.TrimSpace(primitive.attrs["operator"])
-			if operator == "" { operator = "erode" }
+			operator, err := parseFilterEnumAttribute(primitive,"operator","erode")
+			if err != nil { return err }
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feDropShadow":
@@ -2006,8 +2006,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			radiusX, radiusY, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, radiusX, radiusY, false)
 			if e != nil { return e }
 			if radiusX > 32 || radiusY > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
-			operator := strings.TrimSpace(p.attrs["operator"])
-			if operator == "" { operator = "erode" }
+			operator, e := parseFilterEnumAttribute(p,"operator","erode")
+			if e != nil { return e }
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
@@ -2076,8 +2076,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
 			}
-			mode := strings.TrimSpace(p.attrs["mode"])
-			if mode == "" { mode = "normal" }
+			mode, e := parseFilterEnumAttribute(p,"mode","normal")
+			if e != nil { return e }
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
 				mode != "color-dodge" && mode != "color-burn" && mode != "hard-light" && mode != "soft-light" &&
 				mode != "difference" && mode != "exclusion" && mode != "overlay" && mode != "hue" && mode != "saturation" &&
@@ -4324,6 +4324,14 @@ func parseSVGFilterRes(raw string) (int, int, bool, error) {
 		return 0, 0, false, fmt.Errorf("invalid SVG filterRes %q", raw)
 	}
 	return x, y, true, nil
+}
+
+func parseFilterEnumAttribute(node *svgNode,key,fallback string) (string,error) {
+ raw,specified:=node.attrs[key]
+ if !specified { return fallback,nil }
+ value:=strings.TrimSpace(raw)
+ if value=="" { return "",fmt.Errorf("invalid empty SVG filter %s",key) }
+ return value,nil
 }
 
 func parseFilterNumberAttribute(node *svgNode, key string, fallback float64) (float64,error) {
