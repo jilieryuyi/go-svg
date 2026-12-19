@@ -723,3 +723,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Kept all tests in `svg2image_test.go`; no production change was made without a demonstrated defect.
 
 **Progress:** source audit 100% for the targeted nested inheritance/override paths; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1872 — recursive <use> reference termination
+
+- Added a self-referencing group fixture with visible geometry before and after the recursive child <use>.
+- Compared its output pixel-for-pixel against the equivalent expanded, non-recursive SVG to verify cycle termination and sibling preservation.
+- Kept the regression in `svg2image_test.go`; no production change was made because the inspected renderer already guards active reference IDs.
+
+**Progress:** source audit 100% for direct self-reference guard; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
