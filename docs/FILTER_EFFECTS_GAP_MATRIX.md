@@ -166,3 +166,6 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 
 
 - **L2167 update (2026-12-19):** Filter Effects Level 1 §§9.4 and 9.16 audit found and corrected the empty-`feMerge` default-subregion case. An `feMerge` with zero `feMergeNode` children has no referenced input images, so its default primitive subregion is the complete filter region. Added a grouped helper regression in `filter_test.go`; runtime and independent renderer verification remain pending.
+
+
+- **L2168 update (2026-12-19):** corrected the empty-geometry structural-validation test matrix: zero-child `feMerge` is valid under §9.16's "any number" content model. Added a positive preflight regression in the consolidated `filter_test.go`. Runtime execution and renderer parity remain pending.
