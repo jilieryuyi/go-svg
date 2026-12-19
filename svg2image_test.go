@@ -2254,8 +2254,8 @@ func TestCSSCustomPropertyWideKeywordsAndCascade(t *testing.T) {
 			if gr!=wr || gg!=wg || gb!=wb || ga!=wa { t.Fatalf("%s differs at (%d,%d)",name,x,y) }
 		} }
 	}
-	rounded4:=render("--corner: 4px","","")
-	rounded8:=render("--corner: 8px","","")
+	rounded4:=render("--corner: 4px","rx: var(--corner); ry: var(--corner)","")
+	rounded8:=render("--corner: 8px","rx: var(--corner); ry: var(--corner)","")
 	cases:=[]struct{name,parent,child,sheet string; want image.Image}{
 		{name:"unset inherits parent custom property",parent:"--corner: 4px",child:"--corner: unset; rx: var(--corner); ry: var(--corner)",want:rounded4},
 		{name:"inherit explicitly inherits parent custom property",parent:"--corner: 4px",child:"--corner: inherit; rx: var(--corner); ry: var(--corner)",want:rounded4},
