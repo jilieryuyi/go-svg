@@ -3649,3 +3649,11 @@ Added `TestPathLengthCalibrationPreservesNegativeAndMultiPeriodDashOffset` in `s
 **Progress:** regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1892 — validate dash phase restart semantics at independent subpath boundaries and dash continuity/merging at a closed subpath seam, using concise render comparisons in `stroke_test.go`.
+
+## L1892 — stroke dash phase restart at each subpath
+
+Added `TestStrokeDashPatternRestartsAtEachSubpath` in `stroke_test.go`. It compares a single path containing two open subpaths against two separate path elements with identical stroke, dash array, and nonzero dash offset. Pixel equivalence asserts that a new subpath restarts at the authored dash phase rather than inheriting the previous subpath's residual phase.
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1893 — verify dashed rendering across a closed subpath seam, including the distinction between a dash that joins across the seam and one interrupted by a real gap.
