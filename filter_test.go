@@ -46210,3 +46210,49 @@ func TestSVGFilterRasterBlurDependenciesRespectEdgeModes(t *testing.T) {
 		})
 	}
 }
+
+
+// L1966: verify that applySVGFilter executes the real primitive pipeline in
+// an explicitly sized intermediate raster and restores the result to device
+// coordinates. This is an end-to-end filterRes regression, not an adapter-only
+// contract test.
+func TestSVGFilterPositiveFilterResRunsRasterPipeline(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+		<defs><filter id="f" filterRes="32 24"><feOffset dx="2" dy="1"/></filter></defs>
+		<rect x="1" y="2" width="3" height="3" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 16
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render with positive filterRes: %v", err)
+	}
+	if got := img.RGBAAt(4, 3); got.R < 240 || got.A < 240 {
+		t.Fatalf("restored filterRes output pixel = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(1, 2); got.A != 0 {
+		t.Fatalf("unshifted source pixel = %#v, want transparent", got)
+	}
+}
+
+// L1966: exercise raster-space Gaussian radii, edge support, and final
+// device-space restoration through the public renderer entry point.
+func TestSVGFilterPositiveFilterResGaussianBlur(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+		<defs><filter id="f" filterRes="40 30"><feGaussianBlur stdDeviation="1"/></filter></defs>
+		<rect x="7" y="7" width="5" height="5" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 20
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render Gaussian blur with positive filterRes: %v", err)
+	}
+	center, edge := img.RGBAAt(9, 9), img.RGBAAt(6, 9)
+	if center.B < 100 || center.A == 0 {
+		t.Fatalf("filterRes blur center = %#v, want visible blue", center)
+	}
+	if edge.A == 0 || edge.A >= center.A {
+		t.Fatalf("filterRes blur edge alpha = %d, center alpha = %d; want a soft partial edge", edge.A, center.A)
+	}
+}
