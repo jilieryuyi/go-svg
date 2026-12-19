@@ -15425,3 +15425,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a rotated-target regression for explicit normalized x combined with inherited y, width, and height.
 - The test exercises inverse mapping of the clipped device-space input subregion and forward transformation of the resolved primitive rectangle.
 - **Evidence state:** regression authored; runtime, CI, and independent renderer verification pending. This is not yet accepted as passing protocol coverage.
+
+
+## L2173 expectation audit
+
+- Re-derived the rotated rectangle after applying explicit normalized x and inverse-mapped inherited y/width/height. The correct outward-rounded device bounds are `image.Rect(73, 34, 79, 48)`.
+- Corrected the regression's expected value. Runtime/CI and independent-renderer verification remain pending; the case is not yet counted as passing conformance evidence.

@@ -315,3 +315,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - The regression combines a rotated target, an explicit normalized `x`, and omitted `y`/`width`/`height` inherited by inverse-mapping a clipped device-space input subregion.
 - **Status:** test authored and committed pending; execution and CI verification are not yet available. No production behavior changed absent a demonstrated failure.
 - **Next:** L2174 — add grouped cases for partial components with non-uniform scale/skew and compare the resolved device bounds against independently calculated expectations.
+
+
+## L2173 follow-up — Correct transformed-bound expectation
+
+- Recomputed the quarter-turn mapping from the test's actual inverse-mapped defaults: normalized input bounds are approximately u=[0.2,0.6], v=[0.067,0.533]; explicit x=0.8 gives device x bounds [73,79], y bounds [34,48].
+- Corrected the expected rectangle from (71,34)-(77,48) to (73,34)-(79,48). This fixes a test expectation error; it does not change renderer behavior.
+- **Status:** corrected source committed; execution and CI remain pending because the GitHub Actions queue has not started the test job.
+- **Next:** L2174 — independently derive transformed partial-component cases for non-uniform scale/skew, then add only expectations verified from the full matrix composition.

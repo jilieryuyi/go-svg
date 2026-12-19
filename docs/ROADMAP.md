@@ -20703,3 +20703,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Completed source work:** added a compact rotated objectBoundingBox partial-component regression in `filter_test.go`.
 - **Progress:** source/test authoring complete; test execution and conformance verification pending.
 - **Next:** L2174 — non-uniform scale and skew cases for inverse-mapped partial defaults, retaining grouped tests in the existing Filter test file.
+
+
+## L2173 correction and L2174 gate
+
+- Corrected the rotated objectBoundingBox regression's expected device rectangle after independently recomputing the transform; expected bounds are now `(73,34)-(79,48)`.
+- L2173 source expectation is corrected; runtime/CI still pending.
+- L2174 remains gated on independently calculated inverse/forward transform expectations for non-uniform scale and skew; do not add guessed pixel bounds.
