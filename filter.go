@@ -2033,10 +2033,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseInput != nil { releaseInput() }
 				return err
 			}
-			if rx == 0 && ry == 0 {
-				copyFilterSurface(out, morphologyInput)
-			} else if rx == 0 || ry == 0 {
-				morphologyRGBAOneAxis(out, morphologyInput, max(rx, ry), rx != 0, operator == "dilate")
+			if rx == 0 || ry == 0 {
+				// SVG 1.1 §15.20: a zero radius disables this primitive and
+				// produces transparent black, including when only one axis is zero.
+				clear(out.Pix)
 			} else {
 				tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
 				if allocErr != nil {
