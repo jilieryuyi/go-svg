@@ -49872,3 +49872,64 @@ func TestSVGFilterDisplacementMapPartialAlphaChannelsAtFractionalScale(t *testin
 		})
 	}
 }
+
+
+// L2101: primitive-level color-interpolation-filters overrides the filter-level
+// value for DisplacementMap channel interpretation in both cascade directions.
+func TestSVGFilterDisplacementMapPrimitiveColorInterpolationOverridesFilter(t *testing.T) {
+	render := func(filterSpace, primitiveSpace string) *image.RGBA {
+		t.Helper()
+		var source strings.Builder
+		for x := 0; x < 9; x++ {
+			value := x * 24
+			fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+				x, value, value, value)
+		}
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+			<defs><filter id="displacement-interpolation-cascade" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="%s">
+				<feFlood flood-color="#808080" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"
+					color-interpolation-filters="%s"/>
+			</filter></defs>
+			<g filter="url(#displacement-interpolation-cascade)">%s</g>
+		</svg>`, filterSpace, primitiveSpace, source.String())
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 9, 3
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render filter=%s primitive=%s: %v", filterSpace, primitiveSpace, err)
+		}
+		rgba, ok := img.(*image.RGBA)
+		if !ok {
+			t.Fatalf("Render returned %T, want *image.RGBA", img)
+		}
+		return rgba
+	}
+
+	for _, tc := range []struct {
+		name, filterSpace, primitiveSpace, expectedSpace string
+	}{
+		{name: "primitive-sRGB-overrides-filter-linearRGB", filterSpace: "linearRGB", primitiveSpace: "sRGB", expectedSpace: "sRGB"},
+		{name: "primitive-linearRGB-overrides-filter-sRGB", filterSpace: "sRGB", primitiveSpace: "linearRGB", expectedSpace: "linearRGB"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.filterSpace, tc.primitiveSpace)
+			want := render(tc.expectedSpace, tc.expectedSpace)
+			if !got.Bounds().Eq(want.Bounds()) {
+				t.Fatalf("bounds with mixed interpolation = %v, uniform %s = %v",
+					got.Bounds(), tc.expectedSpace, want.Bounds())
+			}
+			for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+				for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+					if actual, expected := got.RGBAAt(x, y), want.RGBAAt(x, y); actual != expected {
+						t.Errorf("pixel (%d,%d) mixed cascade = %#v, uniform %s = %#v",
+							x, y, actual, tc.expectedSpace, expected)
+					}
+				}
+			}
+		})
+	}
+}
