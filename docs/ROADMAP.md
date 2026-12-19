@@ -4,7 +4,7 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions has experienced hosted-runner queueing and an earlier package-loading failure caused by a CLI module-path mismatch. The CLI import was corrected on 2026-12-19; the latest current-main checkpoint is recorded below and in `docs/INCREMENTAL_PROGRESS.md`. As of HEAD `b48b9471893270ab7f2c690cdd58c41a986b7487`, push run #17573 (`50524507299`) is pending with no jobs assigned, so the correction and all Go checks remain unverified on this head. Do not weaken or bypass workflows. Inspect current-head Test/Vet logs as soon as a runner starts and fix any reproduced failure.
+GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest pre-reconciliation checkpoint, HEAD `5d751629e09e5db1fc5d877f85babce02f09baeb` had push run #17581 (`50524788480`) pending with no jobs assigned. The subsequent documentation commits also trigger push validation; check the latest run attached to the final main HEAD before claiming any result. Do not weaken or bypass workflows.
 
 Current execution policy:
 - Continue implementation directly on `main`; do not create branches or pull requests.
@@ -13,15 +13,15 @@ Current execution policy:
 - Treat queued, missing, or unavailable GitHub Actions results as unverified; never report them as passing.
 - Inspect failed job steps and logs, fix repository defects, and rerun the relevant checks without weakening workflow gates.
 - Keep runtime dependencies within the Go standard library and preserve the existing public API unless an API change is explicitly justified.
-- CI is an active release gate. The module-path defect has been corrected; Go run #17234 remains queued and must be monitored before acceptance.
+- CI is an active release gate. Queue state is not a pass or failure; only actual Test/Vet job results count.
 
 ## Current-main validation checkpoint (2026-12-20)
 
-- Current `main` HEAD: `23560c6b1b4b9d0c21907c8711acdaa616292b74`. The branch inventory contains only `main`.
-- Push Actions run #17570 (`50524368882`) is pending and currently has no jobs or runner logs. No Test/Vet steps have executed for this head; status is unverified, not passing and not a reproduced failure.
-- The earlier CLI module-path issue was corrected, but do not use stale run #17234 as the current CI status. Verify the actual current-head workflow before claiming the correction is accepted.
-- Latest Lighting source audit confirms affine-lattice dispatch for Diffuse and Specular; focused/full Go tests, vet/race, and independent renderer comparison remain outstanding. SVG 1.1 §15.14 conformance remains open.
-- Immediate action: obtain a runner-backed result for #17570, inspect all Test/Vet logs, fix actual failures, and only then expand implementation. Keep same-module cases grouped in existing test files.
+- The branch inventory contains only `main`; development and documentation updates are committed directly to it.
+- Current validation checkpoint before the latest documentation reconciliation: HEAD `5d751629e09e5db1fc5d877f85babce02f09baeb`, push Actions run #17581 (`50524788480`) pending with no jobs and no Test/Vet steps. This is unverified, not passing and not a reproduced code failure.
+- Lighting Diffuse/Specular production dispatch uses the affine sampling-lattice path. Runtime Go tests, vet/race, and independent renderer comparisons remain outstanding.
+- The Lighting `kernelUnitLength` audit found an edition conflict: SVG 1.1 §15.14 treats non-positive values as errors, while Filter Effects Module Level 1 §9.10 specifies default fallback. Current code and consolidated tests retain SVG 1.1 behavior; Level 1 fallback requires an explicit profile contract.
+- Immediate action: obtain runner-backed Test/Vet results for the latest main HEAD, inspect logs, and fix reproduced defects. Keep same-module tests consolidated; do not add duplicate source-only tests while execution remains unavailable.
 
 ## Phase 1 — Complete Pattern paint servers
 
