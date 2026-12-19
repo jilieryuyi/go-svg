@@ -22380,3 +22380,37 @@ func TestObjectBoundingBoxMaskDefaultPercentageAndNonPositiveRegions(t *testing.
 		})
 	}
 }
+
+
+// L2046: fractional objectBoundingBox Mask coordinates must remain aligned
+// with the target geometry through scale and rotation transforms.
+func TestObjectBoundingBoxMaskFractionalRegionMatchesUserSpaceUnderTransforms(t *testing.T) {
+	render := func(maskAttrs, maskContent string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="72" viewBox="0 0 96 72">
+			<defs><mask id="m" mask-type="alpha" ` + maskAttrs + `>` + maskContent + `</mask></defs>
+			<g transform="translate(7 9) rotate(17 20.5 18.75) scale(1.25 0.8)">
+				<rect x="10.25" y="12.5" width="20.5" height="13.25" fill="red" mask="url(#m)"/>
+			</g>
+		</svg>`)
+		img, err := Render(src, Options{Width: 96, Height: 72})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	objectBoundingBox := render(
+		`maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+			x="0.125" y="0.2" width="0.625" height="0.55"`,
+		`<rect x="0" y="0" width="1" height="1" fill="white"/>`,
+	)
+	userSpace := render(
+		`maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+			x="12.8125" y="15.15" width="12.8125" height="7.2875"`,
+		`<rect x="10.25" y="12.5" width="20.5" height="13.25" fill="white"/>`,
+	)
+	if !bytes.Equal(objectBoundingBox.Pix, userSpace.Pix) {
+		t.Fatal("fractional objectBoundingBox Mask region differs from equivalent userSpaceOnUse region after target scale and rotation")
+	}
+}
