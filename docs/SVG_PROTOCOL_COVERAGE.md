@@ -15065,3 +15065,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a case to the existing `TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds` table combining translation, non-uniform scale, and skew using an explicit affine matrix.
 - Checks negative fractional coordinates, transformed four-corner bounds, outward rounding, and intersection with a negative-origin viewport.
 - No new test file. Source committed; runtime and independent renderer comparison remain pending. Not Accepted.
+
+
+## L2122 — Intermediate raster and final composition boundaries
+
+- Added an integration-style test for a non-zero-origin device surface and a smaller Filter region.
+- The test exercises explicit filterRes raster creation, resampling back to device space, and final composition; it verifies that pixels outside the Filter region do not leak into the destination.
+- No new test file. Source committed; runtime and independent renderer comparison remain pending. Not Accepted.
