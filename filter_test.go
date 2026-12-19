@@ -49537,3 +49537,46 @@ func TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions(t *testing.T) {
 		}
 	}
 }
+
+ 
+// L2094: the Filter region is a hard clip on SourceGraphic inputs, not only
+// on the final primitive output. A displacement that samples one pixel
+// beyond the left Filter edge must therefore read transparent black.
+func TestSVGFilterDisplacementMapClipsSourceGraphicAtFilterRegionBoundary(t *testing.T) {
+	var source strings.Builder
+	for x := 0; x < 9; x++ {
+		value := x * 24
+		fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+			x, value, value, value)
+	}
+	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs><filter id="source-input-clip" filterUnits="userSpaceOnUse"
+			x="2" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="#008000" result="map"/>
+			<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+				xChannelSelector="R" yChannelSelector="G"/>
+		</filter></defs>
+		<g filter="url(#source-input-clip)">%s</g>
+	</svg>`, source.String())
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 3
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render SourceGraphic filter-boundary displacement: %v", err)
+	}
+
+	// The filter region is [2,6)×[0,3). The green map selects dx=-1.
+	// At destination x=2 the source coordinate x=1 is outside that region
+	// and must be transparent; at x=3 the source coordinate x=2 is inside.
+	if got := img.RGBAAt(2, 1); got.A > 2 {
+		t.Errorf("SourceGraphic sample beyond Filter input clip = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(3, 1); got.A < 250 || got.R < 45 || got.R > 51 {
+		t.Errorf("SourceGraphic sample inside Filter region = %#v, want opaque gray 48", got)
+	}
+	for _, x := range []int{0, 1, 6, 7, 8} {
+		if got := img.RGBAAt(x, 1); got.A > 2 {
+			t.Errorf("output outside Filter region x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
