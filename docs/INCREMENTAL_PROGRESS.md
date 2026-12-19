@@ -772,3 +772,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Missing local targets are treated as non-rendering references in the current renderer path; no new error contract is assumed.
 
 **Progress:** regression authored 100%; runtime execution pending; browser comparison pending.
+
+
+## L1877 — href / xlink:href precedence
+
+- Added three cases: both attributes present (SVG2 href wins), href unresolved (no xlink fallback), and xlink-only legacy reference.
+- Source inspection confirmed the implementation falls back only when the `href` attribute is absent.
+- Consolidated the regression in `use_test.go`, the existing Use-specific test module.
+
+**Progress:** regression authored 100%; runtime execution pending; independent browser comparison pending.
