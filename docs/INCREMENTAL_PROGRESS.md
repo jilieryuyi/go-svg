@@ -1008,3 +1008,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No production change was made because the source path already implements the expected cycle graph and recursive fallback behavior.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
+
+## L1899 — fix stroke-linecap/join/miterlimit revert
+
+- Found a production defect in `styleFor`: `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit` did not treat computed `revert` as their initial value; the default branch incorrectly retained the inherited parent value.
+- Corrected the computed-value switches: `revert` now maps to `butt`, `miter`, and `4`, respectively, matching the initial values in the current author-only cascade model.
+- Added `TestSVGStrokeRevertUsesInitialValues` to the existing `paint_test.go`, covering direct `revert` and `var()` fallback-generated `revert` for all three properties.
+- `revert-layer` remains handled by candidate rollback in `resolveCSSCascadeCandidates`; it is not treated as the same operation as `revert`.
+
+**Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
