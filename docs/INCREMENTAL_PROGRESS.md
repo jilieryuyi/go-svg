@@ -2792,3 +2792,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added one grouped table-driven test for `feBlend`, `feComposite`, and `feDisplacementMap`, covering all-empty operands, mixed empty/non-empty operands, and omitted-secondary defaulting.
 - No production change. Runtime tests, vet, and independent renderer parity remain pending.
 - **Next L2174:** verify rendered pixels for mixed empty/non-empty operand pairs and ensure an empty operand cannot erase the visible peer or expand it beyond the peer's region.
+
+## 2026-12-19 — L2185 verification-first checkpoint
+
+- Current `main` head: `74b7950b6f870367c92857b4205c73ee21b0cc35` (`fix: reject empty filter primitive enum attributes`).
+- Recent Filter Effects parser work is present through L2184: explicit-empty rejection for ConvolveMatrix, Turbulence, DisplacementMap, shared numeric parameters, ComponentTransfer, ColorMatrix, Composite, Morphology, and Blend; DropShadow offsets are validated before transform normalization.
+- GitHub Actions Go run #17301 (ID `50508034523`) is queued. Its `test` job is also queued with no steps; combined commit status has no completed status checks. There are no failure logs to diagnose yet.
+- `.github/workflows/go.yml` remains intact: `go test ./...` followed by `go vet ./...`; diagnostics are uploaded even when validation fails. No CI gate was weakened.
+- **Progress:** code authoring through L2184 committed; local Go execution unavailable in this environment; CI execution 0%; conformance acceptance pending. Do not count unexecuted tests as passing.
+- **Next:** wait for a runnable Actions result and repair any evidenced failures. Then audit remaining Filter Effects computed/presentation attributes across preflight, render, and region analysis; keep related regressions in `filter_test.go`.
