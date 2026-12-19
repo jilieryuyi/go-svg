@@ -1362,3 +1362,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - GitHub Actions run [50464017085](https://github.com/jilieryuyi/go-svg/actions/runs/50464017085) completed with failure in both `go test ./...` and `go vet ./...`.
 - Both commands stop before package tests load: `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`.
 - Therefore the new L1980 pixel assertions have **not** executed in CI. No pass is claimed; the known package/module blocker remains deferred per the requested workflow.
+
+## L1981 — filterRes Pattern target-context isolation
+
+- Audited the render-scoped Pattern contextual cache. Its key includes the Pattern definition, target object bounds and transform, Pattern raster scale, viewport context, and active Background frame/scope/generation; contextual tiles are published only after successful child rendering. The per-Pattern fast path repeats the same target/context identity checks.
+- Confirmed existing ordinary-render tests already cover one objectBoundingBox Pattern reused by differently sized and transformed targets. Avoided duplicating those cases.
+- Added one grouped public-Render regression in the existing `filter_test.go`: a single mixed-unit Pattern (`patternUnits=userSpaceOnUse`, `patternContentUnits=objectBoundingBox`) is used as FillPaint by two differently sized targets, both through positive `filterRes`. Pixel checks distinguish the first target's full tile from the second target's half-width content and transparent gap.
+- No production change was made: the audited cache/context implementation already keys the relevant target-specific data. The new test is intended to lock the filterRes integration boundary.
+- **Status:** focused cache/source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime cache-isolation confirmation 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** this is one mixed-unit Pattern context case, not complete Pattern content-unit conformance. Rotation/shear/nonuniform target transforms, nested Pattern content, invalid units, and filterRes-specific href failure behavior remain open.
+- **Next L1982:** add filterRes-path href-cycle, missing-target, and invalid-unit behavior checks for Gradient and Pattern, distinguishing optional-template fallback from required paint-server failure; cover local attribute overrides only where the current implementation lacks an existing regression.
