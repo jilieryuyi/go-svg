@@ -53918,3 +53918,68 @@ func TestSVGFilterLightingProductionPathUsesAnisotropicFilterRes(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterLightingLatticeRendererHandlesNegativeRasterOrigin(t *testing.T) {
+	rasterBounds := image.Rect(-19, -11, 17, 21)
+	source := image.NewRGBA(rasterBounds)
+	for y := rasterBounds.Min.Y; y < rasterBounds.Max.Y; y++ {
+		for x := rasterBounds.Min.X; x < rasterBounds.Max.X; x++ {
+			alpha := 32 + 3*(x-rasterBounds.Min.X) + 2*(y-rasterBounds.Min.Y)
+			setLightingAlpha(source, x, y, uint8(alpha))
+		}
+	}
+
+	transform := matrix{a: 1.15, b: 0.3, c: -0.2, d: 0.9, e: 4.5, f: -2.25}
+	lattice, err := newSVGFilterLightingSamplingLattice(rasterBounds, transform, 0.8, 1.25)
+	if err != nil {
+		t.Fatalf("create affine lattice for negative raster origin: %v", err)
+	}
+
+	lights := []svgFilterLightSource{
+		{kind: "feDistantLight", values: map[string]float64{"azimuth": 25, "elevation": 55}},
+		{kind: "fePointLight", values: map[string]float64{"x": -1, "y": 3, "z": 18}},
+		{kind: "feSpotLight", values: map[string]float64{"x": -1, "y": 3, "z": 18, "pointsAtX": 2, "pointsAtY": 5, "pointsAtZ": 0, "specularExponent": 2, "limitingConeAngle": 65}},
+	}
+
+	for _, light := range lights {
+		for _, specular := range []bool{false, true} {
+			name := light.kind + "/diffuse"
+			if specular {
+				name = light.kind + "/specular"
+			}
+			t.Run(name, func(t *testing.T) {
+				parameters := svgFilterLightingParameters{
+					surfaceScale: 2.5, diffuseConstant: 0.7,
+					specularConstant: 0.8, specularExponent: 3,
+					lightingColor: "#80c0ff", light: light,
+				}
+				output := image.NewRGBA(rasterBounds)
+				heightMap := image.NewRGBA(lattice.bounds)
+				latticeOutput := image.NewRGBA(lattice.bounds)
+				if err := renderSVGFilterLightingLatticeInternal(output, source, parameters, transform, "sRGB", specular, lattice, heightMap, latticeOutput); err != nil {
+					t.Fatalf("render Lighting with negative raster origin: %v", err)
+				}
+				visible := 0
+				for y := rasterBounds.Min.Y; y < rasterBounds.Max.Y; y++ {
+					for x := rasterBounds.Min.X; x < rasterBounds.Max.X; x++ {
+						pixel := output.RGBAAt(x, y)
+						if !specular {
+							if pixel.A != 255 {
+								t.Fatalf("diffuse alpha at (%d,%d) = %d, want opaque", x, y, pixel.A)
+							}
+						} else if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
+							t.Fatalf("specular output is not premultiplied at (%d,%d): %#v", x, y, pixel)
+						}
+						if pixel.A != 0 {
+							visible++
+						}
+					}
+				}
+				if visible == 0 {
+					t.Fatal("Lighting output is empty for a non-empty negative-origin raster")
+				}
+			})
+		}
+	}
+}
