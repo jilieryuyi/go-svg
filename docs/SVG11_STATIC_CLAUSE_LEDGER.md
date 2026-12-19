@@ -4901,3 +4901,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - The alpha ramp stays within the 8-bit range, avoiding wraparound as a false source of edge error.
 - This is a regression probe, not a confirmed production defect. Device-edge coefficient selection versus transformed sample support must be judged by execution and independent reference comparison before changing the normative axis-aligned tables.
 - **Evidence state:** authored/committed; gofmt, focused execution, full go test ./..., go vet ./..., CI, and independent renderer comparison remain pending. Not Accepted.
+
+
+## L2214 — Affine Sobel edge-support audit finding (diagnostic only)
+
+- A standalone numerical model of the current Go algorithm's documented sampling and coefficient selection was evaluated against the L2212 quarter-turn planar alpha fixture. It predicts a boundary-normal mismatch because device-space edge classification does not rotate with the transformed user-space kernel axes.
+- This is a diagnostic reproduction, not a Go test run, CI result, or independent browser-renderer comparison. L2212/L2213 remain unaccepted until actual execution.
+- The candidate correction must derive boundary support from transformed sample positions while preserving normative SVG 1.1 coefficient tables for identity/axis-aligned cases. Validate rotation, shear, reflection, corners, and anisotropic kernel units before changing production code.
+- **Evidence state:** static numerical audit only; implementation 0%; Go execution, vet, CI, independent renderer comparison pending. Not Accepted.
