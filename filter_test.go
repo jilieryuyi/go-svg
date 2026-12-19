@@ -47321,3 +47321,53 @@ func TestSVGFilterPositiveFilterResSingularPaintServerTransformsFailClosed(t *te
 		}
 	}
 }
+
+
+// L1987: one objectBoundingBox-content Pattern is reused by two differently
+// sized targets with distinct affine transforms through filterRes FillPaint.
+// The target-relative tile content must remain isolated for each target.
+func TestSVGFilterPositiveFilterResPatternContextIsolatedAcrossAffineTargets(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+		<defs>
+			<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="4" height="4">
+				<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+			</pattern>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="28" filterRes="72 56">
+				<feOffset in="FillPaint" dx="0" dy="0"/>
+			</filter>
+		</defs>
+		<g filter="url(#f)" stroke="none">
+			<rect x="0" y="0" width="8" height="4" transform="translate(8 8) rotate(30)" fill="url(#contextual)"/>
+			<rect x="0" y="0" width="4" height="8" transform="translate(22 8) skewX(20) scale(1.2 0.8)" fill="url(#contextual)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 36, Height: 28})
+	if err != nil {
+		t.Fatalf("Render contextual Pattern reused across affine filterRes targets: %v", err)
+	}
+
+	// The transformed target bounds are intentionally disjoint. Verify each
+	// receives visible target-relative Pattern content, rather than a tile
+	// cached using the other target's dimensions or affine matrix.
+	greenPixels := func(bounds image.Rectangle) int {
+		count := 0
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				got := img.RGBAAt(x, y)
+				if got.G > 220 && got.R < 40 && got.A > 220 {
+					count++
+				}
+			}
+		}
+		return count
+	}
+	first := greenPixels(image.Rect(5, 7, 17, 18))
+	second := greenPixels(image.Rect(19, 7, 31, 19))
+	if first == 0 || second == 0 {
+		t.Fatalf("contextual Pattern missing from one affine target: first green pixels=%d, second=%d", first, second)
+	}
+	if first == second {
+		t.Fatalf("different objectBoundingBox targets unexpectedly produced identical green-pixel counts (%d); want target-specific content mapping", first)
+	}
+}
