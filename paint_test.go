@@ -6067,3 +6067,31 @@ func TestSVGCustomPropertyCSSWideKeywordMatrix(t *testing.T) {
 		assertSame("layer rollback", got, inheritedBaseline)
 	})
 }
+
+
+// L1903: CSS-wide keywords supplied by var() fallbacks are interpreted at
+// computed-value time, while a custom property's own initial value is invalid.
+func TestSVGStrokeLinecapCSSWideKeywordVarFallbacks(t *testing.T) {
+	parent := svgStyle{lineCap: "round"}
+	for _, tc := range []struct {
+		name, declaration, want string
+	}{
+		{name: "fallback initial", declaration: "stroke-linecap: var(--missing, initial)", want: "butt"},
+		{name: "fallback inherit", declaration: "stroke-linecap: var(--missing, inherit)", want: "round"},
+		{name: "fallback unset", declaration: "stroke-linecap: var(--missing, unset)", want: "round"},
+		{name: "fallback revert", declaration: "stroke-linecap: var(--missing, revert)", want: "butt"},
+		{name: "fallback keyword case folding", declaration: "stroke-linecap: var(--missing, INITIAL)", want: "butt"},
+		{name: "custom property initial activates fallback", declaration: "--cap: initial; stroke-linecap: var(--cap, round)", want: "round"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{
+				name: "path", namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"style": tc.declaration},
+			}
+			got := styleFor(node, parent).lineCap
+			if got != tc.want {
+				t.Fatalf("computed stroke-linecap = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
