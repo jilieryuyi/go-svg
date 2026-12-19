@@ -48547,3 +48547,59 @@ func TestSVGFilterNamedResultCarriesPrimitiveSubregionClipToNextPrimitive(t *tes
 		t.Fatalf("downstream CURRENT region = %v, want %v", got, want)
 	}
 }
+
+
+// L2059: when every primitive subregion component is omitted, the resolved
+// default is the union of the primitive's input subregions, clipped to Filter.
+func TestSVGFilterPrimitiveRegionAllOmittedUsesInputSubregionDefault(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "20", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{}}
+	viewport := image.Rect(0, 0, 40, 40)
+	filterRegion := image.Rect(4, 5, 34, 35)
+
+	tests := []struct {
+		name         string
+		inputRegion  image.Rectangle
+		want         image.Rectangle
+	}{
+		{
+			name:        "named prior result narrows default",
+			inputRegion: image.Rect(10, 12, 22, 26),
+			want:        image.Rect(10, 12, 22, 26),
+		},
+		{
+			name:        "built-in input defaults to Filter region",
+			inputRegion: filterRegion,
+			want:        filterRegion,
+		},
+		{
+			name:        "input region is clipped to Filter region",
+			inputRegion: image.Rect(0, 0, 18, 20),
+			want:        image.Rect(4, 5, 18, 20),
+		},
+		{
+			name:        "empty input remains empty",
+			inputRegion: image.Rectangle{},
+			want:        image.Rectangle{},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := svgFilterPrimitiveRegion(
+				viewport, filterRegion, tc.inputRegion, target, filter, primitive,
+				identity(), nil, 40, 40,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("all-omitted primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
