@@ -913,3 +913,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - The helper rejects mismatched/empty height maps, out-of-bounds lattice coordinates, non-finite surface scales, and non-finite mapped positions before returning a point. This makes the positional-light coordinate contract executable rather than leaving each renderer to reconstruct it independently.
 - Added consolidated `filter_test.go` regressions for affine mapping with offset raster origin and anisotropic lattice spacing, expected alpha-derived Z, and invalid/overflow inputs.
 - **Status:** shared surface-point primitive and regression source committed. Diffuse/Specular renderers have not yet been switched to the lattice; execution and independent-renderer acceptance remain pending.
+
+
+## L27 — Move SpotLight cone sampling onto the affine lattice (2026-12-20)
+
+- Added `svgFilterSpotLightLatticePixelFactor`. It performs the existing center-sample path when no limiting cone is present and preserves the 4×4 cone-edge coverage estimate when a cone is specified.
+- For cone sub-samples, alpha-height lookup remains in lattice pixel coordinates, while each sub-sample's XY position is transformed through `latticeToRaster` before evaluating the SpotLight axis, target, and cone. This avoids comparing lattice-local positions against device-space light coordinates.
+- Added consolidated tests for identity-grid equivalence with the raster implementation (both cone and no-cone paths), affine subpixel device-space mapping, and invalid/overflow geometry.
+- **Status:** lattice-aware SpotLight factor helper and regression source committed. Production Diffuse/Specular renderers still call the raster helper; switching renderer allocation, normal sampling, surface points, and SpotLight calls as one budget-safe integration remains open. Test execution and independent-renderer acceptance remain pending.
