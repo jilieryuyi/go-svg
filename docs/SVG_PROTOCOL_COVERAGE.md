@@ -14590,3 +14590,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Compares the default nested-SVG overflow behavior with explicit `overflow="hidden"`, then checks that `overflow="visible"` changes the clipped raster when child geometry extends beyond the nested viewport.
 - Separates viewport overflow clipping from the outer ClipPath resource boundary.
 - **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2032 — nested SVG viewport and child ClipPath intersection
+
+- Added `TestClipPathNestedSVGViewportIntersectsChildClipPath` to the existing `engine_viewport_test.go`.
+- Uses a non-zero nested viewBox origin and compares the combined viewport/child-clip result against the expected intersection rectangle.
+- Adds a disjoint case to ensure non-overlapping clipping regions render no visible pixels.
+- **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
