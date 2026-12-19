@@ -13253,3 +13253,15 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Compare behavior with an independent SVG browser.
 
 Protocol acceptance remains pending runtime verification.
+
+
+### unresolved <use> target isolation (L1876)
+
+- [x] Exercise a missing local fragment inside a reusable group.
+- [x] Verify later siblings still paint.
+- [x] Verify repeated instances remain independent.
+- [ ] Execute focused L1876 Go regression.
+- [ ] Compare unresolved-reference handling with SVG browser behavior.
+- [ ] Review malformed and external-reference variants separately.
+
+Protocol acceptance remains pending runtime validation.
