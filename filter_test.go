@@ -51439,3 +51439,24 @@ func TestSVGFilterFeImageRejectsInvalidPercentEncodedFragments(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterFeImageRendersPercentEncodedPlusFragment(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10">
+		<defs>
+			<rect id="icon+name" x="1" y="1" width="3" height="3" fill="#00ff00"/>
+			<filter id="imageFilter" filterUnits="userSpaceOnUse" x="0" y="0" width="10" height="10">
+				<feImage href="#icon%2Bname" x="0" y="0" width="10" height="10" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#imageFilter)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() with percent-encoded plus feImage fragment: %v", err)
+	}
+	got := color.RGBAModel.Convert(img.At(2, 2)).(color.RGBA)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("percent-encoded plus fragment pixel = %#v, want opaque green", got)
+	}
+}
