@@ -4813,6 +4813,6 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 
 - SVG Filter Effects defines `feSpotLight.specularExponent` as an unrestricted `<number>`; negative finite exponents are valid and control focus through the power function.
 - Static review found that a valid negative exponent could make `math.Pow` overflow to positive infinity. The specular-lighting renderer treated non-finite highlight as invalid and skipped the pixel, incorrectly producing transparency instead of saturated light.
-- Clamped only unrepresentably large positive focus factors to a finite bound derived from the implementation's maximum lighting coefficient and the 16-sample cone integration budget. Representable values are unchanged; final channel conversion performs the required output saturation.
+- Clamped focus factors at a finite headroom bound derived from the implementation's maximum lighting coefficient and the 16-sample cone integration budget. This prevents overflow in later multiplication and cone accumulation; final channel conversion saturates values beyond the output range.
 - Added a grouped helper regression for exponent `-1e6` and end-to-end diffuse/specular lighting regressions that require the off-axis highlight to saturate to opaque white. Extended the existing `filter_test.go`; no new test file.
 - **Evidence state:** implementation committed in `2ed2167`; regression tests committed in `aa7148d`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain unexecuted; Not Accepted.

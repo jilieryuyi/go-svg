@@ -33,7 +33,7 @@ Last updated: 2026-12-20
 | L2190 | Lighting `kernelUnitLength` zero/negative fallback | Implemented; grouped parser regressions | Pending | Pending | Pending | 0% |
 | L2191 | Signed finite `surfaceScale` | Implemented; parser/render regressions | Pending | Pending | Pending | 0% |
 | L2192 | `feSpotLight.specularExponent` unrestricted finite number | Implemented; parser and attenuation formula regressions | Pending | Pending | Pending | 0% |
-| L2193 | Negative finite Spotlight focus exponent overflow | Clamp only unrepresentable positive focus factors; grouped helper + diffuse/specular render regressions | Authored | Pending | Pending | Pending |
+| L2193 | Negative finite Spotlight focus exponent overflow | Clamp extreme focus factors to safe finite headroom; grouped helper + diffuse/specular render regressions | Authored | Pending | Pending | Pending |
 
 **Next execution sequence:** (1) re-check the newest push run for L2193; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent and cone behavior against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
 

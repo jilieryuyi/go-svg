@@ -232,8 +232,8 @@ func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExpo
 	// A negative focus exponent can overflow for a valid forward-facing
 	// sample. Lighting coefficients are bounded by maxSVGFilterLightCoordinate,
 	// and cone antialiasing accumulates at most 16 samples before averaging.
-	// Keep the factor finite without changing any representable result; the
-	// downstream color conversion will saturate values above the output range.
+	// Keep later coefficient multiplication and cone-sample accumulation
+	// finite; the downstream color conversion saturates values beyond its range.
 	const maxSpotLightFactor = math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)
 	if math.IsInf(factor, 1) || factor > maxSpotLightFactor {
 		factor = maxSpotLightFactor
