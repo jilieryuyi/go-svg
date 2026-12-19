@@ -146,3 +146,12 @@ L2089: added TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAl
 2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
 3. L2090: verify two-dimensional fractional displacement and premultiplied interpolation where both x/y coordinates vary, including transparent source corners.
 4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
+
+L2090: added TestDisplacementMapBilinearSamplingTwoDimensionalPremultipliedCorners to filter_test.go. It samples the four corners of a 2×2 source at (0.5,0.5) through a public-to-package displacement helper path, with distinct premultiplied RGBA values and one fully transparent corner; expected interpolated premultiplied result is RGBA(64,32,32,128). Also corrected the L2089 fixture comment to match its actual #008000 displacement map (dx=-0.5, dy≈0). Source committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain unverified.
+
+## Updated next queue
+
+1. L2074: run focused root-package tests for L2069, L2072, L2075, L2077, L2080, and L2083-L2090 when a Go-capable checkout is available; isolate the known CLI module-path failure.
+2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
+3. L2091: add a public Render regression for two-axis fractional DisplacementMap sampling and transparent source corners, then compare against the specification/reference renderer.
+4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
