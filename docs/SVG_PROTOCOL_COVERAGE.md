@@ -13418,3 +13418,15 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Complete the broader pathLength clause audit before claiming feature-family acceptance.
 
 Protocol acceptance remains pending runtime validation; this item does not establish global SVG coverage.
+
+### pathLength calibration for closed and mixed subpaths (L1890)
+
+- [x] Exercise a closed path whose final edge is supplied implicitly by `Z`.
+- [x] Compare the closed-path calibration against equivalent uncalibrated dash array and offset values.
+- [x] Exercise aggregate calibration across one closed and one open subpath.
+- [x] Keep related render regressions together in the existing `stroke_test.go`.
+- [ ] Execute the focused L1890 tests and related pathLength/dash tests.
+- [ ] Compare closed-path seam and mixed-subpath calibration against an independent SVG browser.
+- [ ] Complete the pathLength clause audit before feature-family acceptance.
+
+Protocol acceptance remains pending runtime validation; this item does not establish global SVG coverage.
