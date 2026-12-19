@@ -4632,3 +4632,187 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Audited `filterPrimitiveInputRegion` for `feBlend`, `feComposite`, and `feDisplacementMap`. Defined empty named results remain empty; multi-input primitive bounds are the union of the referenced operand regions, clipped to the filter region.
 - Added grouped table-driven coverage in the existing `filter_test.go`: all-empty operands for all three primitive families, mixed empty/non-empty operands, and omitted `in2` defaulting to `SourceGraphic` (full filter region).
 - No production change. Tests are authored but not executed; independent renderer parity and CI acceptance remain pending.
+
+## L2174 — skewed objectBoundingBox partial defaults
+
+- Added one grouped regression in `filter_test.go` for an explicit normalized x with y/width/height inherited under an outer x-skew.
+- Kept existing transform tests in the same test file; no additional test file created.
+- Pending execution/CI. L2175 will target transformed defaults plus filter-region clipping and non-zero origins.
+
+
+## L2175 — transformed defaults and filter clipping
+
+- Added a regression combining skewed objectBoundingBox mapping, input-subregion clipping before inverse mapping, and final filter-region clipping after forward mapping.
+- Corrected L2174's independently calculated inverse bounds and expected rectangle; prior values were authored but never executed.
+- Next L2176: fractional edge rounding at negative/non-zero viewport origins, preserving half-open rectangle semantics.
+
+
+## Geometry review corrections
+
+- Corrected L2173 quarter-turn expected bounds to `(72,34)-(79,46)` after tracking the swapped normalized axes through rotation.
+- Corrected L2174 skew expected bounds to `(55,25)-(70,30)` using all inverse-mapped corners.
+- Corrected L2175 explanatory pre-clip maximum x to 72; final clipped expectation remains `(56,26)-(70,29)`.
+- Treat these tests as authored only until a runnable local/CI test result and independent renderer comparison are available.
+
+
+## L2174–L2175 matrix-origin correction
+
+- Include the target object bounding-box origin in the skew transform composition. Correct mapping: `x=10+40u+20v`, `y=20+20v`.
+- Corrected L2174 and L2175 expected rectangles to `(35,25)-(60,30)` and `(50,26)-(52,29)` respectively.
+- Do not add more hand-derived transform regressions until the queued CI can run or an executable local test environment is available; prioritize validating the existing cases first.
+
+
+## Authoritative L2174–L2175 mapping correction
+
+- The outer x-skew adds y to x. The correct composed map is `x=30+40u+20v`, `y=20+20v`; previous notes that used x-origin 10 omitted the skew contribution from the target bbox y-origin.
+- Restored L2174 expected bounds to `(55,25)-(80,30)` and L2175 final clipped bounds to `(56,26)-(70,29)`.
+- Do not mark either as verified until tests execute successfully.
+
+
+## L2176 — validation gate before more geometry cases
+
+- Audited the current implementation and existing tests instead of adding another overlapping case.
+- Confirmed the intended order in code: clip input to filter/viewport, inverse-map all four corners, fill omitted x/y/width/height independently, forward-map all four output corners, outward-round and clip.
+- Existing tests cover the affine inverse helper's axis-aligned/rotation/skew/singular paths and related negative/fractional transformed filter bounds.
+- L2173–L2175 are still unexecuted. Next milestone is test execution, not further speculative expected rectangles.
+
+### L2177 — CI compile-blocker remediation and validation gate
+
+- Inspected a completed GitHub Actions run and recovered the actual compiler/test diagnostics rather than treating the failure as a runner-only issue.
+- Fixed malformed declaration separation and CSS parser character literals in `engine.go`; fixed a joined assertion in the existing `background_test.go`; corrected `cmd/pngdiff` to report undecodable input as “not PNG”, matching its CLI contract and regression test.
+- All fixes were committed directly to `main`; no new test files were created. The repository still has only the `main` branch.
+- **Progress:** failure diagnosis 100%; source corrections committed 100%; local gofmt/test/vet 0% (not available in this execution); GitHub Actions for the three repair commits queued; protocol acceptance 0%.
+- **Next L2178:** inspect the newest Actions run and fix any remaining compile/test/vet failures. Once CI executes, run the consolidated Filter subregion cases L2172–L2175, then full tests/vet/race and independent renderer comparisons. Do not advance to more speculative geometry cases until these gates are evidenced.
+
+
+### L2179 — reject explicitly empty SVG lighting numeric attributes
+
+- Found a parser conformance gap: the shared lighting-number parser treated a present-but-empty/whitespace numeric attribute as if the attribute were omitted, incorrectly applying the default value.
+- Corrected presence handling for lighting numeric attributes, kernelUnitLength, and limitingConeAngle: defaults now apply only when the attribute is absent; explicitly empty values are rejected.
+- Added grouped negative regressions to the existing filter_test.go; no new test file was created.
+- **Progress:** source correction 100%; regression cases authored 100%; local execution 0% (Go test execution unavailable in this environment); CI execution pending; protocol acceptance pending successful test and independent conformance validation.
+- **Next:** verify the new commit's CI, then continue the Filter Effects attribute/value audit without duplicating existing cases.
+
+
+### L2180 — distinguish omitted and explicitly empty deviation attributes
+
+- Extended the Lighting presence/empty-value audit to the shared SVG filter deviation attributes used by Gaussian Blur, Drop Shadow, and Morphology.
+- Added an attribute-aware parser: omitted attributes retain their zero defaults, while explicitly empty or whitespace-only attributes are rejected. The low-level number-pair parser remains unchanged for compatibility with its direct contract/tests.
+- Applied the same presence distinction to feConvolveMatrix kernelUnitLength: omission defaults to (1,1), explicit empty is rejected.
+- Added focused cases to the existing filter_test.go; no new test file created.
+- **Progress:** source changes committed once merged to main; regression cases authored; local execution pending; CI and conformance acceptance pending.
+- **Next:** inspect latest CI queue and continue attribute-specific presence/default audits for remaining Filter Effects primitives.
+
+
+### L2181 — reject explicitly empty feConvolveMatrix scalar and enum attributes
+
+- Continued the presence/default audit in the existing feConvolveMatrix parser.
+- Omitted order/divisor/bias/targetX/targetY/edgeMode/preserveAlpha continue to use their defaults; explicitly empty or whitespace-only values are now rejected instead of silently falling back.
+- Added seven malformed-attribute integration regressions to the existing filter_test.go; no new test file created.
+- **Progress:** parser correction and regression cases committed; execution pending; CI pending; normative acceptance pending.
+- **Next:** audit feTurbulence and displacement-map numeric/enum attributes for the same omitted-versus-empty distinction.
+
+
+### L2181 follow-up — restore parser source after commit assembly
+
+- Post-commit source inspection caught an accidental comment opener before parseConvolveMatrix. Removed it immediately in a follow-up commit; the prior commit must be treated as a transient broken revision, not accepted.
+- CI for the transient revision is queued and cannot validate the corrected head; validate the follow-up head instead.
+
+
+### L2182 — reject explicitly empty turbulence and displacement-map attributes
+
+- Made feTurbulence presence-aware for baseFrequency, numOctaves, seed, type, and stitchTiles. Defaults apply only when omitted; explicit empty/whitespace values are rejected.
+- Made feDisplacementMap presence-aware for scale and both channel selectors. Omitted selectors still default to A; explicitly empty selectors are rejected.
+- Added eight malformed-value integration regressions to the existing filter_test.go; no test files added.
+- **Progress:** source and regression updates committed; test execution pending; CI pending; normative conformance acceptance pending.
+- **Next:** continue the same audit across remaining Filter Effects primitives, then perform a whole-pipeline consistency review and full validation when Actions runners execute.
+
+
+### L2183 — presence-aware numeric and enum validation across filter primitives
+
+- Added an attribute-aware numeric parser for filter primitives; omitted dx/dy retain their defaults while explicit empty values fail consistently in validation, rendering, and region analysis callsites.
+- Applied it to feOffset, feDropShadow, displacement scale, and feComponentTransfer numeric parameters.
+- feComponentTransfer function type now defaults to identity only when omitted; explicit empty type is rejected.
+- Arithmetic feComposite coefficients now distinguish omitted (zero) from explicitly empty (invalid), retaining the lower-level parser contract.
+- Added regression cases to existing filter_test.go; no test file added.
+- **Progress:** parser and regression changes committed; execution pending; CI pending; conformance acceptance pending.
+- **Next:** verify all changed callsites and audit blend/composite/color-matrix enum defaults, then run full tests when CI becomes available.
+
+
+### L2183 follow-up — correct enum validation receiver and extend regression coverage
+
+- Corrected the feColorMatrix preflight check to read attributes from its primitive node (the first source review caught an incorrect receiver before validation could be accepted).
+- Added explicit-empty regressions for feColorMatrix type, feComposite operator, and arithmetic k1.
+- This follow-up supersedes the intermediate L2183 source revision; tests remain unexecuted pending available runners.
+
+- **Additional pipeline consistency:** Drop-shadow transform normalization now uses the same presence-aware dx/dy parser before rewriting transformed attributes, preventing explicit empty source values from being normalized into valid defaults ahead of preflight.
+
+
+### L2184 — reject explicitly empty Filter Effects enumerated modes
+
+- Added a shared presence-aware enum parser: defaults apply only when an attribute is omitted; explicit empty/whitespace values fail.
+- Applied it to feMorphology operator (default erode) and feBlend mode (default normal) in both preflight and rendering paths.
+- Added explicit-empty and whitespace-only regression coverage to existing filter_test.go; no new test file.
+- **Progress:** implementation and static source review committed; test execution pending; CI pending; normative conformance acceptance pending.
+- **Next:** continue attribute-presence audit for flood-color/flood-opacity and remaining filter primitive attributes; then validate parser/render consistency across all filter paths.
+
+### L2185 — Filter Effects verification-first gate (2026-12-19)
+
+- Reconciled the latest `main` commits through `74b7950b`: L2181–L2184 cover omitted-versus-explicitly-empty parsing for `feConvolveMatrix`, `feTurbulence`, `feDisplacementMap`, shared filter numeric parameters, `feComponentTransfer`, `feColorMatrix`, `feComposite`, `feMorphology`, and `feBlend`.
+- No test result is inferred from authored regressions. GitHub Actions Go run #17301 (`50508034523`) for `74b7950b` is `queued`; its `test` job has no steps or diagnostics yet. Combined commit status currently reports no completed checks.
+- **Gate:** do not extend the same parser matrix with speculative cases until this head executes. Once a runner starts, inspect both `go test ./...` and `go vet ./...`; fix compiler/test/vet diagnostics on `main`, then re-run the corrected head.
+- **Next implementation audit:** inspect remaining Filter Effects presentation/computed-value attributes (`flood-color`, `flood-opacity`, color-interpolation, and primitive-specific enumerations) for consistent omitted/empty/invalid handling across preflight, render, and region analysis. Add only distinct normative gaps to the existing `filter_test.go`.
+- **Status:** source commits L2181–L2184 present; runtime verification pending; SVG protocol acceptance remains open.
+
+### L2186 — empty Filter Effects flood presentation attributes
+
+- Audited `computedSVGFilterFloodColor` and `computedSVGFilterFloodOpacity` against the shared CSS cascade resolvers. Explicit empty/whitespace presentation hints are rejected as invalid declarations and resolve to the properties' initial values; valid percentages remain supported for flood opacity.
+- Added four grouped public-`Render` cases to existing `filter_test.go`: empty and whitespace `flood-color` resolve to opaque black; empty and whitespace `flood-opacity` resolve to full opacity for red.
+- No new test file. **Status:** test authored; runtime execution and independent renderer comparison pending. CI runs #17301/#17304 were queued with no steps; re-check after this commit.
+- **Next:** audit primitive-specific enumerated attributes and compare preflight/render/region handling; do not mark protocol coverage accepted until CI and independent renderer evidence exist.
+### L2187 — Filter Effects enum/presence consistency audit
+
+- Re-audited `feTurbulence` (`baseFrequency`, `numOctaves`, `seed`, `type`, `stitchTiles`), `feConvolveMatrix` (`order`, numeric parameters, `edgeMode`, `preserveAlpha`), and shared enum parsing. Explicitly empty values are rejected where required; omitted values retain their documented defaults. `feBlend` and `feMorphology` use the shared presence-aware enum parser in both preflight and raster execution.
+- No new source change was justified by this inspection; avoid duplicating existing regressions. Existing `filter_test.go` already groups empty/invalid parameter coverage for these primitives.
+- CI run #17308 (`50508536821`) targets the current documentation head `30418fe9`, but its `test` job remains `queued` with no steps. This run includes the L2186 source test commit in its ancestry; no test result is available.
+- **Status:** audit completed at source-inspection level; runtime/vet and independent renderer verification remain pending. No conformance acceptance.
+### L2188 — Component transfer empty-table semantics
+
+- Corrected `feComponentTransfer`: an omitted/empty `tableValues` list for `type="table"` is an identity function, as specified by Filter Effects; an omitted/empty list for `type="discrete"` is rejected because a discrete step function requires at least one entry.
+- Added the missing parser guard and grouped tests in `filter_test.go`. Removed stale public-render invalid cases that treated `type="table"` with omitted `tableValues` as invalid. Added parser regressions for omitted, empty, and whitespace-only discrete tables and the valid empty table identity case.
+- Normative reference: W3C Filter Effects Module Level 1, transfer-function definitions: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-tablevalues
+- **Status:** implementation and regression cases committed; execution and independent renderer comparison pending. CI has not produced a run for the latest source/test commits, and earlier run #17308 remained queued.
+### L2189 — Duplicate feComponentTransfer channel conformance
+
+- Cross-checked the duplicate-channel rule against Filter Effects §9.7: when multiple transfer-function elements of the same channel occur, the last occurrence is used. `parseComponentTransfer` already implements document-order overwrite and a dedicated render regression verifies the last function wins.
+- Removed a contradictory case from `TestSVGFilterComponentTransferRejectsInvalidFunctions` that incorrectly expected two valid `feFuncR` elements to make rendering fail. The accepted duplicate behavior remains covered by `TestRenderComponentTransferDefaultsAndLastDuplicateWin` in the same `filter_test.go`.
+- This is a test-suite consistency correction; no production-code behavior changed. Runtime execution remains pending because GitHub Actions has not yielded an executable run for recent commits.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-type
+- **Status:** contradictory test removed; duplicate-last-wins regression retained; execution pending.
+### L2190 — Lighting kernelUnitLength non-positive fallback
+
+- Corrected `feDiffuseLighting` and `feSpecularLighting` parsing: each zero or negative `kernelUnitLength` component now falls back to the implementation default sampling interval (`1`) instead of rejecting the primitive. Positive values on the other axis are preserved.
+- Added `parseSVGFilterLightingKernelUnitLength` so lighting follows Filter Effects §9.10 semantics without changing the shared `parseFilterDeviation` behavior used by other primitives.
+- Added consolidated parser regressions for zero/negative scalar and mixed-axis values across both lighting primitives in `filter_test.go`; removed the obsolete expectation that zero is invalid. Empty/malformed values remain invalid.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength
+- **Status:** implementation and regression tests committed; Go execution and independent renderer comparison pending.
+### L2191 — Signed lighting surfaceScale support
+
+- W3C Filter Effects defines `surfaceScale` as an unrestricted `<number>` (height scale), unlike `diffuseConstant` and `specularConstant`, which are explicitly constrained to non-negative values. Removed the unsupported non-negative restriction from both lighting parsers and sampling/height-map validation paths.
+- Signed values now flow into the surface height and normal calculations for both `feDiffuseLighting` and `feSpecularLighting`; non-finite values remain rejected. Added parser and render-path regression tests for negative values, and changed invalid-sampling tests to use NaN.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-surfacescale and https://www.w3.org/TR/filter-effects/#element-attrdef-fespecularlighting-surfacescale
+- **Status:** implementation and regression tests committed; Go execution and independent renderer comparison pending.
+### L2192 — Spot-light focus exponent follows SVG `<number>` semantics
+
+- W3C Filter Effects distinguishes `feSpotLight.specularExponent` (spot-beam focus) from `feSpecularLighting.specularExponent` (surface highlight exponent). The former is defined as `<number>` and is not constrained to the latter's 1–128 interval.
+- Removed the inappropriate 1–128 restriction from spot-light parsing and runtime validation; finite numeric values now feed the normative `pow((-L·S), exponent)` attenuation. The separate `feSpecularLighting` 1–128 constraint remains unchanged.
+- Added parser cases for 0, fractional, greater-than-128, and negative finite values, plus direct attenuation formula checks.
+- **Status:** implementation and regression tests committed; runtime and browser parity checks pending.
+
+## L2193 — Negative SpotLight focus exponent overflow saturation
+
+- SVG Filter Effects defines `feSpotLight.specularExponent` as an unrestricted `<number>`; negative finite exponents are valid and control focus through the power function.
+- Static review found that a valid negative exponent could make `math.Pow` overflow to positive infinity. The specular-lighting renderer treated non-finite highlight as invalid and skipped the pixel, incorrectly producing transparency instead of saturated light.
+- Clamped only unrepresentably large positive focus factors to a finite bound derived from the implementation's maximum lighting coefficient and the 16-sample cone integration budget. Representable values are unchanged; final channel conversion performs the required output saturation.
+- Added a grouped helper regression for exponent `-1e6` and end-to-end diffuse/specular lighting regressions that require the off-axis highlight to saturate to opaque white. Extended the existing `filter_test.go`; no new test file.
+- **Evidence state:** implementation committed in `2ed2167`; regression tests committed in `aa7148d`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain unexecuted; Not Accepted.
