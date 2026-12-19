@@ -4578,3 +4578,12 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Required prerequisites: ordered mixed-content capture, expanded-name `xml:space` handling and inherited whitespace mode, a source-character-aware span model, deterministic font metrics, bounded layout, and transactional paint integration.
 - The existing Text Layout Plan's Pattern acceptance entry gate remains mandatory. This audit is not implementation or conformance acceptance.
 - **Evidence state:** source audit complete; text-family implementation 0%; runtime verification pending; Not Accepted.
+
+
+## L2167 — empty feMerge default primitive subregion
+
+- Audited filter primitive default-subregion resolution against Filter Effects Level 1 §9.4 and the feMerge content model (§9.16).
+- Found a concrete edge case: feMerge allows any number of feMergeNode children, including zero. With zero referenced inputs, §9.4 makes the default primitive subregion the full filter region. The existing helper instead fell back to the previous primitive's current region.
+- Corrected `filterPrimitiveInputRegion` so an empty feMerge uses the complete filter region; non-empty feMerge continues to union its referenced input subregions.
+- Added `TestFilterPrimitiveInputRegionEmptyFeMergeUsesFilterRegion` to the existing `filter_test.go`; no new test file.
+- **Evidence state:** source and regression authored; gofmt, focused/full Go tests, vet, and independent renderer comparison remain pending. Not Accepted.
