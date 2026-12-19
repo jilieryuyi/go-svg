@@ -47873,3 +47873,74 @@ func TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginChi
 		}
 	}
 }
+
+
+// L1997: preserveAspectRatio="none" applies independent viewport scales;
+// a negative viewBox origin must be translated before those scales are
+// applied, including when Pattern objectBoundingBox content is sampled
+// through the positive-filterRes FillPaint path.
+func TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginNone(t *testing.T) {
+	render := func(nested bool) image.Image {
+		var target string
+		if nested {
+			target = `<svg x="8" y="6" width="12" height="8" viewBox="-3 -2 6 2" preserveAspectRatio="none">
+				<rect x="-2" y="-1.5" width="3" height="1" fill="url(#contextual)"/>
+			</svg>`
+		} else {
+			// x: 8+(-2-(-3))*2=10; y: 6+(-1.5-(-2))*4=8.
+			// Independent scales (2,4) map the child to a 6x4 target.
+			target = `<rect x="10" y="8" width="6" height="4" fill="url(#contextual)"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="28" filterRes="72 56">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 36, Height: 28})
+		if err != nil {
+			t.Fatalf("Render nested=%v negative viewBox origin preserveAspectRatio none Pattern: %v", nested, err)
+		}
+		return img
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("nested negative-origin none bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+				t.Fatalf("negative-origin none Pattern differs from flattened geometry at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+			}
+		}
+	}
+
+	painted := 0
+	for y := 8; y < 12; y++ {
+		for x := 10; x < 16; x++ {
+			got := color.NRGBAModel.Convert(nested.At(x, y)).(color.NRGBA)
+			if got.A != 0 {
+				painted++
+				if got.G <= got.R {
+					t.Fatalf("Pattern interior pixel (%d,%d) = %#v, want lime-dominant paint", x, y, got)
+				}
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("negative-origin none Pattern target produced no visible pixels")
+	}
+	for _, point := range [][2]int{{9, 10}, {16, 10}, {12, 7}, {12, 12}} {
+		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("negative-origin none child exterior pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
