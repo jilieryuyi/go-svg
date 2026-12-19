@@ -440,46 +440,38 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 		return svgFilterVector3{}, fmt.Errorf("SVG filter normal sample outside source bounds")
 	}
 
-	// The normative 3x3 tables assume at least two samples along each axis.
-	// For a singleton dimension, there is no measurable slope along that
-	// dimension. Estimate the remaining axis with a centered or one-sided
-	// derivative rather than treating transparent out-of-bounds pixels as
-	// real height samples.
-	width, height := bounds.Dx(), bounds.Dy()
-	if width == 1 || height == 1 {
+	// The normative 3x3 tables assume at least two samples along each
+	// device axis. For a singleton raster dimension, estimate each user-space
+	// derivative independently along its transformed kernel vector. A rotated
+	// or sheared user axis can still have measurable support in the other
+	// device dimension, so width/height must not decide whether du/dv exists.
+	if bounds.Dx() == 1 || bounds.Dy() == 1 {
 		cx, cy := float64(x)+0.5, float64(y)+0.5
 		center := svgFilterAlphaHeightAt(src, cx, cy, 1)
-		du, dv := 0.0, 0.0
-		if width > 1 {
+		derivative := func(offsetX, offsetY, distance float64) float64 {
+			beforeX, beforeY := cx-offsetX, cy-offsetY
+			afterX, afterY := cx+offsetX, cy+offsetY
+			inside := func(px, py float64) bool {
+				return px >= float64(bounds.Min.X) && px <= float64(bounds.Max.X) &&
+					py >= float64(bounds.Min.Y) && py <= float64(bounds.Max.Y)
+			}
+			hasBefore, hasAfter := inside(beforeX, beforeY), inside(afterX, afterY)
 			before, after := center, center
-			distance := kernelUnitX
-			if x > bounds.Min.X {
-				before = svgFilterAlphaHeightAt(src, cx-transform.a*kernelUnitX, cy-transform.b*kernelUnitX, 1)
-			}
-			if x < bounds.Max.X-1 {
-				after = svgFilterAlphaHeightAt(src, cx+transform.a*kernelUnitX, cy+transform.b*kernelUnitX, 1)
-			}
-			if x == bounds.Min.X || x == bounds.Max.X-1 {
-				if x == bounds.Min.X { du = (after-center)/distance } else { du = (center-before)/distance }
-			} else {
-				du = (after-before)/(2*distance)
+			if hasBefore { before = svgFilterAlphaHeightAt(src, beforeX, beforeY, 1) }
+			if hasAfter { after = svgFilterAlphaHeightAt(src, afterX, afterY, 1) }
+			switch {
+			case hasBefore && hasAfter:
+				return (after-before)/(2*distance)
+			case hasAfter:
+				return (after-center)/distance
+			case hasBefore:
+				return (center-before)/distance
+			default:
+				return 0
 			}
 		}
-		if height > 1 {
-			before, after := center, center
-			distance := kernelUnitY
-			if y > bounds.Min.Y {
-				before = svgFilterAlphaHeightAt(src, cx-transform.c*kernelUnitY, cy-transform.d*kernelUnitY, 1)
-			}
-			if y < bounds.Max.Y-1 {
-				after = svgFilterAlphaHeightAt(src, cx+transform.c*kernelUnitY, cy+transform.d*kernelUnitY, 1)
-			}
-			if y == bounds.Min.Y || y == bounds.Max.Y-1 {
-				if y == bounds.Min.Y { dv = (after-center)/distance } else { dv = (center-before)/distance }
-			} else {
-				dv = (after-before)/(2*distance)
-			}
-		}
+		du := derivative(transform.a*kernelUnitX, transform.b*kernelUnitX, kernelUnitX)
+		dv := derivative(transform.c*kernelUnitY, transform.d*kernelUnitY, kernelUnitY)
 		normal, ok := svgFilterLightingSurfaceNormalForScale(du, dv, surfaceScale, scale,
 			normalA, normalB, normalC, normalD, determinant)
 		if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
