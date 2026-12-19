@@ -2338,8 +2338,8 @@ func TestCSSCustomPropertyInheritanceComputedContext(t *testing.T) {
 			if gr!=wr || gg!=wg || gb!=wb || ga!=wa { t.Fatalf("%s differs at (%d,%d)",name,x,y) }
 		} }
 	}
-	blue4:=render("--radius: 4px; --computed: var(--radius)","","")
-	blue8:=render("--radius: 8px; --computed: var(--radius)","","")
+	blue4:=render("--radius: 4px; --computed: var(--radius)","rx: var(--computed); ry: var(--computed)","")
+	blue8:=render("--radius: 8px; --computed: var(--radius)","rx: var(--computed); ry: var(--computed)","")
 	cases:=[]struct{name,parent,child,sheet string; want image.Image}{
 		{name:"ancestor stylesheet selector supplies inherited property",sheet:".parent { --radius: 4px; }",child:"rx: var(--radius); ry: var(--radius)",want:blue4},
 		{name:"child override cannot rebind inherited computed value",parent:"--radius: 4px; --computed: var(--radius)",child:"--radius: 8px; rx: var(--computed); ry: var(--computed)",want:blue4},
