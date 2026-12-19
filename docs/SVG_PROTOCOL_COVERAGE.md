@@ -13441,3 +13441,14 @@ Protocol acceptance remains pending runtime validation; this item does not estab
 - [ ] Compare offset phase and closed-seam behavior against an independent SVG browser.
 
 Protocol acceptance remains pending runtime validation.
+
+### Stroke dash phase restart at each subpath (L1892)
+
+- [x] Render two open subpaths in one path element with a nonzero dash offset.
+- [x] Compare against equivalent separate path elements with identical stroke styling.
+- [x] Assert pixel equivalence, proving that each subpath starts from the authored dash phase.
+- [x] Keep the regression in the existing `stroke_test.go`.
+- [ ] Execute focused L1892 and related dash splitter tests.
+- [ ] Compare subpath dash restart behavior with an independent SVG browser.
+
+Protocol acceptance remains pending runtime validation.
