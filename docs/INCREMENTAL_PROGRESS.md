@@ -2224,3 +2224,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No new test file.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2093:** public Render tests for clipped source/filter subregions interacting with displacement sampling.
+
+## L2093 — Filter region and primitive subregion interaction
+
+- Added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filter_test.go.
+- Public Render fixture uses filter region [2,6)×[0,3) and narrower feFlood map subregion [3,5)×[0,3).
+- Verifies final output is transparent outside the filter region; outside the flood subregion the map is transparent black and selects a negative half-scale displacement; inside the flood subregion the red map selects a positive half-scale displacement.
+- Expected source ramp samples: destination x=2 reads source x=1; destination x=3 reads source x=4.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; expected pixel values still require runtime/spec comparison.
+- **Next L2094:** validate SourceGraphic sampling semantics at filter-region boundaries and compare this fixture with an independent renderer.
