@@ -15537,3 +15537,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - The fixtures use planar alpha height fields and independently derived expected normals. L2213 additionally combines a non-orthogonal affine transform with unequal fractional kernel-unit distances.
 - These cases probe whether device-space edge/corner coefficient selection remains correct when the user-space sampling kernel is rotated or sheared. They do not yet establish a production defect or conformance.
 - **Coverage evidence:** regression authored; execution, full Go test/vet, CI completion, and independent renderer parity are pending. Do not count these cases as verified SVG protocol coverage or acceptance.
+
+
+## L2214 — Transformed lighting-kernel support at image boundaries
+
+- Static numerical audit indicates a potential mismatch between device-space edge/corner coefficient selection and user-space Sobel axes after quarter-turn rotation. The model reproduces the algorithmic structure but is not a Go test execution or browser-reference result.
+- Required conformance work: determine support from transformed kernel sample positions for rotated/sheared/reflected transforms; preserve exact normative axis-aligned tables; validate all boundaries/corners and anisotropic kernel units against a reference renderer.
+- **Coverage status:** identified and scoped, not fixed or verified. L2212/L2213 must not be counted as accepted evidence before executable tests, vet, CI, and independent rendering comparison.
