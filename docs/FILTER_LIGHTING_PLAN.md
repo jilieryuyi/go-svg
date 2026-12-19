@@ -946,3 +946,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Verified the current `go.mod` module path is `github.com/jilieryuyi/go-svg`; do not repeat the historical CLI import-path diagnosis unless a current job log reproduces it.
 - **Status:** source implementation 100%; regression source authoring 100%; formatting/compile/runtime, full suite, vet, race, and independent-renderer acceptance remain unverified (0% verified). SVG Lighting acceptance remains open.
 - **Next action:** prioritize obtaining an actual CI execution and fixing any reproduced failure. After runtime verification, add/execute focused cases for non-zero and negative raster origins, degenerate/extreme affine transforms, clipping/resampling boundaries, and compare canonical fixtures with an independent SVG renderer. Keep all related Lighting tests consolidated in `filter_test.go`.
+
+
+## L31 — Negative raster-origin production regression (2026-12-20)
+
+- Added a consolidated production-path regression in `filter_test.go` for both Diffuse and Specular Lighting with raster bounds beginning at negative X/Y coordinates, an affine transform including translation/shear, and Distant/Point/Spot light sources.
+- The test checks non-empty output, Diffuse's opaque-alpha contract, and Specular's premultiplied-channel invariant. It exercises the production lattice renderer rather than only its coordinate helpers.
+- **Status:** regression source committed at `2618cb994245308949e88f333ddc2a7e70f76475`; not yet executed. This closes a test-inventory gap only; it does not establish runtime correctness or renderer parity.
+- **Next:** obtain a non-cancelled Actions execution; then add or refine clipping/resampling boundary and extreme-transform coverage based on actual test results.

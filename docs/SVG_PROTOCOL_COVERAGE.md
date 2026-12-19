@@ -15631,3 +15631,9 @@ The current implementation maps kernel offsets through the affine transform whil
 - Confirmed `go.mod` declares `github.com/jilieryuyi/go-svg`, matching the repository import path. The older module-path mismatch note elsewhere in this inventory must not be treated as a current diagnosis without a fresh failing log.
 - **Status:** source implementation and regression authoring present; runtime tests, vet, race checks, and independent-renderer parity remain unverified. No Lighting protocol slice is accepted as complete on source inspection alone.
 - **Next:** once a runner starts, inspect the complete job log; fix any actual compile/test/vet failure before adding more implementation. Then extend affine Lighting checks to non-zero/negative raster origins, degenerate/extreme transforms, clipping order, and independent-renderer output comparison.
+
+
+### 2026-12-20 — Negative-origin production Lighting regression
+
+- Added one grouped `filter_test.go` production-path regression covering Diffuse and Specular Lighting, all three light-source kinds, negative raster origins, affine shear/scale/translation, opaque diffuse alpha, and premultiplied specular output.
+- The regression source is committed, but has not yet executed. It is not counted as passing coverage. SVG Lighting acceptance and the overall SVG protocol target remain open.
