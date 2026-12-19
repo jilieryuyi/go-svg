@@ -1961,9 +1961,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// color-interpolation-filters does not affect feOffset. In
 				// particular, fractional sampling must not be gamma-converted:
 				// offset is a geometric resampling operation, not a color operation.
+			rasterDX, rasterDY, rasterErr := svgFilterDeviceVectorToRaster(invocation.context, unitTransform, deviceDX, deviceDY)
+			if rasterErr != nil { return rasterErr }
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
-			offsetRGBAFloat(out, in1, deviceDX, deviceDY)
+			offsetRGBAFloat(out, in1, rasterDX, rasterDY)
 		case "feFlood":
 			col:=computedSVGFilterFloodColor(p);if col==nil{return fmt.Errorf("invalid SVG feFlood flood-color")}
 			alpha,e:=computedSVGFilterFloodOpacity(p);if e!=nil{return e}
@@ -5256,6 +5258,29 @@ func svgFilterRasterMatrix(space svgFilterRasterSpace, userToDevice matrix) (mat
 
 // svgFilterDeviceMatrix reverses svgFilterRasterMatrix for consumers that
 // must retain a device-space transform after intermediate raster execution.
+// svgFilterDeviceVectorToRaster converts a displacement expressed in
+// device coordinates into the invocation's raster coordinates. Translation
+// is intentionally ignored because displacements are vectors, not points.
+func svgFilterDeviceVectorToRaster(context svgFilterSurfaceContext, userToDevice matrix, dx, dy float64) (float64, float64, error) {
+	if !finiteMatrixValue(dx) || !finiteMatrixValue(dy) {
+		return 0, 0, fmt.Errorf("non-finite SVG filter device displacement")
+	}
+	rasterToDevice, err := svgFilterDeviceMatrix(context.rasterSpace, userToDevice)
+	if err != nil {
+		return 0, 0, err
+	}
+	determinant := rasterToDevice.a*rasterToDevice.d - rasterToDevice.b*rasterToDevice.c
+	if !finiteMatrixValue(determinant) || math.Abs(determinant) < 1e-15 {
+		return 0, 0, fmt.Errorf("singular SVG filter raster-to-device transform")
+	}
+	rasterDX := (rasterToDevice.d*dx - rasterToDevice.c*dy) / determinant
+	rasterDY := (-rasterToDevice.b*dx + rasterToDevice.a*dy) / determinant
+	if !finiteMatrixValue(rasterDX) || !finiteMatrixValue(rasterDY) {
+		return 0, 0, fmt.Errorf("non-finite SVG filter raster displacement")
+	}
+	return rasterDX, rasterDY, nil
+}
+
 func svgFilterDeviceMatrix(space svgFilterRasterSpace, userToRasterMatrix matrix) (matrix, error) {
 	if !userToRasterMatrix.finite() || !space.rasterToUser.finite() || space.userBounds.Empty() || space.rasterBounds.Empty() {
 		return matrix{}, fmt.Errorf("invalid SVG filter device matrix input")
