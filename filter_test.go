@@ -48978,7 +48978,7 @@ func TestSVGFilterDisplacementMapUnpremultipliesRGBButNotAlpha(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got := image.NewRGBA(bounds)
-			displacementMapRGBAWithTransform(got, source, mapImage, 4, identity(), tc.xChannel, 3)
+			displacementMapRGBAWithTransform(got, source, mapImage, 4, matrix{a: 1}, tc.xChannel, 3)
 			want := source.RGBAAt(tc.wantSource, 0)
 			if actual := got.RGBAAt(tc.x, 0); actual != want {
 				t.Fatalf("pixel at x=%d = %#v, want source x=%d = %#v",
