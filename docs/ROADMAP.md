@@ -20329,3 +20329,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The child must be clipped by the nested SVG's default overflow policy while the feImage instance is scaled into its own 8 × 6 primitive viewport. Checks interior paint and transparency outside the feImage viewport.
 - Status: regression source committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - Next L2128: compare nested fragment viewport behavior for default/hidden/visible overflow and fractional edge pixels with a second SVG renderer; resolve any pixel-boundary differences before acceptance.
+
+
+### L2128 — Fractional nested feImage default/hidden overflow equivalence
+
+- Added a full-surface pixel comparison for the same fractional nested-SVG fragment rendered once with omitted overflow and once with explicit `overflow="hidden"`.
+- The fixture includes oversized child geometry and an interior contrasting shape so the comparison covers both clipped overflow and visible content.
+- Existing tests separately cover `overflow="visible"`; this case locks down the default-versus-hidden equivalence at fractional viewport coordinates.
+- Status: regression source committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- Next L2129: inspect feImage's nested-fragment raster bounds and fractional edge coverage against an independent SVG renderer; add edge probes only after establishing reference pixel semantics.
