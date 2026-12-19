@@ -3648,3 +3648,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The next parser increment is already specified in `TEXT_LAYOUT_PLAN.md`: ordered text segments/child references, source character offsets, CDATA/comment behavior, and inherited `xml:space` processing. Keep the implementation fail-closed until the Pattern acceptance entry gate is satisfied.
 - Pattern Phase 1 remains open: the acceptance matrix still records Go test/vet execution and independent-renderer comparison as missing. Therefore this turn makes no SVG text production-code change and does not claim text support or acceptance.
 - **Evidence level:** source/document audit only. No Go test, vet, race, or renderer comparison executed. SVG 1.1 coverage percentage unchanged.
+
+
+### L55 — Current main HEAD and CI runner gate (2026-12-20)
+
+- Branch inventory contains only `main`; current HEAD is `33870b08349ec1f5bb53b086302a512972ff95b6`.
+- Latest push Actions run #17744 (ID `50534725090`) targets this exact commit and remains pending; the Jobs endpoint currently returns no jobs. Combined commit status is pending with zero status checks.
+- Recent runs #17735–#17743 repeatedly cancelled before exposing any jobs. No Test/Vet step or failure log exists; this is an execution/runner allocation blocker, not evidence of a code defect or successful validation.
+- Workflow audit: `.github/workflows/go.yml` still runs `go test ./...` and `go vet ./...`, has `workflow_dispatch`, and sets `cancel-in-progress: false`. No repository-side cause for the empty/cancelled jobs was established. This session has no workflow-dispatch action; no retry is claimed.
+- **Status:** local Go execution unavailable; latest CI pending with no job; all authored regressions remain unexecuted unless explicitly recorded otherwise. No protocol coverage percentage or acceptance upgrade.
+- **Next:** monitor the exact-head run for job allocation; inspect and repair actual Test/Vet failures as soon as logs exist. Until execution is available, prioritize source/spec reconciliation and do not add more unexecuted tests.
