@@ -19853,3 +19853,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Compares a fractional objectBoundingBox Mask region/content against mathematically equivalent userSpaceOnUse coordinates on a fractional-bounds target under translation, rotation, and non-uniform scale.
 - Uses full-raster equality to detect coordinate mapping or antialiasing drift without creating another test file.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2047 — nested viewBox and transformed objectBoundingBox Mask equivalence
+
+- Added `TestNestedSVGObjectBoundingBoxMaskViewBoxAndTransformEquivalence` to the existing `engine_viewport_test.go`.
+- Combines a non-zero nested viewBox origin, non-uniform viewBox mapping, objectBoundingBox Mask region/content, and ancestor translation/rotation.
+- Compares the complete raster against equivalent flattened outer-space geometry; no additional test file is introduced.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
