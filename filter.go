@@ -80,8 +80,8 @@ func cssStartsIdent(raw string) bool {
 		return false
 	}
 	first, firstSize := utf8.DecodeRuneInString(raw)
-	if first == '\\\\' {
-		return len(raw) > 1 && raw[1] != '\\n' && raw[1] != '\\r' && raw[1] != '\\f'
+	if first == '\\' {
+		return len(raw) > 1 && raw[1] != '\n' && raw[1] != '\r' && raw[1] != '\f'
 	}
 	if first == '-' {
 		if len(raw) == firstSize {
@@ -92,8 +92,8 @@ func cssStartsIdent(raw string) bool {
 		if second == '-' {
 			return true
 		}
-		if second == '\\\\' {
-			return len(rest) > 1 && rest[1] != '\\n' && rest[1] != '\\r' && rest[1] != '\\f'
+		if second == '\\' {
+			return len(rest) > 1 && rest[1] != '\n' && rest[1] != '\r' && rest[1] != '\f'
 		}
 		return isCSSIdentStart(second)
 	}
@@ -1344,8 +1344,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if ids[id] == nil {
 					return fmt.Errorf("unresolved SVG feImage reference %q", href)
 				}
-			}
-		case "feMerge":				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
 			}
 		case "feMerge":
 			if isPrimary {
