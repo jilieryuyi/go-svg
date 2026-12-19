@@ -71,3 +71,13 @@ Last updated: 2026-12-20
 - **Status:** regression authored and committed 100%; Go execution 0%; full suite/vet/race 0%; independent renderer comparison 0%; acceptance 0%. Gofmt syntax/layout was checked on an isolated equivalent snippet only; the repository-wide formatter and compiler have not run.
 - CI run #17627 (ID `50528896969`) is pending with zero jobs exposed. No runner log or code diagnostic exists. Do not treat pending as passing or as a reproduced failure.
 - Next: execute this regression and the focused Filter Effects group; verify expected color-space behavior against an independent renderer, then run `go test ./...`, `go vet ./...`, and race tests. Keep all tests in `filter_test.go`.
+
+## L2204 — Preserve zero-alpha arithmetic RGB through feColorMatrix (2026-12-20)
+
+- Source audit found a real boundary defect: `applyColorMatrixInColorSpace` initialized unassociated RGB to zero whenever alpha was zero. But `feComposite operator="arithmetic"` evaluates and clamps RGBA independently, so non-zero RGB with zero alpha is a valid intermediate and must remain available to later primitives.
+- Updated the matrix input stage to use stored RGB as the unassociated value when alpha is zero, matching the existing `applyComponentTransferInColorSpace` and `convertFilterSurfaceColorSpace` handling. Positive-alpha samples continue to divide premultiplied RGB by alpha.
+- Added `TestApplyColorMatrixPreservesTransparentArithmeticRGB` in the existing `filter_test.go`, with both sRGB and linearRGB cases. The test makes output alpha opaque so RGB preservation is observable. No new test file.
+- Commits: `b14da51e379be995f63a59e4c55f819e1614de2e` (fix), `c62c1d87ae59457fbbf8d1223cff9ae7b891a1fc` (test).
+- **Status:** source change and grouped regression committed; gofmt/compiler/focused test/full suite/vet/race/independent renderer comparison are not yet executed. Acceptance remains pending; no coverage percentage is increased.
+- CI: prior Actions runs repeatedly stayed pending or were cancelled with zero jobs. Check the new head's run; if no runner job appears, treat this as infrastructure blockage, not a code pass/failure. Local clone/test was attempted but this execution environment cannot resolve github.com.
+- Next: execute the zero-alpha matrix regression and the arithmetic → matrix → component-transfer public-render chain; then full `go test ./...`, `go vet ./...`, race tests, and reference-renderer parity. Keep all Filter Effects tests grouped in `filter_test.go`.

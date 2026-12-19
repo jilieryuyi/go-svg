@@ -15771,3 +15771,9 @@ The float64 path preserves extended arithmetic-composite inputs through matrix e
 ### L2202 — linearRGB matrix regression oracle correction
 
 The expected red byte for the extended-input fixture was corrected from 43 to 64 after recomputing the sRGB decode, 0.2 matrix multiplication, sRGB encode, and alpha premultiplication. The correction is committed in filter_test.go. This does not count as executed coverage or increase the protocol coverage percentage.
+
+
+### feColorMatrix zero-alpha arithmetic RGB input
+
+- Preserve stored non-zero RGB when an arithmetic composite produces zero alpha; a later color matrix must treat those stored channels as its unassociated input rather than replacing them with black. The matrix output alpha can make the resulting RGB visible.
+- Fixed the zero-alpha input path and added grouped sRGB/linearRGB regression coverage in `filter_test.go`. Runtime execution and independent renderer comparison remain pending; this item is not accepted yet.

@@ -21004,3 +21004,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - A second numeric audit found the new linearRGB extended-input regression's expected red byte was incorrect: the input represents unassociated sRGB red 2; sRGB-to-linear gives approximately 4.95385, the 0.2 matrix coefficient gives 0.99077, re-encoding gives approximately 0.99593, and premultiplying by alpha 64/255 rounds to 64. Corrected expected pixel from {R:43,A:64} to {R:64,A:64} in the existing filter_test.go.
 - Correction commit: 567dc2502b16ee7dcfe419db3622364ee43cc789. This is an oracle correction based on the implemented transfer equations, not runtime test evidence. Focused/full tests, gofmt, vet/race, and independent renderer comparison remain pending.
 - CI for the previous source/doc commits is cancelled with no jobs; inspect the run for this correction separately. Do not mark the regression as passing until executed.
+
+
+## L2204 — Preserve zero-alpha arithmetic RGB through feColorMatrix (2026-12-20)
+
+- Source audit found a real boundary defect: `applyColorMatrixInColorSpace` initialized unassociated RGB to zero whenever alpha was zero. But `feComposite operator="arithmetic"` evaluates and clamps RGBA independently, so non-zero RGB with zero alpha is a valid intermediate and must remain available to later primitives.
+- Updated the matrix input stage to use stored RGB as the unassociated value when alpha is zero, matching the existing `applyComponentTransferInColorSpace` and `convertFilterSurfaceColorSpace` handling. Positive-alpha samples continue to divide premultiplied RGB by alpha.
+- Added `TestApplyColorMatrixPreservesTransparentArithmeticRGB` in the existing `filter_test.go`, with both sRGB and linearRGB cases. The test makes output alpha opaque so RGB preservation is observable. No new test file.
+- Commits: `b14da51e379be995f63a59e4c55f819e1614de2e` (fix), `c62c1d87ae59457fbbf8d1223cff9ae7b891a1fc` (test).
+- **Status:** source change and grouped regression committed; gofmt/compiler/focused test/full suite/vet/race/independent renderer comparison are not yet executed. Acceptance remains pending; no coverage percentage is increased.
+- CI: prior Actions runs repeatedly stayed pending or were cancelled with zero jobs. Check the new head's run; if no runner job appears, treat this as infrastructure blockage, not a code pass/failure. Local clone/test was attempted but this execution environment cannot resolve github.com.
+- Next: execute the zero-alpha matrix regression and the arithmetic → matrix → component-transfer public-render chain; then full `go test ./...`, `go vet ./...`, race tests, and reference-renderer parity. Keep all Filter Effects tests grouped in `filter_test.go`.
