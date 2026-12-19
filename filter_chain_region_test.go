@@ -394,3 +394,43 @@ func TestSVGFilterResampleCompositeBlendScreenOverlap(t *testing.T) {
 		}
 	}
 }
+
+
+// L2077: feBlend defaults to linearRGB; a mid-gray screen blend distinguishes
+// that default from an explicit sRGB blend (which would produce about 191).
+func TestSVGFilterResampleCompositeBlendDefaultLinearRGB(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<defs><filter id="raster-screen-linear-default" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="6" height="4" primitiveUnits="userSpaceOnUse"
+			filterRes="12 8">
+			<feFlood flood-color="#808080" x="1" y="1" width="2" height="2" result="first"/>
+			<feFlood flood-color="#808080" x="1" y="1" width="2" height="2" result="second"/>
+			<feBlend in="first" in2="second" mode="screen"/>
+		</filter></defs>
+		<rect width="6" height="4" fill="white" filter="url(#raster-screen-linear-default)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 6, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(default linearRGB filterRes screen blend): %v", err)
+	}
+
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 1 && x < 3 && y >= 1 && y < 3 {
+				// sRGB 128 -> linear 0.21586; screen -> 0.38513;
+				// convert back to sRGB -> approximately 167.
+				for channel, value := range []uint8{got.R, got.G, got.B} {
+					if value < 165 || value > 169 {
+						t.Errorf("default linearRGB screen channel %d at (%d,%d) = %d, want approximately 167", channel, x, y, value)
+					}
+				}
+				if got.A < 250 {
+					t.Errorf("default linearRGB screen alpha at (%d,%d) = %d, want opaque", x, y, got.A)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside linearRGB blend region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
