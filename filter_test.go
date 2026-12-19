@@ -45919,3 +45919,81 @@ func TestSVGFilterInvocationSetSourceDeviceInputRejectsMismatchedAndClosed(t *te
 		t.Fatal("expected closed invocation to be rejected")
 	}
 }
+
+
+// L1959: primitive input-region propagation must stay in raster coordinates
+// for single-input, dual-input, merge, built-in, and unresolved result edges.
+func TestSVGFilterRasterPrimitiveInputRegionAcrossPrimitiveKinds(t *testing.T) {
+	deviceBounds := image.Rect(-4, 6, 4, 12)
+	rasterBounds := image.Rect(7, 9, 23, 21)
+	space := svgFilterRasterSpace{
+		userBounds: deviceBounds,
+		rasterBounds: rasterBounds,
+		userToRaster: matrix{a: 2, d: 2, e: 15, f: -3},
+		rasterToUser: matrix{a: 0.5, d: 0.5, e: -7.5, f: 1.5},
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := image.Rect(9, 11, 13, 15)
+	named := map[string]image.Rectangle{
+		"named": image.Rect(17, 13, 21, 17),
+		"empty": image.Rectangle{},
+	}
+	filterDevice := image.Rect(-2, 7, 2, 11)
+	filterRaster := context.deviceRectToRaster(filterDevice)
+
+	tests := []struct {
+		name string
+		primitive *svgNode
+		want image.Rectangle
+	}{
+		{
+			name: "single named input",
+			primitive: &svgNode{name: "feOffset", attrs: map[string]string{"in": "named"}},
+			want: named["named"],
+		},
+		{
+			name: "dual named and CURRENT inputs",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "named", "in2": "CURRENT"}},
+			want: named["named"].Union(current).Intersect(filterRaster),
+		},
+		{
+			name: "omitted second input defaults to SourceGraphic",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "named"}},
+			want: filterRaster,
+		},
+		{
+			name: "merge unions named and CURRENT inputs",
+			primitive: &svgNode{name: "feMerge", children: []*svgNode{
+				{name: "feMergeNode", attrs: map[string]string{"in": "named"}},
+				{name: "feMergeNode"},
+			}},
+			want: named["named"].Union(current).Intersect(filterRaster),
+		},
+		{
+			name: "unresolved forward result falls back to CURRENT",
+			primitive: &svgNode{name: "feOffset", attrs: map[string]string{"in": "future"}},
+			want: current.Intersect(filterRaster),
+		},
+		{
+			name: "defined empty result remains empty",
+			primitive: &svgNode{name: "feOffset", attrs: map[string]string{"in": "empty"}},
+			want: image.Rectangle{},
+		},
+		{
+			name: "input independent primitive uses filter region",
+			primitive: &svgNode{name: "feFlood"},
+			want: filterRaster,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := svgFilterRasterPrimitiveInputRegion(context, tt.primitive, current, filterDevice, named)
+			if got != tt.want {
+				t.Fatalf("primitive input raster region = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
