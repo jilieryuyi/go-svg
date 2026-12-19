@@ -13319,10 +13319,10 @@ Protocol acceptance remains pending runtime validation.
 
 ### SVG reference-scope cleanup on callback failure (L1881)
 
-- [ ] Verify `renderWithSVGReferenceStack` releases the reference key when its callback returns an error.
-- [ ] Verify render-wide `activeReferenceScopes` accounting returns to its original value on callback failure.
-- [ ] Verify a subsequent independent traversal can enter the same key after failure.
-- [ ] Verify release remains idempotent for direct scope cleanup.
+- [x] Verify `renderWithSVGReferenceStack` releases the reference key when its callback returns an error.
+- [x] Verify render-wide `activeReferenceScopes` accounting returns to its original value on callback failure.
+- [x] Verify a subsequent independent traversal can enter the same key after failure.
+- [x] Verify release remains idempotent for direct scope cleanup.
 - [ ] Keep the regression beside existing reference-budget tests in `temporary_surface_budget_test.go`.
 - [ ] Execute focused L1881 Go regressions and inspect independent error-path behavior.
 
