@@ -76,10 +76,12 @@ L2074 execution attempt: GitHub Actions push run `50481208450` for the latest pr
 
 L2078 static color-space review: verified the checked-in sRGB transfer functions and the `feBlend` linearRGB conversion path against the L2077 analytical expectation. For encoded channel 128/255, the implementation's sRGB decode gives linear ≈0.21586; screen of two equal channels gives ≈0.38513; encoding back gives ≈166.75, rounded to 167. The test's 165–169 tolerance allows small byte-rounding differences while clearly distinguishing sRGB-space screen (≈191). This validates the expectation against the implementation math only; no independent renderer or runtime test was available.
 
+L2080: added `TestSVGFilterResampleCompositeBlendDefaultLinearRGBAlpha` to the existing filter-region test file. It screen-blends two overlapping 50%-opacity mid-gray flood inputs under the default linearRGB interpolation, asserting approximately 0.75 output alpha (≈191) and approximately sRGB 142 output channels, with transparent exterior. This extends L2077 beyond opaque inputs to exercise premultiplied-alpha blend composition. Expected values were derived analytically from the SVG blend equation and the repository transfer functions; test is authored only, not executed.
+
 ## Next queue
 
-1. L2074: execute root-package focused tests for L2072, L2069, L2075, and L2077 in an environment with repository checkout/network access; do not route through the currently broken cmd/svg2image package.
-2. L2079: compare L2077's default linearRGB mid-gray output and L2075's explicit-sRGB overlap output against an independent SVG renderer; record exact renderer/version and observed pixels.
+1. L2074: execute root-package focused tests for L2069, L2072, L2075, L2077, and L2080 in an environment with repository checkout/network access; do not route through the currently broken cmd/svg2image package.
+2. L2081: independently verify L2077 and L2080 default linearRGB outputs (opaque and translucent mid-gray) plus L2075 explicit-sRGB overlap; record renderer/version and observed pixels.
 3. Run `go test ./...`, `go vet ./...`, and independent-renderer comparisons before formal acceptance. Keep the known cmd/svg2image CI failure separate from root-package test status.
 
 ## Scope and reporting
