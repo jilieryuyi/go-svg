@@ -3860,3 +3860,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `8aeed3ccc5d65cbfee8b1a732ae9017c653ac56a`.
 - No new test file and no production code change. Validation: authored, unverified; waiting on Actions.
 - Remaining morphology work: define and implement exact transformed rectangular-kernel sampling and dependency bounds, then validate infinite input and primitive-subregion clipping.
+
+### L1970 follow-up — morphology deque oracle test (2026-12-20)
+
+- Added a table-driven reference-oracle test in existing `filter_test.go`: both erosion/dilation, line lengths 1–19, radius 0 through `length+2`, repeated/non-monotonic sample values.
+- It checks the deque's clipped dilation windows and transparent-outside erosion rule, including the large-radius fast path, against a simple direct scan.
+- Commit: `1aefc6b84a00b1b1eefcc5894b8b73d7df45941e`. No new test file or production change.
+- Validation remains authored/unverified; exact-head Actions Test/Vet still required.
