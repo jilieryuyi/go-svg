@@ -1028,3 +1028,38 @@ func TestSVGStrokeSubpropertyRevertLayerRestoresPresentationHints(t *testing.T) 
 		})
 	}
 }
+
+// L1889: pathLength calibration is defined over the complete path, including
+// every subpath. Verify that the renderer applies one author-to-user-unit
+// scale to dash intervals and offsets on a path with multiple subpaths.
+func TestPathLengthCalibrationUsesTotalMultiSubpathLength(t *testing.T) {
+	render := func(pathLength, dashArray, dashOffset string) *image.RGBA {
+		t.Helper()
+		calibration := ""
+		if pathLength != "" {
+			calibration = ` pathLength="` + pathLength + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">
+			<path d="M2 5 H12 M22 5 H32" fill="none" stroke="black" stroke-width="2"
+				stroke-linecap="butt" stroke-dasharray="` + dashArray + `" stroke-dashoffset="` + dashOffset + `"` + calibration + `/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 40, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(pathLength=%q, dasharray=%q, dashoffset=%q): %v", pathLength, dashArray, dashOffset, err)
+		}
+		return img
+	}
+
+	got := render("10", "2 2", "1")
+	want := render("", "4 4", "2")
+	if !bytes.Equal(got.Pix, want.Pix) {
+		for y := 0; y < got.Bounds().Dy(); y++ {
+			for x := 0; x < got.Bounds().Dx(); x++ {
+				if got.RGBAAt(x, y) != want.RGBAAt(x, y) {
+					t.Fatalf("multi-subpath pathLength calibration differs at (%d,%d): got %#v, want %#v",
+						x, y, got.RGBAAt(x, y), want.RGBAAt(x, y))
+				}
+			}
+		}
+	}
+}
