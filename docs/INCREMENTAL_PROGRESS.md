@@ -2390,3 +2390,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `1e5fd339de789e818acb0e0b6c963da1b1604360`.
 - **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending. No conformance claim.
 - **Next L2134:** verify transformed primitive-region mapping under non-origin filterRes raster coordinates.
+
+## L2134 — feImage primitive region in non-origin filterRes raster space
+
+- Added `TestSVGFilterFeImagePrimitiveRegionUsesNonOriginFilterResRaster` to `filter_test.go`.
+- Verifies exact output `image.Rect(13, 16, 19, 21)` for a translated target, nonzero device/user origin, non-origin raster bounds, and independent X/Y raster scales.
+- Commit: `29adc1c10eedccd1a6811045c83b9d03cd46a416`.
+- **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
+- **Next L2135:** end-to-end feImage positive-filterRes clipping and raster-to-device resampling boundary test.
