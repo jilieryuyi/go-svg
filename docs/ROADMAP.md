@@ -21076,3 +21076,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This is a source-routing audit only. Go formatting, compilation, focused/full tests, vet, race/resource budgets, independent renderer/WPT comparisons, and normative clause acceptance remain unverified. No overall SVG 1.1/SVG 2 coverage percentage is claimed.
 - Exact-head Actions run #17831 (ID `50544524639`) was pending with zero jobs and zero status checks at inspection. Workflow still runs `go test ./...` and `go vet ./...`; do not weaken it or infer a pass/failure without a job log.
 - **Next priority:** obtain executable validation first; inspect and fix demonstrated Test/Vet failures. Then validate URI/XML/Reference/Gradient/Pattern/Filter groups, full suite, vet, race/resource budgets, and independent renderer parity. Resume SVG 1.1 clause-by-clause audit with explicit profile boundaries. Keep tests consolidated in existing module test files.
+
+
+## 2026-12-20 — URI normalization work queue and exact-main CI reconciliation
+
+- Current branch inventory: only `main`. Current source HEAD before this roadmap note: `a01b832224c31c824b7bb259d8500794469b93ba`; the preceding progress-ledger update is committed separately on `main`.
+- Exact-head Go Actions push run #17835 (ID `50547293830`) has one `test` job in `queued` state. Test/Vet steps have not started; there are no diagnostic logs to classify. This is queued infrastructure state, not passing validation and not evidence of a code defect.
+- URI-1/URI-2 source integration is present: optional absolute `Options.BaseURI`, inherited `xml:base`, shared node-aware URI classification, one-time fragment decoding, and migrated local-reference consumers. No external URI is fetched. Existing tests are grouped in `reference_test.go` and `xml_test.go`.
+- Next source increment: complete the RFC 3986 document-identity comparison matrix in existing `reference_test.go` (dot segments, scheme/host case, escaped unreserved path octets, query preservation, explicit ports). Only change the shared resolver in `uri.go` when a normative regression demonstrates a defect. Preserve external-resource no-I/O policy.
+- Validation remains open: exact-head Actions execution, focused URI/reference/XML/Gradient/Pattern/Filter tests, `go test ./...`, `go vet ./...`, race/resource-budget checks, and independent browser/WPT comparison. Do not mark Pattern or Filter Effects accepted or report 100% SVG protocol coverage until clause-level evidence is complete.
