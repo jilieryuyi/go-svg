@@ -2666,3 +2666,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `a2d7449cd6aeb1aba9b9381154a309b7b44a7fd5`.
 - **Status:** committed, unexecuted; not Accepted.
 - **Next L2163:** inspect CSS cascade on href-derived Patterns and monitor queued CI.
+
+
+
+## L2163 — href-derived Pattern CSS opacity
+
+- Confirmed href template resolution copies template attributes but keeps derived Pattern style/presentation declarations authoritative.
+- Added `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` in existing `pattern_test.go`, covering derived inline style and stylesheet ID selector overriding the template opacity.
+- Commit: `955427d994831b473cf9cefd94d33992619e1843`.
+- **Status:** source committed, runtime unverified, not Accepted.
+- **Next L2164:** test custom-property/CSS-wide opacity on href-derived Pattern and inspect queued CI.
