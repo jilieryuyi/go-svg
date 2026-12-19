@@ -19845,3 +19845,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Compares omitted region attributes against the SVG defaults (-10%, -10%, 120%, 120%), and percentage coordinates against equivalent normalized fractions.
 - Adds zero and negative width/height cases and asserts that they paint no pixels.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2046 — fractional objectBoundingBox Mask region under transforms
+
+- Added `TestObjectBoundingBoxMaskFractionalRegionMatchesUserSpaceUnderTransforms` to the existing `engine_viewport_test.go`.
+- Compares a fractional objectBoundingBox Mask region/content against mathematically equivalent userSpaceOnUse coordinates on a fractional-bounds target under translation, rotation, and non-uniform scale.
+- Uses full-raster equality to detect coordinate mapping or antialiasing drift without creating another test file.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
