@@ -916,3 +916,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production code changed and no new test file was created.
 
 **Progress:** regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+## L1892 — stroke dash phase restart at each subpath
+
+- Audited existing dash splitter tests: they cover pattern progression across vertices and merging across a closed seam, but did not directly assert the restart behavior at a new open subpath in the public renderer.
+- Added `TestStrokeDashPatternRestartsAtEachSubpath` to the existing `stroke_test.go`.
+- The test compares one path with two open subpaths against two separate path elements using the same dash array and offset. Pixel equality asserts each subpath begins with the same authored dash phase.
+- No production code changed and no new test file was created.
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
