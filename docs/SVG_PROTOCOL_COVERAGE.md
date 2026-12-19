@@ -13795,3 +13795,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Audited premultiplied/unassociated blend math, separable and non-separable modes, source-over composition, no-composite blending, Porter-Duff and arithmetic `feComposite`, `preserveAlpha`, color-space conversion, and byte clamping/rounding.
 - Confirmed arithmetic compositing keeps its component-wise RGBA semantics (including RGB values not bounded by alpha), while Porter-Duff/blend outputs maintain premultiplied RGB<=alpha. Existing consolidated tests cover the main operator and color-space paths; no new defect was confirmed and no extra files/tests were added.
 - Status: source-audited, not executed. Next L1928: lighting primitive geometry, normal estimation, coordinate transforms, and output composition.
+
+
+## L1928 — Lighting primitives and surface normals
+
+- Audited diffuse/specular lighting, distant/point/spot light parsing and transforms, alpha-derived height fields, Sobel edge/corner kernels, singleton axes, inverse-transpose normal mapping, spotlight attenuation, and output alpha/color generation.
+- Confirmed parser/content validation and existing consolidated tests cover light-source cardinality, parameters, transforms, edge cases, and degenerate extents. No demonstrated source defect found; no extra test files added.
+- Status: source-audited only; execution and independent renderer comparison pending. Next L1929: color-space transitions, lighting/flood output styling, opacity, and CSS inheritance/cascade.
