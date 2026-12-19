@@ -14558,3 +14558,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Uses `viewBox="-10 5 80 40"` and percentage `transform-origin: 50% 50%`; compares the result against the explicit rotation matrix around the viewBox center ((30,25)).
 - Verifies the non-zero viewBox origin contributes to the transform reference box once, without being lost or double-applied.
 - **Evidence state:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2028 — viewBox transform-origin keyword and length equivalence
+
+- Added `TestClipPathDefaultViewBoxTransformOriginKeywordAndLengthEquivalence` to the existing `engine_viewport_test.go`.
+- Uses the non-zero viewBox `-10 5 80 40` and compares full raster output for `50% 50%`, `center center`, and `40px 20px` while applying the same 90-degree rotation.
+- The equivalence checks exercise percentage, keyword, and absolute-length parsing against one default viewBox reference box.
+- **Evidence state:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
