@@ -20090,3 +20090,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - With `scale=1`, the transparent-black map outside the producer subregion yields x=1.5 at destination x=2 (gray 36); the in-region red value 191/255 yields x=3.25 at destination x=3 (gray 78). Both expectations exercise bilinear interpolation of the primary image.
 - **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
 - **Next L2100:** verify alpha/premultiplication behavior for partially transparent displacement-map pixels and independently compare fractional edge samples.
+
+
+
+### L2100 — DisplacementMap partial-alpha channel values at fractional scale
+
+- Added `TestSVGFilterDisplacementMapPartialAlphaChannelsAtFractionalScale` to the existing `filter_test.go`.
+- Uses a half-opacity named map producer with color `#bf8040`, then checks R/G/B selectors against unassociated color values and A against coverage at a non-integer displacement scale.
+- Checks the transparent-black exterior of the producer subregion as a control; the source ramp makes the expected fractional samples observable.
+- **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; no conformance claim.
+- **Next L2101:** compare the partial-alpha fractional map samples against an independent SVG renderer and extend coverage to map-channel interpolation at producer-subregion boundaries.
