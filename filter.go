@@ -2189,8 +2189,11 @@ func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map
   }
   return parseFilterNumber(raw, 0)
  }
- xFallback, yFallback := -0.1*width, -0.1*height
- wFallback, hFallback := 1.2*width, 1.2*height
+ // FilterUnits=objectBoundingBox expresses the default region in
+ // normalized object-bounding-box coordinates. The base matrix below
+ // applies the target width/height exactly once.
+ xFallback, yFallback := -0.1, -0.1
+ wFallback, hFallback := 1.2, 1.2
  if units == "userSpaceOnUse" {
   xFallback, yFallback = originX-0.1*viewportWidth, originY-0.1*viewportHeight
   wFallback, hFallback = 1.2*viewportWidth, 1.2*viewportHeight
