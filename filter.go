@@ -936,6 +936,25 @@ func validateSVGFilterLightingStructure(primitive *svgNode) error {
 // into the destination. The optional clip predicate receives device pixel
 // centers; raster-space callers must first resample into a device-space
 // surface rather than passing a raster surface here.
+// compositeSVGFilterRasterSurface restores a completed filterRes raster to
+// a caller-owned device-space scratch surface, then applies the ordinary
+// device compositor. Keeping scratch ownership with the caller lets the
+// renderer account for this surface in its temporary-pixel budget.
+func compositeSVGFilterRasterSurface(dst, raster, deviceScratch *image.RGBA, context svgFilterSurfaceContext, region image.Rectangle, opacity float64, clip func(float64, float64) bool) error {
+	if dst == nil || raster == nil || deviceScratch == nil {
+		return fmt.Errorf("nil SVG filter raster compositor surface")
+	}
+	if dst.Bounds() != context.deviceBounds || deviceScratch.Bounds() != context.deviceBounds ||
+		raster.Bounds() != context.rasterBounds() {
+		return fmt.Errorf("SVG filter raster compositor bounds mismatch")
+	}
+	if err := resampleFilterSurfaceToDevice(deviceScratch, raster, context.rasterSpace); err != nil {
+		return err
+	}
+	compositeSVGFilterDeviceSurface(dst, deviceScratch, region.Intersect(context.deviceBounds), opacity, clip)
+	return nil
+}
+
 func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rectangle, opacity float64, clip func(float64, float64) bool) {
 	if dst == nil || current == nil || opacity <= 0 {
 		return
