@@ -50632,6 +50632,12 @@ func TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha(t *testing.T
 			// Reflected x=[5.80,10.45), y=[4.25,7.00).
 			want: image.Rect(5, 4, 11, 7),
 		},
+		{
+			name:      "quarter turn rotation",
+			transform: "translate(8.25 1.5) rotate(90)",
+			// Rotated bounds: x=[4.65,6.85), y=[2.70,5.80).
+			want: image.Rect(4, 2, 7, 6),
+		},
 	}
 
 	for _, tc := range tests {
