@@ -20512,3 +20512,44 @@ func TestNestedSVGViewportOverflowClipsDescendantPaint(t *testing.T) {
 		})
 	}
 }
+
+
+// L2005: nested SVG overflow clipping is evaluated in the transformed
+// viewport's geometry. A quarter-turn ancestor must not move the clip into
+// the wrong coordinate space or let hidden descendants escape.
+func TestNestedSVGViewportOverflowClipsAfterAncestorRotation(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14">
+		<g transform="rotate(90 7 7)">
+			<svg x="4" y="2" width="4" height="4" overflow="%s">
+				<rect x="-2" y="0" width="8" height="4" fill="red"/>
+			</svg>
+		</g>
+	</svg>`
+	render := func(overflow string) *image.RGBA {
+		t.Helper()
+		img, err := Render([]byte(fmt.Sprintf(document, overflow)), Options{Width: 14, Height: 14})
+		if err != nil {
+			t.Fatalf("Render(overflow=%q): %v", overflow, err)
+		}
+		return img
+	}
+	visible := render("visible")
+	hidden := render("hidden")
+
+	// Before rotation, (3,5) is outside the nested viewport but inside
+	// descendant geometry. rotate(90 7 7) maps it to (9,3).
+	if got := visible.RGBAAt(9, 3); got.R < 200 || got.A == 0 {
+		t.Fatalf("visible overflow did not preserve transformed exterior paint at (9,3): %#v", got)
+	}
+	if got := hidden.RGBAAt(9, 3); got.A != 0 {
+		t.Fatalf("hidden overflow leaked transformed exterior paint at (9,3): %#v", got)
+	}
+
+	// Before rotation, (5,5) is inside both the viewport and descendant.
+	// It maps to (9,5) and must remain painted in either mode.
+	for name, img := range map[string]*image.RGBA{"visible": visible, "hidden": hidden} {
+		if got := img.RGBAAt(9, 5); got.R < 200 || got.A == 0 {
+			t.Errorf("%s overflow lost transformed interior paint at (9,5): %#v", name, got)
+		}
+	}
+}
