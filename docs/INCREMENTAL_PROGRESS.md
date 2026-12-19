@@ -1844,3 +1844,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2051 — Filter + ClipPath + Mask composition order
+
+- Added `TestNestedSVGFilterClipPathMaskCompositionOrder` to the existing `engine_viewport_test.go`.
+- Combines objectBoundingBox Filter and Mask with Gaussian blur, userSpaceOnUse child ClipPath, nested viewport clipping, fractional target bounds, and ancestor translation/rotation. Compares complete nested and flattened rasters.
+- **Status:** source/regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2052:** add explicit alpha-mask edge cases for filtered semi-transparent content, including luminance-vs-alpha behavior and mask/filter overflow near nested viewport boundaries; continue in `engine_viewport_test.go`.
+
+### L2051 verification update
+
+- Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
