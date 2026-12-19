@@ -18943,3 +18943,8 @@ This pass identifies a source-level risk in the flood-opacity route, not yet a d
 - Added render-level comparisons for both `feDiffuseLighting` and `feSpecularLighting`: a custom-property `var()` value must match the same explicit computed color, and a `var()` fallback yielding `revert-layer` must match the lower author layer.
 - This closes a test-evidence gap left by the earlier helper-level lighting-color checks; it does not claim the Go tests were executed.
 - Verification: source/test/docs are committed on `main`; Go tests, CI, and browser tests remain unrun in this session.
+
+### L1914 — Filter color-interpolation-filters computed cascade
+
+L1914 closes a concrete consumer-path gap left by L1905: `filterColorInterpolation` in `filter.go` previously read `nodeProperty` directly, collapsing declaration metadata before `var()` fallback could yield `revert-layer`. It now computes the filter and primitive styles in cascade order through `styleFor`, preserving custom-property substitution and layer rollback at both levels. `filter_test.go` adds render-level coverage for filter-level and primitive-level rollback, comparing translucent blend output with explicit lower-layer sRGB. Source and regression authoring are complete; Go tests and independent browser comparison have not been run.
+- **Next:** L1915 — audit remaining filter primitive presentation properties for raw `nodeProperty` reads that bypass computed-style/cascade resolution; distinguish true CSS properties from SVG-specific XML attributes before changing consumers.
