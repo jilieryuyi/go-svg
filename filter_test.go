@@ -49074,3 +49074,75 @@ func TestSVGFilterDisplacementMapPartialAlphaLinearRGBCropMatchesFullRender(t *t
 		t.Fatalf("sRGB and linearRGB displacement pixels are identical at map region: %#v", srgbPixel)
 	}
 }
+
+
+// L2070: every displacement channel selector must use the unassociated
+// channel value, while Alpha remains the stored coverage value.
+func TestDisplacementMapSelectsEachUnpremultipliedChannel(t *testing.T) {
+	bounds := image.Rect(0, 0, 6, 1)
+	source := image.NewRGBA(bounds)
+	for x, value := range []uint8{0, 40, 80, 120, 160, 200} {
+		source.SetRGBA(x, 0, color.RGBA{R: value, A: 255})
+	}
+	mapImage := image.NewRGBA(bounds)
+	for x := 0; x < bounds.Max.X; x++ {
+		// All RGB components are premultiplied values (A=200). Their
+		// unassociated values are R=204, G=153, B=102; Alpha stays 200.
+		mapImage.SetRGBA(x, 0, color.RGBA{R: 160, G: 120, B: 80, A: 200})
+	}
+
+	for _, tc := range []struct {
+		name    string
+		channel int
+		value   float64
+	}{
+		{name: "R", channel: 0, value: 204},
+		{name: "G", channel: 1, value: 153},
+		{name: "B", channel: 2, value: 102},
+		{name: "A", channel: 3, value: 200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			displacementMapRGBA(dst, source, mapImage, 4, tc.channel, 3)
+			dx := 4 * (tc.value/255 - 0.5)
+			sampleX := 2 + dx
+			x0 := int(math.Floor(sampleX))
+			fraction := sampleX - float64(x0)
+			want := uint8(math.Round(float64(source.RGBAAt(x0, 0).R)*(1-fraction) +
+				float64(source.RGBAAt(x0+1, 0).R)*fraction))
+			if got := dst.RGBAAt(2, 0).R; got != want {
+				t.Fatalf("%s-selected output R at x=2 = %d, want %d (sample x=%.6f)", tc.name, got, want, sampleX)
+			}
+		})
+	}
+}
+
+func TestSVGFilterDisplacementMapDefaultsToAlphaChannel(t *testing.T) {
+	render := func(selector string) *image.RGBA {
+		t.Helper()
+		selectorAttr := ""
+		if selector != "" {
+			selectorAttr = ` xChannelSelector="` + selector + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+			<defs><filter id="f" x="-4" y="-2" width="3" height="2">
+				<feFlood flood-color="#808080" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="4"` + selectorAttr + ` yChannelSelector="A"/>
+			</filter></defs>
+			<rect x="4" y="2" width="3" height="3" fill="red" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 12, 8
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(selector=%q): %v", selector, err)
+		}
+		return img
+	}
+
+	defaultAlpha := render("")
+	explicitAlpha := render("A")
+	if !reflect.DeepEqual(defaultAlpha.Pix, explicitAlpha.Pix) {
+		t.Fatal("omitted xChannelSelector does not match explicit Alpha selection")
+	}
+}
