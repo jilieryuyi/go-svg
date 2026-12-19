@@ -868,6 +868,26 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 	return first
 }
 
+// allocateSVGFilterInvocationAuxiliarySurface reserves scratch storage in
+// the invocation's raster coordinate space and registers it with the
+// primitive-local release stack. This keeps temporary color-conversion and
+// multi-pass surfaces dimensionally aligned with CURRENT when raster execution
+// is enabled, while retaining the shared render-wide pixel budget.
+func allocateSVGFilterInvocationAuxiliarySurface(invocation *svgFilterRasterInvocation, releases *[]func()) (*image.RGBA, func(), error) {
+	if invocation == nil || invocation.closed || invocation.budget == nil {
+		return nil, nil, fmt.Errorf("invalid SVG filter invocation auxiliary allocation")
+	}
+	if releases == nil {
+		return nil, nil, fmt.Errorf("nil SVG filter auxiliary release stack")
+	}
+	surface, release, err := invocation.allocateSurface()
+	if err != nil {
+		return nil, nil, err
+	}
+	*releases = append(*releases, release)
+	return surface, release, nil
+}
+
 func allocateFilterPrimitiveAuxiliarySurface(budget *temporarySurfaceBudget, bounds image.Rectangle, releases *[]func()) (*image.RGBA, func(), error) {
 	surface, release, err := budget.allocate(bounds)
 	if err != nil {
@@ -1586,7 +1606,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			var auxiliaryReleases []func()
 			defer func() { releaseFilterPrimitiveAuxiliarySurfaces(auxiliaryReleases) }()
 			allocateAuxiliarySurface := func() (*image.RGBA, func(), error) {
-				return allocateFilterPrimitiveAuxiliarySurface(budget, dst.Bounds(), &auxiliaryReleases)
+				return allocateSVGFilterInvocationAuxiliarySurface(invocation, &auxiliaryReleases)
 			}
 			allocatePrimitiveSurface := func() (*image.RGBA, func(), error) {
 				surface, releaseSurface, allocErr := invocation.allocateSurface()
