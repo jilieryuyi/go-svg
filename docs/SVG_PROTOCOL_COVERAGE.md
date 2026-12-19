@@ -14377,3 +14377,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGViewportOverflowClipsDescendantPaint` to the existing `engine_viewport_test.go` viewport suite.
 - Covers explicit `overflow=visible|hidden`, CSS `overflow:visible|hidden`, and CSS declaration precedence over the presentation attribute. It checks paint outside the nested viewport, retained interior paint, and hidden right-edge leakage.
 - **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
+
+
+## L2005 — nested viewport overflow under ancestor rotation
+
+- Added `TestNestedSVGViewportOverflowClipsAfterAncestorRotation` to the existing viewport test suite.
+- Compares visible and hidden overflow beneath `rotate(90 7 7)`. A descendant point outside the nested viewport must remain painted for visible and become transparent for hidden after transformation; an interior point must remain painted in both modes.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Other transform families and resource-effect interactions remain open.
