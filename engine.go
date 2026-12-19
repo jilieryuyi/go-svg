@@ -12611,7 +12611,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			}
 			instanceGradients := gradients
 			if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
-				target, gradientViewportWidth, gradientViewportHeight, gradientTemplateFallbackNodes(target, ids), ids, target, useContext,
+				target, gradientViewportWidth, gradientViewportHeight, gradientTemplateFallbackNodes(target, ids, useContext.customPropertyFallback), ids, target, useContext,
 			); len(shadowGradients) > 0 {
 				instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
 				for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
@@ -12692,7 +12692,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		// gradient definitions in this subtree against that viewport and shadow
 		// same-ID outer definitions only for descendants of this nested SVG.
 		if nested := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
-			n, budget.viewportWidth, budget.viewportHeight, gradientTemplateFallbackNodes(n, ids), ids, n, s,
+			n, budget.viewportWidth, budget.viewportHeight, gradientTemplateFallbackNodes(n, ids, s.customPropertyFallback), ids, n, s,
 		); len(nested) > 0 {
 			scoped := make(map[string]*svgGradient, len(gradients)+len(nested))
 			for id, gradient := range gradients { scoped[id] = gradient }
