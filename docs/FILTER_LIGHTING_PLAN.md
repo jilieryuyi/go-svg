@@ -930,3 +930,10 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - SpotLight cone coverage now uses the lattice-aware subpixel sampler in the production path. Diffuse output alpha is explicitly restored to opaque after interpolation; Specular output remains premultiplied.
 - Added consolidated regressions comparing both production lattice renderers with the legacy raster renderers on an identity grid for distant, point, and SpotLight sources, plus affine-grid diffuse opacity coverage.
 - **Status:** production dispatch now uses the affine lattice for both Lighting primitives; source regressions are committed. CI execution is queued/cancelled by same-ref concurrency as newer commits arrive; local Go test/vet/race and independent-renderer validation have not been run. SVG protocol coverage is not yet 100%; subregion, filterRes, memory-pressure, edge behavior, and independent reference-renderer comparisons remain to be validated.
+
+
+## L29 — filterRes and temporary-budget regression coverage (2026-12-20)
+
+- Added an end-to-end public-renderer regression for both Diffuse and Specular Lighting with anisotropic `filterRes="40 24"`, an affine shear, and a constrained primitive subregion. The test checks non-empty varying output, primitive-region clipping, and opaque Diffuse alpha.
+- Added direct filter-invocation budget-failure regressions for both lattice scratch allocations: height-map allocation after the primitive output surface, and lattice-output allocation after the height map. Both assert that the temporary-pixel reservation returns to its initial value on failure.
+- **Status:** regression source committed; test execution remains pending because the current Actions runner has not started and no local Go runtime test has been run. These tests exercise the new production dispatch, but their pass status is not yet known.
