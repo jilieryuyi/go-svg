@@ -20279,3 +20279,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Fractional Filter rectangle `[-1.25,1.25] × [-2.5,0.75]` maps to `[-6.625,0.375] × [-0.375,2.0625]`; expected outward raster bounds are `image.Rect(-7,-1,1,3)`, within a negative-origin viewport.
 - **Status:** source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2122:** validate transformed Filter bounds and clipping consistency across intermediate surfaces and final composition.
+
+
+### L2122 — FilterRes resampling and final composition boundary consistency
+
+- Added `TestSVGFilterRasterResampleAndFinalCompositeKeepFilterRegionWithinDeviceBounds` to the existing `filter_test.go`; no new test file.
+- The fixture uses a non-zero-origin device surface `image.Rect(5,7,11,12)`, a smaller half-open Filter region `image.Rect(7,8,10,11)`, and a 3×3 explicit filterRes raster.
+- The test fills the intermediate raster, resamples it back to device coordinates, then performs final device composition. It asserts every pixel inside the Filter region is opaque and every pixel outside remains transparent.
+- **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2123:** audit unsupported or unverified Filter behavior and map remaining protocol gaps to focused tests.
