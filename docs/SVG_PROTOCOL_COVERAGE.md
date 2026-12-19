@@ -15551,3 +15551,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 SVG 1.1 Second Edition §15.14 states that `kernelUnitLength`, together with `filterRes`, defines an implicit pixel grid in filter-effects coordinates. If the grids do not align, the input image is temporarily resampled to the kernel grid, the 3×3 Sobel tables are applied, and the result is resampled back. The edge/corner tables therefore belong to the effective lighting sampling grid, not automatically to an arbitrary pre-existing device raster.
 
 The current implementation maps kernel offsets through the affine transform while selecting edge/corner tables from the existing raster bounds. This is a conformance risk for transformed and anisotropic cases, not yet a confirmed defect: test fixtures and an independent renderer must model the same intermediate grid and clipping. L2212/L2213 are not accepted as conformance evidence until this is resolved and executed.
+
+
+## L2232 — Lighting kernelUnitLength error rule supersedes L2190
+
+- Re-audited the normative SVG 1.1 Second Edition text for both `feDiffuseLighting` and `feSpecularLighting`: a supplied negative or zero `kernelUnitLength` value is an error. This is not the `feConvolveMatrix` rule.
+- The older L2190 entry above incorrectly states that Lighting zero/negative components fall back to a default. Treat L2190's Lighting conclusion as superseded by L2231 and this correction; do not use it as current implementation or coverage evidence.
+- Current parser behavior is intended to reject supplied non-positive components while preserving omission as the separate implicit-sampling case. The implicit sampling grid/resampling path remains unimplemented and unverified.
+- Normative evidence: SVG 1.1 Second Edition §15.14 states that a negative or zero Lighting kernelUnitLength is an error; see the W3C Recommendation text and the explicit Lighting definition.
+- **Status:** documentation contradiction resolved; implementation source exists; Go execution, CI completion, affine-grid implementation, and independent-renderer acceptance remain pending.
