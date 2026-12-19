@@ -4595,3 +4595,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Found an existing negative empty-geometry validation table incorrectly classified "merge without nodes" as malformed. Removed that invalid case and added `TestSVGFilterAllowsEmptyMergeForEmptyRegion`, which asserts that a zero-node feMerge is accepted even when target geometry is empty (preflight must still validate structure).
 - Kept the regression in the existing `filter_test.go`; no test file added.
 - **Evidence state:** source audit and regression authored; runtime tests, gofmt, vet, and independent renderer comparison pending. Not Accepted.
+
+
+## L2169 — empty feMerge input-region regression alignment
+
+- Continued the L2167/L2168 audit through the existing grouped region tests and found a stale assertion: `TestFilterPrimitiveInputRegionFeMergeWithoutNodesFallsBackToCurrent` still expected the preceding primitive's region, contradicting §9.4 and the already-updated helper behavior.
+- Replaced it with `TestFilterPrimitiveInputRegionFeMergeWithoutReferencedNodesUsesFilterRegion`. The grouped test covers both no children and descriptive-only children (`title`, `desc`, `metadata`), all of which provide no referenced input images.
+- This is a test expectation correction; no production behavior changed in L2169.
+- **Evidence state:** test authored; runtime execution and renderer parity pending. Not Accepted.
