@@ -2592,3 +2592,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `926b8edb8753a562bf1128d6edc6ef55a9636c67`.
 - **Status:** source committed; gofmt, compile, focused tests, full suite, and independent renderer comparison not run. Not Accepted.
 - **Next L2156:** audit image href/data URI/external-document semantics and establish explicit implementation priorities for unsupported SVG text features.
+
+
+
+## L2156 — SVG image href and data-URI audit
+
+- Audited existing `image_element_test.go` coverage; no duplicate tests or additional files were needed.
+- Source-selection coverage: SVG 2 `href` precedence, present-empty/whitespace `href` blocking XLink fallback, alternate-prefix XLink recognition, and explicit external-URL rejection.
+- Embedded resource coverage: PNG/JPEG/GIF plus SVG data URIs; Base64 and RFC 2397 percent-encoded payloads; MIME parameters and case variants; malformed percent escapes; MIME/decoder mismatch; strict Base64 and padding; decoded-byte limits; pixel/byte-budget cleanup on failure and release.
+- **Evidence:** source and test inventory reviewed; tests remain authored/unverified in this work session. No production change was justified by this audit. Runtime execution, full suite, independent-renderer comparison, and acceptance remain pending.
+- **Next L2157:** map unsupported SVG text-family elements and requirements (text, tspan, tref, textPath) against the Text/foreignObject plans, while preserving the Pattern acceptance entry gate.
