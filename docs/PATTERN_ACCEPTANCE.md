@@ -28,13 +28,13 @@ These gates are deliberately separate from the regression-coverage inventory:
 - [ ] Review the implementation against the exact SVG 1.1 / SVG 2 clauses the project intends to support; record intentional unsupported behavior rather than implying full conformance.
 - [ ] Add external reference-renderer comparisons for representative Pattern fixtures, especially mixed coordinate modes, viewBox/preserveAspectRatio, nested viewports, and transformed targets.
 - [ ] Confirm resource limits and cache behavior under repeated renders and large but valid inputs; include race testing if the package's supported usage permits concurrent renders.
-- [ ] Keep the CI release gate active; verify Go run #17234 for the CLI import correction and resolve any resulting failures. The run is currently queued, not passing.
+- [ ] Keep the CI release gate active; verify the current exact-main-head Actions run recorded in the latest acceptance checkpoint; historical run #17234 is not the current gate.
 
 ## Known scope boundaries
 
 - The matrix records tested behavior, not universal SVG conformance.
 - Unsupported or partially implemented SVG features must continue to fail safely and must not be silently represented as supported.
-- GitHub Actions is an active validation gate. Go run #17234 is queued after the CLI module-path correction; queued status is not a passing result.
+- GitHub Actions is an active validation gate. the exact-main-head run is tracked in the latest acceptance checkpoint; queued or no-job status is not a passing result.
 - Local Go test and vet execution have not been performed as part of the remote-only GitHub editing workflow.
 
 ## Phase exit decision
@@ -56,7 +56,7 @@ The regression inventory is broad enough that adding more similar href or pixel 
 
 ### Exit decision
 
-Phase 1 remains **open**. Regression coverage is present for the listed areas, but test execution, specification review, and external-renderer comparison are still evidence gaps. The earlier CLI package-loading defect is corrected in `cmd/svg2image/main.go`; the associated GitHub Actions run #17234 is queued and still requires verification. Phase 2 text production work remains gated; the existing Text Layout plan is the next feature design, not permission to bypass Pattern acceptance.
+Phase 1 remains **open**. Regression coverage is present for the listed areas, but test execution, specification review, and external-renderer comparison are still evidence gaps. The earlier CLI package-loading defect was corrected in `cmd/svg2image/main.go`; run #17234 is historical and does not validate the current main head. Phase 2 text production work remains gated; the existing Text Layout plan is the next feature design, not permission to bypass Pattern acceptance.
 
 
 ## SVG 2 specification review — first pass (2026-12-14)
@@ -1148,3 +1148,13 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - This is an infrastructure execution gap, not a passing CI result and not a reproduced source failure. Local Go execution and independent-renderer comparisons are unavailable in this remote-only session.
 - **Phase 1 remains OPEN.** Regression inventory is not runtime acceptance. Keep every affected Pattern clause unaccepted until focused and full tests, vet/race where applicable, clause review, and named/versioned independent-renderer comparisons are recorded.
 - Supersedes stale references in earlier entries to run #17234 as the current queued gate. Historical run notes remain historical evidence only.
+
+
+## Current-main acceptance checkpoint — 2026-12-20 (HEAD a3743f7)
+
+- Branch inventory contains only `main`; current HEAD is `a3743f703d9c7d4b65b561d65f1e12181d17df0d`.
+- Exact-head push Actions run #17751 (ID `50537653952`) is pending and exposes zero jobs. Commit status is pending with zero reported checks. No Test/Vet step has started.
+- The active workflow still defines `go test ./...` and `go vet ./...`, with `cancel-in-progress: false`. The recent exact-head history shows #17747–#17750 pending/cancelled without jobs; no step log exists to identify a code defect.
+- No manual dispatch or rerun is claimed. The available GitHub action surface in this session does not expose workflow dispatch; the absence of jobs is an execution/infrastructure gap, not passing evidence.
+- All regression inventory rows remain authored/source-level evidence until executed. Pattern Phase 1 remains **OPEN**; no SVG 1.1 clause is newly accepted and no global coverage percentage is claimed.
+- Supersedes the old #17234 / #17747 current-gate wording above; those run references remain historical only.
