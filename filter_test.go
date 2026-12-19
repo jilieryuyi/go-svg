@@ -31428,6 +31428,26 @@ func TestSVGFilterRasterSpaceMapsNonSquareUserBounds(t *testing.T) {
 	if rx != 0 || ry != 0 { t.Fatalf("user origin maps to (%v,%v), want (0,0)", rx, ry) }
 }
 
+
+func TestSVGFilterRasterSpaceMapsAndClipsUserSubregions(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(-10, 20, 90, 70), 200, 75)
+	if err != nil { t.Fatal(err) }
+	cases := []struct{name string; input,want image.Rectangle}{
+		{name:"full region", input:image.Rect(-10,20,90,70), want:image.Rect(0,0,200,75)},
+		{name:"interior fractional scale", input:image.Rect(0,30,10,40), want:image.Rect(20,15,40,30)},
+		{name:"partially outside", input:image.Rect(-20,10,0,30), want:image.Rect(0,0,20,15)},
+		{name:"disjoint", input:image.Rect(100,80,110,90), want:image.Rectangle{}},
+		{name:"empty", input:image.Rectangle{}, want:image.Rectangle{}},
+	}
+	for _,tt:=range cases {
+		t.Run(tt.name,func(t *testing.T){
+			if got:=space.userRectToRaster(tt.input); got!=tt.want {
+				t.Fatalf("userRectToRaster(%v) = %v, want %v",tt.input,got,tt.want)
+			}
+		})
+	}
+}
+
 func TestSVGFilterRasterSpaceRejectsInvalidOrOverBudgetDimensions(t *testing.T) {
 	for _, tt := range []struct{name string; bounds image.Rectangle; width,height int; wantErr error}{
 		{name:"empty user region", bounds:image.Rectangle{}, width:1,height:1, wantErr:ErrTemporaryPixelLimit},
