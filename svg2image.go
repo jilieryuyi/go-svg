@@ -26,6 +26,7 @@ var (
 	ErrUnsupportedFormat = errors.New("svg2image: unsupported output format")
 	ErrRenderPanic = errors.New("svg2image: renderer panicked")
 	ErrNilReader = errors.New("svg2image: nil input reader")
+	ErrInvalidBaseURI = errors.New("svg2image: BaseURI must be a valid absolute URI")
 )
 
 // Options controls the raster surface produced by Render. Width and Height
@@ -43,6 +44,8 @@ type Options struct {
 	// The renderer owns and closes every face returned during this Render call,
 	// but does not close the provider itself.
 	FontProvider FontProvider
+	// BaseURI is the absolute URI identifying the input SVG document. It is used only for URI resolution; Render never fetches external resources.
+	BaseURI string
 }
 
 func DefaultOptions() Options { return Options{Width:256,Height:256,MaxInputBytes:16<<20,MaxPixels:64<<20} }
@@ -247,10 +250,13 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if opts.MaxInputBytes<=0{opts.MaxInputBytes=16<<20}
 	if int64(len(src))>opts.MaxInputBytes{return nil,ErrInputTooLarge}
 	if opts.Width<0||opts.Height<0{return nil,ErrInvalidSize}
+	baseURI, baseErr := parseDocumentBaseURI(opts.BaseURI)
+	if baseErr != nil { return nil, baseErr }
 	w,h:=opts.Width,opts.Height
 	if w==0&&h==0{w,h=256,256}
 	root, e := parseSVG(bytes.NewReader(src))
 	if e != nil { return nil, fmt.Errorf("svg2image: parse SVG: %w", e) }
+	if err := assignEffectiveBaseURIs(root, baseURI); err != nil { return nil, fmt.Errorf("svg2image: resolve XML Base: %w", err) }
 	_, _, _, _, hasViewBox, viewBoxErr := parseViewBox(root.attrs["viewBox"])
 	if viewBoxErr != nil { return nil, fmt.Errorf("svg2image: parse SVG viewport: %w", viewBoxErr) }
 	vw, vh := rootSVGIntrinsicSize(root, float64(max(w, 1)), float64(max(h, 1)))
