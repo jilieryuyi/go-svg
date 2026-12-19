@@ -181,3 +181,6 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 
 
 - **L2172 update (2026-12-19):** added grouped rendering coverage for a zero-width explicit empty-merge named result consumed by `feOffset`, `feComposite` (both inputs empty), and `feBlend` (both inputs empty). Commit-boundary clipping appears consistent; execution and renderer parity pending.
+
+
+- **L2173 update (2026-12-19):** added shared region-resolver tests for all-empty and mixed empty/non-empty named operands across `feBlend`, `feComposite`, and `feDisplacementMap`, plus omitted-`in2` defaulting to `SourceGraphic`. Execution and renderer parity pending.
