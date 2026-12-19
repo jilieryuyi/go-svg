@@ -268,3 +268,10 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Restored the original outward-rounded alpha expectations for scale, reflection, and quarter-turn rotation in the existing `filter_test.go`; no new test file.
 - Prior CI failed before test execution due to the unrelated unresolved import `github.com/jilieryuyi/svg2image`; this remains outside the requested SVG coverage scope.
 - **Status:** source audit and test correction committed; focused test and independent renderer comparison remain pending.
+
+
+## L2119 — Filtered nested viewport and legacy clip intersection
+
+- Added a grouped test in `filter_test.go` for the intersection of a nested SVG physical viewport clip and legacy `clip:rect()` after filtered output, under a translated parent.
+- No new test file. Source committed; runtime and independent renderer comparison remain pending.
+- **Next:** L2120 — negative/fractional filter-region edges against transformed and non-zero-origin viewports.
