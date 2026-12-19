@@ -3735,3 +3735,6 @@ Fixed computed-value handling for `stroke-linecap`, `stroke-linejoin`, and `stro
 Corrected `resolveCSSCascadeCandidates` so `revert-layer` removes only declarations in the reverted layer/inline cascade step that share the winning declaration's importance. Candidates from the other importance tier remain available. This preserves normal declarations when an important declaration is rolled back and preserves the important-before-normal ordering for remaining candidates. Added `TestCSSRevertLayerPreservesOtherImportanceTier` in the existing `paint_test.go`, covering stylesheet and inline cases.
 
 **Evidence state:** implementation committed; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
+
+
+| CSS-1901 | CSS Cascade Level 5 § revert-layer | Custom-property rollback removes declarations only from the winning importance tier; opposite-tier declarations remain eligible | `cssCustomPropertyValueWithNode` in `engine.go` | `paint_test.go`: `TestSVGCustomPropertyRevertLayerPreservesOtherImportanceTier` | Authored — unverified | Execute regression and compare with an independent browser; author/UA origins remain outside the current model |
