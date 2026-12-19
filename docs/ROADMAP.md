@@ -20033,3 +20033,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added R/G/B/A selector tests using partial-alpha map values and fractional source sampling.
 - Added public-render verification that the omitted x selector defaults to Alpha.
 - Keep advancing filter primitive conformance while CI's unrelated CLI module-path mismatch is tracked separately; do not count unexecuted tests as verified coverage.
+
+
+
+### L2094 — SourceGraphic clipping at the Filter region boundary
+
+- Added `TestSVGFilterDisplacementMapClipsSourceGraphicAtFilterRegionBoundary` to the existing `filter_test.go`.
+- Uses a full-width grayscale SourceGraphic and a displacement map that samples one pixel beyond the left Filter edge. The outside sample must be transparent because the Filter region is a hard clip on primitive input images, while an adjacent sample inside the region remains visible.
+- Checks both input clipping and final output clipping; no new test file.
+- Specification basis: [Filter Effects Level 1, §9.4 Filter primitive subregion](https://www.w3.org/TR/filter-effects-1/#FilterPrimitiveSubRegion), which states that the Filter region hard-clips primitive input images.
+- **Status:** regression authored and committed to `main`; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Do not count this as verified conformance.
+- **Next L2095:** compare SourceAlpha and SourceGraphic boundary clipping, then continue checking source-input clipping against primitive subregions.
