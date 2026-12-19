@@ -18978,3 +18978,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Extended the consolidated `filter_test.go` regression table with a root-`svg` custom-property case. Existing filter-local, fallback, and invalid-var cases remain. No new test file.
 - Validation: source changes committed; formatting, compilation, focused/full Go tests, vet, and browser comparison have not been run. CI remains intentionally ignored per project instruction.
 - **Next L1918:** inspect feImage reference-cycle scanning and other referenced-subtree walkers for raw `display` checks that bypass computed custom-property inheritance; then audit remaining filter-specific non-inherited properties.
+
+
+### L1918 — feImage referenced-subtree computed display
+
+- Replaced the cycle scanner's raw `nodeProperty(node, "display")` check with `svgNodeDisplayNone(node, svgComputedStyleForNode(node.parent))`. Referenced elements now evaluate `display` against their original DOM ancestor style, including inherited custom properties and `var()` fallback semantics.
+- Added a regression test in the existing `filter_test.go` covering an ancestor-defined custom property and a `var()` fallback that hide a referenced self-cycle. No new test file.
+- The remaining raw `display` read in this scanner is eliminated. This fix addresses cycle-validation traversal; it does not claim to implement the full `<use>` shadow-tree inheritance model for all referenced rendering paths.
+- Validation: source and test changes committed; gofmt, compile, Go tests, vet, and browser comparison have not been run. CI remains intentionally ignored.
+- **Next L1919:** audit filter consumers of non-inherited CSS properties and confirm each uses computed cascade/custom-property resolution where required.
