@@ -13383,3 +13383,15 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Execute focused Mask-to-Filter failure/retry tests and the complementary Filter-to-Mask composition tests.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### Filter → feImage → Mask cross-kind unwind and retry (L1887)
+- [x] Exercise the reverse nesting direction: an active Filter renders a same-document `feImage` target that enters a Mask reference scope.
+- [x] Inject an unsupported Mask descendant and require the error to unwind Filter, feImage/use, and Mask reference state.
+- [x] Assert `activeReferenceScopes == 0` and temporary pixel usage returns to zero after failure.
+- [x] Repair only the Mask descendant and retry with the same resource graph, destination, reference maps, and budget.
+- [x] Assert all stacks/counters are clean after successful retry and output is visible.
+- [x] Extend existing `filter_test.go`; no new test file or production change.
+- [ ] Execute this regression and related mixed-reference composition tests.
+
+Protocol acceptance remains pending runtime validation.
