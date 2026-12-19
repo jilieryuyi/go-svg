@@ -1572,3 +1572,20 @@ func TestAssignEffectiveBaseURIsPreservesRelativeBaseWithoutDocumentBase(t *test
 	if err := assignEffectiveBaseURIs(root, nil); err != nil { t.Fatal(err) }
 	if got, want := root.children[0].effectiveBaseURI, "shared/"; got != want { t.Fatalf("relative effective base = %q, want %q", got, want) }
 }
+
+
+func TestRenderValidatesBaseURIAndXMLBase(t *testing.T) {
+	for _, base := range []string{"relative/document.svg", "https://example.test/bad path.svg"} {
+		_, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), Options{Width: 2, Height: 2, BaseURI: base})
+		if !errors.Is(err, ErrInvalidBaseURI) {
+			t.Errorf("Render(BaseURI=%q) error = %v, want ErrInvalidBaseURI", base, err)
+		}
+	}
+	_, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" xml:base="bad path/"/>`), Options{Width: 2, Height: 2, BaseURI: "https://example.test/main.svg"})
+	if err == nil || !strings.Contains(err.Error(), "resolve XML Base") {
+		t.Errorf("Render() with malformed xml:base error = %v, want XML Base resolution error", err)
+	}
+	if _, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), Options{Width: 2, Height: 2}); err != nil {
+		t.Errorf("Render() with empty BaseURI = %v, want compatibility success", err)
+	}
+}
