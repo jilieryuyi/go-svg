@@ -14924,3 +14924,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapInterpolationCascadeWithPartialAlphaSubregion` in the existing `filter_test.go`.
 - Both cascade directions are tested with a half-opacity colored map result constrained to a narrow producer subregion. Mixed-cascade pixels are compared against a uniform-space reference raster.
 - Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
+
+
+## L2103 — DisplacementMap channel selection after interpolation-space conversion
+
+- Added `TestSVGFilterDisplacementMapLinearRGBChannelSamplingUsesConvertedMap` in the existing `filter_test.go`.
+- Uses an opaque #808080 map and a grayscale source ramp to assert explicit sRGB versus linearRGB displacement samples. The test verifies that linearRGB conversion affects the secondary map channel values used to calculate displacement, while the primary SourceGraphic remains in its existing encoded space.
+- Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; pixel expectations remain provisional until executed.
