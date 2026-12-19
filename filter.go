@@ -4253,24 +4253,64 @@ func applyColorMatrixInColorSpace(dst, src *image.RGBA, mode string, values []fl
 		copy(matrix[:], values)
 	case "saturate":
 		s := values[0]
-		matrix = [20]float64{0.213+0.787*s,0.715-0.715*s,0.072-0.072*s,0,0,0.213-0.213*s,0.715+0.285*s,0.072-0.072*s,0,0,0.213-0.213*s,0.715-0.715*s,0.072+0.928*s,0,0,0,0,0,1,0}
+		matrix = [20]float64{
+			0.213 + 0.787*s, 0.715 - 0.715*s, 0.072 - 0.072*s, 0, 0,
+			0.213 - 0.213*s, 0.715 + 0.285*s, 0.072 - 0.072*s, 0, 0,
+			0.213 - 0.213*s, 0.715 - 0.715*s, 0.072 + 0.928*s, 0, 0,
+			0, 0, 0, 1, 0,
+		}
 	case "hueRotate":
-		radians:=math.Mod(values[0],360)*math.Pi/180; cos,sin:=math.Cos(radians),math.Sin(radians)
-		matrix=[20]float64{0.213+cos*0.787-sin*0.213,0.715-cos*0.715-sin*0.715,0.072-cos*0.072+sin*0.928,0,0,0.213-cos*0.213+sin*0.143,0.715+cos*0.285+sin*0.140,0.072-cos*0.072-sin*0.283,0,0,0.213-cos*0.213-sin*0.787,0.715-cos*0.715+sin*0.715,0.072+cos*0.928+sin*0.072,0,0,0,0,0,1,0}
+		radians := math.Mod(values[0], 360) * math.Pi / 180
+		cos, sin := math.Cos(radians), math.Sin(radians)
+		matrix = [20]float64{
+			0.213 + cos*0.787 - sin*0.213, 0.715 - cos*0.715 - sin*0.715, 0.072 - cos*0.072 + sin*0.928, 0, 0,
+			0.213 - cos*0.213 + sin*0.143, 0.715 + cos*0.285 + sin*0.140, 0.072 - cos*0.072 - sin*0.283, 0, 0,
+			0.213 - cos*0.213 - sin*0.787, 0.715 - cos*0.715 + sin*0.715, 0.072 + cos*0.928 + sin*0.072, 0, 0,
+			0, 0, 0, 1, 0,
+		}
 	case "luminanceToAlpha":
-		matrix=[20]float64{0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.2125,0.7154,0.0721,0,0}
+		matrix = [20]float64{
+			0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0,
+			0, 0, 0, 0, 0,
+			0.2125, 0.7154, 0.0721, 0, 0,
+		}
 	}
-	for y:=b.Min.Y;y<b.Max.Y;y++ { for x:=b.Min.X;x<b.Max.X;x++ {
-		si,di:=src.PixOffset(x,y),dst.PixOffset(x,y); a:=float64(src.Pix[si+3])/255
-		var in [5]float64
-		if a>0 { for ch:=0;ch<3;ch++ { in[ch]=float64(src.Pix[si+ch])/255/a } }
-		if linearRGB { for ch:=0;ch<3;ch++ { in[ch]=srgbToLinear(in[ch]) } }
-		in[3],in[4]=a,1; var out [4]float64
-		for row:=0;row<4;row++ { for col:=0;col<5;col++ { out[row]+=matrix[row*5+col]*in[col] }; out[row]=math.Max(0,math.Min(1,out[row])) }
-		alpha:=out[3]
-		for ch:=0;ch<3;ch++ { value:=out[ch]; if linearRGB { value=linearToSRGB(value) }; dst.Pix[di+ch]=filterByte(value*alpha*255) }
-		dst.Pix[di+3]=filterByte(alpha*255)
-	} }
+
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
+			alpha := float64(src.Pix[si+3]) / 255
+			var input [5]float64
+			if alpha > 0 {
+				for channel := 0; channel < 3; channel++ {
+					input[channel] = float64(src.Pix[si+channel]) / 255 / alpha
+				}
+			}
+			if linearRGB {
+				for channel := 0; channel < 3; channel++ {
+					input[channel] = srgbToLinear(input[channel])
+				}
+			}
+			input[3], input[4] = alpha, 1
+			var output [4]float64
+			for row := 0; row < 4; row++ {
+				for column := 0; column < 5; column++ {
+					output[row] += matrix[row*5+column] * input[column]
+				}
+				output[row] = math.Max(0, math.Min(1, output[row]))
+			}
+			outputAlpha := output[3]
+			for channel := 0; channel < 3; channel++ {
+				value := output[channel]
+				if linearRGB {
+					value = linearToSRGB(value)
+				}
+				dst.Pix[di+channel] = filterByte(value * outputAlpha * 255)
+			}
+			dst.Pix[di+3] = filterByte(outputAlpha * 255)
+		}
+	}
 }
 
 func parseCompositeCoefficientAttribute(node *svgNode,key string) (float64,error) {
