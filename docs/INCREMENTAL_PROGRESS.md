@@ -3251,3 +3251,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added grouped assertions in the existing filter_test.go for omitted, positive explicit, and per-axis non-positive cases. No new test file.
 - Verification: source edits committed; Go tests and CI execution remain unverified.
 - Next: resolve the implicit delta against the active filter raster in the lighting invocation, with affine coordinate and budget semantics specified before implementing resampling.
+
+
+## 2026-12-20 — L2231 Lighting kernelUnitLength error semantics corrected
+
+- W3C SVG 1.1 Second Edition §15.14 explicitly says a negative or zero Lighting kernelUnitLength value is an error.
+- Corrected the prior implementation and test assumption that zero/negative components should fall back to 1. Omitted attribute remains a separate implicit-sampling case; supplied non-positive x or y now returns a parse error.
+- Updated the existing grouped filter_test.go coverage for both feDiffuseLighting and feSpecularLighting: zero/negative scalar, first-axis, and second-axis cases must be rejected.
+- Positive explicit values still preserve per-axis specified state. Runtime resolution of omitted sampling increments remains open; no renderer behavior is claimed fixed.
+- Source: https://www.w3.org/TR/SVG11/filters.html#feDiffuseLighting and #feSpecularLighting.
