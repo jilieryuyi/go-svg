@@ -15418,3 +15418,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - The cases are grouped in `filter_test.go`; no new test file was created.
 - **Evidence state:** source-level regression inventory only. Formatting, Go execution, full-suite validation, and independent renderer comparison are pending; this work is not accepted conformance evidence.
 - **Next audit:** repeat the partial-component matrix under transformed targets and `primitiveUnits="objectBoundingBox"`; verify inverse-mapped defaults, transformed bounds, viewport clipping, and degenerate dimensions before changing implementation.
+
+
+## L2173 — Transformed objectBoundingBox partial defaults
+
+- Added a rotated-target regression for explicit normalized x combined with inherited y, width, and height.
+- The test exercises inverse mapping of the clipped device-space input subregion and forward transformation of the resolved primitive rectangle.
+- **Evidence state:** regression authored; runtime, CI, and independent renderer verification pending. This is not yet accepted as passing protocol coverage.

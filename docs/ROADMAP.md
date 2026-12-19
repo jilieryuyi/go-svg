@@ -20696,3 +20696,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Completed source work:** grouped `feMerge` tests now exercise x-only, y-only, height-only, paired extent overrides, and negative extents in `filter_test.go`.
 - **Progress:** source/test authoring complete for L2172; runtime and renderer acceptance remain pending. Do not count authored tests as passing coverage.
 - **Next:** L2173 — transformed and objectBoundingBox partial-component default mapping; preserve the existing compact test-file organization.
+
+
+## Incremental SVG protocol work — L2173
+
+- **Completed source work:** added a compact rotated objectBoundingBox partial-component regression in `filter_test.go`.
+- **Progress:** source/test authoring complete; test execution and conformance verification pending.
+- **Next:** L2174 — non-uniform scale and skew cases for inverse-mapped partial defaults, retaining grouped tests in the existing Filter test file.

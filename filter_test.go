@@ -51805,3 +51805,36 @@ func TestSVGFilterMergePartialPrimitiveSubregionDefaults(t *testing.T) {
 		})
 	}
 }
+
+
+// L2173: omitted objectBoundingBox primitive-subregion components are
+// inverse-mapped from the clipped device-space input region even when the
+// target transform rotates the object. Explicit x remains normalized while
+// y/width/height inherit the independently mapped input bounds.
+func TestSVGFilterObjectBoundingBoxPartialPrimitiveDefaultsUnderRotation(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "15",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "objectBoundingBox"}}
+	primitive := &svgNode{name: "feMerge", attrs: map[string]string{"x": "80%"}}
+	// Device x = 100 - (20 + 15*v), device y = 10 + 30*u.
+	transform := matrix{a: 0, b: 1, c: -1, d: 0, e: 100, f: 0}
+	viewport := image.Rect(0, 0, 200, 200)
+	// This clipped input rectangle inverse-maps to approximately
+	// u=[0.2,0.6], v=[0.067,0.533].
+	inputRegion := image.Rect(72, 16, 79, 28)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, viewport, inputRegion, target, filter, primitive,
+		transform, nil, 200, 200,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// x=0.8 is explicit; inherited y/width/height are derived from the
+	// inverse-mapped input rectangle. Transforming the resulting bounds
+	// gives device x=[71,77], y=[34,48].
+	want := image.Rect(71, 34, 77, 48)
+	if got != want {
+		t.Fatalf("partial objectBoundingBox region under rotation = %v, want %v", got, want)
+	}
+}

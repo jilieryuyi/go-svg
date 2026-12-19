@@ -307,3 +307,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - This is a source/test inventory increment only; no behavior change was needed because the implementation already maps omitted components from the clipped input subregion.
 - **Status:** authored on `main`; formatting, compilation, focused runtime, full suite, race/vet, and independent-renderer comparison pending. Not counted as verified conformance.
 - **Next:** L2173 — audit partial primitive subregions under non-identity transforms and `objectBoundingBox` units; add grouped geometry/render regressions where a real gap is found.
+
+
+## L2173 — Transformed objectBoundingBox partial defaults
+
+- Added `TestSVGFilterObjectBoundingBoxPartialPrimitiveDefaultsUnderRotation` to the existing `filter_test.go`.
+- The regression combines a rotated target, an explicit normalized `x`, and omitted `y`/`width`/`height` inherited by inverse-mapping a clipped device-space input subregion.
+- **Status:** test authored and committed pending; execution and CI verification are not yet available. No production behavior changed absent a demonstrated failure.
+- **Next:** L2174 — add grouped cases for partial components with non-uniform scale/skew and compare the resolved device bounds against independently calculated expectations.
