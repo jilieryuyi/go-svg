@@ -3891,7 +3891,8 @@ func morphologyLineWithDeque(dst, src []uint8, radius int, dilate bool, deque []
 		} else if head == tail {
 			dst[i] = 0
 		} else {
-			dst[i] = src[deque[head]]		}
+			dst[i] = src[deque[head]]
+		}
 	}
 }
 
@@ -3910,7 +3911,8 @@ func morphologyRGBAOneAxis(dst, src *image.RGBA, radius int, horizontal, dilate 
 				destinationRow := dst.PixOffset(bounds.Min.X, y)
 				for x := 0; x < length; x++ {
 					lineIn[x] = src.Pix[sourceRow+x*4+ch]
-				}				morphologyLineWithDeque(lineOut, lineIn, radius, dilate, deque)
+				}
+				morphologyLineWithDeque(lineOut, lineIn, radius, dilate, deque)
 				for x := 0; x < length; x++ {
 					dst.Pix[destinationRow+x*4+ch] = lineOut[x]
 				}
