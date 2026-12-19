@@ -19023,3 +19023,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added `TestSVGFilterObjectBoundingBoxDefaultRegionUsesNormalizedCoordinates` to existing `filter_test.go`; a 20×10 target at (10,20) must produce region (8,19)-(32,31). No new test file.
 - Validation: source and regression test committed on main. Tests, gofmt, compile, vet, and browser comparison have not been executed; CI remains intentionally ignored.
 - **Next L1923:** audit primitive subregion default input-bound mapping and percentage/absolute coordinate conversion across transforms and both primitiveUnits modes.
+
+
+### L1923 — Primitive subregion transform/default audit
+
+- Re-audited `svgFilterPrimitiveRegion` and `filterPrimitiveDefaultBounds`: partial x/y/width/height values are completed from the input subregion after inverse-mapping its four device-space corners through the target/viewport/objectBoundingBox transform. Explicit percentages are resolved in the selected `primitiveUnits` coordinate system, and output is transformed and clipped to the filter region/viewport.
+- No production defect was confirmed in this pass. Added `TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsComposeRotatedNonUniformTransform` to existing `filter_test.go`, covering a quarter-turn, non-uniform scale, objectBoundingBox percentages, and inherited y/width/height defaults. No new test file.
+- Existing adjacent tests cover axis-aligned, rotated, skewed inverse mapping and userSpaceOnUse partial defaults. New test committed but not executed; gofmt, compile, Go tests, vet, and browser comparison remain unverified.
+- **Next L1924:** audit filter input subregion selection (CURRENT/SourceGraphic/SourceAlpha/named results), merge input unions, primitive-specific default region semantics, and clipping order.
