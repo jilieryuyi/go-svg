@@ -3260,3 +3260,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Updated the existing grouped filter_test.go coverage for both feDiffuseLighting and feSpecularLighting: zero/negative scalar, first-axis, and second-axis cases must be rejected.
 - Positive explicit values still preserve per-axis specified state. Runtime resolution of omitted sampling increments remains open; no renderer behavior is claimed fixed.
 - Source: https://www.w3.org/TR/SVG11/filters.html#feDiffuseLighting and #feSpecularLighting.
+
+
+## 2026-12-20 — L2232 Lighting kernelUnitLength ledger reconciliation
+
+- Rechecked the current implementation against the SVG 1.1 Second Edition Lighting definition and the authoritative specification text: zero or negative supplied `kernelUnitLength` is an error for both diffuse and specular Lighting.
+- Found an older contradictory L2190 statement in `SVG_PROTOCOL_COVERAGE.md` claiming zero/negative values fall back. Added an explicit supersession note so historical progress is not mistaken for current normative behavior.
+- The current parser's non-positive rejection is consistent with the SVG 1.1 Lighting rule; omission remains a distinct implicit-sampling case. This does not resolve the outstanding implicit-grid resampling algorithm.
+- No production source changed in this documentation reconciliation. Runtime tests and CI remain unverified; do not count this as conformance acceptance.
+- **Status:** normative contradiction reconciled 100%; parser runtime verification pending; affine implicit-grid implementation 0%; independent renderer acceptance 0%.
