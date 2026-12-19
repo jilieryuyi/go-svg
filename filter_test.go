@@ -54867,3 +54867,13 @@ func TestSVGFilterMorphologySupportsAxisAlignedTargetScale(t *testing.T) {
 		t.Fatalf("scaled morphology boundary = %#v, want expanded red at (2,6)", got)
 	}
 }
+
+
+func TestSVGFilterMorphologyRejectsDeviceRadiusOverLimit(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><defs><filter id="f"><feMorphology operator="dilate" radius="17"/></filter></defs><rect x="1" y="1" width="4" height="4" fill="red" transform="scale(2)" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 16, 16
+	if _, err := Render(src, opts); err == nil {
+		t.Fatal("device-space morphology radius 34 should exceed the implementation limit")
+	}
+}
