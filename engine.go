@@ -7066,7 +7066,7 @@ func resolveCSSVariablesWithStack(n *svgNode, raw string, stack map[string]bool,
    i++
    continue
   }
-  if ch == '"' || ch == '\\'' { quote = ch; out.WriteByte(ch); i++; continue }
+  if ch == 34 || ch == 39 { quote = ch; out.WriteByte(ch); i++; continue }
   if ch == '/' && i+1 < len(raw) && raw[i+1] == '*' {
    end := strings.Index(raw[i+2:], "*/")
    if end < 0 { return "", fmt.Errorf("unterminated CSS comment") }
