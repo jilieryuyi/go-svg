@@ -99,3 +99,12 @@ L2084: added the converse precedence regression TestSVGFilterBlendPrimitiveSRGBO
 1. L2074: run focused root-package tests for L2069, L2072, L2075, L2077, L2080, L2083, and L2084 when a Go-capable checkout is available; keep the known CLI module-path failure separate.
 2. L2081: compare opaque/translucent linearRGB and both directions of primitive/filter interpolation override against an independent SVG renderer; record renderer/version and observed pixels.
 3. Continue SVG clause-gap audit and implementation in existing module test files; do not add per-case test files.
+
+L2085: added TestSVGFilterDisplacementMapPublicSelectorsUsePartialAlphaChannels to the existing filter_test.go. The public Render fixture uses a 50%-opacity #ff8040 feFlood map and checks R/G/B selectors against unpremultiplied map channels and A against the 50% coverage channel. A horizontal opaque grayscale ramp makes the expected fractional source sample independently calculable. Source authored and committed; gofmt, compilation, focused/full runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+## Updated next queue
+
+1. L2074: run focused root-package tests for L2069, L2072, L2075, L2077, L2080, L2083, L2084, and L2085 when a Go-capable checkout is available; separate the known CLI module-path failure.
+2. L2081: independently compare Filter blend interpolation defaults/overrides and translucent output with an independent SVG renderer.
+3. L2086: extend public DisplacementMap coverage to transparent map exterior and zero-alpha RGB selector behavior, then compare against an independent renderer.
+4. Continue clause-level SVG static-rendering audit; retain grouped tests and do not publish an unmeasured global percentage.
