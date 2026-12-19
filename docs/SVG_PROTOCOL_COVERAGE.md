@@ -14060,3 +14060,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Filter primitive inputs — FillPaint / StrokePaint:** paint-only rendering continues to use the renderer's device-space coordinate contract, then materializes into the invocation raster via the bounded device-input adapter. This preserves paint selection and filter-region clipping while ensuring the primitive pipeline receives raster-space surfaces.
 - **Evidence:** `filter.go` paint-input producer; grouped FillPaint/StrokePaint render regressions and invocation materialization coverage in `filter_test.go`.
 - **Assessment:** source implementation present; runtime and independent-renderer verification pending. This does not imply positive `filterRes` conformance or full filter-input coverage.
+
+
+## Incremental conformance evidence — L1958
+
+- **Filter primitive inputs — SourceGraphic / SourceAlpha:** SourceGraphic is rendered in device space, clipped to the filter region, then materialized into the invocation raster. The invocation publishes this raster as SourceGraphic and CURRENT; SourceAlpha is derived lazily from its alpha channel.
+- **Evidence:** `filter.go` source producer and `svgFilterRasterInvocation.setSourceDeviceInput`; grouped invocation regressions in `filter_test.go` cover non-zero device origin, non-identity raster dimensions, alpha identity, invalid bounds, duplicate publication, and closed invocation.
+- **Assessment:** implementation and regression source are present; runtime execution and independent-renderer comparison remain pending. Positive `filterRes` and complete filter coordinate conformance are not claimed.
