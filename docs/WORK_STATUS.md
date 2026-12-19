@@ -237,3 +237,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 
 - Added table-driven direct `svgFilterRegion` assertions with explicit expected rectangles for transformed fractional edges, reflection, and viewport intersection.
 - **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+
+
+## L2115 — Rendered alpha coverage at transformed filter-region edges
+
+- Added grouped public-Render alpha assertions to `filter_test.go` for fractional filter bounds under translated non-uniform scaling and horizontal reflection.
+- The expected raster rectangles are explicit; the test checks both opaque interior pixels and transparent exterior pixels.
+- **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+- **Next:** L2116 — execute the focused cases and compare rendered edge coverage with an independent SVG renderer.
