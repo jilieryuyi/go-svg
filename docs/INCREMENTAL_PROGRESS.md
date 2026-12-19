@@ -3940,3 +3940,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This covers the post-transform guard separately from the raw-attribute `radius="33"` validation case.
 - Commit: `2fced48d8a515da1153ef4be538b0c2fdc8a60e6`.
 - Validation: authored, not executed; Actions runs #17913/#17915 have not yielded an executing test job.
+
+
+### L1977 — feMorphology objectBoundingBox primitiveUnits (2026-12-20)
+
+- Added `TestSVGFilterMorphologyObjectBoundingBoxPrimitiveUnits` to the consolidated `filter_test.go`.
+- The filtered target has a 4×2 user-space bounding box and `primitiveUnits="objectBoundingBox"`; radii `0.25 0.5` must map through the target bbox to one user/device pixel on both axes. The test checks dilation beyond the left and top edges while the filter region is explicitly controlled in user space.
+- This exercises the shared primitive-unit transform in the SVG render path, beyond direct helper tests and userSpaceOnUse scale cases.
+- Commit: `5f671c2a8de861770bb09c1f5a33f85eb732c492`.
+- Validation: authored, not executed. The workflow definition has `cancel-in-progress: false`; the observed long-queued run is not explained by automatic cancellation, and no runner/test result is available.
