@@ -46689,3 +46689,82 @@ func TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot(t *tes
 			useStack, clipStack, budget.activeReferenceScopes)
 	}
 }
+
+
+// L1974: errors raised by a nested filter while rendering a same-document
+// feImage fragment must unwind both the nested filter invocation and the
+// outer positive-filterRes primitive allocation/reference scope.
+func TestSVGFilterPositiveFilterResNestedFeImageFailureUnwinds(t *testing.T) {
+	bounds := image.Rect(4, 6, 10, 12)
+	backdrop := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			backdrop.SetRGBA(x, y, color.RGBA{R: 40, G: 20, B: 10, A: 96})
+		}
+	}
+	beforeBackdrop := append([]byte(nil), backdrop.Pix...)
+
+	innerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "4", "y": "6", "width": "6", "height": "6",
+		},
+		children: []*svgNode{
+			{name: "feOffset", attrs: map[string]string{"in": "SourceAlpha", "dx": "1", "dy": "0", "result": "allocated"}},
+			{name: "feUnsupportedForUnwindTest"},
+		},
+	}
+	nested := &svgNode{
+		name: "g",
+		attrs: map[string]string{"enable-background": "new"},
+		children: []*svgNode{{name: "rect", attrs: map[string]string{
+			"x": "4", "y": "6", "width": "6", "height": "6", "fill": "blue",
+			"filter": "url(#nested-failing-filter)",
+		}}},
+	}
+	outerFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "4", "y": "6", "width": "6", "height": "6",
+			"filterRes": "12 12",
+		},
+		children: []*svgNode{{name: "feImage", attrs: map[string]string{
+			"href": "#nested-failing-fragment", "x": "4", "y": "6", "width": "6", "height": "6",
+		}}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "4", "y": "6", "width": "6", "height": "6", "fill": "white",
+	}}
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 6, viewportHeight: 6,
+		background: background,
+		filterStack: make(map[string]bool),
+	}
+	ids := map[string]*svgNode{
+		"outer-failing-filter": outerFilter,
+		"nested-failing-fragment": nested,
+		"nested-failing-filter": innerFilter,
+	}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	err := applySVGFilter(
+		image.NewRGBA(bounds), target, svgStyle{}, identity(), nil, nil, ids,
+		useStack, clipStack, budget, "outer-failing-filter",
+	)
+	if err == nil || !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("nested feImage filter failure = %v, want ErrUnsupportedElement", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after nested failure = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != background || len(budget.filterStack) != 0 ||
+		len(budget.maskStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 ||
+		budget.activeReferenceScopes != 0 {
+		t.Fatalf("nested failure leaked caller state: background=%p pixels=%d filter=%v mask=%v use=%v clip=%v active=%d",
+			budget.background, budget.usedPixels, budget.filterStack, budget.maskStack,
+			useStack, clipStack, budget.activeReferenceScopes)
+	}
+	if !bytes.Equal(backdrop.Pix, beforeBackdrop) {
+		t.Fatal("nested feImage failure mutated caller backdrop")
+	}
+}
