@@ -20492,3 +20492,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The external-document rejection behavior remains a supported-resource policy of this static renderer, not a claim that SVG universally forbids external `feImage` references.
 - **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
 - **Next L2149:** trace the fragment decoder implementation and XML ID collection rules; confirm whether decoded fragment strings that cannot be XML IDs are rejected, unresolved, or accepted by the parser, and add coverage only where it closes a demonstrated gap.
+
+
+### L2149 — shared UTF-8 fragment resolution across use and feImage
+
+- Source audit confirmed `feImage` validation and execution both call `svgSameDocumentFragmentID`; cycle validation also uses the decoded identifier. The fragment decoder delegates strict URI percent-decoding/UTF-8 validation to the shared decoder already used by other local-reference paths.
+- Added a single public-Render regression in the existing `filter_test.go`: the same non-ASCII XML ID (`café`) is referenced by `use href="#caf%C3%A9"` and `feImage href="#caf%C3%A9"`; both rendered outputs must be opaque green.
+- This is a cross-consumer consistency regression, not proof that every SVG ID lexical constraint is validated. XML parser ID typing/duplicate-ID behavior still requires a separate source audit.
+- **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+- **Next L2150:** audit XML parsing and document ID indexing for empty IDs, duplicate IDs, and non-ASCII IDs; determine the normative behavior and verify all reference consumers use the same winning document target.
