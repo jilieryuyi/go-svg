@@ -18923,3 +18923,10 @@ Evidence: paint_test.go, TestSVGGradientStopLayerRollbackAndCurrentColor and Tes
 - [ ] Run focused filter tests and compare output with an independent browser.
 
 This pass identifies a source-level risk in the flood-opacity route, not yet a demonstrated output mismatch. The lighting-color end-to-end consumer remains unlocated in this pass; do not infer a defect solely from its applies-to registration. No production or test change is claimed. Runtime/browser verification remains pending.
+
+
+### L1911 — Filter color properties: post-var() cascade resolution
+- Fixed `flood-color` and `lighting-color` computation to retain stylesheet/inline/presentation-hint candidate metadata through custom-property substitution.
+- CSS-wide keywords produced by `var()` now participate in `revert` / `revert-layer` rollback; invalid computed colors resolve to the non-inherited property's initial value.
+- Added filter tests for a var() fallback winning across cascade layers, custom-property values, and `currentColor`.
+- Verification: source and test edits committed on `main`; Go tests, CI, and browser tests were not run in this session. Flood-opacity remains a separate follow-up because its alpha parser still consumes `nodeProperty`.
