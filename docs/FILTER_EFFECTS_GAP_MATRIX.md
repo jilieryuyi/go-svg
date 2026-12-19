@@ -274,3 +274,10 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Audited the pixel path: input RGB is unpremultiplied before the 4x5 matrix, each output component including alpha is clamped to [0,1], and RGB is premultiplied by the resulting alpha before byte conversion. The implementation already follows this ordering.
 - Added a consolidated direct pixel regression to `filter_test.go` covering negative green output and red/blue outputs above 1, with exact expected channel clamping.
 - Test commit: `87bda2a91a9afbcc858379505ca306f247cf07f5`. Runtime Go tests/vet/race and independent-renderer parity remain pending.
+
+
+## L2198 — feColorMatrix color-interpolation-filters render regression (2026-12-20)
+
+- Added a public Render regression comparing the default linearRGB behavior with explicit sRGB for a 0.5 RGB matrix on #808080. It asserts the expected encoded-channel ranges, channel equality, opaque alpha, and a clear linearRGB/sRGB difference.
+- This tests the existing conversion path around the 4x5 matrix; it does not claim a new color-space implementation. Test commit: `453ffe91d4983640d7bc092fd830a329d0958821`.
+- Runtime execution and independent renderer parity remain pending.
