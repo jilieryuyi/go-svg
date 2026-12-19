@@ -51507,3 +51507,27 @@ func TestSVGFilterFeImageEncodedReservedDelimiterAndExternalDocumentReferences(t
 		})
 	}
 }
+
+
+// L2148: URI fragment parsing must not reinterpret query delimiters or
+// interior whitespace as URL query/attribute-trimming syntax. Only the
+// surrounding href attribute whitespace is normalized by filterImageHref.
+func TestSVGFilterFeImageFragmentPreservesQueryAndInteriorWhitespace(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		href string
+		want string
+	}{
+		{name: "question mark remains fragment data", href: "#shape?view=full", want: "shape?view=full"},
+		{name: "equals remains fragment data", href: "#shape?view=a=b", want: "shape?view=a=b"},
+		{name: "interior whitespace remains fragment data", href: "#shape name", want: "shape name"},
+		{name: "encoded question mark decodes as fragment data", href: "#shape%3Fview%3Dfull", want: "shape?view=full"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := svgSameDocumentFragmentID(tc.href)
+			if !ok || got != tc.want {
+				t.Fatalf("svgSameDocumentFragmentID(%q) = (%q, %v), want (%q, true)", tc.href, got, ok, tc.want)
+			}
+		})
+	}
+}
