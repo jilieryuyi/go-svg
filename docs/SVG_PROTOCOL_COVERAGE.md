@@ -15075,7 +15075,7 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 ## L2123 — Filter primitive dispatch and support-boundary audit
 
-- Audited filter.go: explicit primitive dispatch exists for the SVG Filter primitive family, including feImage; feDropShadow is an additional SVG 2 primitive.
+- Audited filter.go: the switch recognizes 18 filter-related element names: 16 SVG 1.1 filter primitives, the SVG 2 feDropShadow primitive, and the feDistantLight lighting child element. Dispatch presence is not proof of full behavioral conformance.
 - feImage preflight currently accepts same-document fragment references and validated supported image data URIs. Other external URI forms fail closed. This is a documented implementation boundary, not evidence of full SVG 1.1 IRI conformance.
 - The dispatch list is not a conformance percentage: per-primitive attributes, invalid-value processing, coordinate systems, color interpolation, primitive subregions, resource limits, and composition still require independent evidence.
 - Evidence state: source audit only; no runtime verification or acceptance change. Next: L2124 — same-document feImage rendering and data-URI conformance matrix, including nested viewBox/preserveAspectRatio and clipping.
