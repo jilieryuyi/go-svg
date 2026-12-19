@@ -23118,6 +23118,7 @@ func TestSVGFilterLightingSamplingLatticeRejectsInvalidGeometry(t *testing.T) {
 		{name: "singular transform", bounds: image.Rect(0, 0, 4, 4), transform: matrix{a: 1, c: 2, b: 2, d: 4}, kernelX: 1, kernelY: 1},
 		{name: "zero X interval", bounds: image.Rect(0, 0, 4, 4), transform: identity(), kernelX: 0, kernelY: 1},
 		{name: "non-finite transform", bounds: image.Rect(0, 0, 4, 4), transform: matrix{a: math.Inf(1), d: 1}, kernelX: 1, kernelY: 1},
+		{name: "exceeds temporary pixel budget", bounds: image.Rect(0, 0, 100, 100), transform: matrix{a: 1e-6, d: 1e-6}, kernelX: 1, kernelY: 1},
 	}
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
