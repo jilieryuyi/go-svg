@@ -19320,3 +19320,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added grouped tests for anisotropic Raster mapping, non-zero origins, clipping, and a Flood-to-Offset dependency graph.
 - **Status:** helper and test source complete; production caller integration and all runtime verification pending.
 - **Next L1965:** connect the adapter to the active dependency-analysis path and validate Gaussian blur / DropShadow support expansion under non-identity Raster mapping, including wrap and filter-region clipping.
+
+
+### L1965 — Raster Gaussian blur dependency support
+
+- Extended the existing grouped Filter tests to exercise backward Gaussian dependency expansion through anisotropic filterRes raster coordinates.
+- Covered all four SVG Gaussian edge modes: none, duplicate, and mirror use the bounded local kernel footprint; wrap requests the producer's complete resolved input subregion.
+- The fixture uses a non-zero-size output subregion, 2x/3x raster scaling, and an explicit filter-region boundary.
+- **Status:** focused regression source added; formatting, compilation, test execution, and independent-renderer comparison remain pending.
+- **Remaining gap:** this still tests the Raster dependency adapter in isolation. applySVGFilter rejects positive filterRes, and production integration remains unimplemented.
+- **Next L1966:** audit and connect Raster dependency analysis to the production filter invocation only after every primitive's input support, raster-space geometry, allocation ownership, and final device-space composition are proven consistent. Include DropShadow and all non-local/wrap inputs; keep positive filterRes explicitly unsupported until end-to-end tests pass.
