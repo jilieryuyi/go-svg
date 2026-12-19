@@ -50506,3 +50506,48 @@ func TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset(t 
 		t.Fatal("tight transformed filter region unexpectedly rendered no pixels")
 	}
 }
+
+
+// L2113: fractional producer subregions remain stable when the filtered
+// target has its own affine transform and the viewport is cropped.
+func TestSVGFilterDisplacementMapTransformedFractionalRegionCropMatchesFullRender(t *testing.T) {
+	const fullWidth, fullHeight = 16, 12
+	const cropX, cropY, cropWidth, cropHeight = 4, 2, 8, 8
+	filter := `<defs>
+		<filter id="transformed-fractional" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="16" height="12" primitiveUnits="userSpaceOnUse"
+			color-interpolation-filters="sRGB">
+			<feFlood flood-color="#ff0000" x="1" y="0" width="14" height="12" result="source"/>
+			<feFlood flood-color="#ffffff" x="5.25" y="2.5" width="2.5" height="4.25" result="map"/>
+			<feDisplacementMap in="source" in2="map" scale="2.5"
+				xChannelSelector="R" yChannelSelector="G" result="shifted"/>
+			<feOffset in="shifted" dx="0" dy="0"/>
+		</filter>
+	</defs>`
+	render := func(width, height int, viewBox string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="` +
+			strconv.Itoa(width) + `" height="` + strconv.Itoa(height) + `" viewBox="` + viewBox + `">` +
+			filter + `<g transform="translate(1.5 0.5) scale(1.25 1.5)" filter="url(#transformed-fractional)">
+				<rect x="0" y="0" width="12" height="8" fill="green"/>
+			</g></svg>`
+		img, err := Render([]byte(svg), Options{Width: width, Height: height})
+		if err != nil {
+			t.Fatalf("Render transformed fractional viewBox=%q: %v", viewBox, err)
+		}
+		return img
+	}
+
+	full := render(fullWidth, fullHeight, "0 0 16 12")
+	cropped := render(cropWidth, cropHeight, "4 2 8 8")
+	for y := 0; y < cropHeight; y++ {
+		for x := 0; x < cropWidth; x++ {
+			got := cropped.RGBAAt(x, y)
+			want := full.RGBAAt(x+cropX, y+cropY)
+			if got != want {
+				t.Errorf("transformed fractional crop pixel (%d,%d) = %#v, full-render crop (%d,%d) = %#v",
+					x, y, got, x+cropX, y+cropY, want)
+			}
+		}
+	}
+}

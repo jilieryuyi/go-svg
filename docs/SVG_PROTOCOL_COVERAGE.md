@@ -14998,3 +14998,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset` in the existing `filter_test.go`.
 - Exercises public `Render` with a tight user-space filter region and a translated, non-uniformly scaled target. Compares every output pixel against equivalent `feOffset` and ensures the clipped result is non-empty.
 - **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
+
+
+## L2113 — Transformed fractional producer region and viewport crop
+
+- Added `TestSVGFilterDisplacementMapTransformedFractionalRegionCropMatchesFullRender` to the existing filter test file.
+- Uses fractional named source/map producer regions, non-uniform target scaling plus translation, and compares every cropped viewport pixel with the corresponding full-render pixel.
+- **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.

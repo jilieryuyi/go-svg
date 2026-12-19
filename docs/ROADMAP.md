@@ -20197,3 +20197,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added public-Render regression for displacement sampling inside a tight filter region under translated, non-uniform target scaling; compares full output against equivalent offset to cover clipping consistency.
 - **Status:** source committed; runtime and renderer verification pending.
 - **Next L2113:** probe fractional sampling exactly at transformed filter-region edges and compare viewport-cropped rendering with the corresponding crop of a full render.
+
+
+### L2113 — Transformed fractional producer-region crop
+
+- Add a full-render versus viewBox-crop equivalence regression with fractional filter producer subregions and a translated, non-uniformly scaled filtered target.
+- **Status:** source committed; runtime and independent-renderer verification pending.
+- **Next L2114:** establish expected pixel behavior at transformed filter-region boundaries using explicit inside/on/outside samples, rather than equivalence-only comparisons.

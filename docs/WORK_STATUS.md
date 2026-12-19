@@ -225,3 +225,9 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 
 - Added a grouped public-Render test comparing DisplacementMap with equivalent feOffset under a tight filter region and transformed target.
 - **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+
+
+## L2113 — Transformed fractional producer-region crop
+
+- Added public-Render crop-equivalence coverage combining fractional named producer subregions with target translation and non-uniform scaling.
+- **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
