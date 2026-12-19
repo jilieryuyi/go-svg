@@ -20600,3 +20600,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - No production parser changes were made: enabling capture now would cross the explicit Pattern entry gate. The baseline test is intentionally temporary and must be replaced/updated when the ordered text model is implemented.
 - **Progress:** parser gap baseline authored 100%; test execution 0%; ordered text model 0%; effective XML-space inheritance 0%; rendering 0%; acceptance 0%. Not Accepted.
 - **Next L2159:** continue Pattern acceptance work and validation first. Once the gate is satisfied, implement a bounded source-ordered text/child content representation, preserving foreignObject's existing content semantics, and compute inherited `xml:space` modes in a dedicated text-tree construction step.
+
+
+
+### L2159 — Pattern opacity computed-style defect (2026-12-19)
+
+- Pattern source audit found a concrete cascade omission: `buildPatternTile` populated `svgPattern.opacity` directly from `node.attrs["opacity"]`, bypassing the existing shared `resolveSVGOpacityCascade` logic. CSS stylesheet, inline style, and custom-property opacity therefore did not reach the paint-server composition value.
+- Changed `patternContentBaseStyle` to return both child content style and the Pattern's computed opacity. Child opacity remains reset to 1 because Pattern opacity is applied once to the completed paint server, not inherited into each child.
+- Added `TestPatternOpacityUsesComputedCSSCascade` to existing `pattern_test.go`: presentation attribute, inline override, stylesheet override, and custom-property percentage. No new test file.
+- **Progress:** source defect identified/fixed 100%; regression authored 100%; gofmt/runtime/focused/full suite/vet/race/reference-renderer validation pending. Not Accepted.
+- **Next L2160:** inspect the CSS-wide opacity keywords and `!important` ordering in the same Pattern path; then validate the new regression and existing Pattern opacity composition tests when runner allocation is available. Keep the broader Pattern phase open until the documented acceptance gates are evidenced.
