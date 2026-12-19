@@ -21484,3 +21484,32 @@ func TestClipPathTransformOriginFillBoxMatchesExplicitMatrix(t *testing.T) {
 		t.Fatal("clipPath fill-box transform-origin differs from equivalent explicit transform matrix")
 	}
 }
+
+
+// L2026: the default SVG transform reference box is the active viewBox.
+// Rotating a clipPath around 50% 50% must therefore use the viewport center,
+// not the clipPath child geometry's fill bounds.
+func TestClipPathDefaultTransformBoxUsesViewportViewBox(t *testing.T) {
+	render := func(style string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+			<defs>
+				<clipPath id="clip" style="` + style + `">
+					<rect x="10" y="8" width="20" height="10"/>
+				</clipPath>
+			</defs>
+			<rect width="80" height="40" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 40})
+		if err != nil {
+			t.Fatalf("Render(clipPath transform style %q): %v", style, err)
+		}
+		return img
+	}
+
+	viewBoxOrigin := render("transform: rotate(90deg); transform-origin: 50% 50%")
+	explicitMatrix := render("transform: translate(60px, -20px) rotate(90deg); transform-origin: 0 0; transform-box: view-box")
+	if !bytes.Equal(viewBoxOrigin.Pix, explicitMatrix.Pix) {
+		t.Fatal("default view-box transform reference differs from explicit rotation around the 80x40 viewport center")
+	}
+}
