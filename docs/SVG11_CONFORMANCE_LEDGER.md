@@ -256,3 +256,18 @@ The current XML regression inventory explicitly includes `TestParseSVGRejectsDoc
 **API language contract:** `Options.Languages` is the explicit deterministic source of preferred BCP 47 tags. An empty slice means no preferred languages are configured; this is not equivalent to querying the host operating system. Document this as API behavior and keep it stable for reproducible rendering.
 
 Normative reference: SVG 1.1 §5.8, https://www.w3.org/TR/SVG11/struct.html. The `switch` algorithm selects the first direct child whose conditional tests all pass; `requiredFeatures` empty string evaluates false; language matching is a hyphen-delimited prefix test in the direction specified by the Recommendation. <Cite refs={["turn722652search5","turn722652search8"]}/>
+
+
+### ConditionalProcessing — referenced-element correction (2026-12-20)
+
+A deeper trace of the SVG 1.1 §5.8.1 rule that conditional tests affect direct rendering but must not make an element unavailable to a reference (for example, `use`) found a concrete defect in the original early gate in `renderNode`: a target with a failing `systemLanguage` was also suppressed when instantiated by `use`.
+
+**Fix:** `renderNode` now detects the active referenced target ID in the existing `useStack` and bypasses only that target's own conditional test during its `use` instance render. Descendants still pass through the normal conditional-processing check. This keeps the direct-rendering condition local to the target and does not disable conditions throughout the shadow subtree.
+
+Added to the existing `svg2image_test.go`:
+- `TestSVG11ConditionalProcessingDoesNotBlockUseReference`: a French-gated referenced rectangle remains available to an English-configured `use`.
+- `TestSVG11ConditionalProcessingStillAppliesInsideUseShadowTree`: a conditionally excluded descendant remains excluded after its parent group is instantiated.
+
+This replaces the earlier broad statement that the early gate was uniformly wrong for every resource element. The verified defect is specifically the referenced-target/direct-rendering distinction. Resource-element applicability (including mask, clipPath, pattern, gradients, defs, cursor) remains a separate clause audit; do not infer it is complete from this fix.
+
+Normative source: SVG 1.1 §5.8.1 explicitly says conditional-processing attributes affect direct rendering but do not prevent successful references. <Cite refs={["turn736530search0","turn736530search2"]}/>
