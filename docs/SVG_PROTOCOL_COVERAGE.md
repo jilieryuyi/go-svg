@@ -14210,3 +14210,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Late allocation rollback:** added `TestSVGFilterPositiveFilterResPaintInputAllocationFailureRollsBack`. The budget is arranged so SourceGraphic and the paint-only device surface fit, but materializing the paint input into the filterRes raster fails. The test requires ErrTemporaryPixelLimit and restoration of the caller's original pixel reservation and reference/recursion state.
 - **Evidence:** `materializePaint`, `svgFilterRasterInvocation.materializeDeviceInput`, and the grouped regressions in `filter_test.go`.
 - **Assessment:** source-level regression only. gofmt, compilation, focused/full test execution, and independent renderer comparison remain unverified. This does not establish complete FillPaint/StrokePaint or positive-filterRes conformance.
+
+## Incremental conformance evidence — L1977
+
+- **Inherited paint style:** added `TestSVGFilterPositiveFilterResPaintInputsPreserveInheritedCurrentColor` to the existing `filter_test.go`. It exercises both FillPaint and StrokePaint through positive anisotropic `filterRes`, CSS class selectors, and inherited `color`; pixel assertions require lime FillPaint and cyan StrokePaint at paint-only samples.
+- **Behavioral boundary:** this checks computed `currentColor` and stylesheet application in the paint-only clone path. It does not yet cover gradient/pattern paint servers, transformed targets, clipping interactions, or all cascade priority combinations.
+- **Assessment:** source-level regression only; gofmt, compilation, focused/full test execution, and independent renderer comparison remain outstanding.
