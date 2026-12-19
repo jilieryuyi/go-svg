@@ -2752,3 +2752,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Corrected an existing empty-geometry negative test that incorrectly treated a zero-node feMerge as malformed. Added a positive preflight regression, `TestSVGFilterAllowsEmptyMergeForEmptyRegion`, to the existing `filter_test.go`.
 - L2167's helper-level region regression remains in place. Both changes are authored, not executed; no conformance acceptance is claimed.
 - **Next L2169:** audit feMerge's empty-input rendering and named-result propagation, then compare empty output semantics against an independent SVG renderer.
+
+
+## L2169 — empty feMerge input-region regression alignment
+
+- Found and corrected a stale test that still expected an empty `feMerge` to inherit the previous primitive's region after L2167 changed the normative default to the full filter region.
+- The replacement grouped test covers both zero children and descriptive-only children, ensuring inert descriptive nodes do not count as referenced input images.
+- No production code changed in L2169. Runtime tests, vet, and independent renderer comparison remain pending.
+- **Next L2170:** inspect named-result propagation and clipping for transparent empty-merge outputs, including a downstream primitive that references the empty result.
