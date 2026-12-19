@@ -1218,7 +1218,7 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added focused tests using a non-zero raster origin and 2x mapping. They verify that CURRENT and named-result regions remain intact and are unioned/selected in raster coordinates, rather than being double-scaled or having the origin shifted twice.
 - **Scope boundary:** the production invocation still uses identity raster mapping; primitive output, source/input surfaces, auxiliary scratch surfaces, per-pixel coordinate calculations and final composition are not yet a complete non-identity pipeline. Region values passed by the caller still rely on the current device-space filter-region contract. Positive `filterRes` remains unsupported.
 - **Progress:** primitive input-region coordinate contract 100%; feTile input-region coordinate contract 100%; non-identity helper-level region tests authored 100%; full non-identity render path 0%; filterRes end-to-end 0%; local formatting/compile/runtime tests/vet/reference comparison 0%; formal acceptance 0%.
-- **Next L1947:** trace and migrate the remaining region consumers (including primitive clipping/commit and tile sampling) so every region and surface uses the same raster origin; add a single non-identity invocation integration test only after the corresponding surfaces are raster-backed.
+- **Historical note:** the subsequent L1948–L1956 increments are recorded in detail in `docs/ROADMAP.md`; this progress log's older tail was not synchronized during those increments. The current continuation point is L1958 below.
 
 
 ## L1957 — FillPaint / StrokePaint raster input migration
