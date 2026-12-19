@@ -2455,8 +2455,8 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 // renderer keeps full-size intermediate surfaces for predictable memory
 // accounting, then clears pixels outside this bounded rectangle.
 // filterPrimitiveDefaultBounds maps a device-space input subregion back into
-// the primitive coordinate system. Transforming all four corners is required because rotation and skew turn an
-// axis-aligned device rectangle into a non-axis-aligned quadrilateral.
+// the primitive coordinate system. Transforming all four corners is required
+// because rotation and skew turn an axis-aligned rectangle into a quadrilateral.
 func filterPrimitiveDefaultBounds(region image.Rectangle, transform matrix) (floatBounds, error) {
 	var bounds floatBounds
 	if region.Empty() {
