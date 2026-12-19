@@ -7148,6 +7148,26 @@ func parseSVGPaintReference(raw string, current color.Color) (reference string, 
 	return reference, fallback, true
 }
 
+
+// parseSVGNodePaintReference resolves the URL component of an SVG2 paint
+// value using the referring element's XML Base and document identity. External
+// and unsupported IRIs remain unresolved strings; they must never be reduced
+// to a fragment ID that could accidentally alias a local paint server.
+func parseSVGNodePaintReference(node *svgNode, raw string, current color.Color) (reference string, fallback color.Color, valid bool) {
+	reference, fallback, valid = parseSVGPaintReference(raw, current)
+	if !valid {
+		return "", nil, false
+	}
+	target, _, ok := parseCSSURLFunction(raw)
+	if !ok {
+		return "", nil, false
+	}
+	if id := svgNodeCSSURLPaintReference(node, raw); id != "" {
+		return id, fallback, true
+	}
+	return strings.TrimSpace(target), fallback, true
+}
+
 // parseOpacity accepts the number and percentage forms defined for SVG/CSS
 // opacity properties. Other values retain the caller's fallback.
 func parseOpacity(raw string, fallback float64) float64 {
@@ -7733,7 +7753,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			s.fillPaintContext = false
 		default:
 			s.fillPaintContext = false
-			if reference, fallback, valid := parseSVGPaintReference(v, s.currentColor); valid {
+			if reference, fallback, valid := parseSVGNodePaintReference(n, v, s.currentColor); valid {
 				s.fillRef, s.fill = reference, fallback
 			} else if reference := svgNodeCSSURLReference(n, v); reference != "" {
 				s.fillRef, s.fill = reference, nil
@@ -7764,7 +7784,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			s.strokePaintContext = false
 		default:
 			s.strokePaintContext = false
-			if reference, fallback, valid := parseSVGPaintReference(v, s.currentColor); valid {
+			if reference, fallback, valid := parseSVGNodePaintReference(n, v, s.currentColor); valid {
 				s.strokeRef, s.stroke = reference, fallback
 			} else if reference := svgNodeCSSURLReference(n, v); reference != "" {
 				s.strokeRef, s.stroke = reference, nil
