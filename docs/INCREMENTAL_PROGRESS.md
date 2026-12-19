@@ -2776,3 +2776,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added grouped helper coverage for width-only override, explicit region outside the filter region, zero width, and zero height in the existing `filter_test.go`.
 - No production change. Runtime tests, vet, and independent renderer comparison remain pending.
 - **Next L2172:** inspect the renderer's actual pixel clipping for explicit empty-merge subregions and ensure no transparent output can be resurrected by a downstream primitive.
+
+
+## L2172 — empty explicit feMerge result through downstream consumers
+
+- Inspected the raster invocation commit boundary: `commitPrimitive` clips the completed surface to the resolved primitive region before updating CURRENT and named results. This preserves transparent pixels for an empty region.
+- Added one grouped integration test covering downstream `feOffset`, `feComposite`, and `feBlend` consumers of a zero-width explicit empty-merge named result.
+- No production change. Runtime tests, vet, and independent renderer parity remain pending.
+- **Next L2173:** audit downstream input-region union when all named operands are empty, and compare with mixed empty/non-empty operand cases without conflating intentional SourceGraphic inputs with empty-result resurrection.
