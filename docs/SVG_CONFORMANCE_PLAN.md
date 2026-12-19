@@ -12539,3 +12539,10 @@ Added a grouped pixel regression for non-zero displacement at the left, right, t
 Added a public-render regression that compares a cropped viewport with the matching full-render pixels for a fractional-coordinate named `feFlood` map producer feeding a non-zero-scale `feDisplacementMap`. The crop intersects the map producer region and checks every output pixel.
 
 **Progress:** regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+
+## L2067 — DisplacementMap premultiplied RGB and alpha selectors
+
+Added a grouped pixel-level regression that distinguishes unpremultiplied RGB channel selection from alpha selection using explicit premultiplied RGBA samples, including a fully transparent map pixel.
+
+**Progress:** regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
