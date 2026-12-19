@@ -15578,3 +15578,10 @@ The current implementation maps kernel offsets through the affine transform whil
 - Coordinate-frame requirement: point/spot XY coordinates, surface sample positions, distant-light vectors, and spot-cone evaluation must be transformed into one consistent lattice frame (or evaluated through a rigorously equivalent raster-space mapping). Mixing lattice normals with raster-space light vectors is non-conformant.
 - The Go Actions workflow now cancels superseded runs on the same ref so a burst of `main` commits does not leave every stale revision queued. This improves CI signal freshness; it does not itself prove any test passed.
 - **Coverage status:** no new SVG protocol feature is marked complete by this maintenance step. Lighting implicit-grid conformance remains open pending renderer integration, focused tests, successful CI execution, and independent-renderer comparison.
+
+
+### 2026-12-20 — Lighting resampler failure atomicity
+
+- Height-map and output resampling now preflight every affine pixel-center mapping before writing destination pixels. This prevents late non-finite coordinates (possible even with finite matrix coefficients) from leaving partially modified output.
+- Added a consolidated `filter_test.go` regression for both resampling directions, checking an overflow at a later pixel and asserting byte-for-byte destination preservation.
+- This is a robustness fix to existing lattice helpers; it does not mark implicit-grid Lighting conformance complete. Production Diffuse/Specular lattice integration and runtime/independent-renderer acceptance remain open.
