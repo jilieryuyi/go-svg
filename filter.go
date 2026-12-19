@@ -4976,9 +4976,10 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 			aa, ba := float64(ap[3])/255, float64(bp[3])/255
 			dst.Pix[di+3] = ap[3]
 			if aa == 0 {
-				dst.Pix[di] = 0
-				dst.Pix[di+1] = 0
-				dst.Pix[di+2] = 0
+				// A zero-alpha arithmetic intermediate can still carry RGB
+				// components. Preserve those unassociated components so a later
+				// filter primitive that raises alpha can reveal the source color.
+				copy(dst.Pix[di:di+3], ap[:3])
 				continue
 			}
 			for ch := 0; ch < 3; ch++ {
