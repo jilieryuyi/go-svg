@@ -3072,3 +3072,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Purpose:** combine the previously separate affine-shear and anisotropic-kernel edge checks. The test is intended to expose any mismatch between device-edge/corner coefficient selection and transformed sampling support; it is not yet evidence of a production defect until executed.
 - **Plan status:** sheared anisotropic boundary regression authoring 100%; production verdict pending test execution; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **Next:** obtain an Actions runner result for L2212/L2213, then derive support-aware coefficients from the actual transformed sample footprint if the independent plane tests fail. Preserve normative SVG 1.1 coefficient tables for identity/axis-aligned cases and add targeted comparisons before modifying production logic.
+
+
+## 2026-12-20 — L2213 validation and CI queue checkpoint
+
+- **Source audit:** current main contains grouped lighting regressions through L2213 in filter_test.go, including singleton transformed kernel axes, singleton-axis symmetry/shear, near-singular affine sampling, rotated Sobel boundaries, and sheared anisotropic Sobel boundaries.
+- **Plan reconciliation:** L2212/L2213 remain regression-authoring evidence only. No production correction is justified until the plane-field expectations are executed against the current implementation.
+- **GitHub Actions:** current main is 6c7e918219cad14f1111b02348de3a2cafdc2fbc; push run #17430 (50516641506) is queued. Earlier consecutive push runs #17421 and #17429 are also queued. No job has started, so there are no step logs and no pass/fail verdict to diagnose. This is runner queueing, not an observed test failure.
+- **Validation status:** local Go execution unavailable in this remote editing pass; gofmt, focused tests, go test ./..., go vet ./..., and independent renderer comparison remain unverified. Do not mark the new cases accepted.
+- **Next:** monitor #17430 until it starts; inspect Test and Vet logs if either fails. Once executable CI evidence exists, run/compare the L2212/L2213 lighting edge fixtures and only then decide whether support-aware affine Sobel coefficients need a production change. Keep all regressions in filter_test.go.
