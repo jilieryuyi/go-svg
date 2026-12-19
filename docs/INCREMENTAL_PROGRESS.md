@@ -3617,3 +3617,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Final corrective commit: ac4515ce05036f9b5640a81ad91f22a503118627. The immediately preceding edit commit 6a13567ff97990a9bde994547bc72428dd6cd5fc briefly changed two unrelated fixtures; the corrective commit restored those exact unrelated values. Its diff confirms the final net change is limited to the intended L48 fixture.
 - No production implementation change was made. The test is still unexecuted; this is a source-level oracle correction, not a test pass or protocol acceptance.
 - CI must be checked on the corrected head. Keep coverage percentage and acceptance status unchanged until focused/full tests, vet/race, and independent-renderer comparison have real evidence.
+
+
+### L51 — Corrected-head CI status (2026-12-20)
+
+- Rechecked Actions after the L50 fixture correction. Push run #17732 for commit ac4515ce05036f9b5640a81ad91f22a503118627 started and completed as cancelled; the jobs endpoint returned an empty list. The subsequent documentation push run #17733 was also cancelled. Recent push runs #17725–#17733 consistently expose cancellation without Test/Vet jobs.
+- This confirms the current blocker is before job execution; no Go compiler/test/vet output is available. It is not evidence of source failure or success. Workflow config already declares main push/PR triggers and cancel-in-progress=false; no repository-side cause has been established.
+- The L48/L50 public Render regression remains authored but unexecuted. No production code change and no protocol coverage/acceptance increase this turn. Continue only with source/spec audits that can be grounded; do not accumulate more unexecuted tests.
