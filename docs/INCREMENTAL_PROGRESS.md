@@ -2197,3 +2197,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No new test file.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2090:** cover two-dimensional fractional displacement and transparent source corners.
+
+## L2090 — two-dimensional premultiplied displacement sampling
+
+- Added TestDisplacementMapBilinearSamplingTwoDimensionalPremultipliedCorners to the existing filter_test.go (no new test file).
+- Samples a 2×2 source at the center of its four-pixel footprint. The corners have distinct premultiplied RGBA values; one corner is fully transparent.
+- Expected interpolated result: premultiplied RGBA(64,32,32,128).
+- Corrected L2089's explanatory comment to reflect its actual #008000 map: horizontal displacement -0.5, vertical displacement approximately zero.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2091:** public Render coverage for two-axis fractional displacement and transparent source corners.
