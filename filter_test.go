@@ -48603,3 +48603,63 @@ func TestSVGFilterPrimitiveRegionAllOmittedUsesInputSubregionDefault(t *testing.
 		})
 	}
 }
+
+
+// L2060: the default output subregion for two-input primitives is the clipped
+// union of both operand subregions, with each omitted slot retaining its own
+// default (CURRENT for in, SourceGraphic for in2).
+func TestSVGFilterMultiInputPrimitiveDefaultRegionUsesClippedOperandUnion(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 10)
+	current := image.Rect(-2, 1, 4, 5)
+	left := image.Rect(2, 2, 5, 6)
+	right := image.Rect(9, 6, 15, 9)
+	named := map[string]image.Rectangle{
+		"left": left,
+		"right": right,
+		"empty": {},
+	}
+	tests := []struct {
+		name      string
+		primitive *svgNode
+		want      image.Rectangle
+	}{
+		{
+			name: "blend both inputs omitted uses CURRENT plus SourceGraphic",
+			primitive: &svgNode{name: "feBlend"},
+			want: filterRegion,
+		},
+		{
+			name: "composite explicit disjoint named operands",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "left", "in2": "right"}},
+			want: left.Union(right).Intersect(filterRegion),
+		},
+		{
+			name: "displacement map omitted primary and named map",
+			primitive: &svgNode{name: "feDisplacementMap", attrs: map[string]string{"in2": "right"}},
+			want: current.Union(right).Intersect(filterRegion),
+		},
+		{
+			name: "blend named primary and omitted secondary uses Filter region",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "left"}},
+			want: filterRegion,
+		},
+		{
+			name: "empty first operand does not widen to CURRENT",
+			primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in": "empty", "in2": "right"}},
+			want: right.Intersect(filterRegion),
+		},
+		{
+			name: "both operands empty remain empty",
+			primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in": "empty", "in2": "empty"}},
+			want: image.Rectangle{},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := filterPrimitiveInputRegion(tc.primitive, current, filterRegion, named)
+			if got != tc.want {
+				t.Fatalf("multi-input default region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
