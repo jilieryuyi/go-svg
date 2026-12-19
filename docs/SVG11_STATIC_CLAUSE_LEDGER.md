@@ -4919,3 +4919,13 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - A table-index rotation is insufficient for shear and fractional anisotropic support. Track the full resample → kernel-grid Sobel → resample-back path as L8 in `FILTER_LIGHTING_PLAN.md`.
 - **Evidence state:** normative requirement audited; diagnostic model completed; production correction, Go execution, and independent renderer comparison remain open.
 - Normative reference: https://www.w3.org/TR/SVG11/filters.html#feDiffuseLighting
+
+
+## L2228 — Lighting L8 coordinate-space design checkpoint
+
+- Existing lighting dispatch already composes primitive-unit-to-device mapping with the active device-to-filterRes mapping using `svgFilterRasterMatrix`. The future kernel-grid implementation should reuse this mapping rather than create an unrelated transform path.
+- Keep `kernelUnitLength` spacing in primitive units distinct from `filterRes` intermediate raster density.
+- Required algorithm: resample input alpha from active filter raster to a separate primitive-unit kernel lattice; classify Sobel edge/corner support in that lattice; apply the normative tables; resample the lighting field back to the active raster before existing clipping/composition.
+- The lattice origin and pixel-center alignment for fractional filter-region origins, affine parallelogram support, and the exact boundary used for Sobel edge classification remain open questions. These require targeted fixtures and independent renderer observations; do not guess.
+- **Evidence state:** transform plumbing audited; coordinate contract documented; no production implementation or runtime acceptance claimed.
+- Normative reference: SVG 1.1 Second Edition §15.14, which specifies implicit pixel grid, temporary input resampling, Sobel execution on the resampled image, and resampling back.
