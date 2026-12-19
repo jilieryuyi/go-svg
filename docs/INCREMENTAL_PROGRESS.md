@@ -3131,3 +3131,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Do not apply a simple corner-label swap as a general affine fix; arbitrary rotation/shear requires a correct implicit sampling-grid and resampling model.
 - CI run #17445 remains queued at last check; no job logs are available.
 - **Status:** derivation 100%; runtime reproduction 0%; general affine model 0%; production fix 0%; CI 0%.
+
+
+## 2026-12-20 — L2219 aligned-grid Lighting kernel control
+
+- Added `TestSVGFilterLightingAlignedKernelSupportKeepsFlatSurface` to the existing `filter_test.go`.
+- The constant-alpha fixture checks all nine normative Sobel support classes (interior, four edges, four corners) on the identity/aligned grid. This establishes a control before interpreting L2218's quarter-turn support result.
+- No production algorithm change and no new test file.
+- **Plan status:** aligned-grid regression authoring 100%; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; independent renderer comparison 0%; acceptance 0%.
+- **Next:** obtain an executable Actions runner result; run L2218/L2219 together. Preserve the identity-grid Sobel tables, then implement a normative implicit kernel-grid/resampling path only after the affine boundary fixture has an executed, independently justified failure.
