@@ -3633,3 +3633,11 @@ Added a render-level pixel-equivalence regression to the existing `stroke_test.g
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1890 — audit pathLength calibration across mixed open/closed subpaths and closed-path seam dash continuity, including implicit closing-segment measurement; retain related cases in `stroke_test.go`.
+
+## L1890 — pathLength calibration for closed and mixed subpaths
+
+Added `TestPathLengthCalibrationIncludesClosedAndMixedSubpaths` in the existing `stroke_test.go`. The closed rectangle case verifies that the implicit closing edge participates in path length. The mixed case combines a closed rectangle perimeter (24 units) and an open segment (10 units), then checks that `pathLength="17"` applies a path-wide scale of 2 to dash intervals and offset. Both are compared with equivalent uncalibrated renderings.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1891 — audit dash phase behavior across closed-path seams and separate subpaths, including negative and multi-period dash offsets, with render-level comparisons in `stroke_test.go`.
