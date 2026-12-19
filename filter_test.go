@@ -52708,3 +52708,51 @@ func TestSVGFilterLightingAffineCoordinateConsistency(t *testing.T) {
 		})
 	}
 }
+
+
+// L2208: transformed height gradients must use the inverse-transpose
+// affine linear transform, including reflection and non-uniform scale.
+func TestSVGFilterLightingNormalInverseTransposeAffine(t *testing.T) {
+	transforms := []struct {
+		name string
+		value matrix
+	}{
+		{name: "non-uniform scale", value: matrix{a: 2, d: 0.5}},
+		{name: "rotation", value: matrix{a: 0, b: 1, c: -1, d: 0}},
+		{name: "shear", value: matrix{a: 1, b: 0.5, c: 0.75, d: 1}},
+		{name: "reflection and scale", value: matrix{a: -2, d: 0.5}},
+	}
+	du, dv := 3.0, -4.0
+	for _, tc := range transforms {
+		t.Run(tc.name, func(t *testing.T) {
+			scale, a, b, c, d, determinant, err := svgFilterLightingNormalTransform(tc.value)
+			if err != nil {
+				t.Fatalf("normal transform: %v", err)
+			}
+			got, ok := svgFilterLightingSurfaceNormalForScale(
+				du, dv, 1, scale, a, b, c, d, determinant,
+			)
+			if !ok {
+				t.Fatal("inverse-transpose normal unexpectedly failed to normalize")
+			}
+
+			// Compute A^-T * (-du, -dv, 1) directly from the original
+			// affine matrix, independently of the scale-normalized helper.
+			det := tc.value.a*tc.value.d - tc.value.b*tc.value.c
+			want := svgFilterVector3{
+				x: (-tc.value.d*du + tc.value.b*dv) / det,
+				y: (tc.value.c*du - tc.value.a*dv) / det,
+				z: 1,
+			}
+			want, ok = want.normalized()
+			if !ok {
+				t.Fatal("expected normal failed to normalize")
+			}
+			if math.Abs(got.x-want.x) > 1e-14 ||
+				math.Abs(got.y-want.y) > 1e-14 ||
+				math.Abs(got.z-want.z) > 1e-14 {
+				t.Fatalf("normal = %#v, want inverse-transpose %#v", got, want)
+			}
+		})
+	}
+}
