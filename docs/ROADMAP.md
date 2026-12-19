@@ -20849,3 +20849,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Gate:** do not extend the same parser matrix with speculative cases until this head executes. Once a runner starts, inspect both `go test ./...` and `go vet ./...`; fix compiler/test/vet diagnostics on `main`, then re-run the corrected head.
 - **Next implementation audit:** inspect remaining Filter Effects presentation/computed-value attributes (`flood-color`, `flood-opacity`, color-interpolation, and primitive-specific enumerations) for consistent omitted/empty/invalid handling across preflight, render, and region analysis. Add only distinct normative gaps to the existing `filter_test.go`.
 - **Status:** source commits L2181–L2184 present; runtime verification pending; SVG protocol acceptance remains open.
+
+### L2186 — empty Filter Effects flood presentation attributes
+
+- Audited `computedSVGFilterFloodColor` and `computedSVGFilterFloodOpacity` against the shared CSS cascade resolvers. Explicit empty/whitespace presentation hints are rejected as invalid declarations and resolve to the properties' initial values; valid percentages remain supported for flood opacity.
+- Added four grouped public-`Render` cases to existing `filter_test.go`: empty and whitespace `flood-color` resolve to opaque black; empty and whitespace `flood-opacity` resolve to full opacity for red.
+- No new test file. **Status:** test authored; runtime execution and independent renderer comparison pending. CI runs #17301/#17304 were queued with no steps; re-check after this commit.
+- **Next:** audit primitive-specific enumerated attributes and compare preflight/render/region handling; do not mark protocol coverage accepted until CI and independent renderer evidence exist.
