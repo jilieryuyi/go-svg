@@ -2602,3 +2602,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Embedded resource coverage: PNG/JPEG/GIF plus SVG data URIs; Base64 and RFC 2397 percent-encoded payloads; MIME parameters and case variants; malformed percent escapes; MIME/decoder mismatch; strict Base64 and padding; decoded-byte limits; pixel/byte-budget cleanup on failure and release.
 - **Evidence:** source and test inventory reviewed; tests remain authored/unverified in this work session. No production change was justified by this audit. Runtime execution, full suite, independent-renderer comparison, and acceptance remain pending.
 - **Next L2157:** map unsupported SVG text-family elements and requirements (text, tspan, tref, textPath) against the Text/foreignObject plans, while preserving the Pattern acceptance entry gate.
+
+
+
+## L2157 — SVG text-family support boundary and parser data-flow audit
+
+- Confirmed main renderer dispatch rejects `text` with `ErrUnsupportedElement`; `tspan`, `tref`, and `textPath` are not independently rendered. All four remain unsupported protocol features.
+- Confirmed ordinary SVG character data is not retained in `svgNode.text` or ordered `content`. The parser currently retains character data for `style` and bounded foreignObject mixed content only. Enabling the text dispatch alone would silently lose text.
+- Reviewed `TEXT_LAYOUT_PLAN.md`: the initial scope is pre-formatted text with deterministic caller-registered fonts and explicit bounds; shaping, bidi, ligatures, textPath, vertical writing, external fonts, and full browser compatibility remain excluded. Existing font adapter/glyph painter work is not connected evidence of SVG text support.
+- No production change or duplicate test file. Next prerequisite is a parser/model representation for ordered mixed text and child elements plus inherited `xml:space` handling. Preserve foreignObject behavior and test in existing `xml_test.go`.
+- **Progress:** source boundary audit 100%; implementation 0%; runtime verification 0%; SVG text acceptance 0%. Not Accepted.
+- **Next L2158:** specify ordered text-content and XML-space semantics; add grouped parser tests for text/tspan interleaving, CDATA, comments, empty spans, and inherited/default/preserve whitespace behavior.
