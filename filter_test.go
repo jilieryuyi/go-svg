@@ -53648,3 +53648,93 @@ func TestSVGFilterLightingLatticeSurfacePointRejectsInvalidInput(t *testing.T) {
 		t.Fatal("expected out-of-bounds lattice pixel to be rejected")
 	}
 }
+
+
+func TestSVGFilterSpotLightLatticePixelFactorMatchesRasterOnIdentityGrid(t *testing.T) {
+	bounds := image.Rect(-4, 3, 12, 19)
+	source := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(source, x, y, uint8(80+3*(x-bounds.Min.X)+2*(y-bounds.Min.Y)))
+		}
+	}
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 1, 1)
+	if err != nil {
+		t.Fatalf("create identity lattice: %v", err)
+	}
+	heightMap := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterLightingHeightMap(heightMap, source, lattice); err != nil {
+		t.Fatalf("resample height map: %v", err)
+	}
+	light := svgFilterVector3{x: 2.25, y: 4.5, z: 18}
+	target := svgFilterVector3{x: 7, y: 9, z: 0}
+	angles := []*float64{nil}
+	cone := 42.0
+	angles = append(angles, &cone)
+	for _, limitingCone := range angles {
+		got, err := svgFilterSpotLightLatticePixelFactor(heightMap, 2, 8, 1.75, light, target, 3, limitingCone, lattice)
+		if err != nil {
+			t.Fatalf("lattice spotlight factor (cone %v): %v", limitingCone, err)
+		}
+		want, err := svgFilterSpotLightPixelFactor(source, 2, 8, 1.75, light, target, 3, limitingCone)
+		if err != nil {
+			t.Fatalf("raster spotlight factor (cone %v): %v", limitingCone, err)
+		}
+		if math.Abs(got-want) > 1e-12 {
+			t.Fatalf("lattice spotlight factor (cone %v) = %.15g, raster = %.15g", limitingCone, got, want)
+		}
+	}
+}
+
+func TestSVGFilterSpotLightLatticePixelFactorMapsSubpixelPositionsToDeviceSpace(t *testing.T) {
+	bounds := image.Rect(-8, 5, 24, 37)
+	transform := matrix{a: 1.1, b: 0.3, c: -0.25, d: 0.85, e: 6, f: -3}
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, transform, 0.8, 1.35)
+	if err != nil {
+		t.Fatalf("create affine lattice: %v", err)
+	}
+	heightMap := image.NewRGBA(lattice.bounds)
+	for y := lattice.bounds.Min.Y; y < lattice.bounds.Max.Y; y++ {
+		for x := lattice.bounds.Min.X; x < lattice.bounds.Max.X; x++ {
+			setLightingAlpha(heightMap, x, y, 128)
+		}
+	}
+	x, y := lattice.bounds.Min.X+4, lattice.bounds.Min.Y+5
+	light := svgFilterVector3{x: 3, y: 7, z: 20}
+	target := svgFilterVector3{x: 9, y: 11, z: 0}
+	cone := 55.0
+	got, err := svgFilterSpotLightLatticePixelFactor(heightMap, x, y, 2, light, target, 2, &cone, lattice)
+	if err != nil {
+		t.Fatalf("lattice spotlight factor: %v", err)
+	}
+	total := 0.0
+	for sy := 0; sy < 4; sy++ {
+		for sx := 0; sx < 4; sx++ {
+			lx := float64(x) + (float64(sx)+0.5)/4
+			ly := float64(y) + (float64(sy)+0.5)/4
+			rx, ry := lattice.latticeToRaster.point(lx, ly)
+			surface := svgFilterVector3{x: rx, y: ry, z: svgFilterAlphaHeightAt(heightMap, lx, ly, 2)}
+			factor, factorErr := svgFilterSpotLightFactor(light, target, surface, 2, &cone)
+			if factorErr != nil {
+				t.Fatalf("reference spotlight sample: %v", factorErr)
+			}
+			total += factor
+		}
+	}
+	want := total / 16
+	if math.Abs(got-want) > 1e-12 {
+		t.Fatalf("affine lattice spotlight factor = %.15g, want %.15g", got, want)
+	}
+}
+
+func TestSVGFilterSpotLightLatticePixelFactorRejectsInvalidGeometry(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	heightMap := image.NewRGBA(bounds)
+	lattice := svgFilterLightingSamplingLattice{bounds: bounds, latticeToRaster: matrix{a: math.MaxFloat64, d: 1, e: math.MaxFloat64}}
+	if _, err := svgFilterSpotLightLatticePixelFactor(heightMap, 1, 0, 1, svgFilterVector3{z: 1}, svgFilterVector3{z: 1}, 1, nil, lattice); err == nil {
+		t.Fatal("expected overflowing device-space subpixel position to be rejected")
+	}
+	if _, err := svgFilterSpotLightLatticePixelFactor(heightMap, 0, 0, 1, svgFilterVector3{z: 1}, svgFilterVector3{z: 1}, 1, nil, svgFilterLightingSamplingLattice{bounds: bounds, latticeToRaster: identity()}); err == nil {
+		t.Fatal("expected coincident spotlight target direction to be rejected")
+	}
+}
