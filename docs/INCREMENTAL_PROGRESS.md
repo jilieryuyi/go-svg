@@ -3286,3 +3286,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added a single grouped regression to `filter_test.go` that exercises both Diffuse and Specular production renderers. It compares omitted sampling intervals with equivalent explicit primitive-unit intervals under non-uniform scale, checking all RGBA channels.
 - This supplements the L11 resolver-level cases and verifies the parser-state resolution is actually consumed by both renderer entry points.
 - The regression is committed; CI remains queued and the test has not been executed locally. No test-pass claim is made. Full implicit-lattice resampling remains outstanding.
+
+
+
+## 2026-12-20 — L13 filterRes-aware Lighting sampling regression
+
+- Added a grouped test in the existing `filter_test.go` that builds a non-zero-origin filter raster space with anisotropic filterRes, composes the primitive-unit transform through `svgFilterRasterMatrix`, and verifies omitted kernel intervals use the final raster-space basis.
+- The test also verifies explicit kernelUnitLength values remain unchanged under the same filterRes mapping.
+- Test execution is pending. This does not yet implement a separate intermediate Sobel lattice or settle affine lattice-edge support.
