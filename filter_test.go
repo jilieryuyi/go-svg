@@ -9562,6 +9562,24 @@ func TestSVGFeColorMatrixTypesPublicRenderPixelMatrix(t *testing.T) {
 	}
 }
 
+func TestApplyColorMatrixClampsNegativeAndOversizedChannels(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	dst := image.NewRGBA(src.Bounds())
+	copy(src.Pix, []byte{204, 77, 26, 255})
+	matrix := []float64{
+		2, 0, 0, 0, 0,
+		0, -1, 0, 0, 0,
+		0, 0, 100, 0, 0,
+		0, 0, 0, 1, 0,
+	}
+	applyColorMatrix(dst, src, "matrix", matrix)
+	got := dst.RGBAAt(0, 0)
+	want := color.RGBA{R: 255, G: 0, B: 255, A: 255}
+	if got != want {
+		t.Fatalf("clamped matrix pixel = %#v, want %#v", got, want)
+	}
+}
+
 func TestSVGFeColorMatrixPublicRenderAlphaPremultiplication(t *testing.T) {
 	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
 		<defs><filter id="f" color-interpolation-filters="sRGB">
