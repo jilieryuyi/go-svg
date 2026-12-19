@@ -51257,3 +51257,39 @@ func TestSVGFilterPositiveFilterResFeImageFractionalViewBoxOriginDoesNotLeak(t *
 		}
 	}
 }
+
+// L2138: asymmetric fractional feImage clipping must preserve the source
+// backdrop on all four sides after non-integer filterRes resampling.
+func TestSVGFilterPositiveFilterResFeImageAsymmetricFractionalEdgesPreserveBackdrop(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<svg id="fragment" viewBox="0 0 4 4">
+				<rect x="-4" y="-4" width="12" height="12" fill="#ff0000"/>
+			</svg>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="37 29">
+				<feImage href="#fragment" x="4.25" y="3.5" width="5.5" height="4.25" preserveAspectRatio="none" result="image"/>
+				<feMerge>
+					<feMergeNode in="SourceGraphic"/>
+					<feMergeNode in="image"/>
+				</feMerge>
+			</filter>
+		</defs>
+		<rect width="16" height="12" fill="#0000ff" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() with asymmetric fractional feImage region: %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	for _, point := range [][2]int{{5, 4}, {7, 5}, {9, 6}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != red {
+			t.Errorf("inside asymmetric feImage region at %v = %#v, want %#v", point, got, red)
+		}
+	}
+	blue := color.NRGBA{B: 255, A: 255}
+	for _, point := range [][2]int{{3, 5}, {10, 5}, {7, 2}, {7, 8}, {1, 1}, {14, 10}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != blue {
+			t.Errorf("backdrop at/outside asymmetric feImage edge %v = %#v, want preserved %#v", point, got, blue)
+		}
+	}
+}
