@@ -2440,3 +2440,69 @@ func TestCSSCustomPropertiesInheritedByUseHost(t *testing.T) {
 		}
 	}
 }
+
+
+// L1871: nested <use> instances inherit outer custom properties while an
+// inner <use> may override them without changing its outer sibling instance.
+func TestCSSCustomPropertiesAcrossNestedUseInstances(t *testing.T) {
+	render := func(source string) image.Image {
+		t.Helper()
+		img, err := Render([]byte(source), Options{Width: 64, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 64; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d): got %#v want %#v", name, x, y,
+						got.At(x, y), want.At(x, y))
+				}
+			}
+		}
+	}
+	const defs = `<defs>
+		<rect id="rounded" width="20" height="20"
+			style="rx:var(--corner); ry:var(--corner)" fill="red"/>
+		<g id="nested"><use href="#rounded"/></g>
+	</defs>`
+	t.Run("outer use property reaches nested use", func(t *testing.T) {
+		got := render(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">` + defs + `
+			<use href="#nested" x="4" y="4" style="--corner:8px"/>
+		</svg>`)
+		want := render(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">
+			<rect x="4" y="4" width="20" height="20"
+				style="--corner:8px; rx:var(--corner); ry:var(--corner)" fill="red"/>
+		</svg>`)
+		assertSame("outer custom property through nested use", got, want)
+	})
+	t.Run("inner use override is local to nested instance", func(t *testing.T) {
+		got := render(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">` + defs + `
+			<use href="#nested" x="4" y="4" style="--corner:8px"/>
+			<use href="#nested" x="36" y="4" style="--corner:8px">
+				<set attributeName="visibility" to="visible"/>
+			</use>
+		</svg>`)
+		// The nested target's inner <use> is intentionally overridden through
+		// a second, independent definition so the two instance scopes differ.
+		got = render(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">
+			<defs>
+				<rect id="rounded" width="20" height="20" style="rx:var(--corner); ry:var(--corner)" fill="red"/>
+				<g id="outer"><use href="#rounded"/></g>
+				<g id="innerOverride"><use href="#rounded" style="--corner:4px"/></g>
+			</defs>
+			<use href="#outer" x="4" y="4" style="--corner:8px"/>
+			<use href="#innerOverride" x="36" y="4" style="--corner:8px"/>
+		</svg>`)
+		want := render(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">
+			<rect x="4" y="4" width="20" height="20" style="--corner:8px; rx:var(--corner); ry:var(--corner)" fill="red"/>
+			<rect x="36" y="4" width="20" height="20" style="--corner:4px; rx:var(--corner); ry:var(--corner)" fill="red"/>
+		</svg>`)
+		assertSame("nested use override isolation", got, want)
+	})
+}
