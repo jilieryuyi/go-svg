@@ -5041,3 +5041,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Corrected-head push run #17732 was cancelled with zero jobs; docs push #17733 was also cancelled. Recent #17725–#17733 runs show the same no-job cancellation pattern. There are no Test/Vet logs to inspect.
 - **Evidence state:** source-level fixture correction only; not executed. No production-code change, no test pass, no independent-renderer parity, and no coverage percentage change.
 - **Next:** unblock Actions job creation/runner execution before adding more tests; once a job exists, inspect exact Test/Vet output and repair only demonstrated failures.
+
+
+## L2240 — Lighting source/test inventory (2026-12-20)
+
+- Source dispatch and validation recognize `feDiffuseLighting` and `feSpecularLighting`, and light sources `feDistantLight`, `fePointLight`, and `feSpotLight`.
+- `filter_test.go` currently contains 223 test declarations whose names identify lighting/diffuse/specular/light-source coverage. The existing single grouped test file covers parsing/defaults, alpha-derived height, color-space handling, affine transforms, surface normals, kernel units, filter/primitive regions, clip/mask composition, spotlight angular behavior, extreme finite inputs, and pipeline integration.
+- **Evidence level:** implementation/source plus authored test inventory. None of the 223 declarations is counted as passing solely from its presence. Latest Actions run #17739 remains pending with zero jobs; no execution output exists. No protocol coverage percentage or acceptance state changes.
+- **Next:** obtain a real Test job; execute focused lighting group and full `go test ./...`/`go vet ./...`; compare representative diffuse/specular cases with an independent SVG renderer before closing the normative clauses.
