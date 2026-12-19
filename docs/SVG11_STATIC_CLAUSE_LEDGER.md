@@ -5124,3 +5124,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - No workflow dispatch or local Go execution capability is available in this pass. Do not treat the pending run as success, failure, or a reproduced source defect.
 - URI-1 remains design-only. Keep implementation/test scope unchanged until execution can be performed; then add the optional absolute `Options.BaseURI`, inherited effective `xml:base`, and shared resolution-only URI classification with tests grouped in existing XML/reference test files. Preserve no-I/O behavior and standalone fragment compatibility.
 - No implementation, test execution, renderer comparison, clause acceptance, or protocol coverage percentage changes are claimed.
+
+## L2249 — URI-1 source implementation reconciliation and exact-main CI (2026-12-20)
+
+- Source audit supersedes the earlier L2246/L2248 design-only wording: Options.BaseURI and ErrInvalidBaseURI exist; uri.go implements document-base validation, effective xml:base inheritance, URI identity classification, and one-time fragment decoding without network or filesystem I/O.
+- Grouped XML/reference regressions exist in xml_test.go and reference_test.go. Resource consumers inspected in engine.go, gradient.go, pattern.go, filter.go, and marker.go use the shared node-aware helpers; recent source fixes cover Gradient dependency discovery through use-host CSS variables and nested Pattern paint fallbacks.
+- Source implementation/review: complete for the current URI-1 slice. Runtime validation, gofmt/compiler, focused/full tests, vet, race/resource-budget checks, independent browser/WPT comparison, and clause acceptance: unverified / 0%. No clause status or protocol coverage percentage is advanced.
+- Exact source HEAD inspected before this ledger update: f7b312b152d2af46d1fcfd9d215c1796f4987092. Push Actions #17827 (ID 50541911973) was pending with no jobs and zero reported checks. This is an execution-capacity gap, not a passing result or a reproduced source defect.
+- Next: finish the remaining repository-wide reference-consumer bypass audit; when a runner is available, execute grouped URI/Gradient/Pattern tests and full Go validation. Keep tests consolidated in existing module files; external resource loading remains disabled.
