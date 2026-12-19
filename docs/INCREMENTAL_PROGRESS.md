@@ -2676,3 +2676,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `955427d994831b473cf9cefd94d33992619e1843`.
 - **Status:** source committed, runtime unverified, not Accepted.
 - **Next L2164:** test custom-property/CSS-wide opacity on href-derived Pattern and inspect queued CI.
+
+
+
+## L2164 — href-derived Pattern custom-property opacity
+
+- Extended the existing href-derived Pattern opacity cascade test with a root custom property consumed by the derived Pattern's stylesheet rule.
+- Commit: `25d64a34fa1f1d27492c54c2916cfdf3aebda6d3`.
+- **Status:** committed, not executed; not Accepted.
+- **Next L2165:** cover invalid custom-property substitution behavior and check CI queue.
