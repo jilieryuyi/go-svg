@@ -15086,3 +15086,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a public Render test in the existing filter_test.go where href and xlink:href point to different targets.
 - Verifies that the SVG2 href target wins over the deprecated XLink target in actual rendered pixels; complements the existing empty-href and XLink-only tests.
 - Evidence state: source authored and committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+
+## L2125 — Nested feImage SVG viewBox origin and meet alignment
+
+- Added a public Render test for a nested SVG fragment with non-zero viewBox origin (10 20), source aspect ratio 2:1, and a square feImage viewport using xMaxYMax meet.
+- Checks expected opaque content placement and transparent letterbox/outside pixels, combining viewBox translation and preserveAspectRatio alignment.
+- Evidence state: source authored and committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
