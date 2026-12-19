@@ -9,7 +9,7 @@ Last updated: 2026-12-20
 - Latest implementation increment: L2193, finite saturation for extreme negative `feSpotLight.specularExponent` values; L2192's unrestricted finite-number semantics remain intact, while `feSpecularLighting.specularExponent` retains its separate 1–128 constraint.
 - Recent implementation increments L2188–L2193 cover ComponentTransfer table/discrete defaults, duplicate channel precedence, lighting `kernelUnitLength` fallback, signed `surfaceScale`, Spotlight focus exponent semantics, and overflow-safe rendering.
 - Current code/test evidence is authored and committed; local Go formatting, compilation, focused/full test execution, and independent renderer comparison have not been verified in this session. Do not report these increments as accepted.
-- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Run #17348 (ID `50510653111`) targets the pre-L2193 head and remains `queued`; its `test` job has zero steps and no logs. Earlier runs #17344–#17347 are also queued. New L2193/source and documentation commits will have their own push runs; no diagnostics are available to repair yet.
+- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Runs #17349–#17352 target the L2193 source and documentation commits; all remain `queued`. Latest observed run #17352 (ID `50511026254`) has no completed job steps or logs. No compiler/test diagnostics are available to repair yet.
 - The prior CLI import mismatch was corrected on 2026-12-19, but the correction is not yet CI-verified. Do not change or weaken CI to mask the runner queue.
 
 ## Operating constraints
