@@ -13538,3 +13538,14 @@ Evidence: `paint_test.go`, `TestSVGStrokeDashArrayVarComputedValueAndFallback`. 
 - [ ] Compare computed results with an independent browser.
 
 Evidence: `paint_test.go`, `TestSVGStrokeDashArrayCustomPropertyCyclesAndNestedFallbacks`. Source audit and test authoring are complete; runtime acceptance is pending.
+
+### L1899 — CSS-wide revert for stroke line geometry
+
+- [x] `stroke-linecap: revert` computes to initial `butt`.
+- [x] `stroke-linejoin: revert` computes to initial `miter`.
+- [x] `stroke-miterlimit: revert` computes to initial `4`.
+- [x] Cover direct declarations and `var()` fallback-generated `revert`.
+- [ ] Execute `TestSVGStrokeRevertUsesInitialValues` and adjacent cascade tests.
+- [ ] Compare against an independent browser.
+
+Evidence: `engine.go` computed-value switches and `paint_test.go`, `TestSVGStrokeRevertUsesInitialValues`. Runtime and browser verification remain pending.
