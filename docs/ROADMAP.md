@@ -19994,3 +19994,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added a public-render regression comparing a non-zero-scale, two-named-input displacement filter in a cropped viewBox against the matching crop of a full render.
 - Covers preservation of the displacement source/map subregions through a named-result consumer.
 - Runtime verification remains pending.
+
+
+### L2065 — DisplacementMap producer-subregion sampling boundaries
+
+- Added a grouped pixel regression in `filter_test.go` for samples immediately inside and outside all four edges of the named map producer's committed subregion.
+- The test verifies non-zero displacement using both selected channels and confirms transparent map pixels outside the producer region use transparent-black channel values.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
