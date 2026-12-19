@@ -1339,11 +1339,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 			href := filterImageHref(primitive.attrs)
-			switch {
-			case isSVGDataURI(href):
+			if isSVGDataURI(href) {
 				if err := validateFilterImageDataURI(href); err != nil {
 					return err
-				}			default:
+				}
+			} else {
 				id := svgNodeLocalFragmentReference(primitive, href)
 				if id == "" {
 					return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
