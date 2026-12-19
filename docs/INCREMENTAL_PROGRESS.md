@@ -2355,3 +2355,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Expected transformed geometric bounds: `[-6.625,0.375] × [-0.375,2.0625]`; expected outward integer bounds: `image.Rect(-7,-1,1,3)`.
 - **Evidence:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2122:** intermediate filter-surface and final-composition clipping consistency.
+
+
+## L2122 — FilterRes resampling and final composition boundary consistency
+
+- Added a single integration-style unit test to the existing `filter_test.go`; no new test file.
+- It checks that a non-zero-origin destination, a smaller Filter region, explicit 3×3 filterRes raster, device resampling, and final composition preserve the same half-open clipping boundary.
+- Pixel assertions require full alpha inside the Filter region and zero alpha outside.
+- **Evidence:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2123:** audit unsupported/unverified Filter protocol behavior and prioritize gaps.
