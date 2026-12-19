@@ -949,9 +949,10 @@ func TestPatternHrefPercentEncodedFragmentInheritsTemplate(t *testing.T) {
 
 
 func TestParseDocumentBaseURIValidation(t *testing.T) {
-	for _, raw := range []string{"", "relative/path.svg", "https://example.test/a b.svg", "://bad"} {
+	for _, raw := range []string{"relative/path.svg", "https://example.test/a b.svg", "://bad"} {
 		if _, err := parseDocumentBaseURI(raw); err == nil { t.Errorf("parseDocumentBaseURI(%q) unexpectedly succeeded", raw) }
 	}
+	if _, err := parseDocumentBaseURI(""); err != nil { t.Errorf("empty BaseURI must preserve standalone mode: %v", err) }
 	for _, raw := range []string{"https://example.test/a.svg", "urn:example:svg-document"} {
 		if _, err := parseDocumentBaseURI(raw); err != nil { t.Errorf("parseDocumentBaseURI(%q) error = %v", raw, err) }
 	}
