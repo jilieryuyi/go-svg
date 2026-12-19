@@ -19235,3 +19235,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Active context remains identity-space; current/result region conversion and full non-identity input/sampling/composition are not complete. Positive filterRes remains unsupported.
 - **Status:** region-calculation routing complete; non-identity end-to-end behavior and local verification pending.
 - **Next L1946:** migrate CURRENT/named-result input-region derivation and region round-tripping to invocation raster coordinates.
+
+
+### L1946 — CURRENT and named-result input regions remain raster-space
+
+- Routed primitive input-region derivation and `feTile` input-region derivation through invocation-aware helpers.
+- Fixed a coordinate-contract issue: CURRENT and named result regions are already stored in raster coordinates, so the helpers now preserve them and convert only the device-space filter region. This prevents accidental double scaling and double application of non-zero raster origins.
+- Added helper-level tests with a 2x raster mapping and non-zero origin for mixed CURRENT/named inputs and named `feTile` input.
+- **Status:** helper routing and focused tests authored; production context remains identity; full non-identity surfaces/sampling/composition and filterRes remain incomplete; local verification pending.
+- **Next L1947:** audit remaining primitive region consumers, clipping/commit, and tile sampling for consistent raster-space coordinates.
