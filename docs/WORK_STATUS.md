@@ -296,3 +296,13 @@ Last updated: 2026-12-20
 - Updated the conformance ledger with resource-path/test mapping. This remains source-level review; no Go tests were executed.
 - Commits: `268612bb896fd7c35d2973beef995269b0892d87` (status and prior corrections); resource coverage ledger commit follows.
 - Next: review SVG 1.1 CoreAttribute and Structure clauses, beginning with namespace, xml:base/xml:lang/xml:space, IDs, defs/symbol/use, and root/viewBox behavior.
+
+
+## 2026-12-20 — L2223 Begin CoreAttribute / Structure audit
+
+- Reviewed `parseSVG` namespace resolution, XML attribute storage, `Render` root sizing, ID collection, and resource/descendant traversal.
+- Reviewed consolidated XML, XLink namespace, and use/symbol test suites.
+- Recorded clause-level evidence and gaps in `docs/SVG11_CONFORMANCE_LEDGER.md`: namespace scoping has broad parser tests; XML lang has CSS :lang support; xml:space is stored but text semantics remain unproven; xml:base is stored but general base-IRI resolution is not present in the audited reference path; DTD rejection is a security-conscious input subset, not full XML 1.0 DTD support.
+- Local fragment, duplicate-ID resolution, defs/symbol/use, and root viewBox have extensive tests, but this does not establish complete structure conformance or independent renderer parity.
+- No implementation changes in this audit step; no Go tests executed.
+- Ledger commit follows; next inspect xml:base URI behavior and decide whether to document a deliberate unsupported profile or implement safe resolution, then continue CoreAttribute details.
