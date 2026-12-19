@@ -45791,3 +45791,60 @@ func TestSVGFilterInvocationAuxiliarySurfaceRejectsInvalidOwnership(t *testing.T
 		t.Fatal("expected closed invocation to be rejected")
 	}
 }
+
+
+func TestSVGFilterInvocationMaterializesDeviceInputIntoOwnedRaster(t *testing.T) {
+	deviceBounds := image.Rect(7, 13, 10, 15)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 6, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	device := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			device.SetRGBA(x, y, color.RGBA{R: uint8(20 + x), G: uint8(30 + y), B: 90, A: 255})
+		}
+	}
+	raster, err := invocation.materializeDeviceInput(device)
+	if err != nil {
+		invocation.Close()
+		t.Fatal(err)
+	}
+	if raster.Bounds() != context.rasterBounds() {
+		invocation.Close()
+		t.Fatalf("materialized bounds = %v, want %v", raster.Bounds(), context.rasterBounds())
+	}
+	center := raster.RGBAAt(raster.Bounds().Dx()/2, raster.Bounds().Dy()/2)
+	if center.A == 0 || center.B != 90 {
+		invocation.Close()
+		t.Fatalf("materialized center = %#v, want opaque source sample", center)
+	}
+	invocation.Close()
+	if invocation.releases != nil {
+		t.Fatal("invocation retained release callbacks after Close")
+	}
+}
+
+func TestSVGFilterInvocationMaterializeDeviceInputRejectsMismatchedAndClosed(t *testing.T) {
+	deviceBounds := image.Rect(3, 5, 5, 7)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 4, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := invocation.materializeDeviceInput(image.NewRGBA(image.Rect(0, 0, 2, 2))); err == nil {
+		invocation.Close()
+		t.Fatal("expected mismatched device bounds to be rejected")
+	}
+	invocation.Close()
+	if _, err := invocation.materializeDeviceInput(image.NewRGBA(deviceBounds)); err == nil {
+		t.Fatal("expected closed invocation to be rejected")
+	}
+}
