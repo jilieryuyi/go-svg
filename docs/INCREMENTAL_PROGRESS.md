@@ -2164,3 +2164,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Keeps all DisplacementMap regression cases grouped in filter_test.go; no new test file.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2086:** public-render coverage for transparent map exterior and zero-alpha RGB selection, followed by reference-renderer comparison.
+
+## L2086 — Transparent displacement-map exterior selectors
+
+- Added TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels to the existing filter_test.go.
+- Public Render coverage iterates R/G/B/A xChannelSelector values with a red feFlood restricted to a subregion. Outside that subregion the map is transparent black and therefore contributes zero channel values; an interior pixel checks the opaque red map displacement.
+- Keeps DisplacementMap cases grouped in filter_test.go; no new test file.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2087:** cover zero-alpha input semantics and source sampling at primitive-region edges, then compare with a reference renderer.
