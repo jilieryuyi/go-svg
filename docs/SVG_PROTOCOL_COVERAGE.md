@@ -14542,3 +14542,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Exercises `transform-origin: 50% 50%` and `transform-box: fill-box` on an objectBoundingBox clipPath with non-square normalized child geometry.
 - Compares the raster output with the mathematically equivalent explicit translate-plus-rotate transform.
 - **Evidence state:** test authored; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2026 — ClipPath default transform-box viewBox reference
+
+- Added `TestClipPathDefaultTransformBoxUsesViewportViewBox` to the existing `engine_viewport_test.go`.
+- Exercises the SVG default `transform-box: view-box` on a ClipPath with `transform-origin: 50% 50%`; compares a 90-degree rotation against the equivalent explicit matrix around the active 80×40 viewport center.
+- This separates the default viewport reference box from the ClipPath child fill box already covered by L2025.
+- **Evidence state:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
