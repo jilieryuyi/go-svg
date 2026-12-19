@@ -21015,3 +21015,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** source change and grouped regression committed; gofmt/compiler/focused test/full suite/vet/race/independent renderer comparison are not yet executed. Acceptance remains pending; no coverage percentage is increased.
 - CI: prior Actions runs repeatedly stayed pending or were cancelled with zero jobs. Check the new head's run; if no runner job appears, treat this as infrastructure blockage, not a code pass/failure. Local clone/test was attempted but this execution environment cannot resolve github.com.
 - Next: execute the zero-alpha matrix regression and the arithmetic → matrix → component-transfer public-render chain; then full `go test ./...`, `go vet ./...`, race tests, and reference-renderer parity. Keep all Filter Effects tests grouped in `filter_test.go`.
+
+
+## CI recheck — 2026-12-20 (HEAD 33870b0)
+
+- Branch inventory: only `main`; current HEAD at inspection: `33870b08349ec1f5bb53b086302a512972ff95b6`.
+- Latest push workflow run #17744 (ID `50534725090`) targets this exact HEAD and is `pending`; its Jobs endpoint currently returns an empty list. Combined commit status is `pending` with zero reported status checks.
+- Recent earlier runs #17735–#17743 mostly ended `cancelled` with empty job lists. No Test or Vet step has started in those runs, so there is no source failure log to diagnose and no passing evidence.
+- Workflow configuration remains unchanged: `.github/workflows/go.yml` runs `go test ./...` then `go vet ./...`; concurrency uses `cancel-in-progress: false`. Inspection did not identify a repository-side configuration defect. Do not weaken the workflow.
+- Action: monitor #17744 and subsequent main-head runs. Once a job is assigned, inspect its exact failed step/log, fix only demonstrated repository defects, and rerun. Until then, keep implementation acceptance and numeric protocol coverage unchanged; avoid accumulating further unexecuted tests.
