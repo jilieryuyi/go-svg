@@ -152,8 +152,7 @@ func svgFilterTransformDistantLightDirection(direction svgFilterVector3, transfo
 }
 
 func svgFilterDistantLightDirection(azimuthDegrees, elevationDegrees float64) (svgFilterVector3, error) {
-	if !finiteMatrixValue(azimuthDegrees) || !finiteMatrixValue(elevationDegrees) ||
-		elevationDegrees < -90 || elevationDegrees > 90 {
+	if !finiteMatrixValue(azimuthDegrees) || !finiteMatrixValue(elevationDegrees) {
 		return svgFilterVector3{}, fmt.Errorf("invalid SVG distant-light angles")
 	}
 	azimuth := azimuthDegrees * math.Pi / 180
