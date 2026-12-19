@@ -15926,3 +15926,13 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added grouped regression coverage in `marker_test.go` for same-document absolute ClipPath URLs, external XML Base fragments, and external-document URLs.
 - The audit continues to treat URI classification separately from resource loading. Network and filesystem fetches remain disabled.
 - **Verification:** the Actions workflow has not yet yielded a completed job result for the final HEAD. Do not mark this work item accepted until tests and vet complete successfully.
+
+
+## 2026-12-20 — URI-2 CSS fallback and nested-reference follow-up
+
+- Migrated Gradient fallback dependency discovery to node-aware CSS URL classification. SVG2 paint values such as `url(<same-document-absolute-URI#id>) blue` now retain their dependency only when the URL identifies the current document under the referring node's XML Base.
+- Added `svgNodeCSSURLPaintReference` for URL tokens with optional paint fallbacks, while keeping `svgNodeCSSURLReference` strict for URL-only resource properties such as ClipPath, Mask, and Filter.
+- Added helper regressions for same-document absolute paint URLs, external-document paint URLs, and paint URLs under external XML Base.
+- The previous audit also migrated Marker child ClipPath bounds away from manual fragment parsing and corrected the nested Filter Background scan to use the current visited node for `use` resolution.
+- **Remaining URI-2 work:** audit all reference discovery paths and verify href/xlink:href precedence, then complete integration and CI acceptance. This is not yet a claim of 100% URI or SVG protocol coverage.
+- **Verification:** latest Actions run remains pending without job records; no successful test/vet result is available for the latest HEAD.
