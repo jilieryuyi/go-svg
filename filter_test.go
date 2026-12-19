@@ -82,6 +82,19 @@ func TestSVGFilterRejectsUnsupportedPrimitiveForEmptyRegion(t *testing.T) {
 	}
 }
 
+func TestSVGFilterAllowsEmptyMergeForEmptyRegion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
+	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
+	dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: []*svgNode{
+		{name: "feMerge", attrs: map[string]string{}},
+	}}
+	err := applySVGFilter(dst, target, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), &temporarySurfaceBudget{}, "f")
+	if err != nil {
+		t.Fatalf("valid empty feMerge rejected for empty target geometry: %v", err)
+	}
+}
+
 func TestSVGFilterValidatesNestedPrimitiveStructureForEmptyRegion(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
 	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
@@ -89,7 +102,6 @@ func TestSVGFilterValidatesNestedPrimitiveStructureForEmptyRegion(t *testing.T) 
 		name string
 		primitive *svgNode
 	}{
-		{name: "merge without nodes", primitive: &svgNode{name: "feMerge", attrs: map[string]string{}}},
 		{name: "merge with unsupported child", primitive: &svgNode{name: "feMerge", attrs: map[string]string{}, children: []*svgNode{{name: "feMergeSomething", attrs: map[string]string{}}}}},
 		{name: "merge node contains child element", primitive: &svgNode{name: "feMerge", attrs: map[string]string{}, children: []*svgNode{{name: "feMergeNode", attrs: map[string]string{"in": "SourceGraphic"}, children: []*svgNode{{name: "rect", attrs: map[string]string{}}}}}}},
 		{name: "component transfer with unsupported child", primitive: &svgNode{name: "feComponentTransfer", attrs: map[string]string{}, children: []*svgNode{{name: "feFuncX", attrs: map[string]string{}}}}},
