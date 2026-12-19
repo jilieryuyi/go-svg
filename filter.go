@@ -263,20 +263,6 @@ func isSVGDataURI(href string) bool {
 	return len(href) >= len("data:") && strings.EqualFold(href[:len("data:")], "data:")
 }
 
-// svgSameDocumentFragmentID decodes the fragment component of a
-// fragment-only URL reference. URL fragments are percent-encoded URI data;
-// matching the raw spelling against XML IDs breaks non-ASCII identifiers.
-func svgSameDocumentFragmentID(href string) (string, bool) {
-	if !strings.HasPrefix(href, "#") || len(href) == 1 {
-		return "", false
-	}
-	id, valid := decodeSVGFragmentIdentifier(href[1:])
-	if !valid {
-		return "", false
-	}
-	return id, true
-}
-
 // isSVGFilterInertChildElement identifies filter content that a static
 // renderer accepts but does not execute. Script elements are deliberately
 // inert: rendering untrusted SVG must never evaluate embedded code.
