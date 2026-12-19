@@ -930,8 +930,7 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 
 - Existing splitter-level tests already covered seam-spanning runs, negative-offset seam merging, and a real gap near the seam. This increment adds a public-render regression at the SVG boundary.
 - Added `TestRenderedClosedDashSpanningSeamMatchesSolidStroke` to the existing `stroke_test.go`.
-- The fixture uses a closed rectangle with perimeter 64? The actual geometry is a 16-by-16 rectangle, perimeter 64 user units. The dash interval is 40, so it does not cover the entire path; correct this fixture interpretation before acceptance.
-- The intended invariant is that a dash run crossing the close-path boundary is joined at the seam, not treated as two independent capped endpoints.
+- The fixture uses a closed 16-by-16 rectangle (perimeter 64 user units) and an 80-unit on interval, so the dash remains on for the complete perimeter and spans the close-path seam. The rendered result is compared with a solid closed stroke to ensure the seam retains its join.
 - No production code changed and no new test file was created.
 
-**Progress:** regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+**Progress:** regression authoring 100%; fixture semantics source-reviewed 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
