@@ -2694,3 +2694,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `2c1a1f8be623e8009158573dce9d9f6c7cdcd1de`.
 - **Status:** authored/committed, not executed; not Accepted.
 - **Next L2166:** review derived Pattern CSS-wide rollback and inspect CI.
+
+
+
+## L2166 — href-derived Pattern CSS-wide rollback
+
+- Added derived Pattern `revert-layer` and `revert` cases. The former exposes the derived Pattern's 25% presentation opacity; the latter restores initial 100% opacity.
+- Corrected fixtures to use presentation attributes as rollback fallbacks, not inline declarations.
+- Commits: `693312a3b41c8b453d3ccd126d4b7ac2ab4634e0`, `9abab9165a095ff4ca739157d3c573e70ae9dfbf`.
+- **Status:** authored/committed, not executed; not Accepted. Pause further matrix expansion until CI starts.
