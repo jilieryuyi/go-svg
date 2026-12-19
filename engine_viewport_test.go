@@ -22414,3 +22414,39 @@ func TestObjectBoundingBoxMaskFractionalRegionMatchesUserSpaceUnderTransforms(t 
 		t.Fatal("fractional objectBoundingBox Mask region differs from equivalent userSpaceOnUse region after target scale and rotation")
 	}
 }
+
+
+// L2047: objectBoundingBox Mask region and content coordinates on a nested
+// SVG target must survive non-zero viewBox mapping and ancestor transforms.
+// Compare the nested target with its explicitly flattened outer-space shape.
+func TestNestedSVGObjectBoundingBoxMaskViewBoxAndTransformEquivalence(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<mask id="bbox-mask" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="0.125" y="0.2" width="0.625" height="0.55" mask-type="alpha">
+					<rect x="0.125" y="0.2" width="0.625" height="0.55" fill="white"/>
+				</mask>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<g transform="translate(13 8) rotate(17 34 19)">
+		<svg x="20" y="10" width="60" height="40" viewBox="10 20 30 20"
+			preserveAspectRatio="none" overflow="hidden">
+			<rect x="12" y="22" width="10" height="5" fill="red" mask="url(#bbox-mask)"/>
+		</svg>
+	</g>`)
+	flattened := render(`<g transform="translate(13 8) rotate(17 34 19)">
+		<rect x="24" y="14" width="20" height="10" fill="red" mask="url(#bbox-mask)"/>
+	</g>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("nested SVG objectBoundingBox Mask region/content differs from equivalent flattened geometry after non-zero viewBox mapping and ancestor transform")
+	}
+}
