@@ -19411,3 +19411,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The nested referenced subtree still creates an `enable-background="new"` scope and executes a nested filter reading BackgroundImage; caller backdrop immutability and all resource/reference-scope cleanup assertions remain in place.
 - **Status:** test source committed. Runtime execution is still blocked before package compilation by the existing `cmd/svg2image` module import in Actions; do not count this as a passing regression.
 - **Next L1974:** add failure-unwind coverage for nested feImage rendering and audit paint input surface acquisition/release paths.
+
+
+### L1974 — Nested feImage failure unwinding
+
+- Added `TestSVGFilterPositiveFilterResNestedFeImageFailureUnwinds`: an outer positive-filterRes filter renders a same-document feImage fragment; the referenced subtree establishes `enable-background="new"`, starts a nested filter, materializes SourceAlpha and a named feOffset result, then encounters an unsupported primitive.
+- The regression asserts the nested error is propagated as ErrUnsupportedElement, all temporary pixel reservations are released, caller background and backdrop bytes remain unchanged, and filter/mask/use/clip/reference-scope state is restored.
+- **Status:** regression source committed; no successful runtime execution is recorded. The current Actions workflow remains blocked at package compilation by the known `cmd/svg2image` import issue.
+- **Next L1975:** audit and test FillPaint/StrokePaint input materialization and release on both successful multi-consumer use and late failure; then cover nested feImage failure followed by same-budget retry.
