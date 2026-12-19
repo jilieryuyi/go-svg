@@ -13623,3 +13623,15 @@ Evidence: engine.go, resolveSVGMaskTypeCascade and styleFor; mask_test.go, TestS
 - [ ] Compare layered rollback and presentation-hint fallback with an independent browser.
 
 Evidence: engine.go, resolveSVGColorInterpolationFiltersCascade and styleFor; filter_test.go, TestSVGFilterColorInterpolationFiltersVarCSSWideCascade. Source audit, production change, and regression authoring complete; runtime verification pending.
+
+ 
+### L1906 — inherited filter and gradient color-property audit
+
+- [x] Confirm SVG 1.1 applies-to restrictions: lighting-color only on diffuse/specular lighting primitives; flood-color/flood-opacity only on feFlood; stop-color/stop-opacity only on stop.
+- [x] Identify that property computation is split between filter and gradient modules; a shared resolver cannot safely be introduced without preserving each property's inheritance/initial-value rules.
+- [ ] Trace complete consumer paths for lighting-color and flood properties through validation and rendering.
+- [ ] Trace stop-color/stop-opacity through gradient href-template inheritance and currentColor.
+- [ ] Add a regression only for a proven post-substitution cascade defect, reusing existing filter_test.go or paint_test.go.
+- [ ] Execute focused and adjacent tests; compare with an independent browser.
+
+Evidence: engine.go SVG 1.1 property/applicability gates; filter.go filter primitive validation/rendering; gradient.go computed stop color/opacity. First-pass source inventory complete; end-to-end computed-value trace and runtime verification remain pending. No production or test changes in this pass.
