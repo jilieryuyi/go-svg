@@ -330,6 +330,21 @@ type svgFilterDependency struct {
 // execution-order rules as applySVGFilter: only already-produced result names
 // resolve; forward/unresolved names fall back to the primitive's default
 // input. It deliberately does not calculate pixel bounds or alter allocation.
+// filterPrimitiveDisplayNone evaluates display with the filter element's
+// computed custom-property environment. display itself is non-inherited, but
+// var() references on a primitive may consume custom properties inherited from
+// the filter resource and its ancestors.
+func filterPrimitiveDisplayNone(primitive, filter *svgNode) bool {
+	if primitive == nil {
+		return true
+	}
+	parentStyle := svgStyle{fontSize: 16}
+	if filter != nil {
+		parentStyle = styleFor(filter, parentStyle)
+	}
+	return svgNodeDisplayNone(primitive, parentStyle)
+}
+
 func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 	if filter == nil || filter.name != "filter" {
 		return nil, fmt.Errorf("invalid SVG filter dependency graph")
@@ -360,7 +375,7 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 		}
 	}
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		index := previousPrimitive + 1
@@ -402,7 +417,7 @@ func svgFilterPrimaryPrimitiveIndices(filter *svgNode) (map[int]bool, error) {
 	count := 0
 	for _, primitive := range filter.children {
 		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" ||
-			strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		count++
@@ -432,7 +447,7 @@ func svgFilterRequiredPrimitiveDependencies(filter *svgNode, outputPrimitive int
 	}
 	primitiveCount := 0
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		primitiveCount++
@@ -474,7 +489,7 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 	}
 	primitives := make([]*svgNode, 0, len(filter.children))
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		primitives = append(primitives, primitive)
@@ -604,7 +619,7 @@ func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rec
 	}
 	primitives := make([]*svgNode, 0, len(filter.children))
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		primitives = append(primitives, primitive)
@@ -624,7 +639,7 @@ func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rec
 	currentRegion := filterRegion
 	index := 0
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		defaultRegion := filterPrimitiveInputRegion(primitive, currentRegion, filterRegion, namedRegions)
@@ -671,7 +686,7 @@ func svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter *svgNode, outpu
 	}
 	primitives := make([]*svgNode, 0, len(filter.children))
 	for _, primitive := range filter.children {
-		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" || filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		primitives = append(primitives, primitive)
@@ -799,7 +814,7 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 	primitiveIndex := 0
 	for _, primitive := range filter.children {
 		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" ||
-			strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		if !primary[primitiveIndex] {
@@ -1079,7 +1094,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		default:
 			return fmt.Errorf("%w: filter primitive %s", ErrUnsupportedElement, primitive.name)
 		}
-		if strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+		if filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		isPrimary := primaryPrimitives[primitiveIndex]
@@ -1295,7 +1310,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
 			continue
 		}
-		if strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+		if filterPrimitiveDisplayNone(primitive, filter) {
 			continue
 		}
 		if primaryPrimitives[primaryIndex] {
@@ -1311,7 +1326,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// none likewise removes a primitive from the rendering tree.
 	hasRenderablePrimitive := false
 	for _, primitive := range filter.children {
-		if !strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+		if !filterPrimitiveDisplayNone(primitive, filter) {
 			hasRenderablePrimitive = true
 			break
 		}
@@ -1329,7 +1344,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if primitive.name == "title" || primitive.name == "desc" || primitive.name == "metadata" {
 				continue
 			}
-			if strings.EqualFold(nodeProperty(primitive, "display"), "none") {
+			if filterPrimitiveDisplayNone(primitive, filter) {
 				continue
 			}
 			isPrimary := primaryPrimitives[primaryIndex]
@@ -1497,7 +1512,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if p.name=="title"||p.name=="desc"||p.name=="metadata"{continue}
 		// display:none removes a renderable filter primitive from the rendering tree;
 		// it contributes no result and leaves the preceding filter input unchanged.
-		if strings.EqualFold(nodeProperty(p,"display"),"none") { continue }
+		if filterPrimitiveDisplayNone(p, filter) { continue }
 		if !primaryPrimitives[primitiveIndex] {
 			primitiveIndex++
 			continue
