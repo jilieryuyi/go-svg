@@ -110,6 +110,24 @@ func computedSVGFilterFloodColor(node *svgNode) color.Color {
 	return color.Black
 }
 
+func computedSVGFilterFloodOpacity(node *svgNode) (float64, error) {
+	if node == nil {
+		return 1, nil
+	}
+	parentStyle := inheritedSVGStyleForNode(node.parent)
+	raw, specified := resolveSVGOpacityCascade(node, "flood-opacity", parentStyle)
+	if !specified {
+		return 1, nil
+	}
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "initial", "unset", "revert":
+		return 1, nil
+	case "inherit":
+		return computedSVGFilterFloodOpacity(node.parent)
+	}
+	return parseFilterAlphaValue(raw, 1)
+}
+
 func isSVGFilterLightingColorWideKeyword(value string) bool {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "inherit", "initial", "unset":
