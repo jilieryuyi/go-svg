@@ -282,3 +282,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Extended the existing Filter-region geometry table with negative fractional coordinates and intersection against a viewport with negative origin.
 - No new test file. Source committed; runtime and independent renderer comparison remain pending.
 - **Next:** L2121 — skew and non-uniform transform combinations.
+
+
+## L2121 — Transformed skewed Filter bounds
+
+- Extended the existing Filter-region test table with a translated affine transform combining skew and non-uniform scale.
+- The expected transformed bounds include negative fractional edges and are outward-rounded before viewport intersection.
+- No new test file. Source committed; gofmt, compilation, runtime, and independent renderer comparison remain pending.
+- **Next:** L2122 — intermediate surface and final composition boundary consistency.
