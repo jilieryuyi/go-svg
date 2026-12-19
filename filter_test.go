@@ -54144,3 +54144,52 @@ func TestSVGFilterLightingResultResamplingUsesTransparentBlackAtLatticeEdge(t *t
 		}
 	}
 }
+
+
+// TestCompositeFilterSurfacesArithmeticClampsEachRGBAComponentIndependently
+// verifies the arithmetic operator does not impose a premultiplied RGB<=alpha
+// constraint: Filter Effects defines the formula and clamp independently for
+// every component, including alpha.
+func TestCompositeFilterSurfacesArithmeticClampsEachRGBAComponentIndependently(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	a := image.NewRGBA(bounds)
+	b := image.NewRGBA(bounds)
+	copy(a.Pix, []byte{80, 20, 10, 100})
+	got := image.NewRGBA(bounds)
+
+	// 0.5 - i1 gives RGB values greater than the independently computed
+	// alpha value. This is a valid arithmetic result, not Porter-Duff output.
+	compositeFilterSurfaces(got, a, b, "arithmetic", [4]float64{0, -1, 0, 0.5})
+	want := [4]uint8{47, 108, 118, 27}
+	for channel, expected := range want {
+		if got.Pix[channel] != expected {
+			t.Errorf("arithmetic channel %d = %d, want %d; pixel=%v", channel, got.Pix[channel], expected, got.Pix)
+		}
+	}
+	if got.Pix[0] <= got.Pix[3] {
+		t.Fatalf("fixture did not preserve component-wise RGB greater than alpha: %v", got.Pix)
+	}
+}
+
+// TestFilterColorSpaceRoundTripPreservesTransparentArithmeticRGB verifies
+// non-zero RGB channels with zero alpha survive the filter color-space
+// conversion used between primitives after component-wise arithmetic.
+func TestFilterColorSpaceRoundTripPreservesTransparentArithmeticRGB(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	source := image.NewRGBA(bounds)
+	copy(source.Pix, []byte{64, 32, 16, 0})
+
+	linear := image.NewRGBA(bounds)
+	convertFilterSurfaceColorSpace(linear, source, true)
+	restored := image.NewRGBA(bounds)
+	convertFilterSurfaceColorSpace(restored, linear, false)
+
+	if restored.Pix[3] != 0 {
+		t.Fatalf("round-trip alpha = %d, want 0", restored.Pix[3])
+	}
+	for channel, want := range []uint8{64, 32, 16} {
+		if delta := int(restored.Pix[channel]) - int(want); delta < -1 || delta > 1 {
+			t.Errorf("round-trip transparent RGB channel %d = %d, want %d (+/-1); pixel=%v", channel, restored.Pix[channel], want, restored.Pix)
+		}
+	}
+}
