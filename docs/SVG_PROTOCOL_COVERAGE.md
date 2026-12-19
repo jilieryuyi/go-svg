@@ -15800,3 +15800,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Preserves stored RGB when `feBlend no-composite="no-composite"` receives a zero-alpha source. This closes an internal intermediate-surface preservation gap relevant to arithmetic outputs followed by later alpha changes.
 - Grouped regression: `TestBlendFilterSurfacesNoCompositeTransparentInputs` in `filter_test.go`. Commits `caca60f3`, `e634cf58`. Runtime and conformance verification pending; not counted as accepted coverage yet.
+
+
+### L2208 — no-composite blend calculation for zero-alpha arithmetic input
+
+- Preserves and processes zero-alpha unassociated RGB through the selected blend mode instead of bypassing blend math. Output alpha remains the source alpha; RGB remains unassociated when that alpha is zero.
+- Regressions in `filter_test.go`: `TestBlendFilterSurfacesNoCompositeBlendsZeroAlphaArithmeticRGB` and `TestSVGCompositeArithmeticNoCompositeBlendThenRevealRGB`.
+- Commits `294ab87`, `b015e15`, `0de675f`. Runtime verification and conformance status pending.

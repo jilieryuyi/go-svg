@@ -108,3 +108,12 @@ Last updated: 2026-12-20
 - Changed the zero-alpha branch to preserve the source's stored RGB components while retaining zero source alpha. Added a case to the existing grouped `TestBlendFilterSurfacesNoCompositeTransparentInputs` test in `filter_test.go`; no new test file.
 - Commits: `caca60f3cd9da659d0de1037cf5e740ec5b4ac5c` (fix), `e634cf58a06463dbfa0fd802fe69931f117a5387` (test).
 - Status: source and regression committed. gofmt, compilation, focused/full Go tests, vet/race, and independent-renderer comparison remain unexecuted. Protocol acceptance and verified coverage percentage unchanged pending runtime evidence.
+
+
+## L2208 — Blend zero-alpha arithmetic RGB before later alpha reveal (2026-12-20)
+
+- Extended L2207 after deeper formula review: merely copying zero-alpha RGB preserved the channels but skipped the selected blend mode. For non-composite blending, the source alpha remains unchanged, but the blend color must still be calculated from the stored unassociated RGB values when alpha is zero; the result must retain unassociated RGB at zero alpha for subsequent filter primitives.
+- Updated `blendFilterSurfacesNoComposite` to use stored RGB as straight color when the corresponding alpha is zero, evaluate the requested blend mode, and only premultiply output channels when source alpha is non-zero.
+- Added `TestBlendFilterSurfacesNoCompositeBlendsZeroAlphaArithmeticRGB` and public Render regression `TestSVGCompositeArithmeticNoCompositeBlendThenRevealRGB` in the existing `filter_test.go`. The public chain is arithmetic composite → multiply no-composite blend → component transfer alpha reveal.
+- Commits: `294ab87f496829e4093e895161cb303c150871f8` (fix), `b015e15b5426bc90fb23273e346ad880331d8ce1` (unit test), `0de675fda00636b8f0dc21592c8f501b9dfc8efd` (public Render test).
+- Status: authored/committed only. gofmt, compilation, focused/full tests, vet/race and independent renderer parity are still unverified; do not increase verified coverage or mark this normative acceptance complete.
