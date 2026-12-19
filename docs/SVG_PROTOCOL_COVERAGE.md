@@ -15186,3 +15186,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Exercises a `16×12` target with non-integer `filterRes="37 29"` and asymmetric fractional feImage region `x=4.25, y=3.5, width=5.5, height=4.25`.
 - The referenced fragment paints beyond its own viewBox. A merge combines the blue SourceGraphic backdrop with the red feImage result, verifying red interior samples and preserved blue samples beyond the left, right, top, and bottom edges, plus distant neighboring pixels.
 - **Evidence state:** source committed at `687dcbc`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+
+## L2139 — fractional feImage clipping under translated targets
+
+- Added `TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation` to the existing `filter_test.go`.
+- Applies the filtered target through `transform="translate(2 1)"` while retaining the asymmetric fractional feImage subregion and non-integer `filterRes="37 29"`.
+- Checks red interior samples and blue SourceGraphic samples immediately outside the left/right/top/bottom edges, plus distant neighboring pixels. This exercises affine target-to-device placement without asserting exact antialiasing values on the mathematical boundary itself.
+- **Evidence state:** source committed at `dc6d26b`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
