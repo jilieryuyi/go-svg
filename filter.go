@@ -4735,7 +4735,8 @@ func offsetRGBA(dst, src *image.RGBA, dx, dy int) {
 }
  
 // offsetRGBAFloat translates a filter surface by a subpixel offset. Samples
-// outside the source bounds are transparent, and interpolation is performed// on the four filter components independently so arithmetic intermediates survive.
+// outside the source bounds are transparent. Interpolation is performed
+// on all four filter components independently so arithmetic intermediates survive.
 func offsetRGBAFloat(dst, src *image.RGBA, dx, dy float64) {
 	bounds := dst.Bounds()
 	sourceBounds := src.Bounds()
