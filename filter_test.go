@@ -48168,3 +48168,83 @@ func TestSVGFilterPositiveFilterResPatternThreeLevelNestedViewportComposition(t 
 		}
 	}
 }
+
+
+// L2001: four nested SVG viewport mappings must compose with the ancestor
+// transform-list once, including the negative-origin innermost viewBox.
+func TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition(t *testing.T) {
+	render := func(nested bool) image.Image {
+		var target string
+		if nested {
+			target = `<g transform="translate(2 1) scale(1.5 1)">
+				<svg x="4" y="2" width="36" height="24" viewBox="0 0 18 12" preserveAspectRatio="none">
+					<svg x="2" y="2" width="24" height="16" viewBox="0 0 12 8" preserveAspectRatio="none">
+						<svg x="4" y="3" width="24" height="16" viewBox="0 0 12 8" preserveAspectRatio="none">
+							<svg x="8" y="6" width="12" height="8" viewBox="-3 -2 6 2" preserveAspectRatio="none">
+								<rect x="-2" y="-1.5" width="3" height="1" fill="url(#contextual)"/>
+							</svg>
+						</svg>
+					</svg>
+				</svg>
+			</g>`
+		} else {
+			// Inner viewport: (10,8), 6x4.
+			// Second viewport: (24,19), 12x8.
+			// Third viewport: (50,40), 24x16.
+			// Fourth viewport: (104,82), 48x32.
+			// T(2,1)*S(1.5,1): (158,83), 72x32.
+			target = `<rect x="158" y="83" width="72" height="32" fill="url(#contextual)"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="160">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="260" height="160" filterRes="520 320">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 260, Height: 160})
+		if err != nil {
+			t.Fatalf("Render nested=%v four-level viewport Pattern: %v", nested, err)
+		}
+		return img
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("four-level nested viewport bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+				t.Fatalf("four-level nested viewport differs from flattened target at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+			}
+		}
+	}
+
+	painted := 0
+	for y := 83; y < 115; y++ {
+		for x := 158; x < 230; x++ {
+			got := color.NRGBAModel.Convert(nested.At(x, y)).(color.NRGBA)
+			if got.A != 0 {
+				painted++
+				if got.G <= got.R {
+					t.Fatalf("four-level Pattern interior pixel (%d,%d) = %#v, want lime-dominant paint", x, y, got)
+				}
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("four-level nested viewport produced no visible Pattern pixels")
+	}
+	for _, point := range [][2]int{{157, 99}, {230, 99}, {194, 82}, {194, 115}} {
+		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("four-level viewport exterior pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
