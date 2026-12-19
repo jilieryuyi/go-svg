@@ -47371,3 +47371,60 @@ func TestSVGFilterPositiveFilterResPatternContextIsolatedAcrossAffineTargets(t *
 		t.Fatalf("different objectBoundingBox targets unexpectedly produced identical green-pixel counts (%d); want target-specific content mapping", first)
 	}
 }
+
+
+// L1988: ancestor and child transforms must compose to the same target matrix
+// as the equivalent flattened transform when Pattern content is sampled by
+// positive-filterRes FillPaint. This catches lost or double-applied matrices.
+func TestSVGFilterPositiveFilterResPatternNestedTransformComposition(t *testing.T) {
+	render := func(nested bool) *image.RGBA {
+		var target string
+		if nested {
+			target = `<g transform="translate(10 8) rotate(25)">
+				<rect x="0" y="0" width="9" height="5"
+					transform="skewX(12) scale(1.2 0.8)" fill="url(#contextual)"/>
+			</g>`
+		} else {
+			target = `<rect x="0" y="0" width="9" height="5"
+				transform="translate(10 8) rotate(25) skewX(12) scale(1.2 0.8)"
+				fill="url(#contextual)"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="28" filterRes="72 56">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 36, Height: 28})
+		if err != nil {
+			t.Fatalf("Render nested=%v Pattern transform composition: %v", nested, err)
+		}
+		rgba, ok := img.(*image.RGBA)
+		if !ok {
+			t.Fatalf("Render returned %T, want *image.RGBA", img)
+		}
+		return rgba
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("nested bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+			for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+				if got, want := nested.RGBAAt(x, y), flattened.RGBAAt(x, y); got != want {
+					t.Fatalf("nested transform composition differs from flattened matrix at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+				}
+			}
+		}
+		t.Fatal("nested transform composition differs from equivalent flattened transform")
+	}
+}
