@@ -1556,7 +1556,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		}
 		defaultPrimitiveRegion := filterPrimitiveInputRegion(p, invocation.currentRegion, region, invocation.resultRegions)
-		primitiveRegion, regionErr := svgFilterPrimitiveRegion(dst.Bounds(), region, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
+		primitiveRegion, regionErr := svgFilterRasterPrimitiveRegion(invocation.context, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
 		if regionErr != nil { return regionErr }
 		var out *image.RGBA
 		var release func()
