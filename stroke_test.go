@@ -1207,9 +1207,9 @@ func TestRenderedClosedDashSpanningSeamMatchesSolidStroke(t *testing.T) {
 		return img
 	}
 	solid := render("")
-	// The 40-unit dash is longer than the 32-unit perimeter, so the on-run
+	// The 80-unit dash is longer than the 64-unit perimeter, so the on-run
 	// wraps across the close-path seam and must be joined, not capped.
-	seamSpanning := render(`stroke-dasharray="40 10"`)
+	seamSpanning := render(`stroke-dasharray="80 10"`)
 	if !bytes.Equal(seamSpanning.Pix, solid.Pix) {
 		for y := 0; y < solid.Bounds().Dy(); y++ {
 			for x := 0; x < solid.Bounds().Dx(); x++ {
