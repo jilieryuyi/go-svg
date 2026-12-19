@@ -1551,3 +1551,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
 - Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
+
+
+## L1993 — xMaxYMax slice alignment at filterRes Pattern input
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportXMaxYMaxSlice` to the existing `filter_test.go`.
+- Reuses a 12x8 viewport and 6x2 viewBox; `slice` produces 24x8 content. `xMaxYMax` anchors the content's right edge to the viewport's right edge, placing its left edge at x=-4.
+- Compares nested viewport rendering with equivalent flattened geometry clipped by an explicit user-space clipPath.
+- Compares every output pixel under positive-filterRes Pattern FillPaint and checks representative pixels outside the viewport remain transparent.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L1994:** cover nonzero viewBox origins with `preserveAspectRatio="xMidYMid meet"` and verify origin translation is included in Pattern FillPaint mapping.
+
+### L1993 verification update
+
+- Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
+- Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
