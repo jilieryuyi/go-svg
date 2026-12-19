@@ -212,7 +212,6 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 	var err error
 	result.surfaceScale, err = parseSVGFilterLightingNumber(primitive, "surfaceScale", 1)
 	if err != nil { return result, err }
-	if result.surfaceScale < 0 { return result, fmt.Errorf("SVG lighting surfaceScale must be non-negative") }
 
 	result.diffuseConstant = 1
 	result.specularConstant = 1
