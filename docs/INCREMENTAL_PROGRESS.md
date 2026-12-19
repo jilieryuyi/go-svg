@@ -1973,3 +1973,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2060 — Multi-input primitive default-region unions
+
+- Added `TestSVGFilterMultiInputPrimitiveDefaultRegionUsesClippedOperandUnion` to the existing `filter_test.go`.
+- Covers omitted `in/in2` defaults, explicit disjoint named operands, the distinct CURRENT versus SourceGraphic defaults, clipping of operands that cross the Filter boundary, and one/both empty named-result inputs.
+- This supplements the existing multi-input dispatch and render-equivalence tests for `feBlend`, `feComposite`, and `feDisplacementMap`; no new test file was created.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2061:** verify that multi-input default-region unions are applied consistently by the actual primitive renderer and partial-output dependency analysis, not only by the region helper.
+
+
+### L2060 verification update
+
+- Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
