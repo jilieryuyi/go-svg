@@ -12495,3 +12495,12 @@ Added `TestClipPathObjectBoundingBoxMapsThroughTargetRotation` to exercise a 90-
 The transform pipeline was source-audited as target transform followed by target-local object-bounds mapping, then the clipPath resource transform and child transforms. This is consistent with the SVG supplemental objectBoundingBox coordinate-system model; raster expectations remain unexecuted.
 
 **Progress:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1845 — clipPathUnits defaults and unsupported values
+
+Added two focused regression cases in `engine_viewport_test.go`: `TestClipPathDefaultUnitsMatchUserSpaceOnUse` compares every output pixel for omitted versus explicit `clipPathUnits="userSpaceOnUse"`; `TestClipPathRejectsUnsupportedUnits` verifies that a referenced resource with an unsupported unit token returns an error.
+
+The render path treats an empty unit value as the user-space branch and rejects any non-empty value other than `objectBoundingBox` or `userSpaceOnUse`. This is a source audit, not runtime proof.
+
+**Progress:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
