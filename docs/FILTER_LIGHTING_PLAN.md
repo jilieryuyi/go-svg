@@ -937,3 +937,12 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Added an end-to-end public-renderer regression for both Diffuse and Specular Lighting with anisotropic `filterRes="40 24"`, an affine shear, and a constrained primitive subregion. The test checks non-empty varying output, primitive-region clipping, and opaque Diffuse alpha.
 - Added direct filter-invocation budget-failure regressions for both lattice scratch allocations: height-map allocation after the primitive output surface, and lattice-output allocation after the height map. Both assert that the temporary-pixel reservation returns to its initial value on failure.
 - **Status:** regression source committed; test execution remains pending because the current Actions runner has not started and no local Go runtime test has been run. These tests exercise the new production dispatch, but their pass status is not yet known.
+
+
+## L30 — Reconcile Lighting implementation with current CI evidence (2026-12-20)
+
+- Reconciled the plan against current `main` HEAD `2e4292a98f58aa1cdf6127517ba9616a33b8aa58`. Production Diffuse/Specular dispatch uses the shared affine lattice renderer; the latest consolidated regressions cover anisotropic `filterRes`, affine shear, restricted primitive subregions, both scratch-allocation failure points, and temporary-pixel budget rollback.
+- Latest Actions run #17560 (`50523003661`) remains queued with no runner assigned and no test steps. Superseded same-ref runs being cancelled is expected from the concurrency policy, not evidence of failure.
+- Verified the current `go.mod` module path is `github.com/jilieryuyi/go-svg`; do not repeat the historical CLI import-path diagnosis unless a current job log reproduces it.
+- **Status:** source implementation 100%; regression source authoring 100%; formatting/compile/runtime, full suite, vet, race, and independent-renderer acceptance remain unverified (0% verified). SVG Lighting acceptance remains open.
+- **Next action:** prioritize obtaining an actual CI execution and fixing any reproduced failure. After runtime verification, add/execute focused cases for non-zero and negative raster origins, degenerate/extreme affine transforms, clipping/resampling boundaries, and compare canonical fixtures with an independent SVG renderer. Keep all related Lighting tests consolidated in `filter_test.go`.
