@@ -2283,3 +2283,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - For each selector, x=2 outside the map subregion must sample SourceGraphic x=1 (gray 24), while x=3 inside samples x=4 (gray 96). Repeated source rows isolate horizontal expectations despite matching y displacement.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2099:** cover fractional displacement/interpolation at the map-subregion edge and compare the result with an independent renderer.
+
+
+## L2099 — Fractional displacement sampling at map-subregion edge
+
+- Added `TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge` to the existing `filter_test.go`.
+- The secondary named Flood occupies `[3,5)×[0,3)`, uses red=191 inside, and is transparent black outside. R drives a fractional horizontal displacement; A drives a matching half-pixel vertical displacement over repeated identical source rows.
+- The test expects gray 36 at x=2 (source x=1.5) and gray 78 at x=3 (source x=3.25), directly exercising bilinear source sampling on both sides of the producer-subregion edge.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2100:** cover partially transparent map pixels, unpremultiplied RGB channel selection, alpha selection, and independent-renderer comparison.
