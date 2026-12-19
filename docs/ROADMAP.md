@@ -19005,3 +19005,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - No new test file. Source behavior was audited, but the newly added test and existing suite have not been executed.
 - **Next L1921:** inspect lighting primitive numeric parameters and filter region/primitive geometry parameters for CSS-vs-XML applicability; do not route XML-only attributes through CSS cascade resolution.
 - Validation remains pending: gofmt, compile, Go tests, vet, browser comparison. CI remains intentionally ignored.
+
+
+### L1921 — Lighting primitive numeric parameter applicability
+
+- Audited `feDiffuseLighting`/`feSpecularLighting` parameters (`surfaceScale`, `diffuseConstant`, `specularConstant`, `specularExponent`, `kernelUnitLength`) and light-source parameters (`azimuth`, `elevation`, `x/y/z`, `pointsAtX/Y/Z`, spot `specularExponent`, `limitingConeAngle`). These are XML attributes/parameters, not CSS presentation properties; parsing from `node.attrs` is intentional. `lighting-color` remains on the CSS computed-property path.
+- Reviewed defaults, numeric parsing, range constraints, exactly-one-light content model, animation-child handling, and omitted-vs-explicit-zero spotlight cone semantics. Existing tests already cover malformed values, ranges, defaults, and content model.
+- Added `TestParseSVGFilterLightingKeepsNumericParametersXMLOnly` to existing `filter_test.go`, proving style declarations do not override XML-only lighting parameters or synthesize an omitted `limitingConeAngle`. No production defect confirmed in this audit; no new test file.
+- Validation: changes committed, but gofmt, compile, tests, vet, and browser comparison have not been run. CI remains intentionally ignored.
+- **Next L1922:** audit filter region and primitive geometry parameters (`filterUnits`, `primitiveUnits`, `x/y/width/height`, `kernelUnitLength`) for defaulting, coordinate-system conversion, percentage handling, and invalid-value behavior.
