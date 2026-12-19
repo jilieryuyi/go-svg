@@ -14917,3 +14917,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapPrimitiveColorInterpolationOverridesFilter` to the existing `filter_test.go`.
 - Covers primitive-level sRGB overriding filter-level linearRGB and primitive-level linearRGB overriding filter-level sRGB. Each mixed case is compared pixel-for-pixel with a same-space reference render.
 - Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
+
+
+## L2102 — DisplacementMap interpolation cascade with partial alpha and producer clipping
+
+- Added `TestSVGFilterDisplacementMapInterpolationCascadeWithPartialAlphaSubregion` in the existing `filter_test.go`.
+- Both cascade directions are tested with a half-opacity colored map result constrained to a narrow producer subregion. Mixed-cascade pixels are compared against a uniform-space reference raster.
+- Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
