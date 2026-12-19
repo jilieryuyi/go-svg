@@ -18273,6 +18273,18 @@ func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
 			stylesheet: `#derived { opacity: var(--missing-alpha, 25%); }`,
 			wantAlpha: 64,
 		},
+		{
+			name: "derived revert-layer exposes derived presentation opacity",
+			stylesheet: `@layer theme { #derived { opacity: revert-layer; } }`,
+			style: "opacity: 0.25",
+			wantAlpha: 64,
+		},
+		{
+			name: "derived revert restores initial opacity",
+			stylesheet: `#derived { opacity: revert; }`,
+			style: "opacity: 0.25",
+			wantAlpha: 255,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
