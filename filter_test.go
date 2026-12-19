@@ -48767,6 +48767,42 @@ func TestSVGFilterPrimitiveRegionAllOmittedUsesInputSubregionDefault(t *testing.
 }
 
 
+// L2171: explicit feMerge subregion components override the full-filter
+// default for omitted components; degenerate or disjoint explicit regions stay empty.
+func TestSVGFilterEmptyMergeExplicitPrimitiveSubregion(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "20", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	viewport := image.Rect(0, 0, 40, 40)
+	filterRegion := image.Rect(4, 5, 34, 35)
+	cases := []struct {
+		name string
+		attrs map[string]string
+		want image.Rectangle
+	}{
+		{name: "width only inherits remaining full-filter bounds", attrs: map[string]string{"width": "10"}, want: image.Rect(4, 5, 14, 35)},
+		{name: "explicit region outside filter is clipped empty", attrs: map[string]string{"x": "40", "y": "40", "width": "5", "height": "5"}, want: image.Rectangle{}},
+		{name: "zero width disables primitive", attrs: map[string]string{"x": "8", "y": "9", "width": "0", "height": "12"}, want: image.Rectangle{}},
+		{name: "zero height disables primitive", attrs: map[string]string{"x": "8", "y": "9", "width": "12", "height": "0"}, want: image.Rectangle{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feMerge", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, filterRegion, filterRegion, target, filter, primitive,
+				identity(), nil, 40, 40,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("explicit empty-feMerge primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 // L2060: the default output subregion for two-input primitives is the clipped
 // union of both operand subregions, with each omitted slot retaining its own
 // default (CURRENT for in, SourceGraphic for in2).
