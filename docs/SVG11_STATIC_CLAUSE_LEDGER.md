@@ -4071,3 +4071,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - The consolidated `filter_test.go` regression compares nested and flattened renderings. The first five viewport levels map to (208,164), 96x64; the sixth maps through viewBox origin (192,128) to (12,20), 48x32; the ancestor transform produces (20,21), 72x32.
 - Full pixel equality, visible Pattern paint, and transparent exterior samples are asserted.
 - **Evidence state:** Authored — source committed, runtime validation pending. Formatting, compilation, execution, and independent-renderer comparison remain outstanding; this clause is not Accepted.
+
+
+## L2004 — Nested SVG viewport overflow and cascade
+
+- Clause focus: overflow clipping on a nested SVG viewport and the cascade relationship between the SVG presentation attribute and CSS `overflow` declarations.
+- Added a consolidated viewport regression for explicit visible/hidden values, CSS visible/hidden values, and conflicting presentation-attribute/CSS declarations. It checks descendant paint outside and inside the nested viewport.
+- **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
