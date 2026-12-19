@@ -2436,7 +2436,9 @@ type svgStyle struct {
 	// customPropertyFallback carries inherited use-host scopes into referenced
 	// instance trees; entries are ordered nearest host first.
 	customPropertyFallback []cssCustomPropertyScope
-}type matrix struct { a,b,c,d,e,f float64 }
+}
+
+type matrix struct { a,b,c,d,e,f float64 }
 
 func (m matrix) finite() bool {
 	return finiteMatrixValue(m.a) && finiteMatrixValue(m.b) &&
@@ -3956,10 +3958,12 @@ func cssIdentifierStartsValid(raw string) bool {
 	nameStart := func(ch byte) bool {
 		return ch == '_' || ch >= 0x80 ||
 			ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z'
-	}	validEscape := func(index int) bool {
+	}
+	validEscape := func(index int) bool {
 		return index+1 < len(raw) && raw[index] == '\\' &&
 			raw[index+1] != '\n' && raw[index+1] != '\r' && raw[index+1] != '\f'
-	}	if raw[0] == '-' {
+	}
+	if raw[0] == '-' {
 		if len(raw) < 2 { return false }
 		return raw[1] == '-' || nameStart(raw[1]) || validEscape(1)
 	}
@@ -4108,8 +4112,8 @@ func parseCSSSelectorWithinBudget(s string,budget *int)([]cssSelectorPart,bool){
 		if *budget<=0{return nil,false}
 		*budget--
 		c:=s[i]
-		if quote!=0{if c=='\\\\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return nil,false};extra:=next-i-1;if extra>*budget{*budget=0;return nil,false};*budget-=extra;b.WriteString(s[i:next]);i=next-1;continue};b.WriteByte(c);if c==quote{quote=0};continue}
-		if c=='\\\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return nil,false};extra:=next-i-1;if extra>*budget{return nil,false};*budget-=extra;b.WriteString(s[i:next]);i=next-1;continue}
+		if quote!=0{if c=='\\'{next,ok:=consumeCSSStringEscape(s,i);if !ok{return nil,false};extra:=next-i-1;if extra>*budget{*budget=0;return nil,false};*budget-=extra;b.WriteString(s[i:next]);i=next-1;continue};b.WriteByte(c);if c==quote{quote=0};continue}
+		if c=='\\'{next,ok:=consumeCSSIdentifierEscape(s,i);if !ok{return nil,false};extra:=next-i-1;if extra>*budget{return nil,false};*budget-=extra;b.WriteString(s[i:next]);i=next-1;continue}
 		if bracket>0&&(c=='"'||c=='\''){quote=c;b.WriteByte(c);continue}
 		if c=='['{bracket++}
 		if c==']'{bracket--;if bracket<0{return nil,false}}
@@ -4747,7 +4751,7 @@ func validCSSLangArgument(argument string) bool {
 		raw = cssTrimWhitespace(raw)
 		if raw == "" { return false }
 		if raw == "*" { continue }
-		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\\'' && raw[len(raw)-1] == '\\'') {
+		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\''' && raw[len(raw)-1] == '\''') {
 			if _, ok := decodeCSSString(raw[1:len(raw)-1]); !ok { return false }
 		} else {
 			identifier := strings.TrimSuffix(raw, "-*")
@@ -4781,7 +4785,7 @@ func cssLanguageMatches(n *svgNode, argument string) bool {
 		raw = cssTrimWhitespace(raw)
 		if raw == "" { continue }
 		var languageRange string
-		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\\'' && raw[len(raw)-1] == '\\'') {
+		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\''' && raw[len(raw)-1] == '\''') {
 			decoded, ok := decodeCSSString(raw[1:len(raw)-1])
 			if !ok { continue }
 			languageRange = decoded
