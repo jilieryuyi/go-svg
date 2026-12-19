@@ -14622,3 +14622,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Covers horizontal `xMin/xMid/xMax slice` and vertical `YMin/YMid/YMax slice` alignment using non-zero viewBox origins and asymmetric child geometry.
 - Checks alignment-dependent painted samples and verifies content overflowing the nested SVG viewport is clipped at its right edge.
 - **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2036 — nested SVG preserveAspectRatio nine-way slice alignment
+
+- Added `TestClipPathNestedSVGPreserveAspectRatioSliceNineWayAlignment` to the existing `engine_viewport_test.go`.
+- Exercises all nine combinations of `xMin/xMid/xMax` and `YMin/YMid/YMax` with `slice`, using a non-zero viewBox origin and asymmetric child geometry.
+- The fixture intentionally overflows horizontally only: X alignment must change the crop, while Y alignment must not introduce a vertical shift. It also checks the bottom and right viewport boundaries.
+- **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
