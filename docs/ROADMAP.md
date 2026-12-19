@@ -20521,3 +20521,16 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Remaining coverage gap:** there is not yet a clearly identified equivalent public-render regression for duplicate-ID shadowing of clipPath, mask, filter, marker, and feImage. Shared-map plumbing is source evidence, not a substitute for consumer-level integration tests.
 - **Status:** source audit complete; broad per-consumer regression matrix pending. Not Accepted.
 - **Next L2152:** add a compact grouped integration test matrix in existing module test files (prefer existing files; do not create a new test file) for final duplicate-ID target behavior in clipPath, mask, filter, marker, and feImage.
+
+
+### L2152 — duplicate-ID resource consumer regression matrix
+
+- Added public-render regressions in existing module test files for duplicate IDs whose final document target is a non-resource element:
+  - clipPath: earlier clipping geometry must not remain active.
+  - Mask: earlier fully transparent mask must not remain active.
+  - Filter: earlier blue flood filter must not replace source red.
+  - Marker: earlier marker geometry must not render.
+  - feImage: a duplicate target ID must resolve to the final blue element, not the earlier green element.
+- Tests are grouped in existing `clip_test.go`, `mask_test.go`, `filter_test.go`, and `marker_test.go`; no new test files.
+- **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2153:** verify these new regressions against actual renderer behavior; fix only reproducible failures, then add duplicate-resource-to-resource cases where a later valid resource replaces an earlier resource of the same type.
