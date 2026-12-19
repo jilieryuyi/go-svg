@@ -4625,3 +4625,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Audited `svgFilterRasterInvocation.commitPrimitive`: the primitive result is clipped to its resolved region before CURRENT and named-result state advance. An empty subregion therefore commits a transparent raster together with an empty region.
 - Added `TestSVGFilterEmptyMergeExplicitEmptyResultStaysTransparentDownstream` to the consolidated `filter_test.go` suite. A zero-width explicit `feMerge` named result is consumed independently by `feOffset`, `feComposite` (both operands empty), and `feBlend` (both operands empty); the final raster must remain transparent.
 - No production change. Tests are authored but not executed; CI and independent renderer comparison remain pending. Not Accepted.
+
+
+## L2173 — multi-input empty named-result region union
+
+- Audited `filterPrimitiveInputRegion` for `feBlend`, `feComposite`, and `feDisplacementMap`. Defined empty named results remain empty; multi-input primitive bounds are the union of the referenced operand regions, clipped to the filter region.
+- Added grouped table-driven coverage in the existing `filter_test.go`: all-empty operands for all three primitive families, mixed empty/non-empty operands, and omitted `in2` defaulting to `SourceGraphic` (full filter region).
+- No production change. Tests are authored but not executed; independent renderer parity and CI acceptance remain pending.
