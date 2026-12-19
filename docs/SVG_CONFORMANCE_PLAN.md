@@ -12486,3 +12486,12 @@ Added a render-level regression in the existing `engine_viewport_test.go` for a 
 Review of L1842 found two sampled pixels at the translated clip's right-hand exterior incorrectly listed as included. Corrected the expected pixel set so it respects the mapped clip extent, then added `TestClipPathObjectBoundingBoxMapsThroughTargetScale` for a non-uniformly sized target under a scale transform.
 
 **Progress:** assertion review/correction 100%; scale regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified; pixel expectations still require execution and independent renderer comparison.
+
+
+## L1844 — Rotated target with objectBoundingBox ClipPath
+
+Added `TestClipPathObjectBoundingBoxMapsThroughTargetRotation` to exercise a 90-degree target rotation combined with translation back into the viewport. The clip occupies the central half of the target's local x-axis; pixel assertions check that this becomes the corresponding central band along the transformed y-axis.
+
+The transform pipeline was source-audited as target transform followed by target-local object-bounds mapping, then the clipPath resource transform and child transforms. This is consistent with the SVG supplemental objectBoundingBox coordinate-system model; raster expectations remain unexecuted.
+
+**Progress:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
