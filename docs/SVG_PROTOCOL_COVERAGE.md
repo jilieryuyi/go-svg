@@ -15953,3 +15953,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added consolidated Mask regression coverage for same-document absolute URLs, external-document URLs, and fragment URLs under an external XML Base. Only the same-document reference may resolve through the local ID map.
 - Confirmed `href`-over-`xlink:href` handling remains presence-based in the relevant resource resolvers: a present empty SVG 2 `href` does not silently fall back to legacy XLink. Namespace-aware parsing retains only the actual XLink namespace, including alternate prefixes.
 - **Acceptance:** this is targeted regression coverage, not proof of complete Mask or SVG protocol conformance. Full Go tests, vet, and CI are still required; no 100% claim is made.
+
+
+## 2026-12-20 — CSS custom-property paint URI integration
+
+- Audited computed Fill/Stroke: cascade resolution substitutes CSS custom properties before `parseSVGNodePaintReference` performs document-identity classification. ClipPath, Mask, and Filter render entry points similarly substitute their computed URL values before local-ID lookup.
+- Added an end-to-end Render regression in the existing `paint_test.go`: an inherited custom property supplies an absolute URI to the current SVG document and must resolve the local Gradient; a fragment supplied through that same custom property under an external `xml:base` must remain external and use the explicit SVG2 fallback paint.
+- The test compares complete raster output against equivalent local-reference and fallback fixtures, checking the interaction between CSS variable substitution, XML Base, URI identity, Gradient lookup, and fallback painting.
+- **Acceptance:** implementation and regression are committed, but execution is not yet verified. Full `go test ./...`, `go vet ./...`, formatting, and independent browser/WPT comparisons remain outstanding; SVG protocol coverage is not declared complete.
