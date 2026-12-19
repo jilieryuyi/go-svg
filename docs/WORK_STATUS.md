@@ -66,11 +66,13 @@ L2072: added a focused resampling-unit regression in `filter_chain_region_test.g
 
 L2073 static source review: while preparing the focused root-package test run, inspected the filter raster sampling implementation and found two same-line statement boundaries in `filter.go` where a tab separated adjacent Go statements without a newline or semicolon. Restored the missing newlines in `sampleFilterBilinear` (maxInt/minInt declarations) and the filter kernel parser (kernel allocation/loop). These were syntax/formatting corrections only; no rendering behavior was intentionally changed. A repository-wide Go test run is still unavailable in this session, so compilation and runtime results remain unverified.
 
+L2075: extended `filter_chain_region_test.go` with `TestSVGFilterResampleCompositeBlendScreenOverlap`. Unlike L2067's disjoint named-result case, the new public-Render case overlaps opaque red and lime inputs, runs `feComposite(over)`, then `feBlend(screen)`, and asserts red-only, yellow overlap, green-only, and transparent exterior pixels. With `color-interpolation-filters="sRGB"`, opaque red screened with opaque lime must produce opaque yellow in the overlap. This closes a concrete test-coverage gap in the compositing/blend matrix; authored only, not executed.
+
 ## Next queue
 
 1. L2074: execute the root package focused tests for L2072 and L2069 after the statement-boundary repair; inspect any compile/runtime failures and only then mark execution status.
-2. Review L2067 pixel expectations for compositing color-space and antialiasing assumptions; adjust only if a concrete mismatch is found.
-3. Run focused Go tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons before formal acceptance.
+2. L2076: cross-review the L2067 disjoint-region case and L2075 overlapping screen-blend case for SVG primitive subregion, color-interpolation, and edge-coverage assumptions; retain exact interior color checks and transparent exterior checks.
+3. Run focused root-package Go tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons before formal acceptance. Execution is still pending because no repository shell/test runner is available in this workflow.
 
 ## Scope and reporting
 
