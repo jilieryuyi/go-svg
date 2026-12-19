@@ -19650,3 +19650,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Plan:** verify that a clipPath resource's own `clip-path` intersects its aggregate child silhouette, while a geometry child's own clipPath remains independently active. Add a recursive resource-reference case to ensure the cycle does not restore target paint.
 - Keep the regression cases in `engine_viewport_test.go`; no additional test file.
 - **Status:** source authored and committed; formatting and dedicated runtime remain unverified. The push workflow was triggered, but its `go test ./...` and `go vet ./...` steps stopped before package tests because `cmd/svg2image/main.go` imports the unresolved module `github.com/jilieryuyi/svg2image`. Per project instruction, this pre-existing CI/module issue is recorded but not treated as a development blocker; independent-renderer comparison and acceptance remain pending.
+
+
+### L2009 — clipPath child use reference validation and recursion
+
+- **Plan:** preserve the valid direct-basic-shape use path, reject missing and indirect clipPath child use references (group or another use), and verify recursive clipping through a directly referenced shape fails closed.
+- Keep the cases in `engine_viewport_test.go`; no additional test file.
+- **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
