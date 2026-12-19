@@ -14445,9 +14445,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 ## L2014 — ClipPath resource-ancestor inheritance boundary
 
-- Added \`TestClipPathInheritsFromResourceAncestorsNotReferencingElement\`:
-  - resource ancestor \`clip-rule:evenodd\` must win over the referencing target's \`clip-rule:nonzero\`;
-  - resource-ancestor custom property \`--clip-rule\` must resolve within the resource tree, not leak from the target's ancestor;
-  - resource-ancestor \`visibility:hidden\` must not be overridden by the referencing target's \`visibility:visible\`.
+- Added `TestClipPathInheritsFromResourceAncestorsNotReferencingElement`:
+  - resource ancestor `clip-rule:evenodd` must win over the referencing target's `clip-rule:nonzero`;
+  - resource-ancestor custom property `--clip-rule` must resolve within the resource tree, not leak from the target's ancestor;
+  - resource-ancestor `visibility:hidden` must not be overridden by the referencing target's `visibility:visible`.
 - L2012's use-instance test remains the separate evidence for inheritance inside the referenced use shadow tree.
 - **Evidence state:** regression source authored and committed; gofmt, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This is not Accepted.
