@@ -13872,3 +13872,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Important boundary:** this helper is not yet called by `applySVGFilter`. The current primitive engine assumes device-space bounds throughout; switching only SourceGraphic would mix coordinate systems and break named results, subregions, and primitive geometry. Positive `filterRes` remains explicitly unsupported until the full pipeline is migrated.
 - Status: source materialization helper 100%; focused regression authoring 100%; applySVGFilter integration 0%; SourceAlpha/external inputs 0%; primitive coordinate migration 0%; final device-space composite 0%; gofmt/compile/test/vet/browser comparison 0%.
 - Next L1938: establish the filter invocation's raster-space execution context and migrate primitive surfaces/regions as a unit, beginning with input lookup and result bookkeeping.
+
+
+## L1938 — Filter primitive transform composition
+
+- Added `svgFilterRasterMatrix` to compose the existing user-to-device matrix with the filterRes device-to-raster transform, and `svgFilterDeviceMatrix` to restore the original device transform at the boundary.
+- Added focused tests in the existing `filter_test.go` for affine round-trip (including rotation/shear, non-uniform scaling, and translation), point mapping, and non-finite matrix rejection.
+- **Not yet wired into `applySVGFilter`:** the primitive executor also derives regions, offsets, kernel-unit vectors, turbulence tile bounds, and feImage placement from the same transform. Wiring only the top-level matrix would produce inconsistent geometry. Positive `filterRes` remains unsupported.
+- Status: matrix composition helpers 100%; regression authoring 100%; invocation transform wiring 0%; primitive-region/tile/feImage migration 0%; input and result surface migration 0%; final device-space composite 0%; gofmt/compile/test/vet/browser comparison 0%.
+- Next L1939: inventory and migrate every transform consumer behind one raster-space execution context; then switch allocation bounds and input/result surfaces together.

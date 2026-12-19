@@ -5239,3 +5239,32 @@ func resampleFilterSurfaceToDevice(dst, src *image.RGBA, space svgFilterRasterSp
 	}
 	return nil
 }
+
+
+// svgFilterRasterMatrix composes the device-to-raster mapping with the
+// existing user-to-device transform. Filter primitive geometry can then be
+// evaluated in the intermediate raster coordinate system without changing
+// the original element transform.
+func svgFilterRasterMatrix(space svgFilterRasterSpace, userToDevice matrix) (matrix, error) {
+	if !userToDevice.finite() || !space.userToRaster.finite() || space.userBounds.Empty() || space.rasterBounds.Empty() {
+		return matrix{}, fmt.Errorf("invalid SVG filter raster matrix input")
+	}
+	result, err := multiplyFiniteMatrices(space.userToRaster, userToDevice)
+	if err != nil {
+		return matrix{}, fmt.Errorf("compose SVG filter raster transform: %w", err)
+	}
+	return result, nil
+}
+
+// svgFilterDeviceMatrix reverses svgFilterRasterMatrix for consumers that
+// must retain a device-space transform after intermediate raster execution.
+func svgFilterDeviceMatrix(space svgFilterRasterSpace, userToRasterMatrix matrix) (matrix, error) {
+	if !userToRasterMatrix.finite() || !space.rasterToUser.finite() || space.userBounds.Empty() || space.rasterBounds.Empty() {
+		return matrix{}, fmt.Errorf("invalid SVG filter device matrix input")
+	}
+	result, err := multiplyFiniteMatrices(space.rasterToUser, userToRasterMatrix)
+	if err != nil {
+		return matrix{}, fmt.Errorf("restore SVG filter device transform: %w", err)
+	}
+	return result, nil
+}

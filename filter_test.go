@@ -45058,3 +45058,38 @@ func TestMaterializeSVGFilterRasterInputReleasesOnFailure(t *testing.T) {
 		t.Fatalf("failed materialization leaked %d reserved pixels", budget.usedPixels)
 	}
 }
+
+
+func TestSVGFilterRasterMatrixCompositionRoundTrip(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(-13, 9, 27, 39), 17, 11)
+	if err != nil { t.Fatal(err) }
+	userToDevice := matrix{a: 1.5, b: 0.25, c: -0.5, d: 2, e: 31, f: -7}
+	rasterMatrix, err := svgFilterRasterMatrix(space, userToDevice)
+	if err != nil { t.Fatal(err) }
+	restored, err := svgFilterDeviceMatrix(space, rasterMatrix)
+	if err != nil { t.Fatal(err) }
+	for name, pair := range map[string][2]matrix{"round trip": {userToDevice, restored}} {
+		for _, values := range [][2]float64{{pair[0].a,pair[1].a},{pair[0].b,pair[1].b},{pair[0].c,pair[1].c},{pair[0].d,pair[1].d},{pair[0].e,pair[1].e},{pair[0].f,pair[1].f}} {
+			if math.Abs(values[0]-values[1]) > 1e-10 {
+				t.Fatalf("%s matrix mismatch: got %#v want %#v", name, pair[1], pair[0])
+			}
+		}
+	}
+	x1,y1:=userToDevice.point(4.25,18.5)
+	x2,y2:=rasterMatrix.point(4.25,18.5)
+	rx,ry:=space.userToRaster.point(x1,y1)
+	if math.Abs(x2-rx)>1e-10 || math.Abs(y2-ry)>1e-10 {
+		t.Fatalf("composed raster point=(%v,%v), want (%v,%v)",x2,y2,rx,ry)
+	}
+}
+
+func TestSVGFilterRasterMatrixRejectsNonFiniteTransforms(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(0,0,10,10),8,6)
+	if err != nil { t.Fatal(err) }
+	if _,err:=svgFilterRasterMatrix(space,matrix{a:math.NaN(),d:1});err==nil {
+		t.Fatal("expected non-finite input transform to fail")
+	}
+	if _,err:=svgFilterDeviceMatrix(space,matrix{a:math.Inf(1),d:1});err==nil {
+		t.Fatal("expected non-finite raster transform to fail")
+	}
+}

@@ -19162,3 +19162,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This is preparatory: do not enable non-zero filterRes by switching only SourceGraphic, because the current primitive loop, named-result map, subregion clipping, and geometry calculations are device-space based.
 - **L1937 status:** helper/test authoring complete; execution-path integration and protocol support remain pending.
 - **Next L1938:** migrate primitive input lookup, result surfaces, and subregion bookkeeping to a shared raster-space execution context before enabling positive filterRes.
+
+
+### L1938 — Filter primitive transform composition
+
+- Added checked affine composition helpers for moving a user-to-device transform into filterRes raster coordinates and restoring it at the output boundary.
+- Added tests to the existing filter test file for affine round-trip and invalid transforms.
+- The helpers are preparatory only. Primitive subregions, offsets, kernel-unit vectors, turbulence, and feImage all consume the transform and must migrate together before enabling filterRes.
+- **Next L1939:** unify those geometry consumers behind one raster execution context, then migrate all surface bounds and result bookkeeping.

@@ -1129,3 +1129,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The helper is **not integrated** into `applySVGFilter`; primitive surfaces, named results, subregions, and geometry still use device-space coordinates. Positive `filterRes` remains unsupported.
 - **Progress:** materialization helper 100%; regression authoring 100%; applySVGFilter integration 0%; SourceAlpha/external input migration 0%; primitive coordinate migration 0%; final composite 0%; formatting/compile/test/vet/browser comparison 0%; formal acceptance 0%.
 - **Next:** L1938 — migrate the primitive execution context as a unit, including lookup, result bookkeeping, and subregion clipping.
+
+
+## L1938 — Filter primitive transform composition
+
+- Added checked `svgFilterRasterMatrix` / `svgFilterDeviceMatrix` affine composition helpers and tests for round-trip, point mapping, and non-finite input rejection.
+- Helpers are not wired into `applySVGFilter`; changing only its top-level transform would leave primitive subregions, offsets, kernel vectors, turbulence, and feImage in mixed coordinate spaces. Positive filterRes remains unsupported.
+- **Progress:** affine helpers 100%; focused regression authoring 100%; invocation transform wiring 0%; geometry consumer migration 0%; input/result surfaces 0%; final composite 0%; gofmt/compile/test/vet/browser comparison 0%; formal acceptance 0%.
+- **Next:** L1939 — inventory and migrate all primitive geometry consumers through one raster-space execution context.
