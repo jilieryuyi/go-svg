@@ -20761,3 +20761,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Confirmed the intended order in code: clip input to filter/viewport, inverse-map all four corners, fill omitted x/y/width/height independently, forward-map all four output corners, outward-round and clip.
 - Existing tests cover the affine inverse helper's axis-aligned/rotation/skew/singular paths and related negative/fractional transformed filter bounds.
 - L2173–L2175 are still unexecuted. Next milestone is test execution, not further speculative expected rectangles.
+
+### L2177 — CI compile-blocker remediation and validation gate
+
+- Inspected a completed GitHub Actions run and recovered the actual compiler/test diagnostics rather than treating the failure as a runner-only issue.
+- Fixed malformed declaration separation and CSS parser character literals in `engine.go`; fixed a joined assertion in the existing `background_test.go`; corrected `cmd/pngdiff` to report undecodable input as “not PNG”, matching its CLI contract and regression test.
+- All fixes were committed directly to `main`; no new test files were created. The repository still has only the `main` branch.
+- **Progress:** failure diagnosis 100%; source corrections committed 100%; local gofmt/test/vet 0% (not available in this execution); GitHub Actions for the three repair commits queued; protocol acceptance 0%.
+- **Next L2178:** inspect the newest Actions run and fix any remaining compile/test/vet failures. Once CI executes, run the consolidated Filter subregion cases L2172–L2175, then full tests/vet/race and independent renderer comparisons. Do not advance to more speculative geometry cases until these gates are evidenced.
