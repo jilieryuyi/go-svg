@@ -2329,3 +2329,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Restored the rendered-alpha expectations to the outward-rounded filter rectangle: scale `[5,10)×[4,7)`; reflection `[5,11)×[4,7)`; quarter-turn rotation `[4,7)×[2,6)`. This supersedes L2117's narrower expectations.
 - The preceding GitHub Actions run failed before test execution because `cmd/svg2image/main.go` imports the unavailable module path `github.com/jilieryuyi/svg2image`. This unrelated CI issue remains intentionally out of scope.
 - **Status:** source-path audit and test-oracle correction committed; focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified.
+
+
+## L2119 — Filtered nested viewport and legacy clip intersection
+
+- Added one integration test to the existing `filter_test.go`: a translated nested SVG with both its physical viewport clip and SVG 1.1 `clip:rect()`, while the nested SVG itself has a broad user-space `feFlood` filter.
+- The test asserts the transformed clip intersection remains opaque and representative pixels outside either clip remain transparent. No new test file.
+- **Evidence:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison remain pending. Not Accepted.
+- **Next L2120:** negative/fractional filter-region edges intersecting transformed and non-zero-origin viewports.
