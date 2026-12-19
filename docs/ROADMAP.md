@@ -19877,3 +19877,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Applies an objectBoundingBox Mask and an independent userSpaceOnUse ClipPath to the same target inside a nested SVG viewport.
 - Compares full raster output with equivalent flattened outer-space geometry and transformed clip coordinates under ancestor translation/rotation.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2050 — objectBoundingBox Mask + Filter region under nested viewport
+
+- Added `TestNestedSVGObjectBoundingBoxMaskAndFilterRegionEquivalence` to the existing `engine_viewport_test.go`.
+- Combines objectBoundingBox Mask region/content with an objectBoundingBox Filter region and Gaussian blur on fractional target bounds.
+- Compares nested SVG rendering against equivalent flattened outer-space geometry, including the nested viewport clip and ancestor translation/rotation.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
