@@ -274,3 +274,15 @@ Last updated: 2026-12-20
 - Normative source: SVG 1.1 §5.8.2 https://www.w3.org/TR/SVG11/struct.html. <Cite refs={["turn924546search25","turn924546search0"]}/>
 - Commit: `6de34ab33b6989c03861d9a2d113c3197ced9d56` (test); ledger commit follows.
 - Tests remain unexecuted; source-level control-flow review only. Next: validate resource child processing and then audit CoreAttribute/Structure.
+
+
+## 2026-12-20 — L2221 Correct conditional test semantics outside switch
+
+- Re-read SVG 1.1 §§5.8.3–5.8.5: all three test attributes are simple switches on an element when used outside `switch`; failing tests suppress that element and its descendants.
+- Corrected the prior overly narrow applicability helper. It now excludes non-rendered resource roots only: `defs`, `cursor`, `mask`, `clipPath`, `pattern`, `linearGradient`, and `radialGradient`. Rendered content remains subject to tests.
+- Preserved the rule that resource roots remain referenceable even when they carry unsupported tests. Existing Pattern/Mask regression tests exercise both ignored resource-root attributes and child-shape suppression.
+- Reworked test `TestSVG11ConditionalProcessingOutsideSwitchGatesElementRendering` to assert the simple-switch rule for unsupported `requiredFeatures` outside `switch`.
+- Normative source: SVG 1.1 §§5.8.1–5.8.6 https://www.w3.org/TR/SVG11/struct.html. <Cite refs={["turn147861search0","turn147861search1"]}/>
+- Commits: `991f55c61f2831a147d40010c37011fb9eed3a50` (implementation), `9dbc29dfec9c2176bfc08703e6caca35b852ebdf` (regression test); ledger commit follows.
+- Validation remains source review only; Go tests have not been run. CI queue status to be checked at final HEAD.
+- Next: inspect conditional processing through Pattern/Mask/ClipPath child rendering and ensure referenced resource-root attributes do not gate the referencing element; then resume CoreAttribute/Structure.
