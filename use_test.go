@@ -9934,3 +9934,34 @@ func TestUsePercentEncodedLocalFragmentReferences(t *testing.T) {
 		})
 	}
 }
+
+
+// L1880: URI percent-escape hex digits are case-insensitive, and a decoded
+// reserved-but-XML-Name-safe hyphen must match the literal SVG ID.
+func TestUsePercentEscapeHexCaseAndDecodedHyphen(t *testing.T) {
+	tests := []struct {
+		name string
+		href string
+	}{
+		{name: "uppercase hex digits", href: "#shape%2Done"},
+		{name: "lowercase hex digits", href: "#shape%2done"},
+		{name: "literal hyphen", href: "#shape-one"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+				<defs><rect id="shape-one" width="12" height="10" fill="red"/></defs>
+				<use href="` + tt.href + `"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(%q): %v", tt.href, err)
+			}
+			got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+			want := color.NRGBA{R: 255, A: 255}
+			if got != want {
+				t.Fatalf("reference %q pixel = %#v, want %#v", tt.href, got, want)
+			}
+		})
+	}
+}
