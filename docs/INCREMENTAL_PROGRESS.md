@@ -3572,3 +3572,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added `TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels` to distinguish the two stages: an intermediate `{255,0,0,128}` becomes final premultiplied `{128,0,0,128}`; `{128,64,32,0}` contributes transparent black to the final device surface. Added a clarifying production comment; no algorithm changed.
 - This is an implementation-boundary regression, not a claim that the 2012 discussion resolved the normative SVG 1.1 interoperability question. The proposed normalize-before-next-primitive behavior and actual browser outputs still need independent validation.
 - **Status:** source inspection and test authored; Go test execution and cross-renderer comparison pending.
+
+
+### L46 — Add the canonical five-step feComposite arithmetic chain (2026-12-20)
+
+- Added `TestSVGCompositeArithmeticFiveStepPremultipliedIntermediateExample` in the existing consolidated `filter_test.go`, based on Stephen Chenney's 2012 www-svg example and its published intermediate values.
+- The five operations create `rgba02=(0,0.2,0,0.2)`, `alpha05=(0,0,0,0.3)`, `tmp=(0,0.2,0,0.5)`, then the subtraction result `(0,0.8,0,0.5)` (RGB exceeds alpha), and finally restore opaque green `(0,1,0,1)`.
+- The final step spells out `in2="SourceGraphic"` explicitly to avoid relying on implicit input defaults while preserving the canonical arithmetic sequence.
+- This is a high-value regression for retaining component-wise arithmetic intermediates across later primitives. It is source-authored only; Go execution and independent browser comparison remain pending.

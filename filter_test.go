@@ -2081,6 +2081,27 @@ func TestSVGFilterCompositeArithmeticKeepsTransparentOutputTransparent(t *testin
 	}
 }
 
+
+func TestSVGCompositeArithmeticFiveStepPremultipliedIntermediateExample(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
+		<defs><filter id="arithmetic" color-interpolation-filters="sRGB">
+			<feComposite operator="arithmetic" in="SourceGraphic" in2="SourceGraphic" k1="0" k2="0.2" k3="0" k4="0" result="rgba02"/>
+			<feComposite operator="arithmetic" in="SourceAlpha" in2="SourceAlpha" k1="0" k2="0.3" k3="0" k4="0" result="alpha05"/>
+			<feComposite operator="arithmetic" in="rgba02" in2="alpha05" k1="0" k2="1" k3="1" k4="0" result="tmp"/>
+			<feComposite operator="arithmetic" in="SourceGraphic" in2="tmp" k1="0" k2="1" k3="-1" k4="0" result="difference"/>
+			<feComposite operator="arithmetic" in="tmp" in2="SourceGraphic" k1="0" k2="1" k3="1" k4="0"/>
+		</filter></defs>
+		<rect width="1" height="1" fill="#00ff00" filter="url(#arithmetic)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 1, Height: 1})
+	if err != nil {
+		t.Fatalf("Render(five-step arithmetic intermediate example): %v", err)
+	}
+	if got, want := img.RGBAAt(0, 0), (color.RGBA{G: 255, A: 255}); got != want {
+		t.Fatalf("five-step arithmetic result = %#v, want %#v; invalid intermediate RGB must survive until the final arithmetic step", got, want)
+	}
+}
+
 func TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels(t *testing.T) {
 	bounds := image.Rect(0, 0, 1, 1)
 	current := image.NewRGBA(bounds)
