@@ -12504,3 +12504,10 @@ Added two focused regression cases in `engine_viewport_test.go`: `TestClipPathDe
 The render path treats an empty unit value as the user-space branch and rejects any non-empty value other than `objectBoundingBox` or `userSpaceOnUse`. This is a source audit, not runtime proof.
 
 **Progress:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1846 — Fix zero-dimension objectBoundingBox effect handling
+
+SVG 2 §8.10 states that objectBoundingBox must not be used when target geometry has no width or no height; the effect is ignored. The previous render path returned nil for a degenerate target bbox, suppressing the target element itself. Updated the branch to bypass only the clip effect and render the target content normally. Added `TestClipPathObjectBoundingBoxDegenerateTargetIgnoresEffect` with stroked horizontal and vertical lines.
+
+**Progress:** normative rule reviewed; implementation change authored; regression authored; gofmt/compile/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
