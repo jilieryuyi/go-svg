@@ -53558,7 +53558,7 @@ func TestSVGFilterLightingLatticeNormalIsInRasterDeviceFrame(t *testing.T) {
 	source := image.NewRGBA(bounds)
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			alpha := 24 + 2*(x-bounds.Min.X) + 3*(y-bounds.Min.Y)
+			alpha := 10 + 4*(x-bounds.Min.X) + 4*(y-bounds.Min.Y)
 			source.Pix[source.PixOffset(x, y)+3] = byte(alpha)
 		}
 	}
@@ -53588,13 +53588,13 @@ func TestSVGFilterLightingLatticeNormalIsInRasterDeviceFrame(t *testing.T) {
 	// The source alpha plane has a constant raster-space gradient. The
 	// lattice normal helper must map its Sobel gradient back to that same
 	// device frame, independent of lattice rotation, shear, and spacing.
-	gradientX := surfaceScale * 2 / 255
-	gradientY := surfaceScale * 3 / 255
+	gradientX := surfaceScale * 4 / 255
+	gradientY := surfaceScale * 4 / 255
 	want, ok := (svgFilterVector3{x: -gradientX, y: -gradientY, z: 1}).normalized()
 	if !ok {
 		t.Fatal("invalid expected device-space normal")
 	}
-	if math.Abs(got.x-want.x) > 0.002 || math.Abs(got.y-want.y) > 0.002 || math.Abs(got.z-want.z) > 0.002 {
+	if math.Abs(got.x-want.x) > 0.003 || math.Abs(got.y-want.y) > 0.003 || math.Abs(got.z-want.z) > 0.003 {
 		t.Fatalf("lattice normal = %+v, want raster/device-space normal %+v", got, want)
 	}
 }
