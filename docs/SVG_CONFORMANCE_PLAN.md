@@ -12452,3 +12452,9 @@ Added a render-level comparison using a square Marker viewBox mapped into a wide
 Added a render-level resource-effects matrix for Marker descendant paint: a user-space clipPath, a mask with a black exclusion region, and a Gaussian blur filter. Each effected Marker is compared pixel-for-pixel against an otherwise identical unmodified Marker; each result must still contain visible paint so the referencing path is not accidentally lost.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+## L1839 — ClipPath resource/child clip composition across sibling union
+
+Added a grouped regression in the existing `engine_viewport_test.go` to combine three distinct operations in one fixture: child-level clipping, sibling silhouette union, and resource-level clipping of the aggregate. The expected result retains only the intersection of the clipped first child and the resource clip; a second sibling outside the resource clip must not leak into the final mask.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified. Next audit resource/child clip-path reference cycles and fail-closed behavior, then broaden to transformed and objectBoundingBox variants without duplicating test files.
