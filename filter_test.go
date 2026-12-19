@@ -45790,6 +45790,46 @@ func TestCompositeSVGFilterRasterSurfaceScaledAndTranslatedMapping(t *testing.T)
 	}
 }
 
+// L2122: resampling and final device composition must preserve the same
+// half-open filter-region boundary on a non-zero-origin destination surface.
+func TestSVGFilterRasterResampleAndFinalCompositeKeepFilterRegionWithinDeviceBounds(t *testing.T) {
+	deviceBounds := image.Rect(5, 7, 11, 12)
+	filterRegion := image.Rect(7, 8, 10, 11)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, filterRegion, 3, 3)
+	if err != nil {
+		t.Fatalf("newSVGFilterRasterExecutionContext() error = %v", err)
+	}
+
+	raster := image.NewRGBA(context.rasterBounds())
+	for y := raster.Bounds().Min.Y; y < raster.Bounds().Max.Y; y++ {
+		for x := raster.Bounds().Min.X; x < raster.Bounds().Max.X; x++ {
+			raster.SetRGBA(x, y, color.RGBA{R: 220, G: 80, B: 30, A: 255})
+		}
+	}
+
+	resampled := image.NewRGBA(deviceBounds)
+	if err := resampleFilterSurfaceToDevice(resampled, raster, context.rasterSpace); err != nil {
+		t.Fatalf("resampleFilterSurfaceToDevice() error = %v", err)
+	}
+	dst := image.NewRGBA(deviceBounds)
+	compositeSVGFilterDeviceSurface(dst, resampled, filterRegion, 1, nil)
+
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			got := dst.RGBAAt(x, y)
+			if image.Pt(x, y).In(filterRegion) {
+				if got.A != 255 {
+					t.Errorf("pixel (%d,%d) inside filter region alpha = %d, want 255", x, y, got.A)
+				}
+				continue
+			}
+			if got.A != 0 {
+				t.Errorf("pixel (%d,%d) outside filter region alpha = %d, want 0", x, y, got.A)
+			}
+		}
+	}
+}
+
 func TestCompositeSVGFilterRasterSurfaceRejectsMismatchedBounds(t *testing.T) {
 	deviceBounds := image.Rect(0, 0, 4, 4)
 	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 2, 2)
