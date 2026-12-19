@@ -516,7 +516,7 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
  // gradientTemplateFallbackNodes returns only external Gradient templates
  // reachable through href from the supplied subtree. Passing the full document
  // ID map here would also reparse unrelated paint servers in a Use instance.
- func gradientTemplateFallbackNodes(root *svgNode, ids map[string]*svgNode) map[string]*svgNode {
+ func gradientTemplateFallbackNodes(root *svgNode, ids map[string]*svgNode, inherited []cssCustomPropertyScope) map[string]*svgNode {
 	inside := make(map[*svgNode]bool)
 	var markSubtree func(*svgNode)
 	markSubtree = func(n *svgNode) {
@@ -546,6 +546,9 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 		// SVG2 paint-server values may append a fallback paint after url(),
 		// e.g. url(#paint) blue. Keep the URL target for dependency discovery,
 		// but classify it using the referring node's XML Base and document URI.
+		resolved, valid := resolveCSSCustomPropertiesWithFallbacks(node, inherited, raw, 0)
+		if !valid { return }
+		raw = strings.TrimSpace(resolved)
 		if _, _, validPaint := parseSVGPaintReference(raw, color.Black); !validPaint { return }
 		id := svgNodeCSSURLPaintReference(node, raw)
 		if id == "" { return }
