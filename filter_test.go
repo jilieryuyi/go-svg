@@ -16671,9 +16671,12 @@ func TestFeImageReferencedNestedSVGOverflowVisible(t *testing.T) {
 		t.Fatalf("Render() error = %v", err)
 	}
 	blue := color.NRGBA{B: 255, A: 255}
+	if got := color.NRGBAModel.Convert(img.At(5, 4)).(color.NRGBA); got != blue {
+		t.Errorf("overflow-visible content inside feImage region = %#v, want %#v", got, blue)
+	}
 	for _, point := range [][2]int{{1, 4}, {10, 4}, {5, 1}, {5, 8}} {
-		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != blue {
-			t.Errorf("overflow-visible pixel at %v = %#v, want %#v", point, got, blue)
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("overflow-visible content escaped feImage primitive region at %v: %#v", point, got)
 		}
 	}
 }
