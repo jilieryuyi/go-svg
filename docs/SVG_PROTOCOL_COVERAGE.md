@@ -14817,3 +14817,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels to the existing filter_test.go.
 - Exercises public Render with R/G/B/A selectors where the feFlood map is restricted to a subregion. Verifies zero-valued channels outside the producer region and nonzero displacement inside the opaque red region.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+## L2087 — Zero-alpha displacement-map channels
+
+- Added TestSVGFilterDisplacementMapZeroAlphaMapSelectorsAgree in the existing filter_test.go.
+- Exercises public Render with a fully transparent feFlood map and verifies R/G/B selectors match Alpha when all premultiplied channels are zero; checks the expected negative half-scale sample.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
