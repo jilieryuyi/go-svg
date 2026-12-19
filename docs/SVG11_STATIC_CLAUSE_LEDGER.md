@@ -4587,3 +4587,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Corrected `filterPrimitiveInputRegion` so an empty feMerge uses the complete filter region; non-empty feMerge continues to union its referenced input subregions.
 - Added `TestFilterPrimitiveInputRegionEmptyFeMergeUsesFilterRegion` to the existing `filter_test.go`; no new test file.
 - **Evidence state:** source and regression authored; gofmt, focused/full Go tests, vet, and independent renderer comparison remain pending. Not Accepted.
+
+
+## L2168 — feMerge zero-node content-model regression
+
+- Rechecked the SVG Filter Effects Level 1 feMerge content model: it permits any number of feMergeNode children, so zero nodes is valid. Section 9.4 also specifies the full filter region when there are no referenced input nodes.
+- Found an existing negative empty-geometry validation table incorrectly classified "merge without nodes" as malformed. Removed that invalid case and added `TestSVGFilterAllowsEmptyMergeForEmptyRegion`, which asserts that a zero-node feMerge is accepted even when target geometry is empty (preflight must still validate structure).
+- Kept the regression in the existing `filter_test.go`; no test file added.
+- **Evidence state:** source audit and regression authored; runtime tests, gofmt, vet, and independent renderer comparison pending. Not Accepted.
