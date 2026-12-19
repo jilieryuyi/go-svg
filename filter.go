@@ -4170,8 +4170,47 @@ func applyComponentTransfer(dst, src *image.RGBA, functions [4]componentTransfer
 // parseColorMatrixValues validates the parameters for the SVG feColorMatrix
 // primitive. Values are kept as floats until pixel processing to avoid
 // repeated quantization.
+func parseColorMatrixNumberList(raw string) ([]float64, error) {
+	values := make([]float64, 0, 20)
+	offset := skipSVGWhitespace(raw, 0)
+	if offset == len(raw) {
+		return values, nil
+	}
+	for {
+		value, next, err := parseSVGNumberAt(raw, offset)
+		if err != nil {
+			return nil, fmt.Errorf("invalid SVG feColorMatrix number at byte %d", offset)
+		}
+		values = append(values, value)
+		if len(values) > 20 {
+			return nil, fmt.Errorf("SVG feColorMatrix values exceed 20 entries")
+		}
+		offset = next
+		whitespaceStart := offset
+		offset = skipSVGWhitespace(raw, offset)
+		hasWhitespace := offset > whitespaceStart
+		if offset == len(raw) {
+			return values, nil
+		}
+		if raw[offset] == ',' {
+			offset++
+			offset = skipSVGWhitespace(raw, offset)
+			if offset == len(raw) || raw[offset] == ',' {
+				return nil, fmt.Errorf("invalid SVG feColorMatrix comma separator")
+			}
+			continue
+		}
+		if !hasWhitespace && raw[offset] != '+' && raw[offset] != '-' {
+			return nil, fmt.Errorf("invalid SVG feColorMatrix number separator at byte %d", offset)
+		}
+	}
+}
+
+// parseColorMatrixValues validates SVG 1.1 feColorMatrix parameters. Matrix
+// coefficients and hue angles are unrestricted finite SVG numbers; saturate
+// is the SVG 1.1 exception and is constrained to the inclusive [0, 1] range.
 func parseColorMatrixValues(mode, raw string) ([]float64, error) {
-	values, err := parseSVGFilterNumberList(raw, 20)
+	values, err := parseColorMatrixNumberList(raw)
 	if err != nil {
 		return nil, fmt.Errorf("SVG feColorMatrix values: %w", err)
 	}
@@ -4185,6 +4224,9 @@ func parseColorMatrixValues(mode, raw string) ([]float64, error) {
 	case "saturate", "hueRotate":
 		if len(values) == 0 { values = []float64{1}; if mode == "hueRotate" { values[0] = 0 } }
 		if len(values) != 1 { return nil, fmt.Errorf("SVG feColorMatrix type=%s requires one value", mode) }
+		if mode == "saturate" && (values[0] < 0 || values[0] > 1) {
+			return nil, fmt.Errorf("SVG 1.1 feColorMatrix saturate value must be between 0 and 1")
+		}
 	case "luminanceToAlpha":
 		if len(values) != 0 { return nil, fmt.Errorf("SVG feColorMatrix type=luminanceToAlpha does not accept values") }
 	default:
