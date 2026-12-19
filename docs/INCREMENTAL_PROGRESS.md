@@ -3040,3 +3040,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Regression:** commits `09bb635` and `606d2b3` add `TestSVGFilterLightingSingletonDimensionRespectsTransformedKernelAxes` to the existing `filter_test.go`. A 1x3 alpha ramp under 90-degree rotation must retain a non-flat normal; identity behavior is also checked. No new test file.
 - **Plan status:** defect reproduction and affine-axis audit 100%; implementation 100%; regression authoring 100%; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **Next:** inspect singleton 3x1 symmetry, fractional and sheared kernel offsets near image boundaries, and compare the edge fallback with SVG 1.1 lighting kernel rules. Run formatting and the accumulated suite when a runner is available.
+
+
+## 2026-12-20 — L2210 singleton kernel-axis symmetry and shear
+
+- **Coverage extension:** added a 3x1 counterpart to the existing 1x3 singleton regression under quarter-turn rotation, checking that the retained gradient rotates to the corresponding device-space normal. Added a 1x3 shear case with fractional `kernelUnitX`/`kernelUnitY` offsets; bilinear samples remain supported and the transformed normal remains finite and correctly oriented.
+- **Regression:** commits `84d4492` and `054d271` extend the existing `filter_test.go`; no additional test file. The assertions account for the inverse-transpose mapping: the rotated row faces -X, while the sheared vertical ramp remains -Y-facing in device space.
+- **Plan status:** 3x1/1x3 symmetry coverage 100%; fractional/sheared kernel sampling coverage 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **Next:** validate the numerical expected values against the SVG 1.1 edge/corner Sobel tables, inspect degenerate/near-singular transformed kernel vectors, then run focused and full tests when Actions runners become available.
