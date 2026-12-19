@@ -21094,3 +21094,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Current implementation/test state is authored, not accepted: gofmt/compiler/focused tests/full suite/vet/race/resource budgets and independent browser/WPT comparison have not executed in this session.
 - Exact-head Go Actions run #17839 (ID `50549328661`) is pending with zero jobs exposed; preceding #17838 was cancelled before a job appeared. No Test/Vet log exists, so no source failure has been demonstrated. Do not weaken CI or infer a pass.
 - Next: execute the URI matrix and cross-module reference consumers; inspect Test/Vet diagnostics and fix reproduced issues. Then run full suite, vet, race/resource checks, and named independent-renderer comparison before changing clause acceptance or the 100% coverage ledger.
+
+
+## 2026-12-20 — URI escape-boundary checkpoint and next Filter Effects slice
+
+- On `main`, grouped URI regressions in `reference_test.go` now include reserved-escape hex-case equivalence, escaped-slash non-equivalence with a literal path separator, and empty-query-marker distinction.
+- A standalone Go 1.23.2 helper-level micro-check matched the expected URI identity outcomes; this is explicitly not repository test execution. No test file was added.
+- Exact-head Actions #17842 (`50549559203`) is pending with zero jobs exposed; prior #17841/#17839 runs were cancelled before job allocation. CI remains intact (`go test ./...`, `go vet ./...`, diagnostics artifact); no logs exist to diagnose.
+- Resume primary SVG protocol work at Filter Effects: reconcile the normative primitive/attribute/input/output matrix with `filter.go`, `filter_test.go`, and `docs/FILTER_EFFECTS_GAP_MATRIX.md`; implement the next evidenced gap and add related cases to existing `filter_test.go`. Do not claim acceptance without repository tests and independent renderer comparison.
