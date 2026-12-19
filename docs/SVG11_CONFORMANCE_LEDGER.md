@@ -304,3 +304,16 @@ SVG 1.1 §5.8.2 specifies that `switch` evaluates conditional attributes on dire
 Added `TestSVG11SwitchEligibilityIgnoresDisplayAndVisibility` to the existing `svg2image_test.go`, covering both `display="none"` and `visibility="hidden"` on the first eligible child. Expected result is no painted pixel, not the later blue fallback. This preserves the distinction between candidate selection and subsequent painting.
 
 Normative source: SVG 1.1 §5.8.2. <Cite refs={["turn924546search25","turn924546search0"]}/>
+
+
+### ConditionalProcessing — correction: simple-switch semantics outside <switch>
+
+A subsequent cross-check of §§5.8.3–5.8.5 corrects the previous applicability interpretation. Each of `requiredFeatures`, `requiredExtensions`, and `systemLanguage` explicitly acts as a simple switch on the element when used outside a `switch`; a failing test suppresses that element and its children. The §5.8.1 overview's list of common elements must not be read as prohibiting these per-element semantics elsewhere.
+
+The actual resource exception is the never-directly-rendered resource root: §5.8.1 and §5.8.6 state that test attributes have no effect on `mask`, `clipPath`, `linearGradient`, `radialGradient`, and `pattern`; `defs` and `cursor` are outside the rendering tree. These resource roots remain referenceable regardless of their own test attributes. Their rendered content is processed as content: for example, existing Pattern and Mask regressions verify that an unsupported `requiredFeatures` on a child shape suppresses that child while the resource itself remains usable.
+
+Implementation correction: `conditionalProcessingAppliesToDirectRendering` now excludes only the non-rendered resource roots (`defs`, `cursor`, `mask`, `clipPath`, `pattern`, `linearGradient`, `radialGradient`) and permits test evaluation on ordinary rendered content. The <switch> candidate-selection path remains independently unconditional over direct children. The use-target reference exception remains in place.
+
+Regression correction: renamed/reworked the ordinary-shape test to `TestSVG11ConditionalProcessingOutsideSwitchGatesElementRendering`, asserting that an unsupported `requiredFeatures` suppresses the shape outside <switch>. Existing `TestPatternConditionalAttributesDoNotDisableReference` and `TestMaskConditionalAttributesDoNotDisableReference` preserve the distinction between an ignored resource-root test and an effective child-content test.
+
+Normative sources: SVG 1.1 §§5.8.1–5.8.6. <Cite refs={["turn147861search0","turn147861search1"]}/>
