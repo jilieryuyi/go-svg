@@ -22450,3 +22450,58 @@ func TestNestedSVGObjectBoundingBoxMaskViewBoxAndTransformEquivalence(t *testing
 		t.Fatal("nested SVG objectBoundingBox Mask region/content differs from equivalent flattened geometry after non-zero viewBox mapping and ancestor transform")
 	}
 }
+
+
+// L2048: objectBoundingBox Mask mapping must remain attached to fractional
+// target geometry when a nested viewBox uses meet or slice alignment. The
+// flattened references retain the equivalent outer-space geometry and model
+// the nested SVG's physical viewport with an explicit clip.
+func TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<mask id="bbox-mask" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="0.125" y="0.2" width="0.625" height="0.55" mask-type="alpha">
+					<rect x="0.125" y="0.2" width="0.625" height="0.55" fill="white"/>
+				</mask>
+				<clipPath id="nested-viewport" clipPathUnits="userSpaceOnUse">
+					<rect x="20" y="10" width="60" height="40"/>
+				</clipPath>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	for _, tc := range []struct {
+		name, preserveAspectRatio, nestedRect, flatRect string
+	}{
+		{
+			name: "meet letterboxes the viewBox vertically",
+			preserveAspectRatio: "xMidYMid meet",
+			nestedRect: `<rect x="12.25" y="22.125" width="10.5" height="4.75" fill="red" mask="url(#bbox-mask)"/>`,
+			flatRect: `<rect x="24.5" y="24.25" width="21" height="9.5" fill="red" mask="url(#bbox-mask)" clip-path="url(#nested-viewport)"/>`,
+		},
+		{
+			name: "slice crops the viewBox horizontally",
+			preserveAspectRatio: "xMidYMid slice",
+			nestedRect: `<rect x="12.25" y="22.125" width="10.5" height="4.75" fill="red" mask="url(#bbox-mask)"/>`,
+			flatRect: `<rect x="-1" y="18.5" width="42" height="19" fill="red" mask="url(#bbox-mask)" clip-path="url(#nested-viewport)"/>`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			nested := render(`<g transform="translate(9 6) rotate(11 35 30)">
+				<svg x="20" y="10" width="60" height="40" viewBox="10 20 30 10"
+					preserveAspectRatio="`+tc.preserveAspectRatio+`" overflow="hidden">`+tc.nestedRect+`</svg>
+			</g>`)
+			flattened := render(`<g transform="translate(9 6) rotate(11 35 30)">`+tc.flatRect+`</g>`)
+			if !bytes.Equal(nested.Pix, flattened.Pix) {
+				t.Fatalf("nested SVG %s Mask mapping differs from equivalent flattened geometry and viewport clip", tc.preserveAspectRatio)
+			}
+		})
+	}
+}
