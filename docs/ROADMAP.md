@@ -19749,3 +19749,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The expected raster is represented by the explicit intersection rectangle, keeping the assertion independent of the nested SVG mapping implementation.
 - Next cover preserveAspectRatio alignment and letterboxing within the nested viewport.
 - Runtime validation and independent renderer comparison remain mandatory before acceptance.
+
+
+### L2033 — nested SVG preserveAspectRatio modes in ClipPath
+
+- Add one grouped regression for nested SVG `xMidYMid meet`, `xMidYMid slice`, and `none` under a deliberately mismatched viewBox/viewport aspect ratio.
+- Use child geometry extending beyond the viewBox to make scaling and viewport clipping visible in the raster.
+- Next validate alignment keywords and meet letterboxing offsets independently.
+- Runtime validation and independent SVG renderer comparison are required before acceptance.
