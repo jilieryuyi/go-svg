@@ -14614,3 +14614,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Covers `xMin/xMid/xMax` alignment with horizontal letterboxing and `YMin/YMid/YMax` alignment with vertical letterboxing.
 - Uses non-zero viewBox origins and checks painted versus transparent samples inside the nested SVG viewport, making alignment offsets observable through ClipPath.
 - **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2035 — nested SVG preserveAspectRatio slice alignment
+
+- Added `TestClipPathNestedSVGPreserveAspectRatioSliceAlignment` to the existing `engine_viewport_test.go`.
+- Covers horizontal `xMin/xMid/xMax slice` and vertical `YMin/YMid/YMax slice` alignment using non-zero viewBox origins and asymmetric child geometry.
+- Checks alignment-dependent painted samples and verifies content overflowing the nested SVG viewport is clipped at its right edge.
+- **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
