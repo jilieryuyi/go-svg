@@ -13994,3 +13994,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - This is intentionally an adapter lifecycle contract test, not an `applySVGFilter` rendering test: the live entry point still rejects positive `filterRes` and continues to build an identity context. No protocol-support claim is made by this harness alone.
 - Status: adapter lifecycle harness source added 100%; execution pending; live filterRes integration 0%.
 - Next L1951: extract the filter-region-to-raster context construction and final device compositor into narrowly testable helpers, then wire only a deliberately supported primitive path through them. Preserve the unsupported guard for all unintegrated paths; do not silently ignore filterRes or route device-space helpers over raster-sized images.
+
+
+## L1951 — centralized raster execution-context construction
+
+- Added `newSVGFilterRasterExecutionContext` as the single constructor for a device output surface, clipped device-space filter region, and explicit origin-zero filterRes raster dimensions. It clips the region to the device surface before constructing the raster mapping and delegates dimension/pixel-budget validation to the existing raster-space constructor.
+- Added grouped tests for a partially out-of-device filter region, the resulting non-identity raster mapping, a fully disjoint region, and invalid zero raster dimensions.
+- This is a production helper seam only; it is not yet called by `applySVGFilter`. The live path still uses its identity context and rejects positive filterRes. SourceGraphic rendering, paint/background inputs, auxiliary surfaces, primitive operations, and final composition remain device-space assumptions.
+- Status: shared context constructor 100%; focused test source 100%; test execution pending; live filterRes integration 0%.
+- Next L1952: extract the final device-space compositing loop behind a helper that explicitly receives the device region and device-space CURRENT surface, then add identity-context parity tests. Only after a separate raster-aware compositor and all input surfaces are coordinated should the live entry point switch contexts.
