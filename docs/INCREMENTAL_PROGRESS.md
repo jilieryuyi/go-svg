@@ -3392,3 +3392,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added a grouped direct-pixel regression to `filter_test.go` for negative and >1 channel results. Expected output: opaque magenta from a source pixel transformed by oversized red/blue and negative green rows.
 - Commit: `87bda2a91a9afbcc858379505ca306f247cf07f5`.
 - **Status:** source and test committed; runtime tests/vet/race and independent renderer comparison pending.
+
+
+## 2026-12-20 — L43 feColorMatrix color-space regression
+
+- Added `TestSVGFeColorMatrixHonorsColorInterpolationFilters` in the existing `filter_test.go`. It compares the default linearRGB matrix result with explicit sRGB using a 0.5 RGB matrix over #808080 and asserts pixel ranges and ordering.
+- Test commit: `453ffe91d4983640d7bc092fd830a329d0958821`.
+- **Status:** regression source committed; Go test/vet/race and cross-renderer checks pending.
