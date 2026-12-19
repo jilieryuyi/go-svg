@@ -14873,3 +14873,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Public Render checks a displacement sample just outside the Filter region and a partial-alpha sample inside it. Expected in-region output is alpha 128 ±3 with zero RGB, consistent with SourceAlpha.
 - Checks final Filter-region output clipping as well.
 - Evidence: test authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
+
+
+## L2096 — DisplacementMap primary input producer-subregion clipping
+
+- Added `TestSVGFilterDisplacementMapClipsPrimaryInputAtProducerSubregion` in the existing `filter_test.go`.
+- Public Render feeds a named `feOffset` result clipped to `[3,5)×[0,3)` into the primary DisplacementMap slot, while the secondary map is full-region. The test checks transparent sampling beyond the primary producer region and preservation of an adjacent in-region gray sample.
+- Evidence: source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
