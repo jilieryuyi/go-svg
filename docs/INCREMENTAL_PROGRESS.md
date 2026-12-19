@@ -1857,3 +1857,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2052 — Alpha/Luminance Mask distinction with translucent Filter output
+
+- Added `TestNestedSVGFilterSemiTransparentContentAlphaVsLuminanceMask` to the existing `engine_viewport_test.go`.
+- Compares nested and flattened full rasters for alpha and luminance masks using opaque black mask content, semi-transparent target paint, Gaussian blur, child ClipPath, fractional bounds, viewport clipping, and ancestor transform. Also checks aggregate alpha differs between the two mask modes.
+- **Status:** source/regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2053:** audit mask-region overflow and filter-region overflow independently at nested viewport boundaries, including partially transparent edge pixels and clip order; retain related cases in `engine_viewport_test.go`.
+
+### L2052 verification update
+
+- Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
