@@ -14412,3 +14412,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestClipPathUseDirectReferenceValidationAndRecursion` to the existing test suite.
 - Covers missing, group-indirect, and use-indirect references that must return `ErrUnsupportedElement`; also checks a valid direct shape reference whose own clip-path recursively points to the active resource fails closed without paint.
 - **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Additional valid direct path/text/basic-shape variants and deeper cross-resource reference chains remain open.
+
+
+## L2010 — clipPath child use geometry kinds and href compatibility
+
+- Added `TestClipPathUseDirectGeometryKindsAndHrefSpellings` with a table-driven matrix for path, text, rect, circle, ellipse, line, polygon, and polyline; each is referenced using both `href` and `xlink:href`.
+- The cases assert that valid direct references are accepted by the renderer. Pixel-geometry equivalence and independent-renderer comparison remain separate follow-up verification.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%.
