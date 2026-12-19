@@ -48411,3 +48411,48 @@ func TestSVGFilterPositiveFilterResPatternSixLevelNestedViewportComposition(t *t
 		}
 	}
 }
+
+
+// L2057: an omitted in attribute consumes the immediately preceding primitive
+// result; an explicit in reference to that result must render identically.
+func TestSVGFilterImplicitAndExplicitPrimitiveResultChainEquivalence(t *testing.T) {
+	render := func(explicitSecondInput bool) *image.RGBA {
+		t.Helper()
+		secondInput := ""
+		if explicitSecondInput {
+			secondInput = `in="shifted"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+			<defs>
+				<filter id="chain">
+					<feOffset dx="2" dy="0" result="shifted"/>
+					<feOffset ` + secondInput + ` dx="0" dy="3" result="lowered"/>
+					<feOffset in="lowered" dx="1" dy="0"/>
+				</filter>
+			</defs>
+			<rect x="1" y="1" width="2" height="2" fill="red" filter="url(#chain)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 16, 16
+		img, err := Render(src, opts)
+		if err != nil {
+			t.Fatalf("Render(explicitSecondInput=%v): %v", explicitSecondInput, err)
+		}
+		return img
+	}
+
+	implicit := render(false)
+	explicit := render(true)
+	if !bytes.Equal(implicit.Pix, explicit.Pix) {
+		t.Fatal("implicit previous-primitive input differs from explicit in=\"shifted\" result reference")
+	}
+	if got := implicit.RGBAAt(4, 4); got.R < 240 || got.A < 240 {
+		t.Fatalf("final chained result at (4,4) = %#v, want opaque red after ordered offsets", got)
+	}
+	if got := implicit.RGBAAt(1, 1); got.A != 0 {
+		t.Fatalf("original SourceGraphic location should be transparent after first primitive replaces it, got %#v", got)
+	}
+	if got := implicit.RGBAAt(3, 4); got.A != 0 {
+		t.Fatalf("intermediate result location should not leak into final output, got %#v", got)
+	}
+}
