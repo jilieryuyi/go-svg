@@ -1566,3 +1566,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
 - Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
+
+
+## L1994 — nonzero viewBox origin at filterRes Pattern input
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportNonzeroViewBoxOrigin` to the existing `filter_test.go`.
+- Uses `viewBox="3 2 6 2"` in a 12x8 nested viewport with `preserveAspectRatio="xMidYMid meet"`.
+- The viewBox origin subtraction, meet scale, and vertical centering map the target to the same output geometry as a flattened rect at (8,8) sized 12x4.
+- Compares every output pixel under positive-filterRes Pattern FillPaint and checks the top/bottom letterbox bands remain transparent.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L1995:** use a nonzero viewBox origin with a child geometry offset from that origin, verifying that translation applies consistently to both geometry and objectBoundingBox Pattern mapping.
+
+### L1994 verification update
+
+- Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
+- Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
