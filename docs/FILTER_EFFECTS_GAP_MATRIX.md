@@ -258,3 +258,12 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Added a paired render regression in the existing `filter_test.go`: halving mid-gray channels must produce a brighter encoded result under default linearRGB than under explicit sRGB. This is test coverage for an existing execution path, not a newly claimed implementation feature.
 - Test source commit: `4804c1b563193299064b5c43d0e78b79feea35b0`. Runtime test execution remains pending.
 - Reference: https://www.w3.org/TR/filter-effects-1/#element-attrdef-filter-color-interpolation-filters
+
+
+## L2196 — feColorMatrix numeric domains and SVG 1.1 saturate range (2026-12-20)
+
+- Found `parseColorMatrixValues` reused `parseSVGFilterNumberList`, whose generic defensive [-16, 16] bound incorrectly rejected valid matrix coefficients and hueRotate angles. Replaced it with a dedicated SVG-number list parser: finite-number grammar, SVG comma-wsp/adjacent-sign separators, and a 20-value count limit, without an arbitrary magnitude cap.
+- Applied the SVG 1.1-specific saturate constraint 0..1. Keep this distinct from Filter Effects Level 1, whose later text describes values outside that range as under/oversaturation. Do not mix edition claims without an explicit profile.
+- Added grouped tests for matrix coefficients ±100, a large hue angle, and saturate endpoints/out-of-range values in existing `filter_test.go`.
+- Commits: `10cb325ddbec3ad2948e88b8d6c4e1033a12dd4c` (implementation), `a8ca8826e79062aa433ab74eedab99f4af2bd959` (tests). Runtime tests, vet/race, and renderer parity remain pending.
+- References: https://www.w3.org/TR/SVG11/filters.html ; https://www.w3.org/TR/filter-effects/#element-attrdef-fecolormatrix-values
