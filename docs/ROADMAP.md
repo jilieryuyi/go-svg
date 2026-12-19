@@ -20019,3 +20019,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Added a regression for fractional displacement driven by partially transparent map RGB, verifying premultiplied bilinear source sampling at a transparent edge.
 - Runtime verification and independent renderer comparison remain pending.
+
+
+### L2069 — Public partial-alpha displacement, color space, and crop parity
+
+- Added a public `Render` regression covering half-opacity fractional map input, sRGB/linearRGB displacement differences, and full-versus-cropped pixel parity.
+- CI failure was traced to the CLI's mismatched import path versus the module declaration; continue protocol work without treating that CI issue as a blocker.
+- Runtime verification and independent renderer comparison remain pending.
