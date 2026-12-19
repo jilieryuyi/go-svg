@@ -1251,3 +1251,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100%; focused regression source 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime non-identity filterRes integration 0%; independent-renderer comparison 0%; formal acceptance 0%.
 - **Important boundary:** this increment validates the existing region-propagation helpers and their input semantics. It does not claim that all primitive pixel operators have been converted to raster-space sampling, nor does it enable positive `filterRes`. The active top-level path still uses an identity raster context.
 - **Next L1960:** audit each primitive's pixel-coordinate math and sampling helpers (especially offset, blur, morphology, convolution, displacement, tile, and merge) against raster coordinates. Separate user-space parameter conversion from raster-pixel sampling, then add non-identity execution tests for the first operator whose full input/output path can be migrated safely.
+
+
+## L1960 — feOffset raster displacement audit
+
+- Audited the existing `feOffset` execution path: SVG `dx/dy` are parsed in primitive user units, transformed into device-space displacement using the primitive-units transform, then converted with `svgFilterDeviceVectorToRaster` before `offsetRGBAFloat` samples the Raster input surface. Translation components are correctly excluded from vector conversion; the inverse linear transform handles scale, rotation, and shear.
+- Extended the existing `TestSVGFilterDeviceVectorToRaster` in `filter_test.go` with a non-uniform, rotated/sheared affine user-to-device transform and translation. The expected result verifies a user vector of (1,2) becomes (2,4) in a 2x raster, rather than retaining device-space values.
+- Existing `offsetRGBAFloat` tests already cover fractional-pixel bilinear sampling, transparent extension, overwrite behavior, and extreme/non-finite coordinates. No duplicate test file was added.
+- **Status:** feOffset source audit 100%; affine conversion regression source 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; positive `filterRes` end-to-end execution 0%; independent-renderer comparison 0%; formal acceptance 0%.
+- **Boundary:** feOffset's internal displacement conversion is raster-aware, but the active top-level filter invocation still uses an identity raster context. This does not establish end-to-end positive `filterRes` support.
+- **Next L1961:** audit and migrate feGaussianBlur's deviation/kernel sampling from user/device units into raster-pixel units, including anisotropic scale, rotation/shear handling, edge modes, and input-region support. Do not simply scale sigma by a scalar when the transform is not axis-aligned.
