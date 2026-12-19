@@ -52572,3 +52572,43 @@ func TestSVGFilterLightingTinyScaleAndCancellation(t *testing.T) {
 		})
 	}
 }
+
+
+// L2205: subtract representable large coordinates before scaling so adjacent
+// float64 values do not collapse to the same normalized endpoint.
+func TestSVGFilterVectorDirectionPreservesAdjacentLargeCoordinates(t *testing.T) {
+	base := 1e308
+	next := math.Nextafter(base, math.Inf(1))
+	step := next - base
+	for _, tc := range []struct {
+		name string
+		a, b svgFilterVector3
+		want float64
+	}{
+		{name: "forward adjacent values", a: svgFilterVector3{x: next}, b: svgFilterVector3{x: base}, want: 1},
+		{name: "reverse adjacent values", a: svgFilterVector3{x: base}, b: svgFilterVector3{x: next}, want: -1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			direction, distance, ok := svgFilterVectorDirection(tc.a, tc.b)
+			if !ok {
+				t.Fatal("distinct adjacent finite coordinates lost their direction")
+			}
+			if direction.x != tc.want || direction.y != 0 || direction.z != 0 {
+				t.Fatalf("direction = %#v, want x=%g", direction, tc.want)
+			}
+			if distance != step {
+				t.Fatalf("distance = %.17g, want adjacent-float step %.17g", distance, step)
+			}
+		})
+	}
+
+	// Retain the scaled fallback for a difference that cannot itself fit in
+	// float64: opposite-sign extreme endpoints still have a valid direction.
+	direction, distance, ok := svgFilterVectorDirection(
+		svgFilterVector3{x: math.MaxFloat64},
+		svgFilterVector3{x: -math.MaxFloat64},
+	)
+	if !ok || direction.x != 1 || !math.IsInf(distance, 1) {
+		t.Fatalf("opposite extreme coordinates = (%#v, %g, %v), want +X, +Inf, true", direction, distance, ok)
+	}
+}
