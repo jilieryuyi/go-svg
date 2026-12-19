@@ -46137,3 +46137,30 @@ func TestSVGFilterRasterRectToDeviceClipsRasterBounds(t *testing.T) {
 		t.Fatalf("clipped raster dependency mapped to device %v, want %v", got, want)
 	}
 }
+
+
+func TestSVGFilterRequiredRasterPrimitiveInputRegionsAdaptsDevicePlanner(t *testing.T) {
+	deviceBounds := image.Rect(-10, 20, 10, 40)
+	space, err := newSVGFilterRasterSpace(deviceBounds, 40, 60)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil { t.Fatal(err) }
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"result": "source"}},
+		{name: "feOffset", attrs: map[string]string{"in": "source", "dx": "2", "dy": "0"}},
+	}}
+	regions := map[int]image.Rectangle{
+		0: context.rasterBounds(),
+		1: context.rasterBounds(),
+	}
+	got, ok, err := svgFilterRequiredRasterPrimitiveInputRegions(
+		context, filter, 1, image.Rect(11, 16, 19, 29), identity(),
+		deviceBounds, regions,
+	)
+	if err != nil { t.Fatal(err) }
+	if !ok { t.Fatal("raster dependency adapter should analyze the offset graph") }
+	want := image.Rect(6, 15, 16, 30)
+	if got[0] != want {
+		t.Fatalf("raster source dependency = %v, want %v", got[0], want)
+	}
+}
