@@ -18765,3 +18765,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - The closed rectangle fixture requires the implicit Z closing segment to contribute to the calibrated path length; the mixed fixture requires the aggregate closed-plus-open length to be used.
 - Kept both related cases together in the existing `stroke_test.go`; no new test file and no production change.
 - Runtime execution and independent-browser comparison remain pending. Do not count this authored regression as protocol acceptance.
+
+## SVG protocol progress — negative and multi-period dash phase under pathLength (L1891)
+
+- Added render-level equivalence cases for a negative dash offset and a positive offset spanning multiple dash-pattern periods on a mixed closed/open path.
+- Each calibrated offset is compared with its exactly scaled uncalibrated equivalent; this guards sign preservation and phase scaling.
+- Reused `stroke_test.go`; no new test file and no production change.
+- Runtime execution and browser comparison remain pending.
