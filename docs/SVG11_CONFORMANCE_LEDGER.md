@@ -238,3 +238,21 @@ The current XML regression inventory explicitly includes `TestParseSVGRejectsDoc
 
 - SVG 1.1 Second Edition, Appendix O.2 Feature Strings: https://www.w3.org/TR/SVG11/feature
 - SVG 1.1 Second Edition, Appendix G.7/G.8 Conformance Criteria: https://www.w3.org/TR/SVG11/conform.html
+
+
+### ConditionalProcessing — implementation-to-test trace (2026-12-20)
+
+| SVG 1.1 behavior | Implementation path | Consolidated regression tests | Status / caveat |
+|---|---|---|---|
+| `switch` evaluates direct children in document order and renders only the first eligible child | `engine.go: renderNodeContent` switch-child selection; `renderNode` conditional gate | `svg2image_test.go: TestSVG11ConditionalProcessingSwitchUsesFirstEligibleChild` | Implemented-unverified; first-match path now has an explicit pixel regression. |
+| Missing conditional attributes default to true | `conditionalProcessingMatches` | Covered indirectly by final unconditional fallback in `TestSVG11ConditionalProcessingSwitchUsesFirstEligibleChild` and `...SkipsUnsupportedRequirements` | Implemented-unverified. |
+| `systemLanguage` accepts comma-separated BCP 47 tags and the SVG 1.1 hyphen-delimited prefix direction | `systemLanguageMatches`, `validLanguageTag`, `Options.Languages` | `TestSVG11SystemLanguageUsesHyphenDelimitedPrefixOnly`; `TestSVG11ConditionalProcessingHonorsLanguageOnIndividualElement` | Implemented-unverified; no default OS language detection: caller must pass `Options.Languages`; empty list rejects language-gated elements. |
+| `requiredFeatures` is an all-of whitespace-separated feature list; empty or unsupported requirements evaluate false | `requiredFeaturesSupported` | `TestSVG11ConditionalProcessingSwitchSkipsUnsupportedRequirements` | Conservative fail-closed behavior. No SVG feature groups are currently advertised as fully supported, so even known suffixes such as `#Shape` are rejected. |
+| `requiredExtensions` is an all-of extension-IRI list; empty or unregistered requirements evaluate false | `requiredExtensionsSupported` | `TestSVG11ConditionalProcessingSwitchSkipsUnsupportedRequirements` | Conservative fail-closed behavior; there is no registered extension capability set. |
+| Conditional attributes on a non-`switch` renderable element gate that element | `renderNode` calls `conditionalProcessingMatches` before painting | `TestSVG11ConditionalProcessingHonorsLanguageOnIndividualElement` | Implemented-unverified for the tested shape case. |
+
+**Normative applicability caveat:** SVG 1.1 §5.8.1 does not apply these attributes uniformly to every SVG element: it identifies affected text/link/foreignObject and animation elements, says they have no effect on mask/clipPath/pattern, and excludes non-render-tree elements such as defs/cursor. The current renderer's early `renderNode` gate is broad. A subsequent pass must compare that broad gate with the §5.8.1 applicability table, especially resource elements rendered through references; do not mark this feature accepted until this discrepancy is resolved.
+
+**API language contract:** `Options.Languages` is the explicit deterministic source of preferred BCP 47 tags. An empty slice means no preferred languages are configured; this is not equivalent to querying the host operating system. Document this as API behavior and keep it stable for reproducible rendering.
+
+Normative reference: SVG 1.1 §5.8, https://www.w3.org/TR/SVG11/struct.html. The `switch` algorithm selects the first direct child whose conditional tests all pass; `requiredFeatures` empty string evaluates false; language matching is a hyphen-delimited prefix test in the direction specified by the Recommendation. <Cite refs={["turn722652search5","turn722652search8"]}/>
