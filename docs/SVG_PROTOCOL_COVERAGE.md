@@ -13430,3 +13430,14 @@ Protocol acceptance remains pending runtime validation; this item does not estab
 - [ ] Complete the pathLength clause audit before feature-family acceptance.
 
 Protocol acceptance remains pending runtime validation; this item does not establish global SVG coverage.
+
+### pathLength dash-offset sign and multi-period phase (L1891)
+
+- [x] Cover a negative dash offset under pathLength calibration.
+- [x] Cover a positive dash offset beyond multiple dash-pattern periods.
+- [x] Compare each calibrated case with its exactly scaled uncalibrated equivalent.
+- [x] Reuse the existing `stroke_test.go` module.
+- [ ] Execute focused L1891 and related dash/pathLength tests.
+- [ ] Compare offset phase and closed-seam behavior against an independent SVG browser.
+
+Protocol acceptance remains pending runtime validation.
