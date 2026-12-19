@@ -1130,3 +1130,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Extended the existing derived Pattern opacity cascade table with two computed-value cases: a defined custom property whose token is invalid for opacity (expected initial opacity 1), and a missing custom property with a valid `var()` fallback (expected 25%).
 - These cases distinguish invalid-at-computed-value handling from valid fallback substitution on a derived paint server.
 - Test source committed; runtime validation remains pending. Not Accepted.
+
+
+
+#### href-derived Pattern CSS-wide rollback (2026-12-19)
+
+- Extended `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` with CSS-wide rollback cases on the derived Pattern: `revert-layer` exposes the derived Pattern's own presentation opacity (25%), while `revert` returns to the initial opacity (100%).
+- Fixtures deliberately use the derived Pattern's `opacity` presentation attribute rather than inline style, so the rollback expectations match cascade precedence.
+- **Status:** test source committed; execution and reference-renderer checks pending. Not Accepted.
