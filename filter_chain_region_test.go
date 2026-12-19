@@ -349,3 +349,48 @@ func TestSVGFilterResampleFilterResFractionalPrimitiveEdges(t *testing.T) {
 		})
 	}
 }
+
+
+// L2075: overlapping opaque inputs must exercise the actual screen blend,
+// not only preserve disjoint named regions through the filter raster chain.
+func TestSVGFilterResampleCompositeBlendScreenOverlap(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<defs><filter id="raster-screen-overlap" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="6" height="4" primitiveUnits="userSpaceOnUse"
+			filterRes="12 8" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+			<feFlood flood-color="lime" x="2" y="1" width="2" height="2" result="right"/>
+			<feComposite in="left" in2="right" operator="over" result="combined"/>
+			<feBlend in="combined" in2="right" mode="screen"/>
+		</filter></defs>
+		<rect width="6" height="4" fill="white" filter="url(#raster-screen-overlap)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 6, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(filterRes overlapping screen blend): %v", err)
+	}
+
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case y >= 1 && y < 3 && x == 1:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("left-only pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case y >= 1 && y < 3 && x == 2:
+				if got.R < 240 || got.G < 240 || got.B > 15 || got.A < 240 {
+					t.Errorf("overlap screen pixel (%d,%d) = %#v, want opaque yellow", x, y, got)
+				}
+			case y >= 1 && y < 3 && x == 3:
+				if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("right-only pixel (%d,%d) = %#v, want opaque green", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside blend input union at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
