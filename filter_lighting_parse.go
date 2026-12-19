@@ -58,7 +58,7 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	return value, nil
 }
 
-// parseSVGFilterLightingKernelLength parses the Lighting sampling distances
+// parseSVGFilterLightingKernelUnitLength parses the Lighting sampling distances
 // under the SVG 1.1 compatibility profile. SVG 1.1 treats zero or negative
 // components as an error; Filter Effects Module Level 1 has different
 // fallback semantics, which must not be silently mixed into this profile.
