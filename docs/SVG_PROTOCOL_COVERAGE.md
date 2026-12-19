@@ -14534,3 +14534,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Reference geometry is the same normalized rectangle with the transform folded into its x/width coordinates.
 - This complements the existing clipPath translation test and target translation/scale/rotation tests.
 - **Evidence state:** test authored; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2025 — clipPath transform-origin / transform-box
+
+- Added `TestClipPathTransformOriginFillBoxMatchesExplicitMatrix`.
+- Exercises `transform-origin: 50% 50%` and `transform-box: fill-box` on an objectBoundingBox clipPath with non-square normalized child geometry.
+- Compares the raster output with the mathematically equivalent explicit translate-plus-rotate transform.
+- **Evidence state:** test authored; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
