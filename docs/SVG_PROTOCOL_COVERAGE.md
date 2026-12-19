@@ -15027,3 +15027,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Extended `TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha` with a translated quarter-turn rotation.
 - Expected transformed raster bounds are explicit: `[4,7)×[2,6)`, derived from the transformed fractional rectangle and outward rounding.
 - **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
+
+
+## L2117 — Correct rendered-alpha expectations to pixel-center clipping
+
+- Corrected a test-oracle error: outward-rounded geometric bounds include all touched raster cells, but the renderer clips by testing device pixel centers. Those are distinct expectations at fractional edges.
+- Updated the grouped alpha assertions in `filter_test.go` to expect pixel-center coverage: scale `[5,10)×[4,7)`; reflection `[6,10)×[4,7)`; 90-degree rotation `[5,7)×[3,6)`.
+- L2114 remains the geometric-bound test; rendered-alpha expectations no longer incorrectly equate its outward-rounded rectangle with fully opaque pixels.
+- **Evidence state:** corrected source committed; formatting, compilation, focused runtime, full suite, and independent-renderer comparison remain unverified. Not Accepted.
