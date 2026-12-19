@@ -4155,3 +4155,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: SVG 1.1 §14.3.5 explicitly states that clipPath and its children do not inherit clipping paths from the clipPath's ancestors; a clip-path on the clipPath intersects its contents; a clip-path on a child is applied before OR'ing that child's silhouette with sibling silhouettes.
 - Added focused regressions for all three composition boundaries.
 - **Evidence state:** Authored — regression source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2037 — Nested SVG viewport overflow at all four edges
+
+- Clause focus: nested SVG viewport overflow clipping after viewBox coordinate mapping, including a non-zero viewBox origin and geometry extending beyond every viewport edge.
+- Added a full-raster comparison between nested `overflow:hidden` and the equivalent flattened viewport intersection, plus a visible-overflow comparison against the flattened un-clipped geometry. Explicit samples cover all four viewport boundaries.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.

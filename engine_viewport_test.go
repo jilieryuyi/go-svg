@@ -21965,3 +21965,58 @@ func TestClipPathNestedSVGPreserveAspectRatioSliceNineWayAlignment(t *testing.T)
 		}
 	}
 }
+
+
+// L2037: nested SVG overflow clipping must intersect geometry extending beyond
+// all four viewport edges. The nested raster is compared with flattened
+// geometry so the expected intersection is independent of viewport mapping.
+func TestClipPathNestedSVGOverflowAllFourEdgesMatchesFlattenedGeometry(t *testing.T) {
+	render := func(content string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="50" viewBox="0 0 70 50">
+			<defs><clipPath id="clip">` + content + `</clipPath></defs>
+			<rect width="70" height="50" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 70, Height: 50})
+		if err != nil {
+			t.Fatalf("Render(%q): %v", content, err)
+		}
+		return img
+	}
+
+	nested := func(overflow string) string {
+		attribute := ""
+		if overflow != "" {
+			attribute = ` overflow="` + overflow + `"`
+		}
+		return `<svg x="20" y="10" width="30" height="20" viewBox="-5 2 30 20"` + attribute + `>
+			<rect x="-15" y="-8" width="50" height="40"/>
+		</svg>`
+	}
+
+	hidden := render(nested("hidden"))
+	flattenedHidden := render(`<rect x="20" y="10" width="30" height="20"/>`)
+	if !bytes.Equal(hidden.Pix, flattenedHidden.Pix) {
+		t.Fatal("nested SVG hidden overflow does not match the flattened viewport intersection")
+	}
+	visible := render(nested("visible"))
+	flattenedVisible := render(`<rect x="10" y="0" width="50" height="40"/>`)
+	if !bytes.Equal(visible.Pix, flattenedVisible.Pix) {
+		t.Fatal("nested SVG visible overflow does not match the flattened overflowing geometry")
+	}
+
+	for _, point := range []image.Point{
+		image.Pt(20, 20), image.Pt(49, 20), image.Pt(35, 10), image.Pt(35, 29),
+	} {
+		if got := hidden.RGBAAt(point.X, point.Y).A; got == 0 {
+			t.Fatalf("hidden viewport lost interior-edge pixel at %v", point)
+		}
+	}
+	for _, point := range []image.Point{
+		image.Pt(19, 20), image.Pt(50, 20), image.Pt(35, 9), image.Pt(35, 30),
+	} {
+		if got := hidden.RGBAAt(point.X, point.Y).A; got != 0 {
+			t.Fatalf("hidden viewport leaked beyond edge at %v: alpha=%d", point, got)
+		}
+	}
+}

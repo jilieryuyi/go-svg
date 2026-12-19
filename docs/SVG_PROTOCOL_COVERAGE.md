@@ -14630,3 +14630,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Exercises all nine combinations of `xMin/xMid/xMax` and `YMin/YMid/YMax` with `slice`, using a non-zero viewBox origin and asymmetric child geometry.
 - The fixture intentionally overflows horizontally only: X alignment must change the crop, while Y alignment must not introduce a vertical shift. It also checks the bottom and right viewport boundaries.
 - **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2037 — nested SVG overflow across all four viewport edges
+
+- Added `TestClipPathNestedSVGOverflowAllFourEdgesMatchesFlattenedGeometry` to the existing `engine_viewport_test.go` suite.
+- Uses a non-zero viewBox origin and child geometry extending beyond the left, right, top, and bottom viewport edges.
+- Compares `overflow:hidden` against the flattened viewport intersection and `overflow:visible` against the flattened un-clipped geometry, using full-raster equality; explicit edge samples guard against one-pixel leaks.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.

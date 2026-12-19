@@ -19780,4 +19780,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Add one grouped test for all nine X/Y alignment keyword combinations with `slice`.
 - Use a non-zero viewBox origin and asymmetric geometry. Design the viewBox/viewport ratio to overflow on one axis only, so the aligned axis changes the crop and the other axis is verified not to shift unexpectedly.
 - Assert interior paint and viewport-edge clipping; retain the test in `engine_viewport_test.go`.
-- Next L2037 covers content extending beyond all four viewport edges and flattened-equivalent raster comparisons.
+### L2037 — nested SVG overflow across all four viewport edges
+
+- Added one grouped `engine_viewport_test.go` regression with non-zero viewBox origin and geometry protruding beyond all four viewport edges.
+- Compare hidden overflow with the flattened viewport intersection and visible overflow with flattened un-clipped geometry; require complete raster equality and explicit edge samples.
+- **Status:** authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending. CI package-loading failures remain non-blocking under the current user instruction.
+- Next L2038: audit nested SVG overflow clipping under additional transform-list and clip-resource compositions; add cases only for demonstrated gaps, keeping them in the existing viewport suite.
