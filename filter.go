@@ -5344,6 +5344,7 @@ func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice 
 		budget: budget,
 		results: make(map[string]*image.RGBA),
 		resultRegions: make(map[string]image.Rectangle),
+		currentRegion: context.rasterBounds(),
 	}
 	if sourceDevice == nil {
 		return invocation, nil
