@@ -971,3 +971,13 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Added a focused resampling edge regression to the existing `filter_test.go`: a quarter-pixel lattice offset samples against transparent black at the left edge and verifies exact premultiplied RGBA interpolation.
 - **Status:** workflow and regression source committed; CI execution pending. This change prevents self-cancellation but cannot guarantee runner availability.
 - **Next:** confirm the new run reaches test steps; then address any actual failures before expanding SVG Filter Effects coverage.
+
+
+## L35 — CI runner availability and Lighting verification checkpoint (2026-12-20)
+
+- Rechecked the current `main` head `35801d1a110ae3d48c0c8e0885d5e2882b2f92b9` and confirmed `main` is the only branch.
+- Actions run #17569 (`50523932551`), for the current head, remains `pending` with no job records. Run #17568 (`50523734317`) also remains `pending`; no test or vet steps have executed. Earlier runs #17567 and older are cancelled and must not be interpreted as test failures.
+- Re-audited the production Lighting path: both Diffuse and Specular dispatch use the affine lattice renderer; height-map and output resamplers preflight coordinates before writes; the lattice normal and surface-point helpers use the device-space coordinate bridge; SpotLight cone coverage uses lattice-aware sampling.
+- Re-audited the consolidated `filter_test.go` inventory. It already includes cases for negative raster origins, anisotropic `filterRes`, primitive subregions, transparent-black edge interpolation, singleton dimensions, near-singular/extreme finite transforms, color interpolation, all light-source kinds, and scratch-budget rollback. No additional test was added because the next valuable acceptance step is execution and independent-renderer comparison, not another source-only assertion.
+- **Status:** implementation and regression source are present; runtime, vet, race, and independent-renderer parity remain unverified. SVG protocol coverage is not 100%.
+- **Next:** obtain a runner-backed CI result; inspect test and vet logs; fix reproduced failures. Then compare canonical Diffuse/Specular fixtures against an independent SVG renderer before closing the Lighting protocol slice.
