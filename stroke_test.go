@@ -1266,3 +1266,33 @@ func TestPathLengthCalibrationOnNonUniformlyTransformedVerticalPath(t *testing.T
 		render("non-scaling-stroke", "5", "2 2", "1"),
 		render("non-scaling-stroke", "", "12 12", "6"))
 }
+
+// L1895: SVG 1.1 requires an all-zero dash pattern to render as an
+// undashed solid stroke, including odd-length lists after repetition.
+func TestStrokeDashArrayAllZeroRendersSolid(t *testing.T) {
+	render := func(dashArray string) *image.RGBA {
+		t.Helper()
+		dash := ""
+		if dashArray != "" {
+			dash = ` stroke-dasharray="` + dashArray + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="12" viewBox="0 0 32 12">
+			<path d="M2 6 H30" fill="none" stroke="black" stroke-width="4"
+				stroke-linecap="butt"` + dash + ` stroke-dashoffset="-7"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 32, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(dasharray=%q): %v", dashArray, err)
+		}
+		return img
+	}
+	solid := render("")
+	for _, dashArray := range []string{"0", "0 0", "0 0 0"} {
+		t.Run(dashArray, func(t *testing.T) {
+			got := render(dashArray)
+			if !bytes.Equal(got.Pix, solid.Pix) {
+				t.Fatalf("all-zero dasharray %q did not render as a solid stroke", dashArray)
+			}
+		})
+	}
+}
