@@ -393,3 +393,11 @@ Last updated: 2026-12-20
 - Expected samples verify both clipping to the tile output subregion and preservation of phase relative to the morphology input region origin x=1.
 - No production code change; this is a combined region/phase regression fixture.
 - Status: authored/source-reviewed only; latest Actions run remains pending with no jobs. Compile, focused/full tests, vet, race and independent renderer comparison remain unverified.
+
+
+## 2026-12-20 — L2234 SourceAlpha partial-opacity tile coverage
+
+- Added TestSVGTileBuiltInSourceAlphaPreservesPartialOpacity beside the existing built-in SourceAlpha tile test in filter_test.go.
+- The half-opacity source geometry must become black SourceAlpha with alpha approximately 128 through feTile; pixels outside the source remain transparent.
+- This adds alpha-preservation coverage without creating another test file or changing production code.
+- CI remains pending with no jobs assigned; the new test is authored/source-reviewed only and is not reported as passing.

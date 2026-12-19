@@ -432,3 +432,6 @@ L2230 fixture correction (2026-12-20): source review found that the implementati
 
 
 L2233 update (2026-12-20): added `TestSVGFilterMorphologyNamedResultTileHonorsOutputSubregionPhase` to the consolidated `filter_test.go`. A finite 4×3 flood is eroded into a named result, then feTile is clipped to an explicit output subregion at x=5. The expected blue samples retain phase relative to the source region origin (x=1), while every pixel outside the output subregion remains transparent. Authored/source-reviewed only; CI remains pending and no renderer comparison has been completed.
+
+
+L2234 update (2026-12-20): extended built-in feTile/SourceAlpha coverage in the existing filter_test.go with TestSVGTileBuiltInSourceAlphaPreservesPartialOpacity. The fixture uses a half-opacity source shape and asserts that SourceAlpha remains black with approximately 128 alpha inside the source geometry and transparent outside. This supplements the existing opaque SourceAlpha fixture; it does not independently validate all built-in input coordinate-space cases. Authored/source-reviewed only; Actions has remained pending without assigned jobs.

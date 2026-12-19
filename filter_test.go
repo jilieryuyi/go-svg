@@ -35678,6 +35678,37 @@ func TestSVGTileBuiltInSourceAlphaInput(t *testing.T) {
 	}
 }
 
+
+func TestSVGTileBuiltInSourceAlphaPreservesPartialOpacity(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<filter id="tile-source-alpha-partial" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="4">
+				<feTile in="SourceAlpha"/>
+			</filter>
+		</defs>
+		<rect x="2" y="1" width="3" height="2" fill="red" opacity="0.5"
+			filter="url(#tile-source-alpha-partial)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 2 && x < 5 && y >= 1 && y < 3
+			if inside {
+				if got.R > 15 || got.G > 15 || got.B > 15 || got.A < 120 || got.A > 136 {
+					t.Errorf("partial SourceAlpha tile pixel (%d,%d) = %#v, want near-black with alpha 128", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("partial SourceAlpha tile pixel outside source at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
+
 func TestSVGTileUnknownNamedInputUsesDefaultInput(t *testing.T) {
 	render := func(input string) []byte {
 		t.Helper()
