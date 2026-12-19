@@ -14346,3 +14346,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a three-viewport regression in the existing `filter_test.go`, retaining the negative-origin inner viewBox, `preserveAspectRatio="none"`, ancestor transform-list, positive-filterRes Pattern FillPaint, and objectBoundingBox Pattern content.
 - Compare all output pixels against flattened geometry at (77,41), size 36x16, and assert visible lime-dominant paint plus transparent exterior samples.
 - **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
+
+
+## L2001 — four-level nested viewport transform composition
+
+- Added `TestSVGFilterPositiveFilterResPatternFourLevelNestedViewportComposition` to the existing `filter_test.go` suite.
+- Covers four nested viewport boundaries, the negative-origin innermost viewBox, independent viewBox scaling, ancestor transform-list composition, positive-filterRes Pattern FillPaint, and objectBoundingBox Pattern content.
+- The audited flattened target is (158,83), size 72x32. The test checks every output pixel, visible lime-dominant paint, and transparent exterior samples.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
