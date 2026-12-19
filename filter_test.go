@@ -54652,26 +54652,36 @@ func TestSVGFeColorMatrixPublicRenderDistinguishesOmittedAndEmptyValues(t *testi
 // L1970: morphology must honor non-origin image bounds when its separable
 // horizontal/vertical passes reuse shared scanline workspaces.
 func TestMorphologyRGBAWithNonOriginBoundsMatchesTranslatedImage(t *testing.T) {
-	origin := image.NewRGBA(image.Rect(0, 0, 7, 6))
-	offset := image.NewRGBA(image.Rect(5, 7, 12, 13))
-	origin.SetRGBA(3, 2, color.RGBA{R: 180, G: 90, B: 45, A: 220})
-	offset.SetRGBA(8, 9, color.RGBA{R: 180, G: 90, B: 45, A: 220})
+	for _, operator := range []struct {
+		name   string
+		dilate bool
+	}{
+		{name: "erode", dilate: false},
+		{name: "dilate", dilate: true},
+	} {
+		t.Run(operator.name, func(t *testing.T) {
+			origin := image.NewRGBA(image.Rect(0, 0, 7, 6))
+			offset := image.NewRGBA(image.Rect(5, 7, 12, 13))
+			origin.SetRGBA(3, 2, color.RGBA{R: 180, G: 90, B: 45, A: 220})
+			offset.SetRGBA(8, 9, color.RGBA{R: 180, G: 90, B: 45, A: 220})
 
-	originOut, originTmp := image.NewRGBA(origin.Bounds()), image.NewRGBA(origin.Bounds())
-	offsetOut, offsetTmp := image.NewRGBA(offset.Bounds()), image.NewRGBA(offset.Bounds())
-	morphologyRGBA(originOut, originTmp, origin, 1, 2, true)
-	morphologyRGBA(offsetOut, offsetTmp, offset, 1, 2, true)
+			originOut, originTmp := image.NewRGBA(origin.Bounds()), image.NewRGBA(origin.Bounds())
+			offsetOut, offsetTmp := image.NewRGBA(offset.Bounds()), image.NewRGBA(offset.Bounds())
+			morphologyRGBA(originOut, originTmp, origin, 1, 2, operator.dilate)
+			morphologyRGBA(offsetOut, offsetTmp, offset, 1, 2, operator.dilate)
 
-	for y := 0; y < origin.Bounds().Dy(); y++ {
-		for x := 0; x < origin.Bounds().Dx(); x++ {
-			want := originOut.RGBAAt(x, y)
-			got := offsetOut.RGBAAt(x+5, y+7)
-			if got != want {
-				t.Fatalf("translated morphology pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+			for y := 0; y < origin.Bounds().Dy(); y++ {
+				for x := 0; x < origin.Bounds().Dx(); x++ {
+					want := originOut.RGBAAt(x, y)
+					got := offsetOut.RGBAAt(x+5, y+7)
+					if got != want {
+						t.Fatalf("translated morphology pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+					}
+				}
 			}
-		}
-	}
-	if got := offsetOut.RGBAAt(8, 9); got.A == 0 {
-		t.Fatalf("non-origin morphology center = %#v, want visible output", got)
+			if got := offsetOut.RGBAAt(8, 9); got.A == 0 {
+				t.Fatalf("non-origin morphology center = %#v, want visible output", got)
+			}
+		})
 	}
 }
