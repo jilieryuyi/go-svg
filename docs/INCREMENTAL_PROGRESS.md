@@ -1303,3 +1303,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** adapter source 100%; coordinate conversion test source 100%; graph-adapter test source 100%; caller integration 0%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; non-identity blur/DropShadow end-to-end validation 0%; renderer comparison 0%; formal acceptance 0%.
 - **Important limitation:** this is an analysis adapter, not yet connected to the active filter renderer or a production crop/allocation decision. The current top-level invocation still uses identity Raster mapping; no positive-`filterRes` support claim is made.
 - **Next L1965:** integrate the adapter at the actual backward dependency-analysis call site, verify primitive subregion maps are generated in the same invocation Raster context, and add Gaussian blur / DropShadow tests under anisotropic Raster scales, non-zero origins, filter clipping, and wrap edge mode.
+
+
+## L1976 — positive-filterRes FillPaint / StrokePaint observability and rollback
+
+- Strengthened the existing grouped positive-filterRes built-in-input test with pixel-level identity checks: FillPaint is opaque red at a fill-only interior sample; StrokePaint is opaque blue at a stroke-only exterior sample. Both inputs are consumed first as named results and again directly by a later feBlend.
+- Added a late-allocation-failure regression. The budget admits SourceGraphic materialization and the paint-only device surface, then rejects the invocation-raster materialization. The test checks ErrTemporaryPixelLimit, restoration of the original temporary-pixel reservation, and cleanup of filter/mask/use/clip/reference-scope state.
+- Tests remain grouped in filter_test.go; no new test file.
+- **Status:** source audit 100%; implementation path already present; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** source/test evidence only. Do not mark FillPaint/StrokePaint accepted until runtime and independent-renderer checks run. GitHub Actions package-loading failures remain waived as requested and are not passing evidence.
+- **Next L1977:** audit paint-only rendering under inherited styles, CSS cascade, currentColor, gradients/patterns, target transforms, and clipping; add only the smallest missing end-to-end pixel cases and preserve the same invocation-level cache/rollback guarantees.
