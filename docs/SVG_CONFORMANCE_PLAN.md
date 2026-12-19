@@ -12559,7 +12559,7 @@ Added a grouped low-level pixel regression where a partially transparent map sam
 
 Added a public-render regression for a half-opacity fractional map producer. It compares full and cropped viewport output pixel-by-pixel under both sRGB and linearRGB and checks that the color-space conversion changes the selected displacement channel.
 
-**Verification note:** GitHub Actions currently stops before running package tests because the CLI imports `github.com/jilieryuyi/svg2image` while the module path is `github.com/jilieryuyi/go-svg`. This known CI blocker is not treated as protocol coverage evidence. Formatting, compilation, focused runtime, independent browser comparison, and acceptance remain pending.
+**Historical verification note (reconciled 2026-12-20):** the module-path mismatch described in this entry is no longer present at inspected main HEAD `3d9c2be06220ecd996c9ca9ab8f706399f5bc3c3`: `go.mod` and `cmd/svg2image/main.go` now use `github.com/jilieryuyi/go-svg`, and repository code search found no remaining old import. Current Actions run #17924 is pending with zero jobs assigned, so formatting, compilation, focused runtime, full tests, vet, and independent browser comparison remain unverified; do not treat the old mismatch as the current CI diagnosis.
 
 
 ## L2070 — Displacement channel selection and default
