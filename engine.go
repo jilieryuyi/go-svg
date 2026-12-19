@@ -8132,11 +8132,13 @@ func fillSubpaths(dst *image.RGBA,paths [][]image.Point,c color.Color,rule strin
 	minX,minY:=dst.Bounds().Max.X,dst.Bounds().Max.Y
 	maxX,maxY:=dst.Bounds().Min.X-1,dst.Bounds().Min.Y-1
 	for _,pts:=range paths{for _,p:=range pts{if p.X<minX{minX=p.X};if p.X>maxX{maxX=p.X};if p.Y<minY{minY=p.Y};if p.Y>maxY{maxY=p.Y}}}
-	minX=max(minX,dst.Bounds().Min.X);maxX=min(maxX,dst.Bounds().Max.X-1)	minY=max(minY,dst.Bounds().Min.Y);maxY=min(maxY,dst.Bounds().Max.Y-1)
+	minX=max(minX,dst.Bounds().Min.X);maxX=min(maxX,dst.Bounds().Max.X-1)
+	minY=max(minY,dst.Bounds().Min.Y);maxY=min(maxY,dst.Bounds().Max.Y-1)
 	const samples=4
 	const total=samples*samples
 	for y:=minY;y<=maxY;y++{for x:=minX;x<=maxX;x++{hits:=0
-		for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples			for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;winding:=0;crossings:=0
+			for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;winding:=0;crossings:=0
+		for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples
 				for _,pts:=range paths{if len(pts)<2{continue};for i,a:=range pts{b:=pts[(i+1)%len(pts)];ay,by:=float64(a.Y),float64(b.Y);if (ay>py)==(by>py){continue};ix:=float64(a.X)+(py-ay)*float64(b.X-a.X)/(by-ay);if ix>px{crossings++;if by>ay{winding++}else{winding--}}}}
 				inside:=winding!=0;if rule=="evenodd"{inside=crossings%2==1};if inside{hits++}
 			}
@@ -9001,7 +9003,8 @@ func (b floatBounds) width() float64 {
 }
 
 func (b floatBounds) height() float64 {
-	if !b.finite() { return math.NaN() }	return b.maxY - b.minY
+	return b.maxY - b.minY
+	if !b.finite() { return math.NaN() }
 }
 
 func (b *floatBounds) addPoint(x,y float64) {
@@ -12985,8 +12988,9 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	if parErr != nil { return 0, 0, parErr }
 	var scaleX,scaleY,tx,ty float64
 	if align=="none" {scaleX,scaleY=sx,sy;tx=-vx*sx;ty=-vy*sy} else {
+		offsetX,offsetY:=0.0,0.0
 		scale:=math.Min(sx,sy);if mode=="slice"{scale=math.Max(sx,sy)}
-		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale		offsetX,offsetY:=0.0,0.0		if strings.HasPrefix(align,"xMid"){offsetX=extraX/2}else if strings.HasPrefix(align,"xMax"){offsetX=extraX}
+		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale
 		if strings.HasSuffix(align,"YMid"){offsetY=extraY/2}else if strings.HasSuffix(align,"YMax"){offsetY=extraY}
 		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
 	}
