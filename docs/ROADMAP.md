@@ -20483,3 +20483,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Relative, root-relative, scheme-relative, and absolute external-document fragment URLs are each required to fail closed; this preserves the current static renderer boundary rather than silently treating an external URL as a local ID.
 - **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
 - **Next L2148:** audit SVG 1.1 `feImage` fragment-reference URL parsing against the URI/IRI rules, including empty fragments, whitespace, query delimiters, and XLink precedence; distinguish normative requirements from this renderer's intentionally unsupported external-resource policy.
+
+
+### L2148 — feImage fragment query delimiters and whitespace boundary
+
+- Audited existing coverage before adding tests: empty fragments, malformed percent escapes, outer href whitespace normalization, SVG2 href precedence, explicit-empty href behavior, and XLink fallback already have dedicated tests. No duplicate cases were added for those.
+- Added a grouped helper-level regression in the existing `filter_test.go` confirming that literal `?` and `=` inside the fragment are retained as fragment data (not split into a URL query), percent-encoded equivalents decode identically, and interior whitespace is not silently trimmed.
+- The external-document rejection behavior remains a supported-resource policy of this static renderer, not a claim that SVG universally forbids external `feImage` references.
+- **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+- **Next L2149:** trace the fragment decoder implementation and XML ID collection rules; confirm whether decoded fragment strings that cannot be XML IDs are rejected, unresolved, or accepted by the parser, and add coverage only where it closes a demonstrated gap.
