@@ -4099,3 +4099,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: independent composition of nested SVG viewport overflow clipping and a child geometry's clipPath.
 - Added equivalent crossing-strip clipPath cases for `userSpaceOnUse` and `objectBoundingBox`. Assertions distinguish the clipPath-only exterior, the intersection of both clips, and the area outside the clipPath.
 - **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2008 — ClipPath resource and child-level clip composition
+
+- Clause focus: SVG 1.1 §14.3.5 composition of a clipPath resource's own clip-path with clip-path references on its geometry children.
+- Added pixel checks for the intersection of resource-level clipping, child-geometry clipping, and the aggregate child silhouette. Added a recursive resource-reference case that must not paint the target.
+- **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
