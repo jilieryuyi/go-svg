@@ -8127,26 +8127,56 @@ func fillFloatSubpaths(dst *image.RGBA, paths [][]pathPoint, c color.Color, rule
  } }
 }
 
-func fillSubpaths(dst *image.RGBA,paths [][]image.Point,c color.Color,rule string) {
-	if c==nil{return}
-	minX,minY:=dst.Bounds().Max.X,dst.Bounds().Max.Y
-	maxX,maxY:=dst.Bounds().Min.X-1,dst.Bounds().Min.Y-1
-	for _,pts:=range paths{for _,p:=range pts{if p.X<minX{minX=p.X};if p.X>maxX{maxX=p.X};if p.Y<minY{minY=p.Y};if p.Y>maxY{maxY=p.Y}}}
-	minX=max(minX,dst.Bounds().Min.X);maxX=min(maxX,dst.Bounds().Max.X-1)
-	minY=max(minY,dst.Bounds().Min.Y);maxY=min(maxY,dst.Bounds().Max.Y-1)
-	const samples=4
-	const total=samples*samples
-	for y:=minY;y<=maxY;y++{for x:=minX;x<=maxX;x++{hits:=0
-			for sx:=0;sx<samples;sx++{px:=float64(x)+(float64(sx)+0.5)/samples;winding:=0;crossings:=0
-		for sy:=0;sy<samples;sy++{py:=float64(y)+(float64(sy)+0.5)/samples
-				for _,pts:=range paths{if len(pts)<2{continue};for i,a:=range pts{b:=pts[(i+1)%len(pts)];ay,by:=float64(a.Y),float64(b.Y);if (ay>py)==(by>py){continue};ix:=float64(a.X)+(py-ay)*float64(b.X-a.X)/(by-ay);if ix>px{crossings++;if by>ay{winding++}else{winding--}}}}
-				inside:=winding!=0;if rule=="evenodd"{inside=crossings%2==1};if inside{hits++}
-			}
+func fillSubpaths(dst *image.RGBA, paths [][]image.Point, c color.Color, rule string) {
+	if c == nil {
+		return
+	}
+	minX, minY := dst.Bounds().Max.X, dst.Bounds().Max.Y
+	maxX, maxY := dst.Bounds().Min.X-1, dst.Bounds().Min.Y-1
+	for _, pts := range paths {
+		for _, p := range pts {
+			if p.X < minX { minX = p.X }
+			if p.X > maxX { maxX = p.X }
+			if p.Y < minY { minY = p.Y }
+			if p.Y > maxY { maxY = p.Y }
 		}
-		if hits>0{blendCoverage(dst,x,y,c,float64(hits)/total)}
-	}}
+	}
+	minX = max(minX, dst.Bounds().Min.X)
+	maxX = min(maxX, dst.Bounds().Max.X-1)
+	minY = max(minY, dst.Bounds().Min.Y)
+	maxY = min(maxY, dst.Bounds().Max.Y-1)
+	const samples = 4
+	const total = samples * samples
+	for y := minY; y <= maxY; y++ {
+		for x := minX; x <= maxX; x++ {
+			hits := 0
+			for sy := 0; sy < samples; sy++ {
+				py := float64(y) + (float64(sy)+0.5)/samples
+				for sx := 0; sx < samples; sx++ {
+					px := float64(x) + (float64(sx)+0.5)/samples
+					winding, crossings := 0, 0
+					for _, pts := range paths {
+						if len(pts) < 2 { continue }
+						for i, a := range pts {
+							b := pts[(i+1)%len(pts)]
+							ay, by := float64(a.Y), float64(b.Y)
+							if (ay > py) == (by > py) { continue }
+							ix := float64(a.X) + (py-ay)*float64(b.X-a.X)/(by-ay)
+							if ix > px {
+								crossings++
+								if by > ay { winding++ } else { winding-- }
+							}
+						}
+					}
+					inside := winding != 0
+					if rule == "evenodd" { inside = crossings%2 == 1 }
+					if inside { hits++ }
+				}
+			}
+			if hits > 0 { blendCoverage(dst, x, y, c, float64(hits)/total) }
+		}
+	}
 }
-
 func drawLine(dst *image.RGBA,x0,y0,x1,y1 int,c color.Color,width float64) { drawStrokeSegment(dst,float64(x0),float64(y0),float64(x1),float64(y1),c,width,"round") }
 func drawStrokeSegment(dst *image.RGBA,x0,y0,x1,y1 float64,c color.Color,width float64,capStyle string) {
 	if c==nil||width<=0{return}
@@ -9003,8 +9033,9 @@ func (b floatBounds) width() float64 {
 }
 
 func (b floatBounds) height() float64 {
-	return b.maxY - b.minY
 	if !b.finite() { return math.NaN() }
+	return b.maxY - b.minY
+}
 }
 
 func (b *floatBounds) addPoint(x,y float64) {
