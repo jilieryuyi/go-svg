@@ -13767,3 +13767,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Reviewed partial primitive subregion defaults and coordinate conversion: omitted components derive from the input subregion after inverse-mapping all four device-space corners; explicit percentages resolve against the selected `primitiveUnits`; final bounds are transformed and clipped.
 - No production defect confirmed. Added `TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsComposeRotatedNonUniformTransform` to existing `filter_test.go`, covering rotated non-uniform transforms and partial objectBoundingBox values. Existing tests cover axis-aligned, rotated, skewed, and userSpaceOnUse cases.
 - Test committed but not run; formatting, compilation, Go tests, vet, and browser comparison are unverified. Next: L1924 input subregion selection, merge unions, and clipping order.
+
+
+## L1924 — Filter input selection, merge unions, and clipping order
+
+- Source audit completed for consumed input slots, default inputs, forward/unresolved named-result fallback, `feMergeNode` ordering, defined-empty result regions, multi-input region unions, `feTile` default output region, and filter/viewport clipping.
+- Existing consolidated `filter_test.go` contains unit and rendered-output coverage for these paths; no redundant tests or files were added. No new implementation defect was confirmed.
+- Status: source-audited; existing tests authored but unexecuted. Formatting, compile, `go test ./...`, `go vet ./...`, and independent renderer comparison remain pending. Next: L1925 non-local primitive sampling bounds and reverse input-region propagation.
