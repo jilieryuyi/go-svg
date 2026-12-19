@@ -14202,3 +14202,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Repeated built-in paint input consumption:** strengthened `TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults`. A first feOffset stores the selected built-in input as a named result; a later feBlend consumes that result and also references the same built-in input directly, exercising repeated FillPaint / StrokePaint lookup and invocation-level caching (the backdrop inputs traverse the same pattern).
 - **Lifecycle path:** the implementation creates a device-space paint surface, renders and clips the paint-only target, converts it to the invocation Raster, releases the device surface, and reuses the cached Raster input for later consumers.
 - **Assessment:** source-level regression only; no passing runtime evidence. Pixel-exact distinction between fill and stroke paint and late allocation-failure rollback remain open.
+
+
+## Incremental conformance evidence — L1976
+
+- **Paint input pixel identity:** strengthened `TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults` with observable pixel assertions: FillPaint must remain opaque red at an interior sample, while StrokePaint must remain opaque blue at a stroke-only sample. The fixture uses a positive anisotropic `filterRes` and consumes each paint input both through a named result and directly through a later primitive.
+- **Late allocation rollback:** added `TestSVGFilterPositiveFilterResPaintInputAllocationFailureRollsBack`. The budget is arranged so SourceGraphic and the paint-only device surface fit, but materializing the paint input into the filterRes raster fails. The test requires ErrTemporaryPixelLimit and restoration of the caller's original pixel reservation and reference/recursion state.
+- **Evidence:** `materializePaint`, `svgFilterRasterInvocation.materializeDeviceInput`, and the grouped regressions in `filter_test.go`.
+- **Assessment:** source-level regression only. gofmt, compilation, focused/full test execution, and independent renderer comparison remain unverified. This does not establish complete FillPaint/StrokePaint or positive-filterRes conformance.
