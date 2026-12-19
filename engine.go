@@ -7464,6 +7464,56 @@ func resolveSVGOpacityCascade(n *svgNode, key string, parent svgStyle) (string, 
 // resolveSVGMaskTypeCascade keeps declaration metadata through var() substitution
 // so CSS-wide revert-layer values can still roll back the correct author layer.
 // mask-type is inherited; invalid-at-computed-value values behave as unset.
+// resolveSVGColorInterpolationFiltersCascade retains author-layer metadata
+// until var() substitution is complete, including CSS-wide rollback keywords.
+func resolveSVGColorInterpolationFiltersCascade(n *svgNode, parent svgStyle) (string, bool) {
+	if n == nil || !svg11PropertyAppliesTo(n, "color-interpolation-filters") {
+		return "", false
+	}
+	valid := func(raw string) bool {
+		value := strings.ToLower(strings.TrimSpace(raw))
+		switch value {
+		case "auto", "srgb", "linearrgb", "inherit", "initial", "unset", "revert", "revert-layer":
+			return true
+		}
+		return strings.Contains(value, "var(")
+	}
+	candidates := cssCascadeCandidates(n, "color-interpolation-filters")
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		if valid(candidate.value) {
+			kept = append(kept, candidate)
+		}
+	}
+	if hint, exists := n.attrs["color-interpolation-filters"]; exists &&
+		svgPresentationAttributeApplies(n, "color-interpolation-filters") && valid(hint) {
+		kept = append(kept, cssCascadeCandidate{value: hint, layer: "\\x00presentation", layerRank: -1})
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(raw string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0)
+	})
+	if !ok {
+		return "", false
+	}
+	value := strings.ToLower(strings.TrimSpace(winner.value))
+	switch value {
+	case "initial", "revert":
+		return "linearRGB", true
+	case "inherit", "unset":
+		if parent.colorInterpolationFilters == "" {
+			return "linearRGB", true
+		}
+		return parent.colorInterpolationFilters, true
+	case "auto", "srgb", "linearrgb":
+		return value, true
+	default:
+		if parent.colorInterpolationFilters == "" {
+			return "linearRGB", true
+		}
+		return parent.colorInterpolationFilters, true
+	}
+}
+
 func resolveSVGMaskTypeCascade(n *svgNode, parent svgStyle) (string, bool) {
 	if n == nil || !svg11PropertyAppliesTo(n, "mask-type") {
 		return "", false
@@ -7898,14 +7948,8 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 		default: s.visibility = parent.visibility
 		}
 	}
-	if v, ok := property("color-interpolation-filters"); ok {
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, v, 0); valid { v = resolved } else { v = "unset" }
-		switch strings.ToLower(strings.TrimSpace(v)) {
-		case "initial": s.colorInterpolationFilters = "linearRGB"
-		case "inherit", "unset": s.colorInterpolationFilters = parent.colorInterpolationFilters
-		case "auto", "srgb", "linearrgb": s.colorInterpolationFilters = strings.TrimSpace(v)
-		default: s.colorInterpolationFilters = parent.colorInterpolationFilters
-		}
+	if value, ok := resolveSVGColorInterpolationFiltersCascade(n, parent); ok {
+		s.colorInterpolationFilters = value
 	}
 	return s
 }
