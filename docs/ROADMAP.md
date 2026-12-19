@@ -19628,4 +19628,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - **Plan:** exercise nested SVG `overflow=visible|hidden` beneath a quarter-turn ancestor transform. Select corresponding pre-transform points inside descendant geometry but outside/inside the nested viewport, then assert their transformed output pixels.
 - Keep the case in `engine_viewport_test.go` beside L2004. This targets transform-space correctness for viewport clipping; it does not claim exhaustive rotate/scale/skew or clipPath/mask interaction coverage.
-- **Status:** regression source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+- **Status:** regression source authored and committed. During L2006 review, pixel-center mapping was re-audited and the two expected sample coordinates were corrected; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+
+### L2006 — nested viewport overflow under non-uniform scale and skew
+
+- **Plan:** cover `scale(2 1)` and `skewX(30)` on an ancestor of a nested SVG. For each transform, compare visible and hidden overflow at transformed exterior/interior samples.
+- Keep the cases consolidated in `engine_viewport_test.go`; no additional test file. Pixel samples are chosen from output pixel centers and checked against the inverse-mapped viewport geometry.
+- **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
