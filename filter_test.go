@@ -44526,3 +44526,45 @@ func TestSVGFilterFloodOpacityResolvesVarFallbackCascade(t *testing.T) {
 		t.Fatalf("var() fallback flood-opacity result = %#v, want red at about 25%% alpha", got)
 	}
 }
+
+func TestSVGFilterLightingColorVarCascadeMatchesComputedColor(t *testing.T) {
+	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, cascade := range []struct {
+			name, style, expected string
+		}{
+			{name: "custom-property", style: "feDiffuseLighting, feSpecularLighting { lighting-color: var(--light); }", expected: "#d08040"},
+			{name: "var-fallback-revert-layer", style: "@layer base { feDiffuseLighting, feSpecularLighting { lighting-color: lime; } } @layer override { feDiffuseLighting, feSpecularLighting { lighting-color: var(--missing, revert-layer); } }", expected: "lime"},
+		} {
+			t.Run(primitiveTag+"/"+cascade.name, func(t *testing.T) {
+				lightingAttrs := `surfaceScale="2"`
+				if primitiveTag == "feDiffuseLighting" {
+					lightingAttrs += ` diffuseConstant="1"`
+				} else {
+					lightingAttrs += ` specularConstant="1" specularExponent="5"`
+				}
+				build := func(style, rootStyle string) []byte {
+					return []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10" style="` + rootStyle + `">
+						<style>` + style + `</style>
+						<defs><filter id="f"><feFlood flood-color="white" result="height"/>
+							<PRIMITIVE in="height" ` + lightingAttrs + `><feDistantLight azimuth="35" elevation="55"/></PRIMITIVE>
+						</filter></defs>
+						<rect x="1" y="1" width="8" height="7" fill="black" filter="url(#f)"/>
+					</svg>`)
+				}
+				style := strings.ReplaceAll(cascade.style, "feDiffuseLighting, feSpecularLighting", primitiveTag)
+				rootStyle := "--light: " + cascade.expected + ";"
+				got, err := Render(build(style, rootStyle), Options{Width: 12, Height: 10})
+				if err != nil {
+					t.Fatalf("Render variable lighting-color: %v", err)
+				}
+				want, err := Render(build(primitiveTag+" { lighting-color: "+cascade.expected+"; }", ""), Options{Width: 12, Height: 10})
+				if err != nil {
+					t.Fatalf("Render explicit computed lighting-color: %v", err)
+				}
+				if !bytes.Equal(got.Pix, want.Pix) {
+					t.Fatalf("computed lighting-color output differs from explicit %s", cascade.expected)
+				}
+			})
+		}
+	}
+}
