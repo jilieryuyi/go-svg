@@ -18803,3 +18803,7 @@ The matrix is recorded in `SVG11_STATIC_CLAUSE_LEDGER.md` and `SVG_PROTOCOL_COVE
 ### L1895 follow-up — all-zero dasharray semantics
 
 The normative SVG 1.1 rule says a dash array whose sum is zero renders as if `none` were specified. Added `TestStrokeDashArrayAllZeroRendersSolid` in the existing `stroke_test.go`, comparing `0`, `0 0`, and odd-length `0 0 0` lists with an undashed solid stroke, with a nonzero dash offset present. This closes the source-audit gap with a public-render regression; runtime and browser checks remain pending.
+
+## L1896 — all-zero dasharray cascade override
+
+Source audit found a cascade defect: the viewport-aware dash parser rejected a syntactically valid zero-sum list by returning no parsed values. The stroke cascade therefore discarded the child declaration and retained the inherited dash pattern, even though SVG specifies that an all-zero list is equivalent to `none`. Updated `parseDashArrayWithViewportPathLength` to preserve valid zero entries through cascade validation; the existing dash splitter already maps a zero-total pattern to a solid path. Added a Render regression covering presentation attributes and a CSS style attribute against an inherited dashed parent. Runtime execution and browser comparison remain pending.
