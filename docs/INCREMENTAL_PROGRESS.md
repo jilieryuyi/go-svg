@@ -2004,3 +2004,19 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - Existing end-to-end rendering tests remain source-level evidence only until executed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2062 — End-to-end multi-input named-result union
+
+- Added `TestSVGFilterMultiInputNamedResultUnionSurvivesDownstreamConsumer` to the existing `filter_test.go`.
+- Exercises actual SVG rendering: two disjoint `feFlood` producer regions feed `feBlend` through named `in`/`in2` references; a downstream `feOffset` consumes the named combined result.
+- Checks both colored regions survive, the gap remains transparent, and pixels outside the enclosing Filter region do not leak.
+- **Status:** test source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2063:** exercise the same union behavior for `feComposite` and `feDisplacementMap`, including omitted-input defaults and explicit named inputs.
+
+
+### L2062 verification update
+
+- The end-to-end SVG regression and planning records are committed to `main` and read back.
+- Formatting, compilation, focused execution, and full-suite execution remain pending.
+- Existing CI failures remain temporarily waived per project instruction and are not counted as passing verification.
