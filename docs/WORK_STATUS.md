@@ -260,3 +260,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Updated the existing grouped test's expected opaque pixel bounds for scale, reflection, and quarter-turn rotation; no new test file.
 - **Status:** correction committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
 - **Next:** L2118 — execute the corrected test and compare with an independent renderer.
+
+
+## L2118 — Reconcile filter-region clipping with compositor behavior
+
+- Source tracing supersedes L2117's pixel-center interpretation: the pixel-center predicate is only for optional nested viewport/legacy clipping. Filter-region clipping is performed with the outward-rounded integer filter surface.
+- Restored the original outward-rounded alpha expectations for scale, reflection, and quarter-turn rotation in the existing `filter_test.go`; no new test file.
+- Prior CI failed before test execution due to the unrelated unresolved import `github.com/jilieryuyi/svg2image`; this remains outside the requested SVG coverage scope.
+- **Status:** source audit and test correction committed; focused test and independent renderer comparison remain pending.
