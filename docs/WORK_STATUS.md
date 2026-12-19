@@ -61,3 +61,13 @@ Last updated: 2026-12-20
 
 - Corrected the expected red byte in TestApplyColorMatrixLinearRGBPreservesExtendedArithmeticInput from 43 to 64 after independently evaluating the transfer equations and alpha premultiplication (commit 567dc2502b16ee7dcfe419db3622364ee43cc789).
 - This is a test-expectation correction only. The test, full suite, vet/race, formatting check, and independent renderer comparison remain unexecuted; no acceptance status or coverage percentage is increased.
+
+
+## 2026-12-20 — L2203 arithmetic → color-matrix → component-transfer integration
+
+- Added `TestSVGFilterArithmeticFeedsColorMatrixAndComponentTransfer` to the existing `filter_test.go`; no new test file. The public-Render fixture generates arithmetic-composite channels above alpha, then consumes the named result with a 4x5 color matrix and linear component-transfer functions.
+- Assertions cover default interpolation matching linearRGB, non-transparent output, saturation of the extended linearRGB channels after matrix evaluation, and a discriminating sRGB result.
+- Commit: `ebd50fc9139d7b87d98f5bf885624cb8ea7a324b`.
+- **Status:** regression authored and committed 100%; Go execution 0%; full suite/vet/race 0%; independent renderer comparison 0%; acceptance 0%. Gofmt syntax/layout was checked on an isolated equivalent snippet only; the repository-wide formatter and compiler have not run.
+- CI run #17627 (ID `50528896969`) is pending with zero jobs exposed. No runner log or code diagnostic exists. Do not treat pending as passing or as a reproduced failure.
+- Next: execute this regression and the focused Filter Effects group; verify expected color-space behavior against an independent renderer, then run `go test ./...`, `go vet ./...`, and race tests. Keep all tests in `filter_test.go`.
