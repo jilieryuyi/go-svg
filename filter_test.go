@@ -47251,9 +47251,8 @@ func TestSVGFilterPositiveFilterResPaintServersFollowTargetTransformMatrices(t *
 }
 
 // L1985: StrokePaint uses the same transformed target coordinate context as
-// FillPaint, and repeated Pattern definitions must not reuse another target's
-// transformed contextual tile.
-func TestSVGFilterPositiveFilterResStrokePaintTransformsAndPatternCacheIsolation(t *testing.T) {
+// FillPaint for Gradient and Pattern paint servers.
+func TestSVGFilterPositiveFilterResStrokePaintTransforms(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="32">
 		<defs>
 			<linearGradient id="g" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
