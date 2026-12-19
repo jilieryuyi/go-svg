@@ -167,3 +167,18 @@ Last updated: 2026-12-20
 - Attempted a local shallow clone to execute the required checks, but the environment could not resolve `github.com` (`Could not resolve host: github.com`). The repository source therefore was not available locally; no Go test, vet, or race command was executed. This is an environment/network blocker, not a source-code diagnosis.
 - **P0 status:** blocked by GitHub Actions runner/job scheduling and local network resolution. **P1–P3 status:** not started; do not mark tests or conformance accepted. **P4:** retain the existing arithmetic-intermediate work as authored/unverified.
 - Next action: resume immediately when a runner-backed job appears or repository checkout is available. Then run focused Filter Effects tests, full `go test ./...`, `go vet ./...`, and reference-renderer comparisons; inspect and fix only reproducible failures.
+
+
+## 2026-12-20 — L2213 resumed CI and Filter Lighting acceptance audit
+
+- Current main HEAD at start of this checkpoint: `ee8bb4e103a03947ce3253e3a44d84a16d6b3e2a`; branch inventory remains exactly `main`.
+- Push run #17677 (ID `50531338628`) is still `pending`; run details show no job execution and the jobs endpoint returns an empty array. The commit status is `pending` with zero checks. This is still a runner-allocation/queue blocker, not a Test/Vet failure or pass.
+- Re-read `docs/SVG_PROTOCOL_COVERAGE.md`, `docs/SVG_FEATURE_COVERAGE.md`, and `docs/FILTER_LIGHTING_PLAN.md`. The protocol inventory explicitly prohibits a single percentage before the SVG edition, module scope, and finite requirement denominator are fixed. It also records that Lighting, Pattern, Filter Background Inputs, and many core families have source/test inventory but lack executed and/or independent-renderer acceptance. The feature inventory lists major families not yet systematically inventoried; no honest 100% figure can currently be calculated.
+- Lighting audit confirms L1-L4 are implemented at source level but remain unaccepted. Known open points include spotlight cone boundary smoothing (current 4×4 supersampling is an approximation), degenerate singleton-axis normal fallback being implementation-defined, and all runtime/reference-renderer evidence. L5 budget/atomicity paths have source regressions but likewise remain unexecuted. No source change is safe to claim as a protocol fix without a runnable test environment.
+- Current actionable sequence:
+  1. Restore a working runner/checkout and execute grouped Lighting tests plus the L2207-L2210 arithmetic-intermediate tests.
+  2. Run full `go test ./...`, `go vet ./...`, and race checks; fix only reproduced failures.
+  3. Compare canonical diffuse/specular, spotlight-edge, and arithmetic-intermediate fixtures with an independent renderer; record tolerance and profile-specific differences.
+  4. Complete the SVG 1.1 normative clause denominator for each selected module before computing percentages; keep SVG 2 additions separately classified.
+  5. Continue the next unimplemented normative module only after the execution gate is unblocked. Keep same-module tests in existing consolidated test files.
+- No Go source/test code or coverage percentage was changed in this checkpoint. This avoids compounding unexecuted source-only work while CI has no allocated job.
