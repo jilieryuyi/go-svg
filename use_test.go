@@ -9984,3 +9984,22 @@ func TestUseUsesFinalDuplicateIDTarget(t *testing.T) {
 		t.Fatalf("use pixel = %#v, want opaque blue from final duplicate ID target", got)
 	}
 }
+
+
+// L2155: a symbol reference must also use the final document ID target when
+// a later symbol replaces an earlier symbol with the same ID.
+func TestUseSymbolUsesFinalDuplicateIDTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<symbol id="shared-symbol" viewBox="0 0 4 4"><rect width="4" height="4" fill="red"/></symbol>
+			<symbol id="shared-symbol" viewBox="0 0 4 4"><rect width="4" height="4" fill="blue"/></symbol>
+		</defs>
+		<use href="#shared-symbol" x="2" y="1" width="4" height="4"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil { t.Fatalf("Render use final duplicate symbol target: %v", err) }
+	got := img.RGBAAt(3, 2)
+	if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+		t.Fatalf("symbol use pixel = %#v, want opaque blue from final duplicate symbol", got)
+	}
+}
