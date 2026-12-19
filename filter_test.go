@@ -49150,3 +49150,63 @@ func TestSVGFilterDisplacementMapDefaultsToAlphaChannel(t *testing.T) {
 		t.Fatal("omitted xChannelSelector does not match explicit Alpha selection")
 	}
 }
+
+// L2085: exercise all four displacement selectors through public Render with
+// a partially transparent map producer. RGB selectors must unpremultiply the
+// map color, while Alpha must use coverage directly.
+func TestSVGFilterDisplacementMapPublicSelectorsUsePartialAlphaChannels(t *testing.T) {
+	tests := []struct {
+		name    string
+		channel string
+		value   float64
+	}{
+		{name: "red unpremultiplied", channel: "R", value: 255},
+		{name: "green unpremultiplied", channel: "G", value: 128},
+		{name: "blue unpremultiplied", channel: "B", value: 64},
+		{name: "alpha coverage", channel: "A", value: 128},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var source strings.Builder
+			for x := 0; x < 9; x++ {
+				value := x * 24
+				fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+					x, value, value, value)
+			}
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+				<defs><filter id="partial-alpha-selector" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse"
+					color-interpolation-filters="sRGB">
+					<feFlood flood-color="#ff8040" flood-opacity="0.5" result="map"/>
+					<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+						xChannelSelector="%s" yChannelSelector="A"/>
+				</filter></defs>
+				<g filter="url(#partial-alpha-selector)">%s</g>
+			</svg>`, tc.channel, source.String())
+
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 9, 3
+			img, err := Render([]byte(svg), opts)
+			if err != nil {
+				t.Fatalf("Render(selector=%s): %v", tc.channel, err)
+			}
+
+			// At destination x=4, the source is sampled at x+scale*(C/255-0.5).
+			// RGB C values are the unassociated #ff8040 channels; Alpha is
+			// the 50%-coverage value. The source is an opaque linear gray ramp.
+			displacement := 2 * (tc.value/255 - 0.5)
+			want := int(math.Round(24 * (4 + displacement)))
+			got := img.RGBAAt(4, 1)
+			for channel, actual := range []uint8{got.R, got.G, got.B} {
+				if delta := int(actual) - want; delta < -2 || delta > 2 {
+					t.Errorf("%s-selected channel %d at (4,1) = %d, want %d ±2 (sample x=%.4f)",
+						tc.channel, channel, actual, want, 4+displacement)
+				}
+			}
+			if got.A < 250 {
+				t.Errorf("%s-selected output alpha = %d, want opaque", tc.channel, got.A)
+			}
+		})
+	}
+}
