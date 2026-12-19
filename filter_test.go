@@ -23066,6 +23066,64 @@ func TestSVGFilterLightingImplicitKernelUnitsUseFilterResMapping(t *testing.T) {
 }
 
 
+func TestSVGFilterLightingHeightMapResamplingUsesAffinePixelCenters(t *testing.T) {
+	source := image.NewRGBA(image.Rect(-3, 5, 2, 9))
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			source.Pix[source.PixOffset(x, y)+3] = byte((x-source.Bounds().Min.X)*37 + (y-source.Bounds().Min.Y)*19)
+		}
+	}
+	transform := matrix{a: 0.75, b: 0.25, c: -0.2, d: 0.9}
+	lattice, err := newSVGFilterLightingSamplingLattice(source.Bounds(), transform, 0.8, 1.25)
+	if err != nil {
+		t.Fatalf("create affine sampling lattice: %v", err)
+	}
+	destination := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterLightingHeightMap(destination, source, lattice); err != nil {
+		t.Fatalf("resample alpha height map: %v", err)
+	}
+	for y := destination.Bounds().Min.Y; y < destination.Bounds().Max.Y; y++ {
+		for x := destination.Bounds().Min.X; x < destination.Bounds().Max.X; x++ {
+			rasterX, rasterY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
+			want := filterByte(svgFilterAlphaHeightAt(source, rasterX, rasterY, 1) * 255)
+			got := destination.Pix[destination.PixOffset(x, y)+3]
+			if got != want {
+				t.Fatalf("resampled alpha at lattice (%d,%d) = %d, want %d (source coordinate %v,%v)", x, y, got, want, rasterX, rasterY)
+			}
+			pixel := destination.Pix[destination.PixOffset(x, y):]
+			if pixel[0] != 0 || pixel[1] != 0 || pixel[2] != 0 {
+				t.Fatalf("resampled height-map RGB at (%d,%d) = %v, want transparent-black RGB", x, y, pixel[:3])
+			}
+		}
+	}
+}
+
+func TestSVGFilterLightingHeightMapResamplingRejectsInvalidSurfaces(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	destination := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	lattice, err := newSVGFilterLightingSamplingLattice(source.Bounds(), identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name string
+		dst, src *image.RGBA
+		lattice svgFilterLightingSamplingLattice
+	}{
+		{name: "nil destination", dst: nil, src: source, lattice: lattice},
+		{name: "nil source", dst: destination, src: nil, lattice: lattice},
+		{name: "mismatched destination bounds", dst: image.NewRGBA(image.Rect(1, 1, 3, 3)), src: source, lattice: lattice},
+		{name: "empty lattice", dst: destination, src: source, lattice: svgFilterLightingSamplingLattice{}},
+	}
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			if err := resampleSVGFilterLightingHeightMap(testCase.dst, testCase.src, testCase.lattice); err == nil {
+				t.Fatal("expected invalid resampling inputs to be rejected")
+			}
+		})
+	}
+}
+
 func TestSVGFilterLightingSamplingLatticeAffineGeometry(t *testing.T) {
 	rasterBounds := image.Rect(13, 19, 43, 37)
 	transforms := []struct {
