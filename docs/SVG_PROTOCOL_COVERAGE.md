@@ -14398,3 +14398,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGViewportOverflowIntersectsChildClipPath` to the existing `engine_viewport_test.go` suite.
 - Covers equivalent crossing-strip clip geometry with `clipPathUnits="userSpaceOnUse"` and `objectBoundingBox`. For each, verifies visible overflow preserves the clipped exterior strip, hidden overflow removes it, both retain the shared intersection, and neither paints beyond the clipPath.
 - **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Nested clipPath resources and transform combinations remain open.
+
+
+## L2008 — clipPath resource and child-level clip composition
+
+- Added `TestClipPathResourceAndChildClipPathsIntersect` in the existing viewport/clip regression suite.
+- Verifies intersection of a resource-level clipPath, a child geometry-level clipPath, and the aggregate child silhouette using distinct pixel samples. Also checks that a recursive clipPath resource reference fails closed without painting the target.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Broader recursive-reference and transformed resource-unit combinations remain open.
