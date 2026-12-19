@@ -73,6 +73,7 @@ func assignEffectiveBaseURIs(root *svgNode, documentBase *url.URL) error {
 		}
 		return nil
 	}
+	if documentBase != nil { root.documentBaseURI = documentBase.String() } else { root.documentBaseURI = "" }
 	return walk(root, documentBase)
 }
 
@@ -143,4 +144,24 @@ func classifyURIReference(raw, effectiveBase, documentBase string) resolvedURIRe
 		result.kind = uriReferenceExternal
 	}
 	return result
+}
+
+
+// svgNodeLocalFragmentReference resolves an element reference in the context
+// of its XML Base and the identity of the containing SVG document. It returns
+// an ID only when the URI identifies this document; external resources are
+// never accidentally looked up in the local ID table.
+func svgNodeLocalFragmentReference(node *svgNode, raw string) string {
+	if node == nil {
+		return ""
+	}
+	root := node
+	for root.parent != nil {
+		root = root.parent
+	}
+	resolved := classifyURIReference(raw, node.effectiveBaseURI, root.documentBaseURI)
+	if resolved.kind != uriReferenceLocalFragment {
+		return ""
+	}
+	return resolved.fragment
 }
