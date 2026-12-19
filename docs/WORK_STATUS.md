@@ -100,3 +100,11 @@ Last updated: 2026-12-20
 
 - Re-evaluated the two-stage linearRGB path: arithmetic output is converted back to encoded sRGB between primitives, including the zero-alpha stored RGB, then component transfer decodes and re-encodes it. A linear-light component of 0.5 therefore yields encoded red byte 188, not 128. Corrected the public Render test oracle accordingly in `filter_test.go`.
 - Correction commit: `4d81e75f1b1977b17a3fa8e5e11bd97bf2719e45`. This is a source-level calculation only; runtime verification remains pending.
+
+
+## L2207 — Preserve zero-alpha RGB through no-composite feBlend path (2026-12-20)
+
+- Source audit found `blendFilterSurfacesNoComposite` explicitly zeroed RGB whenever source alpha was zero. This discarded non-zero RGB carried by a valid `feComposite operator="arithmetic"` intermediate, preventing later primitives from revealing that color after changing alpha.
+- Changed the zero-alpha branch to preserve the source's stored RGB components while retaining zero source alpha. Added a case to the existing grouped `TestBlendFilterSurfacesNoCompositeTransparentInputs` test in `filter_test.go`; no new test file.
+- Commits: `caca60f3cd9da659d0de1037cf5e740ec5b4ac5c` (fix), `e634cf58a06463dbfa0fd802fe69931f117a5387` (test).
+- Status: source and regression committed. gofmt, compilation, focused/full Go tests, vet/race, and independent-renderer comparison remain unexecuted. Protocol acceptance and verified coverage percentage unchanged pending runtime evidence.

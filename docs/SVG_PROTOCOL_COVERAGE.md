@@ -15794,3 +15794,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 
 - Expected public Render pixel corrected to `RGBA{188, 0, 0, 255}`: the intermediate crosses the linearRGB-to-sRGB boundary between primitives, then is decoded/re-encoded by component transfer. Correction commit `4d81e75f1b1977b17a3fa8e5e11bd97bf2719e45`; still unexecuted.
+
+
+### L2207 — no-composite blend transparent RGB retention
+
+- Preserves stored RGB when `feBlend no-composite="no-composite"` receives a zero-alpha source. This closes an internal intermediate-surface preservation gap relevant to arithmetic outputs followed by later alpha changes.
+- Grouped regression: `TestBlendFilterSurfacesNoCompositeTransparentInputs` in `filter_test.go`. Commits `caca60f3`, `e634cf58`. Runtime and conformance verification pending; not counted as accepted coverage yet.
