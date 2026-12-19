@@ -3802,3 +3802,10 @@ The five properties do not share one computed-value contract: stop properties ar
 The stop properties are non-inherited by default. Their initial computed values must remain opaque black and 1 respectively; explicit inherit follows the gradient-stop/template inheritance chain, including currentColor context. A future fix must retain custom-property fallback scopes and template-host redirection rather than using a generic filter-property resolver.
 
 **Evidence state:** consumer source trace 100%; cascade gap identified at source level; regression 0%; production fix 0%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Pixel-level impact is not yet independently verified.
+
+
+### L1908 — Gradient stop cascade rollback
+
+- Implemented a stop-specific candidate resolver for stop-color and stop-opacity, preserving cascade metadata through var() substitution and layer rollback. Presentation hints remain lower-priority candidates; author revert and exhausted cascades use non-inherited initial values.
+- Added focused inline rollback, presentation hint, revert, invalid substitution and ordinary override cases in paint_test.go. No new test file.
+- Source-level implementation and test cases added; Go tests, browser comparison and CI verification have not been run. Layered stylesheet, currentColor and href-template regression coverage remain to be expanded before claiming full coverage.
