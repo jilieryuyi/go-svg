@@ -15483,3 +15483,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - `filterPrimitiveDefaultBounds` inverse-maps all four corners and builds the primitive-space AABB; final primitive bounds are transformed forward and clipped to the filter region.
 - Existing tests cover axis-aligned, rotated, skewed and singular transforms, plus negative/fractional transformed regions. L2173–L2175 remain authored-only until executed.
 - No 100% conformance claim is made. CI queue and lack of local network prevent runtime confirmation at this checkpoint.
+
+## 2026-12-19 — Filter Effects attribute-presence audit checkpoint (L2181–L2185)
+
+- Source changes committed through L2184 distinguish omitted attributes from explicitly empty values across ConvolveMatrix, Turbulence, DisplacementMap, shared filter numeric parameters, ComponentTransfer, ColorMatrix, Composite, Morphology, and Blend.
+- The existing `filter_test.go` contains the grouped regressions; no additional test file was created for this increment.
+- These cases remain **authored, not verified**: Go test/vet execution and independent renderer checks have not completed. Latest Go Actions run #17301 is queued and exposes no job steps or diagnostics.
+- Next: validate the current head first; then audit computed `flood-color`/`flood-opacity` and remaining Filter Effects enum/presentation attributes for parity between preflight and raster execution. Only add tests for uncovered normative behavior.
+- No claim of full SVG 1.1 or SVG 2.0 conformance is made.
