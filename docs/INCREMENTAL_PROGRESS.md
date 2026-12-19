@@ -1740,3 +1740,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2033:** cover nested viewport clipping with `preserveAspectRatio` meet/slice/none and verify the resulting clip geometry.
 
+
+
+## L2033 — nested SVG preserveAspectRatio in ClipPath
+
+- Added `TestClipPathNestedSVGPreserveAspectRatioModes` in the existing `engine_viewport_test.go`.
+- Compares full raster output for `xMidYMid meet`, `xMidYMid slice`, and `none` when nested viewBox and viewport aspect ratios differ.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2034:** verify preserveAspectRatio alignment variants (xMin/xMid/xMax and YMin/YMid/YMax) and the placement of meet letterboxing.
+
