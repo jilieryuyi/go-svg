@@ -18634,3 +18634,12 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added seven rendering regressions for ancestor selector inheritance, descendant override isolation, sibling reuse, invalid inherited values, explicit `inherit`, `unset`, and locally computed child dependencies.
 - Source audit confirms `cssCustomPropertyValueWithNode` returns the defining node and variable substitution resolves inherited values against that node.
 - No production edit was justified; runtime tests and browser comparison remain pending.
+
+
+## SVG protocol progress — inherited custom properties on the <use> host (L1870)
+
+- Added an end-to-end pixel-equivalence regression where a custom property declared on an ancestor group is inherited by a <use> host and consumed by geometry in the referenced instance.
+- Kept the regression in the existing svg2image_test.go; no new test file.
+- This isolates the ancestor-to-host-to-instance inheritance path; it does not claim complete <use> shadow-tree style conformance.
+- Runtime execution and independent-browser comparison remain pending.
+- Next: verify nested <use> boundaries and ensure inner instances inherit the correct outer computed custom-property scope without leaking sibling values.
