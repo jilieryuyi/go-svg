@@ -762,3 +762,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - This checks that active reference tracking is released between sibling instances.
 
 **Progress:** regression authored 100%; runtime execution pending; independent browser comparison pending.
+
+
+## L1876 — unresolved reference isolation
+
+- Added a fixture where a reusable group first references a missing fragment, then paints a visible rectangle.
+- Rendered two instances at separate offsets and compared with direct paint.
+- The assertion covers both same-subtree continuation and sibling-instance isolation.
+- Missing local targets are treated as non-rendering references in the current renderer path; no new error contract is assumed.
+
+**Progress:** regression authored 100%; runtime execution pending; browser comparison pending.
