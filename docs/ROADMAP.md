@@ -4,7 +4,7 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions previously failed before assigning a hosted runner (push run #1263). An earlier push run allocated a runner, but both `Test` and `Vet` stopped at package loading because `cmd/svg2image/main.go` imported `github.com/jilieryuyi/svg2image`, which the module graph does not provide. That import was corrected on 2026-12-19; Go run #17234 for the corrected commit is queued, so the fix is not yet CI-verified. The user requires CI failures to be monitored and corrected promptly. Do not weaken or bypass workflows. The previously observed package-loading failure was caused by the CLI importing github.com/jilieryuyi/svg2image while go.mod declares github.com/jilieryuyi/go-svg; the CLI import was corrected on 2026-12-19. Verify the resulting push workflow and address any subsequent failures.
+GitHub Actions has experienced hosted-runner queueing and an earlier package-loading failure caused by a CLI module-path mismatch. The CLI import was corrected on 2026-12-19; the latest current-main checkpoint is recorded below and in `docs/INCREMENTAL_PROGRESS.md`. As of HEAD `b48b9471893270ab7f2c690cdd58c41a986b7487`, push run #17573 (`50524507299`) is pending with no jobs assigned, so the correction and all Go checks remain unverified on this head. Do not weaken or bypass workflows. Inspect current-head Test/Vet logs as soon as a runner starts and fix any reproduced failure.
 
 Current execution policy:
 - Continue implementation directly on `main`; do not create branches or pull requests.
