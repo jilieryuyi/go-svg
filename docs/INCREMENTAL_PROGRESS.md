@@ -2833,3 +2833,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added coverage for both `feDiffuseLighting` and `feSpecularLighting`, including zero/negative scalar and mixed-axis inputs; removed the contradictory zero-is-invalid case.
 - Commits: implementation `871a78c358faeab889132f1806fb6a3f11362f28`; tests `24f5ce1820b8564432d609076c88e3d18bc5c669`.
 - **Verification:** source/test changes committed; suite execution and CI confirmation pending.
+## L2191 — Allow signed surfaceScale values
+
+- Spec defines `surfaceScale` as `<number>` with initial value 1; it does not impose a non-negative constraint. The non-negative restriction is explicit for `diffuseConstant` and `specularConstant`, not `surfaceScale`.
+- Removed `surfaceScale < 0` rejection from parsing, lighting sampling validation, integer/bilinear height sampling, and transformed surface-normal validation. Negative scale now changes height polarity and participates in normal calculation; NaN/Inf remain invalid.
+- Added parser coverage for both lighting primitives and rendering coverage for diffuse/specular paths. Invalid-sampling preflight regressions now use NaN.
+- Commits: parser `588b8875262234afd8ab66f6fb871cc169f84e04`; geometry `4c707aba381bd483068f6891e6d03764c7e0fdae`; tests `ee3314f9bb20ac7b12d634e2159aa47fd78ccc9b`.
+- **Verification:** committed only; runtime and CI confirmation pending.
