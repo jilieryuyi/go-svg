@@ -3064,3 +3064,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Regression:** commits `bdc222f` and `af998fb` add `TestSVGFilterLightingRotatedSobelKernelAtAllImageEdges` to the existing `filter_test.go`. It uses a non-zero-origin planar alpha ramp, quarter-turn rotation, and checks the independently derived plane normal at every pixel, including all edges and corners. The ramp stays within the 8-bit alpha range. No production change pending test evidence.
 - **Plan status:** rotated boundary regression authoring 100%; production behavior verdict pending execution; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **Next:** run the L2212 case as soon as a runner is available. If it fails, replace device-edge table selection with support-aware affine edge handling while preserving the exact SVG 1.1 tables for axis-aligned transforms; add quarter-turn and shear reference cases before accepting a production change.
+
+
+## 2026-12-20 — L2213 sheared anisotropic Sobel boundary coverage
+
+- **Regression:** commit `b593e5a` adds `TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges` to the existing `filter_test.go`. It exercises a non-zero-origin planar alpha field at every pixel with a non-orthogonal affine shear and unequal fractional kernel units, asserting a constant independently derived plane normal. The alpha ramp remains within 8-bit range.
+- **Purpose:** combine the previously separate affine-shear and anisotropic-kernel edge checks. The test is intended to expose any mismatch between device-edge/corner coefficient selection and transformed sampling support; it is not yet evidence of a production defect until executed.
+- **Plan status:** sheared anisotropic boundary regression authoring 100%; production verdict pending test execution; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **Next:** obtain an Actions runner result for L2212/L2213, then derive support-aware coefficients from the actual transformed sample footprint if the independent plane tests fail. Preserve normative SVG 1.1 coefficient tables for identity/axis-aligned cases and add targeted comparisons before modifying production logic.
