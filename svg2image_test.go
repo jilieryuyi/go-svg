@@ -2482,15 +2482,9 @@ func TestCSSCustomPropertiesAcrossNestedUseInstances(t *testing.T) {
 		assertSame("outer custom property through nested use", got, want)
 	})
 	t.Run("inner use override is local to nested instance", func(t *testing.T) {
-		got := render(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">` + defs + `
-			<use href="#nested" x="4" y="4" style="--corner:8px"/>
-			<use href="#nested" x="36" y="4" style="--corner:8px">
-				<set attributeName="visibility" to="visible"/>
-			</use>
-		</svg>`)
 		// The nested target's inner <use> is intentionally overridden through
 		// a second, independent definition so the two instance scopes differ.
-		got = render(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">
+		got := render(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">
 			<defs>
 				<rect id="rounded" width="20" height="20" style="rx:var(--corner); ry:var(--corner)" fill="red"/>
 				<g id="outer"><use href="#rounded"/></g>
