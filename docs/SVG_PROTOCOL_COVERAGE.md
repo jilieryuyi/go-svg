@@ -14784,3 +14784,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapFractionalSampleKeepsPremultipliedSource` to the existing `filter_test.go`.
 - Covers fractional displacement from a partially transparent map pixel and premultiplied bilinear interpolation of the displaced source at a transparent edge.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2069 — Public partial-alpha displacement, color space, and crop parity
+
+- Added `TestSVGFilterDisplacementMapPartialAlphaLinearRGBCropMatchesFullRender`.
+- Public `Render` coverage includes 50%-opacity fractional map region, sRGB/linearRGB channel conversion, full-versus-cropped per-pixel parity, and a source edge that distinguishes displacement values.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. CI currently fails before package tests because the CLI imports a mismatched module path; no conformance claim.
