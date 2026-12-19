@@ -18,6 +18,8 @@ Filter Effects primitive input/subregion propagation and cross-primitive composi
 |---|---|---:|---:|---:|---:|---:|---:|
 | L2058 | Downstream primitive receives clipped named intermediate; implicit/explicit input equivalence | Existing path under probe; no production change asserted | 100% | 0% | 0% | 0% | 0% |
 
+L2058 regression: `filter_chain_region_test.go`, committed directly to `main` (commit `99e1282089038aef25a044958bbe13aa0717715a`). A separate focused file was used because the existing consolidated `filter_test.go` is extremely large and the remote contents API only permits whole-file replacement; this avoids a risky full-file rewrite. The test remains unexecuted.
+
 ## Next queue
 
 1. L2059: verify the upstream named-result subregion remains clipped when the downstream primitive has a larger explicit subregion and performs a second operation.
