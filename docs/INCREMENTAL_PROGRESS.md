@@ -1321,3 +1321,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100% for the focused inheritance path; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** this is source-level coverage only. Gradient/pattern paint servers, transformed target/clipping composition, and cascade-priority edge cases remain open.
 - **Next L1978:** cover gradient and Pattern paint-server inputs through the same positive-filterRes materialization path, including target transforms and clipping only where existing fixtures reveal a genuine gap.
+
+## L1978 — positive-filterRes Gradient / Pattern Paint inputs
+
+- Added one grouped public-Render test, `TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern`, in the existing `filter_test.go`; no new test file.
+- FillPaint and StrokePaint each exercise a userSpaceOnUse linear Gradient under anisotropic positive `filterRes`; directional pixel samples verify red-to-blue progression.
+- FillPaint and StrokePaint each exercise a repeating userSpaceOnUse Pattern; pixel samples verify opaque marks and transparent tile gaps survive the paint-only clone/materialization path.
+- **Status:** implementation-path audit 100%; regression source authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; transformed target/paint-server cases 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** source-level test evidence only. Gradient inheritance/href, radial gradients, objectBoundingBox mapping, Pattern content transforms, nested patterns, clipping interactions, and runtime execution remain to be audited. Do not count these four fixtures as complete paint-server conformance.
+- **Next L1979:** audit Gradient/Pattern inheritance and coordinate systems through the positive-filterRes paint-input path; add targeted transformed/objectBoundingBox and inherited href cases only where not already covered by existing general paint tests.
