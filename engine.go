@@ -425,6 +425,7 @@ type svgContentPart struct {
 type svgNode struct {
 	name string
 	effectiveBaseURI string
+	documentBaseURI string
 	namespaceURI string
 	attrs map[string]string
 	deferNestedSVGViewportClip bool
@@ -9113,7 +9114,7 @@ func markerSubtreeHasUnsupportedPaintRegion(n *svgNode, ids map[string]*svgNode,
 	if n.name == "use" {
 		href, ok := n.attrs["href"]
 		if !ok { href = n.attrs["xlink:href"] }
-		id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+		id := svgNodeLocalFragmentReference(n, href)
 		if id == "" || ids[id] == nil { return true }
 		if useStack == nil { useStack = make(map[string]bool) }
 		if useStack[id] { return true }
@@ -9567,7 +9568,7 @@ func markerSubtreeHasNestedClipPath(root *svgNode, ids map[string]*svgNode, refe
 		if n.name == "use" {
 			href, ok := n.attrs["href"]
 			if !ok { href = n.attrs["xlink:href"] }
-			id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+			id := svgNodeLocalFragmentReference(n, href)
 			if id != "" {
 				target := ids[id]
 				if target != nil {
@@ -9928,7 +9929,7 @@ func nodeGeometryBoundsForUseInstance(n *svgNode, ids map[string]*svgNode, useSt
 	if !hasHref {
 		href = n.attrs["xlink:href"]
 	}
-	id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+	id := svgNodeLocalFragmentReference(n, href)
 	if id == "" || useStack[id] {
 		return bounds, nil
 	}
@@ -10160,7 +10161,7 @@ func svgSubtreeHasSupportedPaintBounds(n *svgNode, parent svgStyle, ids map[stri
 		}
 		href, ok := n.attrs["href"]
 		if !ok { href = n.attrs["xlink:href"] }
-		id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+		id := svgNodeLocalFragmentReference(n, href)
 		target := ids[id]
 		if id == "" || target == nil || stack[id] {
 			return false
@@ -10278,7 +10279,7 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 		if !hasHref {
 			href = n.attrs["xlink:href"]
 		}
-		id:=parseSVGLocalFragmentReference(strings.TrimSpace(href))
+		id:=svgNodeLocalFragmentReference(n, href)
 		if id!=""&&!useStack[id] {
 			if activeSVGReferenceDepth(useStack, nil, budget) >= maxSVGReferenceDepth { return b, ErrDocumentTooComplex }
 			target:=ids[id]
@@ -10343,7 +10344,7 @@ func svgClipPathUseHasDirectGeometryReference(n *svgNode, ids map[string]*svgNod
 	if !ok {
 		href = n.attrs["xlink:href"]
 	}
-	id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+	id := svgNodeLocalFragmentReference(n, href)
 	target := ids[id]
 	if target == nil || target.namespaceURI != svgNamespaceURI {
 		return false
@@ -12496,7 +12497,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if !hasHref {
 			href = n.attrs["xlink:href"]
 		}
-		id:=parseSVGLocalFragmentReference(strings.TrimSpace(href))
+		id:=svgNodeLocalFragmentReference(n, href)
 		target:=ids[id]
 		if id!="" && target!=nil && !useStack[id] {
 			if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
@@ -12768,7 +12769,7 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 				if !hasHref {
 					href = node.attrs["xlink:href"]
 				}
-				id := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+				id := svgNodeLocalFragmentReference(n, href)
 				if id != "" && !useStack[id] {
 					if target := ids[id]; target != nil {
 						// This predicate cannot return an error to its caller. At
