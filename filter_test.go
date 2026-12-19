@@ -9806,6 +9806,37 @@ func TestApplyComponentTransferRePremultipliesAfterAlphaTransfer(t *testing.T) {
 	}
 }
 
+// TestApplyComponentTransferRevealsTransparentArithmeticRGBWhenAlphaChanges
+// verifies that a later alpha transfer can make a zero-alpha arithmetic
+// intermediate visible without losing its independently stored RGB channels.
+func TestApplyComponentTransferRevealsTransparentArithmeticRGBWhenAlphaChanges(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	copy(src.Pix, []byte{128, 64, 32, 0})
+	functions := [4]componentTransferFunction{
+		{kind: "identity"},
+		{kind: "identity"},
+		{kind: "identity"},
+		{kind: "linear", slope: 1, intercept: 1},
+	}
+	for _, tc := range []struct {
+		name      string
+		linearRGB bool
+	}{
+		{name: "sRGB", linearRGB: false},
+		{name: "linearRGB", linearRGB: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(src.Bounds())
+			applyComponentTransferInColorSpace(dst, src, functions, tc.linearRGB)
+			got := dst.RGBAAt(0, 0)
+			want := color.RGBA{R: 128, G: 64, B: 32, A: 255}
+			if got != want {
+				t.Fatalf("component transfer result from transparent arithmetic RGB = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
+
 func TestApplyComponentTransferKeepsZeroAlphaRGBTransparent(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	// RGB bytes must be zero for a transparent premultiplied input.
