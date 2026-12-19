@@ -1017,3 +1017,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - `revert-layer` remains handled by candidate rollback in `resolveCSSCascadeCandidates`; it is not treated as the same operation as `revert`.
 
 **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
+
+## L1900 — revert-layer importance-tier rollback
+
+- Found that `resolveCSSCascadeCandidates` filtered the reverted layer without checking `candidate.important`.
+- This could incorrectly discard normal declarations in the same layer when the winning `revert-layer` declaration was important, or normal inline declarations when an important inline declaration was rolled back.
+- Updated rollback filtering to preserve candidates from the other importance tier, while still removing same-tier declarations from the reverted stylesheet layer or inline step.
+- Added `TestCSSRevertLayerPreservesOtherImportanceTier` to `paint_test.go`: important stylesheet rollback retaining same-layer normal; important inline rollback retaining normal inline; and important inline rollback exposing stylesheet important before normal inline.
+- No extra test file created. Runtime execution and browser comparison remain pending.
+
+**Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
