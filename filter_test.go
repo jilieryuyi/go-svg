@@ -49129,7 +49129,7 @@ func TestSVGFilterDisplacementMapDefaultsToAlphaChannel(t *testing.T) {
 			selectorAttr = ` xChannelSelector="` + selector + `"`
 		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
-			<defs><filter id="f" x="-4" y="-2" width="3" height="2">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="-4" y="-2" width="20" height="12">
 				<feFlood flood-color="#808080" result="map"/>
 				<feDisplacementMap in="SourceGraphic" in2="map" scale="4"` + selectorAttr + ` yChannelSelector="A"/>
 			</filter></defs>
