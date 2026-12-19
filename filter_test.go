@@ -47819,3 +47819,57 @@ func TestSVGFilterPositiveFilterResPatternNestedViewportNonzeroViewBoxChildOffse
 		}
 	}
 }
+
+
+// L1996: negative nonzero viewBox origins must apply the signed origin
+// translation consistently to child geometry and objectBoundingBox Pattern.
+func TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginChildOffset(t *testing.T) {
+	render := func(nested bool) image.Image {
+		var target string
+		if nested {
+			target = `<svg x="8" y="6" width="12" height="8" viewBox="-3 -2 6 2" preserveAspectRatio="xMidYMid meet">
+				<rect x="-2" y="-1.5" width="3" height="1" fill="url(#contextual)"/>
+			</svg>`
+		} else {
+			// x: 8+(-2-(-3))*2=10; y: 8+(-1.5-(-2))*2=9.
+			// The negative viewBox origin maps this offset child to
+			// the same 6x2 output geometry as the positive-origin case.
+			target = `<rect x="10" y="9" width="6" height="2" fill="url(#contextual)"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="28" filterRes="72 56">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 36, Height: 28})
+		if err != nil {
+			t.Fatalf("Render nested=%v negative viewBox origin child-offset Pattern: %v", nested, err)
+		}
+		return img
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("nested negative-origin bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+				t.Fatalf("nested negative viewBox origin child-offset Pattern differs at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+			}
+		}
+	}
+	for _, point := range [][2]int{{9, 10}, {16, 10}, {12, 8}, {12, 11}} {
+		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("negative-origin child-offset exterior pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
