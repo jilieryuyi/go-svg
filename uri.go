@@ -108,8 +108,8 @@ func classifyURIReference(raw, effectiveBase, documentBase string) resolvedURIRe
 		resolved = base.ResolveReference(ref)
 	}
 	fragmentRaw := ref.Fragment
-	if ref.RawFragment != "" {
-		fragmentRaw = ref.RawFragment
+	if hash := strings.IndexByte(raw, '#'); hash >= 0 {
+		fragmentRaw = raw[hash+1:]
 	}
 	fragment, err := url.PathUnescape(fragmentRaw)
 	if err != nil || !utf8.ValidString(fragment) {
