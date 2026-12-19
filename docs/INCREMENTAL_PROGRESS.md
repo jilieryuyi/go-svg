@@ -1638,3 +1638,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Implementation, regression, and planning updates are committed remotely. Formatting, compilation, and execution have not been run in this edit session; no pass is claimed.
 - GitHub Actions package-loading failures remain non-blocking per project instruction and are not counted as feature-test results.
+
+
+## L2013 — ClipPath child visibility and display contribution
+
+- Added \`TestClipPathInvisibleChildrenDoNotContribute\` for display:none, visibility:hidden, and visibility:collapse child geometry.
+- Added \`TestClipPathUseVisibilityAppliesToInstance\` for hidden/collapsed use instances and an explicit visible override of inherited hidden visibility.
+- **Status:** regression authoring 100%; implementation change 0% (pending runtime evidence); gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L2014:** audit clipPath ancestor property inheritance versus the referencing element, then verify inherited visibility, clip-rule, fill-rule, and custom properties at the clipPath resource boundary.
+
+### L2013 verification update
+
+- Tests and planning records are committed remotely. No local Go runtime was available in this edit session; no test pass is claimed.
+- GitHub Actions package-loading failures remain non-blocking per project instruction and are not counted as feature-test results.
