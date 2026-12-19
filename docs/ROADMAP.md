@@ -19354,3 +19354,15 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** source and regression test source committed; formatting, compilation, focused/full test execution, and pixel-level renderer comparison pending.
 - **Remaining gap:** feTurbulence baseFrequency/stitchTiles coordinate mapping, comprehensive feImage and nested-filter behavior, BackgroundImage/Alpha and paint-server inputs, DropShadow support expansion, and all non-local dependency cases still require verification.
 - **Next L1968:** audit feTurbulence frequency and phase mapping under non-identity Raster transforms; reject transforms the current separable noise implementation cannot represent rather than silently changing the noise field.
+
+
+### L1968 — feTurbulence filterRes frequency and phase mapping
+
+- Added Raster-space frequency scaling for feTurbulence so a changed filterRes sampling density preserves the same device-space noise frequency.
+- Added Raster-origin phase offsets so non-zero filter-region origins do not shift the generated noise field.
+- Updated stitchTiles wrap-origin calculations to include the mapped phase offset.
+- The current separable noise implementation explicitly rejects non-axis-aligned Raster mappings rather than silently approximating rotated/sheared noise.
+- Added focused coordinate-equivalence and public-renderer positive-filterRes turbulence regressions, including stitchTiles.
+- **Status:** source and regression test source committed; formatting, compilation, focused/full test execution, and independent-renderer comparison pending.
+- **Remaining gap:** validate all filter primitive input support and allocation ownership end-to-end, especially DropShadow and non-local inputs; compare stitched turbulence output with a non-filterRes reference at equivalent device sampling.
+- **Next L1969:** audit DropShadow dependency support and auxiliary input lifetimes under positive filterRes; add tests for named inputs, multiple consumers, and non-zero device origins.
