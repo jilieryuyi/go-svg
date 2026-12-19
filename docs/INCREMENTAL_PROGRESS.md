@@ -3678,3 +3678,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No manual dispatch, local Go execution, test/vet/race run, or independent renderer comparison was possible in this session. No source-level failure log exists, so no speculative production patch was made.
 - **Status:** source/document audit only; implementation and authored-test counts unchanged; executed tests and accepted SVG 1.1 clauses unchanged. Keep the 100% coverage goal unclaimed until the normative denominator and all execution/comparison evidence are established.
 - **Next:** obtain an actual Actions job or a working Go checkout, execute focused Pattern and Filter Effects groups, then full tests/vet/race and renderer comparisons. Fix only defects reproduced by those results.
+
+
+### L58 — Acceptance-document current-head reconciliation (2026-12-20)
+
+- Replaced stale #17234-as-current wording in the Pattern acceptance gates; retained it only as historical CI context.
+- Added the exact current-main checkpoint: HEAD `a3743f703d9c7d4b65b561d65f1e12181d17df0d`, run #17751 / ID `50537653952`, pending with zero jobs and zero completed checks.
+- Confirmed workflow Test/Vet commands and `cancel-in-progress: false`. No workflow dispatch action is exposed in this session, and no Test/Vet log exists to support a source fix.
+- Pattern acceptance remains open; no runtime validation, independent-renderer comparison, or protocol coverage percentage is claimed.
