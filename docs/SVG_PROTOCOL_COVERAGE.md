@@ -15606,3 +15606,11 @@ The current implementation maps kernel offsets through the affine transform whil
 - Added lattice-aware SpotLight pixel-factor evaluation. The 4×4 limiting-cone coverage samples now have a shared geometry path that samples height in lattice coordinates and maps sample XY positions into device space before evaluating light direction and cone falloff.
 - Added source regressions for identity-grid equivalence against the existing raster helper, affine device-space sample mapping, and invalid geometry.
 - This is preparatory implementation only: the production Lighting dispatch has not yet adopted the lattice-aware helper, so no new protocol feature is marked complete. Runtime test execution and independent-renderer validation remain outstanding.
+
+
+### 2026-12-20 — Production Diffuse/Specular Lighting lattice integration
+
+- Switched the production `feDiffuseLighting` and `feSpecularLighting` dispatch to a shared affine-lattice renderer. Both now generate an alpha height map on the lattice, evaluate Sobel normals in lattice coordinates, map surface positions into device coordinates, evaluate all supported light-source kinds, and resample the result to the primitive raster.
+- Lattice height-map and output surfaces are allocated through the filter invocation's temporary-pixel budget and registered for primitive-local cleanup.
+- Added identity-grid output-equivalence regressions for Diffuse and Specular with DistantLight, PointLight, and SpotLight, plus affine-grid opaque-alpha coverage for Diffuse.
+- This closes the previously documented gap where the production dispatch still used only raster-coordinate renderers. It does **not** establish 100% SVG protocol coverage: broader filterRes/subregion/memory-limit and independent-renderer validation remains open. CI and local runtime tests are not yet confirmed.
