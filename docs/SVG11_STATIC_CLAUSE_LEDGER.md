@@ -3729,3 +3729,9 @@ Audited the CSS custom-property dependency graph and substitution paths. The dep
 Fixed computed-value handling for `stroke-linecap`, `stroke-linejoin`, and `stroke-miterlimit`: author-origin `revert` now resolves to the lower-origin initial values represented by this renderer (`butt`, `miter`, and `4`) rather than incorrectly retaining inherited parent values. Added `TestSVGStrokeRevertUsesInitialValues` in `paint_test.go`, covering both direct `revert` and `var()` fallback-generated `revert`. `revert-layer` remains handled separately by the metadata-preserving candidate rollback.
 
 **Evidence state:** implementation committed; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Note: the renderer's cascade model does not currently model user-origin or UA-origin declarations.
+
+## L1900 — revert-layer rollback respects importance tiers
+
+Corrected `resolveCSSCascadeCandidates` so `revert-layer` removes only declarations in the reverted layer/inline cascade step that share the winning declaration's importance. Candidates from the other importance tier remain available. This preserves normal declarations when an important declaration is rolled back and preserves the important-before-normal ordering for remaining candidates. Added `TestCSSRevertLayerPreservesOtherImportanceTier` in the existing `paint_test.go`, covering stylesheet and inline cases.
+
+**Evidence state:** implementation committed; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
