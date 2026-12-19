@@ -19403,3 +19403,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The regression checks the outer output still uses the original caller backdrop alpha, the original backdrop bytes remain unchanged, and filter/mask/use/clip/reference-scope and temporary-pixel accounting are restored after completion.
 - **Status:** regression source committed; runtime execution remains unverified. This is a focused lifetime/isolation case, not a complete nested-filter conformance claim.
 - **Next L1973:** extend the same nested feImage scenario to BackgroundImage pixel values and failure unwinding, then exercise FillPaint/StrokePaint materialization failures after device-space allocation.
+
+
+### L1973 — Nested feImage BackgroundImage pixel fidelity
+
+- Strengthened `TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot`: the outer filter now consumes `BackgroundImage` through `feComposite` and checks every output pixel against the exact original premultiplied caller backdrop, rather than checking alpha alone.
+- The nested referenced subtree still creates an `enable-background="new"` scope and executes a nested filter reading BackgroundImage; caller backdrop immutability and all resource/reference-scope cleanup assertions remain in place.
+- **Status:** test source committed. Runtime execution is still blocked before package compilation by the existing `cmd/svg2image` module import in Actions; do not count this as a passing regression.
+- **Next L1974:** add failure-unwind coverage for nested feImage rendering and audit paint input surface acquisition/release paths.
