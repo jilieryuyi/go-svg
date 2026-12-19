@@ -128,3 +128,76 @@ func TestSVGFilterMultiInputBlendPreservesDisjointInputBounds(t *testing.T) {
 		}
 	}
 }
+
+ 
+// L2061: feComposite's two-input output must follow the selected
+// Porter-Duff operator while remaining bounded by the actual input surfaces.
+func TestSVGFilterCompositeTwoInputRegionCases(t *testing.T) {
+	tests := []struct {
+		name      string
+		width     int
+		firstX    int
+		firstW    int
+		firstColor string
+		secondX   int
+		secondW   int
+		secondColor string
+		operator  string
+		inside    func(x, y int) bool
+		want      color.RGBA
+	}{
+		{
+			name: "over unions disjoint inputs",
+			width: 14, firstX: 1, firstW: 2, firstColor: "red",
+			secondX: 10, secondW: 2, secondColor: "lime", operator: "over",
+			inside: func(x, y int) bool { return y >= 1 && y < 3 && ((x >= 1 && x < 3) || (x >= 10 && x < 12)) },
+		},
+		{
+			name: "in keeps only overlapping input area",
+			width: 10, firstX: 1, firstW: 4, firstColor: "red",
+			secondX: 3, secondW: 4, secondColor: "lime", operator: "in",
+			inside: func(x, y int) bool { return x >= 3 && x < 5 && y >= 1 && y < 3 },
+			want: color.RGBA{R: 255, A: 255},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="` + strconv.Itoa(tt.width) + `" height="6">
+				<defs><filter id="composite-region" filterUnits="userSpaceOnUse" x="0" y="0" width="` + strconv.Itoa(tt.width) + `" height="6" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+					<feFlood flood-color="` + tt.firstColor + `" x="` + strconv.Itoa(tt.firstX) + `" y="1" width="` + strconv.Itoa(tt.firstW) + `" height="2" result="first"/>
+					<feFlood flood-color="` + tt.secondColor + `" x="` + strconv.Itoa(tt.secondX) + `" y="1" width="` + strconv.Itoa(tt.secondW) + `" height="2" result="second"/>
+					<feComposite in="first" in2="second" operator="` + tt.operator + `" x="0" y="0" width="` + strconv.Itoa(tt.width) + `" height="6"/>
+				</filter></defs>
+				<rect width="` + strconv.Itoa(tt.width) + `" height="6" fill="white" filter="url(#composite-region)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: tt.width, Height: 6})
+			if err != nil {
+				t.Fatalf("Render(feComposite operator=%s): %v", tt.operator, err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < tt.width; x++ {
+					got := img.RGBAAt(x, y)
+					inside := tt.inside(x, y)
+					if !inside {
+						if got.A != 0 {
+							t.Errorf("pixel outside %s output region at (%d,%d) = %#v, want transparent", tt.operator, x, y, got)
+						}
+						continue
+					}
+					if tt.operator == "over" {
+						wantRed := x >= tt.firstX && x < tt.firstX+tt.firstW
+						if wantRed && (got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240) {
+							t.Errorf("source pixel (%d,%d) = %#v, want opaque red", x, y, got)
+						}
+						if !wantRed && (got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240) {
+							t.Errorf("destination pixel (%d,%d) = %#v, want opaque green", x, y, got)
+						}
+					} else if got != tt.want {
+						t.Errorf("intersection pixel (%d,%d) = %#v, want %#v", x, y, got, tt.want)
+					}
+				}
+			}
+		})
+	}
+}
