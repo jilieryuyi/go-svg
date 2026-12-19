@@ -45191,8 +45191,25 @@ func TestSVGFilterRasterInvocationOwnsInputsAndResults(t *testing.T) {
 	if got, want := invocation.resultRegions["blurred"], region; got != want {
 		t.Fatalf("named result region = %v, want %v", got, want)
 	}
-	if budget.usedPixels != 192 {
-		t.Fatalf("reserved pixels = %d, want 192", budget.usedPixels)
+	// Reusing a result name replaces the lookup target but retains ownership
+	// of the old surface until the invocation closes.
+	replacement, replacementRelease, err := allocateSVGFilterRasterSurface(context, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replacementRegion := image.Rect(0, 0, 4, 4)
+	if err := invocation.commitPrimitive(replacement, replacementRegion, "blurred", replacementRelease); err != nil {
+		replacementRelease()
+		t.Fatal(err)
+	}
+	if got, err := invocation.lookup("blurred"); err != nil || got != replacement {
+		t.Fatalf("overwritten named result = %p, %v; want %p", got, err, replacement)
+	}
+	if got, want := invocation.resultRegions["blurred"], replacementRegion; got != want {
+		t.Fatalf("overwritten named result region = %v, want %v", got, want)
+	}
+	if budget.usedPixels != 256 {
+		t.Fatalf("reserved pixels = %d, want 256", budget.usedPixels)
 	}
 	invocation.Close()
 	invocation.Close()
