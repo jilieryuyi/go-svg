@@ -21571,3 +21571,31 @@ func TestClipPathDefaultViewBoxTransformOriginKeywordAndLengthEquivalence(t *tes
 		}
 	}
 }
+
+
+// L2029: nested Group transforms inside a clipPath must compose in the same
+// order as the equivalent transform list on one Group.
+func TestClipPathNestedGroupTransformsMatchCombinedTransform(t *testing.T) {
+	render := func(groups string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+			<defs>
+				<clipPath id="clip">
+					` + groups + `
+				</clipPath>
+			</defs>
+			<rect width="100" height="60" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(clipPath group transforms %q): %v", groups, err)
+		}
+		return img
+	}
+
+	nested := render(`<g transform="translate(12 8)"><g transform="scale(2 1.5)"><rect x="3" y="4" width="12" height="10"/></g></g>`)
+	combined := render(`<g transform="translate(12 8) scale(2 1.5)"><rect x="3" y="4" width="12" height="10"/></g>`)
+	if !bytes.Equal(nested.Pix, combined.Pix) {
+		t.Fatal("nested Group translation and non-uniform scaling differ from the equivalent combined transform list")
+	}
+}
