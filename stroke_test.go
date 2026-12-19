@@ -1158,3 +1158,35 @@ func TestPathLengthCalibrationPreservesNegativeAndMultiPeriodDashOffset(t *testi
 		})
 	}
 }
+
+// L1892: every subpath starts its dash pattern at the same authored phase.
+// Rendering two subpaths in one path must match rendering those geometries
+// as separate path elements with identical stroke styling.
+func TestStrokeDashPatternRestartsAtEachSubpath(t *testing.T) {
+	render := func(paths string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="12" viewBox="0 0 40 12">` +
+			paths + `
+		</svg>`)
+		img, err := Render(source, Options{Width: 40, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+	style := `fill="none" stroke="black" stroke-width="2" stroke-linecap="butt"
+		stroke-dasharray="3 2" stroke-dashoffset="1"`
+	combined := render(`<path d="M2 5 H12 M22 5 H32" ` + style + `/>`)
+	separate := render(`<path d="M2 5 H12" ` + style + `/>
+		<path d="M22 5 H32" ` + style + `/>`)
+	if !bytes.Equal(combined.Pix, separate.Pix) {
+		for y := 0; y < combined.Bounds().Dy(); y++ {
+			for x := 0; x < combined.Bounds().Dx(); x++ {
+				if combined.RGBAAt(x, y) != separate.RGBAAt(x, y) {
+					t.Fatalf("dash phase did not restart at second subpath: combined %#v, separate %#v at (%d,%d)",
+						combined.RGBAAt(x, y), separate.RGBAAt(x, y), x, y)
+				}
+			}
+		}
+	}
+}
