@@ -1,6 +1,6 @@
 # Filter Effects conformance gap inventory
 
-Date: 2026-12-16
+Date: 2026-12-20
 
 Status vocabulary:
 - **Authored**: focused source or render tests exist in the repository; this is not evidence that they pass.
@@ -25,10 +25,10 @@ This inventory is a work queue, not a conformance percentage. The project has no
 | feGaussianBlur | Deviation grammar, kernel invariants, sampling, color space, alpha, region clipping | Executed tests and renderer comparison; remaining edge/intermediate precision questions | Partial audit; unverified |
 | feImage | Existing href/resource and placement coverage | External resource/security profile, preserveAspectRatio, input-independent region, color space | Open |
 | feMerge / feMergeNode | Input aggregation, defaults, empty named results, multi-result composition, translucent per-input color-space regression authored | Full node order, duplicate references, invalid/forward refs, execute color-space matrix and compare renderer | Partial audit; unverified |
-| feMorphology | Radius grammar/defaults; zero/omitted/one-axis-zero transparent-black output; positive anisotropic radii; component-wise RGBA extrema; SourceAlpha; finite-surface edges; primitive region; linearRGB/sRGB selection | Execute complete group; rotated/sheared primitive-coordinate kernels are explicitly unsupported; audit infinite constant/tile inputs and periodic boundary interaction; independent renderer comparison | Authored; unverified |
+| feMorphology | Radius grammar/defaults; zero/omitted/one-axis-zero transparent-black output; positive anisotropic radii; component-wise RGBA extrema; SourceAlpha; finite-surface edges; primitive region; linearRGB/sRGB selection; deque and full RGBA rectangular-window oracles; named-result-to-feTile chains | Execute complete group; rotated/sheared primitive-coordinate kernels are explicitly unsupported; audit infinite constant/tile inputs and periodic boundary interaction; independent renderer comparison | Authored; unverified |
 | feOffset | Existing defaults, fractional/negative offsets, and input/primitive region coverage | Fractional resampling must remain independent of color-interpolation-filters (L182 regression added); verify all edge/alpha cases and renderer behavior | Partial audit; unverified |
 | feSpecularLighting | Existing parser/lighting source coverage | Normative lighting equation, specularExponent, lights, color-space and pixel oracle | Open |
-| feTile | Input-region selection, periodic copy, empty input clearing | Non-origin/negative-coordinate phase, named-result and filter-region combinations, renderer comparison | Partial audit; unverified |
+| feTile | Input-region selection, periodic copy, empty input clearing; negative destination origin, clipped source region, non-square named-result periods, output-subregion phase, partial SourceAlpha | Execute complete group; remaining infinite-input/region interactions and independent renderer comparison | Authored; unverified |
 | feTurbulence | Existing parameter/parser coverage | Stitching, fractalNoise/turbulence, seed/octaves, color-space, region and reference image oracle | Open |
 
 ## Cross-cutting contracts
@@ -43,7 +43,7 @@ This inventory is a work queue, not a conformance percentage. The project has no
 
 ## Priority queue
 
-- P0: execute all authored filter tests and fix compile/runtime failures; preserve CI as non-blocking if its unrelated environment remains broken.
+- P0: obtain an executing CI runner and execute all authored filter tests; fix demonstrated compile/runtime failures. Keep CI as a release gate; if hosted execution is blocked, report the infrastructure limitation without waiving validation.
 - P1: close color-interpolation-filters and filter-region × primitive-subregion matrices across all implemented primitives.
 - P2: complete morphology/feTile periodic and infinite-extent semantics; displacement and convolution boundary reference cases.
 - P3: complete turbulence, lighting, feImage external-resource, and SVG 1.1 background-input acceptance.
@@ -435,3 +435,10 @@ L2233 update (2026-12-20): added `TestSVGFilterMorphologyNamedResultTileHonorsOu
 
 
 L2234 update (2026-12-20): extended built-in feTile/SourceAlpha coverage in the existing filter_test.go with TestSVGTileBuiltInSourceAlphaPreservesPartialOpacity. The fixture uses a half-opacity source shape and asserts that SourceAlpha remains black with approximately 128 alpha inside the source geometry and transparent outside. This supplements the existing opaque SourceAlpha fixture; it does not independently validate all built-in input coordinate-space cases. Authored/source-reviewed only; Actions has remained pending without assigned jobs.
+
+
+## L2256 update (2026-12-20)
+
+- Reconciled the feMorphology and feTile rows with the consolidated `filter_test.go` inventory: deque/full-rectangle oracles, finite-surface corners, negative destination phase, clipped source region, named-result/non-square periods, output-subregion phase, and partial SourceAlpha.
+- Status remains Authored; unverified. The tests have not been executed and no independent renderer comparison is claimed.
+- Corrected P0: CI remains a release gate; queue/runner unavailability is an infrastructure limitation, not a reason to waive Test/Vet.

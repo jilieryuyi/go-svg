@@ -5189,3 +5189,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Latest docs-head push run #17945 (ID `50556419971`) exposes one `test` job in `queued` state, with no assigned runner, steps, or logs. Source-head run #17940 (ID `50556274487`) remains pending with zero jobs. Neither provides Test/Vet evidence.
 - Repository gofmt/compiler, focused/full tests, Vet, race/resource checks, independent renderer comparison, and acceptance remain unverified. No clause is accepted and no global coverage percentage is claimed.
 - **Next:** inspect the first actual Test/Vet logs from an executing runner, fix only reproduced failures, and use the resulting execution evidence before expanding the unverified regression inventory.
+
+
+## L2256 — Current Filter inventory and exact-main CI reconciliation (2026-12-20)
+
+- Reconciled the current grouped `filter_test.go` inventory across DisplacementMap, feImage, affine Lighting, Morphology, and feTile. This is a source/test inventory only; none of these additions are promoted to executed or accepted status.
+- Morphology includes finite-surface corner behavior, deque and direct rectangular-window oracles, named-result chaining into feTile, and explicit rejection of rotated/sheared rectangular kernels. Infinite constant/tile input semantics and complete primitive-region interactions remain open.
+- feTile includes negative destination-origin phase, clipping the requested source region before tiling, named-result and non-square periods, output-subregion phase, and partial-alpha SourceAlpha coverage. Execution and independent renderer comparison remain outstanding.
+- Exact latest inspected main HEAD before this note: `cc44ddc1570bdce0e3c3ba873a9f854ac0456ce5`. Push run #17948 (`50556588718`) is pending with zero jobs exposed; run #17945 (`50556419971`) is queued without a runner. No Test/Vet logs exist.
+- CI remains a release gate. Do not classify queued/pending as passing or waive validation; no SVG clause is accepted and no global coverage percentage is claimed.
+- **Next:** secure actual runner execution, inspect Test/Vet diagnostics, fix reproduced failures, then run focused Filter groups, full tests, vet, race/resource checks, and independent renderer comparisons.

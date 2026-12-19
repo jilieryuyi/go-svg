@@ -4,7 +4,7 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest documentation HEAD, `1fb88465c547adf9668ba1a78853a84e93d25ce8`, push run #17945 (`50556419971`) has one `test` job in `queued` state, but no runner has been assigned and no steps or logs are available. The earlier source-head run #17940 (`50556274487`) remains pending without jobs. This is unverified, not passing and not a reproduced source failure. Inspect the exact-head run and its Test/Vet steps before claiming any result. Do not weaken or bypass workflows.
+GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest inspected main HEAD, `cc44ddc1570bdce0e3c3ba873a9f854ac0456ce5`, push run #17948 (`50556588718`) is pending with zero jobs exposed. Earlier run #17945 (`50556419971`) remains queued without an assigned runner or logs. No Test/Vet step has executed. This is unverified, not passing and not a reproduced source failure. Inspect the exact-head run and its Test/Vet steps before claiming any result. Do not weaken or bypass workflows.
 
 Current execution policy:
 - Continue implementation directly on `main`; do not create branches or pull requests.
@@ -18,7 +18,7 @@ Current execution policy:
 ## Current-main validation checkpoint (2026-12-20)
 
 - The branch inventory contains only `main`; development and documentation updates are committed directly to it.
-- Source checkpoint: HEAD `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; exact-source-head push Actions run #17940 (`50556274487`) remains pending without jobs. The latest documentation HEAD `1fb88465c547adf9668ba1a78853a84e93d25ce8` has push run #17945 (`50556419971`) with one `test` job queued but no assigned runner or steps. Neither run provides Test/Vet evidence. This is unverified, not passing and not a reproduced code failure.
+- Latest inspected main HEAD: `cc44ddc1570bdce0e3c3ba873a9f854ac0456ce5`; exact-head push Actions run #17948 (`50556588718`) is pending with zero jobs exposed. Earlier run #17945 (`50556419971`) is queued without an assigned runner or steps. Neither run provides Test/Vet evidence. This is unverified, not passing and not a reproduced code failure.
 - Recent grouped Filter Effects additions in `filter_test.go` cover 2D morphology finite-surface corners and non-origin bounds, periodic `feTile` phase for negative destination bounds and clipped source regions, morphology named-result tiling, non-square tile periods, output-subregion phase, and partial alpha through `SourceAlpha`. No separate test files were added.
 - Morphology's rotated/sheared rectangular-kernel behavior remains explicitly fail-closed (`ErrUnsupportedTransform`); this is a bounded implementation limitation, not full primitive conformance. Infinite constant/tile inputs and broader primitive-region interactions remain open.
 - Lighting Diffuse/Specular production dispatch uses the affine sampling-lattice path. Runtime Go tests, vet/race, and independent renderer comparisons remain outstanding.
@@ -21129,3 +21129,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Corrected production dispatch: if either raster-space radius is zero, clear the output. Do not route one-zero-axis cases through a 1D morphology kernel.
 - Updated grouped public-Render regressions for `0`, `1 0`, `0 1`, and omitted radius; adjusted related SourceAlpha/color-space/gap cases to use positive two-axis radii. No new test file.
 - Morphology remains Authored; unverified. Rotated/sheared kernel transforms and infinite constant/tile inputs remain open. Wait for actual Actions Test/Vet jobs before claiming execution.
+
+
+## 2026-12-20 — Current-main reconciliation (L2256)
+
+- Main-only branch inventory confirmed. Latest inspected HEAD before this reconciliation: `cc44ddc1570bdce0e3c3ba873a9f854ac0456ce5`.
+- Exact-head Actions run #17948 (`50556588718`) is pending with zero jobs exposed. Run #17945 (`50556419971`) is queued without a runner. No test/vet execution logs exist. Preserve the CI gate; queue state is not a pass or source failure.
+- Filter Effects source inventory includes extensive grouped regressions in `filter_test.go` for displacement-map edges/subregions/color-space, feImage references and nested SVG clipping, lighting affine sampling, morphology, and feTile phase. They remain authored/unverified until runner execution.
+- Morphology rotated/sheared rectangular kernels remain intentionally rejected; infinite input semantics and complete primitive-region interactions remain open. No SVG 1.1 acceptance or global 100% claim.
+- Next: do not add more unexecuted duplicate cases. Obtain an executing runner, inspect actual Test/Vet logs, repair demonstrated defects, then execute focused Filter tests and full repository validation.

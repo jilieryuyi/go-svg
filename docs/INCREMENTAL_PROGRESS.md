@@ -15,13 +15,13 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2254 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2256 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
 | Filter Effects | Active; affine Lighting kernel-lattice path integrated, acceptance pending | Production Diffuse/Specular dispatch uses the affine lattice, input/output resampling, lattice Sobel normals, and transformed light evaluation. Omitted-unit spacing resolves to one active raster-pixel step per transformed primitive axis; verify SVG 1.1 pixel-center/origin and affine edge semantics against an independent renderer. Filter arithmetic L2204 and all Go runtime evidence remain pending. See `FILTER_LIGHTING_PLAN.md` L38–L40 and ledger L2232–L2233. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | URI helper micro-check only; repository validation unverified | Go 1.23.2 standalone URI identity helper check passed its expected boundary matrix. Repository gofmt, compile, focused/full tests, vet, race/resource checks remain unverified. |
-| GitHub Actions | Latest docs-head job queued; runner not assigned | Push run #17945 (`50556419971`) targets docs HEAD `1fb88465c547adf9668ba1a78853a84e93d25ce8`; one `test` job exists but remains queued with no runner, steps, or logs. Source-head run #17940 (`50556274487`) remains pending with zero jobs. No Test/Vet evidence exists; do not infer pass/failure from queue state. |
+| GitHub Actions | Exact latest main HEAD pending; no jobs exposed | Push run #17948 (`50556588718`) targets `cc44ddc1570bdce0e3c3ba873a9f854ac0456ce5` and remains pending with zero jobs. Run #17945 (`50556419971`) is queued without a runner or logs. No Test/Vet evidence; do not infer pass/failure from queue state. |
 
 ## Latest increments
 
@@ -3988,3 +3988,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No new source/test edits are made in this increment because no Go test execution is available and the existing module already has a broad source-only morphology/tile inventory. Avoid duplicating unexecuted test cases.
 - **Evidence:** source-reviewed only. Formatting, compile, focused/full Go tests, Vet, race/resource checks, independent-renderer comparison, and clause acceptance remain unverified.
 - **Next:** obtain an executing Runner for #17945 or a newer exact-head run; inspect the actual Test and Vet output, repair reproduced failures, and then resume protocol work with executed evidence.
+
+
+## 2026-12-20 — Current-main Filter inventory and CI checkpoint (L2256)
+
+- Latest inspected main HEAD before this documentation reconciliation: `cc44ddc1570bdce0e3c3ba873a9f854ac0456ce5`; branch inventory contains only `main`.
+- Exact-head Actions run #17948 (`50556588718`) is pending with zero jobs exposed; run #17945 (`50556419971`) remains queued without a runner. No Test/Vet steps or logs exist.
+- Reconciled current `filter_test.go` inventory: displacement-map input/map bounds, four-edge bilinear sampling, fractional scaling and color-space; feImage href precedence, fragment decoding, nested SVG viewBox alignment and primitive-region clipping; affine Lighting lattice, transformed normals and resource-budget restoration; Morphology finite-surface/oracle and explicit unsupported-transform behavior; feTile negative-origin phase, source clipping, named-result and output-subregion phase. All are authored evidence only until executed.
+- Morphology rotated/sheared rectangular kernels remain fail-closed; infinite constant/tile inputs and full primitive-region interactions remain open. No clause acceptance or global SVG percentage changes.
+- **Next:** obtain actual Test/Vet logs before adding more unexecuted tests; fix demonstrated failures, run focused Filter groups and then `go test ./...`, `go vet ./...`, race/resource checks, and independent-renderer comparisons.
