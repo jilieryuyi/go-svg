@@ -3434,6 +3434,6 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 ## 2026-12-20 — L37 CI recovery checkpoint
 
-- Added a manual `workflow_dispatch` trigger and a 30-minute job timeout to the existing Go workflow. Existing `go test ./...`, `go vet ./...`, permissions, and same-ref concurrency remain unchanged.
+- Added a manual `workflow_dispatch` trigger; the 30-minute job timeout is applied in the follow-up correction to the existing Go workflow. Existing `go test ./...`, `go vet ./...`, permissions, and same-ref concurrency remain unchanged.
 - Recent Actions records have pending/cancelled conclusions with empty job lists. The evidence points to unavailable runner/queue execution, not a reproduced Go failure. The latest pending run is the only useful candidate to await; repeated pushes can supersede an older pending run in the same concurrency group.
 - Runtime execution, vet, race, and independent SVG renderer comparison remain unverified. No coverage acceptance percentage is increased.
