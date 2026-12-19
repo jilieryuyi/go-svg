@@ -20620,3 +20620,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commit: `b85bdcedc1f234738fa8717b8abc43853dc12a8e`.
 - **Status:** regression source committed; execution and renderer comparison pending. Not Accepted.
 - **Next L2161:** inspect explicit `opacity: inherit` behavior from a Pattern definition ancestor and verify interaction with Pattern opacity composition; then return to the outstanding Pattern acceptance gates.
+
+
+
+### L2161 — explicit inherited Pattern opacity
+
+- Found that `buildPatterns` reset computed opacity while collecting ancestor styles, which prevented a Pattern's explicit `opacity: inherit` from seeing its immediate definition parent's computed opacity.
+- Removed the premature reset in the definition-collection context. Ordinary descendants remain non-inherited because `styleFor` itself resets opacity to its initial value unless the child explicitly declares `inherit`.
+- Added `TestPatternOpacityExplicitInheritUsesDefinitionParent` to existing `pattern_test.go`, checking a Pattern under `defs opacity="0.5"` renders at approximately 50% alpha.
+- Commits: `2dbae18d5a52889c60a1ca00e4a40adb0a2d5209` (implementation), `bb08f64761a52d06d00d859b0698d8a81baf5895` (test).
+- **Status:** source and regression committed; gofmt, focused/full tests, vet, race, and reference-renderer comparison pending. Not Accepted.
+- **Next L2162:** audit the opacity inheritance change against nested Pattern and ancestor-group composition; then resume remaining Pattern acceptance evidence.
