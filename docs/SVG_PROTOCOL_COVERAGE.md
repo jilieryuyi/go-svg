@@ -13528,3 +13528,13 @@ Status: regression authored; runtime and interoperability evidence pending.
 - [ ] Compare the three cases with an independent browser.
 
 Evidence: `paint_test.go`, `TestSVGStrokeDashArrayVarComputedValueAndFallback`. This is authored source evidence only; runtime acceptance remains pending.
+
+### L1898 — CSS custom-property dependency cycles and nested fallback
+
+- [x] Mutual custom-property cycle falls through to the consuming `var()` fallback.
+- [x] References inside fallback branches participate in cycle detection.
+- [x] Nested fallback expressions resolve recursively when primary variables are missing.
+- [ ] Execute `TestSVGStrokeDashArrayCustomPropertyCyclesAndNestedFallbacks` and adjacent paint/cascade tests.
+- [ ] Compare computed results with an independent browser.
+
+Evidence: `paint_test.go`, `TestSVGStrokeDashArrayCustomPropertyCyclesAndNestedFallbacks`. Source audit and test authoring are complete; runtime acceptance is pending.
