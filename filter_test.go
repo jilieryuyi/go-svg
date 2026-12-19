@@ -54913,3 +54913,27 @@ func TestSVGFilterMorphologyObjectBoundingBoxNegativeOrigin(t *testing.T) {
 		}
 	}
 }
+
+
+func TestConvolvePrimitiveUnitMatrixSkipsBoundsForUserSpaceUnits(t *testing.T) {
+	target := &svgNode{name: "g"}
+	transform := matrix{a: 2, d: 3, e: 5, f: 7}
+	for _, units := range []string{"", "userSpaceOnUse"} {
+		filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": units}}
+		got, err := convolvePrimitiveUnitMatrix(target, filter, transform, map[string]*svgNode{})
+		if err != nil {
+			t.Fatalf("primitiveUnits=%q: %v", units, err)
+		}
+		if got != transform {
+			t.Fatalf("primitiveUnits=%q matrix = %#v, want %#v", units, got, transform)
+		}
+	}
+}
+
+func TestConvolvePrimitiveUnitMatrixRejectsDegenerateObjectBoundingBox(t *testing.T) {
+	target := &svgNode{name: "g"}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "objectBoundingBox"}}
+	if _, err := convolvePrimitiveUnitMatrix(target, filter, identity(), map[string]*svgNode{}); err == nil {
+		t.Fatal("objectBoundingBox primitiveUnits must reject a target without positive-area bounds")
+	}
+}
