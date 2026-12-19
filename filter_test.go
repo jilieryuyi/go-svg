@@ -50608,3 +50608,65 @@ func TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds(t *test
 		})
 	}
 }
+
+
+// L2115: rendered alpha coverage must match the outward-rounded, half-open
+// filter-region bounds after the target CTM is applied. The source geometry
+// deliberately covers the viewport so every transparent pixel is caused by
+// filter-region clipping rather than source geometry.
+func TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha(t *testing.T) {
+	tests := []struct {
+		name      string
+		transform string
+		want      image.Rectangle
+	}{
+		{
+			name:      "translated nonuniform scale",
+			transform: "translate(3.25 2.5) scale(1.5 1.25)",
+			// x=[5.05,9.70), y=[4.25,7.00): outward raster coverage.
+			want: image.Rect(5, 4, 10, 7),
+		},
+		{
+			name:      "horizontal reflection",
+			transform: "translate(12.25 2.5) scale(-1.5 1.25)",
+			// Reflected x=[5.80,10.45), y=[4.25,7.00).
+			want: image.Rect(5, 4, 11, 7),
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+				<defs>
+					<filter id="fractional-clip" filterUnits="userSpaceOnUse"
+						x="1.2" y="1.4" width="3.1" height="2.2"
+						primitiveUnits="userSpaceOnUse">
+						<feOffset in="SourceGraphic" dx="0" dy="0"/>
+					</filter>
+				</defs>
+				<g transform="%s" filter="url(#fractional-clip)">
+					<rect x="-20" y="-20" width="50" height="50" fill="#ffffff"/>
+				</g>
+			</svg>`, tc.transform)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 16, 12
+			img, err := Render([]byte(svg), opts)
+			if err != nil {
+				t.Fatalf("Render transformed fractional filter region: %v", err)
+			}
+
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 16; x++ {
+					inside := image.Pt(x, y).In(tc.want)
+					got := img.RGBAAt(x, y).A
+					if inside && got != 255 {
+						t.Errorf("pixel (%d,%d) alpha = %d, want 255 inside filter bounds %v", x, y, got, tc.want)
+					}
+					if !inside && got != 0 {
+						t.Errorf("pixel (%d,%d) alpha = %d, want 0 outside filter bounds %v", x, y, got, tc.want)
+					}
+				}
+			}
+		})
+	}
+}
