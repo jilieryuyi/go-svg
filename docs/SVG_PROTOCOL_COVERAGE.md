@@ -13407,3 +13407,14 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Execute this regression and related nested Mask/use/Filter tests.
 
 Protocol acceptance remains pending runtime validation.
+
+### pathLength calibration across multiple subpaths (L1889)
+
+- [x] Exercise one path containing multiple open subpaths.
+- [x] Compare path-wide `pathLength` scaling of dash intervals and dash offset with equivalent uncalibrated values.
+- [x] Keep the render regression in the existing `stroke_test.go` module.
+- [ ] Execute the focused L1889 Go regression and related pathLength/stroke-dash tests.
+- [ ] Compare multi-subpath calibration with an independent SVG browser.
+- [ ] Complete the broader pathLength clause audit before claiming feature-family acceptance.
+
+Protocol acceptance remains pending runtime validation; this item does not establish global SVG coverage.
