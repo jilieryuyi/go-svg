@@ -1433,3 +1433,8 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100% for selected transform handoff; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime assertions 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** no claim of exhaustive transform coverage. Nested transforms, transform-origin, singular matrices, cache-key collision/isolation across distinct transformed targets, and renderer differential checks remain open.
 - **Next L1986:** add Pattern cache-isolation assertions for differently transformed and differently sized targets using visibly distinguishable objectBoundingBox content; inspect inverse/singular transform fail-closed behavior.
+
+### L1985 verification update
+
+- GitHub Actions push run [50465145988](https://github.com/jilieryuyi/go-svg/actions/runs/50465145988) completed with failure. The known `cmd/svg2image/main.go` unresolved import has continued to prevent package loading in this repository's `go test ./...` and `go vet ./...` workflow.
+- L1985 transformed StrokePaint pixel assertions therefore remain unexecuted; no runtime pass/fail conclusion is claimed.
