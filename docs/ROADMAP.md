@@ -21034,3 +21034,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - No manual workflow dispatch or retry was performed; the available session actions do not expose a dispatch operation. No workflow gate was weakened.
 - Pattern Phase 1 remains open; Filter Effects acceptance remains pending; SVG Text production work remains gated by Pattern acceptance. The SVG 1.1 100% target remains unmeasured.
 - This checkpoint supersedes older current-status summaries above; their run IDs and waiver notes are historical records, not active exceptions.
+
+
+## Exact-main execution checkpoint — 2026-12-20 (HEAD ed6a0f4)
+
+- Only branch: `main`. Exact HEAD: `ed6a0f41c14432087e4da5956e3be0940cefb5be`.
+- Exact-head push run #17754 (ID `50537760327`) is pending with zero jobs; commit status is pending with zero reported checks. Runs #17747–#17753 were cancelled without exposing jobs.
+- Active workflow still runs `go test ./...` and `go vet ./...`; `cancel-in-progress: false`. Workflow declares `workflow_dispatch`, but no dispatch operation is available in this session. No Test/Vet execution evidence exists.
+- Pattern Phase 1 and Filter Effects acceptance remain open. SVG Text remains gated on Pattern acceptance. No SVG 1.1 total coverage percentage is measured.
+- This checkpoint supersedes older current-run summaries in this roadmap; those are historical only. Do not weaken CI or add unexecuted tests while the execution gate is blocked.
