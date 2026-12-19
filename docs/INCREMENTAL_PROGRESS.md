@@ -1079,3 +1079,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Reviewed lighting primitive and light-source numeric parameters, their XML-attribute status, defaults, range checks, content model, and spotlight cone omission semantics. These numeric parameters correctly remain XML-only; `lighting-color` is handled separately as a CSS presentation property.
 - Added `TestParseSVGFilterLightingKeepsNumericParametersXMLOnly` in the existing `filter_test.go` to ensure CSS style declarations cannot override XML-only values or create an omitted cone angle. Existing tests cover invalid values, ranges, defaults, and child structure. No new test file.
 - No production-code defect confirmed in this pass. Formatting, compilation, Go tests, vet, and browser comparison remain unverified. Next L1922 audits filter region and primitive geometry parameter semantics.
+
+
+## L1922 — Filter objectBoundingBox default-region normalization
+
+- Fixed the default `filterUnits=objectBoundingBox` region: use normalized `(-0.1,-0.1,1.2,1.2)` before applying the target bbox transform, avoiding an erroneous second multiplication by target width/height. Explicit percentages and `userSpaceOnUse` defaults remain unchanged.
+- Added `TestSVGFilterObjectBoundingBoxDefaultRegionUsesNormalizedCoordinates` to the existing `filter_test.go`, covering a non-unit target bbox and the expected 10% expansion on all sides. No new test file.
+- Code and regression test are committed; execution/formatting/compile/vet/browser checks are not yet performed. Next: L1923 primitive subregion default-bound and coordinate conversion audit.
