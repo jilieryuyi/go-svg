@@ -50648,6 +50648,15 @@ func TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds(t *test
 			want: image.Rect(-5, -4, -1, -1),
 		},
 		{
+			name:     "negative fractional bounds under translated skew and nonuniform scale",
+			viewport: image.Rect(-10, -10, 10, 10),
+			target:   map[string]string{"x": "0", "y": "0", "width": "10", "height": "10", "transform": "matrix(1.5 0 1 0.75 -2.25 1.5)"},
+			filter:   map[string]string{"filterUnits": "userSpaceOnUse", "x": "-1.25", "y": "-2.5", "width": "2.5", "height": "3.25"},
+			// The affine transform maps the filter rectangle to
+			// [-6.625,0.375] × [-0.375,2.0625].
+			want: image.Rect(-7, -1, 1, 3),
+		},
+		{
 			name:     "fractional edges clipped by viewport",
 			viewport: image.Rect(0, 0, 8, 8),
 			target:   map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
