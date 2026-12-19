@@ -3717,3 +3717,9 @@ CSS Custom Properties §3.1 specifies that a declaration invalid after variable 
 Added `TestSVGStrokeDashArrayVarComputedValueAndFallback` in the existing `paint_test.go`. It covers a winning variable declaration substituting a negative dash value (including a lower-priority valid declaration that must not be revived), a valid `var()` fallback, and an invalid fallback. No production change was made because the current cascade-resolution and inherited-style fallback path appears to implement this behavior.
 
 **Evidence state:** normative source reviewed; source path audited; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Reference: [CSS Custom Properties §3.1 — Invalid Variables](https://www.w3.org/TR/css-variables-1/#invalid-variables).
+
+## L1898 — stroke-dasharray custom-property dependency cycles
+
+Audited the CSS custom-property dependency graph and substitution paths. The dependency-cycle walker visits references inside fallback branches as well as primary references; the resolver recursively evaluates nested fallback expressions and rejects unresolved/cyclic custom properties. Added `TestSVGStrokeDashArrayCustomPropertyCyclesAndNestedFallbacks` in the existing `paint_test.go`, covering mutual cycles, fallback-branch self-cycles, and nested missing-variable fallbacks. No production change was needed based on source inspection.
+
+**Evidence state:** source audit 100%; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%.
