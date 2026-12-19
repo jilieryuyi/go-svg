@@ -10003,3 +10003,48 @@ func TestUseSymbolUsesFinalDuplicateIDTarget(t *testing.T) {
 		t.Fatalf("symbol use pixel = %#v, want opaque blue from final duplicate symbol", got)
 	}
 }
+
+
+func TestUseHrefResolvesAgainstXMLBaseAndDocumentIdentity(t *testing.T) {
+	tests := []struct {
+		name, rootAttrs, href, baseURI string
+		wantRed bool
+	}{
+		{
+			name: "absolute same-document URI resolves locally",
+			rootAttrs: "",
+			href: "https://example.test/drawing.svg#shape",
+			baseURI: "https://example.test/drawing.svg",
+			wantRed: true,
+		},
+		{
+			name: "fragment under external XML Base is not a local ID",
+			rootAttrs: ` xml:base="https://cdn.example.test/assets/sprite.svg"`,
+			href: "#shape",
+			wantRed: false,
+		},
+		{
+			name: "fragment without any base retains standalone behavior",
+			rootAttrs: "",
+			href: "#shape",
+			wantRed: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"` + tt.rootAttrs + `>
+				<defs><rect id="shape" width="4" height="4" fill="red"/></defs>
+				<use href="` + tt.href + `"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 4, Height: 4, BaseURI: tt.baseURI})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := img.RGBAAt(2, 2)
+			if tt.wantRed && (got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240) {
+				t.Fatalf("pixel = %#v, want opaque red local reference", got)
+			}
+			if !tt.wantRed && got.A != 0 {
+				t.Fatalf("pixel = %#v, want unresolved external reference to remain unpainted", got)
+			}
+		})
+	}
+}
