@@ -20363,3 +20363,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Normative basis: Filter Effects §9.4 states that a negative or zero primitive-subregion width or height disables the primitive; the primitive subregion is a hard clip on its result. See https://www.w3.org/TR/filter-effects/#FilterPrimitiveSubRegion.
 - Status: test source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2132:** compare fractional feImage primitive-subregion edge coverage with an independent SVG implementation; determine whether current outward-rounded raster inclusion matches the required hard-clip semantics before changing production clipping.
+
+### L2132 — percentage-valued feImage primitive subregion clipping
+
+- Added a percentage-coordinate Render regression in the existing `filter_test.go`, preserving the single filter test module.
+- With a 12×10 viewport, the primitive subregion `x=12.5%, y=20%, width=50%, height=50%` resolves to `(1.5, 2, 6, 5)`. A referenced nested SVG paints beyond its viewport using `overflow="visible"`; the test checks retained intersecting raster pixels and transparency beyond all four edges.
+- Normative basis: Filter Effects §9.4 requires intermediate offscreens to include pixels that even partly intersect a primitive subregion, while the subregion hard-clips the primitive result. https://www.w3.org/TR/filter-effects/#FilterPrimitiveSubRegion.
+- Status: test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2133:** verify primitive-subregion clipping after non-identity target transforms and filterRes raster-space mapping; compare against an independent renderer before changing edge coverage.
