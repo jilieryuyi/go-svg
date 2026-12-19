@@ -50102,3 +50102,62 @@ func TestSVGFilterDisplacementMapLinearRGBConvertsRGBSelectorsNotAlpha(t *testin
 		})
 	}
 }
+
+
+// L2105: a fully transparent displacement-map pixel is transparent black,
+// so every channel selector reads zero and applies the negative half-scale offset.
+func TestSVGFilterDisplacementMapZeroAlphaUsesTransparentBlackChannels(t *testing.T) {
+	render := func(selector string) *image.RGBA {
+		t.Helper()
+		var source strings.Builder
+		for x := 0; x < 9; x++ {
+			value := x * 40
+			fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+				x, value, value, value)
+		}
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+			<defs><filter id="zero-alpha-displacement-map" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#ff8040" flood-opacity="0" result="transparent-map"/>
+				<feDisplacementMap in="SourceGraphic" in2="transparent-map" scale="2"
+					xChannelSelector="%s" yChannelSelector="%s"/>
+			</filter></defs>
+			<g filter="url(#zero-alpha-displacement-map)">%s</g>
+		</svg>`, selector, selector, source.String())
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 9, 3
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render zero-alpha selector %s: %v", selector, err)
+		}
+		return img
+	}
+
+	var reference *image.RGBA
+	for _, selector := range []string{"R", "G", "B", "A"} {
+		t.Run(selector, func(t *testing.T) {
+			got := render(selector)
+			// Transparent black supplies channel value zero. With scale 2,
+			// both displacement components are -1 pixel; the ramp therefore
+			// yields gray 120 at the center sample (4,1).
+			sample := got.RGBAAt(4, 1)
+			if sample.A < 250 || sample.R < 116 || sample.R > 124 ||
+				sample.G < 116 || sample.G > 124 ||
+				sample.B < 116 || sample.B > 124 {
+				t.Errorf("%s selector sample = %#v, want opaque gray 120 ±4", selector, sample)
+			}
+			if reference == nil {
+				reference = got
+				return
+			}
+			for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+				for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+					if actual, expected := got.RGBAAt(x, y), reference.RGBAAt(x, y); actual != expected {
+						t.Errorf("%s selector pixel (%d,%d) = %#v, R reference = %#v",
+							selector, x, y, actual, expected)
+					}
+				}
+			}
+		})
+	}
+}
