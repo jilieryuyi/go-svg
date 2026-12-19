@@ -49260,3 +49260,49 @@ func TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels(t *testing.
 		})
 	}
 }
+
+// L2087: a fully transparent map has zero premultiplied RGB and zero Alpha.
+// Every channel selector must therefore produce the same -scale/2 offset.
+func TestSVGFilterDisplacementMapZeroAlphaMapSelectorsAgree(t *testing.T) {
+	render := func(selector string) *image.RGBA {
+		t.Helper()
+		var source strings.Builder
+		for x := 0; x < 9; x++ {
+			value := x * 24
+			fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+				x, value, value, value)
+		}
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+			<defs><filter id="zero-alpha-map" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#ff8040" flood-opacity="0" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="%s" yChannelSelector="A"/>
+			</filter></defs>
+			<g filter="url(#zero-alpha-map)">%s</g>
+		</svg>`, selector, source.String())
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 9, 3
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render(selector=%s): %v", selector, err)
+		}
+		return img
+	}
+
+	alpha := render("A")
+	for _, selector := range []string{"R", "G", "B"} {
+		t.Run(selector, func(t *testing.T) {
+			got := render(selector)
+			if !reflect.DeepEqual(got.Pix, alpha.Pix) {
+				t.Fatalf("%s selector with zero-alpha map differs from Alpha selector", selector)
+			}
+		})
+	}
+
+	// With every map channel equal to zero, x=4 samples the source at x=3.
+	want := uint8(3 * 24)
+	if got := alpha.RGBAAt(4, 1); got.R < want-2 || got.R > want+2 {
+		t.Errorf("zero-alpha map sample at (4,1) = %#v, want source x=3 (R=%d ±2)", got, want)
+	}
+}
