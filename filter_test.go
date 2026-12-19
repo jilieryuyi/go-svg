@@ -1317,7 +1317,7 @@ func TestSVGFilterMorphologyZeroRadiusProducesTransparentBlack(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
-				<defs><filter id="m"><feMorphology operator="dilate" ` + radius + "/></filter></defs>
+				<defs><filter id="m"><feMorphology operator="dilate" ` + radius + `/></filter></defs>
 				<rect x="2" y="2" width="1" height="1" fill="#804020" filter="url(#m)"/>
 			</svg>`)
 			img, err := Render(src, Options{Width: 5, Height: 5})
