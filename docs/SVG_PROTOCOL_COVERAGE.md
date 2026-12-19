@@ -14455,7 +14455,7 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 ## L2015 — ClipPath resource/child clip-path composition
 
-- Added \`TestClipPathResourceAndChildClipPathComposition\`:
+- Added `TestClipPathResourceAndChildClipPathComposition`:
   - clip-path on the clipPath resource intersects the complete child silhouette;
   - clip-path on one child clips that child before its silhouette is OR-combined with a sibling;
   - clip-path on a document ancestor of the clipPath is not inherited by the resource or its children.
