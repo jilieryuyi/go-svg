@@ -21428,3 +21428,30 @@ func TestClipPathObjectBoundingBoxDegenerateTargetIgnoresEffect(t *testing.T) {
 		}
 	}
 }
+
+
+// L2024: clipPath transforms in objectBoundingBox space must compose in
+// normalized coordinates before the target geometry mapping is rasterized.
+func TestClipPathObjectBoundingBoxTransformMatchesEquivalentChildGeometry(t *testing.T) {
+	render := func(clipPathTransform, child string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+			<defs>
+				<clipPath id="clip" clipPathUnits="objectBoundingBox" ` + clipPathTransform + `>` + child + `</clipPath>
+			</defs>
+			<rect x="10" y="8" width="40" height="20" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 40})
+		if err != nil {
+			t.Fatalf("Render(objectBoundingBox clip transform %q): %v", clipPathTransform, err)
+		}
+		return img
+	}
+
+	transformed := render(`transform="translate(0.25 0) scale(0.5 1)"`,
+		`<rect x="0" y="0" width="1" height="1"/>`)
+	equivalent := render("", `<rect x="0.25" y="0" width="0.5" height="1"/>`)
+	if !bytes.Equal(transformed.Pix, equivalent.Pix) {
+		t.Fatal("clipPath translate+scale in objectBoundingBox units differs from equivalent normalized child geometry")
+	}
+}
