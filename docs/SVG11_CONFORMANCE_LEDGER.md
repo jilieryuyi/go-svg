@@ -181,3 +181,60 @@ The SVG 1.1 Chapter 3 model is normative. The renderer's internal implementation
 - SVG 1.1 Second Edition, Chapter 3: https://www.w3.org/TR/SVG11/render.html
 - SVG 1.1 Second Edition, Appendix G: https://www.w3.org/TR/SVG11/conform.html
 - Appendix G explicitly states that an SVG-to-raster transcoder is a viewer and that static viewers must support the SVG-static feature set. This is why this library cannot claim full static-viewer conformance merely by excluding scripting and animation.
+
+
+## Appendix O — SVG-static feature-string denominator (2026-12-20)
+
+SVG 1.1 Appendix O.2 is normative. The `SVG-static` feature string expands to the following **23 named feature strings**. A Static SVG Viewer must successfully process and render all language features corresponding to this list. This list is the first finite denominator for the language-feature portion of the target profile; it is not the entire G.8 viewer acceptance denominator (which also includes common viewer criteria).
+
+| # | Feature string suffix | SVG 1.1 scope (summary) | Repository inventory evidence | Initial audit status |
+|---:|---|---|---|---|
+| 1 | `CoreAttribute` | Core attributes and their semantics | XML/parser and common attribute handling | Not clause-audited |
+| 2 | `Structure` | SVG document structure and structural elements | XML document model; `engine.go` | Partial; full element/attribute matrix absent |
+| 3 | `ContainerAttribute` | Container element attributes | Feature inventory has broad container/viewport work | Not clause-audited |
+| 4 | `ConditionalProcessing` | `switch`, `requiredFeatures`, `requiredExtensions`, `systemLanguage` | No complete normative matrix identified | Not inventoried; likely major gap |
+| 5 | `Image` | Embedded image element and image processing | `image_element.go`, `image_element_test.go` | Partial; image-rendering and URI contexts open |
+| 6 | `Style` | Styling properties, CSS and presentation attributes | `paint.go`, CSS parser/cascade; extensive `paint_test.go` and CSS tests | Partial; full property/value/applicability matrix absent |
+| 7 | `ViewportAttribute` | Viewport and viewBox attributes | `engine.go`, viewport/viewBox tests | Partial; full nested viewport and invalid-value matrix absent |
+| 8 | `Shape` | Basic shapes and path geometry | `engine.go`, `path.go`, shape/path tests | Partial; complete geometry grammar and edge matrix absent |
+| 9 | `Text` | SVG text content, layout and positioning | `font.go`, text layout plan and text tests | Partial; complete SVG text and font semantics not established |
+| 10 | `PaintAttribute` | Fill, stroke and paint-server semantics | `paint.go`, `stroke_test.go`, paint tests | Partial; all paint syntax and paint-order semantics not accepted |
+| 11 | `OpacityAttribute` | Opacity and related alpha semantics | `engine.go` compositing; group opacity tests | Implemented-unverified for targeted cases; full property matrix open |
+| 12 | `GraphicsAttribute` | Graphics-related presentation attributes | Paint, transform, clipping and compositing code | Not clause-audited |
+| 13 | `Marker` | Marker element and placement | `marker.go`, `marker_test.go` | Partial; complete markerUnits/viewBox/overflow/context paint matrix open |
+| 14 | `ColorProfile` | Color profiles and ICC-related behavior | Color code and color tests | Not established; ICC/color-profile conformance requires dedicated audit |
+| 15 | `Gradient` | Linear/radial gradients and inheritance | Paint server implementation and gradient tests | Partial; complete spread/transform/href/color interpolation matrix open |
+| 16 | `Pattern` | Pattern paint servers and tiling | Pattern implementation and pattern tests | Partial; tile geometry/units/transform/host parity acceptance open |
+| 17 | `Clip` | Clip paths and clip geometry | Clip implementation and `clip_test.go` | Partial; complete units, transforms, text and edge coverage open |
+| 18 | `Mask` | Mask region/content and compositing | Mask implementation and `mask_test.go` | Partial; luminance, alpha, units and color-space oracle open |
+| 19 | `Filter` | Filter effects and primitive semantics | `filter.go`, `filter_test.go`, filter plans | Partial; known feature and primitive gaps; execution/oracle pending |
+| 20 | `XlinkAttribute` | XLink attributes and reference semantics | Namespace/XLink parser and href matrix tests | Partial; every URI consumer and precedence rule not yet audited |
+| 21 | `Font` | SVG font resources and font semantics | `font.go`, font adapter/tests | Not established; SVG Fonts feature set needs full clause audit |
+| 22 | `Extensibility` | Foreign namespaces and extensibility points | Namespace-aware XML model and namespace tests | Partial; complete XML Namespaces conformance not proven |
+
+**Correction to denominator:** the normative list contains **22** feature strings, not 23. The numbering above is 1–22; use 22 as the count. (The earlier sentence's “23” is superseded by this explicit correction.)
+
+### Denominator and status policy
+
+- Language feature denominator: 22 SVG-static feature strings, with each feature expanded into normative clauses in a later pass. A feature can only be accepted when all applicable clauses are mapped to implementation, tests, executed evidence and independent rendering oracle where observable output is involved.
+- Viewer common-criteria denominator: Appendix G.8 criteria are tracked separately; do not merge them into the 22 language feature count.
+- The current inventory is not complete enough to calculate a meaningful pass percentage: rows marked partial or not inventoried are not passes, and a single feature string can contain many independent requirements.
+- SVG 1.1 feature strings are not interchangeable with SVG 2 feature inventories. SVG 2 additions remain a separate compatibility target and must not inflate or silently alter the SVG 1.1 denominator.
+
+### Immediate feature-string audit order
+
+1. `ConditionalProcessing`, `CoreAttribute`, `Structure`, `ContainerAttribute`: identify every applicable element/attribute and the behavior for unsupported required features.
+2. `Image`, `Style`, `ViewportAttribute`, `Shape`: derive clause-level matrices and missing rendered fixtures.
+3. `Text`, `Font`: reconcile SVG 1.1 text/font semantics with the project's chosen font provider and explicitly bounded profile.
+4. `PaintAttribute`, `GraphicsAttribute`, `OpacityAttribute`, `Marker`: audit property applicability, inherited values and paint/compositing order.
+5. `ColorProfile`, `Gradient`, `Pattern`, `Clip`, `Mask`, `Filter`: complete rendering semantics and reference-oracle acceptance.
+6. `XlinkAttribute`, `Extensibility`: complete URI consumer and XML Namespaces processing matrix.
+
+### XML 1.0 conformance blocker
+
+The current XML regression inventory explicitly includes `TestParseSVGRejectsDocumentTypeDeclarations`. XML 1.0 defines document type declarations and associated grammar. Rejecting every DOCTYPE may be a deliberate safe-input policy, but it cannot be represented as complete XML 1.0 parser support without a documented profile exception or a standards-compatible secure processing strategy. This is a conformance blocker, not merely a missing test. The next implementation decision must preserve XXE/resource safety while distinguishing syntactic XML parsing from external subset/entity resolution; no unsafe entity expansion should be introduced just to increase a conformance score.
+
+### Normative reference
+
+- SVG 1.1 Second Edition, Appendix O.2 Feature Strings: https://www.w3.org/TR/SVG11/feature
+- SVG 1.1 Second Edition, Appendix G.7/G.8 Conformance Criteria: https://www.w3.org/TR/SVG11/conform.html
