@@ -19559,3 +19559,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The nested fixture composes the viewport mapping (child → (10,8), 6x4) with ancestor `translate(2 3) scale(1.5 0.5)`, giving the flattened target (17,7), 9x2.
 - The test compares every pixel with the flattened target, requires visible lime-dominant Pattern paint, and checks transparent exterior samples.
 - **Status:** regression source authored and committed. Test-source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance pending.
+
+
+### L1999 — two nested viewport levels with composed transforms
+
+- **Plan:** add a second nested SVG viewport level beneath an already transformed ancestor; compose each viewport placement, viewBox mapping, and transform-list once, in document order.
+- Compare against a single flattened target with the equivalent final affine mapping; retain contextual Pattern FillPaint through positive `filterRes`.
+- Check complete pixel equality, visible Pattern output, and transparent exterior regions. Add the regression to `filter_test.go`.
+- **Status:** planned; implementation 0%; runtime 0%; independent renderer 0%; acceptance 0%.
