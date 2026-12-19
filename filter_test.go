@@ -45473,14 +45473,15 @@ func TestSVGFilterRasterInvocationCommitsEmptyPrimitiveRegion(t *testing.T) {
 			if invocation.current != surface {
 				t.Fatal("empty primitive result did not become CURRENT")
 			}
-			if !invocation.currentRegion.Empty() {
-				t.Fatalf("CURRENT region = %v, want empty", invocation.currentRegion)
+			wantRegion := tt.region.Intersect(bounds)
+			if invocation.currentRegion != wantRegion {
+				t.Fatalf("CURRENT region = %v, want %v", invocation.currentRegion, wantRegion)
 			}
 			if invocation.results["empty"] != surface {
-				t.Fatal("empty primitive result was not published")
+				t.Fatal("primitive result was not published")
 			}
-			if region, ok := invocation.resultRegions["empty"]; !ok || !region.Empty() {
-				t.Fatalf("named result region = %v (present %v), want present empty region", region, ok)
+			if region, ok := invocation.resultRegions["empty"]; !ok || region != wantRegion {
+				t.Fatalf("named result region = %v (present %v), want %v", region, ok, wantRegion)
 			}
 			if invocation.primitiveCount != 1 {
 				t.Fatalf("primitive count = %d, want 1", invocation.primitiveCount)
