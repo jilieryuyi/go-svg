@@ -15385,3 +15385,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Confirmed existing grouped coverage already tests nested Pattern opacity, ancestor Group opacity composition, and href-derived Pattern opacity inheritance/override.
 - Added one missing boundary regression in existing `pattern_test.go`: explicit `opacity: inherit` must use the immediate Group parent's computed initial value rather than a non-immediate ancestor's opacity.
 - Runtime validation and renderer comparison remain pending; Pattern acceptance remains open.
+
+
+
+## L2163 — href-derived Pattern CSS opacity
+
+- Added grouped regressions for derived Pattern inline and stylesheet opacity overriding href-template opacity. The tests live in existing `pattern_test.go`.
+- Test execution and reference-renderer comparison remain pending; Pattern acceptance remains open.
