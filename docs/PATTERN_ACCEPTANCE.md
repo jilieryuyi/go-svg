@@ -1158,3 +1158,12 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - No manual dispatch or rerun is claimed. The available GitHub action surface in this session does not expose workflow dispatch; the absence of jobs is an execution/infrastructure gap, not passing evidence.
 - All regression inventory rows remain authored/source-level evidence until executed. Pattern Phase 1 remains **OPEN**; no SVG 1.1 clause is newly accepted and no global coverage percentage is claimed.
 - Supersedes the old #17234 / #17747 current-gate wording above; those run references remain historical only.
+
+
+## Exact-main CI checkpoint — 2026-12-20 (HEAD ed6a0f4)
+
+- Current main HEAD: `ed6a0f41c14432087e4da5956e3be0940cefb5be`; branch inventory contains only `main`.
+- Exact-head push run #17754 (ID `50537760327`) is pending with zero jobs and zero reported commit checks. Recent #17747–#17753 runs were cancelled without jobs. No Test/Vet log exists.
+- The workflow still defines `go test ./...` and `go vet ./...`; no workflow dispatch operation is available in this session. No dispatch/retry is claimed.
+- Pattern Phase 1 remains **OPEN**. Implementation and regression inventory are not acceptance evidence until tests execute, normative review completes, resource/race checks pass, and independent-renderer comparison is recorded.
+- This checkpoint supersedes earlier current-run references in this document; historical run IDs remain historical. No SVG 1.1 coverage percentage is increased.
