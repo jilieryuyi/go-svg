@@ -3847,3 +3847,9 @@ engine.go shows nodeProperty delegates to styleProperty. styleProperty selects s
 - Added actual SVG render comparisons for `feDiffuseLighting` and `feSpecularLighting` so `lighting-color` is validated across preflight and raster execution, not only through direct helper calls.
 - Cases: `var(--light)` inherited from the root custom-property environment, and a fallback-generated `revert-layer` that must expose the lower stylesheet layer.
 - Regression code is committed; test execution and browser comparison remain pending.
+
+### L1914 — Filter color-interpolation-filters consumer alignment
+
+Source trace found that the renderer consumer still called `nodeProperty` even though L1905 had introduced a metadata-preserving resolver used by `styleFor`. This bypass could reject a valid `var(--missing, revert-layer)` computed value at filter or primitive scope. `filterColorInterpolation` now resolves the filter style from its inherited parent style, then resolves the primitive style against that result. Regression coverage compares render output for filter-level and primitive-level rollback with explicit lower-layer sRGB.
+
+**Evidence state:** source consumer gap identified and implementation updated; render-level regression authored — unverified; local Go execution 0%; independent browser comparison 0%; formal acceptance 0%. This modern CSS cascade-layer behavior is an extension and must not inflate the SVG 1.1 baseline denominator.
