@@ -1704,3 +1704,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2029:** cover ClipPath transform composition with nested Group transforms, including transform order and non-uniform scaling.
 
+
+
+## L2029 — nested Group transform composition inside ClipPath
+
+- Added `TestClipPathNestedGroupTransformsMatchCombinedTransform` in the existing `engine_viewport_test.go`.
+- Verifies that an outer translation and inner non-uniform scale inside a ClipPath produce the same full raster as the equivalent combined transform list.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2030:** test ClipPath child transforms combined with an active nested SVG viewport/viewBox, including viewport scaling and non-zero viewBox origin.
+
