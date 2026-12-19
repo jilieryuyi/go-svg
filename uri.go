@@ -1,0 +1,146 @@
+package svg2image
+
+import (
+	"fmt"
+	"net/url"
+	"strings"
+	"unicode/utf8"
+)
+
+const xmlBaseAttribute = "{http://www.w3.org/XML/1998/namespace}base"
+
+type uriReferenceKind uint8
+
+const (
+	uriReferenceInvalid uriReferenceKind = iota
+	uriReferenceEmpty
+	uriReferenceLocalFragment
+	uriReferenceExternal
+	uriReferenceUnresolved
+)
+
+type resolvedURIReference struct {
+	kind uriReferenceKind
+	uri *url.URL
+	fragment string
+}
+
+// parseDocumentBaseURI validates the caller-supplied identity of the SVG
+// document. It intentionally performs no I/O.
+func parseDocumentBaseURI(raw string) (*url.URL, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	if raw != strings.TrimSpace(raw) {
+		return nil, ErrInvalidBaseURI
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme == "" || strings.ContainsAny(raw, " \t\r\n") {
+		return nil, ErrInvalidBaseURI
+	}
+	return u, nil
+}
+
+// assignEffectiveBaseURIs computes XML Base inheritance without mutating the
+// authored attribute maps. Relative xml:base values remain relative when no
+// absolute document BaseURI was supplied.
+func assignEffectiveBaseURIs(root *svgNode, documentBase *url.URL) error {
+	if root == nil {
+		return fmt.Errorf("nil SVG root")
+	}
+	var walk func(*svgNode, *url.URL) error
+	walk = func(node *svgNode, inherited *url.URL) error {
+		current := cloneURL(inherited)
+		if authored, ok := node.attrs[xmlBaseAttribute]; ok {
+			parsed, err := url.Parse(authored)
+			if err != nil || strings.ContainsAny(authored, " \t\r\n") {
+				return fmt.Errorf("invalid xml:base %q", authored)
+			}
+			if current == nil {
+				current = parsed
+			} else {
+				current = current.ResolveReference(parsed)
+			}
+		}
+		node.effectiveBaseURI = ""
+		if current != nil {
+			node.effectiveBaseURI = current.String()
+		}
+		for _, child := range node.children {
+			if err := walk(child, current); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	return walk(root, documentBase)
+}
+
+func cloneURL(u *url.URL) *url.URL {
+	if u == nil {
+		return nil
+	}
+	copy := *u
+	return &copy
+}
+
+// classifyURIReference resolves a URI-reference against the referring node's
+// effective base. Only references to the current document may address its ID
+// map; external resources are classified but never loaded.
+func classifyURIReference(raw, effectiveBase, documentBase string) resolvedURIReference {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return resolvedURIReference{kind: uriReferenceEmpty}
+	}
+	ref, err := url.Parse(raw)
+	if err != nil {
+		return resolvedURIReference{kind: uriReferenceInvalid}
+	}
+	var base *url.URL
+	if effectiveBase != "" {
+		base, err = url.Parse(effectiveBase)
+		if err != nil {
+			return resolvedURIReference{kind: uriReferenceInvalid}
+		}
+	}
+	resolved := ref
+	if base != nil {
+		resolved = base.ResolveReference(ref)
+	}
+	fragmentRaw := ref.Fragment
+	if ref.RawFragment != "" {
+		fragmentRaw = ref.RawFragment
+	}
+	fragment, err := url.PathUnescape(fragmentRaw)
+	if err != nil || !utf8.ValidString(fragment) {
+		return resolvedURIReference{kind: uriReferenceInvalid}
+	}
+	result := resolvedURIReference{uri: resolved, fragment: fragment}
+	if fragment == "" {
+		result.kind = uriReferenceUnresolved
+		return result
+	}
+	if documentBase == "" {
+		if ref.Scheme == "" && ref.Host == "" && ref.Path == "" && ref.RawQuery == "" && strings.HasPrefix(raw, "#") {
+			result.kind = uriReferenceLocalFragment
+		} else {
+			result.kind = uriReferenceExternal
+		}
+		return result
+	}
+	doc, docErr := url.Parse(documentBase)
+	if docErr != nil {
+		result.kind = uriReferenceInvalid
+		return result
+	}
+	resolvedResource := cloneURL(resolved)
+	documentResource := cloneURL(doc)
+	resolvedResource.Fragment, resolvedResource.RawFragment = "", ""
+	documentResource.Fragment, documentResource.RawFragment = "", ""
+	if resolvedResource.String() == documentResource.String() {
+		result.kind = uriReferenceLocalFragment
+	} else {
+		result.kind = uriReferenceExternal
+	}
+	return result
+}
