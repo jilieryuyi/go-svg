@@ -45672,3 +45672,75 @@ func TestCompositeSVGFilterDeviceSurfaceRejectsMissingAndZeroOpacityInputs(t *te
 		t.Fatalf("destination after no-op composites = %#v, want transparent", got)
 	}
 }
+
+
+func TestCompositeSVGFilterRasterSurfaceIdentityMatchesDeviceCompositor(t *testing.T) {
+	deviceBounds := image.Rect(3, 5, 7, 8)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 4, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raster := image.NewRGBA(context.rasterBounds())
+	for y := raster.Bounds().Min.Y; y < raster.Bounds().Max.Y; y++ {
+		for x := raster.Bounds().Min.X; x < raster.Bounds().Max.X; x++ {
+			raster.SetRGBA(x, y, color.RGBA{R: uint8(30 + x*20), G: uint8(40 + y*30), B: 90, A: 255})
+		}
+	}
+	got := image.NewRGBA(deviceBounds)
+	scratch := image.NewRGBA(deviceBounds)
+	want := image.NewRGBA(deviceBounds)
+	if err := resampleFilterSurfaceToDevice(scratch, raster, context.rasterSpace); err != nil {
+		t.Fatal(err)
+	}
+	compositeSVGFilterDeviceSurface(want, scratch, deviceBounds, 0.6, nil)
+	if err := compositeSVGFilterRasterSurface(got, raster, image.NewRGBA(deviceBounds), context, deviceBounds, 0.6, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatalf("identity raster compositor differs from device compositor: got %v want %v", got.Pix, want.Pix)
+	}
+}
+
+func TestCompositeSVGFilterRasterSurfaceScaledAndTranslatedMapping(t *testing.T) {
+	deviceBounds := image.Rect(8, 18, 14, 24)
+	filterRegion := image.Rect(10, 20, 14, 24)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, filterRegion, 2, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raster := image.NewRGBA(context.rasterBounds())
+	raster.SetRGBA(0, 0, color.RGBA{R: 240, A: 255})
+	raster.SetRGBA(1, 0, color.RGBA{G: 240, A: 255})
+	raster.SetRGBA(0, 1, color.RGBA{B: 240, A: 255})
+	raster.SetRGBA(1, 1, color.RGBA{R: 240, G: 240, B: 240, A: 255})
+	got := image.NewRGBA(deviceBounds)
+	scratch := image.NewRGBA(deviceBounds)
+	clip := func(x, y float64) bool { return x < 13.5 && y >= 20.5 }
+	if err := compositeSVGFilterRasterSurface(got, raster, scratch, context, filterRegion, 1, clip); err != nil {
+		t.Fatal(err)
+	}
+	if got.RGBAAt(10, 20).A == 0 {
+		t.Fatal("scaled raster did not contribute inside translated filter region")
+	}
+	for _, point := range []image.Point{{8, 20}, {9, 20}, {13, 20}, {10, 19}, {10, 24}} {
+		if got.RGBAAt(point.X, point.Y).A != 0 {
+			t.Fatalf("pixel outside translated region/clip at %v = %#v", point, got.RGBAAt(point.X, point.Y))
+		}
+	}
+	if got.RGBAAt(12, 21).A == 0 {
+		t.Fatal("clip predicate unexpectedly removed an interior scaled-raster pixel")
+	}
+}
+
+func TestCompositeSVGFilterRasterSurfaceRejectsMismatchedBounds(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 4, 4)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 2, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst := image.NewRGBA(deviceBounds)
+	raster := image.NewRGBA(context.rasterBounds())
+	if err := compositeSVGFilterRasterSurface(dst, raster, image.NewRGBA(image.Rect(0, 0, 3, 4)), context, deviceBounds, 1, nil); err == nil {
+		t.Fatal("expected mismatched device scratch bounds to fail")
+	}
+}
