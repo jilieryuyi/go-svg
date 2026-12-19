@@ -5911,3 +5911,37 @@ func TestSVGStrokeDashArrayCustomPropertyCyclesAndNestedFallbacks(t *testing.T) 
 		assertSame("nested fallback", got, want)
 	})
 }
+
+// L1899: author-origin revert reaches the property's initial value when
+// user/UA origin declarations are outside the renderer's cascade model.
+func TestSVGStrokeRevertUsesInitialValues(t *testing.T) {
+	parent := svgStyle{
+		lineCap: "round",
+		lineJoin: "bevel",
+		miterLimit: 9,
+	}
+	for _, tc := range []struct {
+		name, declaration string
+		want string
+		read func(svgStyle) string
+	}{
+		{name: "linecap direct revert", declaration: "stroke-linecap: revert", want: "butt", read: func(s svgStyle) string { return s.lineCap }},
+		{name: "linecap var fallback revert", declaration: "stroke-linecap: var(--missing, revert)", want: "butt", read: func(s svgStyle) string { return s.lineCap }},
+		{name: "linejoin direct revert", declaration: "stroke-linejoin: revert", want: "miter", read: func(s svgStyle) string { return s.lineJoin }},
+		{name: "linejoin var fallback revert", declaration: "stroke-linejoin: var(--missing, revert)", want: "miter", read: func(s svgStyle) string { return s.lineJoin }},
+		{name: "miterlimit direct revert", declaration: "stroke-miterlimit: revert", want: "4", read: func(s svgStyle) string { return strconv.FormatFloat(s.miterLimit, 'f', -1, 64) }},
+		{name: "miterlimit var fallback revert", declaration: "stroke-miterlimit: var(--missing, revert)", want: "4", read: func(s svgStyle) string { return strconv.FormatFloat(s.miterLimit, 'f', -1, 64) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &svgNode{
+				name: "path",
+				namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"style": tc.declaration},
+			}
+			got := tc.read(styleFor(node, parent))
+			if got != tc.want {
+				t.Fatalf("computed value = %q, want initial value %q", got, tc.want)
+			}
+		})
+	}
+}
