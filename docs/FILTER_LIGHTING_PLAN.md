@@ -841,3 +841,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - The lattice bounds are computed by inverse-mapping all four source-raster rectangle corners and outward-rounding. Non-finite, singular, integer-overflow, empty, and over-budget geometry is rejected before any image allocation.
 - Added grouped tests for center anchoring, affine round trips, rotation/shear, reflection, nonuniform scale, invalid transforms, and temporary pixel-budget rejection.
 - **Status:** geometry foundation and tests added; not yet wired into Lighting rendering. Input resampling, lattice Sobel, and output resampling remain outstanding; test execution pending.
+
+
+## L16 — Affine alpha height-map resampling (2026-12-20)
+
+- Added `resampleSVGFilterLightingHeightMap`: each lattice pixel center is mapped back through the affine lattice transform and samples source alpha using the existing transparent-black bilinear sampler.
+- The destination stores alpha-only height data (RGB is zero), preserving non-zero source origins and rotated/sheared sampling geometry.
+- Added grouped tests for affine pixel-center sampling and invalid/nil/mismatched surfaces.
+- **Status:** resampling primitive and tests added, but it is not yet wired into Diffuse/Specular renderers. The independent-lattice Sobel and output-resampling stages remain incomplete; execution pending.
