@@ -14167,3 +14167,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Budget rollback:** added an exhausted temporary-pixel-budget regression for a positive-filterRes DropShadow invocation. It verifies ErrTemporaryPixelLimit and preservation of the caller's pre-existing pixel reservation, background pointer, and recursion stack.
 - **Evidence:** new TestSVGFilterPositiveFilterResBackgroundAlphaNonZeroDeviceOrigin and TestSVGFilterPositiveFilterResBudgetFailureRollsBack in filter_test.go.
 - **Assessment:** test source committed; formatting, compilation, focused/full execution, and late-failure rollback remain unverified. Coverage of BackgroundImage, FillPaint, StrokePaint, nested filter reads, and successful retry is still open. No complete positive-filterRes conformance claim is made.
+
+
+## Incremental conformance evidence — L1971
+
+- **Late failure after allocations:** added `TestSVGFilterPositiveFilterResLateFailureReleasesAndRetries`. The first primitive consumes SourceAlpha and writes a named feOffset result; a later feTurbulence fails because the element transform induces a sheared Raster mapping that the current separable turbulence implementation explicitly rejects.
+- **Cleanup/retry assertions:** the regression checks ErrUnsupportedTransform, complete temporary-pixel reservation release, unchanged caller background and filter recursion state, and a successful valid filter invocation using the exact same budget object.
+- **Assessment:** regression source committed; no local or Actions test execution has yet demonstrated this test passes. The case does not establish complete filterRes behavior for nested feImage/filter or paint-input late failures.
