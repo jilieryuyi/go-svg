@@ -2784,3 +2784,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added one grouped integration test covering downstream `feOffset`, `feComposite`, and `feBlend` consumers of a zero-width explicit empty-merge named result.
 - No production change. Runtime tests, vet, and independent renderer parity remain pending.
 - **Next L2173:** audit downstream input-region union when all named operands are empty, and compare with mixed empty/non-empty operand cases without conflating intentional SourceGraphic inputs with empty-result resurrection.
+
+
+## L2173 — multi-input empty named-result region union
+
+- Confirmed the shared input-region resolver distinguishes defined-empty names from unresolved/forward references, unions actual multi-input regions, and applies the SVG default for omitted `in2` (`SourceGraphic`).
+- Added one grouped table-driven test for `feBlend`, `feComposite`, and `feDisplacementMap`, covering all-empty operands, mixed empty/non-empty operands, and omitted-secondary defaulting.
+- No production change. Runtime tests, vet, and independent renderer parity remain pending.
+- **Next L2174:** verify rendered pixels for mixed empty/non-empty operand pairs and ensure an empty operand cannot erase the visible peer or expand it beyond the peer's region.
