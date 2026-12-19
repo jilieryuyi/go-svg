@@ -286,3 +286,13 @@ Last updated: 2026-12-20
 - Commits: `991f55c61f2831a147d40010c37011fb9eed3a50` (implementation), `9dbc29dfec9c2176bfc08703e6caca35b852ebdf` (regression test); ledger commit follows.
 - Validation remains source review only; Go tests have not been run. CI queue status to be checked at final HEAD.
 - Next: inspect conditional processing through Pattern/Mask/ClipPath child rendering and ensure referenced resource-root attributes do not gate the referencing element; then resume CoreAttribute/Structure.
+
+
+## 2026-12-20 — L2222 Audit conditional processing through resource renderers
+
+- Rechecked resource rendering call paths: Pattern tile content in `pattern.go` and ClipPath geometry in `engine.go` pass content nodes through `renderNode`; Mask content is likewise rendered into a resource surface.
+- Confirmed existing root-reference regression coverage in `TestPatternConditionalAttributesDoNotDisableReference`, `TestMaskConditionalAttributesDoNotDisableReference`, and `TestClipPathConditionalAttributesDoNotDisableReference`.
+- Pattern and Mask tests additionally verify unsupported child-shape `requiredFeatures` suppresses child contribution while root resource attributes do not disable reference. ClipPath test verifies its root test attributes do not disable clipping.
+- Updated the conformance ledger with resource-path/test mapping. This remains source-level review; no Go tests were executed.
+- Commits: `268612bb896fd7c35d2973beef995269b0892d87` (status and prior corrections); resource coverage ledger commit follows.
+- Next: review SVG 1.1 CoreAttribute and Structure clauses, beginning with namespace, xml:base/xml:lang/xml:space, IDs, defs/symbol/use, and root/viewBox behavior.
