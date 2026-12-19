@@ -4246,3 +4246,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: Mask and ClipPath constrain the same target independently; applying both to a nested SVG target must preserve objectBoundingBox Mask mapping, userSpaceOnUse ClipPath mapping, and ancestor transform composition.
 - Added a full-raster equivalence regression against flattened outer-space geometry with the corresponding transformed clip region.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2050 — Mask and Filter region composition on nested SVG
+
+- Clause focus: objectBoundingBox Filter region and Mask region/content remain associated with the same fractional target geometry through nested viewport mapping and ancestor transforms; filter output is constrained by the nested viewport before final raster output.
+- Added a full-raster nested-versus-flattened equivalence regression using Gaussian blur and explicit viewport clipping.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
