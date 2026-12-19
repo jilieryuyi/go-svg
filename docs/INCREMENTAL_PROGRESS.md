@@ -2087,3 +2087,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The regression source and all five planning/coverage records are committed to `main`.
 - GitHub Actions push run `50481954614` was observed in **queued** state at the time of inspection; no result is available yet.
 - Formatting, compilation, focused runtime, full-suite runtime, independent renderer comparison, and acceptance are still unverified. A queued workflow is not a passing test.
+
+
+## L2067 — DisplacementMap premultiplied RGB and alpha selectors
+
+- Added `TestSVGFilterDisplacementMapUnpremultipliesRGBButNotAlpha` to the existing `filter_test.go`.
+- Uses explicitly controlled premultiplied RGBA byte samples to distinguish RGB channel unpremultiplication from alpha-channel selection; also checks that a fully transparent map sample behaves as transparent black.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2068:** verify fractional map-coordinate sampling and interpolation around partially transparent map pixels through the public filter pipeline, rather than only the low-level sampler.
