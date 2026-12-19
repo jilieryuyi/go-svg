@@ -18739,3 +18739,9 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Extended the existing Mask + Filter + ClipPath failure/retry regression to assert render-wide active-reference scope cleanup after nested Filter failure and after successful retry.
 - The test preserves the same parsed resource graph and budget across retry, and remains in `filter_test.go`.
 - Runtime execution remains pending; no production behavior or global coverage percentage is claimed.
+
+
+## SVG protocol progress — Filter → feImage → Mask cleanup (L1887)
+- Added a focused reverse cross-kind failure/retry regression to the existing `filter_test.go`: Filter renders a same-document feImage target whose Mask descendant fails, then the same graph and budget succeed after repairing that descendant.
+- Assertions cover all involved recursion maps, aggregate reference scopes, temporary surface reservations, and visible retry output.
+- Runtime execution remains pending; this is authored regression coverage, not a conformance pass or a global coverage percentage.
