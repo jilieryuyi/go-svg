@@ -3641,3 +3641,11 @@ Added `TestPathLengthCalibrationIncludesClosedAndMixedSubpaths` in the existing 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1891 — audit dash phase behavior across closed-path seams and separate subpaths, including negative and multi-period dash offsets, with render-level comparisons in `stroke_test.go`.
+
+## L1891 — pathLength dash-offset sign and multi-period phase
+
+Added `TestPathLengthCalibrationPreservesNegativeAndMultiPeriodDashOffset` in `stroke_test.go`. On a mixed closed/open path, calibrated offset `-5` is compared with uncalibrated `-10`, and calibrated offset `9` is compared with uncalibrated `18`. The test checks rendered-pixel equivalence so both negative sign and phase beyond multiple pattern periods remain consistent under pathLength scaling.
+
+**Progress:** regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+
+- **Next:** L1892 — validate dash phase restart semantics at independent subpath boundaries and dash continuity/merging at a closed subpath seam, using concise render comparisons in `stroke_test.go`.
