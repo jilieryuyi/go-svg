@@ -19304,3 +19304,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Existing Gaussian edge-mode sampling covers the four SVG modes, but non-identity Raster dependency/support propagation still needs end-to-end audit.
 - **Status:** execution source and focused regression source complete; formatting, compilation, test execution, end-to-end positive `filterRes`, and renderer comparison pending.
 - **Next L1963:** align blur and drop-shadow required-input support expansion with the invocation Raster transform and test all edge modes at non-zero Raster origins.
+
+
+### L1963 — Gaussian edge-mode audit
+
+- Confirmed all four Gaussian edge modes are implemented and added non-zero-origin and single-pixel-domain regression cases to `filter_test.go`.
+- Found a remaining integration gap: backward required-input/support expansion still uses device-space transforms and has not been adapted to non-identity invocation Raster coordinates.
+- **Status:** edge sampler audit and test source complete; backward dependency migration and all runtime verification pending.
+- **Next L1964:** add a context-aware conservative conversion for Raster requested output -> device dependency analysis -> outward-rounded Raster input bounds, including wrap's complete-input dependency.
