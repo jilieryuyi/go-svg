@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jilieryuyi/svg2image"
+	svg2image "github.com/jilieryuyi/go-svg"
 )
 
 func run() error {
