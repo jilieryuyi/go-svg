@@ -2055,3 +2055,20 @@ func TestSVGMaskTypeVarCSSWideKeywordsPreserveCascade(t *testing.T) {
 		assertLuminance(t, img, false)
 	})
 }
+
+
+// L2152: a later non-mask node owns a duplicate ID; the earlier fully
+// transparent mask must not remain reachable.
+func TestDuplicateIDWonByNonMaskDisablesEarlierMask(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs><mask id="shared" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="8" height="4"><rect width="8" height="4" fill="black"/></mask></defs>
+		<rect id="shared" width="1" height="1"/>
+		<rect width="8" height="4" fill="red" mask="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render duplicate ID shadowing mask: %v", err) }
+	got := img.RGBAAt(4, 2)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("shadowed mask remained active: pixel = %#v, want opaque red with unresolved mask", got)
+	}
+}
