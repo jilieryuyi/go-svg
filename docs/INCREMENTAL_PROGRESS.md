@@ -2188,3 +2188,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Keeps the test in the existing DisplacementMap test group; no new file.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2089:** exercise fractional sampling via public Render using partially transparent SourceGraphic edges and check premultiplied interpolation.
+
+## L2088 review correction and L2089 — fractional source sampling
+
+- **L2088 correction:** map G is now 128 with yChannelSelector=G, yielding approximately zero vertical displacement. This ensures the one-row source-edge test isolates horizontal transparent-edge sampling rather than sampling outside the image vertically.
+- **L2089:** added TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha to the existing filter_test.go.
+- Uses public Render with a half-pixel displacement between opaque red and half-transparent blue source pixels. Checks premultiplied output channels and alpha (approximately R=128, B=64, A=191).
+- No new test file.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2090:** cover two-dimensional fractional displacement and transparent source corners.
