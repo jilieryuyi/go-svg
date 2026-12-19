@@ -41,6 +41,7 @@ Last updated: 2026-12-20
 | L2198 | Unrestricted finite SpotLight focus exponent | Exempt only `feSpotLight.specularExponent` from 1e6 coordinate cap; grouped parser, factor, diffuse/specular render tests | Authored | Pending | Pending | Pending |
 | L2199 | Unrestricted finite diffuse/specular constants | Exempt non-negative coefficients from spatial cap; preserve +Inf specular saturation; parser and pixel regressions grouped in `filter_test.go` | Authored | Pending | Pending | Pending |
 | L2200 | Unrestricted finite lighting surfaceScale | Remove generic 1e6 cap; use scale-safe surface-normal normalization for huge positive/negative finite values | Authored | Pending | Pending | Pending |
+| L2201 | Unrestricted finite PointLight/SpotLight coordinates | Remove generic cap from x/y/z and pointsAtX/Y/Z; verify scaled vector math at extreme finite values | Authored | Pending | Pending | Pending |
 
 **Next execution sequence:** (1) re-check the newest push run for L2199; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent extremes and 0°/90° cone-edge behavior, plus distant-light elevation periodicity and extreme lighting-constant saturation, against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
 

@@ -4882,3 +4882,14 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added grouped parser cases for `-1e308`, `0`, and `1e308`, plus normal-vector regressions for both signs of the extreme value. Tests remain in `filter_test.go`.
 - **Evidence state:** implementation and regressions committed as `2353b10`, `f00026a`, `998573e`; gofmt, compile, focused/full tests, vet, and independent renderer comparison remain pending.
 - Normative reference: https://www.w3.org/TR/SVG11/filters.html#FilterPrimitiveAttributes and https://www.w3.org/TR/SVG11/filters.html#feDiffuseLightingElement.
+
+
+## L2201 — Unrestricted finite PointLight and SpotLight coordinates
+
+- SVG 1.1 defines PointLight `x/y/z` and SpotLight `x/y/z/pointsAtX/pointsAtY/pointsAtZ` as `<number>` coordinates with no 1e6 upper/lower bound.
+- Removed the generic coordinate safety cap for those exact light-source attributes. Finite-number parsing remains; non-finite lexical values are still rejected.
+- Existing vector-direction math scales coordinates before subtraction and normalizes the delta, so large finite coordinates can produce a finite direction even when the true distance exceeds float64 and is represented as +Inf. That distance is not used as a rejection condition in the lighting direction path.
+- Added grouped parser regressions for all PointLight/SpotLight coordinate attributes at ±1e308, plus point/spot direction regressions. Tests remain in `filter_test.go`.
+- Runtime transform overflow remains a separate representability boundary: an affine transform whose mathematically transformed coordinate exceeds float64 cannot be represented and is rejected by existing finite-position validation.
+- **Evidence state:** parser and regression implementation committed as `9d5fe60`, `8b1e95a`; gofmt, compile, focused/full tests, vet, and independent renderer comparison remain pending.
+- Normative reference: https://www.w3.org/TR/SVG11/filters.html#fePointLightElement and https://www.w3.org/TR/SVG11/filters.html#feSpotLightElement.

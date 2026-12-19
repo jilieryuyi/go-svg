@@ -2957,3 +2957,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Commits:** `2353b10` geometry; `f00026a` parser; `998573e` tests.
 - **CI:** pre-L2200 latest run #17392 was queued with no job logs; check new push runs after the documentation commit.
 - **Next:** audit PointLight/SpotLight coordinates separately from true lighting coefficients, and validate L2193–L2200 together.
+
+
+## 2026-12-20 — L2201 unrestricted finite PointLight/SpotLight coordinates
+
+- **Finding:** SVG 1.1 defines PointLight `x/y/z` and SpotLight `x/y/z/pointsAtX/pointsAtY/pointsAtZ` as `<number>` coordinates, without a generic 1e6 numeric bound. W3C sources: https://www.w3.org/TR/SVG11/filters.html#fePointLightElement and https://www.w3.org/TR/SVG11/filters.html#feSpotLightElement.
+- **Parser:** exempt exactly those light-source attributes from the spatial safety cap while retaining finite-number validation.
+- **Numerics:** the existing vector-direction helper divides both endpoints by a shared maximum magnitude before subtraction. This avoids subtraction overflow and yields a finite normalized direction even if the true distance is +Inf in float64.
+- **Regression:** grouped parser tests cover all PointLight and SpotLight coordinates at ±1e308; direction tests cover point and spot vector math at the same scale. No new test file.
+- **Plan status:** parser and vector math implementation 100%; regression authoring 100%; gofmt/compile 0%; focused/full tests 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
+- **Commits:** `9d5fe60` parser; `8b1e95a` tests.
+- **Runtime boundary:** an affine transform producing a non-finite transformed coordinate remains rejected; this is a float64 representability boundary, not a parser-level arbitrary cap.
+- **Next:** inspect the exact transformed-position behavior and test identity/non-identity transforms; validate L2193–L2201 together.
