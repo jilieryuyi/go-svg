@@ -51402,12 +51402,12 @@ func TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox(t *testing.T)
 	// Non-uniform target scaling must scale the normalized object-box
 	// subregion independently on each axis.
 	scaled := render("objectBoundingBox", "scale(1.5 1.25)")
-	for _, point := range [][2]int{{10, 10}, {12, 11}, {14, 12}} {
+	for _, point := range [][2]int{{10, 9}, {12, 10}, {14, 11}} {
 		if got := color.NRGBAModel.Convert(scaled.At(point[0], point[1])).(color.NRGBA); got != red {
 			t.Errorf("scaled objectBoundingBox feImage interior at %v = %#v, want %#v", point, got, red)
 		}
 	}
-	for _, point := range [][2]int{{8, 10}, {16, 10}, {12, 7}, {12, 14}} {
+	for _, point := range [][2]int{{8, 10}, {16, 10}, {12, 7}, {12, 13}} {
 		if got := color.NRGBAModel.Convert(scaled.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
 			t.Errorf("scaled objectBoundingBox feImage escaped normalized target subregion at %v: %#v", point, got)
 		}
