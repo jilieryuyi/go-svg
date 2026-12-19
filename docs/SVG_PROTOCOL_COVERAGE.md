@@ -14150,3 +14150,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Affine boundary:** rotated/sheared raster mappings are rejected because the current separable turbulence implementation cannot represent them without changing the noise field.
 - **Evidence:** mapSVGFilterTurbulenceToRaster, turbulenceConfig offset fields, renderTurbulence, TestSVGFilterTurbulenceRasterMappingPreservesNoiseCoordinates, and TestSVGFilterPositiveFilterResTurbulence.
 - **Assessment:** implementation and regression source committed; runtime tests, complete filterRes integration, and independent renderer comparison remain pending.
+
+
+## Incremental conformance evidence — L1969
+
+- **feDropShadow:** the live path maps offset vectors and blur radii into the invocation Raster axes, extracts the input alpha, blurs and offsets it, colors the resulting shadow, then composites the original input over it. Added a positive-filterRes public-renderer regression with anisotropic raster scaling and a non-zero offset.
+- **Built-in inputs:** added grouped positive-filterRes public-renderer cases for FillPaint, StrokePaint, BackgroundImage, and BackgroundAlpha. Each reads a built-in input into a named result and consumes that result again.
+- **Dependency audit:** the existing device-space planner treats DropShadow as a union of direct and shadow input dependencies; the Raster adapter maps those dependencies outward. Production currently keeps full invocation surfaces rather than using cropped dependency allocations.
+- **Evidence:** feDropShadow execution branch, svgFilterRequiredPrimitiveInputRegionsWithSubregions, svgFilterRequiredRasterPrimitiveInputRegions, invocation materializePaint/materializeBackgroundInputs, and new L1969 tests in filter_test.go.
+- **Assessment:** source and test additions committed; runtime tests, nested/non-zero-origin cases, budget-failure rollback, and independent renderer comparisons remain pending. Do not treat this as complete filterRes conformance.
