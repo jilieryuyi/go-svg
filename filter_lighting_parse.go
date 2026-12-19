@@ -44,7 +44,8 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	unboundedNumber := (node.name == "feDistantLight" && (key == "azimuth" || key == "elevation")) ||
 		(node.name == "feSpotLight" && key == "specularExponent") ||
 		(node.name == "feDiffuseLighting" && key == "diffuseConstant") ||
-		(node.name == "feSpecularLighting" && key == "specularConstant")
+		(node.name == "feSpecularLighting" && key == "specularConstant") ||
+		(node.name == "feDiffuseLighting" || node.name == "feSpecularLighting") && key == "surfaceScale"
 	if !unboundedNumber && math.Abs(value) > maxSVGFilterLightCoordinate {
 		return 0, fmt.Errorf("SVG %s %s exceeds supported range", node.name, key)
 	}
