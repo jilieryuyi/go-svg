@@ -18217,3 +18217,25 @@ func TestPatternOpacityExplicitInheritUsesDefinitionParent(t *testing.T) {
 		t.Fatalf("Pattern opacity:inherit pixel = %#v, want opaque red at approximately 50%% alpha", got)
 	}
 }
+
+
+func TestPatternOpacityInheritUsesImmediateDefinitionParent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs opacity="0.5">
+			<g>
+				<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" style="opacity: inherit">
+					<rect width="4" height="4" fill="red"/>
+				</pattern>
+			</g>
+		</defs>
+		<rect width="4" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 4, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(Pattern opacity:inherit through default-opacity Group): %v", err)
+	}
+	got := img.RGBAAt(2, 2)
+	if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 247 {
+		t.Fatalf("Pattern opacity:inherit must use the immediate Group's initial opacity, got %#v", got)
+	}
+}
