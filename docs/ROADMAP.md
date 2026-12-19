@@ -19366,3 +19366,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** source and regression test source committed; formatting, compilation, focused/full test execution, and independent-renderer comparison pending.
 - **Remaining gap:** validate all filter primitive input support and allocation ownership end-to-end, especially DropShadow and non-local inputs; compare stitched turbulence output with a non-filterRes reference at equivalent device sampling.
 - **Next L1969:** audit DropShadow dependency support and auxiliary input lifetimes under positive filterRes; add tests for named inputs, multiple consumers, and non-zero device origins.
+
+
+### L1969 — DropShadow and built-in input integration audit
+
+- Confirmed the live DropShadow path maps dx/dy through the combined user-to-device and device-to-raster linear transforms, maps stdDeviation to Raster-axis radii, builds the alpha/blur/offset shadow in the invocation raster, and composites the original primary input over the shadow.
+- Added a public-renderer regression for positive filterRes DropShadow using anisotropic 2x/1.5x sampling, non-zero primitive offset, and a visible shadow pixel.
+- Added grouped positive-filterRes integration cases for FillPaint, StrokePaint, BackgroundImage, and BackgroundAlpha. Each case consumes the built-in input, stores a named result, and reads that result again through a second primitive.
+- **Status:** regression source committed. Runtime execution, pixel-by-pixel equivalence, and allocation-failure injection remain pending.
+- **Audit finding:** the existing backward dependency planner already models DropShadow as the union of direct-input and blurred/offset shadow dependencies, and its Raster adapter maps those regions outward. The production pipeline still allocates full invocation surfaces; dependency-based partial allocation is not yet wired into execution, so memory optimization and cropped-input correctness remain open.
+- **Remaining gap:** verify backdrop and paint input behavior under nested filters and non-zero device origins with positive filterRes; prove budget ownership and rollback for each materialized built-in input; validate DropShadow blur edges and named-result multi-consumer lifetimes.
+- **Next L1970:** add non-zero device-origin and nested-filter production tests for the four built-in inputs, plus a tight temporary-surface-budget failure/retry test for DropShadow and built-in input materialization. Keep full-surface execution until dependency planning is integrated safely.
