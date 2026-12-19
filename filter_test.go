@@ -52885,3 +52885,36 @@ func TestSVGFilterLightingRotatedSobelKernelAtAllImageEdges(t *testing.T) {
 		}
 	}
 }
+
+
+// L2213: affine shear plus anisotropic fractional kernel units must preserve
+// the same planar gradient at every device-space edge and corner.
+func TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges(t *testing.T) {
+	bounds := image.Rect(-5, -2, 8, 11)
+	src := image.NewRGBA(bounds)
+	const alphaX, alphaY = 3.0, 4.0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, uint8(35+alphaX*float64(x-bounds.Min.X)+alphaY*float64(y-bounds.Min.Y)))
+		}
+	}
+	transform := matrix{a: 1, b: 0.35, c: 0.6, d: 1}
+	const kernelX, kernelY = 0.65, 1.4
+	want, ok := (svgFilterVector3{x: -alphaX / 255, y: -alphaY / 255, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected sheared planar surface normal")
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got, err := svgFilterSurfaceNormalForTransform(src, x, y, 1, kernelX, kernelY, transform)
+			if err != nil {
+				t.Fatalf("normal at (%d,%d): %v", x, y, err)
+			}
+			if math.Abs(got.x-want.x) > 0.025 ||
+				math.Abs(got.y-want.y) > 0.025 ||
+				math.Abs(got.z-want.z) > 0.025 {
+				t.Fatalf("sheared anisotropic planar normal at (%d,%d) = %+v, want %+v", x, y, got, want)
+			}
+		}
+	}
+}
