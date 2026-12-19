@@ -1551,3 +1551,24 @@ func TestParseSVGTextContentBaselineDoesNotRetainOrderedCharacterData(t *testing
 		t.Fatalf("tspan text baseline = {hasText:%v text:%q content:%d}, want {true, empty, 0}", span.hasText, span.text, len(span.content))
 	}
 }
+
+
+func TestAssignEffectiveBaseURIsInheritsXMLBaseWithoutMutatingAttributes(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:meta="http://www.w3.org/XML/1998/namespace" meta:base="assets/"><g xml:base="../shared/"><rect/></g><circle/></svg>`))
+	if err != nil { t.Fatal(err) }
+	base, err := parseDocumentBaseURI("https://example.test/docs/main.svg")
+	if err != nil { t.Fatal(err) }
+	if err := assignEffectiveBaseURIs(root, base); err != nil { t.Fatal(err) }
+	if got, want := root.effectiveBaseURI, "https://example.test/docs/assets/"; got != want { t.Fatalf("root base = %q, want %q", got, want) }
+	if got, want := root.children[0].effectiveBaseURI, "https://example.test/shared/"; got != want { t.Fatalf("group base = %q, want %q", got, want) }
+	if got, want := root.children[0].children[0].effectiveBaseURI, "https://example.test/shared/"; got != want { t.Fatalf("rect base = %q, want %q", got, want) }
+	if got, want := root.children[1].effectiveBaseURI, "https://example.test/docs/assets/"; got != want { t.Fatalf("sibling base = %q, want %q", got, want) }
+	if _, ok := root.children[0].children[0].attrs[xmlBaseAttribute]; ok { t.Fatal("inherited xml:base was synthesized into authored attributes") }
+}
+
+func TestAssignEffectiveBaseURIsPreservesRelativeBaseWithoutDocumentBase(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xml:base="assets/"><g xml:base="../shared/"/></svg>`))
+	if err != nil { t.Fatal(err) }
+	if err := assignEffectiveBaseURIs(root, nil); err != nil { t.Fatal(err) }
+	if got, want := root.children[0].effectiveBaseURI, "shared/"; got != want { t.Fatalf("relative effective base = %q, want %q", got, want) }
+}
