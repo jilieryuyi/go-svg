@@ -14857,3 +14857,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filter_test.go.
 - Public Render checks final clipping to filter region [2,6)×[0,3), while feFlood map content is limited to [3,5)×[0,3). Samples immediately outside and inside the map subregion are checked for opposite displacement directions.
 - Evidence: test authored and committed; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; pixel expectations are provisional until executed and compared.
+
+
+
+## L2094 — Filter-region clipping of SourceGraphic input
+
+- Added a public-render regression in `filter_test.go` for DisplacementMap sampling across the Filter region's left boundary.
+- Verifies that SourceGraphic is clipped as a primitive input image (outside samples are transparent), not merely clipped after primitive evaluation; checks an adjacent in-region control sample and final output bounds.
+- Evidence: test source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
