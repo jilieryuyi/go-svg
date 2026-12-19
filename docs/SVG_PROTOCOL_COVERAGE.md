@@ -13902,3 +13902,14 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Not integrated into `applySVGFilter`:** positive `filterRes` remains explicitly rejected. The current primitive execution path is still device-space; this helper is not protocol support.
 - Status: invocation state 100%; helper regression authoring 100%; applySVGFilter integration 0%; primitive operations/regions migration 0%; final device composite 0%; compile/test/vet/reference comparison 0%; formal SVG 1.1 acceptance 0%.
 - Next L1941: migrate SourceGraphic and primary input lookup into the invocation state while retaining the no-filterRes device-space path.
+
+
+## L1941 — SourceGraphic / SourceAlpha invocation integration
+
+- `applySVGFilter` now creates an identity raster invocation for its existing no-filterRes execution path.
+- SourceGraphic is allocated through the invocation and rendered directly into its owned surface. SourceGraphic and SourceAlpha lookups are delegated to the invocation; lazy SourceAlpha storage and release are invocation-owned.
+- The identity context retains device bounds and coordinate mapping, avoiding an intermediate resample in the existing path.
+- A grouped regression in `filter_test.go` covers non-zero-origin bounds, CURRENT initialization, SourceAlpha pixels, and budget release.
+- CURRENT/named-result state, primitive surfaces and operations, positive filterRes raster conversion, and final device composition are not yet migrated. Positive filterRes is still rejected.
+- Status: SourceGraphic/SourceAlpha integration 100%; CURRENT/named-result migration 0%; primitive raster migration 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
+- Next L1942: migrate CURRENT and named-result surfaces/regions into invocation-owned state.
