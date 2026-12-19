@@ -19274,3 +19274,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** audit and test source complete; formatting, compile, test execution, non-identity end-to-end execution, and independent-renderer comparison pending.
 - **Boundary:** region propagation coverage is not equivalent to pixel-operator coordinate coverage. Positive `filterRes` remains disabled.
 - **Next L1960:** migrate and test primitive pixel-coordinate sampling one operator at a time, starting with a full audit of offset, blur, morphology, convolution, displacement, tile, and merge.
+
+
+### L1960 — feOffset raster displacement audit
+
+- Confirmed feOffset converts the primitive-unit displacement to device space and then inverts the raster-to-device linear transform before sampling with `offsetRGBAFloat`. Translation is excluded from vector conversion; affine scale/rotation/shear are handled by the matrix inverse.
+- Extended the existing raster-vector test with a translated, rotated/sheared, non-uniform affine transform and verified the expected 2x raster displacement.
+- Existing offset sampling tests cover fractional bilinear interpolation, transparent extension, and malformed/extreme coordinates.
+- **Status:** feOffset source audit and focused regression source complete; formatting, compilation, test execution, runtime positive-filterRes, and independent-renderer comparison pending.
+- **Boundary:** this is an operator-level coordinate audit, not end-to-end filterRes enablement. The top-level invocation remains identity-raster.
+- **Next L1961:** migrate feGaussianBlur kernel deviations and sampling into raster pixels, preserving anisotropic and affine transform behavior and edge-mode semantics.
