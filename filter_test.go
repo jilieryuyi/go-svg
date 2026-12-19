@@ -50046,3 +50046,59 @@ func TestSVGFilterDisplacementMapLinearRGBChannelSamplingUsesConvertedMap(t *tes
 		t.Errorf("sRGB and linearRGB map-channel samples unexpectedly match: %#v", got)
 	}
 }
+
+
+// L2104: linearRGB conversion changes unassociated RGB map channels but leaves
+// the displacement map alpha channel unchanged.
+func TestSVGFilterDisplacementMapLinearRGBConvertsRGBSelectorsNotAlpha(t *testing.T) {
+	render := func(xChannel string) *image.RGBA {
+		t.Helper()
+		var source strings.Builder
+		for x := 0; x < 9; x++ {
+			value := x * 40
+			fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+				x, value, value, value)
+		}
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+			<defs><filter id="partial-alpha-channel-conversion" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+				<feFlood flood-color="#8040c0" flood-opacity="0.5" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="4"
+					xChannelSelector="%s" yChannelSelector="%s"
+					color-interpolation-filters="linearRGB"/>
+			</filter></defs>
+			<g filter="url(#partial-alpha-channel-conversion)">%s</g>
+		</svg>`, xChannel, xChannel, source.String())
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 9, 3
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render selector %s: %v", xChannel, err)
+		}
+		return img
+	}
+
+	// #8040c0 at 50% opacity has unassociated channels 128, 64, 192.
+	// Converting those channels to linear light gives approximately 55, 13,
+	// and 134. Alpha remains 128. At scale 4, the horizontal source ramp
+	// therefore samples near 2.86, 2.20, 4.10, and 4.01 respectively.
+	for _, tc := range []struct {
+		selector string
+		want     uint8
+	}{
+		{selector: "R", want: 114},
+		{selector: "G", want: 88},
+		{selector: "B", want: 164},
+		{selector: "A", want: 160},
+	} {
+		t.Run(tc.selector, func(t *testing.T) {
+			got := render(tc.selector).RGBAAt(4, 1)
+			if got.A < 250 || got.R < tc.want-4 || got.R > tc.want+4 ||
+				got.G < tc.want-4 || got.G > tc.want+4 ||
+				got.B < tc.want-4 || got.B > tc.want+4 {
+				t.Errorf("%s selector sample = %#v, want opaque gray %d ±4",
+					tc.selector, got, tc.want)
+			}
+		})
+	}
+}
