@@ -3112,3 +3112,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This is a source-level candidate only. No claim of a reproduced rendering failure is made. Next test: enumerate the 3×3 tap support mask for rotated and sheared transforms, assert its correspondence with the selected table, then model normative intermediate-grid resampling.
 - CI latest run #17442 remains queued without a runner; Go tests, vet and renderer comparison remain unexecuted.
 - **Status:** source audit 100%; focused reproduction 0%; production correction 0%; Go execution 0%; CI 0%; renderer comparison 0%; acceptance 0%.
+
+
+## 2026-12-20 — L2218 rotated support-mask regression authored
+
+- Added one focused test to the existing `filter_test.go`: constant alpha height field + 90° rotation + all four corners and four edge midpoints; expected surface normal is +Z everywhere.
+- This isolates boundary-table/support mismatch without conflating it with a planar-ramp gradient or fractional interpolation error.
+- No new test file and no production algorithm change.
+- Test is authored but not executed. The GitHub Actions queue has not started runners in the latest observation; local repository clone remains unavailable in this environment.
+- **Status:** authored 100%; local execution 0%; CI 0%; production fix 0%; renderer comparison 0%; conformance acceptance 0%.
