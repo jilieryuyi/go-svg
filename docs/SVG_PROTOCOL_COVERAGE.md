@@ -14735,3 +14735,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGFilterClipPathMaskCompositionOrder` to the existing `engine_viewport_test.go`.
 - Covers fractional objectBoundingBox Filter/Mask regions, Gaussian blur overflow, userSpaceOnUse child ClipPath, nested viewport clipping, and ancestor translation/rotation using full-raster equivalence.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2052 — Alpha/Luminance Mask distinction under Filter
+
+- Added `TestNestedSVGFilterSemiTransparentContentAlphaVsLuminanceMask` to `engine_viewport_test.go`.
+- Covers opaque-black alpha versus luminance Mask behavior on semi-transparent filtered content, with child ClipPath, fractional target bounds, nested viewport clipping, and ancestor transform.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
