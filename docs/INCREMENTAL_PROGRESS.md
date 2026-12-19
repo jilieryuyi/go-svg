@@ -2801,3 +2801,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - `.github/workflows/go.yml` remains intact: `go test ./...` followed by `go vet ./...`; diagnostics are uploaded even when validation fails. No CI gate was weakened.
 - **Progress:** code authoring through L2184 committed; local Go execution unavailable in this environment; CI execution 0%; conformance acceptance pending. Do not count unexecuted tests as passing.
 - **Next:** wait for a runnable Actions result and repair any evidenced failures. Then audit remaining Filter Effects computed/presentation attributes across preflight, render, and region analysis; keep related regressions in `filter_test.go`.
+
+## L2186 — flood presentation attribute empty-value regression
+
+- Added `TestSVGFilterFloodPresentationAttributesIgnoreExplicitEmptyValues` to the existing `filter_test.go` (four public Render cases). Empty/whitespace `flood-color` must resolve to initial black; empty/whitespace `flood-opacity` must resolve to initial opacity 1.
+- Source audit: `resolveSVGFilterColorProperty` filters invalid/empty candidates before cascade resolution; `resolveSVGOpacityCascade` likewise excludes empty and invalid opacity candidates. `computedSVGFilterFloodColor`/`computedSVGFilterFloodOpacity` apply the initial values when no valid declaration wins.
+- **Status:** committed test source; no local Go runtime available. Test and vet results pending CI; independent browser/reference renderer comparison pending. No conformance acceptance claimed.
+- Current CI queue from prior documentation commits: run #17304 (`50508303233`) and #17301 (`50508034523`) were both queued with no job steps. New test commit must receive its own CI run.
