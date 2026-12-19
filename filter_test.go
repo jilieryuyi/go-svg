@@ -24135,6 +24135,35 @@ func TestParseSVGFilterLightingAppliesNormativeDefaults(t *testing.T) {
 }
 
 
+func TestParseSVGFilterLightingKeepsNumericParametersXMLOnly(t *testing.T) {
+	primitive := lightingNode("feSpecularLighting", map[string]string{
+		"style": "surfaceScale:9; specularConstant:7; specularExponent:12; kernelUnitLength:4",
+		"lighting-color": "white",
+	}, lightingNode("feSpotLight", map[string]string{
+		"style": "x:8; y:9; z:10; pointsAtX:11; pointsAtY:12; pointsAtZ:13; specularExponent:14; limitingConeAngle:90",
+	}))
+	got, err := parseSVGFilterLighting(primitive)
+	if err != nil {
+		t.Fatalf("parseSVGFilterLighting: %v", err)
+	}
+	if got.surfaceScale != 1 || got.specularConstant != 1 || got.specularExponent != 1 {
+		t.Fatalf("style declarations must not override XML-only lighting parameters: got surfaceScale=%v specularConstant=%v specularExponent=%v", got.surfaceScale, got.specularConstant, got.specularExponent)
+	}
+	if got.kernelUnitX != 1 || got.kernelUnitY != 1 {
+		t.Fatalf("style declaration must not override kernelUnitLength XML parameter: got (%v,%v)", got.kernelUnitX, got.kernelUnitY)
+	}
+	for key, want := range map[string]float64{
+		"x": 0, "y": 0, "z": 0, "pointsAtX": 0, "pointsAtY": 0, "pointsAtZ": 0, "specularExponent": 1,
+	} {
+		if value := got.light.values[key]; value != want {
+			t.Errorf("style declaration changed XML-only light parameter %s: got %v, want default %v", key, value, want)
+		}
+	}
+	if _, exists := got.light.values["limitingConeAngle"]; exists {
+		t.Error("style declaration must not create an explicit limitingConeAngle")
+	}
+}
+
 func TestParseSVGFilterLightingDistinguishesOmittedAndZeroLimitingCone(t *testing.T) {
 	parse := func(attrs map[string]string) svgFilterLightingParameters {
 		t.Helper()
