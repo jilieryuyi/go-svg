@@ -14405,3 +14405,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestClipPathResourceAndChildClipPathsIntersect` in the existing viewport/clip regression suite.
 - Verifies intersection of a resource-level clipPath, a child geometry-level clipPath, and the aggregate child silhouette using distinct pixel samples. Also checks that a recursive clipPath resource reference fails closed without painting the target.
 - **Coverage status:** source authoring 100% (committed); gofmt and dedicated runtime remain unverified. Latest push CI did not reach tests: `go test ./...` and `go vet ./...` stop at unresolved `github.com/jilieryuyi/svg2image` imported by `cmd/svg2image/main.go`. This known CI/module issue is tracked but intentionally not blocking feature work; independent renderer 0%; acceptance 0%. Broader recursive-reference and transformed resource-unit combinations remain open.
+
+
+## L2009 — clipPath child use reference validation and recursion
+
+- Added `TestClipPathUseDirectReferenceValidationAndRecursion` to the existing test suite.
+- Covers missing, group-indirect, and use-indirect references that must return `ErrUnsupportedElement`; also checks a valid direct shape reference whose own clip-path recursively points to the active resource fails closed without paint.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Additional valid direct path/text/basic-shape variants and deeper cross-resource reference chains remain open.
