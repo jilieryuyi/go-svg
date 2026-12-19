@@ -1327,6 +1327,13 @@ func TestSVGFilterConvolveMatrixRejectsInvalidParameters(t *testing.T) {
 		`<feConvolveMatrix order="1" kernelMatrix="1" targetX="-1"/>`,
 		`<feConvolveMatrix order="1" kernelMatrix="1" edgeMode="invalid"/>`,
 		`<feConvolveMatrix order="1" kernelMatrix="1" preserveAlpha="yes"/>`,
+		`<feConvolveMatrix order="" kernelMatrix="1"/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" divisor=""/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" bias=" "/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" targetX=""/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" targetY=" "/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" edgeMode=""/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" preserveAlpha=""/>`,
 	} {
 		t.Run(primitive,func(t *testing.T){
 			src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">`+primitive+`</filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)

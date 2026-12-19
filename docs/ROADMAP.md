@@ -20788,3 +20788,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added focused cases to the existing filter_test.go; no new test file created.
 - **Progress:** source changes committed once merged to main; regression cases authored; local execution pending; CI and conformance acceptance pending.
 - **Next:** inspect latest CI queue and continue attribute-specific presence/default audits for remaining Filter Effects primitives.
+
+
+### L2181 — reject explicitly empty feConvolveMatrix scalar and enum attributes
+
+- Continued the presence/default audit in the existing feConvolveMatrix parser.
+- Omitted order/divisor/bias/targetX/targetY/edgeMode/preserveAlpha continue to use their defaults; explicitly empty or whitespace-only values are now rejected instead of silently falling back.
+- Added seven malformed-attribute integration regressions to the existing filter_test.go; no new test file created.
+- **Progress:** parser correction and regression cases committed; execution pending; CI pending; normative acceptance pending.
+- **Next:** audit feTurbulence and displacement-map numeric/enum attributes for the same omitted-versus-empty distinction.
