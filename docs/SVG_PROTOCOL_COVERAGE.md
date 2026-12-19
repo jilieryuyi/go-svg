@@ -14239,3 +14239,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Covers an objectBoundingBox Pattern with objectBoundingBox content; pixel samples assert the expected opaque mark and transparent tile gap after target translation.
 - Both cases execute through positive `filterRes` and the FillPaint materialization path.
 - **Assessment:** focused regression source committed. Runtime assertions, alternate transforms (rotation/shear/nonuniform scale), percentage geometry, cache isolation across differently transformed targets, and independent-renderer comparison remain unverified. Not full coordinate-system conformance acceptance.
+
+## L1981 — filterRes Pattern target-context isolation
+
+- Clause focus: SVG Pattern content coordinate context when the same paint server is applied to different target object bounds through filterRes Paint inputs.
+- Source evidence: `pattern.go` contextual tile cache keys include target bounds/transform and viewport/Background scope; the fast-path identity check includes the same contextual dimensions.
+- Regression: `TestSVGFilterPositiveFilterResPatternContentContextIsolatedAcrossTargets` in the existing `filter_test.go`; same mixed-unit Pattern, two differently sized target elements, both using `FillPaint` through positive `filterRes`; asserts target-relative opaque content and a target-specific transparent gap.
+- **Coverage status:** source audit 100% for cache-key isolation fields; focused regression authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%.
+- **Not covered by this clause increment:** all Pattern unit combinations, nested paint servers, transform matrix families, and href error/fallback semantics.
