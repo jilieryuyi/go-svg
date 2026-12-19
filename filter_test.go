@@ -52482,3 +52482,40 @@ func TestSVGFilterLightingTransformedUnboundedCoordinates(t *testing.T) {
 		})
 	}
 }
+
+
+// L2203: SpotLight target coordinates are transformed independently from
+// the light position. Finite source coordinates that overflow only after the
+// primitiveUnits transform must be rejected in both lighting primitives.
+func TestSVGFilterSpotLightTransformedTargetCoordinateOverflow(t *testing.T) {
+	parameters := svgFilterLightingParameters{
+		surfaceScale: 1, diffuseConstant: 1, specularConstant: 1,
+		specularExponent: 1, kernelUnitX: 1, kernelUnitY: 1,
+		lightingColor: "white",
+		light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+			"x": 0, "y": 0, "z": 8,
+			"pointsAtX": 1e308, "pointsAtY": 0, "pointsAtZ": 0,
+			"specularExponent": 2,
+		}},
+	}
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+
+	for _, primitive := range []string{"diffuse", "specular"} {
+		t.Run(primitive, func(t *testing.T) {
+			render := func(transform matrix) error {
+				dst := image.NewRGBA(src.Bounds())
+				if primitive == "diffuse" {
+					return renderSVGFilterDiffuseLighting(dst, src, parameters, transform, "sRGB")
+				}
+				return renderSVGFilterSpecularLighting(dst, src, parameters, transform, "sRGB")
+			}
+			if err := render(identity()); err != nil {
+				t.Fatalf("finite SpotLight target must render under identity transform: %v", err)
+			}
+			if err := render(matrix{a: 2, d: 2}); err == nil {
+				t.Fatal("SpotLight target that overflows after transform unexpectedly rendered")
+			}
+		})
+	}
+}
