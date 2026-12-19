@@ -21741,12 +21741,12 @@ func TestClipPathNestedSVGPreserveAspectRatioModes(t *testing.T) {
 
 // L2034: meet alignment controls where letterboxed nested SVG content lands.
 func TestClipPathNestedSVGPreserveAspectRatioMeetAlignment(t *testing.T) {
-	render := func(viewBox, preserve string) *image.RGBA {
+	render := func(viewBox, preserve string, rectWidth, rectHeight string) *image.RGBA {
 		t.Helper()
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="50" viewBox="0 0 70 50">
 			<defs><clipPath id="clip">
 				<svg x="10" y="5" width="40" height="30" viewBox="` + viewBox + `" preserveAspectRatio="` + preserve + `">
-					<rect x="-5" y="7" width="10" height="20"/>
+					<rect x="-5" y="7" width="` + rectWidth + `" height="` + rectHeight + `"/>
 				</svg>
 			</clipPath></defs>
 			<rect width="70" height="50" fill="red" clip-path="url(#clip)"/>
@@ -21773,7 +21773,7 @@ func TestClipPathNestedSVGPreserveAspectRatioMeetAlignment(t *testing.T) {
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				img := render("-5 7 10 20", tc.preserve)
+				img := render("-5 7 10 20", tc.preserve, "10", "20")
 				if got := img.RGBAAt(tc.insideX, 20).A; got == 0 {
 					t.Fatalf("expected painted pixel at (%d,20), got alpha 0", tc.insideX)
 				}
@@ -21799,7 +21799,7 @@ func TestClipPathNestedSVGPreserveAspectRatioMeetAlignment(t *testing.T) {
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				img := render("-5 7 20 10", tc.preserve)
+				img := render("-5 7 20 10", tc.preserve, "20", "10")
 				if got := img.RGBAAt(30, tc.insideY).A; got == 0 {
 					t.Fatalf("expected painted pixel at (30,%d), got alpha 0", tc.insideY)
 				}
