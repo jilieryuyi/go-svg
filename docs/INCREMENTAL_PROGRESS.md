@@ -3590,3 +3590,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The arithmetic-intermediate work through L2204 and the five-step canonical arithmetic chain (L46) remains source-authored and unexecuted. Do not increase the SVG protocol coverage percentage or mark Filter Effects acceptance complete.
 - Local Go execution remains unavailable in this GitHub-only session (no working checkout/runtime attached). Required evidence remains: gofmt check, focused Filter Effects tests, `go test ./...`, `go vet ./...`, race tests, then independent-renderer comparisons.
 - **Next implementation/verification slice:** continue the consolidated arithmetic-intermediate chain through `feColorMatrix` and `feComponentTransfer`, then exercise named-result and color-space boundaries in public `Render` fixtures. Keep all related tests in `filter_test.go`; first seek a runnable CI job and inspect any actual failed step before modifying source based on a presumed error.
+
+
+### L48 — Public Render arithmetic → ColorMatrix → ComponentTransfer reveal (2026-12-20)
+
+- Added `TestSVGCompositeArithmeticColorMatrixThenComponentTransferRevealsZeroAlphaRGB` to the existing consolidated `filter_test.go`.
+- The fixture creates a zero-alpha, non-zero-red intermediate with `feComposite operator="arithmetic"`, then uses the ColorMatrix alpha row to make it visible and passes the result through identity ComponentTransfer. Expected final pixel is opaque red.
+- Commit: `591fa881d18a19b1aa14f5a87067876884a7b410`.
+- This is authored public-Render coverage only. It has not been executed; expected pixel is a source-derived oracle pending runtime confirmation and independent-renderer comparison. No acceptance or coverage percentage is upgraded.
+- Actions lookup for the new commit returned no push workflow run. Continue monitoring CI; do not treat absent workflow data as success.
+- Next: obtain a runnable CI/local Go execution; if this test fails, inspect actual job output and correct the implementation or oracle based on evidence. Then compare the same SVG fixture in an independent renderer.
