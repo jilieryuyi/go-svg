@@ -52756,3 +52756,34 @@ func TestSVGFilterLightingNormalInverseTransposeAffine(t *testing.T) {
 		})
 	}
 }
+
+
+// L2209: a singleton raster axis can still carry a user-space derivative
+// when rotation maps that user axis onto the non-singleton device axis.
+func TestSVGFilterLightingSingletonDimensionRespectsTransformedKernelAxes(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 3))
+	for y, alpha := range []uint8{0, 128, 255} {
+		src.SetRGBA(0, y, color.RGBA{A: alpha})
+	}
+
+	rotation := matrix{a: 0, b: 1, c: -1, d: 0}
+	normal, err := svgFilterSurfaceNormalForTransform(src, 0, 1, 1, 1, 1, rotation)
+	if err != nil {
+		t.Fatalf("rotated singleton normal: %v", err)
+	}
+	// User-space +X maps to device-space +Y, where the height ramp varies.
+	// User-space +Y maps outside the sole device column and has no support.
+	if math.Abs(normal.x) > 1e-12 || normal.y >= -0.1 || normal.z <= 0 {
+		t.Fatalf("rotated singleton normal = %#v, want a non-flat -Y-facing normal", normal)
+	}
+
+	// With identity mapping the same 1x3 raster has no horizontal support;
+	// its only measurable derivative belongs to user-space Y instead.
+	identityNormal, err := svgFilterSurfaceNormalForTransform(src, 0, 1, 1, 1, 1, identity())
+	if err != nil {
+		t.Fatalf("identity singleton normal: %v", err)
+	}
+	if identityNormal.x >= -0.1 || math.Abs(identityNormal.y) > 1e-12 {
+		t.Fatalf("identity singleton normal = %#v, want a non-flat -X-facing normal", identityNormal)
+	}
+}
