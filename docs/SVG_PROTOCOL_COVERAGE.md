@@ -15297,3 +15297,15 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Tests were added to existing module test files; no test file proliferation.
 - Commits: `4107dea` (clipPath), `6eaefbb` (mask), `598af2b` (filter + feImage), `f4946b0` (marker).
 - **Evidence state:** test source committed only; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+
+## L2153 — same-type duplicate resource replacement
+
+- Added same-type duplicate-ID integration tests in existing test files:
+  - clipPath final geometry wins over earlier geometry.
+  - Mask final opaque-white content wins over earlier black content.
+  - Filter final lime flood wins over earlier blue flood.
+  - Marker final blue marker content wins over earlier red content.
+- Gradient and Pattern already have dedicated final-target duplicate-ID tests, including cross-type Gradient href resolution and Pattern href inheritance.
+- Commits: `cc78e77` (clipPath), `140c9d6` (Mask), `ba8c152` (Filter), `275f305` (Marker).
+- **Evidence state:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
