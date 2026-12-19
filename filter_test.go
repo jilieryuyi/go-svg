@@ -22979,6 +22979,23 @@ func TestSVGFilterLightingRendersWithNegativeSurfaceScale(t *testing.T) {
 	}
 }
 
+func TestParseSVGFilterLightingOmittedKernelUnitLengthKeepsImplicitState(t *testing.T) {
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode(primitiveName, nil, lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.kernelUnitXSpecified || got.kernelUnitYSpecified {
+				t.Fatalf("omitted kernelUnitLength marked explicit: (%v,%v)", got.kernelUnitXSpecified, got.kernelUnitYSpecified)
+			}
+			if got.kernelUnitX != 1 || got.kernelUnitY != 1 {
+				t.Fatalf("legacy fallback placeholders = (%v,%v), want (1,1)", got.kernelUnitX, got.kernelUnitY)
+			}
+		})
+	}
+}
+
 func TestParseSVGFilterLightingKernelUnitLengthPreservesAxisValues(t *testing.T) {
 	tests := []struct {
 		name, raw string
@@ -23025,11 +23042,11 @@ func TestParseSVGFilterLightingNonPositiveKernelUnitLengthUsesDefault(t *testing
 				if got.kernelUnitX != test.wantX || got.kernelUnitY != test.wantY {
 					t.Fatalf("kernel units = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, test.wantX, test.wantY)
 				}
-				wantXSpecified := test.raw == "0 2" || test.raw == "2 -3"
+				wantXSpecified := test.raw == "2 -3"
 				if got.kernelUnitXSpecified != wantXSpecified {
 					t.Fatalf("kernelUnitXSpecified = %v for %q, want %v", got.kernelUnitXSpecified, test.raw, wantXSpecified)
 				}
-				wantYSpecified := test.raw == "0 2" || test.raw == "2 -3"
+				wantYSpecified := test.raw == "0 2"
 				if got.kernelUnitYSpecified != wantYSpecified {
 					t.Fatalf("kernelUnitYSpecified = %v for %q, want %v", got.kernelUnitYSpecified, test.raw, wantYSpecified)
 				}
