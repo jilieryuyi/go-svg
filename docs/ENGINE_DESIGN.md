@@ -234,3 +234,9 @@ Treat XML Base and URI resolution as a separate cross-cutting capability. Do not
 - Each stage requires focused tests, full go test ./..., go vet ./..., relevant race/budget tests, and independent renderer comparisons where semantics are externally observable. Do not mark acceptance from source inspection or test declarations alone.
 
 Current state: design proposal only. No Options field, URI resolver, external loader, or new conformance claim is implemented by this entry.
+
+## URI-1 implementation status reconciliation — 2026-12-20
+
+The preceding URI-1 section records the original design proposal and its then-current state. The implementation has since landed: Options.BaseURI and ErrInvalidBaseURI are exposed in svg2image.go; uri.go validates the absolute document URI, computes effective xml:base inheritance without mutating parsed attributes, classifies references against document identity, and decodes fragments once. The Render path invokes this resolver without network or filesystem I/O.
+
+Existing regression coverage is grouped in xml_test.go and reference_test.go. Resource consumers inspected in engine.go, gradient.go, pattern.go, filter.go, and marker.go route through the shared node-aware reference helpers. This source-level reconciliation does not constitute runtime validation or normative acceptance: gofmt/compiler, focused/full tests, vet, race/resource-budget checks, and independent browser/WPT comparison remain required. External resource loading remains a separate opt-in scope and is not implemented.
