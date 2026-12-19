@@ -3231,3 +3231,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Identified open spec questions that must not be guessed: lattice origin and pixel-center alignment for fractional filter-region origins; finite support for affine-mapped parallelogram regions; which boundary defines Sobel edge tables; interpolation choice and tolerances.
 - No production code changed. This avoids hard-coding an unverified grid origin or treating the transformed direct-tap sampler as normative.
 - **Status:** transform plumbing audited 100%; coordinate contract drafted 100%; unresolved grid-origin/boundary semantics 0%; production implementation 0%; runtime tests 0%; independent renderer acceptance 0%.
+
+
+## 2026-12-20 — L2229 Lighting omitted-kernelUnitLength default audit
+
+- Current `parseSVGFilterLighting` sets `kernelUnitX/kernelUnitY = 1` when `kernelUnitLength` is absent, without preserving an explicit/implicit distinction.
+- SVG 1.1 §15.13 states that an omitted `kernelUnitLength` defaults to one pixel in the offscreen bitmap, i.e. a pixel-based coordinate system. §15.14 defines Lighting's implicit sampling grid and says Sobel deltas come from explicit or implicit `kernelUnitLength`.
+- With explicit `filterRes`, one offscreen pixel need not equal one primitive unit. The default therefore has to be resolved using the active invocation raster mapping, not fixed in the parser.
+- Under general affine transforms, a raster-aligned default lattice cannot be modeled safely as two scalar primitive-unit spacings while reusing the same transform for gradient normals.
+- Next change should preserve an explicit “attribute specified” flag in parsed lighting parameters and resolve the omitted case at dispatch. Tests must cover omitted/explicit kernelUnitLength × default/explicit filterRes × identity/scale/rotation/shear, including non-zero filter-region origins.
+- **Status:** source discrepancy audited; implementation 0%; runtime tests 0%; independent renderer acceptance 0%.
