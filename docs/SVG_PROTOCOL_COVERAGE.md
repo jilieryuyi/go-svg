@@ -13933,3 +13933,13 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - This does **not** mean filterRes support: active `applySVGFilter` still creates an identity/device-space context. Primitive coordinate calculations, input and scratch surfaces, region propagation, filterRes acceptance, and final resampling remain unimplemented.
 - Status: persistent output allocation seam 100%; coordinate-sensitive primitive migration 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
 - Next L1944: migrate `feOffset` through user-to-raster displacement conversion and raster-space sampling.
+
+
+## L1944 — feOffset raster displacement conversion
+
+- Added `svgFilterDeviceVectorToRaster`, which composes the raster-to-device and primitive user-to-device transforms, inverts the linear portion, and maps displacement vectors without applying translation.
+- `feOffset` now uses the converted raster displacement for fractional sampling.
+- Tests cover a scaled raster with a non-zero origin and rejection of singular transforms.
+- Limitation: the active filter context remains identity/device-space; region propagation, input/scratch surface coordinates, and final composition have not been migrated. Positive filterRes remains unsupported.
+- Status: displacement conversion/sampling seam 100%; non-identity region propagation 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
+- Next L1945: align feOffset region propagation with the same raster-space mapping and add an end-to-end non-identity test.
