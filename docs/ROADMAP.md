@@ -20474,3 +20474,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Complements existing raw-plus and UTF-8 fragment cases.
 - Status: source committed; gofmt, compilation, focused/full Go tests, and independent-renderer comparison pending. Not Accepted.
 - Next L2147: audit encoded reserved delimiters and external-document rejection at the fragment parsing boundary.
+
+
+### L2147 — encoded reserved feImage delimiters and external-document rejection
+
+- Added one grouped regression to the existing `filter_test.go`; no new test file.
+- A percent-encoded colon (`%3A`) resolves an ID containing the reserved colon character through an actual `Render` call.
+- Relative, root-relative, scheme-relative, and absolute external-document fragment URLs are each required to fail closed; this preserves the current static renderer boundary rather than silently treating an external URL as a local ID.
+- **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+- **Next L2148:** audit SVG 1.1 `feImage` fragment-reference URL parsing against the URI/IRI rules, including empty fragments, whitespace, query delimiters, and XLink precedence; distinguish normative requirements from this renderer's intentionally unsupported external-resource policy.
