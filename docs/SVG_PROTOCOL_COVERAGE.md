@@ -13647,3 +13647,10 @@ Evidence: engine.go SVG 1.1 property/applicability gates; filter.go filter primi
 - [ ] Execute focused/adjacent tests and compare with a browser.
 
 Evidence: gradient.go computedGradientStopRGBA, computedGradientStopColor, computedGradientStopOpacity; engine.go styleProperty and cssCascadeCandidates. This is a source-level defect candidate; pixel-level regression and runtime verification remain pending. No production/test change in L1907.
+
+
+### L1908 — Gradient stop cascade rollback
+
+- Implemented a stop-specific candidate resolver for stop-color and stop-opacity, preserving cascade metadata through var() substitution and layer rollback. Presentation hints remain lower-priority candidates; author revert and exhausted cascades use non-inherited initial values.
+- Added focused inline rollback, presentation hint, revert, invalid substitution and ordinary override cases in paint_test.go. No new test file.
+- Source-level implementation and test cases added; Go tests, browser comparison and CI verification have not been run. Layered stylesheet, currentColor and href-template regression coverage remain to be expanded before claiming full coverage.
