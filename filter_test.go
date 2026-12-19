@@ -1110,6 +1110,30 @@ func TestComponentTransferTableAndDiscreteBoundaries(t *testing.T) {
 	}
 }
 
+func TestParseComponentTransferAcceptsUnrestrictedFiniteNumbers(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		node *svgNode
+		want float64
+	}{
+		{name: "negative gamma exponent", node: &svgNode{name: "feFuncR", attrs: map[string]string{"type": "gamma", "exponent": "-1"}}, want: -1},
+		{name: "large linear slope", node: &svgNode{name: "feFuncG", attrs: map[string]string{"type": "linear", "slope": "100"}}, want: 100},
+		{name: "large table value", node: &svgNode{name: "feFuncB", attrs: map[string]string{"type": "table", "tableValues": "0 100 200"}}, want: 200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fn, err := parseComponentTransferFunction(tc.node)
+			if err != nil { t.Fatalf("parseComponentTransferFunction: %v", err) }
+			var got float64
+			switch fn.kind {
+			case "gamma": got = fn.exponent
+			case "linear": got = fn.slope
+			case "table": got = fn.values[len(fn.values)-1]
+			}
+			if got != tc.want { t.Fatalf("parsed value = %v, want %v", got, tc.want) }
+		})
+	}
+}
+
 func TestSVGFilterComponentTransferLinearAndGamma(t *testing.T) {
 	for _, tc := range []struct{name, primitive, want string}{
 		{"linear", `<feFuncR type="linear" slope="0" intercept="0.25"/>`, "64"},
@@ -1152,7 +1176,6 @@ func TestSVGFilterComponentTransferRejectsInvalidFunctions(t *testing.T) {
 	for _, primitive := range []string{
 		`<feFuncG type="discrete" tableValues=""/>`,
 		`<feFuncG type="discrete"/>`,
-		`<feFuncB type="gamma" exponent="-1"/>`,
 		`<feFuncA type="unknown"/>`,
 		`<feFuncR type=""/>`,
 		`<feFuncR type="linear" slope=""/>`,
