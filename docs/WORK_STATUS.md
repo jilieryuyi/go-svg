@@ -315,3 +315,12 @@ Last updated: 2026-12-20
 - Reconciled the previously documented CLI module-path blocker: current `go.mod` declares `github.com/jilieryuyi/go-svg`, and `cmd/svg2image/main.go` imports that exact module path. Repository code search found no remaining `github.com/jilieryuyi/svg2image` import. The old blocker statement is historical and must not be used as the current failure diagnosis.
 - No local execution is available through the GitHub repository interface used for this pass. Therefore gofmt, compile, focused tests, full tests, vet, race, and independent renderer parity remain unverified. Do not infer success from authored tests or an unassigned Actions run.
 - Next gate: obtain an assigned runner for exact HEAD; inspect Test/Vet job logs and patch only reproduced errors. In parallel, continue clause-by-clause SVG 1.1/SVG 2 audit and grouped regression work in existing module test files.
+
+## 2026-12-20 — L2224 CSS :lang() inheritance and matching boundaries
+
+- Added TestCSSLanguagePseudoClassInheritanceAndSubtagBoundaries to the existing svg2image_test.go; no new test file.
+- The grouped table covers nearest xml:lang inheritance and override, empty-language reset, ASCII case-insensitive matching, exact and hyphen-delimited subtag prefixes, rejection of longer-token/other-region false positives, quoted arguments, wildcard, comma-separated ranges, and the unqualified lang fallback.
+- No production change was needed: the current cssLanguageMatches implementation already expresses these semantics; this increment pins its behavior with direct regression coverage.
+- Status: test authored/source-reviewed; formatting, compile, focused/full Go tests, vet, race, and independent browser comparison remain unverified. No conformance acceptance or global coverage percentage is increased.
+- Current base HEAD for this increment: 3a64970e356f813f8975d210889334ff71763cb1. The exact-head Actions push run #17927 (ID 50554439975) is pending with zero jobs and zero combined status checks; this is runner unavailability, not a test pass or reproduced source failure.
+- Next: reconcile the XML Base rows in the conformance ledger with the implemented no-I/O BaseURI resolver, then define the secure DTD/external-subset profile boundary before considering any parser change. Keep XML/CSS tests grouped in existing module files.

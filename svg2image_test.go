@@ -2811,3 +2811,43 @@ func TestSVG11SwitchEligibilityIgnoresDisplayAndVisibility(t *testing.T) {
 		})
 	}
 }
+
+// L2224: CSS :lang() inherits the nearest explicit XML language declaration,
+// matches case-insensitive subtag prefixes, and treats an empty declaration
+// as an explicit reset rather than falling back to an ancestor.
+func TestCSSLanguagePseudoClassInheritanceAndSubtagBoundaries(t *testing.T) {
+	const xmlLang = "{http://www.w3.org/XML/1998/namespace}lang"
+	root := &svgNode{attrs: map[string]string{xmlLang: "EN-us"}}
+	inherited := &svgNode{parent: root, attrs: map[string]string{}}
+	overridden := &svgNode{parent: root, attrs: map[string]string{xmlLang: "fr-CA"}}
+	reset := &svgNode{parent: root, attrs: map[string]string{xmlLang: ""}}
+	unqualified := &svgNode{attrs: map[string]string{"lang": "de-DE"}}
+
+	tests := []struct {
+		name     string
+		node     *svgNode
+		argument string
+		want     bool
+	}{
+		{name: "ancestor language exact", node: inherited, argument: "en-US", want: true},
+		{name: "ancestor language prefix", node: inherited, argument: "en", want: true},
+		{name: "explicit wildcard prefix", node: inherited, argument: "EN-*", want: true},
+		{name: "case insensitive quoted argument", node: inherited, argument: `"En-uS"`, want: true},
+		{name: "subtag boundary rejects longer token", node: inherited, argument: "eng", want: false},
+		{name: "subtag boundary rejects different region", node: inherited, argument: "en-GB", want: false},
+		{name: "nearest declaration overrides ancestor", node: overridden, argument: "fr", want: true},
+		{name: "ancestor does not leak through override", node: overridden, argument: "en", want: false},
+		{name: "empty declaration resets inheritance", node: reset, argument: "en", want: false},
+		{name: "wildcard matches known language", node: inherited, argument: "*", want: true},
+		{name: "comma list matches any range", node: overridden, argument: "de, fr", want: true},
+		{name: "unqualified language fallback", node: unqualified, argument: "de", want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := cssLanguageMatches(tt.node, tt.argument); got != tt.want {
+				t.Fatalf("cssLanguageMatches(%q) = %v, want %v", tt.argument, got, tt.want)
+			}
+		})
+	}
+}
