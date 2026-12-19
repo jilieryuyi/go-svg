@@ -2066,3 +2066,17 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Test source and planning records are committed directly to `main`.
 - Formatting, compilation, focused execution, and full-suite execution remain pending; no runtime pass is claimed.
 - GitHub Actions failures remain temporarily waived and are not counted as passing verification.
+
+
+## L2066 — Fractional DisplacementMap producer-region crop equivalence
+
+- Added `TestSVGFilterDisplacementMapFractionalProducerRegionCropMatchesFullRender` to the existing `filter_test.go`.
+- Uses a fractional-coordinate named `feFlood` map producer, non-zero displacement scale, explicit R/G channel selectors, and a cropped viewport that intersects the producer region. Compares every cropped output pixel with the corresponding full-render pixel.
+- Complements L2064's integer-aligned crop and L2065's direct producer-boundary sampling checks.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2067:** add fractional alpha/color map samples and verify premultiplied storage is correctly unpremultiplied for channel selection at producer boundaries.
+
+### L2066 verification update
+
+- Test source committed directly to `main`; formatting, compilation, and execution remain pending.
+- GitHub Actions failures remain temporarily waived and are not counted as passing verification.
