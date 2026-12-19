@@ -1272,3 +1272,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** feGaussianBlur radius conversion source 100%; focused regression source 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; end-to-end positive `filterRes` execution 0%; independent-renderer comparison 0%; formal acceptance 0%.
 - **Boundary:** this increment migrates the Gaussian deviation-to-pixel conversion, not the entire filter pipeline. The active top-level invocation remains identity-raster; SourceGraphic materialization, all primitive coordinate consumers, blur support expansion, and final composition still require integrated non-identity validation before positive `filterRes` can be enabled.
 - **Next L1962:** inspect blur edge sampling and support-region calculations under non-identity raster mapping. Then migrate feDropShadow's embedded blur through the same raster-radius helper, keeping its offset vector conversion and blur coordinate systems consistent.
+
+
+## L1962 — feDropShadow blur and displacement in Raster coordinates
+
+- Migrated the feDropShadow execution branch's blur radii to `svgFilterRasterPrimitiveRadii`, matching the feGaussianBlur L1961 conversion.
+- Added `svgFilterRasterPrimitiveVector` and migrated the shadow displacement to the composed primitive-user-to-device and device-to-raster transform. Translation is excluded because displacement is a vector. The same Raster coordinate system is now used by the shadow blur kernel and `offsetRGBAFloat`.
+- Added `TestSVGFilterRasterPrimitiveVectorUsesRasterAxesAndIgnoresTranslation` to the existing `filter_test.go`; the affine case verifies a (2,1) primitive vector maps to (14,15) Raster pixels under the combined transform.
+- Existing Gaussian edge-mode samplers already implement none/duplicate/wrap/mirror mapping, including one-pixel and non-zero-origin cases. Their input-support analysis is still expressed through the primitive transform supplied to dependency analysis; it must be audited together with non-identity invocation wiring before claiming complete Raster edge support.
+- **Status:** feDropShadow execution blur/displacement conversion source 100%; focused test source 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; non-identity end-to-end execution 0%; independent-renderer comparison 0%; formal acceptance 0%.
+- **Boundary:** the current top-level invocation remains identity-raster. This increment does not activate positive `filterRes`, and does not claim the full blur support-region dependency graph has been validated in non-identity Raster coordinates.
+- **Next L1963:** audit and migrate Gaussian/DropShadow required-input support expansion and edge-mode dependency regions to the invocation Raster coordinate system; cover transparent/duplicate/wrap/mirror edges with non-zero raster origins and anisotropic Raster scale.
