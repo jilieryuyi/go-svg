@@ -4872,3 +4872,13 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added grouped parser regressions for both constants at `1e308` in existing `filter_test.go`. A grouped pixel-level regression now drives the extreme finite specular coefficient through the existing negative-SpotLight-exponent render path and asserts saturated opaque white. gofmt, compile, focused/full tests, vet, and independent renderer comparison remain pending.
 - Normative references: https://www.w3.org/TR/SVG11/filters.html#FilterPrimitiveAttributes and https://www.w3.org/TR/SVG11/filters.html#feSpecularLightingElement.
 - **Evidence state:** implementation and parser regression commit `5092bb9`; Not Accepted pending runtime validation.
+
+
+## L2200 — Unrestricted finite lighting surfaceScale
+
+- SVG 1.1 defines `surfaceScale` as a `<number>` without a non-negative restriction or an upper bound. The shared lighting-number parser incorrectly imposed the generic 1e6 spatial safety cap.
+- Exempt `surfaceScale` on both `feDiffuseLighting` and `feSpecularLighting` from that cap; finite-number validation remains in force and negative values remain accepted.
+- Surface-normal gradients previously multiplied by `surfaceScale` before normalization, which can overflow for large finite values. Added a scale-aware normal path that divides the complete candidate normal by `max(1, |surfaceScale|)` before normalization, preserving direction for positive, zero, negative, and extreme finite scales.
+- Added grouped parser cases for `-1e308`, `0`, and `1e308`, plus normal-vector regressions for both signs of the extreme value. Tests remain in `filter_test.go`.
+- **Evidence state:** implementation and regressions committed as `2353b10`, `f00026a`, `998573e`; gofmt, compile, focused/full tests, vet, and independent renderer comparison remain pending.
+- Normative reference: https://www.w3.org/TR/SVG11/filters.html#FilterPrimitiveAttributes and https://www.w3.org/TR/SVG11/filters.html#feDiffuseLightingElement.

@@ -2945,3 +2945,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Next:** add a pixel-level saturation regression for extreme specularConstant, validate L2193–L2199 together, and continue the Filter Effects clause audit.
 
 - **Regression refinement:** commit `585cad4` changes the existing extreme negative SpotLight exponent render regression to use `specularConstant=1e308`, forcing the intermediate highlight to positive infinity and asserting that the output remains saturated opaque white.
+
+
+## 2026-12-20 — L2200 unrestricted finite lighting surfaceScale
+
+- **Finding:** SVG 1.1 defines `surfaceScale` as a `<number>` without a non-negative restriction or upper bound. The generic parser's 1e6 spatial cap was therefore incorrect. W3C source: https://www.w3.org/TR/SVG11/filters.html#feDiffuseLightingElement.
+- **Parser:** exempt `surfaceScale` on both diffuse and specular lighting from the coordinate cap. Finite parsing remains; negative values are accepted.
+- **Numerics:** introduced `svgFilterLightingSurfaceNormalForScale`, which scales the full candidate normal before normalization so large finite surfaceScale values do not overflow gradient multiplication. Both Sobel and singleton-dimension paths now pass unscaled derivatives to this helper.
+- **Regression:** parser tests cover `-1e308`, zero, and `1e308`; normal tests cover both signs of `1e308`. Tests are grouped in `filter_test.go`.
+- **Plan status:** implementation 100%; parser and normal regression authoring 100%; gofmt/compile 0%; focused/full tests 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
+- **Commits:** `2353b10` geometry; `f00026a` parser; `998573e` tests.
+- **CI:** pre-L2200 latest run #17392 was queued with no job logs; check new push runs after the documentation commit.
+- **Next:** audit PointLight/SpotLight coordinates separately from true lighting coefficients, and validate L2193–L2200 together.
