@@ -39562,30 +39562,40 @@ func TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding(t *testing.T) {
 	}
 	ids := map[string]*svgNode{"depth-filter": filter}
 	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	maskStack := make(map[string]bool)
 	for i := 0; i < maxSVGReferenceDepth; i++ {
-		useStack[fmt.Sprintf("outer-reference-%d", i)] = true
+		maskStack[fmt.Sprintf("outer-mask-reference-%d", i)] = true
 	}
-	budget := &temporarySurfaceBudget{filterStack: make(map[string]bool)}
+	budget := &temporarySurfaceBudget{
+		maskStack: maskStack, filterStack: make(map[string]bool),
+		activeReferenceScopes: maxSVGReferenceDepth,
+	}
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "2", "height": "2"}}
 	dst := image.NewRGBA(bounds)
 
+	// An active Mask traversal must consume the same aggregate budget as a
+	// Filter entry, even though the two resource kinds use separate maps.
 	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "depth-filter")
 	if !errors.Is(err, ErrDocumentTooComplex) {
-		t.Fatalf("applySVGFilter() at shared reference-depth limit error = %v, want ErrDocumentTooComplex", err)
+		t.Fatalf("applySVGFilter() at shared Mask/Filter reference-depth limit error = %v, want ErrDocumentTooComplex", err)
 	}
-	if len(budget.filterStack) != 0 || len(clipStack) != 0 || len(useStack) != maxSVGReferenceDepth {
-		t.Fatalf("depth rejection mutated caller stacks: filter=%v clip=%v use-depth=%d", budget.filterStack, clipStack, len(useStack))
+	if len(budget.filterStack) != 0 || len(clipStack) != 0 || len(useStack) != 0 ||
+		len(maskStack) != maxSVGReferenceDepth || budget.activeReferenceScopes != maxSVGReferenceDepth {
+		t.Fatalf("depth rejection mutated caller scopes: filter=%v clip=%v use=%v mask-depth=%d active=%d",
+			budget.filterStack, clipStack, useStack, len(maskStack), budget.activeReferenceScopes)
 	}
 
-	delete(useStack, "outer-reference-0")
+	delete(maskStack, "outer-mask-reference-0")
+	budget.activeReferenceScopes--
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "depth-filter"); err != nil {
-		t.Fatalf("applySVGFilter() after outer scope unwound failed with same render state: %v", err)
+		t.Fatalf("applySVGFilter() after outer Mask scope unwound failed with same render state: %v", err)
 	}
-	if len(budget.filterStack) != 0 || len(clipStack) != 0 || len(useStack) != maxSVGReferenceDepth-1 {
-		t.Fatalf("successful retry left reference state behind: filter=%v clip=%v use-depth=%d", budget.filterStack, clipStack, len(useStack))
+	if len(budget.filterStack) != 0 || len(clipStack) != 0 || len(useStack) != 0 ||
+		len(maskStack) != maxSVGReferenceDepth-1 || budget.activeReferenceScopes != maxSVGReferenceDepth-1 {
+		t.Fatalf("successful retry changed caller scopes: filter=%v clip=%v use=%v mask-depth=%d active=%d",
+			budget.filterStack, clipStack, useStack, len(maskStack), budget.activeReferenceScopes)
 	}
 }
-
 
 // L604: the Background dependency prepass returns bool rather than error.
 // An over-depth reference chain must therefore conservatively report a
