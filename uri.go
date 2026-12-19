@@ -28,7 +28,7 @@ type resolvedURIReference struct {
 // parseDocumentBaseURI validates the caller-supplied identity of the SVG
 // document. It intentionally performs no I/O.
 func parseDocumentBaseURI(raw string) (*url.URL, error) {
-	if strings.TrimSpace(raw) == "" {
+	if raw == "" {
 		return nil, nil
 	}
 	if raw != strings.TrimSpace(raw) {
