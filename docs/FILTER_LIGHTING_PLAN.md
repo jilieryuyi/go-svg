@@ -956,17 +956,10 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - **Next:** obtain a non-cancelled Actions execution; then add or refine clipping/resampling boundary and extreme-transform coverage based on actual test results.
 
 
-## L32 — Atomic output-resampling overflow regression (2026-12-20)
 
-- Added a consolidated `filter_test.go` regression for a finite affine matrix whose evaluation overflows at a later raster pixel.
-- Verifies `resampleSVGFilterLightingResult` rejects the non-finite mapped coordinate during preflight and leaves the destination byte-for-byte unchanged.
-- **Status:** test source committed; CI execution remains pending. This validates the transactional failure contract once executed, not yet a passing result.
-- **Next:** obtain a non-cancelled Actions run, fix any reproduced failures, then continue with source-height-map preflight and clipping/resampling edge cases.
+## L32 — Consolidate resampling preflight regressions (2026-12-20)
 
-
-## L33 — Atomic height-map resampling overflow regression (2026-12-20)
-
-- Added a consolidated regression in the existing `filter_test.go` for a finite lattice-to-raster transform that overflows during height-map sample-coordinate evaluation.
-- The test requires preflight rejection and byte-for-byte preservation of the destination height map.
-- **Status:** test source committed; pending CI execution. Do not count this as passing until a non-cancelled workflow executes it.
-- **Next:** investigate the persistent Actions queue state, then execute the Lighting regression suite and continue clipping/interpolation boundary coverage.
+- Review found that the existing `TestSVGFilterLightingResamplersPreflightCoordinatesBeforeWriting` already exercises both height-map and output resampling late-coordinate overflow, including byte-for-byte destination preservation.
+- Removed two later-added duplicate tests rather than expanding the suite with redundant cases. The original consolidated test remains the single source of coverage for both paths.
+- **Status:** test inventory consolidated; execution still pending CI. No passing claim is made.
+- **Next:** obtain an actual Actions runner execution, then focus new tests on distinct clipping/interpolation behavior rather than repeating preflight coverage.
