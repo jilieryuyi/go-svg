@@ -3048,3 +3048,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Regression:** commits `84d4492` and `054d271` extend the existing `filter_test.go`; no additional test file. The assertions account for the inverse-transpose mapping: the rotated row faces -X, while the sheared vertical ramp remains -Y-facing in device space.
 - **Plan status:** 3x1/1x3 symmetry coverage 100%; fractional/sheared kernel sampling coverage 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **Next:** validate the numerical expected values against the SVG 1.1 edge/corner Sobel tables, inspect degenerate/near-singular transformed kernel vectors, then run focused and full tests when Actions runners become available.
+
+
+## 2026-12-20 — L2211 near-singular affine Lighting normal path
+
+- **Audit:** the normal-transform helper normalizes the affine linear matrix before determinant evaluation, so a near-parallel but representably nonsingular basis can be distinguished from an exactly singular matrix. Existing tests covered the helper's near-singular arithmetic but not the complete transformed Sobel sampling path.
+- **Regression:** commit `35fe561` adds `TestSVGFilterLightingSurfaceNormalNearSingularAffineSampling` to the existing `filter_test.go`. It exercises fractional anisotropic kernel units, a matrix with `d=Nextafter(1,2)` and nearly parallel basis vectors, finite unit-normal output, and rejection of an exactly singular matrix. No production change or new test file.
+- **Plan status:** full-path near-singular regression authoring 100%; production audit 100%; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **Next:** audit how transformed 3x3 kernel support intersects source boundaries under quarter-turn and shear transforms. Current edge/corner coefficient selection is keyed to device raster edges, while sample positions are transformed kernel offsets; add an independent reference for boundary-crossing affine kernels before deciding whether a production correction is needed.
