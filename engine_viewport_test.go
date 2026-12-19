@@ -20861,15 +20861,15 @@ func TestClipPathDisplayNoneDoesNotDisableReferencedClip(t *testing.T) {
 	cases := []struct {
 		name, defsOpen string
 	}{
-		{name: "clipPath display none", defsOpen: \`<defs><clipPath id="clip" style="display:none" clipPathUnits="userSpaceOnUse">\`},
-		{name: "ancestor display none", defsOpen: \`<defs style="display:none"><clipPath id="clip" clipPathUnits="userSpaceOnUse">\`},
+		{name: "clipPath display none", defsOpen: `<defs><clipPath id="clip" style="display:none" clipPathUnits="userSpaceOnUse">`},
+		{name: "ancestor display none", defsOpen: `<defs style="display:none"><clipPath id="clip" clipPathUnits="userSpaceOnUse">`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
-				\` + tc.defsOpen + \`<rect x="2" y="2" width="4" height="4"/></clipPath></defs>
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+				` + tc.defsOpen + `<rect x="2" y="2" width="4" height="4"/></clipPath></defs>
 				<rect width="10" height="10" fill="blue" clip-path="url(#clip)"/>
-			</svg>\`)
+			</svg>`)
 			img, err := Render(src, Options{Width: 10, Height: 10})
 			if err != nil {
 				t.Fatalf("Render(display:none clipPath reference): %v", err)
@@ -20891,7 +20891,7 @@ func TestClipPathDisplayNoneDoesNotDisableReferencedClip(t *testing.T) {
 // L2012: a use instance inherits clip-rule from its clipPath context, not from
 // the referenced element's original parent in the source tree.
 func TestClipPathUseInheritsClipRuleFromInstanceContext(t *testing.T) {
-	src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
 		<defs>
 			<g clip-rule="nonzero">
 				<path id="shape" d="M1 1 H9 V9 H1 Z M3 3 H7 V7 H3 Z"/>
@@ -20901,7 +20901,7 @@ func TestClipPathUseInheritsClipRuleFromInstanceContext(t *testing.T) {
 			</clipPath>
 		</defs>
 		<rect width="10" height="10" fill="blue" clip-path="url(#clip)"/>
-	</svg>\`)
+	</svg>`)
 	img, err := Render(src, Options{Width: 10, Height: 10})
 	if err != nil {
 		t.Fatalf("Render(clipPath use inherited clip-rule): %v", err)
