@@ -45336,3 +45336,41 @@ func TestSVGFilterRasterInvocationAllocatesPrimitiveOutputThroughRasterSpace(t *
 	}
 	invocation.Close()
 }
+
+func TestSVGFilterDeviceVectorToRaster(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 4, 3)
+	rasterBounds := image.Rect(7, 9, 15, 15)
+	space := svgFilterRasterSpace{
+		userBounds: deviceBounds,
+		rasterBounds: rasterBounds,
+		userToRaster: matrix{a: 2, d: 2, e: 7, f: 9},
+		rasterToUser: matrix{a: 0.5, d: 0.5, e: -3.5, f: -4.5},
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dx, dy, err := svgFilterDeviceVectorToRaster(context, identity(), 3, -2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dx != 6 || dy != -4 {
+		t.Fatalf("raster displacement = (%v, %v), want (6, -4)", dx, dy)
+	}
+}
+
+func TestSVGFilterDeviceVectorToRasterRejectsSingularTransform(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 3)
+	space := svgFilterRasterSpace{
+		userBounds: bounds, rasterBounds: bounds,
+		userToRaster: identity(), rasterToUser: identity(),
+	}
+	context, err := newSVGFilterSurfaceContext(bounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	singular := matrix{a: 1, b: 2, c: 2, d: 4}
+	if _, _, err := svgFilterDeviceVectorToRaster(context, singular, 1, 1); err == nil {
+		t.Fatal("expected singular raster-to-device transform to fail")
+	}
+}
