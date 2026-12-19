@@ -1471,22 +1471,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if invocationErr != nil { return invocationErr }
 	defer invocation.Close()
 	var source *image.RGBA
-	if needsSource {
-		// renderNode still operates in device coordinates. Render SourceGraphic
-		// into a bounded device-space scratch surface, then materialize it once
-		// into the invocation raster. SourceAlpha is derived later from this
-		// rasterized source by invocation.lookup.
-		sourceDevice, releaseSourceDevice, allocErr := budget.allocate(surfaceContext.deviceBounds)
-		if allocErr != nil { return allocErr }
-		if renderErr := renderNode(sourceDevice, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
-			releaseSourceDevice()
-			return renderErr
-		}
-		clipFilterSurface(sourceDevice, region)
-		source, err = invocation.setSourceDeviceInput(sourceDevice)
-		releaseSourceDevice()
-		if err != nil { return err }
-	}
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
 	// consume SourceGraphic at all.
@@ -1503,6 +1487,22 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		clone.attrs["style"]=strings.Join(kept,";")
 	} else if n.name=="svg" {
 		clone.attrs["style"]="clip:none;overflow:visible"
+	}
+	if needsSource {
+		// renderNode still operates in device coordinates. Render SourceGraphic
+		// into a bounded device-space scratch surface, then materialize it once
+		// into the invocation raster. SourceAlpha is derived later from this
+		// rasterized source by invocation.lookup.
+		sourceDevice, releaseSourceDevice, allocErr := budget.allocate(surfaceContext.deviceBounds)
+		if allocErr != nil { return allocErr }
+		if renderErr := renderNode(sourceDevice, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+			releaseSourceDevice()
+			return renderErr
+		}
+		clipFilterSurface(sourceDevice, region)
+		source, err = invocation.setSourceDeviceInput(sourceDevice)
+		releaseSourceDevice()
+		if err != nil { return err }
 	}
 	// The invocation now owns all persistent filter-result surfaces. Auxiliary
 	// backdrop/paint surfaces are also registered here for one cleanup path.
