@@ -19208,3 +19208,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Positive filterRes remains rejected. The invocation still uses identity coordinates, and primitive raster operations remain device-space.
 - **Status:** state/ownership integration and regression authoring complete; formatting, compilation, runtime tests, vet, and reference-renderer comparison pending.
 - **Next L1943:** migrate primitive raster allocation and output coordinate assumptions behind a shared raster-space adapter.
+
+
+### L1943 — primitive output allocation adapter
+
+- Added an invocation-level allocation gateway for persistent primitive outputs and routed `applySVGFilter` through the invocation raster context.
+- Added a regression using distinct device and raster rectangles to verify allocation dimensions and budget release.
+- This is an adapter seam only; primitive coordinate math, input/scratch surfaces, region derivation, filterRes, and final resampling are not yet migrated. Positive filterRes remains unsupported.
+- **Status:** persistent output allocation gateway complete; formatting, compilation, runtime tests, vet, and reference-renderer comparison pending.
+- **Next L1944:** migrate `feOffset` coordinate conversion and sampling first, preserving identity-space behavior.
