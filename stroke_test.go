@@ -1221,3 +1221,48 @@ func TestRenderedClosedDashSpanningSeamMatchesSolidStroke(t *testing.T) {
 		}
 	}
 }
+
+// L1894: pathLength calibration must account for the transformed path axis,
+// including the larger scale of a vertical segment under a non-uniform CTM.
+func TestPathLengthCalibrationOnNonUniformlyTransformedVerticalPath(t *testing.T) {
+	render := func(vectorEffect, pathLength, dashArray, dashOffset string) *image.RGBA {
+		t.Helper()
+		effect := ""
+		if vectorEffect != "" {
+			effect = ` vector-effect="` + vectorEffect + `"`
+		}
+		calibration := ""
+		if pathLength != "" {
+			calibration = ` pathLength="` + pathLength + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="48" viewBox="0 0 24 48">
+			<path d="M5 2 V12" transform="translate(4 2) scale(2 3)" fill="none"
+				stroke="black" stroke-width="2" stroke-linecap="butt"
+				stroke-dasharray="` + dashArray + `" stroke-dashoffset="` + dashOffset + `"` +
+			effect + calibration + `/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 24, Height: 48})
+		if err != nil {
+			t.Fatalf("Render(vector-effect=%q, pathLength=%q): %v", vectorEffect, pathLength, err)
+		}
+		return img
+	}
+	assertEquivalent := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		if !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("%s: calibrated and equivalent uncalibrated renders differ", name)
+		}
+	}
+
+	// The local vertical length is 10 and pathLength is 5. Ordinary stroke
+	// distances are calibrated by two in local space, then transformed by 3.
+	assertEquivalent("ordinary vertical non-uniform transform",
+		render("", "5", "2 2", "1"),
+		render("", "", "4 4", "2"))
+
+	// Non-scaling stroke measures the 30-unit host-space segment: pathLength
+	// 5 therefore scales the authored dash and offset by six in host space.
+	assertEquivalent("non-scaling vertical non-uniform transform",
+		render("non-scaling-stroke", "5", "2 2", "1"),
+		render("non-scaling-stroke", "", "12 12", "6"))
+}
