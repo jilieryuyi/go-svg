@@ -3580,3 +3580,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The five operations create `rgba02=(0,0.2,0,0.2)`, `alpha05=(0,0,0,0.3)`, `tmp=(0,0.2,0,0.5)`, then the subtraction result `(0,0.8,0,0.5)` (RGB exceeds alpha), and finally restore opaque green `(0,1,0,1)`.
 - The final step spells out `in2="SourceGraphic"` explicitly to avoid relying on implicit input defaults while preserving the canonical arithmetic sequence.
 - This is a high-value regression for retaining component-wise arithmetic intermediates across later primitives. It is source-authored only; Go execution and independent browser comparison remain pending.
+
+
+## 2026-12-20 — L47 current-main CI and execution gate
+
+- Rechecked the latest observed code commit on main: `310cf97d9b8cdab7532854c862eec8ece23f8919` (feComposite arithmetic coefficient grammar regression). The only discovered branch remains `main`.
+- Its push workflow is run #17717 (ID `50533020832`), completed with conclusion `cancelled`; the workflow exposes an empty job list. There is no Test/Vet step log and therefore no actionable source failure to repair. This is not a passing result.
+- The earlier observed run #17707 (ID `50532265487`) is also cancelled with no jobs. Repeated queue cancellation is an infrastructure/runner execution blocker, not evidence that tests pass or fail.
+- The arithmetic-intermediate work through L2204 and the five-step canonical arithmetic chain (L46) remains source-authored and unexecuted. Do not increase the SVG protocol coverage percentage or mark Filter Effects acceptance complete.
+- Local Go execution remains unavailable in this GitHub-only session (no working checkout/runtime attached). Required evidence remains: gofmt check, focused Filter Effects tests, `go test ./...`, `go vet ./...`, race tests, then independent-renderer comparisons.
+- **Next implementation/verification slice:** continue the consolidated arithmetic-intermediate chain through `feColorMatrix` and `feComponentTransfer`, then exercise named-result and color-space boundaries in public `Render` fixtures. Keep all related tests in `filter_test.go`; first seek a runnable CI job and inspect any actual failed step before modifying source based on a presumed error.
