@@ -2407,3 +2407,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `594ba25b95eef23b1d54e0192804bdfbb86c0910`.
 - **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
 - **Next L2136:** test non-integer filterRes/device scale ratios and nonzero device destination bounds.
+
+## L2136 — fractional filterRes round-trip with nonzero device origin
+
+- Added `TestSVGFilterFeImageRegionRoundTripsFractionalFilterResWithNonzeroOrigin` to `filter_test.go`; no new test file.
+- Checks device bounds `(11,7)-(24,16)`, filter raster `19×13`, expected raster region `(2,2)-(11,8)`, reverse-mapped device region `(12,8)-(19,13)`, and clipping to allocated raster bounds.
+- Commit: `fdacbedcd6cf19d58acc8df9901751d8ff58b067`.
+- **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
+- **Next L2137:** end-to-end Render coverage with fractional filterRes ratios and a nonzero SVG viewBox origin.
