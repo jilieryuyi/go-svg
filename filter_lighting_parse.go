@@ -38,7 +38,11 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	if err != nil || skipSVGWhitespace(raw, next) != len(raw) {
 		return 0, fmt.Errorf("invalid SVG %s %s %q", node.name, key, raw)
 	}
-	if math.Abs(value) > maxSVGFilterLightCoordinate {
+	// Distant-light angles are periodic trigonometric inputs, not spatial
+	// coordinates. Their finite magnitude is safe because the direction
+	// helper reduces degrees modulo 360 before converting to radians.
+	unboundedAngle := node.name == "feDistantLight" && (key == "azimuth" || key == "elevation")
+	if !unboundedAngle && math.Abs(value) > maxSVGFilterLightCoordinate {
 		return 0, fmt.Errorf("SVG %s %s exceeds supported range", node.name, key)
 	}
 	return value, nil
