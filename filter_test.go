@@ -1308,28 +1308,30 @@ func TestParseFilterMorphologyRadiusGrammar(t *testing.T) {
 }
 
 func TestSVGFilterMorphologyZeroRadiusProducesTransparentBlack(t *testing.T) {
-	for _, radius := range []string{`radius="0"`, `radius="1 0"`, `radius="0 1"`, ""} {
-		name := "omitted-default"
-		switch radius {
-		case `radius="0"`: name = "both-zero"
-		case `radius="1 0"`: name = "zero-y"
-		case `radius="0 1"`: name = "zero-x"
-		}
-		t.Run(name, func(t *testing.T) {
-			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
-				<defs><filter id="m"><feMorphology operator="dilate" ` + radius + `/></filter></defs>
-				<rect x="2" y="2" width="1" height="1" fill="#804020" filter="url(#m)"/>
-			</svg>`)
-			img, err := Render(src, Options{Width: 5, Height: 5})
-			if err != nil { t.Fatalf("Render(): %v", err) }
-			for y := 0; y < 5; y++ {
-				for x := 0; x < 5; x++ {
-					if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
-						t.Errorf("pixel (%d,%d) = %#v, want transparent black", x, y, got)
+	for _, operator := range []string{"erode", "dilate"} {
+		for _, radius := range []string{`radius="0"`, `radius="1 0"`, `radius="0 1"`, ""} {
+			name := "omitted-default"
+			switch radius {
+			case `radius="0"`: name = "both-zero"
+			case `radius="1 0"`: name = "zero-y"
+			case `radius="0 1"`: name = "zero-x"
+			}
+			t.Run(operator+"/"+name, func(t *testing.T) {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
+					<defs><filter id="m"><feMorphology operator="` + operator + `" ` + radius + `/></filter></defs>
+					<rect x="2" y="2" width="1" height="1" fill="#804020" filter="url(#m)"/>
+				</svg>`)
+				img, err := Render(src, Options{Width: 5, Height: 5})
+				if err != nil { t.Fatalf("Render(): %v", err) }
+				for y := 0; y < 5; y++ {
+					for x := 0; x < 5; x++ {
+						if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+							t.Errorf("pixel (%d,%d) = %#v, want transparent black", x, y, got)
+						}
 					}
 				}
-			}
-		})
+			})
+		}
 	}
 }
 
