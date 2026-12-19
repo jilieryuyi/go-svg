@@ -9036,7 +9036,6 @@ func (b floatBounds) height() float64 {
 	if !b.finite() { return math.NaN() }
 	return b.maxY - b.minY
 }
-}
 
 func (b *floatBounds) addPoint(x,y float64) {
 	if math.IsNaN(x)||math.IsNaN(y)||math.IsInf(x,0)||math.IsInf(y,0){return}
