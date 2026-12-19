@@ -20430,3 +20430,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Compared an equivalent translated fractional-edge fixture with Inkscape 1.4. It showed opaque interior/exterior samples and renderer-antialiased red/blue mixtures at boundary pixels; exact channel ratios are deliberately not asserted. The comparison used an external SVG reference, so same-document fragment equivalence remains to be checked.
 - Status: test corrections committed; independent renderer fixture executed; gofmt, compilation, focused Go runtime, full suite, and same-document renderer comparison pending. Not Accepted.
 - **Next L2141:** inspect the SVG filter primitive coordinate-unit handling and existing test expectations across feImage cases; add focused coverage for default `primitiveUnits="objectBoundingBox"` versus explicit `userSpaceOnUse`, keeping tests consolidated in `filter_test.go`.
+### L2141 — feImage primitiveUnits default and objectBoundingBox regression
+
+- Added one grouped regression to the existing `filter_test.go`; no new test file.
+- Confirms omitted `primitiveUnits` renders identically to explicit `userSpaceOnUse`, and separately checks percentage subregion mapping under `objectBoundingBox` using a non-square target.
+- Status: source committed; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+- Next L2142: cross-check same-document fragment behavior against Inkscape/another independent renderer, then extend objectBoundingBox coverage for non-zero target origins and non-uniform dimensions.
