@@ -389,7 +389,7 @@ func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed [
 	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
 		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
 		if raw=="" || strings.EqualFold(raw,"none") { continue }
-		id:=parseGradientReference(raw)
+		id:=svgNodeGradientReference(n, raw)
 		marker:=ids[id]
 		if marker==nil || marker.name!="marker" { continue }
 		if useStack[id] { continue }
