@@ -102,3 +102,82 @@ A clause with no source evidence cannot be marked implemented. A clause with sou
 - Accepted clauses: **not yet counted in this ledger**.
 - Overall protocol coverage percentage: **not calculated**.
 - Existing source-level inventories in SVG_PROTOCOL_COVERAGE.md and SVG_FEATURE_COVERAGE.md are evidence pointers only and must be reconciled against this normative index; their presence does not imply verified conformance.
+
+
+## Appendix G clause audit — G.7/G.8 static viewer classification (2026-12-20)
+
+### Applicable conformance class
+
+This library exposes SVG-to-raster conversion through `Render`, `RenderReader`, `Convert`, and related helpers. SVG 1.1 G.7 explicitly says an SVG-to-raster transcoder represents a viewer, so viewer criteria apply. Because the product does not provide the dynamic DOM/event/animation runtime, the relevant viewer target class is **Conforming Static SVG Viewer** under G.8, not a Dynamic SVG Viewer.
+
+Important limitation: G.8 static viewer conformance is not synonymous with "renders some static SVG". It requires support for the static language features identified by the SVG-static feature string, plus the common viewer criteria. The repository currently declares a bounded supported subset and explicitly rejects/omits some static features. Therefore it must **not** claim full Conforming Static SVG Viewer status or 100% SVG 1.1 protocol coverage at this point. The bounded subset may be described as a static SVG renderer/transcoder, but that product description is not a conformance claim.
+
+### G.7 interpreter requirements
+
+| Clause | Requirement (concise) | Repository evidence | Classification / gap |
+|---|---|---|---|
+| G.7 first paragraph | An interpreter parses and processes SVG document fragments; an SVG viewer also meets the interpreter role. | `svg2image.go: Render/RenderReader/Convert`; `engine.go: parseSVG`, `renderTreeWithBudget`. | Implemented-unverified for the declared input subset; not evidence of complete interpreter conformance. |
+| G.7 XML parser paragraph | XML parser must parse/process all XML 1.0 and Namespaces in XML constructs. | `engine.go: parseSVG`, `resolveRawXMLName`, `validateXMLAttributes`; `xml_test.go`. | **Unsupported / open critical gap** until XML 1.0 and Namespaces coverage is systematically audited. Go's token parser usage alone is not proof of complete conformance. |
+| G.7 static interpreter | Static interpreter processes SVG-static feature set. | Feature inventory `docs/SVG_FEATURE_COVERAGE.md`; protocol inventory `docs/SVG_PROTOCOL_COVERAGE.md`. | **Unsupported as a complete claim**: inventory is incomplete and known static features remain absent or partial. |
+| G.7 note | SVG-to-raster transcoder is a viewer; viewer criteria apply. | Public raster conversion API in `svg2image.go`. | Applicable; do not use interpreter-only requirements to avoid G.8. |
+
+### G.8 viewer criteria
+
+| Clause | Requirement (concise) | Evidence pointer | Current classification / next work |
+|---|---|---|---|
+| G.8 common: interpreter | Must also be a conforming SVG Interpreter. | G.7 rows above. | Unsupported as full conformance until XML and SVG-static scope is complete. |
+| G.8 interactive environment | Zoom/pan and hyperlink activation where environment provides interaction. | No interactive viewer host in this library. | Out-of-profile for the library API; do not claim Dynamic Viewer status. |
+| G.8 printing | Printer output, if supported, must preserve required graphics features. | Raster output APIs; no printer integration identified. | Not applicable to current library interface; reassess if print backend is added. |
+| G.8 device resolution | Parent environment should provide physical resolution when available. | `Options` supplies output dimensions; no device-resolution host contract identified. | Out-of-profile for current API; consider explicit DPI option only if product requirements call for physical-size rendering. |
+| G.8 JPEG/PNG | Viewer must support JPEG and PNG image formats. | `image_element.go`; tests include embedded JPEG/PNG decoding and MIME checks. | Implemented-unverified for embedded data URI paths; external resource loading is separately restricted. Need test full required URI-reference contexts and decoders. |
+| G.8 image-rendering | Raster resampling must follow the `image-rendering` property. | `image_element.go: bilinearImageColor`, `drawSVGImage`; `image_element_test.go`. | Implemented-unverified / likely gap: identify supported `image-rendering` values and map each required algorithm; current bilinear path alone is not sufficient evidence. |
+| G.8 alpha blending | SVG output alpha must blend onto target canvas. | `engine.go: compositeSurfaceOver`, `compositeOpacity`; `surface_compositing_test.go`, `svg2image_test.go`. | Implemented-unverified; verify straight/premultiplied handling and final transparent output against oracle. |
+| G.8 gzip/deflate streams | SVG implementations must correctly support gzip/deflate data streams; HTTP clients have additional header rules. | `svg2image.go: readInput`, `RenderReader`; no decompression stage identified in inspected API. | Unsupported for compressed SVG input unless callers decompress before passing bytes; document API boundary or add safe bounded decompression. HTTP header behavior is out-of-profile (no HTTP client). |
+| G.8 data URLs | Base64 data URL scheme supported wherever whole-document URI references are permitted. | `image_element.go: parseSVGDataURIHeader`, embedded SVG/raster decoding; `image_element_test.go`. | Implemented-unverified only for currently implemented contexts. Audit fonts, profiles and every permitted whole-document URI context; external resources remain a known subset boundary. |
+| G.8 XML 1.0 | Complete XML 1.0 support. | `engine.go: parseSVG`; `xml_test.go`, `parser_limits_test.go`. | Unsupported as a complete claim pending clause-by-clause XML grammar/encoding/DTD/entity audit. Security limits are valid engineering constraints but must be reconciled with claimed input profile. |
+| G.8 non-SVG namespaces | Complete namespace inclusion; non-SVG namespace data otherwise ignored. | `engine.go: parseSVG`, namespace resolution helpers; `xlink_href_namespace_test.go`, `xml_test.go`. | Implemented-unverified / partial until arbitrary namespace declaration, prefix, shadowing and foreign-content behavior is exhaustively checked. |
+| G.8 visual accuracy | All visual rendering within one device pixel at initial 1:1 zoom. | Many pixel regression suites across renderer modules. | Implemented-unverified; no independent reference suite / global 1-device-pixel acceptance evidence. |
+| G.8 sRGB accuracy | On accurate sRGB systems, computations/results within one component value (0–255). | `color_test.go`, `svg_wide_gamut_color_mapping_render_test.go`, `paint_test.go`. | Implemented-unverified; requires reference color fixtures and measured max-channel error. |
+| G.8 anti-aliasing | Recommended, not strict. | Rasterizer and geometry tests. | Recommendation, not denominator requirement; quality gap should still be tracked. |
+| G.8 presentation attributes | Viewer must apply styling properties through presentation attributes. | `paint.go` cascade and `engine.go` style resolution; presentation attribute tests in `paint_test.go`. | Implemented-unverified; audit property applicability and CSS-wide values against full SVG 1.1 tables. |
+| G.8 CSS2 (conditional) | If host supports CSS2, implement SVG-applicable CSS2 features consistently with CSS2 conformance. | CSS parser/cascade tests in `paint_test.go`. | Applicability needs product/API statement: library includes CSS styling, so relevant SVG-applicable CSS2 subset is in-scope; full grammar/property coverage not yet accepted. |
+| G.8 external SVG resources | If host has HTML/XHTML viewing or CSS/XSL resource capability, SVG MIME resources must work wherever raster resources work. | No HTML/XHTML host or CSS/XSL external resource loader identified. | Out-of-profile for this standalone library; embedded SVG data URI is a separate supported path. |
+
+### G.8 conclusion
+
+- Applicable class: static SVG viewer (SVG-to-raster transcoder), not dynamic viewer.
+- Full static-viewer conformance: **not met / not claimed**. Known static feature omissions and incomplete XML/namespace/resampling/accuracy evidence prevent the claim.
+- Product's current defensible claim: bounded static SVG renderer with a documented supported subset.
+- A future "SVG 1.1 Static Viewer conformant" claim requires complete SVG-static feature coverage, all applicable G.8 common criteria, normative dependency compliance, and executed reference tests. This is a larger target than completing individual renderer modules.
+
+## Chapter 3 — Rendering Model clause ledger (2026-12-20)
+
+The SVG 1.1 Chapter 3 model is normative. The renderer's internal implementation may differ from the described temporary-canvas model only if its visible result matches. The following rows classify the code/test evidence currently identified; none is accepted as verified until the required commands and reference comparisons have actually run.
+
+| Clause | Normative behavior to prove | Source evidence | Focused test evidence | Classification / remaining gap |
+|---|---|---|---|---|
+| 3.1 | Observable output matches the Chapter 3 rendering model within applicable G.8 tolerances. | Whole pipeline: `Render`, `renderTreeWithBudget`, `renderNode`. | Cross-module pixel tests; no complete reference corpus. | Implemented-unverified; G.8 one-device-pixel and color oracle not met/evidenced. |
+| 3.2 | Painter's model: later paint obscures earlier paint; partial alpha uses defined alpha compositing. | `engine.go: renderNode`, `compositeSurfaceOver`, `compositeOpacity`; `paint.go: rasterizeFloatPaint`. | `surface_compositing_test.go: TestCompositeSurfaceOverUsesCompletedForegroundAndClipsBounds`; group opacity tests. | Implemented-unverified; need independent overlap/alpha oracle and full premultiplication audit. |
+| 3.3 | Document order determines paint order. | `engine.go: renderNodeContent` tree traversal. | Existing render order tests to be mapped; no dedicated normative coverage record yet. | Implemented-unverified; add/identify sibling overlap order and nested resource order oracle tests. |
+| 3.4 | Groups render to transparent-black intermediate surface; apply group filter, then group mask/opacity and composite once. | `engine.go: renderNode`, `renderNodeWithBackgroundCapture`, `compositeSurfaceOver`, `compositeMasked`. | `group_opacity_test.go: TestGroupOpacityCompositesOverlappingChildrenOnce`, `TestNestedGroupOpacityMultiplies`; `clip_test.go: TestClipPathAndGroupOpacityComposeAsSingleLayer`. | Implemented-unverified; verify exact ordering of filter/mask/opacity and allocation/error rollback for all combinations. |
+| 3.5 | Each graphics element behaves as its own group; paint, then filter, then clip/mask/object opacity before background composite. | `engine.go: renderNode`, `renderNodeContent`; `filter.go: applySVGFilter`. | `filter_test.go`, `clip_test.go`, `mask_test.go`, `image_element_test.go`. | Implemented-unverified; build cross-product acceptance fixtures for element filter + clip + mask + opacity and compare independent renderer. |
+| 3.6 | Shapes, text and raster images are the three graphics element classes. | Shape/path rendering in `engine.go`/ `path.go`; text provider in `font.go` and foreign text helpers; raster in `image_element.go`. | `paint_test.go`, `image_element_test.go`, font adapter tests. | Implemented-unverified; SVG text feature coverage is separately tracked in `TEXT_LAYOUT_PLAN.md`. |
+| 3.6.1 | Fill then stroke then markers; stroke centered on outline; fill/stroke have independent opacity; paint types include solid, gradients and patterns. | `paint.go: resolveSVGPaint`, `renderStrokePaint`; `marker.go: renderMarkers`; `engine.go: renderNode`. | `paint_test.go`, `stroke_test.go`, `marker_test.go`, `group_opacity_test.go`. | Implemented-unverified; need direct fill/stroke/marker ordering pixel fixtures and external comparison. |
+| 3.6.2 | Raster images resampled according to `image-rendering` and G.8 requirements. | `image_element.go: bilinearImageColor`, `drawSVGImage`. | `image_element_test.go` interpolation and preserveAspectRatio cases. | Implemented-unverified; `image-rendering` value matrix and G.8 resampling oracle remain open. |
+| 3.7 | Any painting may be filtered as if performed on a transparent-black intermediate canvas of filter-defined size, then processed by Filter Effects. | `filter.go: applySVGFilter`, filter raster context/invocation; `engine.go: renderNode`. | `filter_test.go`, `filter_chain_region_test.go`. | Implemented-unverified; cross-module ordering and every primitive still require executed tests and renderer comparison. |
+| 3.8 | Clipping limits affected device region; masking uses luminance × alpha; global opacity multiplies intermediate alpha; clip/mask/opacity are applied to completed intermediate result before alpha blend. | `engine.go: compositeMasked`, `compositeOpacity`; clip/mask implementation and filter pipeline. | `clip_test.go`, `mask_test.go`, `group_opacity_test.go`. | Implemented-unverified; audit mask luminance/color-space math, clip antialiasing, operation order and all combined nested cases. |
+| 3.9 | SVG fragment with alpha is composited into parent/background at final stage. | `svg2image.go: Render`; `engine.go: renderTreeWithBudget`, `compositeSurfaceOver`. | `surface_compositing_test.go`, `svg2image_test.go`. | Implemented-unverified; API returns RGBA surface, host-background blend is caller-side; verify output alpha and no implicit matte. |
+
+### Chapter 3 immediate gaps (ordered)
+
+1. Build one compact cross-module fixture group for painter order, group isolation, element isolation, filter-before-clip/mask/opacity order, and nested group opacity; keep cases in existing relevant test files.
+2. Add an independent renderer corpus and pixel-diff report; record the maximum geometric deviation in device pixels and max sRGB channel error.
+3. Audit `image-rendering` end-to-end and implement missing resampling modes before claiming 3.6.2 / G.8 resampling.
+4. Verify mask luminance × alpha and clip coverage at transformed/fractional edges; preserve the existing clip/mask test files.
+5. Map every Chapter 3 row to actual test function names and a passing CI run SHA. Source presence is not execution evidence.
+
+### Normative source references
+
+- SVG 1.1 Second Edition, Chapter 3: https://www.w3.org/TR/SVG11/render.html
+- SVG 1.1 Second Edition, Appendix G: https://www.w3.org/TR/SVG11/conform.html
+- Appendix G explicitly states that an SVG-to-raster transcoder is a viewer and that static viewers must support the SVG-static feature set. This is why this library cannot claim full static-viewer conformance merely by excluding scripting and animation.
