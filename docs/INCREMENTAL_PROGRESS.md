@@ -3399,3 +3399,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added `TestSVGFeColorMatrixHonorsColorInterpolationFilters` in the existing `filter_test.go`. It compares the default linearRGB matrix result with explicit sRGB using a 0.5 RGB matrix over #808080 and asserts pixel ranges and ordering.
 - Test commit: `453ffe91d4983640d7bc092fd830a329d0958821`.
 - **Status:** regression source committed; Go test/vet/race and cross-renderer checks pending.
+
+
+## 2026-12-20 — L44 feComposite color-space regression
+
+- Added `TestSVGFeCompositeHonorsColorInterpolationFilters` to the existing `filter_test.go`. Public Render checks `over` and `lighter` under default linearRGB and explicit sRGB, including exact expected pixel values within a two-byte rounding tolerance.
+- Commits: `53526820b5f90513575b959f6d94b8cbecc50a34`; corrected the independently calculated linearRGB `over` expected pixel in `f78d18ea91e9a6f035bc7749a85173817561fb2c`.
+- **Status:** regression source committed; runtime Go test/vet/race and cross-renderer checks pending.
