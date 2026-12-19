@@ -22774,3 +22774,62 @@ func TestNestedSVGFilterAndMaskRegionOverflowAtViewportEdges(t *testing.T) {
 		t.Fatal("expected partially transparent pixels from the alpha mask and filtered edges")
 	}
 }
+
+
+// L2054: widening the Filter region must not implicitly widen the independent
+// Mask region. The nested viewport remains the final output clip.
+func TestNestedSVGFilterRegionExpansionKeepsMaskRegionIndependent(t *testing.T) {
+	render := func(filterRegion string, nested bool) *image.RGBA {
+		t.Helper()
+		markup := ""
+		if nested {
+			markup = `<g transform="translate(4 2) rotate(6 48 30)">
+				<svg x="20" y="10" width="60" height="40" viewBox="0 0 60 40" overflow="hidden">
+					<rect x="6.5" y="4.5" width="48" height="32" fill="red"
+						filter="url(#filter-region)" mask="url(#fixed-mask)"/>
+				</svg>
+			</g>`
+		} else {
+			markup = `<g transform="translate(4 2) rotate(6 48 30)" clip-path="url(#outer-viewport)">
+				<rect x="26.5" y="14.5" width="48" height="32" fill="red"
+					filter="url(#filter-region)" mask="url(#fixed-mask)"/>
+			</g>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<filter id="filter-region" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse"
+					` + filterRegion + `>
+					<feGaussianBlur stdDeviation="2.5"/>
+				</filter>
+				<mask id="fixed-mask" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="0" y="0" width="1" height="1" mask-type="alpha">
+					<rect x="0" y="0" width="0.62" height="1" fill="white"/>
+				</mask>
+				<clipPath id="outer-viewport" clipPathUnits="userSpaceOnUse">
+					<rect x="20" y="10" width="60" height="40"/>
+				</clipPath>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(filterRegion=%q, nested=%v): %v", filterRegion, nested, err)
+		}
+		return img
+	}
+
+	expanded := "x='-0.35' y='-0.25' width='1.7' height='1.5'"
+	tight := "x='0' y='0' width='1' height='1'"
+	nestedExpanded := render(expanded, true)
+	flatExpanded := render(expanded, false)
+	if !bytes.Equal(nestedExpanded.Pix, flatExpanded.Pix) {
+		t.Fatal("expanded Filter region with fixed Mask region differs between nested and flattened geometry")
+	}
+	nestedTight := render(tight, true)
+	flatTight := render(tight, false)
+	if !bytes.Equal(nestedTight.Pix, flatTight.Pix) {
+		t.Fatal("tight Filter region with fixed Mask region differs between nested and flattened geometry")
+	}
+	if bytes.Equal(nestedExpanded.Pix, nestedTight.Pix) {
+		t.Fatal("expanding the Filter region had no observable effect near the clipped viewport edge")
+	}
+}
