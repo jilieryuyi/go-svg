@@ -108,3 +108,12 @@ L2085: added TestSVGFilterDisplacementMapPublicSelectorsUsePartialAlphaChannels 
 2. L2081: independently compare Filter blend interpolation defaults/overrides and translucent output with an independent SVG renderer.
 3. L2086: extend public DisplacementMap coverage to transparent map exterior and zero-alpha RGB selector behavior, then compare against an independent renderer.
 4. Continue clause-level SVG static-rendering audit; retain grouped tests and do not publish an unmeasured global percentage.
+
+L2086: added TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels to the existing filter_test.go. Public Render fixtures use a red feFlood restricted to a subregion and exercise R/G/B/A selectors. Pixels outside the map producer's region assert the transparent-black zero-channel displacement; an interior pixel asserts the opaque red map displacement. Source authored and committed; gofmt, compilation, focused/full runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+## Updated next queue
+
+1. L2074: execute focused root-package tests for L2069, L2072, L2075, L2077, L2080, L2083, L2084, L2085, and L2086 when a Go-capable checkout is available; isolate the known CLI module-path failure.
+2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
+3. L2087: cover displacement-map zero-alpha input behavior and edge sampling at the primitive subregion boundary; compare against a reference renderer.
+4. Continue SVG static-rendering clause audit; retain grouped tests and avoid publishing an unmeasured global percentage.
