@@ -14517,3 +14517,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a negative test requiring an error for an unsupported `clipPathUnits` token on a referenced resource.
 - Source audit: empty string enters the userSpaceOnUse path; the renderer rejects other unsupported non-empty values.
 - **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2023 — Degenerate objectBoundingBox targets
+
+- Fixed `renderNode`: when a valid target geometry bbox has zero width or zero height, ignore the objectBoundingBox clip effect and render the target content instead of suppressing the element.
+- Invalid/no geometry bounds still return without painting through this clip branch.
+- Added `TestClipPathObjectBoundingBoxDegenerateTargetIgnoresEffect`, covering visible strokes on horizontal and vertical lines.
+- Normative basis: SVG 2 §8.10 says objectBoundingBox effects are ignored when target geometry has no width or no height; stroke width does not make the object bounding box non-degenerate.
+- **Evidence state:** source audit 100%; implementation authored; regression authored; gofmt/compile/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
