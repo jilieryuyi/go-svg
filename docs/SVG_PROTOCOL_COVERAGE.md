@@ -14123,3 +14123,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Evidence:** svgFilterRequiredRasterPrimitiveInputRegions, svgFilterRequiredPrimitiveInputRegionsWithSubregions, and TestSVGFilterRasterBlurDependenciesRespectEdgeModes in filter.go / filter_test.go.
 - **Remaining gap:** the adapter is still not connected to applySVGFilter; positive filterRes remains explicitly rejected. DropShadow and complete production-path dependency/allocation behavior remain open.
 - **Assessment:** regression source added; gofmt, compilation, focused/full test execution, production integration, and independent-renderer comparison remain pending. No positive-filterRes conformance claim is made.
+
+
+## Incremental conformance evidence — L1966
+
+- **Positive filterRes execution:** the applySVGFilter path now constructs an explicit region-sized raster execution context for positive filterRes dimensions instead of rejecting them.
+- **Pipeline connection:** SourceGraphic is materialized into the invocation raster; primitive allocations, CURRENT and named results, raster-aware primitive radii/vectors/regions, and final resampling share the same context. The restored device surface is budgeted and passed through the existing device clip/opacity compositor.
+- **Evidence:** applySVGFilter, newSVGFilterRasterExecutionContext, newSVGFilterRasterInvocation, compositeSVGFilterRasterSurface, TestSVGFilterPositiveFilterResRunsRasterPipeline, and TestSVGFilterPositiveFilterResGaussianBlur.
+- **Qualification:** this is the first production-path integration, not complete filterRes conformance. Per-primitive dependency behavior, DropShadow, multi-input/non-local sampling, auxiliary inputs, and all cleanup/error paths still require audit and runtime verification.
+- **Assessment:** source and public-renderer regression tests committed. gofmt, compilation, focused/full tests, budget-failure tests, and independent-renderer comparison have not yet been verified. No complete filterRes conformance claim is made.
