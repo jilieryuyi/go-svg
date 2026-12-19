@@ -3836,3 +3836,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Commits:** source `94e1db53f08e29350a4a738e8bbfe57fb15d9438`; test corrections `bf47d20fbee4e2f6d0d5435bf0134031b60a5353`; fixture syntax correction `b78037e398810abf442f1fefa944f0a36f830f9d`.
 - **CI:** exact-head run #17860 (ID `50550340228`) pending with no jobs exposed. Tests, gofmt, compiler, vet, race/resource and renderer comparison remain unverified.
 - **Remaining:** rotated/sheared primitive-coordinate morphology kernels are explicitly unsupported; audit infinite constant/tile inputs and non-origin primitive-region interactions. Keep overall Filter Effects and SVG 1.1 acceptance open.
+
+### L1970 — feMorphology non-origin raster-bounds regression (2026-12-20)
+
+- Added `TestMorphologyRGBAWithNonOriginBoundsMatchesTranslatedImage` to the existing `filter_test.go`; no new test file. It compares all output pixels for equivalent origin and translated image bounds after `feMorphology`'s separable passes.
+- Commit: `41f107c6654517216ac7948599e87e847abe825e`.
+- Scope: regression coverage for non-origin intermediate-raster indexing only; morphology remains unaccepted.
+- Validation: authored, not executed. Exact-head Actions Test/Vet results and independent renderer comparison are still required.
+- Next: specify and implement correct general-affine morphology kernel sampling/dependency bounds; retain explicit unsupported behavior rather than silently approximating rotated/sheared kernels. Then audit infinite input and primitive-region clipping.
