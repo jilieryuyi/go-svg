@@ -3835,3 +3835,9 @@ engine.go shows nodeProperty delegates to styleProperty. styleProperty selects s
 - Confirmed consumers: `computedSVGFilterFloodColor` is shared by `feFlood` and `feDropShadow`; `computedSVGFilterLightingColor` feeds both diffuse and specular lighting.
 - Replaced their premature `styleProperty` winner lookup with a property-specific candidate resolver. It filters invalid raw colors, preserves cascade metadata through `var()`, supports post-substitution `revert` / `revert-layer`, and applies non-inherited initial values for `unset` / invalid computed values.
 - Regression coverage is consolidated in `filter_test.go`. Tests have not been executed in this session. Follow-up: audit and repair `flood-opacity` separately; its parser still receives `nodeProperty` output.
+
+
+### L1912 — flood-opacity computed-value path
+- The three filter consumers (feFlood preflight, feDropShadow preflight/execution, feFlood execution) no longer parse `nodeProperty("flood-opacity")` directly.
+- They share `computedSVGFilterFloodOpacity`, which delegates declaration selection and var()-time rollback to `resolveSVGOpacityCascade`, then applies non-inherited CSS-wide keyword defaults / inheritance and the existing number-or-percentage parser.
+- Render-level layered var() fallback test added to `filter_test.go`; not executed in this session.
