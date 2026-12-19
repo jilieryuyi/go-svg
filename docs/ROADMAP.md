@@ -20671,3 +20671,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commit: `2c1a1f8be623e8009158573dce9d9f6c7cdcd1de`.
 - **Status:** test authored/committed, unexecuted. Not Accepted.
 - **Next L2166:** audit Pattern opacity CSS-wide `revert` / `revert-layer` on href-derived definitions and check for runner progress before more test additions.
+
+
+
+### L2166 — href-derived Pattern CSS-wide rollback
+
+- Extended the derived Pattern opacity cascade matrix for `revert-layer` and `revert`.
+- `revert-layer` must expose the derived Pattern's presentation-hint opacity (25%), whereas `revert` rolls back the author origin and restores initial opacity (100%). Test fixtures explicitly place the fallback on the derived Pattern, not its href template or inline style.
+- Commits: `693312a3b41c8b453d3ccd126d4b7ac2ab4634e0` (initial matrix), `9abab9165a095ff4ca739157d3c573e70ae9dfbf` (corrected cascade fixtures).
+- **Status:** authored/committed, unexecuted; not Accepted.
+- **Next L2167:** pause further opacity matrix growth until CI runners process the queued Go tests; then fix any evidenced failures and resume the wider Pattern acceptance ledger.
