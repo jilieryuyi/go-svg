@@ -44,6 +44,54 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	return value, nil
 }
 
+ // parseSVGFilterLightingKernelUnitLength follows the lighting-specific rule:
+ // zero and negative components fall back to the implementation's default
+ // sampling interval instead of invalidating the primitive.
+func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, error) {
+	i := skipSVGWhitespace(raw, 0)
+	if i == len(raw) {
+		return 0, 0, fmt.Errorf("empty kernelUnitLength")
+	}
+	x, next, err := parseSVGNumberAt(raw, i)
+	if err != nil {
+		return 0, 0, err
+	}
+	i = next
+	separatorStart := i
+	i = skipSVGWhitespace(raw, i)
+	hasWhitespace := i > separatorStart
+	var y float64
+	if i == len(raw) {
+		y = x
+	} else {
+		if raw[i] == ',' {
+			i++
+			i = skipSVGWhitespace(raw, i)
+		} else if !hasWhitespace {
+			return 0, 0, fmt.Errorf("invalid kernelUnitLength separator")
+		}
+		y, next, err = parseSVGNumberAt(raw, i)
+		if err != nil {
+			return 0, 0, err
+		}
+		i = skipSVGWhitespace(raw, next)
+		if i != len(raw) {
+			return 0, 0, fmt.Errorf("unexpected kernelUnitLength content")
+		}
+	}
+	if x <= 0 {
+		x = 1
+	}
+	if y <= 0 {
+		y = 1
+	}
+	if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
+		x > maxSVGFilterLightCoordinate || y > maxSVGFilterLightCoordinate {
+		return 0, 0, fmt.Errorf("kernelUnitLength exceeds supported range")
+	}
+	return x, y, nil
+}
+
 // parseSVGFilterLighting validates the lighting primitive content model and
 // numeric attributes before either raster execution or empty-region handling.
 
@@ -189,9 +237,8 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 		if strings.TrimSpace(raw) == "" {
 			return result, fmt.Errorf("invalid SVG lighting kernelUnitLength %q", raw)
 		}
-		x, y, parseErr := parseFilterDeviation(raw)
+		x, y, parseErr := parseSVGFilterLightingKernelUnitLength(raw)
 		if parseErr != nil { return result, fmt.Errorf("invalid SVG lighting kernelUnitLength: %w", parseErr) }
-		if x <= 0 || y <= 0 { return result, fmt.Errorf("SVG lighting kernelUnitLength must be positive") }
 		result.kernelUnitX, result.kernelUnitY = x, y
 	}
 
