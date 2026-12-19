@@ -2167,6 +2167,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if colorErr != nil { return colorErr }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
+			rasterPrimitiveUnitsTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
+			if rasterErr != nil { return rasterErr }
 			out, release, err = allocatePrimitiveSurface()
 			if err != nil { return err }
 			snapshot, _, snapshotErr := allocateAuxiliarySurface()
