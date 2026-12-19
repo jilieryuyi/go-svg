@@ -12472,3 +12472,10 @@ Added a table-driven render regression in the existing `engine_viewport_test.go`
 Added a render-level regression in the existing `engine_viewport_test.go` using a non-origin target rectangle and a fractional clip rectangle. The included and excluded pixel assertions distinguish mapping through the target geometry bounds from incorrectly treating fractional clip coordinates as document user units.
 
 **Progress:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified. Next extend the matrix to non-square targets, transformed targets, and degenerate object bounds; verify behavior against the SVG specification before acceptance.
+
+
+## L1842 — Transformed target with objectBoundingBox ClipPath
+
+Added a render-level regression in the existing `engine_viewport_test.go` for a non-square target rectangle translated away from its original position. The fixture checks that the fractional objectBoundingBox clip is first resolved against target-local geometry and then follows the target transform, with pixels sampled inside and outside the translated clip.
+
+**Progress:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified. Next cover scale/rotation and assess zero-area object bounding boxes against normative SVG behavior.
