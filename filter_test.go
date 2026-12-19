@@ -51119,3 +51119,42 @@ func TestSVGFilterFeImagePrimitiveRegionUnderTargetAffineTransforms(t *testing.T
 		})
 	}
 }
+
+// L2134: feImage primitive bounds are resolved in user coordinates and then
+// mapped into a non-origin filterRes raster using its explicit scale/offset.
+func TestSVGFilterFeImagePrimitiveRegionUsesNonOriginFilterResRaster(t *testing.T) {
+	deviceBounds := image.Rect(10, 20, 30, 40)
+	rasterSpace := svgFilterRasterSpace{
+		userBounds:   deviceBounds,
+		rasterBounds: image.Rect(7, 9, 47, 69),
+		userToRaster: matrix{a: 2, d: 3, e: -13, f: -51},
+		rasterToUser: matrix{a: 0.5, d: 1.0 / 3.0, e: 6.5, f: 17},
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, rasterSpace)
+	if err != nil {
+		t.Fatalf("newSVGFilterSurfaceContext: %v", err)
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "8", "height": "6",
+		"transform": "translate(12 21)",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
+	primitive := &svgNode{name: "feImage", attrs: map[string]string{
+		"href": "#fragment", "x": "1.25", "y": "1.5", "width": "2.5", "height": "1.5",
+	}}
+	got, err := svgFilterRasterPrimitiveRegion(
+		context, deviceBounds, target, filter, primitive,
+		identity(), nil, float64(deviceBounds.Dx()), float64(deviceBounds.Dy()), nil,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterRasterPrimitiveRegion: %v", err)
+	}
+	want := image.Rect(13, 16, 19, 21)
+	if got != want {
+		t.Fatalf("feImage primitive region in non-origin filterRes raster = %v, want %v", got, want)
+	}
+	if got.Min.X < rasterSpace.rasterBounds.Min.X || got.Min.Y < rasterSpace.rasterBounds.Min.Y ||
+		got.Max.X > rasterSpace.rasterBounds.Max.X || got.Max.Y > rasterSpace.rasterBounds.Max.Y {
+		t.Fatalf("mapped primitive region %v escaped raster bounds %v", got, rasterSpace.rasterBounds)
+	}
+}
