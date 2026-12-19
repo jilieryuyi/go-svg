@@ -965,6 +965,14 @@ func TestApplyColorMatrixFullHueRotationIsIdentity(t *testing.T) {
 	}
 }
 
+func TestApplyColorMatrixLinearRGBPreservesExtendedArithmeticInput(t *testing.T) {
+	src:=image.NewRGBA(image.Rect(0,0,1,1)); copy(src.Pix,[]byte{128,0,0,64})
+	dst:=image.NewRGBA(src.Bounds())
+	matrix:=[]float64{0.2,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0}
+	applyColorMatrixInColorSpace(dst,src,"matrix",matrix,true)
+	if got,want:=dst.RGBAAt(0,0),(color.RGBA{R:43,A:64}); got!=want { t.Fatalf("linearRGB color-matrix extended input = %#v, want %#v",got,want) }
+}
+
 func TestApplyColorMatrixDoesNotClampArithmeticInputBeforeMatrix(t *testing.T) {
 	// feComposite arithmetic may legally produce an RGB component greater
 	// than alpha. The color matrix must receive the unassociated value (>1)

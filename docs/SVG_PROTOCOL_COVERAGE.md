@@ -15756,3 +15756,8 @@ Extended the existing grouped `filter_test.go` arithmetic test with a valid prem
 
 - Evaluate component-transfer functions directly in float64 in the selected interpolation space. Avoid an 8-bit premultiplied linearRGB scratch surface, which clips valid arithmetic-composite inputs before the transfer function.
 - Added a regression for an sRGB unassociated input above 1 under linearRGB interpolation. Execution and independent renderer comparison remain pending.
+
+
+### feColorMatrix linearRGB extended-range precision
+
+- Evaluate the 4x5 matrix in float64 in the selected interpolation space; avoid 8-bit scratch-surface clipping of extended arithmetic-composite inputs. Regression execution and independent renderer comparison remain pending.

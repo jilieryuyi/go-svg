@@ -3469,3 +3469,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Reworked component transfer to decode unassociated RGB to linearRGB in float64, evaluate and clamp the transfer function, encode back to sRGB, and premultiply by the transformed alpha. This avoids intermediate 8-bit clipping.
 - Added `TestApplyComponentTransferLinearRGBPreservesExtendedArithmeticInput` to the existing `filter_test.go`.
 - **Status:** source and regression authored; runtime Go tests, vet/race, and independent renderer comparison remain unverified.
+
+
+## 2026-12-20 — feColorMatrix linearRGB extended-range precision
+
+- Replaced the 8-bit premultiplied linearRGB scratch path with direct float64 matrix evaluation in the selected interpolation space. This avoids clipping arithmetic-composite inputs before the 4x5 matrix runs.
+- Added `TestApplyColorMatrixLinearRGBPreservesExtendedArithmeticInput` to `filter_test.go`.
+- **Status:** source and regression authored; Go tests, vet/race, and independent renderer comparison remain unverified.
