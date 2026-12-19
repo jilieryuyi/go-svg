@@ -50632,6 +50632,22 @@ func TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds(t *test
 			want:     image.Rect(2, 1, 8, 3),
 		},
 		{
+			name:     "negative viewport coordinates with fractional region",
+			viewport: image.Rect(-12, -10, 20, 20),
+			target:   map[string]string{"x": "-10", "y": "-8", "width": "10", "height": "10"},
+			filter:   map[string]string{"filterUnits": "userSpaceOnUse", "x": "-8.25", "y": "-6.5", "width": "5.5", "height": "4.25"},
+			// Bounds [-8.25,-2.75] × [-6.5,-2.25] round outward.
+			want: image.Rect(-9, -7, -2, -2),
+		},
+		{
+			name:     "negative fractional region clipped at negative viewport origin",
+			viewport: image.Rect(-5, -4, 8, 9),
+			target:   map[string]string{"x": "-2", "y": "-2", "width": "8", "height": "8"},
+			filter:   map[string]string{"filterUnits": "userSpaceOnUse", "x": "-6.25", "y": "-3.5", "width": "4.5", "height": "2.25"},
+			// Intersect [-6.25,-1.75] × [-3.5,-1.25] with viewport.
+			want: image.Rect(-5, -4, -1, -1),
+		},
+		{
 			name:     "fractional edges clipped by viewport",
 			viewport: image.Rect(0, 0, 8, 8),
 			target:   map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
