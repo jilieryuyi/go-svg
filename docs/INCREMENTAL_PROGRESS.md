@@ -3178,3 +3178,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Reviewed the new fixture's generated alpha range and adjusted its polynomial so every source alpha remains within the intended 8-bit range. This avoids accidental uint8 wraparound becoming an unintended discontinuity in the test field.
 - No production code changed; all related Lighting coverage remains grouped in `filter_test.go`.
 - **Plan status:** fixture range review 100%; Go formatting/execution 0%; CI 0%; renderer comparison 0%; acceptance 0%.
+
+
+## 2026-12-20 — L2224 Filter Background Phase C status reconciliation
+
+- Audited the implementation against the phase plan rather than relying on its old top-line status.
+- Confirmed source-level BackgroundImage/BackgroundAlpha support in `filter.go`: both names are resolved through the same invocation path, and `materializeBackgroundInputs` materializes the paired raster/alpha inputs from one captured backdrop.
+- Confirmed `background_filter_inputs.go` derives alpha-only pixels from the same backdrop image, charges the allocation to `temporarySurfaceBudget`, and registers the surface with invocation-owned cleanup.
+- Confirmed the existing `background_test.go`, `enable_background_test.go`, and Phase C progress documents contain broad source-level regression coverage for scope selection, nested/unavailable scopes, budget failures, retries, region transforms, and Filter input reuse.
+- Corrected stale documentation: the original design document is now marked as historical architecture rationale, and the Phase C plan now records C1-C4 as implemented at source level while keeping C5 acceptance open. This is not a claim of full conformance.
+- **Validation status:** no local Go execution available; latest Actions run #17457 has a queued job with no runner/logs. Focused tests, full suite, vet/race, and independent renderer comparison remain unverified.
+- **Plan status:** C1-C4 source-path audit 100%; C5 executed regression acceptance 0%; full SVG 1.1 clause audit remains ongoing.
+- **Next:** prioritize obtaining an executable Go test run. Once available, run Background/Filter focused tests first, then `go test ./...`, `go vet ./...`, race checks, and independent renderer fixtures. Do not add more near-duplicate tests until these authored regressions have runtime feedback.
