@@ -21153,3 +21153,39 @@ func TestClipPathResourceAndChildClipPathComposition(t *testing.T) {
 		}
 	})
 }
+
+
+// L2016: clipPath resource clipping intersects the union of child silhouettes,
+// after each child's own clip-path has been applied. A sibling contribution
+// outside the resource clip must be removed without widening the intersection.
+func TestClipPathResourceAndChildClipPathsComposeAcrossSiblingUnion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		<defs>
+			<clipPath id="childLimit" clipPathUnits="userSpaceOnUse">
+				<rect x="3" y="1" width="1" height="4"/>
+			</clipPath>
+			<clipPath id="resourceLimit" clipPathUnits="userSpaceOnUse">
+				<rect x="2" y="1" width="4" height="4"/>
+			</clipPath>
+			<clipPath id="clip" clipPathUnits="userSpaceOnUse" clip-path="url(#resourceLimit)">
+				<rect x="1" y="1" width="4" height="4" clip-path="url(#childLimit)"/>
+				<rect x="8" y="1" width="2" height="4"/>
+			</clipPath>
+		</defs>
+		<rect width="12" height="6" fill="red" clip-path="url(#clip)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(composed clipPath resource/child clipping): %v", err)
+	}
+	inside := color.NRGBAModel.Convert(img.At(3, 2)).(color.NRGBA)
+	if inside.R < 180 || inside.A < 240 {
+		t.Fatalf("intersection pixel = %#v, want opaque red", inside)
+	}
+	for _, point := range [][2]int{{1, 2}, {2, 2}, {4, 2}, {8, 2}, {9, 2}} {
+		outside := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if outside.A != 0 {
+			t.Errorf("unexpected composed clip contribution at %v: %#v, want transparent", point, outside)
+		}
+	}
+}
