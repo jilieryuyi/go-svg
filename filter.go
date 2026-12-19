@@ -1158,8 +1158,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feFlood":
-			floodColor := nodeProperty(primitive, "flood-color")
-			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
 			if computedSVGFilterFloodColor(primitive) == nil { return fmt.Errorf("invalid SVG feFlood flood-color") }
 			if _, err := computedSVGFilterFloodOpacity(primitive); err != nil { return err }
 		case "feBlend":
@@ -1215,8 +1213,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			sx, sy, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
 			if err != nil { return err }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
-			floodColor := nodeProperty(primitive, "flood-color")
-			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
 			if computedSVGFilterFloodColor(primitive) == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
 			floodOpacity, err := computedSVGFilterFloodOpacity(primitive)
 			if err != nil { return err }
@@ -1754,8 +1750,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			sx, sy, e = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
-			floodColor := nodeProperty(p, "flood-color")
-			if strings.TrimSpace(floodColor) == "" { floodColor = "black" }
 			parsedColor := computedSVGFilterFloodColor(p)
 			if parsedColor == nil { return fmt.Errorf("invalid SVG feDropShadow flood-color") }
 			floodOpacity, e := computedSVGFilterFloodOpacity(p)
@@ -1947,7 +1941,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err != nil { return err }
 			offsetRGBAFloat(out, in1, deviceDX, deviceDY)
 		case "feFlood":
-			raw:=nodeProperty(p,"flood-color");if strings.TrimSpace(raw)==""{raw="black"}
 			col:=computedSVGFilterFloodColor(p);if col==nil{return fmt.Errorf("invalid SVG feFlood flood-color")}
 			alpha,e:=computedSVGFilterFloodOpacity(p);if e!=nil{return e}
 			alpha=math.Max(0,math.Min(1,alpha))
