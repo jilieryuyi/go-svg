@@ -22685,8 +22685,8 @@ func TestSVGFilterSpotLightFocusExponentAndConeBoundary(t *testing.T) {
 	// to directions whose dot product is a few ULPs below one.
 	narrowCone := 0.0
 	zeroConeLight := svgFilterVector3{}
-	zeroConeTarget := svgFilterVector3{x: -7.2269892012883652, y: 4.2056351565137202, z: -3.5094803221251993}
-	zeroConeSurface := svgFilterVector3{x: -29.336241632648903, y: 17.071774390953152, z: -14.245899622561693}
+	zeroConeTarget := svgFilterVector3{x: -5.1693474080876092, y: 8.7717380712984756, z: 6.2188152361093358}
+	zeroConeSurface := svgFilterVector3{x: -10.338694816175218, y: 17.543476142596951, z: 12.437630472218672}
 	axisDirection, _, axisOK := svgFilterVectorDirection(zeroConeTarget, zeroConeLight)
 	surfaceDirection, _, surfaceOK := svgFilterVectorDirection(zeroConeSurface, zeroConeLight)
 	if !axisOK || !surfaceOK || axisDirection.dot(surfaceDirection) >= 1 {
