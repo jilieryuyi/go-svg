@@ -12511,3 +12511,10 @@ The render path treats an empty unit value as the user-space branch and rejects 
 SVG 2 §8.10 states that objectBoundingBox must not be used when target geometry has no width or no height; the effect is ignored. The previous render path returned nil for a degenerate target bbox, suppressing the target element itself. Updated the branch to bypass only the clip effect and render the target content normally. Added `TestClipPathObjectBoundingBoxDegenerateTargetIgnoresEffect` with stroked horizontal and vertical lines.
 
 **Progress:** normative rule reviewed; implementation change authored; regression authored; gofmt/compile/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1847 — objectBoundingBox clipPath transform composition
+
+Added `TestClipPathObjectBoundingBoxTransformMatchesEquivalentChildGeometry`. It compares a clipPath-level `translate(0.25 0) scale(0.5 1)` with an equivalent child rectangle already expressed in normalized objectBoundingBox coordinates. The full raster buffers must match, validating the combined transform rather than selected sample pixels only.
+
+**Progress:** regression authored; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
