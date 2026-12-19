@@ -4225,3 +4225,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: objectBoundingBox region coordinates map through the target geometry bounds and must compose consistently with the target's affine transform; equivalent userSpaceOnUse coordinates should produce the same raster.
 - Added a full-raster equivalence regression using fractional target bounds, translation, rotation, and non-uniform scale.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2047 — nested viewBox and transformed objectBoundingBox Mask mapping
+
+- Clause focus: objectBoundingBox Mask region and content coordinate systems must remain attached to the target geometry through nested SVG viewBox mapping and ancestor affine transforms.
+- Added a full-raster comparison between nested non-zero-origin viewBox geometry and equivalent flattened outer-space geometry under translation and rotation.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
