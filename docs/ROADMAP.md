@@ -20926,3 +20926,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The current direct transformed-sample approach plus edge classification on the original device raster may not implement that model under rotation/shear. This is a scoped conformance risk, not a confirmed failure.
 - Next work must build a filter-coordinate-defined planar fixture, explicitly model intermediate-grid alignment and clipping, and compare against librsvg or a browser before changing the algorithm. Existing L2212/L2213 expectations must be revisited against this model.
 - CI #17430–#17438 remain queued with no runner logs in the latest observation; tests/vet are still unverified.
+
+
+### Current Filter Effects increment — feComponentTransfer numeric domain (2026-12-20)
+
+- Corrected the artificial [-16, 16] limit and negative gamma-exponent rejection for `feComponentTransfer` according to §9.7's unrestricted SVG `<number>` definitions. Added a finite, count-bounded tableValues parser and consolidated parser regressions in `filter_test.go`.
+- Implementation commit: `31d4ead122ae0208c89e563c20f7c7c05795f825`; test commit: `5979fb009ea84aca1cf6cb3ed6f60ebde08059f1`.
+- Runtime tests, vet/race, and independent renderer parity are pending; no acceptance claim is made until those checks execute.
