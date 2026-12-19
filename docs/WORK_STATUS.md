@@ -135,3 +135,14 @@ L2088: added TestDisplacementMapBilinearSamplingAcrossTransparentSourceEdges to 
 2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
 3. L2089: exercise DisplacementMap fractional coordinates through public Render with a partially transparent SourceGraphic edge, and verify premultiplied interpolation.
 4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
+
+L2088 review correction: the source-edge fixture now sets the map's green channel to 128 so yChannelSelector=G produces approximately zero vertical displacement. This prevents the test from sampling outside the one-row source image vertically and makes the intended horizontal edge assertions meaningful. Correction committed with L2089.
+
+L2089: added TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha to the existing filter_test.go. Public Render samples halfway between an opaque red source pixel and a half-transparent blue source pixel; assertions target premultiplied RGBA storage (R≈128, B≈64, A≈191). Source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+## Updated next queue
+
+1. L2074: execute focused root-package tests for L2069, L2072, L2075, L2077, L2080, and L2083-L2089 when a Go-capable checkout is available; isolate the known CLI module-path failure.
+2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
+3. L2090: verify two-dimensional fractional displacement and premultiplied interpolation where both x/y coordinates vary, including transparent source corners.
+4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
