@@ -1106,3 +1106,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Added `TestPatternOpacityInheritUsesImmediateDefinitionParent` to existing `pattern_test.go`: a Pattern nested under an opacity-0.5 `defs` and an ordinary Group explicitly inherits from that immediate Group. Since Group opacity is non-inherited and the Group has no declaration, the Pattern must compute to initial opacity (1), not 0.5.
 - This complements `TestPatternOpacityExplicitInheritUsesDefinitionParent` and guards against accidentally propagating opacity through intermediate ancestors.
 - **Status:** regression committed; runtime, vet, race, and independent renderer checks pending. Not Accepted.
+
+
+
+#### href-derived Pattern CSS opacity (2026-12-19)
+
+- Source review confirmed SVG Pattern href templating copies only the defined template attributes; presentation attributes and style declarations on the derived Pattern remain its own declarations.
+- Added `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` to existing `pattern_test.go`, covering both derived inline style and a stylesheet ID selector overriding a template Pattern's 50% opacity with 25%.
+- This guards against accidentally taking opacity from the template Pattern or bypassing the derived Pattern's computed style. Regression is committed but unexecuted; not Accepted.
