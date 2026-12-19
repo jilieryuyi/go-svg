@@ -46529,3 +46529,73 @@ func TestSVGFilterPositiveFilterResBudgetFailureRollsBack(t *testing.T) {
 		t.Fatalf("failed positive-filterRes invocation changed caller filter stack: %v", budget.filterStack)
 	}
 }
+
+
+// L1971: fail after SourceAlpha and a primitive output have already reserved
+// raster surfaces. The deferred invocation cleanup must return every pixel
+// reservation, allowing the same budget to serve a subsequent valid filter.
+func TestSVGFilterPositiveFilterResLateFailureReleasesAndRetries(t *testing.T) {
+	bounds := image.Rect(5, 7, 15, 17)
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "6", "y": "8", "width": "4", "height": "4",
+		"fill": "red", "transform": "matrix(1 0.5 0.25 1 0 0)",
+	}}
+	invalidFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "5", "y": "7", "width": "10", "height": "10",
+			"filterRes": "20 20",
+		},
+		children: []*svgNode{
+			{name: "feOffset", attrs: map[string]string{
+				"in": "SourceAlpha", "dx": "1", "dy": "0", "result": "alpha-offset",
+			}},
+			{name: "feTurbulence", attrs: map[string]string{
+				"baseFrequency": "0.1", "numOctaves": "1",
+			}},
+		},
+	}
+	validFilter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "5", "y": "7", "width": "10", "height": "10",
+			"filterRes": "20 20",
+		},
+		children: []*svgNode{{name: "feOffset", attrs: map[string]string{
+			"in": "SourceAlpha", "dx": "1", "dy": "0",
+		}}},
+	}
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: image.NewRGBA(bounds)}
+	budget := &temporarySurfaceBudget{
+		background: background,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"invalid": invalidFilter}, make(map[string]bool),
+		make(map[string]bool), budget, "invalid",
+	)
+	if err == nil || !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("late Raster turbulence mapping error = %v, want ErrUnsupportedTransform", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after late failure = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != background || len(budget.filterStack) != 0 {
+		t.Fatalf("late failure changed caller state: background=%p stack=%v", budget.background, budget.filterStack)
+	}
+
+	if err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"valid": validFilter}, make(map[string]bool),
+		make(map[string]bool), budget, "valid",
+	); err != nil {
+		t.Fatalf("retry valid positive-filterRes filter with released budget: %v", err)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after successful retry = %d, want 0", budget.usedPixels)
+	}
+}
