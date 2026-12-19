@@ -47944,3 +47944,76 @@ func TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginNon
 		}
 	}
 }
+
+
+// L1998: ancestor transform-list matrices must compose with the nested
+// viewport/viewBox matrix exactly once before contextual Pattern FillPaint
+// is materialized by the positive-filterRes path.
+func TestSVGFilterPositiveFilterResPatternNestedViewportTransformListComposition(t *testing.T) {
+	render := func(nested bool) image.Image {
+		var target string
+		if nested {
+			target = `<g transform="translate(2 3) scale(1.5 0.5)">
+				<svg x="8" y="6" width="12" height="8" viewBox="-3 -2 6 2" preserveAspectRatio="none">
+					<rect x="-2" y="-1.5" width="3" height="1" fill="url(#contextual)"/>
+				</svg>
+			</g>`
+		} else {
+			// The viewport maps the child to (10,8) size 6x4.
+			// The ancestor matrix T(2,3)*S(1.5,0.5) maps it to
+			// (17,7) size 9x2; the matrix must not be applied twice.
+			target = `<rect x="17" y="7" width="9" height="2" fill="url(#contextual)"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="28">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="40" height="28" filterRes="80 56">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 40, Height: 28})
+		if err != nil {
+			t.Fatalf("Render nested=%v viewport transform-list Pattern: %v", nested, err)
+		}
+		return img
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("nested transform-list bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+				t.Fatalf("nested viewport transform-list differs from flattened target at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+			}
+		}
+	}
+
+	painted := 0
+	for y := 7; y < 9; y++ {
+		for x := 17; x < 26; x++ {
+			got := color.NRGBAModel.Convert(nested.At(x, y)).(color.NRGBA)
+			if got.A != 0 {
+				painted++
+				if got.G <= got.R {
+					t.Fatalf("transformed Pattern interior pixel (%d,%d) = %#v, want lime-dominant paint", x, y, got)
+				}
+			}
+		}
+	}
+	if painted == 0 {
+		t.Fatal("composed nested viewport transform produced no visible Pattern pixels")
+	}
+	for _, point := range [][2]int{{16, 8}, {26, 8}, {20, 6}, {20, 9}} {
+		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("composed transform exterior pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
