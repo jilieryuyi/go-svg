@@ -100,3 +100,29 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 	frame.generation++
 	return nil
 }
+
+// materializeBackgroundInputs pins one device-space backdrop snapshot into the
+// invocation raster and derives BackgroundAlpha from that exact raster. Both
+// results are invocation-owned, so nested rendering cannot replace the frame
+// observed by later primitives and cleanup remains centralized.
+func (invocation *svgFilterRasterInvocation) materializeBackgroundInputs(backdrop *image.RGBA) (*image.RGBA, *image.RGBA, error) {
+	if invocation == nil || invocation.closed {
+		return nil, nil, errors.New("SVG filter raster invocation is closed")
+	}
+	if backdrop == nil || backdrop.Bounds() != invocation.context.deviceBounds {
+		return nil, nil, errors.New("SVG filter backdrop bounds do not match invocation")
+	}
+	backgroundImage, err := invocation.materializeDeviceInput(backdrop)
+	if err != nil {
+		return nil, nil, err
+	}
+	backgroundAlpha, release, err := makeBackgroundAlphaSurface(invocation.budget, invocation.context.rasterBounds(), backgroundImage)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := invocation.ownSurface(backgroundAlpha, release); err != nil {
+		release()
+		return nil, nil, err
+	}
+	return backgroundImage, backgroundAlpha, nil
+}
