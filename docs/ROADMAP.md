@@ -20631,3 +20631,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commits: `2dbae18d5a52889c60a1ca00e4a40adb0a2d5209` (implementation), `bb08f64761a52d06d00d859b0698d8a81baf5895` (test).
 - **Status:** source and regression committed; gofmt, focused/full tests, vet, race, and reference-renderer comparison pending. Not Accepted.
 - **Next L2162:** audit the opacity inheritance change against nested Pattern and ancestor-group composition; then resume remaining Pattern acceptance evidence.
+
+
+
+### L2162 — Pattern opacity inheritance boundary
+
+- Reviewed the existing `pattern_test.go` before adding coverage. It already tests nested Pattern opacity multiplication, Pattern opacity combined with ancestor Group opacity, and href-derived Pattern opacity inheritance/override; no duplicate cases were added for those paths.
+- Added `TestPatternOpacityInheritUsesImmediateDefinitionParent` to the existing test file. It places a Pattern under `defs opacity="0.5"` and an ordinary Group with no opacity declaration. The Pattern declares `opacity: inherit` and must use the immediate Group's computed initial opacity (1), not the more distant `defs` opacity.
+- Commit: `a2d7449cd6aeb1aba9b9381154a309b7b44a7fd5`.
+- **Status:** regression authored/committed; execution and reference-renderer validation pending. Not Accepted.
+- **Next L2163:** check Pattern href inheritance combined with CSS declarations on the derived Pattern, then inspect CI queue and close any confirmed failures before further source changes.
