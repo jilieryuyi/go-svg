@@ -18799,3 +18799,7 @@ Added a Marker cascade regression where important revert-layer declarations succ
 Completed a source-level inventory of the current `stroke_test.go` evidence before adding more tests. Existing coverage is grouped by semantic obligation: positive/invalid pathLength handling; path-wide measurement across open/closed subpaths; curve/arc measurement and fallback; dash list parsing (odd repetition, limits, invalid values); pathLength scaling of dasharray and dashoffset; percentages/CSS math; negative and multi-period offsets; per-subpath phase restart; closed-seam merging; and ordinary/non-scaling strokes under transforms.
 
 The matrix is recorded in `SVG11_STATIC_CLAUSE_LEDGER.md` and `SVG_PROTOCOL_COVERAGE.md`. All recent render-level cases remain authored but runtime-unverified. No production code or new test file was added. Remaining work is targeted execution, browser comparison, and checking dasharray percentage/zero-pattern semantics for any uncovered edge rather than adding duplicate fixtures.
+
+### L1895 follow-up — all-zero dasharray semantics
+
+The normative SVG 1.1 rule says a dash array whose sum is zero renders as if `none` were specified. Added `TestStrokeDashArrayAllZeroRendersSolid` in the existing `stroke_test.go`, comparing `0`, `0 0`, and odd-length `0 0 0` lists with an undashed solid stroke, with a nonzero dash offset present. This closes the source-audit gap with a public-render regression; runtime and browser checks remain pending.
