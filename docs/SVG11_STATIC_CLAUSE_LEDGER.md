@@ -3956,3 +3956,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Reviewed `feDiffuseLighting`/`feSpecularLighting`, `feDistantLight`/`fePointLight`/`feSpotLight`, alpha-height sampling, Sobel normal estimation at interior/edge/corner pixels, singleton dimensions, affine transforms, and output color/alpha rules.
 - Existing tests cover the major geometry and parameter paths. No new normative mismatch was demonstrated by source inspection. Evidence remains **Authored — unverified**; no clauses promoted to Executed or Accepted.
 - Next: L1929 color-space transitions, primitive styling/opacity and cascade inheritance.
+
+
+## L1929 — Filter color interpolation and primitive presentation
+
+- Reviewed inherited `color-interpolation-filters`, linearRGB/sRGB conversion, premultiplied alpha and zero-alpha arithmetic values, `feFlood` color/opacity, lighting-color, CSS `currentColor`/custom properties/cascade rollback, DropShadow flood styling, and feImage opacity.
+- Existing consolidated tests cover the principal behaviors. No additional normative mismatch was established by source inspection. Evidence remains **Authored — unverified**; no clause promoted to Executed or Accepted.
+- Next: L1930 filter resource inheritance, primitive subregion geometry, coordinate units, and filterRes.
