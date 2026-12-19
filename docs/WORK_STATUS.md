@@ -68,11 +68,17 @@ L2073 static source review: while preparing the focused root-package test run, i
 
 L2075: extended `filter_chain_region_test.go` with `TestSVGFilterResampleCompositeBlendScreenOverlap`. Unlike L2067's disjoint named-result case, the new public-Render case overlaps opaque red and lime inputs, runs `feComposite(over)`, then `feBlend(screen)`, and asserts red-only, yellow overlap, green-only, and transparent exterior pixels. With `color-interpolation-filters="sRGB"`, opaque red screened with opaque lime must produce opaque yellow in the overlap. This closes a concrete test-coverage gap in the compositing/blend matrix; authored only, not executed.
 
+L2076 cross-review: compared L2067's disjoint named-result sRGB case with L2075's overlapping red/lime screen case and traced `feBlend` execution. The renderer resolves the primitive's effective `color-interpolation-filters`; for `linearRGB`, it converts both inputs before blending and converts the output back. L2075 explicitly selects sRGB, so opaque red/green screen overlap is expected to be opaque yellow; the single-input regions and transparent exterior are also internally consistent. No test expectation change was indicated. Static review only; not runtime-verified.
+
+L2077: added `TestSVGFilterResampleCompositeBlendDefaultLinearRGB` to the existing `filter_chain_region_test.go`. It omits `color-interpolation-filters` (therefore exercising the SVG default linearRGB), screen-blends two opaque mid-gray named flood results at positive non-square `filterRes="12 8"`, and expects approximately sRGB 167 per channel after linear-light blending (rather than the approximately 191 expected from sRGB-space blending). It also checks opaque coverage only inside the primitive region. Authored only; execution and independent-renderer parity remain pending.
+
+L2074 execution attempt: GitHub Actions push run `50481208450` for the latest prior HEAD fails in both `go test ./...` and `go vet ./...` before package tests because `cmd/svg2image/main.go` imports missing module `github.com/jilieryuyi/svg2image`. This is the known CI/module-layout issue intentionally not changed per instruction. A direct local clone/test attempt was also blocked because this execution environment cannot resolve `github.com`; therefore no focused root-package test has been executed and no runtime pass is claimed.
+
 ## Next queue
 
-1. L2074: execute the root package focused tests for L2072 and L2069 after the statement-boundary repair; inspect any compile/runtime failures and only then mark execution status.
-2. L2076: cross-review the L2067 disjoint-region case and L2075 overlapping screen-blend case for SVG primitive subregion, color-interpolation, and edge-coverage assumptions; retain exact interior color checks and transparent exterior checks.
-3. Run focused root-package Go tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons before formal acceptance. Execution is still pending because no repository shell/test runner is available in this workflow.
+1. L2074: execute root-package focused tests for L2072, L2069, L2075, and L2077 in an environment with repository checkout/network access; do not route through the currently broken cmd/svg2image package.
+2. L2078: cross-review the default linearRGB mid-gray expectation in L2077 against an independent SVG renderer; adjust only on concrete observed/spec mismatch.
+3. Run `go test ./...`, `go vet ./...`, and independent-renderer comparisons before formal acceptance. Keep the known cmd/svg2image CI failure separate from root-package test status.
 
 ## Scope and reporting
 
