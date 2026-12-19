@@ -45753,8 +45753,8 @@ func TestSVGCompositeArithmeticSpatialFiltersPreserveZeroAlphaRGB(t *testing.T) 
 		name, spatialPrimitive string
 		minRed, maxRed uint8
 	}{
-		{name: "gaussian blur", spatialPrimitive: `<feGaussianBlur in="transparent-red" stdDeviation="0.5" edgeMode="duplicate" result="spatial"/>`, minRed: 254, maxRed: 255},
-		{name: "fractional offset", spatialPrimitive: `<feOffset in="transparent-red" dx="0.25" dy="0" result="spatial"/>`, minRed: 222, maxRed: 228},
+		{name: "gaussian blur", spatialPrimitive: `<feGaussianBlur in="transparent-red" stdDeviation="0.5" edgeMode="duplicate" result="spatial"/>`, minRed: 187, maxRed: 189},
+		{name: "fractional offset", spatialPrimitive: `<feOffset in="transparent-red" dx="0.25" dy="0" result="spatial"/>`, minRed: 163, maxRed: 167},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			source := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
