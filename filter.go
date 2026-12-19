@@ -5434,9 +5434,11 @@ func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA
 		return fmt.Errorf("invalid SVG filter primitive raster result")
 	}
 	region = region.Intersect(invocation.context.rasterBounds())
-	if region.Empty() {
-		return fmt.Errorf("empty SVG filter primitive raster region")
-	}
+	// An empty primitive subregion is valid: SVG 1.1 defines a zero-width
+	// or zero-height subregion as a disabled primitive whose result is
+	// transparent black. A region clipped completely outside the filter
+	// region has the same raster result. Preserve it as CURRENT/result state
+	// instead of turning a valid empty output into a render error.
 	if invocation.primitiveCount >= 32 {
 		return ErrDocumentTooComplex
 	}
