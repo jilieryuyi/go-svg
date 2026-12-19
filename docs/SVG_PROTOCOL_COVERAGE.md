@@ -15079,3 +15079,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - feImage preflight currently accepts same-document fragment references and validated supported image data URIs. Other external URI forms fail closed. This is a documented implementation boundary, not evidence of full SVG 1.1 IRI conformance.
 - The dispatch list is not a conformance percentage: per-primitive attributes, invalid-value processing, coordinate systems, color interpolation, primitive subregions, resource limits, and composition still require independent evidence.
 - Evidence state: source audit only; no runtime verification or acceptance change. Next: L2124 — same-document feImage rendering and data-URI conformance matrix, including nested viewBox/preserveAspectRatio and clipping.
+
+
+## L2124 — feImage href precedence integration regression
+
+- Added a public Render test in the existing filter_test.go where href and xlink:href point to different targets.
+- Verifies that the SVG2 href target wins over the deprecated XLink target in actual rendered pixels; complements the existing empty-href and XLink-only tests.
+- Evidence state: source authored and committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
