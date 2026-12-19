@@ -3958,3 +3958,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This guards against treating objectBoundingBox radii as absolute lengths or losing the bbox origin while mapping primitive coordinates.
 - Commit: `57d0473b90c7992f869a67f69850810cf82cf88d`.
 - Validation: authored, not executed; Actions has not allocated an executing job for the outstanding push run.
+
+
+### L1979 — primitiveUnits geometry dependency separation (2026-12-20)
+
+- Fixed `convolvePrimitiveUnitMatrix` to return the incoming effective matrix immediately for omitted/default `userSpaceOnUse`; user-space primitive lengths no longer trigger an unnecessary target geometry/bounding-box traversal.
+- `objectBoundingBox` continues to require a valid positive-area target bounding box and now reports that requirement with a unit-neutral filter error instead of the misleading `feConvolveMatrix` message.
+- Added grouped helper regressions to `filter_test.go`: omitted and explicit `userSpaceOnUse` work with an empty geometry node, while `objectBoundingBox` rejects that degenerate target.
+- Commits: `025f7a219e8244eaf8eb1f2b7618c4078459f35e` (fix), `e24cc6a87c31a0b9ec555dba727ef76f7b4374c0` (tests).
+- Validation: authored, not executed; GitHub Actions has not allocated an executing test job for the outstanding run.
+
