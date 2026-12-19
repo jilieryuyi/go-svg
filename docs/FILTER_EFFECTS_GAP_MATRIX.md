@@ -192,3 +192,11 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Existing grouped `filter_test.go` coverage already includes the relevant empty/invalid enum and numeric cases. No redundant test cases or new files added.
 - L2186 flood empty-value cases are present in the source but not executed: latest Actions run #17308 remains queued with no steps. `go test`, `go vet`, and independent renderer parity remain pending.
 - Next: continue audit of `feComponentTransfer` function attributes and lighting primitive attribute defaults/validation, comparing specification requirements with preflight and raster execution.
+
+
+## L2188 — feComponentTransfer table/discrete empty-list semantics (2026-12-20)
+
+- Corrected the distinction required by the Filter Effects transfer-function definitions: `type="table"` with omitted/empty `tableValues` is identity; `type="discrete"` requires at least one entry and now rejects omitted, empty, or whitespace-only lists.
+- Added grouped parser tests in `filter_test.go` and removed contradictory stale public-render invalid fixtures for the omitted-table identity case.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-tablevalues
+- Commits: `5895a71`, `ebdffc4`, `a15fc6b`. Runtime tests, vet, and independent renderer parity remain pending because Actions has not produced an execution for the latest SHA.
