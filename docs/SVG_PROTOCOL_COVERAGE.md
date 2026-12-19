@@ -14492,3 +14492,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Combines a non-square target rectangle, fractional objectBoundingBox clip geometry, and a target-level translation.
 - Checks that clipping follows the transformed target rather than remaining at the untransformed document coordinates.
 - **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer/specification comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2020 — ClipPath objectBoundingBox under target scale
+
+- Corrected L2019's included/excluded sample sets: pixels beyond the mapped right boundary are now expected to remain transparent.
+- Added `TestClipPathObjectBoundingBoxMapsThroughTargetScale` to `engine_viewport_test.go`.
+- Exercises a non-uniform target scale and checks pixels inside and outside the resulting central-half clip.
+- **Evidence state:** source-level expectation review 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer/specification comparison 0%; acceptance 0%. Runtime-unverified.
