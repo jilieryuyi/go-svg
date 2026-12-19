@@ -6013,3 +6013,57 @@ func TestSVGCustomPropertyRevertLayerPreservesOtherImportanceTier(t *testing.T) 
 		}
 	})
 }
+
+
+// L1902: custom-property CSS-wide keywords preserve their computed-value
+// inheritance and guaranteed-invalid initial/revert behavior.
+func TestSVGCustomPropertyCSSWideKeywordMatrix(t *testing.T) {
+	render := func(parentStyle, childStyle, stylesheet string) *image.RGBA {
+		t.Helper()
+		style := ""
+		if childStyle != "" { style = ` style="` + childStyle + `"` }
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="44" height="12">
+			<style>` + stylesheet + `</style>
+			<g style="` + parentStyle + `" fill="none" stroke="black" stroke-width="4" stroke-linecap="butt">
+				<path d="M2 6 H42" ` + style + ` stroke-dasharray="var(--dash, 6 2)"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 44, Height: 12})
+		if err != nil { t.Fatalf("Render(parent=%q child=%q): %v", parentStyle, childStyle, err) }
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		if !bytes.Equal(got.Pix, want.Pix) { t.Fatalf("%s: rendered pixels differ", name) }
+	}
+	parent := "--dash: 2 2"
+	inherited := render(parent, "", "")
+	inheritedBaseline := render(parent, "stroke-dasharray: 2 2", "")
+	invalidBaseline := render(parent, "stroke-dasharray: 6 2", "")
+	assertSame("inheritance baseline", inherited, inheritedBaseline)
+
+	for _, keyword := range []string{"inherit", "unset"} {
+		t.Run(keyword+" inherits the parent computed custom property", func(t *testing.T) {
+			got := render(parent, "--dash: "+keyword, "")
+			assertSame(keyword, got, inheritedBaseline)
+		})
+	}
+	t.Run("initial becomes guaranteed-invalid and uses var fallback", func(t *testing.T) {
+		got := render(parent, "--dash: initial", "")
+		assertSame("initial", got, invalidBaseline)
+	})
+	t.Run("revert reaches the author-only lower-origin invalid value", func(t *testing.T) {
+		got := render(parent, "--dash: revert", "")
+		assertSame("revert", got, invalidBaseline)
+	})
+	t.Run("CSS-wide keywords are ASCII case-insensitive", func(t *testing.T) {
+		got := render(parent, "--dash: INITIAL", "")
+		assertSame("uppercase initial", got, invalidBaseline)
+	})
+	t.Run("revert-layer exposes the preceding cascade layer", func(t *testing.T) {
+		got := render("", "", `@layer base, theme;
+			@layer base { g { --dash: 2 2; } }
+			@layer theme { g { --dash: revert-layer; } }`)
+		assertSame("layer rollback", got, inheritedBaseline)
+	})
+}
