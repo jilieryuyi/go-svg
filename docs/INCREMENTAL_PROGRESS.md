@@ -2760,3 +2760,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The replacement grouped test covers both zero children and descriptive-only children, ensuring inert descriptive nodes do not count as referenced input images.
 - No production code changed in L2169. Runtime tests, vet, and independent renderer comparison remain pending.
 - **Next L2170:** inspect named-result propagation and clipping for transparent empty-merge outputs, including a downstream primitive that references the empty result.
+
+
+## L2170 — empty feMerge named-result propagation
+
+- Confirmed by source inspection that `commitPrimitive` stores the empty merge's transparent raster and its full default primitive region as both CURRENT and the named result.
+- Extended the consolidated zero-node merge rendering test with a downstream `feOffset` that consumes the named result after all conditional merge nodes are excluded. The output must remain transparent.
+- No new test file and no production change. Runtime tests, vet, and independent renderer parity are still pending.
+- **Next L2171:** continue auditing default subregion and clipping interactions for empty named results produced by empty merge, especially when explicit primitive subregion attributes narrow the full default region.
