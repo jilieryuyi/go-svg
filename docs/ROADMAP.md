@@ -19741,3 +19741,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Add one grouped regression proving default nested SVG overflow matches explicit hidden and differs from visible when child geometry protrudes beyond the viewport.
 - Keep this independent from viewBox coordinate mapping; next verify the intersection between the nested viewport clip and the enclosing ClipPath.
 - Runtime validation and independent SVG renderer comparison remain required before acceptance.
+
+
+### L2032 — nested viewport and child ClipPath intersection
+
+- Add a grouped regression for a nested SVG with a non-zero viewBox origin whose viewport clip intersects a child clip-path; include a fully disjoint case.
+- The expected raster is represented by the explicit intersection rectangle, keeping the assertion independent of the nested SVG mapping implementation.
+- Next cover preserveAspectRatio alignment and letterboxing within the nested viewport.
+- Runtime validation and independent renderer comparison remain mandatory before acceptance.
