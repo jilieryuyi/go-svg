@@ -1722,3 +1722,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2031:** isolate nested SVG viewport overflow clipping from the viewBox mapping, then test its interaction with ClipPath bounds.
 
+
+
+## L2031 — nested SVG viewport overflow clipping inside ClipPath
+
+- Added `TestClipPathNestedSVGViewportOverflowClipping` in the existing `engine_viewport_test.go`.
+- Verifies default overflow against explicit hidden, and verifies visible overflow exposes child geometry beyond the nested SVG viewport.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2032:** test the intersection of nested viewport clipping and ClipPath bounds, including non-zero viewBox origins and partially overlapping edges.
+
