@@ -31410,6 +31410,39 @@ func TestFilterByteHandlesNonFiniteAndOutOfRangeValues(t *testing.T) {
 }
 
 
+func TestSVGFilterRasterSpaceMapsNonSquareUserBounds(t *testing.T) {
+	user := image.Rect(-10, 20, 90, 70)
+	space, err := newSVGFilterRasterSpace(user, 200, 75)
+	if err != nil { t.Fatal(err) }
+	if got, want := space.rasterBounds, image.Rect(0, 0, 200, 75); got != want {
+		t.Fatalf("raster bounds = %v, want %v", got, want)
+	}
+	for _, point := range [][2]float64{{-10, 20}, {90, 70}, {15.5, 33.25}, {0, 0}} {
+		rx, ry := space.userToRaster.point(point[0], point[1])
+		ux, uy := space.rasterToUser.point(rx, ry)
+		if math.Abs(ux-point[0]) > 1e-9 || math.Abs(uy-point[1]) > 1e-9 {
+			t.Fatalf("round trip (%v,%v) -> (%v,%v) -> (%v,%v)", point[0], point[1], rx, ry, ux, uy)
+		}
+	}
+	rx, ry := space.userToRaster.point(-10, 20)
+	if rx != 0 || ry != 0 { t.Fatalf("user origin maps to (%v,%v), want (0,0)", rx, ry) }
+}
+
+func TestSVGFilterRasterSpaceRejectsInvalidOrOverBudgetDimensions(t *testing.T) {
+	for _, tt := range []struct{name string; bounds image.Rectangle; width,height int; wantErr error}{
+		{name:"empty user region", bounds:image.Rectangle{}, width:1,height:1, wantErr:ErrTemporaryPixelLimit},
+		{name:"zero width", bounds:image.Rect(0,0,10,10), width:0,height:10, wantErr:ErrTemporaryPixelLimit},
+		{name:"negative height", bounds:image.Rect(0,0,10,10), width:10,height:-1, wantErr:ErrTemporaryPixelLimit},
+		{name:"over budget", bounds:image.Rect(0,0,10,10), width:int(maxTemporarySurfacePixels),height:2, wantErr:ErrTemporaryPixelLimit},
+	} {
+		t.Run(tt.name,func(t *testing.T){
+			_,err:=newSVGFilterRasterSpace(tt.bounds,tt.width,tt.height)
+			if err==nil { t.Fatal("expected an error") }
+			if tt.wantErr!=nil && !errors.Is(err,tt.wantErr) { t.Fatalf("error = %v, want %v",err,tt.wantErr) }
+		})
+	}
+}
+
 func TestParseSVGFilterRes(t *testing.T) {
 	tests := []struct {
 		name string
