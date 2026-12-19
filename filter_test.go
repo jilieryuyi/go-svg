@@ -53598,3 +53598,53 @@ func TestSVGFilterLightingLatticeNormalIsInRasterDeviceFrame(t *testing.T) {
 		t.Fatalf("lattice normal = %+v, want raster/device-space normal %+v", got, want)
 	}
 }
+
+
+func TestSVGFilterLightingLatticeSurfacePointUsesDevicePixelCenter(t *testing.T) {
+	rasterBounds := image.Rect(-11, 7, 25, 43)
+	transform := matrix{a: 1.25, b: 0.4, c: -0.3, d: 0.8, e: 19, f: -6}
+	lattice, err := newSVGFilterLightingSamplingLattice(rasterBounds, transform, 0.75, 1.4)
+	if err != nil {
+		t.Fatalf("create affine lattice: %v", err)
+	}
+	heightMap := image.NewRGBA(lattice.bounds)
+	for i := 3; i < len(heightMap.Pix); i += 4 {
+		heightMap.Pix[i] = 128
+	}
+
+	x, y := lattice.bounds.Min.X+2, lattice.bounds.Min.Y+3
+	got, err := svgFilterLightingLatticeSurfacePoint(heightMap, x, y, 2.5, lattice)
+	if err != nil {
+		t.Fatalf("map lattice surface point: %v", err)
+	}
+	wantX, wantY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
+	wantZ := 128.0 / 255 * 2.5
+	if math.Abs(got.x-wantX) > 1e-12 || math.Abs(got.y-wantY) > 1e-12 || math.Abs(got.z-wantZ) > 1e-12 {
+		t.Fatalf("lattice surface point = %+v, want device-space (%g,%g,%g)", got, wantX, wantY, wantZ)
+	}
+	if math.Abs(got.x-float64(x)-0.5) < 1e-6 && math.Abs(got.y-float64(y)-0.5) < 1e-6 {
+		t.Fatal("surface point unexpectedly remained in lattice coordinates")
+	}
+}
+
+func TestSVGFilterLightingLatticeSurfacePointRejectsInvalidInput(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	heightMap := image.NewRGBA(bounds)
+	lattice := svgFilterLightingSamplingLattice{
+		bounds: bounds,
+		latticeToRaster: matrix{a: math.MaxFloat64, d: 1, e: math.MaxFloat64},
+	}
+	if _, err := svgFilterLightingLatticeSurfacePoint(heightMap, 1, 0, 1, lattice); err == nil {
+		t.Fatal("expected non-finite mapped surface position to be rejected")
+	}
+	if _, err := svgFilterLightingLatticeSurfacePoint(heightMap, 0, 0, math.NaN(), svgFilterLightingSamplingLattice{
+		bounds: bounds, latticeToRaster: identity(),
+	}); err == nil {
+		t.Fatal("expected non-finite surface scale to be rejected")
+	}
+	if _, err := svgFilterLightingLatticeSurfacePoint(heightMap, 2, 0, 1, svgFilterLightingSamplingLattice{
+		bounds: bounds, latticeToRaster: identity(),
+	}); err == nil {
+		t.Fatal("expected out-of-bounds lattice pixel to be rejected")
+	}
+}
