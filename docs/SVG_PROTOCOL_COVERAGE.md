@@ -14430,7 +14430,7 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 ## L2012 — ClipPath use instance inheritance and display applicability
 
-- Corrected \`renderNode\` so a referenced \`clipPath\` is not bypassed merely because it has \`display:none\`; SVG 1.1 §14.3.5 says \`display\` does not apply to clipPath resources and they remain available for reference even when an ancestor has \`display:none\`.
-- Added \`TestClipPathDisplayNoneDoesNotDisableReferencedClip\` for \`display:none\` on the clipPath and its ancestor.
-- Added \`TestClipPathUseInheritsClipRuleFromInstanceContext\` to verify the use instance takes inherited \`clip-rule\` from the clipPath context rather than the referenced path's original parent.
+- Corrected `renderNode` so a referenced `clipPath` is not bypassed merely because it has `display:none`; SVG 1.1 §14.3.5 says `display` does not apply to clipPath resources and they remain available for reference even when an ancestor has `display:none`.
+- Added `TestClipPathDisplayNoneDoesNotDisableReferencedClip` for `display:none` on the clipPath and its ancestor.
+- Added `TestClipPathUseInheritsClipRuleFromInstanceContext` to verify the use instance takes inherited `clip-rule` from the clipPath context rather than the referenced path's original parent.
 - **Coverage status:** implementation/source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%.
