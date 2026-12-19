@@ -44930,8 +44930,8 @@ func TestSVGFilterSurfaceResamplingAdapters(t *testing.T) {
 	space, err := newSVGFilterRasterSpace(userBounds, 8, 6)
 	if err != nil { t.Fatal(err) }
 	device := image.NewRGBA(image.Rect(8, 18, 16, 26))
-	for y := userBounds.Min.Y; y < userBounds.Max.Y; y++ {
-		for x := userBounds.Min.X; x < userBounds.Max.X; x++ {
+	for y := device.Bounds().Min.Y; y < device.Bounds().Max.Y; y++ {
+		for x := device.Bounds().Min.X; x < device.Bounds().Max.X; x++ {
 			device.SetRGBA(x, y, color.RGBA{R: 80, G: 120, B: 160, A: 255})
 		}
 	}
