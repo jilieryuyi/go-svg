@@ -6491,7 +6491,7 @@ func TestSVGFilterBlendHonorsColorInterpolation(t *testing.T) {
 		t.Helper()
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs><filter id="f" ` + filterAttrs + `>
-				<feFlood flood-color="blue" result="blue"/>
+				<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
 				<feBlend in="SourceGraphic" in2="blue" mode="normal" ` + primitiveAttrs + `/>
 			</filter></defs>
 			<rect width="8" height="8" fill="red" fill-opacity="0.5" filter="url(#f)"/>
@@ -45763,7 +45763,7 @@ func TestSVGCompositeArithmeticNoCompositeBlendThenRevealRGB(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
 		<defs>
 			<filter id="f" color-interpolation-filters="sRGB">
-				<feFlood flood-color="red" result="red"/>
+				<feFlood flood-color="red" flood-opacity="0.5" result="red"/>
 				<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
 				<feComposite in="red" in2="blue" operator="arithmetic" k2="1" k3="-1" result="transparent-red"/>
 				<feFlood flood-color="#808080" result="gray"/>
@@ -54566,8 +54566,8 @@ func TestSVGCompositeArithmeticColorMatrixThenComponentTransferRevealsZeroAlphaR
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
 		<defs>
 			<filter id="arithmetic-matrix-reveal" color-interpolation-filters="linearRGB">
-				<feFlood flood-color="red" flood-opacity="0.5" result="red"/>
-				<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
+				<feFlood flood-color="red" result="red"/>
+				<feFlood flood-color="blue" result="blue"/>
 				<feComposite in="red" in2="blue" operator="arithmetic" k2="1" k3="-1" result="transparent-red"/>
 				<feColorMatrix in="transparent-red" type="matrix" values="
 					1 0 0 0 0
