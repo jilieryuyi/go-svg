@@ -20429,7 +20429,7 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Made primitive coordinate units explicit in L2135, L2137, and L2138 tests.
 - Compared an equivalent translated fractional-edge fixture with Inkscape 1.4. It showed opaque interior/exterior samples and renderer-antialiased red/blue mixtures at boundary pixels; exact channel ratios are deliberately not asserted. The comparison used an external SVG reference, so same-document fragment equivalence remains to be checked.
 - Status: test corrections committed; independent renderer fixture executed; gofmt, compilation, focused Go runtime, full suite, and same-document renderer comparison pending. Not Accepted.
-- **Next L2141:** inspect the SVG filter primitive coordinate-unit handling and existing test expectations across feImage cases; add focused coverage for the default `primitiveUnits="userSpaceOnUse"` versus explicit `userSpaceOnUse`, keeping tests consolidated in `filter_test.go`.
+- **Next L2141:** inspect the SVG filter primitive coordinate-unit handling and existing test expectations across feImage cases; add focused coverage for the omitted `primitiveUnits` versus explicit `userSpaceOnUse`, keeping tests consolidated in `filter_test.go`.
 ### L2141 — feImage primitiveUnits default and objectBoundingBox regression
 
 - Added one grouped regression to the existing `filter_test.go`; no new test file.
@@ -20443,3 +20443,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Corrected the test helper return type to `image.Image`, matching the Render result contract.
 - Status: source committed; formatting, compilation, focused runtime, full suite, and same-document independent-renderer comparison pending. Not Accepted.
 - Next L2143: validate the consolidated regression in a Go-capable environment and compare the same-document fragment fixture with Inkscape.
+### L2143 — non-uniform target scaling and objectBoundingBox
+
+- Extended the existing consolidated filter regression with `scale(1.5 1.25)` on the non-square filtered target.
+- Checks representative interior pixels and pixels outside the normalized percentage subregion after non-uniform scaling.
+- Status: source committed; gofmt, compilation, focused runtime, full suite, and same-document independent-renderer comparison pending. Not Accepted.
+- Next L2144: run gofmt and Go tests for L2141–L2143, then compare the same-document fragment fixture against an independent renderer.
