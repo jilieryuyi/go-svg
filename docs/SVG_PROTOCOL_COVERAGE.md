@@ -14666,3 +14666,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGMaskCoordinatesComposeWithAncestorTransform` to `engine_viewport_test.go`.
 - Compares a nested SVG masked in its own user space under an ancestor translation/rotation with a flattened equivalent whose Mask region/content are expressed in the containing user space.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2042 — objectBoundingBox Mask on nested SVG target
+
+- Added `TestNestedSVGObjectBoundingBoxMaskUsesTargetGeometryAndViewportClip` to `engine_viewport_test.go`.
+- Compares objectBoundingBox Mask region/content on a nested SVG with oversized child geometry against the same target geometry flattened and explicitly clipped to the nested viewport.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.

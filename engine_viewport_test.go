@@ -22171,3 +22171,49 @@ func TestNestedSVGMaskCoordinatesComposeWithAncestorTransform(t *testing.T) {
 		t.Fatal("nested SVG mask region/content coordinates did not compose with the ancestor transform like the equivalent flattened target")
 	}
 }
+
+
+// L2042: objectBoundingBox Mask region and content units on a nested SVG
+// target must resolve against the same target geometry as an equivalent
+// flattened shape. A separate viewport clip on the flattened shape models
+// the nested SVG's physical overflow boundary.
+func TestNestedSVGObjectBoundingBoxMaskUsesTargetGeometryAndViewportClip(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60">
+			<defs>
+				<mask id="bbox-mask" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="0" y="0" width="1" height="1" mask-type="alpha">
+					<rect x="0" y="0" width="1" height="1" fill="white"/>
+				</mask>
+				<clipPath id="nested-viewport" clipPathUnits="userSpaceOnUse">
+					<rect x="20" y="10" width="30" height="20"/>
+				</clipPath>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<svg x="20" y="10" width="30" height="20" overflow="hidden" mask="url(#bbox-mask)">
+		<rect x="-10" y="-10" width="60" height="40" fill="red"/>
+	</svg>`)
+	flattened := render(`<rect x="10" y="0" width="60" height="40" fill="red"
+		mask="url(#bbox-mask)" clip-path="url(#nested-viewport)"/>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("objectBoundingBox Mask on nested SVG differs from the equivalent target geometry with an explicit physical viewport clip")
+	}
+	for _, point := range []image.Point{image.Pt(20, 10), image.Pt(49, 29)} {
+		if got := nested.RGBAAt(point.X, point.Y).A; got == 0 {
+			t.Fatalf("expected masked paint within nested viewport at %v", point)
+		}
+	}
+	for _, point := range []image.Point{image.Pt(19, 20), image.Pt(50, 20), image.Pt(35, 9), image.Pt(35, 30)} {
+		if got := nested.RGBAAt(point.X, point.Y).A; got != 0 {
+			t.Fatalf("objectBoundingBox Mask target escaped viewport at %v: alpha=%d", point, got)
+		}
+	}
+}

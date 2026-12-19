@@ -19812,4 +19812,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Compares a masked nested SVG under `translate(11 7) rotate(13)` with an equivalent flattened rectangle. The nested Mask region/content use nested user-space coordinates; the flattened Mask uses corresponding containing user-space coordinates.
 - Full-raster equality isolates transform composition for both Mask region and Mask content, while the oversized child also exercises viewport overflow clipping.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
-- Next L2042: cover objectBoundingBox Mask region/content units on a nested SVG target, separately checking target bounds and viewport clipping.
+
+### L2042 — objectBoundingBox Mask on nested SVG target
+
+- Added `TestNestedSVGObjectBoundingBoxMaskUsesTargetGeometryAndViewportClip` to the existing `engine_viewport_test.go`.
+- Applies an objectBoundingBox Mask to a nested SVG with oversized child geometry. The flattened equivalent uses the same oversized target geometry plus an explicit userSpaceOnUse ClipPath for the physical nested viewport.
+- Checks full-raster equivalence and samples the viewport boundaries, covering target-bounds mapping separately from the physical overflow clip.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+- Next L2043: exercise objectBoundingBox Mask under an ancestor transform, including non-origin target bounds and a non-square bounding box.

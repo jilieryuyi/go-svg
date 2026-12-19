@@ -4190,3 +4190,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: userSpaceOnUse Mask region and content coordinates on a nested SVG target must follow the nested element's coordinate transform and compose with ancestor transforms without being transformed twice or omitted.
 - Added a full-raster equivalence regression against a flattened target with corresponding containing-user-space Mask coordinates.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2042 — objectBoundingBox Mask region and content on nested SVG
+
+- Clause focus: objectBoundingBox Mask region and content units are resolved against the target element's geometric bounding box, while the nested SVG physical viewport remains an independent overflow clip.
+- Added a full-raster equivalence regression using identical oversized target geometry and an explicit viewport ClipPath in the flattened reference.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
