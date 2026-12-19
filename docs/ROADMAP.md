@@ -20566,3 +20566,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commit: `926b8edb8753a562bf1128d6edc6ef55a9636c67`.
 - **Status:** source committed; gofmt, compile, focused tests, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2156:** audit image href/data URI and external-document behavior, then enumerate unsupported SVG text features (text, tspan, tref, textPath) as explicit protocol coverage gaps and prioritize implementation planning.
+
+
+
+### L2156 — SVG image href and data-URI audit (2026-12-19)
+
+- Audited the existing SVG image source-selection and embedded-resource regression matrix in `image_element_test.go`; no redundant test file or duplicate case was added.
+- Confirmed coverage already exists for SVG 2 `href` precedence over XLink (including present-empty/whitespace values), alternate-prefix XLink recognition, and explicit rejection of external image URLs.
+- Confirmed grouped tests cover embedded PNG/JPEG/GIF and SVG data URIs, Base64 and percent-encoded payloads, MIME parameters/casing, malformed escapes, MIME/decoder mismatch, strict Base64/padding, exact/over-limit decoded sizes, and temporary pixel/byte-budget rollback.
+- This is a source/test-inventory audit only: the tests are present but have not been executed in this session; no claim of runtime or normative acceptance is made.
+- **Progress:** source/test inventory audit 100%; new test authoring not required (existing matrix found); focused/full runtime execution pending; independent-renderer comparison pending; acceptance pending.
+- **Next L2157:** return to the SVG 1.1 clause ledger and prioritize explicit unsupported text-family requirements (text, tspan, tref, textPath) against the existing Text/foreignObject plans; do not enable rendering ahead of the Pattern acceptance gate.
