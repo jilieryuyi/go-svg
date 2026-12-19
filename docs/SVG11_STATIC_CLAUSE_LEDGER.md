@@ -4033,3 +4033,17 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added `TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition` to the consolidated `filter_test.go` suite.
 - The paired fixture covers an inner negative-origin viewBox, an outer independently scaled viewport, and ancestor `translate(2 1) scale(1.5 1)`. The equivalent flattened target is positioned at (62,32) with size 18x8. Full pixel equality, visible Pattern paint, and transparent exterior samples are asserted through positive `filterRes` FillPaint.
 - **Evidence state:** Authored — source committed, runtime evidence pending. Formatting, compilation, execution, and independent-renderer comparison remain outstanding; this clause is not Accepted.
+
+
+### L1999 matrix audit correction
+
+- Recomputed the actual two-viewport transform chain from the fixture attributes and corrected the flattened target to (38,20), size 18x8, including the associated pixel sample coordinates.
+- **Evidence state:** Authored — source corrected and committed; runtime evidence remains pending. Do not treat the coordinate correction as execution or acceptance.
+
+
+## L2000 — Three-level nested viewport transform composition
+
+- Clause focus: cumulative mapping through three nested SVG viewport boundaries and an ancestor transform-list, preserving contextual Pattern FillPaint under positive `filterRes`.
+- The regression compares nested and flattened renderings. Its audited mapping is inner (10,8), 6x4 → middle (24,19), 12x8 → outer (50,40), 24x16 → ancestor-transformed (77,41), 36x16.
+- Full pixel equality, visible Pattern paint, and transparent exterior samples are asserted in the consolidated `filter_test.go` suite.
+- **Evidence state:** Authored — source committed, runtime evidence pending. Formatting, compilation, execution, and independent-renderer comparison remain outstanding; this clause is not Accepted.
