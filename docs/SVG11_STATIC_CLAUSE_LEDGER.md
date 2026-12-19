@@ -3763,3 +3763,14 @@ Added resolveSVGMaskTypeCascade to preserve candidate metadata through substitut
 Added TestSVGMaskTypeVarCSSWideKeywordsPreserveCascade in existing mask_test.go, covering direct/fallback revert, fallback-generated stylesheet-layer revert-layer, and the inline rollback case with no remaining author declaration.
 
 **Evidence state:** source defect traced 100%; production fix committed; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified. The author-only revert behavior is explicitly scoped to the renderer's current cascade-origin model.
+
+
+## L1905 — color-interpolation-filters CSS-wide keywords after var() substitution
+
+The inherited color-interpolation-filters computed-value path previously used styleProperty before resolving custom properties. That discarded declaration-layer metadata and made fallback-generated revert-layer unable to expose the preceding layer or the lower-priority SVG presentation hint. Author-origin revert also incorrectly behaved like inheritance instead of the initial value in the current author-only origin model.
+
+Added resolveSVGColorInterpolationFiltersCascade, preserving the author candidate stream through var() substitution and using resolveCSSCascadeCandidates for rollback. Raw invalid values are filtered before cascade; invalid substituted values compute as unset. The SVG presentation attribute remains a lower-priority candidate. Initial/revert resolve to linearRGB; inherit/unset resolve to the parent computed value.
+
+Added TestSVGFilterColorInterpolationFiltersVarCSSWideCascade to existing filter_test.go, covering preceding-layer rollback, presentation-hint restoration, direct/fallback revert, and invalid substitution.
+
+**Evidence state:** source defect traced 100%; production fix committed; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified; SVG 1.1 filter-primitive applicability remains enforced.
