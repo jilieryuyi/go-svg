@@ -1759,3 +1759,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2035:** verify `slice` alignment and viewport clipping at the four edges, including non-centered alignments.
 
+
+
+## L2035 — nested SVG preserveAspectRatio slice alignment
+
+- Added `TestClipPathNestedSVGPreserveAspectRatioSliceAlignment` in the existing `engine_viewport_test.go`.
+- Horizontal cases distinguish `xMin/xMid/xMax slice`; vertical cases distinguish `YMin/YMid/YMax slice`. Both use non-zero viewBox origins and one-sided child geometry so alignment shifts are visible.
+- Added an explicit right-edge viewport clipping assertion for content enlarged by `slice`.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2036:** exercise the full nine-way X/Y alignment matrix with slice and check corner clipping, including mixed alignments such as `xMinYMax` and `xMaxYMin`.
+
