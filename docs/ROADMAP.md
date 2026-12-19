@@ -19687,3 +19687,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Plan:** enforce SVG 1.1 §14.3.5: child geometry made invisible by `display` or `visibility` contributes no silhouette. Test `display:none`, `visibility:hidden`, and `visibility:collapse`; separately test visibility on a `use` instance, including a child override of inherited hidden visibility.
 - **Tests:** add focused raster regressions to the existing `engine_viewport_test.go`; no new test file.
 - **Status:** regression source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
+
+
+### L2014 — ClipPath resource-ancestor inheritance boundary
+
+- **Plan:** verify SVG 1.1 §14.3.5: properties inherit into a clipPath from its document-tree ancestors, but not from the referencing graphics element. Cover inherited \`clip-rule\`, inherited \`visibility\`, and custom-property resolution when resource and target ancestor values conflict.
+- **Tests:** add three focused raster subtests to \`engine_viewport_test.go\`; no new test file. Existing L2012 coverage continues to verify the separate \`<use>\` instance inheritance boundary under §5.6.
+- **Status:** regression source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
