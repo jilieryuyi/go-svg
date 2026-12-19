@@ -816,3 +816,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - This closes a test gap in L11: tests now exercise both production renderer entry points rather than only the interval resolver helper.
 - The test is committed but has not yet been executed locally or by a completed CI run. No passing status is claimed.
 - **Status:** helper tests added; both renderer paths wired; renderer-level parity regression added; runtime evidence pending; intermediate implicit lattice/resampling still not implemented.
+
+
+## L13 — filterRes-aware implicit Lighting interval regression (2026-12-20)
+
+- Added a regression using a non-zero filter-region origin, non-square filterRes dimensions, and a rotated/sheared primitive-unit transform. The test composes the same `svgFilterRasterMatrix` used by the production Lighting dispatch and verifies omitted X/Y intervals are derived from the resulting raster-space basis vectors.
+- The same test verifies explicitly supplied kernelUnitLength values remain primitive-unit values and are not rewritten by filterRes mapping.
+- This is a transform-wiring regression only. It does not claim that the renderer has an independent intermediate Sobel lattice or correct arbitrary affine lattice-edge classification.
+- **Status:** filterRes mapping regression added to the existing `filter_test.go`; execution pending; independent lattice and resampling remain outstanding.
