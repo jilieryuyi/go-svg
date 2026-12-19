@@ -51361,19 +51361,22 @@ func TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox(t *testing.T)
 		if err != nil {
 			t.Fatalf("Render(primitiveUnits=%q): %v", primitiveUnits, err)
 		}
-		rgba, ok := img.(*image.RGBA)
-		if !ok {
-			bounds := img.Bounds()
-			rgba = image.NewRGBA(bounds)
-			draw.Draw(rgba, bounds, img, bounds.Min, draw.Src)
-		}
-		return rgba
+		return img
 	}
 
 	implicit := render("")
 	explicitUserSpace := render("userSpaceOnUse")
-	if implicit.Bounds() != explicitUserSpace.Bounds() || !bytes.Equal(implicit.Pix, explicitUserSpace.Pix) {
-		t.Fatal("omitted primitiveUnits must behave identically to explicit userSpaceOnUse")
+	if implicit.Bounds() != explicitUserSpace.Bounds() {
+		t.Fatalf("implicit primitiveUnits bounds = %v, explicit userSpaceOnUse = %v", implicit.Bounds(), explicitUserSpace.Bounds())
+	}
+	for y := implicit.Bounds().Min.Y; y < implicit.Bounds().Max.Y; y++ {
+		for x := implicit.Bounds().Min.X; x < implicit.Bounds().Max.X; x++ {
+			got := color.NRGBAModel.Convert(implicit.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(explicitUserSpace.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("implicit primitiveUnits pixel (%d,%d) = %#v, explicit userSpaceOnUse = %#v", x, y, got, want)
+			}
+		}
 	}
 
 	objectBox := render("objectBoundingBox")
