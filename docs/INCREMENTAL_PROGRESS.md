@@ -1453,3 +1453,19 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - GitHub Actions push run [50465386182](https://github.com/jilieryuyi/go-svg/actions/runs/50465386182) completed with failure under the repository's existing CI workflow.
 - As in prior increments, package-level verification is blocked by the unresolved `github.com/jilieryuyi/svg2image` import in `cmd/svg2image/main.go`; the L1986 runtime assertions are not verified.
+
+
+## L1987 — filterRes Pattern context isolation across affine targets
+
+- Added `TestSVGFilterPositiveFilterResPatternContextIsolatedAcrossAffineTargets` to the existing `filter_test.go`.
+- Reuses one objectBoundingBox-content Pattern for two differently sized targets with distinct affine transforms (rotation versus skew plus nonuniform scale), both materialized through positive-filterRes FillPaint.
+- Scans disjoint transformed target regions for visible Pattern pixels and checks that the target-relative raster results are not identical, guarding against contextual tile reuse across target geometry/matrix changes.
+- No production change was made: this increment adds a public-render integration regression for the already-audited contextual cache identity; it does not duplicate the lower-level affine cache-key tests.
+- **Status:** source-path audit 100% for the selected context handoff; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime pixel assertions 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** the test covers two disjoint affine contexts and one mixed transform pair. It does not exhaust nested transform composition, singular/near-singular matrices, transformed StrokePaint cache reuse, or all objectBoundingBox edge cases.
+- **Next L1988:** inspect nested transform composition and add a focused positive-filterRes Pattern case where an ancestor transform composes with a child transform; compare the same target with and without the ancestor to detect double application or lost matrix components. Keep the regression in `filter_test.go`.
+
+### L1987 verification update
+
+- Runtime verification was not available in this remote edit. The new test is committed as source only; no formatting, compilation, focused test, full test, or pixel-pass claim is made.
+- GitHub Actions remains temporarily non-blocking under the user's instruction. Its known package-loading failure is not counted as a test result.
