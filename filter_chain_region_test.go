@@ -131,6 +131,47 @@ func TestSVGFilterMultiInputBlendPreservesDisjointInputBounds(t *testing.T) {
 	}
 }
 
+
+// L2067: positive filterRes must preserve disjoint named input subregions
+// through feComposite and a downstream two-input feBlend on the public path.
+func TestSVGFilterPositiveFilterResPreservesCompositeBlendNamedRegions(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="6">
+		<defs><filter id="raster-composite-blend" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="14" height="6" primitiveUnits="userSpaceOnUse"
+			filterRes="28 12" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="left"/>
+			<feFlood flood-color="lime" x="10" y="1" width="2" height="2" result="right"/>
+			<feComposite in="left" in2="right" operator="over" result="combined"/>
+			<feBlend in="combined" in2="right" mode="screen"/>
+		</filter></defs>
+		<rect width="14" height="6" fill="white" filter="url(#raster-composite-blend)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 14, Height: 6})
+	if err != nil {
+		t.Fatalf("Render(filterRes composite/blend chain): %v", err)
+	}
+
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 14; x++ {
+			got := img.RGBAAt(x, y)
+			switch {
+			case x >= 1 && x < 3 && y >= 1 && y < 3:
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("left raster-chain pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			case x >= 10 && x < 12 && y >= 1 && y < 3:
+				if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("right raster-chain pixel (%d,%d) = %#v, want opaque green", x, y, got)
+				}
+			default:
+				if got.A != 0 {
+					t.Errorf("pixel outside raster-chain input union at (%d,%d) = %#v, want transparent", x, y, got)
+				}
+			}
+		}
+	}
+}
+
 // L2061: feComposite's two-input output must follow the selected
 // Porter-Duff operator while remaining bounded by the actual input surfaces.
 func TestSVGFilterCompositeTwoInputRegionCases(t *testing.T) {
