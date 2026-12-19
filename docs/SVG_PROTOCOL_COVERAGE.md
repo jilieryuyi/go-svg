@@ -15107,3 +15107,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a public Render regression for a nested SVG fragment with fractional x/y origin and fractional viewport dimensions, while child geometry deliberately overflows the viewport.
 - Verifies interior paint and that no pixels escape the feImage target viewport; exercises nested viewport clipping together with fractional geometry.
 - Evidence state: source authored and committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+
+## L2128 — Fractional nested feImage default/hidden overflow equivalence
+
+- Added a complete pixel-buffer comparison between omitted overflow and explicit `overflow="hidden"` for a referenced nested SVG with fractional viewport origin/dimensions and overflowing child geometry.
+- Existing separate coverage checks `overflow="visible"`; this test ensures the default policy is pixel-identical to hidden for the fractional case.
+- Evidence state: source authored and committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
