@@ -171,9 +171,11 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 		result.kernelUnitX, result.kernelUnitY = x, y
 	}
 
-	result.lightingColor = strings.TrimSpace(nodeProperty(primitive, "lighting-color"))
-	if result.lightingColor == "" { result.lightingColor = "white" }
-	if !isSVGFilterLightingColorWideKeyword(result.lightingColor) && !strings.EqualFold(result.lightingColor, "currentColor") && parseColor(result.lightingColor) == nil {
+	// Resolve the CSS property here as well as at execution time: this
+	// preflight runs before an empty filter region can skip lighting validation,
+	// and must see the same post-var() computed value as the renderer.
+	result.lightingColor = computedSVGFilterLightingColor(primitive)
+	if parseColor(result.lightingColor) == nil {
 		return result, fmt.Errorf("invalid SVG lighting-color %q", result.lightingColor)
 	}
 
