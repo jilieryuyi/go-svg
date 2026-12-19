@@ -4005,6 +4005,12 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 		if err != nil {
 			return fn, fmt.Errorf("%s tableValues: %w", fn.kind, err)
 		}
+		// An empty table lookup is explicitly defined as identity by the
+		// specification. A discrete lookup, however, requires at least one
+		// step; with zero entries its step function has no defined output.
+		if fn.kind == "discrete" && len(values) == 0 {
+			return fn, fmt.Errorf("discrete tableValues must contain at least one value")
+		}
 		fn.values = values
 	case "linear":
 		var err error
