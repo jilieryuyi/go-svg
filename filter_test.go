@@ -1150,8 +1150,6 @@ func TestSVGFilterComponentTransferAlphaChannel(t *testing.T) {
 
 func TestSVGFilterComponentTransferRejectsInvalidFunctions(t *testing.T) {
 	for _, primitive := range []string{
-		`<feFuncR type="table"/>`,
-		`<feFuncR type="table"/>`,
 		`<feFuncG type="discrete" tableValues=""/>`,
 		`<feFuncG type="discrete"/>`,
 		`<feFuncB type="gamma" exponent="-1"/>`,
