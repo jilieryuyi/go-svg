@@ -1519,3 +1519,35 @@ func TestParseSVGPreservesForeignNamespaceIdentityForElementsAndAttributes(t *te
 		t.Fatalf("foreign href = %q, want #foreign", got)
 	}
 }
+
+
+// L2158 baseline: ordinary SVG text character data is currently only signaled
+// through hasText; its source-order payload is not retained. Keep this test
+// until the ordered text-content model replaces the legacy representation.
+func TestParseSVGTextContentBaselineDoesNotRetainOrderedCharacterData(t *testing.T) {
+	source := `<svg><text>before<tspan>middle</tspan>after<![CDATA[tail]]><!--ignored--></text></svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected text-content baseline fixture: %v", err)
+	}
+	if len(root.children) != 1 || root.children[0].name != "text" {
+		t.Fatalf("root text children = %#v, want one text element", root.children)
+	}
+	textNode := root.children[0]
+	if !textNode.hasText {
+		t.Fatal("text element hasText = false, want true")
+	}
+	if textNode.text != "" {
+		t.Fatalf("ordinary SVG text payload = %q, want current baseline empty value", textNode.text)
+	}
+	if len(textNode.content) != 0 {
+		t.Fatalf("ordinary SVG ordered content length = %d, want current baseline 0", len(textNode.content))
+	}
+	if len(textNode.children) != 1 || textNode.children[0].name != "tspan" {
+		t.Fatalf("text child elements = %#v, want the single tspan child", textNode.children)
+	}
+	span := textNode.children[0]
+	if !span.hasText || span.text != "" || len(span.content) != 0 {
+		t.Fatalf("tspan text baseline = {hasText:%v text:%q content:%d}, want {true, empty, 0}", span.hasText, span.text, len(span.content))
+	}
+}
