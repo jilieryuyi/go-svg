@@ -38,6 +38,6 @@ Last updated: 2026-12-20
 | L2195 | Exact 90° SpotLight cone boundary | Normalize cos(90°) residue only; keep narrow cones strict | Authored | Pending | Pending | Pending |
 | L2196 | Exact 0° SpotLight axis boundary | Four-ULP threshold correction for zero cone only; grouped collinear-axis and outside-cone regressions | Authored | Pending | Pending | Pending |
 
-**Next execution sequence:** (1) re-check the newest push run for L2193; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent and 90° cone-edge behavior against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
+**Next execution sequence:** (1) re-check the newest push run for L2193; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent and 0°/90° cone-edge behavior against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
 
 

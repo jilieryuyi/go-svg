@@ -4822,7 +4822,7 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Filter Effects defines the spot-light direction through `pow((-L·S), specularExponent)` and suppresses light when `L·S` is positive. The exact perpendicular case (`L·S == 0`) is therefore not the same as the strictly outside-axis case.
 - The renderer stores `-L·S` as `cosine`; its previous `cosine <= 0` guard discarded the equality case before applying the exponent. Changed the guard to `cosine < 0`, allowing the power function to determine the zero-base result for negative, zero, and positive exponents.
 - Added grouped regressions for `0^(-1)` overflow saturation, `0^0`, and `0^2` through the existing `filter_test.go`; no new test file.
-- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-specularexponent
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-limitingconeangle
 - **Evidence state:** source commit `b586b9f`; regression commit `f77c725`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
 
 ## L2195 — Exact 90-degree SpotLight cone threshold

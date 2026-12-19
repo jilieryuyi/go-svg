@@ -21,7 +21,7 @@ Last updated: 2026-12-20
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Active; L2193–L2195 push runs #17349–#17360 queued | Latest run #17360 (`50511533504`) is queued. Queue is neither pass nor failure. |
+| GitHub Actions | Active; L2193–L2196 push runs #17349–#17360 queued | Latest run #17360 (`50511533504`) is queued. Queue is neither pass nor failure. |
 
 ## Latest increments
 
