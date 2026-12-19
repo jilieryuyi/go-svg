@@ -3341,3 +3341,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This source audit does not establish execution or full SVG 1.1 §15.14 conformance. The normative implicit-grid/resampling and boundary semantics still require runtime verification and independent-renderer comparison.
 - **Status:** main-only constraint 100%; current CI run observed 100% / runner execution 0%; source-path audit 100%; focused/full Go test execution 0%; vet/race 0%; independent renderer comparison 0%; Lighting acceptance 0%; overall SVG protocol 100% target remains open.
 - **Next:** wait for #17570 to acquire a runner; inspect Test and Vet job steps/logs immediately when available. Fix any reproduced repository defect without weakening workflow gates. Once the Go suite runs, prioritize the existing Lighting, Background Filter, Pattern, and parser regression groups; do not add duplicate source-only tests before receiving runtime feedback.
+
+
+## 2026-12-20 — L37 SVG Lighting kernelUnitLength edition reconciliation
+
+- Rechecked the current parser and consolidated tests after the previous historical L2190 note claimed non-positive values should fall back. Current `filter_lighting_parse.go` rejects zero/negative components, and `filter_test.go` contains a grouped rejection matrix for both `feDiffuseLighting` and `feSpecularLighting`.
+- Verified the normative split: SVG 1.1 §15.14 treats non-positive values as errors; Filter Effects Module Level 1 §9.10 says to use the default sampling interval instead.
+- Preserved SVG 1.1 baseline behavior. A future Level 1 behavior must be separately selected by an explicit profile/version contract; no mixed-edition coverage claim is allowed.
+- Corrected the inaccurate L2190 gap-matrix statement and reconciled the Lighting plan's stale concurrency description with the current workflow (`cancel-in-progress: false`).
+- **Status:** source audit and documentation reconciliation committed; Go tests, vet, race, and independent-renderer comparison remain unverified. No runtime pass is claimed.
