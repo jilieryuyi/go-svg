@@ -3852,3 +3852,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commits: `3c2bf1bb29ff554431c4371af055f7b8485b43d2`, `b83c3abf342bebaaf6e8259a46f385569b95764c`; ledger updated in `6d52ad34075956b43bf29859f40d8c2e0f2788c8`.
 - Validation remains pending: GitHub Actions runs associated with intermediate commits were cancelled by workflow concurrency/superseding activity; the latest run is queued. No successful Go test/Vet result is available yet.
 - Status remains Authored; unverified. This is not SVG 1.1 morphology acceptance and does not close transformed-kernel, infinite-input, or primitive-region gaps.
+
+### L1970 follow-up — transformed morphology rejection tests (2026-12-20)
+
+- Added two cases to the existing transform-mapping table in `filter_test.go`: isotropic rotated morphology and anisotropic rotated morphology must both fail closed with `ErrUnsupportedTransform`.
+- Kept the neighboring isotropic rotated Gaussian-blur acceptance case, documenting the deliberate semantic difference; morphology uses a rectangular structuring element and must not inherit the blur shortcut.
+- Commit: `8aeed3ccc5d65cbfee8b1a732ae9017c653ac56a`.
+- No new test file and no production code change. Validation: authored, unverified; waiting on Actions.
+- Remaining morphology work: define and implement exact transformed rectangular-kernel sampling and dependency bounds, then validate infinite input and primitive-subregion clipping.
