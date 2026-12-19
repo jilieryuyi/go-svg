@@ -2789,3 +2789,25 @@ func TestSVG11ConditionalProcessingStillAppliesInsideUseShadowTree(t *testing.T)
 		t.Fatalf("descendant's own failed conditional test must still suppress it, got %#v", got)
 	}
 }
+
+
+func TestSVG11SwitchEligibilityIgnoresDisplayAndVisibility(t *testing.T) {
+	for _, tc := range []struct {
+		name, presentation string
+	}{
+		{name: "display-none", presentation: "display=\"none\""},
+		{name: "visibility-hidden", presentation: "visibility=\"hidden\""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg viewBox="0 0 10 10"><switch>
+				<rect width="10" height="10" systemLanguage="en" `+tc.presentation+` fill="red"/>
+				<rect width="10" height="10" fill="blue"/>
+			</switch></svg>`)
+			img, err := Render(src, Options{Width: 20, Height: 20, Languages: []string{"en"}})
+			if err != nil { t.Fatal(err) }
+			if got := img.RGBAAt(10, 10); got.A != 0 {
+				t.Fatalf("switch must select first conditionally eligible child before display/visibility rendering, got %#v", got)
+			}
+		})
+	}
+}
