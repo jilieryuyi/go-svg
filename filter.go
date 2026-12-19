@@ -1502,6 +1502,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		_, err = invocation.setSourceDeviceInput(sourceDevice)
 		releaseSourceDevice()
 		if err != nil { return err }
+		invocation.currentRegion = surfaceContext.deviceRectToRaster(region)
 	}
 	// The invocation now owns all persistent filter-result surfaces. Auxiliary
 	// backdrop/paint surfaces are also registered here for one cleanup path.
