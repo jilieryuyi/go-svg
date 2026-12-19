@@ -21333,3 +21333,34 @@ func TestClipPathObjectBoundingBoxMapsThroughTargetScale(t *testing.T) {
 		}
 	}
 }
+
+
+// L2021: objectBoundingBox clip coordinates follow a target rotated around
+// the origin and translated back into the viewport.
+func TestClipPathObjectBoundingBoxMapsThroughTargetRotation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12">
+		<defs>
+			<clipPath id="middle" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0" width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="2" y="2" width="8" height="4" transform="translate(12 0) rotate(90)"
+			fill="red" clip-path="url(#middle)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 16, Height: 12})
+	if err != nil {
+		t.Fatalf("Render(rotated objectBoundingBox clipPath): %v", err)
+	}
+	for _, point := range [][2]int{{8, 4}, {8, 5}, {8, 6}, {8, 7}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 180 || got.A < 240 {
+			t.Errorf("rotated objectBoundingBox clip should include %v: %#v", point, got)
+		}
+	}
+	for _, point := range [][2]int{{8, 2}, {8, 3}, {8, 8}, {8, 9}, {5, 5}, {11, 5}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("rotated objectBoundingBox clip should exclude %v: %#v", point, got)
+		}
+	}
+}
