@@ -14188,3 +14188,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **BackgroundImage pixel fidelity across nested feImage:** strengthened `TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot` to make the outer positive-filterRes filter consume BackgroundImage and compare every output pixel with the exact original premultiplied caller snapshot.
 - The fixture executes a nested same-document feImage subtree with its own enable-background scope and nested BackgroundImage-reading filter. It also checks caller backdrop immutability and restoration of temporary-pixel, filter/mask/use/clip, and active-reference-scope state.
 - **Assessment:** source-level evidence only. The current Actions run fails during package compilation on the pre-existing `github.com/jilieryuyi/svg2image` import, before tests execute. This does not prove the regression passes.
+
+
+## Incremental conformance evidence — L1974
+
+- **Nested feImage failure unwinding:** added `TestSVGFilterPositiveFilterResNestedFeImageFailureUnwinds`. The outer positive-filterRes filter invokes a same-document feImage subtree with a separate enable-background scope; the subtree executes a nested filter that allocates SourceAlpha and a named intermediate before an unsupported primitive fails.
+- **Rollback assertions:** verifies ErrUnsupportedElement propagation, zero remaining temporary pixel reservations, unchanged caller backdrop bytes/context, and restored filter/mask/use/clip/reference-scope state.
+- **Assessment:** source-level regression only; Actions has not reached test execution because package compilation fails on the existing `github.com/jilieryuyi/svg2image` import. No passing claim is made.
