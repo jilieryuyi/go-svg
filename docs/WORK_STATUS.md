@@ -194,3 +194,15 @@ Last updated: 2026-12-20
 - W3C normative source: https://www.w3.org/TR/2011/REC-SVG11-20110816/ . Its table of contents establishes the 23 chapters and appendices; Appendix G defines conformance criteria. The English Recommendation is the normative text.
 - CI remains blocked at the prior checkpoint: run #17678 was pending with no jobs. This ledger documentation change does not validate Go code or increase protocol coverage.
 - Next: enumerate Appendix G applicable conformance clauses and Chapter 3 rendering requirements, then reconcile Chapter 5 document-structure requirements against source and focused tests. Keep all work on `main`.
+
+
+## 2026-12-20 — L2215 Appendix G and Chapter 3 normative audit
+
+- Added a clause-level audit to `docs/SVG11_CONFORMANCE_LEDGER.md` for SVG 1.1 Appendix G.7/G.8 and Chapter 3 sections 3.1–3.9.
+- Correctly classified this SVG-to-raster transcoder as a viewer for conformance purposes (G.7), with the static viewer class as the only plausible target. Crucially, G.8 static viewer conformance requires the SVG-static feature set plus common viewer criteria; the current bounded subset cannot claim full conforming static viewer status.
+- Recorded critical G.8 gaps: complete XML 1.0 and namespace processing evidence, complete static feature set, image-rendering resampling modes, gzip/deflate input contract, data URL coverage across all permitted reference contexts, one-device-pixel visual accuracy, and one-component sRGB accuracy. JPEG/PNG, presentation attributes, alpha composition and CSS have source/test evidence but remain unverified.
+- Chapter 3 ledger now maps 3.1–3.9 to identified renderer functions and existing focused test files. Group isolation, element isolation, painter order, filter order, clipping/masking/global opacity and parent compositing all remain implemented-unverified pending executed tests and independent oracle comparison.
+- Sources checked: SVG 1.1 Second Edition Chapter 3 (https://www.w3.org/TR/SVG11/render.html) and normative Appendix G (https://www.w3.org/TR/SVG11/conform.html). Appendix G.7 explicitly applies viewer criteria to SVG-to-raster transcoders; G.8 defines static viewer feature and common requirements.
+- Current HEAD before this status entry: `5343eaadab0cfec0ed96742be490612c3f4d2422`. Main branch only.
+- Latest Actions at start of audit: #17680 remained pending with no jobs; prior runs cancelled. No Go tests, vet, race checks or pixel oracle were executed in this checkpoint.
+- Next: map Chapter 3 existing test names into a compact acceptance matrix, then audit Appendix G's normative referenced feature string and XML dependency clauses. Do not change coverage percentage until executable and oracle evidence exists.
