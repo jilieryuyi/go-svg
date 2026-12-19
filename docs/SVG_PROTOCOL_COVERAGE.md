@@ -14354,3 +14354,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Covers four nested viewport boundaries, the negative-origin innermost viewBox, independent viewBox scaling, ancestor transform-list composition, positive-filterRes Pattern FillPaint, and objectBoundingBox Pattern content.
 - The audited flattened target is (158,83), size 72x32. The test checks every output pixel, visible lime-dominant paint, and transparent exterior samples.
 - **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
+
+
+## L2002 — five-level nested viewport composition
+
+- Added `TestSVGFilterPositiveFilterResPatternFiveLevelNestedViewportComposition` to the existing `filter_test.go` suite.
+- Covers five nested SVG viewport boundaries, mixed negative and positive nonzero viewBox origins, independent X/Y mapping, ancestor transform-list composition, positive-filterRes Pattern FillPaint, and objectBoundingBox Pattern content.
+- The audited flattened target is (314,165), size 144x64. The regression checks full pixel equality, visible lime-dominant Pattern paint, and transparent exterior samples.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
