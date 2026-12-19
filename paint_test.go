@@ -5945,3 +5945,37 @@ func TestSVGStrokeRevertUsesInitialValues(t *testing.T) {
 		})
 	}
 }
+
+// L1900: revert-layer removes declarations from the current layer/inline
+// step only within the same importance tier.
+func TestCSSRevertLayerPreservesOtherImportanceTier(t *testing.T) {
+	identity := func(value string) (string, bool) { return value, true }
+	t.Run("important stylesheet rollback retains same-layer normal declaration", func(t *testing.T) {
+		got, ok := resolveCSSCascadeCandidates([]cssCascadeCandidate{
+			{value: "revert-layer", important: true, layer: "theme", layerRank: 2, ids: 1},
+			{value: "normal-theme", important: false, layer: "theme", layerRank: 2, ids: 1},
+		}, identity)
+		if !ok || got.value != "normal-theme" {
+			t.Fatalf("revert-layer result = (%q, %v), want normal-theme", got.value, ok)
+		}
+	})
+	t.Run("important inline rollback retains normal inline declaration", func(t *testing.T) {
+		got, ok := resolveCSSCascadeCandidates([]cssCascadeCandidate{
+			{value: "revert-layer", important: true, inline: true, layer: "", layerRank: -1, declarationOrder: 1},
+			{value: "normal-inline", important: false, inline: true, layer: "", layerRank: 1, declarationOrder: 0},
+		}, identity)
+		if !ok || got.value != "normal-inline" {
+			t.Fatalf("inline revert-layer result = (%q, %v), want normal-inline", got.value, ok)
+		}
+	})
+	t.Run("important inline rollback exposes stylesheet important before normal inline", func(t *testing.T) {
+		got, ok := resolveCSSCascadeCandidates([]cssCascadeCandidate{
+			{value: "revert-layer", important: true, inline: true, layer: "", layerRank: -1, declarationOrder: 1},
+			{value: "normal-inline", important: false, inline: true, layer: "", layerRank: 1, declarationOrder: 0},
+			{value: "important-sheet", important: true, layer: "base", layerRank: 1, ids: 1},
+		}, identity)
+		if !ok || got.value != "important-sheet" {
+			t.Fatalf("inline revert-layer result = (%q, %v), want important-sheet", got.value, ok)
+		}
+	})
+}
