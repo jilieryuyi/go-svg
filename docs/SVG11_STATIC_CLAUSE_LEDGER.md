@@ -4148,3 +4148,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: SVG 1.1 §14.3.5 states that properties inherit into a clipPath from its ancestors, not from the element referencing it. SVG 1.1 §5.6 separately roots a referenced use instance's inheritance at the use element and its ancestors.
 - Added conflicting resource/target ancestor cases for `clip-rule`, CSS custom properties, and `visibility`.
 - **Evidence state:** Authored — regression source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2015 — ClipPath resource/child clip-path composition
+
+- Clause focus: SVG 1.1 §14.3.5 explicitly states that clipPath and its children do not inherit clipping paths from the clipPath's ancestors; a clip-path on the clipPath intersects its contents; a clip-path on a child is applied before OR'ing that child's silhouette with sibling silhouettes.
+- Added focused regressions for all three composition boundaries.
+- **Evidence state:** Authored — regression source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
