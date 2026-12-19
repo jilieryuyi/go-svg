@@ -19512,3 +19512,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** test source committed; formatting, compilation, focused/full tests, and independent-renderer comparison pending.
 - **Remaining gap:** negative nonzero viewBox origins, additional preserveAspectRatio alignments, and nested transform composition.
 - **Next L1996:** cover a negative nonzero viewBox origin and an offset child, checking signed origin translation and Pattern mapping.
+
+
+### L1996 — negative viewBox origin with offset child
+
+- Added a nested-viewport regression using a negative nonzero viewBox origin and child geometry offset from that origin.
+- Verifies signed origin translation maps the child to (10,9), size 6x2, against flattened geometry under positive-filterRes Pattern FillPaint.
+- Checks representative exterior pixels remain transparent.
+- **Status:** test source committed; formatting, compilation, focused/full tests, and independent-renderer comparison pending.
+- **Remaining gap:** `preserveAspectRatio="none"` with nonzero origins, additional alignments, and nested transform composition.
+- **Next L1997:** cover independent x/y scaling with `preserveAspectRatio="none"` and a negative nonzero viewBox origin.
