@@ -165,6 +165,27 @@ func svgFilterLightingLatticeSurfaceNormal(src *image.RGBA, x, y int, surfaceSca
 	return normal, nil
 }
 
+// svgFilterLightingLatticeSurfacePoint returns the device-space XY position and
+// alpha-derived Z height for one lattice pixel center. Positional light sources
+// are expressed in device coordinates, so renderers must not use lattice x/y
+// directly when constructing their surface-to-light vectors.
+func svgFilterLightingLatticeSurfacePoint(heightMap *image.RGBA, x, y int, surfaceScale float64, lattice svgFilterLightingSamplingLattice) (svgFilterVector3, error) {
+	if heightMap == nil || heightMap.Bounds().Empty() || heightMap.Bounds() != lattice.bounds ||
+		!image.Pt(x, y).In(lattice.bounds) || !finiteMatrixValue(surfaceScale) ||
+		!lattice.latticeToRaster.finite() {
+		return svgFilterVector3{}, fmt.Errorf("invalid SVG Lighting lattice surface point input")
+	}
+	rasterX, rasterY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
+	if !finiteMatrixValue(rasterX) || !finiteMatrixValue(rasterY) {
+		return svgFilterVector3{}, fmt.Errorf("non-finite SVG Lighting lattice surface position")
+	}
+	height := svgFilterAlphaHeight(heightMap, x, y, surfaceScale)
+	if !finiteMatrixValue(height) {
+		return svgFilterVector3{}, fmt.Errorf("non-finite SVG Lighting lattice surface height")
+	}
+	return svgFilterVector3{x: rasterX, y: rasterY, z: height}, nil
+}
+
 // resampleSVGFilterLightingResult maps premultiplied lattice output pixels
 // back onto the requested raster bounds. Samples outside the lattice use
 // transparent black, matching filter-surface sampling semantics.
