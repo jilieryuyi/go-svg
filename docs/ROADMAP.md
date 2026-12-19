@@ -19295,3 +19295,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** source and regression test source complete; formatting, compile, test execution, full pipeline, and renderer comparison pending.
 - **Boundary:** positive `filterRes` remains unavailable until all primitive operators, blur support regions, source materialization, and final composition use the same raster coordinate system.
 - **Next L1962:** validate Gaussian edge-mode sampling/support regions in raster coordinates and migrate feDropShadow's blur radius conversion.
+
+
+### L1962 — feDropShadow Raster conversion
+
+- Migrated feDropShadow's blur radii to the invocation Raster axes and its displacement vector to Raster pixels through the combined primitive/device/raster linear transforms.
+- Added a shared vector helper that excludes translation and a grouped regression in `filter_test.go`.
+- Existing Gaussian edge-mode sampling covers the four SVG modes, but non-identity Raster dependency/support propagation still needs end-to-end audit.
+- **Status:** execution source and focused regression source complete; formatting, compilation, test execution, end-to-end positive `filterRes`, and renderer comparison pending.
+- **Next L1963:** align blur and drop-shadow required-input support expansion with the invocation Raster transform and test all edge modes at non-zero Raster origins.
