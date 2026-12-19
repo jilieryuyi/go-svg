@@ -20449,3 +20449,5 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Checks representative interior pixels and pixels outside the normalized percentage subregion after non-uniform scaling.
 - Status: source committed; gofmt, compilation, focused runtime, full suite, and same-document independent-renderer comparison pending. Not Accepted.
 - Next L2144: run gofmt and Go tests for L2141–L2143, then compare the same-document fragment fixture against an independent renderer.
+
+- L2143 follow-up review: corrected the non-uniform-scale pixel samples to lie strictly inside/outside the transformed primitive subregion (rather than sampling its boundary). This is a test-fixture correction only; runtime validation remains pending.
