@@ -3738,3 +3738,10 @@ Corrected `resolveCSSCascadeCandidates` so `revert-layer` removes only declarati
 
 
 | CSS-1901 | CSS Cascade Level 5 § revert-layer | Custom-property rollback removes declarations only from the winning importance tier; opposite-tier declarations remain eligible | `cssCustomPropertyValueWithNode` in `engine.go` | `paint_test.go`: `TestSVGCustomPropertyRevertLayerPreservesOtherImportanceTier` | Authored — unverified | Execute regression and compare with an independent browser; author/UA origins remain outside the current model |
+
+
+## L1902 — custom-property CSS-wide keyword matrix
+
+Audited `cssCustomPropertyValueWithNode` against the CSS Custom Properties computed-value rules. The resolver explicitly handles `inherit`/`unset` by inheriting the parent's computed custom property, `initial` as the guaranteed-invalid value, author-origin `revert` as the lower-origin result (guaranteed-invalid because user/UA origins are not modeled), and `revert-layer` by rolling back the current cascade layer. Added `TestSVGCustomPropertyCSSWideKeywordMatrix` to the existing `paint_test.go`, comparing rendered dash patterns for inherited values, `initial`/`revert` var() fallback behavior, ASCII case-insensitivity, and a two-layer `revert-layer` case.
+
+No production change was justified by this source audit. **Evidence state:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. The `revert` assertion is intentionally scoped to the renderer's author-only origin model.
