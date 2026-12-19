@@ -22092,3 +22092,42 @@ func TestNestedSVGViewportOverflowIntersectsClipPathOnNestedSVG(t *testing.T) {
 		}
 	}
 }
+
+
+// L2040: a Mask applied to the nested SVG element must not bypass the
+// element's physical viewport overflow clip. The flattened rectangle models
+// the same viewport-sized target with the same user-space mask region.
+func TestNestedSVGViewportOverflowIntersectsMaskOnNestedSVG(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60">
+			<defs><mask id="viewport-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="25" y="10" width="10" height="20" mask-type="alpha">
+				<rect x="25" y="10" width="10" height="20" fill="white"/>
+			</mask></defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<svg x="20" y="10" width="30" height="20" overflow="hidden" mask="url(#viewport-mask)">
+		<rect x="-10" y="-10" width="60" height="40" fill="red"/>
+	</svg>`)
+	flattened := render(`<rect x="20" y="10" width="30" height="20" fill="red" mask="url(#viewport-mask)"/>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("Mask on nested SVG did not preserve the same viewport intersection as the flattened viewport-sized target")
+	}
+	for _, point := range []image.Point{image.Pt(25, 10), image.Pt(34, 29)} {
+		if got := nested.RGBAAt(point.X, point.Y).A; got == 0 {
+			t.Fatalf("expected nonzero mask coverage inside viewport at %v", point)
+		}
+	}
+	for _, point := range []image.Point{image.Pt(24, 20), image.Pt(35, 20), image.Pt(30, 9), image.Pt(30, 30)} {
+		if got := nested.RGBAAt(point.X, point.Y).A; got != 0 {
+			t.Fatalf("mask/viewport composition leaked outside the mask region at %v: alpha=%d", point, got)
+		}
+	}
+}

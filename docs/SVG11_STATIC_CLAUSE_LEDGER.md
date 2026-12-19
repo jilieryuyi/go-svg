@@ -4176,3 +4176,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: clipping paths applied to a nested SVG element intersect with that element's viewport overflow clipping rather than replacing or widening the viewport clip.
 - Added a full-raster equivalence regression comparing a nested SVG with an element-level userSpaceOnUse ClipPath against its flattened viewport-sized rectangle, with explicit intersection-edge samples.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2040 — Mask applied to nested SVG viewport target
+
+- Clause focus: a Mask applied to a nested SVG element must composite with the nested viewport's overflow clip; the Mask region and content remain in their specified user-space coordinate systems.
+- Added a full-raster equivalence regression comparing the masked nested SVG against its flattened viewport-sized target, with explicit mask-region edge samples.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
