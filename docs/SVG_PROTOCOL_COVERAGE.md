@@ -14829,3 +14829,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added TestDisplacementMapBilinearSamplingAcrossTransparentSourceEdges to the existing filter_test.go.
 - Verifies both left and right half-pixel samples with non-zero image bounds: the source-edge pixel contributes at half weight and the out-of-bounds half is transparent black.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+## L2088 review correction and L2089 — fractional DisplacementMap sampling
+
+- **L2088 correction:** set map G=128 for yChannelSelector=G so the one-row fixture samples horizontally without an unintended vertical offset.
+- **L2089:** added TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha in filter_test.go. Public Render checks a half-pixel sample between opaque red and half-transparent blue and asserts premultiplied RGBA channel values.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
