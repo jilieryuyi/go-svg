@@ -3476,3 +3476,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Replaced the 8-bit premultiplied linearRGB scratch path with direct float64 matrix evaluation in the selected interpolation space. This avoids clipping arithmetic-composite inputs before the 4x5 matrix runs.
 - Added `TestApplyColorMatrixLinearRGBPreservesExtendedArithmeticInput` to `filter_test.go`.
 - **Status:** source and regression authored; Go tests, vet/race, and independent renderer comparison remain unverified.
+
+
+## 2026-12-20 — L2202 feColorMatrix linearRGB formatting / validation checkpoint
+
+- Re-reviewed the latest float64 feColorMatrix path for extended arithmetic inputs. Its helper and the matching regression were reformatted in-place; no new test file and no intended semantic change.
+- Commits: b84344703f66bbd95d6f802ebc04d842bc304e70 (filter.go) and f330b2ef8c145a783fe8e6b012832fba074573f8 (filter_test.go).
+- Status: source review 100%; gofmt execution pending; focused/full Go tests, vet/race, and independent renderer comparison all 0% executed. Authored regression is not accepted until it runs.
+- Actions run #17625 (50528672971) is pending with no job evidence; earlier attempts are cancelled. No CI failure log exists to repair and no passing result is claimed.
+- Next: get a real test run for the current main head, then add one public-Render integration regression for arithmetic output consumed by color matrix and component transfer, keeping it in filter_test.go.
