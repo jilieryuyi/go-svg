@@ -22505,3 +22505,45 @@ func TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip(t *testing.T) {
 		})
 	}
 }
+
+
+// L2049: Mask and ClipPath are independent compositing constraints. A
+// transformed nested viewport must apply both to the same target geometry.
+func TestNestedSVGObjectBoundingBoxMaskIntersectsClipPathUnderTransform(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<mask id="bbox-mask" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="0.1" y="0.15" width="0.8" height="0.7" mask-type="alpha">
+					<rect x="0.1" y="0.15" width="0.8" height="0.7" fill="white"/>
+				</mask>
+				<clipPath id="nested-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="16" y="12" width="22" height="15"/>
+				</clipPath>
+				<clipPath id="flat-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="36" y="22" width="22" height="15"/>
+				</clipPath>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<g transform="translate(8 5) rotate(13 42 30)">
+		<svg x="20" y="10" width="60" height="40" viewBox="0 0 60 40" overflow="hidden">
+			<rect x="10" y="8" width="40" height="24" fill="red"
+				mask="url(#bbox-mask)" clip-path="url(#nested-clip)"/>
+		</svg>
+	</g>`)
+	flattened := render(`<g transform="translate(8 5) rotate(13 42 30)">
+		<rect x="30" y="18" width="40" height="24" fill="red"
+			mask="url(#bbox-mask)" clip-path="url(#flat-clip)"/>
+	</g>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("nested SVG objectBoundingBox Mask and ClipPath intersection differs from equivalent flattened target under ancestor transform")
+	}
+}
