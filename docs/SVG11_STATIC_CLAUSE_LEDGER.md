@@ -4422,3 +4422,12 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added a public-render regression with a named, narrow `feOffset` primary result and a separate full-region displacement map. Sampling outside the primary producer region must yield transparent black; an adjacent in-region sample remains visible.
 - Test is grouped in the existing `filter_test.go`; no new test file.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2097 — DisplacementMap secondary input producer-subregion clipping
+
+- Clause focus: each named primitive result carries its producer's primitive-subregion clip when consumed as a filter input, including the secondary `in2` slot.
+- Added a public-render regression with full-region SourceGraphic as primary input and a white, narrowly clipped named Flood as the displacement map.
+- The test distinguishes transparent-black map pixels outside the producer subregion from white map pixels inside it through their opposite displacement directions.
+- Test is grouped in the existing `filter_test.go`; no new test file.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
