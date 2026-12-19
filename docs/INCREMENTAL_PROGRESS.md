@@ -3056,3 +3056,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Regression:** commit `35fe561` adds `TestSVGFilterLightingSurfaceNormalNearSingularAffineSampling` to the existing `filter_test.go`. It exercises fractional anisotropic kernel units, a matrix with `d=Nextafter(1,2)` and nearly parallel basis vectors, finite unit-normal output, and rejection of an exactly singular matrix. No production change or new test file.
 - **Plan status:** full-path near-singular regression authoring 100%; production audit 100%; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **Next:** audit how transformed 3x3 kernel support intersects source boundaries under quarter-turn and shear transforms. Current edge/corner coefficient selection is keyed to device raster edges, while sample positions are transformed kernel offsets; add an independent reference for boundary-crossing affine kernels before deciding whether a production correction is needed.
+
+
+## 2026-12-20 — L2212 rotated Sobel support at image boundaries
+
+- **Audit risk:** the 3x3 sampling positions are mapped through the affine transform, but edge/corner coefficient selection is classified using device raster `x/y` boundaries. A quarter-turn exchanges the user-space kernel axes relative to those device edges, so the existing mild-shear plane regression does not fully exercise rotated boundary support.
+- **Regression:** commits `bdc222f` and `af998fb` add `TestSVGFilterLightingRotatedSobelKernelAtAllImageEdges` to the existing `filter_test.go`. It uses a non-zero-origin planar alpha ramp, quarter-turn rotation, and checks the independently derived plane normal at every pixel, including all edges and corners. The ramp stays within the 8-bit alpha range. No production change pending test evidence.
+- **Plan status:** rotated boundary regression authoring 100%; production behavior verdict pending execution; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **Next:** run the L2212 case as soon as a runner is available. If it fails, replace device-edge table selection with support-aware affine edge handling while preserving the exact SVG 1.1 tables for axis-aligned transforms; add quarter-turn and shear reference cases before accepting a production change.
