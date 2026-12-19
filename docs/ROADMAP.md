@@ -20460,3 +20460,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Exercises fragment decoding through actual ID lookup and rendered filter output, beyond the existing decoder-only unit coverage.
 - Status: source committed; gofmt, compilation, focused/full Go tests, and independent-renderer comparison pending. Not Accepted.
 - Next L2145: execute L2141–L2144 and compare the UTF-8 fragment fixture with an independent SVG renderer.
+
+### L2145 — malformed percent-encoded feImage fragment rejection
+
+- Added end-to-end rendering rejection cases for malformed percent escapes and invalid UTF-8 bytes in same-document `feImage` fragment references.
+- Exercises validation through the actual filter pipeline, complementing the existing decoder-only unit cases.
+- Status: source committed; gofmt, compilation, focused/full Go tests, and independent-renderer comparison pending. Not Accepted.
+- Next L2146: test valid encoded IDs containing reserved characters and preserve literal plus-sign semantics.
