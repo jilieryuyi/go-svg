@@ -19777,9 +19777,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 ### L2036 — nested SVG preserveAspectRatio nine-way slice alignment
 
-- Add one grouped test for all nine X/Y alignment keyword combinations with `slice`.
-- Use a non-zero viewBox origin and asymmetric geometry. Design the viewBox/viewport ratio to overflow on one axis only, so the aligned axis changes the crop and the other axis is verified not to shift unexpectedly.
-- Assert interior paint and viewport-edge clipping; retain the test in `engine_viewport_test.go`.
+- Added `TestClipPathNestedSVGPreserveAspectRatioSliceNineWayAlignment` to the existing `engine_viewport_test.go` suite.
+- Covers all nine X/Y alignment combinations with `slice`, a non-zero viewBox origin, asymmetric geometry, and viewport-edge clipping.
+- **Status:** authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
 ### L2037 — nested SVG overflow across all four viewport edges
 
 - Added one grouped `engine_viewport_test.go` regression with non-zero viewBox origin and geometry protruding beyond all four viewport edges.
