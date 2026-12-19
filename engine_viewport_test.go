@@ -21513,3 +21513,31 @@ func TestClipPathDefaultTransformBoxUsesViewportViewBox(t *testing.T) {
 		t.Fatal("default view-box transform reference differs from explicit rotation around the 80x40 viewport center")
 	}
 }
+
+
+// L2027: transform-origin percentages in the default viewBox reference box
+// use the viewBox dimensions and retain its non-zero origin exactly once.
+func TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin(t *testing.T) {
+	render := func(style string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="-10 5 80 40">
+			<defs>
+				<clipPath id="clip" style="` + style + `">
+					<rect x="0" y="10" width="20" height="10"/>
+				</clipPath>
+			</defs>
+			<rect x="-10" y="5" width="80" height="40" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 40})
+		if err != nil {
+			t.Fatalf("Render(nonzero viewBox clipPath transform style %q): %v", style, err)
+		}
+		return img
+	}
+
+	viewBoxOrigin := render("transform: rotate(90deg); transform-origin: 50% 50%")
+	explicitMatrix := render("transform: translate(55px, -5px) rotate(90deg); transform-origin: 0 0; transform-box: view-box")
+	if !bytes.Equal(viewBoxOrigin.Pix, explicitMatrix.Pix) {
+		t.Fatal("nonzero viewBox origin was not included exactly once in the default transform reference box")
+	}
+}
