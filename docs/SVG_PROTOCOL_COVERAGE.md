@@ -14693,3 +14693,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 - Added `TestObjectBoundingBoxMaskDefaultPercentageAndNonPositiveRegions` with default-vs-explicit region equivalence, percentage-vs-fraction equivalence, and zero/negative extent transparency checks.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2046 — fractional objectBoundingBox Mask region under transforms
+
+- Added `TestObjectBoundingBoxMaskFractionalRegionMatchesUserSpaceUnderTransforms` to the existing `engine_viewport_test.go`.
+- Compares fractional objectBoundingBox region/content coordinates with equivalent userSpaceOnUse coordinates under target translation, rotation, and non-uniform scale.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
