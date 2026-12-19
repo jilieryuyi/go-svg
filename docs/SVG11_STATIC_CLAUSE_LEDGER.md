@@ -4138,6 +4138,6 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 
 ## L2013 — ClipPath child visibility and display contribution
 
-- Clause focus: SVG 1.1 §14.3.5 states that a child made invisible by \`display\` or \`visibility\` does not contribute to the clipping path. \`visibility\` is inherited and can be overridden by descendants; the instance's computed value governs the instantiated geometry.
-- Added regressions for \`display:none\`, \`visibility:hidden\`, \`visibility:collapse\`, and visibility on a direct \`use\` instance.
+- Clause focus: SVG 1.1 §14.3.5 states that a child made invisible by `display` or `visibility` does not contribute to the clipping path. `visibility` is inherited and can be overridden by descendants; the instance's computed value governs the instantiated geometry.
+- Added regressions for `display:none`, `visibility:hidden`, `visibility:collapse`, and visibility on a direct `use` instance.
 - **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
