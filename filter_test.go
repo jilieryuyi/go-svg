@@ -48943,3 +48943,47 @@ func TestSVGFilterDisplacementMapFractionalProducerRegionCropMatchesFullRender(t
 		}
 	}
 }
+
+
+// L2067: displacement-map RGB selectors read unpremultiplied channels,
+// whereas the alpha selector reads the stored alpha channel itself.
+func TestSVGFilterDisplacementMapUnpremultipliesRGBButNotAlpha(t *testing.T) {
+	bounds := image.Rect(0, 0, 6, 1)
+	source := image.NewRGBA(bounds)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		source.SetRGBA(x, 0, color.RGBA{R: uint8(20 + x*30), G: uint8(10 + x*20), B: uint8(5 + x*10), A: 255})
+	}
+
+	mapImage := image.NewRGBA(bounds)
+	// Go's image.RGBA stores premultiplied channels. Populate the raw bytes
+	// explicitly so the test controls the exact premultiplied samples.
+	setPremultiplied := func(x int, r, g, b, a uint8) {
+		i := mapImage.PixOffset(x, 0)
+		mapImage.Pix[i], mapImage.Pix[i+1], mapImage.Pix[i+2], mapImage.Pix[i+3] = r, g, b, a
+	}
+	setPremultiplied(2, 64, 32, 16, 128) // unpremultiplied RGB = (128,64,32)
+	setPremultiplied(3, 32, 16, 8, 64)   // unpremultiplied RGB = (128,64,32)
+	setPremultiplied(4, 0, 0, 0, 0)      // transparent black
+
+	tests := []struct {
+		name       string
+		x          int
+		xChannel   int
+		wantSource int
+	}{
+		{name: "red selector uses unpremultiplied channel", x: 2, xChannel: 0, wantSource: 2},
+		{name: "alpha selector uses alpha channel", x: 3, xChannel: 3, wantSource: 2},
+		{name: "transparent RGB selector is transparent black", x: 4, xChannel: 0, wantSource: 2},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := image.NewRGBA(bounds)
+			displacementMapRGBAWithTransform(got, source, mapImage, 4, identity(), tc.xChannel, 3)
+			want := source.RGBAAt(tc.wantSource, 0)
+			if actual := got.RGBAAt(tc.x, 0); actual != want {
+				t.Fatalf("pixel at x=%d = %#v, want source x=%d = %#v",
+					tc.x, actual, tc.wantSource, want)
+			}
+		})
+	}
+}
