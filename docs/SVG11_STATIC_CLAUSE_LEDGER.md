@@ -4218,3 +4218,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: omitted objectBoundingBox Mask region values default to x/y = -10% and width/height = 120%; percentage coordinates resolve as normalized fractions of the target bounding box. Non-positive width or height produces an empty Mask region.
 - Added equivalence cases for omitted/default and percentage/fraction spellings, plus zero and negative extent cases.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2046 — fractional objectBoundingBox Mask region under target transforms
+
+- Clause focus: objectBoundingBox region coordinates map through the target geometry bounds and must compose consistently with the target's affine transform; equivalent userSpaceOnUse coordinates should produce the same raster.
+- Added a full-raster equivalence regression using fractional target bounds, translation, rotation, and non-uniform scale.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
