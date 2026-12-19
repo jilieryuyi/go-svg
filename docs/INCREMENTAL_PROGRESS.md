@@ -2458,3 +2458,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The second assertion uses percentage-valued feImage subregion coordinates against a non-square target bounding box and verifies the normalized objectBoundingBox region is applied at the expected device pixels, with exterior pixels remaining transparent.
 - **Status:** test source committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2142:** compare the same-document fragment fixture with Inkscape or another independent SVG renderer; then extend the objectBoundingBox matrix to non-zero target origins and non-uniform target dimensions.
+## L2142 — translated objectBoundingBox primitive subregions
+
+- Extended the L2141 grouped regression in the existing `filter_test.go`; no new test file.
+- The fixture now returns `image.Image` (the actual Render API result), correcting the earlier overly concrete `*image.RGBA` helper signature.
+- Added a translated-target equivalence check: translating the filtered target by (3,2) must translate the complete rendered objectBoundingBox primitive result by the same device-space offset. The target remains non-square (8×6), exercising non-uniform object-box dimensions.
+- **Status:** source committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent same-document renderer comparison 0%; acceptance 0%. Runtime-unverified.
+- **Next L2143:** run formatting and Go tests in a Go-capable environment; then compare same-document fragment behavior with Inkscape before treating the assertions as conformance evidence.
