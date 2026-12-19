@@ -14902,3 +14902,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge` in the existing `filter_test.go`.
 - The test uses `scale=1`, red=191 within the named map producer subregion, and transparent black outside. It checks bilinear primary-image samples at fractional source coordinates x=1.5 and x=3.25 through expected gray values 36 and 78.
 - Evidence: source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
+
+ 
+## L2100 — DisplacementMap partial-alpha channel values at fractional scale
+
+- Added `TestSVGFilterDisplacementMapPartialAlphaChannelsAtFractionalScale` to the existing `filter_test.go`.
+- Covers a half-opacity named map producer with color `#bf8040`; R/G/B selectors must use unassociated color values while A uses coverage directly.
+- Uses a fractional displacement scale and a grayscale source ramp to make each selector's sampled position observable, with transparent-black producer-subregion exterior as a control.
+- Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
