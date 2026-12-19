@@ -18114,3 +18114,61 @@ func TestPatternSVG11ClipUsesSelectedFontXHeight(t *testing.T) {
 		t.Fatalf("pixel outside selected x-height clip alpha=%d, want 0", got)
 	}
 }
+
+
+
+// Pattern opacity is a CSS compositing property: inline and stylesheet
+// declarations, custom properties, and presentation-attribute precedence
+// must all affect the completed paint server rather than each child.
+func TestPatternOpacityUsesComputedCSSCascade(t *testing.T) {
+	tests := []struct {
+		name, patternAttrs, stylesheet, inlineStyle string
+		wantAlpha int
+	}{
+		{
+			name: "presentation attribute",
+			patternAttrs: `opacity="0.5"`,
+			wantAlpha: 128,
+		},
+		{
+			name: "inline style overrides presentation attribute",
+			patternAttrs: `opacity="0.25"`,
+			inlineStyle: "opacity: 0.5",
+			wantAlpha: 128,
+		},
+		{
+			name: "stylesheet overrides presentation attribute",
+			patternAttrs: `opacity="0.25"`,
+			stylesheet: `pattern { opacity: 0.5; }`,
+			wantAlpha: 128,
+		},
+		{
+			name: "custom property supplies computed opacity",
+			patternAttrs: `opacity="0.25"`,
+			stylesheet: `:root { --pattern-alpha: 50%; } pattern { opacity: var(--pattern-alpha); }`,
+			wantAlpha: 128,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">`
+			if tc.stylesheet != "" {
+				src += `<style>` + tc.stylesheet + `</style>`
+			}
+			src += `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" ` +
+				tc.patternAttrs + ` style="` + tc.inlineStyle + `"><rect width="4" height="4" fill="red"/></pattern></defs>` +
+				`<rect width="4" height="4" fill="url(#p)"/></svg>`
+			img, err := Render([]byte(src), Options{Width: 4, Height: 4})
+			if err != nil {
+				t.Fatalf("Render(Pattern computed opacity): %v", err)
+			}
+			got := img.RGBAAt(2, 2)
+			if got.R < 240 || got.G > 20 || got.B > 20 {
+				t.Fatalf("expected red Pattern sample, got %#v", got)
+			}
+			if got.A < tc.wantAlpha-8 || got.A > tc.wantAlpha+8 {
+				t.Fatalf("Pattern computed opacity alpha=%d, want approximately %d", got.A, tc.wantAlpha)
+			}
+		})
+	}
+}
