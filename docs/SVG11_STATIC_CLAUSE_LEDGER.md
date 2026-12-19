@@ -5115,3 +5115,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - The prior CLI module-path issue is already recorded as corrected; do not repeat that diagnosis without a new failing log.
 - URI-1 remains design-only per L2246. Do not add another unexecuted source/test batch while the runner has not allocated jobs. Next: wait for an actual job result; if a job fails, inspect its step/log and fix the reproduced issue. Once Test/Vet execution is available, resume URI-1 in the existing `engine.go`, `svg2image.go`, `xml_test.go`, and `reference_test.go` files; do not create per-feature test files.
 - No protocol acceptance or coverage percentage changes in this checkpoint.
+
+
+## L2248 — Latest main Actions run #17761 (2026-12-20)
+
+- Current inspected main HEAD: `0c1abbdb123cc1e6bd5347836ca21efa44ebc488`; only `main` is present.
+- Exact-head push Actions run #17761 (ID `50539229919`) exists and is `pending`. A follow-up jobs query returned an empty job list; no Test/Vet step has started and no failure log is available.
+- No workflow dispatch or local Go execution capability is available in this pass. Do not treat the pending run as success, failure, or a reproduced source defect.
+- URI-1 remains design-only. Keep implementation/test scope unchanged until execution can be performed; then add the optional absolute `Options.BaseURI`, inherited effective `xml:base`, and shared resolution-only URI classification with tests grouped in existing XML/reference test files. Preserve no-I/O behavior and standalone fragment compatibility.
+- No implementation, test execution, renderer comparison, clause acceptance, or protocol coverage percentage changes are claimed.
