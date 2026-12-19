@@ -19179,3 +19179,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Tests are grouped in the existing `filter_test.go`.
 - Adapters are preparatory: `applySVGFilter` still executes with device-space surfaces. Do not enable positive filterRes until source/results, primitive operations, and final compositing migrate together.
 - **Next L1940:** introduce the invocation-scoped raster execution context and migrate source/current/named surfaces and regions atomically.
+
+
+### L1940 — Invocation-scoped SVG filter raster state
+
+- Introduced an invocation object that owns SourceGraphic, lazy SourceAlpha, CURRENT, named results, corresponding raster-space regions, primitive count, and all intermediate-surface release callbacks.
+- Added budgeted SourceGraphic materialization, SVG input lookup behavior, atomic primitive-result commit, and reverse-order idempotent cleanup.
+- Added focused tests in the existing `filter_test.go`; no new test file.
+- This is still preparatory: `applySVGFilter` continues to reject positive `filterRes`; no end-to-end filterRes support is claimed.
+- **Status:** invocation ownership and helper tests authored; formatting, compilation, runtime tests, vet, and independent-renderer comparison pending.
+- **Next L1941:** migrate SourceGraphic and primary input lookup into this invocation object without changing the existing device-space behavior when filterRes is omitted.
