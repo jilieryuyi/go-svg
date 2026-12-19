@@ -364,8 +364,8 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 ## L1970 — feMorphology non-origin raster-bounds regression (2026-12-20)
 
 - Added one grouped regression to the existing `filter_test.go`; no new test file.
-- The same input is rendered through the separable morphology helper once at origin bounds and once at translated, non-origin bounds. Every output pixel is compared after translating coordinates, covering both horizontal and vertical passes and their shared scanline workspaces.
+- The same input is rendered through the separable morphology helper once at origin bounds and once at translated, non-origin bounds for both `erode` and `dilate`. Every output pixel is compared after translating coordinates, covering both horizontal and vertical passes and their shared scanline workspaces.
 - This closes a focused coordinate-indexing regression for non-origin intermediate surfaces only. It does **not** close transformed-kernel semantics, infinite `SourceGraphic`/`BackgroundImage` inputs, primitive-subregion clipping, or SVG 1.1 morphology acceptance.
-- Source test commit: `41f107c6654517216ac7948599e87e847abe825e`.
+- Source test commits: `41f107c6654517216ac7948599e87e847abe825e` (initial dilation case), `3c2bf1bb29ff554431c4371af055f7b8485b43d2` (adds erosion coverage).
 - Evidence state: Authored; unverified. Await exact-head Actions Test/Vet results; no local execution or independent-renderer comparison is claimed.
 - Next: model morphology's rectangular structuring element under general affine transforms without reducing a rotated/sheared parallelogram to an inaccurate axis-aligned radius. Keep explicit rejection until the exact sampling semantics and dependency bounds can be implemented and compared. Then audit infinite input and primitive-region behavior.
