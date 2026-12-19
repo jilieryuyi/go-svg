@@ -460,13 +460,13 @@ func TestSVGFilterResampleCompositeBlendDefaultLinearRGBAlpha(t *testing.T) {
 			if x >= 1 && x < 3 && y >= 1 && y < 3 {
 				// For two 50%-alpha 128/255 gray inputs, the premultiplied
 				// linearRGB screen result has alpha 0.75 and straight sRGB
-				// channels approximately 142.
+				// straight sRGB channels approximately 142 (stored premultiplied in image.RGBA as approximately 107).
 				if got.A < 190 || got.A > 192 {
 					t.Errorf("default linearRGB screen alpha at (%d,%d) = %d, want approximately 191", x, y, got.A)
 				}
 				for channel, value := range []uint8{got.R, got.G, got.B} {
-					if value < 140 || value > 144 {
-						t.Errorf("default linearRGB translucent screen channel %d at (%d,%d) = %d, want approximately 142", channel, x, y, value)
+					if value < 105 || value > 109 {
+						t.Errorf("default linearRGB translucent screen premultiplied channel %d at (%d,%d) = %d, want approximately 107", channel, x, y, value)
 					}
 				}
 			} else if got.A != 0 {
