@@ -48854,13 +48854,14 @@ func TestSVGFilterDisplacementMapViewportCropMatchesFullRenderCrop(t *testing.T)
 // transparent black and therefore select the negative half-scale offset.
 func TestSVGFilterDisplacementMapSamplesMapProducerSubregionBoundaries(t *testing.T) {
 	const width, height = 8, 5
-	source := image.NewRGBA(image.Rect(0, 0, width, height))
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
+	sourceBounds := image.Rect(0, -2, width, height)
+	source := image.NewRGBA(sourceBounds)
+	for y := sourceBounds.Min.Y; y < sourceBounds.Max.Y; y++ {
+		for x := sourceBounds.Min.X; x < sourceBounds.Max.X; x++ {
 			source.SetRGBA(x, y, color.RGBA{
 				R: uint8(10 + x*20),
-				G: uint8(20 + y*30),
-				B: uint8(5 + x + y*width),
+				G: uint8(20 + (y-sourceBounds.Min.Y)*30),
+				B: uint8(5 + x + (y-sourceBounds.Min.Y)*width),
 				A: 255,
 			})
 		}
@@ -48887,7 +48888,7 @@ func TestSVGFilterDisplacementMapSamplesMapProducerSubregionBoundaries(t *testin
 		{name: "inside bottom-right", dst: image.Pt(4, 2), src: image.Pt(5, 3)},
 		{name: "immediately left", dst: image.Pt(2, 1), src: image.Pt(1, 0)},
 		{name: "immediately right", dst: image.Pt(5, 1), src: image.Pt(4, 0)},
-		{name: "immediately above", dst: image.Pt(3, 0), src: image.Pt(2, 0)},
+		{name: "immediately above", dst: image.Pt(3, 0), src: image.Pt(2, -1)},
 		{name: "immediately below", dst: image.Pt(3, 3), src: image.Pt(2, 2)},
 	}
 	for _, tc := range cases {
