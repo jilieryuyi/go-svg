@@ -15,7 +15,7 @@ Last updated: 2026-12-19
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and reference-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | In progress through L1712 | Each clause must be reconciled against current source and tests; historical gaps must be marked superseded when later implementation exists. |
+| SVG 1.1 static clause audit | Ongoing; ledger extends beyond L2157 | Reconcile clauses against current source/tests; supersede historical gaps when later implementation exists and keep unverified evidence distinct from acceptance. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS. Continue only with explicit, bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% remains the target, not a measured current result | Maintain clause-level evidence and explicit unsupported/partial status. |
