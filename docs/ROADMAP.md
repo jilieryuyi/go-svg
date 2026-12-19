@@ -18620,3 +18620,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Tests are consolidated in `svg2image_test.go`.
 - No production change was made: the inspected resolver already implements these keyword branches and the layer rollback path; this stage adds end-to-end checks.
 - Go runtime execution and independent-browser comparison remain pending.
+
+
+## SVG protocol progress — custom-property importance and inline cascade (L1867)
+
+- Added nine rendering regressions for stylesheet-important versus inline-normal, inline-important precedence, important layer order, normal inline precedence, same-priority source order, invalid winning values, case-sensitive names, and child initial versus inherited parent value.
+- No production edit: the inspected candidate comparator already orders importance before inline status, then layer/specificity/source order; invalid winning substitution is computed as unset.
+- Runtime tests and browser comparison remain pending.

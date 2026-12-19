@@ -13128,3 +13128,20 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### custom-property importance and inline cascade (L1867)
+
+- [x] Stylesheet `!important` beats normal inline custom-property declarations.
+- [x] Inline `!important` beats stylesheet and layered `!important` declarations.
+- [x] Normal inline declarations beat normal stylesheet declarations.
+- [x] Same-priority declarations use source order.
+- [x] Important named-layer order is reversed.
+- [x] Invalid winning substitution does not reveal a lower-priority value.
+- [x] Custom-property names remain case-sensitive.
+- [x] Child `initial` does not inherit an ancestor value.
+- [ ] Execute focused L1862–L1867 Go regressions.
+- [ ] Compare cascade results with an independent browser.
+- [ ] Resolve any demonstrated mismatch before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.

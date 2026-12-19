@@ -2267,3 +2267,48 @@ func TestCSSCustomPropertyWideKeywordsAndCascade(t *testing.T) {
 	}
 	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){assertSame(tc.name,render(tc.parent,tc.child,tc.sheet),tc.want)}) }
 }
+
+
+// L1867: custom-property declarations follow the importance and inline
+// cascade steps; invalid winning var() values compute to unset, not a lower
+// declaration, while ordinary token values remain case-sensitive.
+func TestCSSCustomPropertyImportanceInlineAndInvalidWinner(t *testing.T) {
+	render:=func(parent, sheet, inline string) image.Image {
+		t.Helper()
+		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+			<style>`+sheet+`</style>
+			<g style="`+parent+`">
+				<rect x="4" y="4" width="24" height="24" rx="2" ry="2"
+					style="`+inline+`" fill="red"/>
+			</g>
+		</svg>`)
+		img,err:=Render(src,Options{Width:32,Height:32})
+		if err!=nil { t.Fatalf("Render(parent=%q sheet=%q inline=%q): %v",parent,sheet,inline,err) }
+		return img
+	}
+	assertSame:=func(name string,got,want image.Image){
+		t.Helper()
+		for y:=0;y<32;y++ { for x:=0;x<32;x++ {
+			gr,gg,gb,ga:=got.At(x,y).RGBA()
+			wr,wg,wb,wa:=want.At(x,y).RGBA()
+			if gr!=wr || gg!=wg || gb!=wb || ga!=wa { t.Fatalf("%s differs at (%d,%d)",name,x,y) }
+		} }
+	}
+	baseline:=func(value string) image.Image {
+		return render("", "", "--corner: "+value+"; rx: var(--corner); ry: var(--corner)")
+	}
+	rounded4,rounded6,rounded8:=baseline("4px"),baseline("6px"),baseline("8px")
+	square:=render("","","rx: 2px; ry: 2px")
+	cases:=[]struct{name,parent,sheet,inline string; want image.Image}{
+		{name:"stylesheet important beats normal inline custom property",sheet:"rect { --corner: 4px !important; }",inline:"--corner: 8px; rx: var(--corner); ry: var(--corner)",want:rounded4},
+		{name:"inline important beats stylesheet important custom property",sheet:"rect { --corner: 4px !important; }",inline:"--corner: 8px !important; rx: var(--corner); ry: var(--corner)",want:rounded8},
+		{name:"inline important beats layered important custom property",sheet:"@layer base { rect { --corner: 4px !important; } }",inline:"--corner: 8px !important; rx: var(--corner); ry: var(--corner)",want:rounded8},
+		{name:"normal inline custom property beats normal stylesheet",sheet:"rect { --corner: 4px; }",inline:"--corner: 8px; rx: var(--corner); ry: var(--corner)",want:rounded8},
+		{name:"later same-priority important declaration wins",sheet:"rect { --corner: 4px !important; --corner: 6px !important; }",inline:"rx: var(--corner); ry: var(--corner)",want:rounded6},
+		{name:"important custom property in higher-priority layer wins",sheet:"@layer base, theme; @layer base { rect { --corner: 8px !important; } } @layer theme { rect { --corner: 4px !important; } }",inline:"rx: var(--corner); ry: var(--corner)",want:rounded8},
+		{name:"invalid winning custom property does not expose lower declaration",sheet:"rect { --corner: 4px; --corner: var(--missing) !important; }",inline:"rx: var(--corner, 8px); ry: var(--corner, 8px)",want:square},
+		{name:"custom property names remain case-sensitive",parent:"--Corner: 4px",sheet:"rect { --corner: 8px; }",inline:"rx: var(--Corner); ry: var(--Corner)",want:rounded4},
+		{name:"child invalid initial does not inherit parent value",parent:"--corner: 4px",inline:"--corner: initial; rx: var(--corner, 8px); ry: var(--corner, 8px)",want:rounded8},
+	}
+	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){assertSame(tc.name,render(tc.parent,tc.sheet,tc.inline),tc.want)}) }
+}

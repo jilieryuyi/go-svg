@@ -675,3 +675,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Updated the roadmap, incremental log, and protocol coverage ledger.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1867 — custom-property importance, inline cascade, and invalid winners
+
+- Added nine end-to-end rendering cases for cascade precedence and computed-value behavior.
+- Verified source-level ordering: importance precedes inline status; inline status precedes layer/specificity; later declarations break remaining ties.
+- No production change was justified by this audit.
+- Synchronized the roadmap and protocol coverage ledger.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Runtime-unverified.
