@@ -18779,3 +18779,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Pixel equivalence verifies that the dash pattern begins at the authored phase for each subpath rather than carrying the first subpath's residual phase into the next.
 - Kept the regression in `stroke_test.go`; no new test file or production change.
 - Runtime execution and independent-browser comparison remain pending.
+
+## SVG protocol progress — rendered dash continuity at a closed-path seam (L1893)
+
+- Added a public-render regression for a closed rectangle whose dash interval is longer than the complete perimeter.
+- The dash remains on across the close-path boundary; its rendered result must match a solid closed stroke, preserving the join at the seam rather than introducing dash end caps.
+- Reused `stroke_test.go`; no new test file or production change.
+- Runtime execution and independent-browser comparison remain pending.
