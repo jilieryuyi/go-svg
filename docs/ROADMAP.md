@@ -20988,3 +20988,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Recomputed the arithmetic fixture against filterByte: it uses math.Round, so 127.5-80 rounds to 48 and 127.5-100 rounds to 28. Corrected the expected pixel from [47,108,118,27] to [48,108,118,28]. This is a test expectation correction, not a production-code change.
 - Correction commit: cd484ff8189120775c0222deb71703b1cb76b9ca.
 - CI remains pending with no jobs exposed on run #17623; this test correction itself has not yet been executed.
+
+
+## 2026-12-20 — L2202 feColorMatrix linearRGB implementation formatting and validation gate
+
+- Reviewed the latest applyColorMatrixInColorSpace change and its grouped regression. The implementation evaluates all four matrix rows in float64 in the selected interpolation space, preserves extended arithmetic-composite RGB inputs until the matrix output clamp, and avoids the previous 8-bit temporary-surface clipping path.
+- Normalized the helper and TestApplyColorMatrixLinearRGBPreservesExtendedArithmeticInput formatting in the existing filter.go and filter_test.go; no behavior or expected values were intentionally changed. Commits: b84344703f66bbd95d6f802ebc04d842bc304e70 and f330b2ef8c145a783fe8e6b012832fba074573f8.
+- Evidence status: source review 100%; formatting normalization committed but gofmt -l not executed; focused test 0%; full go test ./... 0%; go vet ./... 0%; race test 0%; independent renderer comparison 0%. No acceptance percentage is increased.
+- Latest observed Go Actions run #17625 (ID 50528672971) for the helper-formatting commit is pending; the previous runs are cancelled with zero jobs. No Test/Vet steps or diagnostic logs have started. This is runner/queue unavailability, not a reproduced code failure or a pass.
+- Next: validate the full arithmetic-intermediate chain across feComposite, feColorMatrix, and feComponentTransfer with a public-Render regression in filter_test.go; first obtain executable Go/CI evidence for the committed helper before making further production changes. Then compare the same fixture against an independent SVG renderer. Keep all related tests grouped in the existing file.
