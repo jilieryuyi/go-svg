@@ -4,13 +4,14 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions previously failed before assigning a hosted runner (push run #1263). The latest observed push run for commit `ae05b68e7725f9e8015a2919a71b1d6192bfbe1c` did allocate a runner, but both `Test` and `Vet` stopped at package loading because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which the module graph does not provide. The user has explicitly requested that CI errors be temporarily ignored so feature development can continue. Do not change or weaken the workflow to hide the problem; keep this validation limitation explicit and continue implementation.
+GitHub Actions previously failed before assigning a hosted runner (push run #1263). The latest observed push run for commit `ae05b68e7725f9e8015a2919a71b1d6192bfbe1c` did allocate a runner, but both `Test` and `Vet` stopped at package loading because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which the module graph does not provide. The user requires CI failures to be monitored and corrected promptly. Do not weaken or bypass workflows. The previously observed package-loading failure was caused by the CLI importing github.com/jilieryuyi/svg2image while go.mod declares github.com/jilieryuyi/go-svg; the CLI import was corrected on 2026-12-19. Verify the resulting push workflow and address any subsequent failures.
 
 During this temporary waiver:
 - Continue implementation directly on `main`; do not create branches or pull requests.
 - Add focused regression tests and bounded-input tests for untrusted SVG data.
 - Run local `go test ./...` and `go vet ./...` whenever a working Go environment is available; report precisely which checks actually ran.
-- Treat unavailable GitHub Actions results as an infrastructure limitation, not as evidence that code passed or failed.
+- Treat queued, missing, or unavailable GitHub Actions results as unverified; never report them as passing.
+- Inspect failed job steps and logs, fix repository defects, and rerun the relevant checks without weakening workflow gates.
 - Keep runtime dependencies within the Go standard library and preserve the existing public API unless an API change is explicitly justified.
 - Revisit the CI release gate when the user asks or runner allocation becomes available.
 
