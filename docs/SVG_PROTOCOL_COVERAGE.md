@@ -15254,3 +15254,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Verifies `href="#ns%3Aicon"` resolves the literal ID `ns:icon` and produces the expected rendered pixels.
 - Verifies relative, root-relative, scheme-relative, and absolute external-document fragment references are rejected rather than misinterpreted as same-document IDs.
 - **Evidence state:** source committed at `cafbdd6`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+
+
+## L2148 — feImage fragment delimiter and whitespace audit
+
+- Audited existing coverage for empty fragments, malformed escapes, outer attribute whitespace, href-over-XLink precedence, explicit empty href, and XLink fallback; these are already covered and were not duplicated.
+- Added grouped helper-level cases proving literal query delimiters (`?`, `=`) remain part of the fragment identifier, percent-encoded delimiters decode consistently, and interior whitespace is not silently trimmed.
+- **Evidence state:** source committed at `e98f26c`; formatting, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+- External-document URL rejection remains an implementation support boundary, not a normative SVG prohibition.
