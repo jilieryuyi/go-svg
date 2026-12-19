@@ -15398,3 +15398,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 ## L2164 — href-derived Pattern custom-property opacity
 
 - Added custom-property substitution coverage to the existing href-derived Pattern opacity test in `pattern_test.go`. Runtime verification remains pending.
+
+
+
+## L2165 — derived Pattern opacity variable failure/fallback
+
+- Extended href-derived Pattern opacity tests for invalid custom-property computed values and valid `var()` fallback substitution. Runtime verification remains pending.
