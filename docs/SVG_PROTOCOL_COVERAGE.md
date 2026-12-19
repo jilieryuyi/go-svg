@@ -14423,6 +14423,6 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 ## L2011 — ClipPath child use placement and transform composition
 
-- Added \`TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry\` to the existing \`engine_viewport_test.go\`.
-- Compares a direct ClipPath child \`use\` with a flattened rectangle after composing \`x\`/\`y\`, a non-uniform scale on the \`use\`, and a translation on the referenced rectangle. The comparison checks every output pixel plus representative interior/exterior samples.
+- Added `TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry` to the existing `engine_viewport_test.go`.
+- Compares a direct ClipPath child `use` with a flattened rectangle after composing `x`/`y`, a non-uniform scale on the `use`, and a translation on the referenced rectangle. The comparison checks every output pixel plus representative interior/exterior samples.
 - This is authored evidence only. Formatting, compilation, runtime execution, independent-renderer comparison, and acceptance remain pending.
