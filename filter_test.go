@@ -9468,6 +9468,28 @@ func TestParseColorMatrixValuesRejectsMalformedSVGNumberLists(t *testing.T) {
 	}
 }
 
+func TestParseColorMatrixValuesUsesSVG11NumericDomains(t *testing.T) {
+	matrix := "100 0 0 0 0  0 -100 0 0 0  0 0 1 0 0  0 0 0 1 0"
+	if got, err := parseColorMatrixValues("matrix", matrix); err != nil {
+		t.Fatalf("matrix coefficients outside [-16,16] must be accepted: %v", err)
+	} else if got[0] != 100 || got[6] != -100 {
+		t.Fatalf("matrix coefficients = %v, want 100 and -100", got[0], got[6])
+	}
+	if got, err := parseColorMatrixValues("hueRotate", "100000"); err != nil || len(got) != 1 || got[0] != 100000 {
+		t.Fatalf("large hueRotate angle = %v, err %v; want 100000", got, err)
+	}
+	for _, raw := range []string{"-0.001", "1.001"} {
+		if _, err := parseColorMatrixValues("saturate", raw); err == nil {
+			t.Errorf("SVG 1.1 saturate value %q should be rejected outside [0,1]", raw)
+		}
+	}
+	for _, raw := range []string{"0", "0.5", "1"} {
+		if _, err := parseColorMatrixValues("saturate", raw); err != nil {
+			t.Errorf("SVG 1.1 saturate value %q should be accepted: %v", raw, err)
+		}
+	}
+}
+
 func TestParseColorMatrixValuesRetainsEmptyValueDefaults(t *testing.T) {
 	matrix, err := parseColorMatrixValues("matrix", "")
 	if err != nil {
