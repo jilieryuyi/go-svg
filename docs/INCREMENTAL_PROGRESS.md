@@ -15,13 +15,13 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2242; the latest current-main CI evidence is recorded in L56 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2243; the latest current-main CI evidence is recorded in L59 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
 | Filter Effects | Active; affine Lighting kernel-lattice path integrated, acceptance pending | Production Diffuse/Specular dispatch uses the affine lattice, input/output resampling, lattice Sobel normals, and transformed light evaluation. Omitted-unit spacing resolves to one active raster-pixel step per transformed primitive axis; verify SVG 1.1 pixel-center/origin and affine edge semantics against an independent renderer. Filter arithmetic L2204 and all Go runtime evidence remain pending. See `FILTER_LIGHTING_PLAN.md` L38–L40 and ledger L2232–L2233. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Runner availability blocked / unverified | Exact-head run #17750 (`50537560197`) for HEAD `8b4b9b734c5bee85670469930175dbd9d791a612` remains pending with zero jobs exposed. Recent runs #17747–#17749 were cancelled before any job appeared. No Test/Vet step or failure log exists. The workflow includes `workflow_dispatch`, but no dispatch write action is available in this session. |
+| GitHub Actions | Runner availability blocked / unverified | Exact-head run #17754 (`50537760327`) for HEAD `ed6a0f41c14432087e4da5956e3be0940cefb5be` remains pending with zero jobs exposed. Recent runs #17747–#17753 were cancelled before any job appeared. No Test/Vet step or failure log exists. The workflow includes `workflow_dispatch`, but no dispatch write action is available in this session. |
 
 ## Latest increments
 
@@ -3686,3 +3686,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added the exact current-main checkpoint: HEAD `a3743f703d9c7d4b65b561d65f1e12181d17df0d`, run #17751 / ID `50537653952`, pending with zero jobs and zero completed checks.
 - Confirmed workflow Test/Vet commands and `cancel-in-progress: false`. No workflow dispatch action is exposed in this session, and no Test/Vet log exists to support a source fix.
 - Pattern acceptance remains open; no runtime validation, independent-renderer comparison, or protocol coverage percentage is claimed.
+
+
+### L59 — Exact-main CI and acceptance-ledger reconciliation (2026-12-20)
+
+- Rechecked repository head and branches: only `main` exists; HEAD is `ed6a0f41c14432087e4da5956e3be0940cefb5be`.
+- Exact-head push run #17754 (ID `50537760327`) is pending with zero jobs; commit status is pending with zero checks. Runs #17747–#17753 completed as cancelled without exposed jobs.
+- Reconciled the SVG 1.1 clause ledger through L2243 and refreshed the roadmap/Pattern acceptance checkpoint. Older run IDs are explicitly historical and must not be presented as current validation.
+- Reconfirmed workflow commands `go test ./...` and `go vet ./...`, and `cancel-in-progress: false`. Workflow declares manual dispatch, but no dispatch operation is exposed by the available GitHub tools. No dispatch/retry or local Go execution occurred.
+- No source-level failure log exists; no speculative production patch or additional unexecuted test assertions were added. Pattern Phase 1 remains open; SVG Text remains gated; no protocol coverage percentage or acceptance state changes.
+- **Next:** obtain a real runner job or working Go checkout; prioritize executing existing Pattern/Filter Effects groups and full Test/Vet before expanding regression inventory.
