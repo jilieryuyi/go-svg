@@ -45438,3 +45438,53 @@ func TestSVGFilterRasterTileInputRegionPreservesNamedRasterRegion(t *testing.T) 
 		t.Fatalf("raster tile input region = %v, want %v", got, want)
 	}
 }
+
+
+func TestSVGFilterRasterInvocationCommitsEmptyPrimitiveRegion(t *testing.T) {
+	bounds := image.Rect(7, 9, 15, 15)
+	tests := []struct {
+		name   string
+		region image.Rectangle
+	}{
+		{name: "zero width", region: image.Rect(9, 10, 9, 12)},
+		{name: "zero height", region: image.Rect(9, 11, 12, 11)},
+		{name: "clipped outside raster", region: image.Rect(20, 20, 22, 22)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			surface := image.NewRGBA(bounds)
+			invocation := &svgFilterRasterInvocation{
+				context: svgFilterSurfaceContext{
+					deviceBounds: image.Rect(0, 0, 4, 3),
+					rasterSpace:  svgFilterRasterSpace{rasterBounds: bounds},
+				},
+				results:       make(map[string]*image.RGBA),
+				resultRegions: make(map[string]image.Rectangle),
+			}
+			released := false
+			if err := invocation.commitPrimitive(surface, tt.region, "empty", func() { released = true }); err != nil {
+				t.Fatalf("commit empty primitive region: %v", err)
+			}
+			if invocation.current != surface {
+				t.Fatal("empty primitive result did not become CURRENT")
+			}
+			if !invocation.currentRegion.Empty() {
+				t.Fatalf("CURRENT region = %v, want empty", invocation.currentRegion)
+			}
+			if invocation.results["empty"] != surface {
+				t.Fatal("empty primitive result was not published")
+			}
+			if region, ok := invocation.resultRegions["empty"]; !ok || !region.Empty() {
+				t.Fatalf("named result region = %v (present %v), want present empty region", region, ok)
+			}
+			if invocation.primitiveCount != 1 {
+				t.Fatalf("primitive count = %d, want 1", invocation.primitiveCount)
+			}
+			invocation.Close()
+			if !released {
+				t.Fatal("empty primitive surface was not released by Close")
+			}
+		})
+	}
+}
