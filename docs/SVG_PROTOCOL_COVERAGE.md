@@ -15917,3 +15917,12 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Removed the obsolete fragment-only helper and renamed the shared CSS URL helper to `svgNodeCSSURLReference`, reflecting its use by paint-server and other CSS URL resource paths rather than Gradient alone.
 - External resource fetching remains intentionally out of scope; this change only improves classification of references that can be resolved within the current parsed document.
 - **Verification:** no completed CI result for the final HEAD yet; runtime/test/vet acceptance remains pending.
+
+
+## 2026-12-20 — URI-2 Marker/Filter consumer audit
+
+- Migrated Marker child ClipPath bounds parsing from a hand-written `url(#id)` parser to `svgNodeCSSURLReference`. Same-document absolute URLs are now classified consistently; external-document URLs and fragments resolved under an external XML Base are not aliased to local IDs.
+- Fixed a captured-variable defect in Filter Background dependency scanning: nested `use` references now resolve against the currently visited node rather than the outer render node.
+- Added grouped regression coverage in `marker_test.go` for same-document absolute ClipPath URLs, external XML Base fragments, and external-document URLs.
+- The audit continues to treat URI classification separately from resource loading. Network and filesystem fetches remain disabled.
+- **Verification:** the Actions workflow has not yet yielded a completed job result for the final HEAD. Do not mark this work item accepted until tests and vet complete successfully.
