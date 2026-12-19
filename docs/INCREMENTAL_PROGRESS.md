@@ -3384,3 +3384,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added consolidated tests for ±100 matrix coefficients, large hueRotate angle, saturate endpoints, and out-of-range rejection in `filter_test.go`.
 - Commits: `10cb325ddbec3ad2948e88b8d6c4e1033a12dd4c` (implementation), `a8ca8826e79062aa433ab74eedab99f4af2bd959` (tests).
 - **Status:** source and regression tests committed; Go test/vet/race and independent-renderer comparison have not yet executed.
+
+
+## 2026-12-20 — L42 feColorMatrix output clamping regression
+
+- Source audit confirmed the existing matrix execution order is unpremultiply RGB, apply the 4x5 matrix, clamp RGBA to [0,1], and premultiply RGB by output alpha.
+- Added a grouped direct-pixel regression to `filter_test.go` for negative and >1 channel results. Expected output: opaque magenta from a source pixel transformed by oversized red/blue and negative green rows.
+- Commit: `87bda2a91a9afbcc858379505ca306f247cf07f5`.
+- **Status:** source and test committed; runtime tests/vet/race and independent renderer comparison pending.
