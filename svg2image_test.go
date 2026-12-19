@@ -2737,14 +2737,14 @@ func TestSVG11ConditionalProcessingHonorsLanguageOnIndividualElement(t *testing.
 	}
 }
 
-func TestSVG11ConditionalProcessingHasNoEffectOnOrdinaryShapeOutsideSwitch(t *testing.T) {
+func TestSVG11ConditionalProcessingOutsideSwitchGatesElementRendering(t *testing.T) {
 	src := []byte(`<svg viewBox="0 0 10 10">
-		<rect width="10" height="10" systemLanguage="fr" fill="red"/>
+		<rect width="10" height="10" requiredFeatures="urn:renderer:unsupported" fill="red"/>
 	</svg>`)
-	img, err := Render(src, Options{Width: 20, Height: 20, Languages: []string{"en"}})
+	img, err := Render(src, Options{Width: 20, Height: 20})
 	if err != nil { t.Fatal(err) }
-	if got := img.RGBAAt(10, 10); got.R != 255 || got.A != 255 {
-		t.Fatalf("systemLanguage on an ordinary rect must not gate direct rendering, got %#v", got)
+	if got := img.RGBAAt(10, 10); got.A != 0 {
+		t.Fatalf("unsupported requiredFeatures outside switch must suppress the element, got %#v", got)
 	}
 }
 
