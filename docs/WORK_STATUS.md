@@ -55,3 +55,9 @@ Last updated: 2026-12-20
 - Validation remains pending: gofmt -l ., focused tests, go test ./..., go vet ./..., race tests, and independent renderer comparison have not executed in this session.
 - Latest observed Go Actions run #17625 (ID 50528672971) is pending with no jobs exposed. Previous recent runs are cancelled with empty job lists. No Go failure log is available; do not mark CI or tests as passing.
 - Next priority: obtain execution evidence for the current main head; then add one public-Render regression covering arithmetic composite output consumed by feColorMatrix and feComponentTransfer, grouped in filter_test.go. Compare against an independent SVG renderer before accepting the chain.
+
+
+## 2026-12-20 — L2202 regression oracle correction
+
+- Corrected the expected red byte in TestApplyColorMatrixLinearRGBPreservesExtendedArithmeticInput from 43 to 64 after independently evaluating the transfer equations and alpha premultiplication (commit 567dc2502b16ee7dcfe419db3622364ee43cc789).
+- This is a test-expectation correction only. The test, full suite, vet/race, formatting check, and independent renderer comparison remain unexecuted; no acceptance status or coverage percentage is increased.
