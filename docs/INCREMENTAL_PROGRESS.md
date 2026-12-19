@@ -2474,3 +2474,5 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Next L2144:** validate L2141–L2143 with gofmt and focused/full Go tests; independently compare same-document fragment behavior before accepting pixel expectations.
 
 - L2143 follow-up review: corrected the non-uniform-scale pixel samples to lie strictly inside/outside the transformed primitive subregion (rather than sampling its boundary). This is a test-fixture correction only; runtime validation remains pending.
+
+- L2143 geometry recheck: exterior Y sample moved to y=11 so it lies beyond the transformed objectBoundingBox primitive subregion; previous y=10 could be inside after target scaling. This remains source-only until Go execution.
