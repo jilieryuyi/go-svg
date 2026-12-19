@@ -1346,3 +1346,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** focused source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; objectBoundingBox/complex transform matrix cases 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** source-level tests only. Test runtime is still blocked at package loading by the known cmd/svg2image module import error in the current CI workflow; this is recorded separately and remains waived for continued protocol work.
 - **Next L1980:** audit objectBoundingBox Gradient/Pattern coordinates and composed target transforms under filterRes; add reference-cycle and invalid-template fallbacks where existing coverage does not already establish them.
+
+## L1980 — objectBoundingBox paint coordinates and target transform
+
+- Added grouped public-Render pixel regressions in the existing `filter_test.go`; no new test file.
+- objectBoundingBox LinearGradient: target rectangle is translated; sampled pixels assert the red-to-blue ramp follows the transformed target bounds.
+- objectBoundingBox Pattern: both `patternUnits` and `patternContentUnits` use objectBoundingBox; sampled pixels assert mark/gap geometry after target translation.
+- Both cases exercise positive `filterRes` and `FillPaint` materialization.
+- **Status:** source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; rotation/shear/nonuniform-scale matrix cases 0%; transformed-target cache-isolation verification 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** source-level test additions only; no claim of runtime success or complete SVG coordinate-system coverage. Known CI package-loading blocker remains waived per instruction to continue development.
+- **Next L1981:** add transformed-target cache isolation and Pattern contextual content checks; audit Gradient/Pattern href cycles, missing targets, invalid units, and local-attribute override behavior specifically through the filterRes Paint input path.
