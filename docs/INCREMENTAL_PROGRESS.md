@@ -1398,3 +1398,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - GitHub Actions push run [50464591335](https://github.com/jilieryuyi/go-svg/actions/runs/50464591335) failed before test execution in both Test and Vet.
 - Both commands report the known package-loading error: `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`.
 - The L1982 pixel assertions have not executed. This is recorded as an environment/repository import blocker, not a regression-test failure or pass. Continue protocol work per the user's instruction.
+
+## L1983 — filterRes StrokePaint parity and invalid-unit defaults
+
+- Added `TestSVGFilterPositiveFilterResStrokePaintServerFallbackAndInvalidUnits` to the existing `filter_test.go`.
+- Covers StrokePaint with a Gradient missing optional href target, a cyclic Gradient chain, invalid `gradientUnits`, a Pattern missing optional href target, a cyclic Pattern chain, and invalid `patternContentUnits`.
+- Assertions distinguish retained own content/default-unit rendering from fail-closed cyclic references. This complements L1982 FillPaint coverage without creating another test file.
+- The source audit confirms invalid `gradientUnits` computes to the SVG initial `objectBoundingBox`; invalid `patternContentUnits` follows the initial `userSpaceOnUse` path. Runtime pixel confirmation remains pending.
+- **Status:** source audit 100% for selected fallback/default rules; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime assertions 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** these cases do not exhaust external hrefs, every unit/coordinate combination, all CSS cascade interactions, or StrokePaint variants with transformed targets. Rotation/shear/nonuniform scale remain open.
+- **Next L1984:** add transformed-target filterRes Gradient/Pattern cases using rotation, shear, and nonuniform scale; verify local resource attributes override href-inherited values through StrokePaint only where a distinct integration gap exists.
