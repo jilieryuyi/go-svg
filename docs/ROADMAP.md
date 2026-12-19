@@ -20610,3 +20610,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added `TestPatternOpacityUsesComputedCSSCascade` to existing `pattern_test.go`: presentation attribute, inline override, stylesheet override, and custom-property percentage. No new test file.
 - **Progress:** source defect identified/fixed 100%; regression authored 100%; gofmt/runtime/focused/full suite/vet/race/reference-renderer validation pending. Not Accepted.
 - **Next L2160:** inspect the CSS-wide opacity keywords and `!important` ordering in the same Pattern path; then validate the new regression and existing Pattern opacity composition tests when runner allocation is available. Keep the broader Pattern phase open until the documented acceptance gates are evidenced.
+
+
+
+### L2160 — Pattern opacity cascade edge-case matrix
+
+- Extended the existing `TestPatternOpacityUsesComputedCSSCascade` in `pattern_test.go` to cover important stylesheet precedence over normal inline style, `initial`, non-inherited `unset`, and `revert-layer` fallback to the presentation-attribute opacity.
+- No production change was required in this increment; the shared `resolveSVGOpacityCascade` and `styleFor` path already model these CSS cascade cases once Pattern opacity is captured from computed style.
+- Commit: `b85bdcedc1f234738fa8717b8abc43853dc12a8e`.
+- **Status:** regression source committed; execution and renderer comparison pending. Not Accepted.
+- **Next L2161:** inspect explicit `opacity: inherit` behavior from a Pattern definition ancestor and verify interaction with Pattern opacity composition; then return to the outstanding Pattern acceptance gates.
