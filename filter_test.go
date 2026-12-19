@@ -45744,3 +45744,50 @@ func TestCompositeSVGFilterRasterSurfaceRejectsMismatchedBounds(t *testing.T) {
 		t.Fatal("expected mismatched device scratch bounds to fail")
 	}
 }
+
+
+func TestSVGFilterInvocationAuxiliarySurfaceUsesRasterBoundsAndLocalReleaseStack(t *testing.T) {
+	deviceBounds := image.Rect(11, 17, 14, 19)
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 6, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer invocation.Close()
+	var releases []func()
+	surface, release, err := allocateSVGFilterInvocationAuxiliarySurface(invocation, &releases)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if surface.Bounds() != context.rasterBounds() {
+		t.Fatalf("auxiliary bounds = %v, want raster bounds %v", surface.Bounds(), context.rasterBounds())
+	}
+	if len(releases) != 1 || release == nil {
+		t.Fatalf("release stack length = %d, release nil = %v; want one registered release", len(releases), release == nil)
+	}
+	release()
+	releases = nil
+}
+
+func TestSVGFilterInvocationAuxiliarySurfaceRejectsInvalidOwnership(t *testing.T) {
+	if _, _, err := allocateSVGFilterInvocationAuxiliarySurface(nil, &[]func(){}); err == nil {
+		t.Fatal("expected nil invocation to be rejected")
+	}
+	invocation, err := newSVGFilterRasterInvocation(svgFilterSurfaceContext{
+		deviceBounds: image.Rect(0, 0, 2, 2),
+		rasterSpace: svgFilterRasterSpace{
+			userBounds: image.Rect(0, 0, 2, 2), rasterBounds: image.Rect(0, 0, 2, 2),
+			userToRaster: identity(), rasterToUser: identity(),
+		},
+	}, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation.Close()
+	if _, _, err := allocateSVGFilterInvocationAuxiliarySurface(invocation, &[]func(){}); err == nil {
+		t.Fatal("expected closed invocation to be rejected")
+	}
+}
