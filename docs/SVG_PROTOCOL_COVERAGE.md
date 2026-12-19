@@ -15451,3 +15451,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Corrected L2174's normalized inverse bounds to `u=[0.25,0.5]`, `v=[0.25,0.5]`; expected output is `(55,25)-(65,30)`.
 - Added L2175 to verify input clipping before inverse mapping and final output clipping after forward mapping under objectBoundingBox plus skew. Expected final device bounds: `(56,26)-(70,29)`.
 - These tests remain pending execution and are not counted as verified conformance.
+
+
+## Geometry expectation correction (L2173–L2175)
+
+- Quarter-turn L2173: normalized x maps to device y and normalized y maps to device x; correct expected rectangle is `(72,34)-(79,46)`.
+- Skew L2174: inverse-mapped bounds are `u=[0.125,0.625]`, `v=[0.25,0.5]`; correct expected rectangle is `(55,25)-(70,30)`.
+- Skew plus clipping L2175: un-clipped forward bounds are `(56,26)-(72,29)`; final filter-clipped bounds remain `(56,26)-(70,29)`.
+- Runtime/CI and independent-renderer verification remain pending.

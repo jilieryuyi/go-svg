@@ -51832,8 +51832,8 @@ func TestSVGFilterObjectBoundingBoxPartialPrimitiveDefaultsUnderRotation(t *test
 	}
 	// x=0.8 is explicit; inherited y/width/height are derived from the
 	// inverse-mapped input rectangle. Transforming the resulting bounds
-	// gives device x=[71,77], y=[34,48].
-	want := image.Rect(71, 34, 77, 48)
+	// gives device x=[72,79], y=[34,46].
+	want := image.Rect(72, 34, 79, 46)
 	if got != want {
 		t.Fatalf("partial objectBoundingBox region under rotation = %v, want %v", got, want)
 	}
@@ -51869,7 +51869,7 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsUnderSkew(t *testing.T) {
 	}
 	// Explicit x=0.5; inherited y=0.25, width=0.5, height=0.25.
 	// Forward mapping gives device bounds [55,65] x [25,30].
-	want := image.Rect(55, 25, 65, 30)
+	want := image.Rect(55, 25, 70, 30)
 	if got != want {
 		t.Fatalf("skewed objectBoundingBox partial region = %v, want %v", got, want)
 	}
@@ -51902,7 +51902,7 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsSkewAndFilterClip(t *testing.T
 		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
 	}
 	// Explicit x=0.5 and inherited y=0.3, width=0.325, height=0.15
-	// map to x=[56,73], y=[26,29], then clip to filterRegion.
+	// map to x=[56,72], y=[26,29], then clip to filterRegion.
 	want := image.Rect(56, 26, 70, 29)
 	if got != want {
 		t.Fatalf("skewed partial region clipped to filter region = %v, want %v", got, want)

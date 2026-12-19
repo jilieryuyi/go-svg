@@ -354,3 +354,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Explicit `x=50%` plus inherited components map to `(56,26)-(73,29)`, then final filter clipping yields `(56,26)-(70,29)`.
 - **Status:** both corrected/new tests authored and committed; formatting, compilation, runtime, CI, and independent-renderer verification pending.
 - **Next:** L2176 — validate the same ordering at negative/non-zero viewport origins and with fractional edges/rounding.
+
+
+## L2173–L2175 geometry correction audit
+
+- Recomputed the actual axis assignment for the quarter-turn: `deviceX=80-15*v`, `deviceY=10+30*u`. The explicit `x=0.8` changes normalized u, while inherited y/height control v. Correct output is `(72,34)-(79,46)`. Corrected L2173 assertion and comment.
+- Recomputed L2174 skew inverse corners: `u=[0.125,0.625]`, `v=[0.25,0.5]`; with explicit x=0.5 and inherited y/width/height, output is `(55,25)-(70,30)`. Corrected assertion.
+- L2175 forward x maximum is 72, not 73; corrected explanatory comment. Its final clipped rectangle remains `(56,26)-(70,29)`.
+- These repeated expectation corrections underline that all geometry cases must remain pending until actually executed and independently checked. No conformance pass is claimed.

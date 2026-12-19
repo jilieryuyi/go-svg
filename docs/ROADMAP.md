@@ -20731,3 +20731,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added a regression combining skewed objectBoundingBox mapping, input-subregion clipping before inverse mapping, and final filter-region clipping after forward mapping.
 - Corrected L2174's independently calculated inverse bounds and expected rectangle; prior values were authored but never executed.
 - Next L2176: fractional edge rounding at negative/non-zero viewport origins, preserving half-open rectangle semantics.
+
+
+## Geometry review corrections
+
+- Corrected L2173 quarter-turn expected bounds to `(72,34)-(79,46)` after tracking the swapped normalized axes through rotation.
+- Corrected L2174 skew expected bounds to `(55,25)-(70,30)` using all inverse-mapped corners.
+- Corrected L2175 explanatory pre-clip maximum x to 72; final clipped expectation remains `(56,26)-(70,29)`.
+- Treat these tests as authored only until a runnable local/CI test result and independent renderer comparison are available.
