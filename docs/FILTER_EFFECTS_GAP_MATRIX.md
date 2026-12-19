@@ -210,13 +210,12 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-type
 
 
-## L2190 — Lighting kernelUnitLength non-positive values (2026-12-20)
+## L2190 — Lighting kernelUnitLength: version-profile conflict (2026-12-20; corrected by L2193)
 
-- Spec §9.10 says negative or zero `kernelUnitLength` values use the default value. Previous lighting parser rejected zero and the generic deviation parser rejected negatives.
-- Added `parseSVGFilterLightingKernelUnitLength`: zero/negative axis components independently fall back to `1`; positive components are preserved. Shared generic parser remains unchanged.
-- Regression tests cover `feDiffuseLighting` and `feSpecularLighting` with zero/negative scalar and mixed-axis values. Empty and malformed strings remain errors.
-- Implementation commit: `871a78c358faeab889132f1806fb6a3f11362f28`; test commit: `24f5ce1820b8564432d609076c88e3d18bc5c669`. Runtime/renderer validation pending.
-- Reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength
+- The earlier claim that all target profiles should fall back for non-positive values was too broad. SVG 1.1 §15.14 explicitly treats zero/negative `kernelUnitLength` as an error; Filter Effects Module Level 1 §9.10 specifies fallback to the default interval.
+- The current renderer's SVG 1.1 compatibility path and consolidated parser tests reject non-positive values. Do not replace this with the Level 1 fallback without introducing an explicit profile/version selection.
+- The attempted fallback change in commit `871a78c358faeab889132f1806fb6a3f11362f28` is historical and is not the current behavior. The current-main implementation and tests are authoritative for the SVG 1.1 baseline.
+- References: https://www.w3.org/TR/SVG11/#feDiffuseLighting ; https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength
 
 
 ## L2191 — Signed `surfaceScale` values (2026-12-20)
@@ -234,3 +233,11 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Removed the inappropriate range checks from parser, runtime preflight, and spotlight attenuation. Finite-value checks remain. The `feSpecularLighting` primitive's 1–128 validation is unchanged.
 - Added tests covering finite values `0`, `0.5`, `129`, and `-1`, including direct power-attenuation formula checks.
 - Commits: `8f82718274fb0fb935ad35e4a27c0d8375dd34e4`, `09657333bba9ff2134c10a35951f83e484af0b57`, `d9e60382537b0584875368e7e800c11b713d7d92`. Runtime/renderer verification pending.
+
+
+## L2193 — Keep SVG 1.1 and Filter Effects Level 1 kernelUnitLength semantics separate (2026-12-20)
+
+- Audited the source and consolidated tests after finding a contradiction between the historical L2190 note and current code. Current `parseSVGFilterLightingKernelUnitLength` rejects zero/negative values, matching the SVG 1.1 baseline; `filter_test.go` has a grouped rejection matrix for both lighting primitives and scalar/axis-specific cases.
+- Filter Effects Module Level 1 §9.10 instead specifies fallback to the default sampling interval for non-positive values. This is a real edition/profile difference, not a universal parser correction.
+- Preserved SVG 1.1 behavior. Any Level 1 fallback support must be introduced only alongside an explicit specification-profile contract and its own tests; do not mix the two editions in one conformance claim.
+- Source audit only. Go tests, vet, race, and independent-renderer checks remain unexecuted because Actions has no runner-backed job.
