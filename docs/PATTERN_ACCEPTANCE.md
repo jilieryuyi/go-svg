@@ -1097,3 +1097,12 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Removed that premature reset from the definition-collection context. `styleFor` continues to reset opacity for ordinary descendants and only copies the parent value for an explicit `inherit` keyword.
 - Added `TestPatternOpacityExplicitInheritUsesDefinitionParent` to existing `pattern_test.go`, using a Pattern under `defs opacity="0.5"` and asserting approximately 50% alpha.
 - **Status:** source and regression committed; execution, vet, race, and independent renderer comparison pending. Not Accepted.
+
+
+
+#### Pattern opacity immediate-parent inheritance (2026-12-19)
+
+- Audited existing Pattern tests before adding more coverage: the suite already contains nested Pattern opacity composition, Pattern opacity combined with ancestor Group opacity, and href-derived Pattern opacity inheritance/override. These were retained rather than duplicated.
+- Added `TestPatternOpacityInheritUsesImmediateDefinitionParent` to existing `pattern_test.go`: a Pattern nested under an opacity-0.5 `defs` and an ordinary Group explicitly inherits from that immediate Group. Since Group opacity is non-inherited and the Group has no declaration, the Pattern must compute to initial opacity (1), not 0.5.
+- This complements `TestPatternOpacityExplicitInheritUsesDefinitionParent` and guards against accidentally propagating opacity through intermediate ancestors.
+- **Status:** regression committed; runtime, vet, race, and independent renderer checks pending. Not Accepted.
