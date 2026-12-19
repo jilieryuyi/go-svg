@@ -2500,3 +2500,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No new test file.
 - **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Runtime-unverified.
 - **Next L2147:** review percent-encoded reserved delimiters and ensure fragment parsing decodes only the identifier component without accepting external-document references.
+
+
+## L2147 — encoded reserved feImage delimiters and external references
+
+- Added one grouped integration test to `filter_test.go` (no new test file).
+- Positive case: `#ns%3Aicon` resolves the colon-containing same-document ID and checks the rendered pixel.
+- Negative cases: relative, root-relative, scheme-relative, and absolute external-document URLs are rejected by the supported static-rendering boundary.
+- Commit: `cafbdd6f5800d6de91949243196bf11d25187b32`.
+- **Status:** authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. No conformance claim.
+- **Next L2148:** audit empty/query/whitespace fragment forms and href-over-xlink:href precedence against the relevant URL and SVG rules.
