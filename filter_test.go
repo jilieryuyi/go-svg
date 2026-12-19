@@ -31410,6 +31410,44 @@ func TestFilterByteHandlesNonFiniteAndOutOfRangeValues(t *testing.T) {
 }
 
 
+func TestParseSVGFilterRes(t *testing.T) {
+	tests := []struct {
+		name string
+		input string
+		wantX, wantY int
+		wantPresent bool
+		wantErr bool
+	}{
+		{name: "absent", wantPresent: false},
+		{name: "one value expands to both axes", input: "12", wantX: 12, wantY: 12, wantPresent: true},
+		{name: "two values", input: "12 7", wantX: 12, wantY: 7, wantPresent: true},
+		{name: "comma separated", input: "12, 7", wantX: 12, wantY: 7, wantPresent: true},
+		{name: "truncate toward zero", input: "12.9 7.8", wantX: 12, wantY: 7, wantPresent: true},
+		{name: "positive signed and exponent", input: "+1.9e1, 2.9", wantX: 19, wantY: 2, wantPresent: true},
+		{name: "zero x", input: "0 8", wantX: 0, wantY: 8, wantPresent: true},
+		{name: "zero y", input: "8 0", wantX: 8, wantY: 0, wantPresent: true},
+		{name: "negative first", input: "-1 2", wantErr: true},
+		{name: "negative second", input: "1 -2", wantErr: true},
+		{name: "malformed separator", input: "1,,2", wantErr: true},
+		{name: "missing second", input: "1,", wantErr: true},
+		{name: "trailing token", input: "1 2px", wantErr: true},
+		{name: "non finite", input: "1e9999", wantErr: true},
+		{name: "integer overflow", input: "1e100", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			x, y, present, err := parseSVGFilterRes(tt.input)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("parseSVGFilterRes(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
+			}
+			if err != nil { return }
+			if x != tt.wantX || y != tt.wantY || present != tt.wantPresent {
+				t.Fatalf("parseSVGFilterRes(%q) = (%d, %d, %v), want (%d, %d, %v)", tt.input, x, y, present, tt.wantX, tt.wantY, tt.wantPresent)
+			}
+		})
+	}
+}
+
 func TestParseFilterNumberRejectsNonFiniteNumbers(t *testing.T) {
 	for _, raw := range []string{"NaN", "+Inf", "-Inf", "Infinity", "-Infinity", "1e9999", "-1e9999"} {
 		t.Run(raw, func(t *testing.T) {
