@@ -10759,7 +10759,15 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			bounds, err := nodeGeometryBoundsWithViewport(n, ids, make(map[string]bool),
 				parentViewportWidth, parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n), budget)
 			if err != nil { return err }
-			if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return nil}
+			if !bounds.valid {
+				return nil
+			}
+			if bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+				// SVG 2 §8.10: objectBoundingBox effects are ignored when
+				// the target geometry has no width or no height. The target
+				// itself (including any visible stroke) must still render.
+				return renderNodeContent(dst, n, parent, m, gradients, patterns, ids, useStack, clipStack, budget)
+			}
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units=="" || units=="userSpaceOnUse" {
