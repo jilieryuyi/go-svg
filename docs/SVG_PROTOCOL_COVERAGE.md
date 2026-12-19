@@ -13565,7 +13565,7 @@ Evidence: `engine.go`, `resolveCSSCascadeCandidates`; `paint_test.go`, `TestCSSR
 
 - [x] An important custom-property `revert-layer` retains normal declarations in the same layer.
 - [x] The custom-property rollback filters only candidates with the winner's importance; opposite-tier candidates remain eligible.
-- [x] Added render-level regression `TestSVGCustomPropertyRevertLayerPreservesOtherImportanceTier` in existing `paint_test.go`.
+- [x] Added grouped render-level regressions `TestSVGCustomPropertyRevertLayerPreservesOtherImportanceTier` for stylesheet-layer and inline rollback cases in existing `paint_test.go`.
 - [ ] Execute focused and adjacent custom-property/cascade tests.
 - [ ] Compare against an independent browser.
   
