@@ -21289,16 +21289,47 @@ func TestClipPathObjectBoundingBoxMapsThroughTargetTranslation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render(transformed objectBoundingBox clipPath): %v", err)
 	}
-	for _, point := range [][2]int{{6, 3}, {7, 3}, {8, 4}, {9, 5}, {10, 6}, {11, 6}} {
+	for _, point := range [][2]int{{6, 3}, {7, 3}, {8, 4}, {9, 5}, {9, 6}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 180 || got.A < 240 {
 			t.Errorf("translated objectBoundingBox clip should include %v: %#v", point, got)
 		}
 	}
-	for _, point := range [][2]int{{4, 3}, {5, 3}, {12, 3}, {13, 3}, {8, 2}, {8, 7}} {
+	for _, point := range [][2]int{{4, 3}, {5, 3}, {10, 6}, {11, 6}, {12, 3}, {13, 3}, {8, 2}, {8, 7}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("translated objectBoundingBox clip should exclude %v: %#v", point, got)
+		}
+	}
+}
+
+
+// L2020: objectBoundingBox clip coordinates are resolved against the
+// untransformed target geometry and follow the target's scale transform.
+func TestClipPathObjectBoundingBoxMapsThroughTargetScale(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="10">
+		<defs>
+			<clipPath id="middle" clipPathUnits="objectBoundingBox">
+				<rect x="0.25" y="0" width="0.5" height="1"/>
+			</clipPath>
+		</defs>
+		<rect x="2" y="2" width="8" height="4" transform="scale(2 1)"
+			fill="red" clip-path="url(#middle)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 24, Height: 10})
+	if err != nil {
+		t.Fatalf("Render(scaled objectBoundingBox clipPath): %v", err)
+	}
+	for _, point := range [][2]int{{8, 3}, {9, 3}, {12, 4}, {15, 5}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 180 || got.A < 240 {
+			t.Errorf("scaled objectBoundingBox clip should include %v: %#v", point, got)
+		}
+	}
+	for _, point := range [][2]int{{5, 3}, {6, 3}, {7, 3}, {16, 3}, {17, 3}, {12, 1}, {12, 6}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("scaled objectBoundingBox clip should exclude %v: %#v", point, got)
 		}
 	}
 }
