@@ -15766,3 +15766,8 @@ Extended the existing grouped `filter_test.go` arithmetic test with a valid prem
 ### L2202 — feColorMatrix linearRGB extended-input validation state
 
 The float64 path preserves extended arithmetic-composite inputs through matrix evaluation and applies output clamping after the matrix. The grouped regression remains in filter_test.go. Helper/test formatting was normalized without intended semantic change. This is implementation/source review evidence only: execution and independent renderer comparison remain pending; no protocol coverage percentage is claimed or increased.
+
+
+### L2202 — linearRGB matrix regression oracle correction
+
+The expected red byte for the extended-input fixture was corrected from 43 to 64 after recomputing the sRGB decode, 0.2 matrix multiplication, sRGB encode, and alpha premultiplication. The correction is committed in filter_test.go. This does not count as executed coverage or increase the protocol coverage percentage.
