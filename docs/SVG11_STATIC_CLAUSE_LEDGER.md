@@ -3855,3 +3855,12 @@ Source trace found that the renderer consumer still called `nodeProperty` even t
 **Evidence state:** source consumer gap identified and implementation updated; render-level regression authored — unverified; local Go execution 0%; independent browser comparison 0%; formal acceptance 0%. This modern CSS cascade-layer behavior is an extension and must not inflate the SVG 1.1 baseline denominator.
 
 L1914 follow-up: `filter` is handled as a renderer inheritance host for the filter-level setting, not counted as a new SVG 1.1 applies-to expansion. The SVG 1.1 baseline applicability inventory remains unchanged.
+
+
+## L1915 — Filter primitive property consumer audit
+
+- Audited filter-side `nodeProperty` consumers and classified CSS presentation properties separately from SVG primitive XML parameters. The reviewed SVG 1.1 filter presentation-property set is `color-interpolation-filters`, `flood-color`, `flood-opacity`, and `lighting-color`; their computed-value consumers are explicit.
+- Remaining `display` reads are CSS tree-inclusion gates. Primitive parameters (`stdDeviation`, `dx`, `operator`, `in`, etc.) are XML attributes and intentionally remain on attribute parsers.
+- Removed redundant raw flood-color lookups from feFlood/feDropShadow preflight and execution; computedSVGFilterFloodColor is the single source of truth for initial value and computed color semantics.
+- Existing regressions remain in `filter_test.go`; no new test file. Source audit and cleanup are committed, but tests, formatting, compilation, vet, and independent browser comparison are unverified.
+- Next: L1916 audits CSS `display` cascade and primitive skip/index/input-graph consistency.
