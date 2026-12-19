@@ -821,3 +821,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Reused `temporary_surface_budget_test.go`; no new test file.
 
 **Progress:** regression authored 100%; runtime execution pending; independent browser comparison is not applicable to this internal cleanup invariant.
+
+
+## L1882 — combined SVG reference-depth accounting
+
+- Inspected `activeSVGReferenceDepth` and the reference scopes maintained by use, clip, mask, filter, and contextual Pattern rendering.
+- Added table-driven internal regression cases covering visible per-kind stacks, caller-hidden contextual scopes represented by `activeReferenceScopes`, and mirrored scopes that must not be double-counted.
+- Added the empty-stack/nil-budget baseline case.
+- Reused `temporary_surface_budget_test.go`; no new test file and no production-code change was justified by this inspection.
+
+**Progress:** regression authored 100%; runtime execution pending; this is an internal accounting invariant rather than a browser-rendering case.
