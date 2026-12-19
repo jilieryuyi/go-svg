@@ -5591,6 +5591,29 @@ func (invocation *svgFilterRasterInvocation) allocateSurface() (*image.RGBA, fun
 	return allocateSVGFilterRasterSurface(invocation.context, invocation.budget)
 }
 
+// materializeDeviceInput converts a complete device-space input into the
+// invocation raster and transfers the resulting allocation to invocation
+// ownership. It is shared by backdrop, paint, and other externally rendered
+// filter inputs; callers must keep the device-space source alive only until
+// this method returns.
+func (invocation *svgFilterRasterInvocation) materializeDeviceInput(source *image.RGBA) (*image.RGBA, error) {
+	if invocation == nil || invocation.closed {
+		return nil, fmt.Errorf("SVG filter raster invocation is closed")
+	}
+	if source == nil || source.Bounds() != invocation.context.deviceBounds {
+		return nil, fmt.Errorf("SVG filter device input bounds do not match invocation")
+	}
+	surface, release, err := materializeSVGFilterRasterInput(invocation.context, source, invocation.budget)
+	if err != nil {
+		return nil, err
+	}
+	if err := invocation.ownSurface(surface, release); err != nil {
+		release()
+		return nil, err
+	}
+	return surface, nil
+}
+
 func (invocation *svgFilterRasterInvocation) allocateSource() (*image.RGBA, error) {
 	if invocation == nil || invocation.closed {
 		return nil, fmt.Errorf("SVG filter raster invocation is closed")
