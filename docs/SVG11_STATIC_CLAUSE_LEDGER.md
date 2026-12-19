@@ -3942,3 +3942,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Reviewed edge extension and sampling behavior for Gaussian Blur and Convolve Matrix, including transparent `none`, clamped `duplicate`, modulo `wrap`, edge-inclusive `mirror`, fractional bilinear samples, negative/non-zero origins, and degenerate one-pixel extents.
 - Existing consolidated tests exercise these cases and cross-check mirror mapping between primitives. Displacement bilinear sampling uses transparent extension as a separate sampling contract. No new conformance gap was confirmed in this source-only pass.
 - Evidence remains **Authored — unverified**; no clauses promoted to Executed or Accepted. Next: L1927 color/alpha/compositing semantics.
+
+
+## L1927 — Filter color interpolation, alpha, and compositing
+
+- Reviewed SVG filter blend modes, premultiplied storage conversions, Porter-Duff and arithmetic composite operators, `preserveAlpha`, color-interpolation-filters conversion, and output clamping/rounding.
+- Existing tests cover the principal mode/operator and alpha/color-space cases. Source review did not establish a normative mismatch. Evidence remains **Authored — unverified**; no clause promoted to Executed or Accepted.
+- Next: L1928 lighting primitive normal, light-source, and coordinate-space behavior.
