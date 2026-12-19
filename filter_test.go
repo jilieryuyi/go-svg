@@ -52960,3 +52960,43 @@ func TestSVGFilterLightingRotatedKernelEdgeSupportUsesKernelAxes(t *testing.T) {
 		})
 	}
 }
+
+
+// L2219: the normative Sobel support tables must preserve a flat surface on
+// the aligned identity grid at every interior, edge, and corner class. This
+// is the control case for the affine kernel-support regressions.
+func TestSVGFilterLightingAlignedKernelSupportKeepsFlatSurface(t *testing.T) {
+	bounds := image.Rect(-3, 4, 8, 15)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, 128)
+		}
+	}
+
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", 2, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, 9},
+		{"interior", 2, 9},
+		{"right", bounds.Max.X - 1, 9},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", 2, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+	for _, position := range positions {
+		t.Run(position.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 1, 1, 1, identity())
+			if err != nil {
+				t.Fatalf("surface normal: %v", err)
+			}
+			if math.Abs(got.x) > 1e-12 || math.Abs(got.y) > 1e-12 || math.Abs(got.z-1) > 1e-12 {
+				t.Fatalf("aligned flat-surface normal = %+v, want (0,0,1)", got)
+			}
+		})
+	}
+}
