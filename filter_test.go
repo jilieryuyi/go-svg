@@ -51419,3 +51419,26 @@ func TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox(t *testing.T)
 		}
 	}
 }
+
+
+// Percent-encoded UTF-8 fragment identifiers must resolve through the complete
+// feImage rendering path, not only through the fragment-decoding helper.
+func TestSVGFilterFeImageResolvesPercentEncodedUTF8Fragment(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		<defs>
+			<rect id="café" x="1" y="1" width="3" height="3"/>
+			<filter id="f" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse">
+				<feImage href="#caf%C3%A9" fill="#ff0000"/>
+			</filter>
+		</defs>
+		<rect width="10" height="10" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("percent-encoded UTF-8 feImage fragment pixel = %#v, want opaque red", got)
+	}
+}
