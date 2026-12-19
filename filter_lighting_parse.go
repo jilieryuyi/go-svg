@@ -19,6 +19,8 @@ type svgFilterLightingParameters struct {
 	specularExponent float64
 	kernelUnitX float64
 	kernelUnitY float64
+	kernelUnitXSpecified bool
+	kernelUnitYSpecified bool
 	lightingColor string
 	light svgFilterLightSource
 }
@@ -59,14 +61,14 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
  // parseSVGFilterLightingKernelUnitLength follows the lighting-specific rule:
  // zero and negative components fall back to the implementation's default
  // sampling interval instead of invalidating the primitive.
-func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, error) {
+func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, bool, bool, error) {
 	i := skipSVGWhitespace(raw, 0)
 	if i == len(raw) {
-		return 0, 0, fmt.Errorf("empty kernelUnitLength")
+		return 0, 0, false, false, fmt.Errorf("empty kernelUnitLength")
 	}
 	x, next, err := parseSVGNumberAt(raw, i)
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, false, false, err
 	}
 	i = next
 	separatorStart := i
@@ -80,17 +82,19 @@ func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, error
 			i++
 			i = skipSVGWhitespace(raw, i)
 		} else if !hasWhitespace {
-			return 0, 0, fmt.Errorf("invalid kernelUnitLength separator")
+			return 0, 0, false, false, fmt.Errorf("invalid kernelUnitLength separator")
 		}
 		y, next, err = parseSVGNumberAt(raw, i)
 		if err != nil {
-			return 0, 0, err
+			return 0, 0, false, false, err
 		}
 		i = skipSVGWhitespace(raw, next)
 		if i != len(raw) {
-			return 0, 0, fmt.Errorf("unexpected kernelUnitLength content")
+			return 0, 0, false, false, fmt.Errorf("unexpected kernelUnitLength content")
 		}
 	}
+	xSpecified := x > 0
+	ySpecified := y > 0
 	if x <= 0 {
 		x = 1
 	}
@@ -99,9 +103,9 @@ func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, error
 	}
 	if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
 		x > maxSVGFilterLightCoordinate || y > maxSVGFilterLightCoordinate {
-		return 0, 0, fmt.Errorf("kernelUnitLength exceeds supported range")
+		return 0, 0, false, false, fmt.Errorf("kernelUnitLength exceeds supported range")
 	}
-	return x, y, nil
+	return x, y, xSpecified, ySpecified, nil
 }
 
 // parseSVGFilterLighting validates the lighting primitive content model and
@@ -248,9 +252,10 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 		if strings.TrimSpace(raw) == "" {
 			return result, fmt.Errorf("invalid SVG lighting kernelUnitLength %q", raw)
 		}
-		x, y, parseErr := parseSVGFilterLightingKernelUnitLength(raw)
+		x, y, xSpecified, ySpecified, parseErr := parseSVGFilterLightingKernelUnitLength(raw)
 		if parseErr != nil { return result, fmt.Errorf("invalid SVG lighting kernelUnitLength: %w", parseErr) }
 		result.kernelUnitX, result.kernelUnitY = x, y
+		result.kernelUnitXSpecified, result.kernelUnitYSpecified = xSpecified, ySpecified
 	}
 
 	// Resolve the CSS property here as well as at execution time: this
