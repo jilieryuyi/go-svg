@@ -1122,3 +1122,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Extended `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` in existing `pattern_test.go` with a stylesheet custom property declared on `:root` and consumed by the derived Pattern's ID selector.
 - The case ensures custom-property substitution is resolved in the derived Pattern's own style context rather than inherited from the template's opacity. Expected final alpha is approximately 64 (25%).
 - Regression source committed; execution and independent renderer comparison remain pending. Not Accepted.
+
+
+
+#### href-derived Pattern opacity invalid-variable behavior (2026-12-19)
+
+- Extended the existing derived Pattern opacity cascade table with two computed-value cases: a defined custom property whose token is invalid for opacity (expected initial opacity 1), and a missing custom property with a valid `var()` fallback (expected 25%).
+- These cases distinguish invalid-at-computed-value handling from valid fallback substitution on a derived paint server.
+- Test source committed; runtime validation remains pending. Not Accepted.
