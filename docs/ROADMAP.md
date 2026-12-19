@@ -20026,3 +20026,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added a public `Render` regression covering half-opacity fractional map input, sRGB/linearRGB displacement differences, and full-versus-cropped pixel parity.
 - CI failure was traced to the CLI's mismatched import path versus the module declaration; continue protocol work without treating that CI issue as a blocker.
 - Runtime verification and independent renderer comparison remain pending.
+
+
+### L2070 — Displacement channel selection and default
+
+- Added R/G/B/A selector tests using partial-alpha map values and fractional source sampling.
+- Added public-render verification that the omitted x selector defaults to Alpha.
+- Keep advancing filter primitive conformance while CI's unrelated CLI module-path mismatch is tracked separately; do not count unexecuted tests as verified coverage.
