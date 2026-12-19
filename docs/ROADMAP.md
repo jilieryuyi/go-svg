@@ -20346,3 +20346,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The regression now checks a painted interior pixel and transparent pixels immediately outside the primitive region on all four sides. This closes a gap where the previous assertions incorrectly expected paint to escape the feImage region.
 - Status: test source committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - Next L2130: audit filter primitive subregion clipping for feImage against the Filter Effects specification and independent renderer output, including non-integer x/y/width/height.
+
+
+### L2130 — fractional feImage primitive subregion clipping
+
+- Added a Render integration regression using `feImage x=2.25 y=2.25 width=4.5 height=3.5` and a referenced nested SVG with `overflow="visible"` whose painted child extends well beyond both nested viewport and primitive bounds.
+- Verifies pixels within the outward-rounded integer raster subregion are painted and neighboring pixels outside its four edges remain transparent.
+- This specifically exercises the fractional geometry path through `svgFilterRasterPrimitiveRegion` and `renderFeImageFragment` / `clipFilterSurface`.
+- Status: test source committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- Next L2131: examine fractional primitive-region rasterization against pixel-coverage expectations and compare with an independent SVG renderer before changing clipping implementation.
