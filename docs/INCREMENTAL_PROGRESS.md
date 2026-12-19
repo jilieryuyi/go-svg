@@ -22,6 +22,31 @@ Last updated: 2026-12-19
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` when a working Go environment is available. |
 | GitHub Actions | Active; latest observed run remains queued | CLI module-path mismatch corrected in CI-1; push-run result for the fix is pending. Queued/missing results are unverified. |
 
+# Incremental Development Progress
+
+Last updated: 2026-12-20
+
+## Working rules
+
+- Work directly on `main`; do not create development branches or pull requests.
+- Prioritize SVG 1.1 static-rendering semantics and track SVG 2 additions separately.
+- Keep tests grouped by module in existing test files; avoid one-feature-per-file proliferation.
+- Track implementation, regression authoring, formatting/compilation, runtime execution, independent-renderer comparison, and acceptance separately.
+- Investigate concrete GitHub Actions failures promptly. Do not weaken workflows or describe queued/skipped checks as passing.
+
+## Current plan status
+
+| Workstream | Status | Progress / acceptance |
+|---|---|---|
+| Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
+| SVG 1.1 static clause audit | Ongoing; ledger currently extends through L2192 | Reconcile clauses against source/tests; distinguish unsupported, authored, executed, compared, and accepted states. |
+| Filter Effects | Active implementation through L2192 | L2186–L2192 are committed but runtime-unverified; next gate is execution/CI diagnosis, not speculative duplicate tests. |
+| foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
+| Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
+| SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
+| Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
+| GitHub Actions | Active; latest run #17344 is queued | Run ID `50510157153` targets current HEAD; job has no steps or logs. Queue is not a pass or a failure. |
+
 ## Latest increments
 
 ### L1723 — selected-font pair kerning in layout
@@ -2847,3 +2872,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added parser tests for `0`, `0.5`, `129`, and `-1`, and direct formula tests for zero, fractional, large, and negative exponents.
 - Commits: parser `8f82718274fb0fb935ad35e4a27c0d8375dd34e4`; geometry `09657333bba9ff2134c10a35951f83e484af0b57`; tests `d9e60382537b0584875368e7e800c11b713d7d92`.
 - **Verification:** changes committed; Go execution and renderer comparison pending.
+
+
+## 2026-12-20 — L2193 validation-first checkpoint
+
+- Current `main` HEAD: `e36275362fc7b2489501516dd81bd38d76b1782f`; branch inventory currently contains only `main`.
+- L2192 is the latest implementation increment: `feSpotLight.specularExponent` accepts unrestricted finite `<number>` values, distinct from the 1–128 surface-highlight exponent on `feSpecularLighting`.
+- Latest Actions push run #17344 (ID `50510157153`) targets this HEAD. Workflow `Go` is active; the single `test` job is queued with no steps. No CI diagnostics exist yet, so there is no evidenced runner/compiler/test failure to patch.
+- The previous CLI module import mismatch was corrected on 2026-12-19, but no successful CI result has verified that correction.
+- L2186–L2192 source/test changes remain authored and committed but unverified: gofmt/compile, focused/full Go tests, vet, independent renderer parity, and acceptance are pending.
+- **L2193 plan:** re-check the latest run/job; when a runner starts, inspect test and vet results and fix concrete errors. If the queue remains unavailable, use a verified Go-capable checkout for focused tests and then `go test ./...` / `go vet ./...`. Do not add redundant parser cases until the existing batch is executed. Keep related tests in `filter_test.go`; no new test file.
+- No CI workflow gates were changed or bypassed; no test pass or protocol acceptance is claimed.
