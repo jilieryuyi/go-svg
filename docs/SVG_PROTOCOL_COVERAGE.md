@@ -15687,3 +15687,10 @@ The current implementation maps kernel offsets through the affine transform whil
 - SVG 1.1 `saturate` is constrained to 0..1. This is tracked as an edition-specific rule, distinct from later Filter Effects Level 1 semantics that permit under/oversaturation.
 - Added grouped parser tests for large positive/negative matrix coefficients, large hueRotate, and saturate range boundaries. Commits: `10cb325ddbec3ad2948e88b8d6c4e1033a12dd4c`, `a8ca8826e79062aa433ab74eedab99f4af2bd959`.
 - Runtime execution and independent renderer parity are still pending; do not mark full feColorMatrix acceptance complete yet.
+
+
+### 2026-12-20 — feColorMatrix output clamp regression
+
+- Audited the 4x5 matrix application path: unpremultiply input RGB, compute four outputs, clamp each output to [0,1], then premultiply RGB using output alpha.
+- Added a grouped pixel regression for negative and oversized matrix outputs; expected channel clamp is asserted exactly. Test commit: `87bda2a91a9afbcc858379505ca306f247cf07f5`.
+- Runtime verification remains pending.
