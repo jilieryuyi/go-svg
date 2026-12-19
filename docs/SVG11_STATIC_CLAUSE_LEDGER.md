@@ -3695,3 +3695,9 @@ A source-level audit of `stroke_test.go` was completed to prevent redundant test
 **Targeted open questions:** (1) percentage-only versus mixed percentage/absolute dash-list interoperability; (2) exact semantics of all-zero effective dash patterns; (3) ordering of pathLength calibration, non-uniform transforms, and `vector-effect="non-scaling-stroke"`. These are marked as unresolved pending normative and browser comparison, not assumed implementation defects.
 
 **Progress:** source inventory 100%; clause matrix 100%; gap triage 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Documentation-only update; no production or test source changed.
+
+### L1895 normative gap closure — all-zero dasharray
+
+SVG 1.1 Second Edition defines a zero-sum `stroke-dasharray` as equivalent to `none`, i.e. a solid stroke. Added `TestStrokeDashArrayAllZeroRendersSolid` in `stroke_test.go`, covering one zero, two zeros, and an odd three-zero list with a nonzero dash offset. Each rendered result is compared against an undashed stroke.
+
+**Evidence state:** normative source checked; regression authored; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. See the [SVG 1.1 Recommendation, stroke-dasharray](https://www.w3.org/TR/SVG11/painting.html#StrokeDasharrayProperty).
