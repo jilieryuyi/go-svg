@@ -19599,3 +19599,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Compare the nested rendering against a single flattened rectangle; assert complete pixel equality, visible Pattern paint, and transparent exterior samples. Keep the case in `filter_test.go`.
 - Matrix audit: inner → (10,8), 6x4; second → (24,19), 12x8; third → (50,40), 24x16; fourth → (104,82), 48x32; ancestor transform → (158,83), 72x32.
 - **Status:** regression source authored and committed; source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance pending.
+
+
+### L2002 — five-level nested viewport composition with mixed viewBox origins
+
+- **Plan:** add a fifth nested SVG viewport boundary, use a positive nonzero viewBox origin at the outermost nested level and a negative origin at the innermost level, and retain the ancestor transform-list.
+- Compare the complete nested rendering against a mathematically equivalent flattened target; verify Pattern FillPaint, objectBoundingBox content mapping, visible paint, and transparent exterior samples in `filter_test.go`.
+- Matrix audit: first four viewport levels → (104,82), 48x32; fifth viewport with viewBox origin (2,1) → (208,164), 96x64; ancestor `translate(2 1) scale(1.5 1)` → (314,165), 144x64.
+- **Status:** regression source authored and committed; source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance pending.
