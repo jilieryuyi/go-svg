@@ -204,7 +204,7 @@ func resolveSVGFilterInheritance(filter *svgNode, ids map[string]*svgNode) (*svg
 		if href == "" {
 			break
 		}
-		id := parseSVGLocalFragmentReference(href)
+		id := svgNodeLocalFragmentReference(current, href)
 		if id == "" {
 			return nil, fmt.Errorf("%w: invalid SVG Filter href %q", ErrUnsupportedElement, href)
 		}
