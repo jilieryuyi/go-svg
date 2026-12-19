@@ -18829,7 +18829,7 @@ Fixed a cascade rollback defect in `resolveCSSCascadeCandidates`: `revert-layer`
 
 - [x] Audited the separate custom-property resolver and found it did not preserve the opposite importance tier when rolling back a layer.
 - [x] Updated `cssCustomPropertyValueWithNode` to remove only candidates matching the winning declaration's importance; candidates from the other tier remain eligible.
-- [x] Added a render-level regression in the existing `paint_test.go`, comparing an important same-layer rollback with the normal declaration baseline.
+- [x] Added render-level regressions in existing `paint_test.go` for important stylesheet rollback retaining a normal same-layer declaration and important inline rollback retaining a normal stylesheet declaration.
 - [ ] Execute the focused regression and adjacent custom-property/cascade tests locally.
 - [ ] Compare the computed result with an independent browser.
 - **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent comparison 0%; formal acceptance 0%.
