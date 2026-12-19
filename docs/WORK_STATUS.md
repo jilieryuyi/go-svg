@@ -205,3 +205,10 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Added `TestDisplacementMapPrimitiveUnitsNonUniformScaleIgnoresTranslation` in `filter_test.go`.
 - Verifies non-uniform axis scaling and that matrix e/f translation does not alter displacement-vector sampling.
 - **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+
+
+## L2110 — DisplacementMap target transform composition
+
+- Added `TestSVGFilterDisplacementMapComposesTargetTransformThroughRender` in `filter_test.go`.
+- Uses public `Render` and compares a transformed (+1,+1) displacement against the equivalent transformed `feOffset` over the complete output raster.
+- **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.

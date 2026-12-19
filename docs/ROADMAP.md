@@ -20176,3 +20176,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added a grouped helper-level regression for non-uniform X/Y scale, with a paired transform containing large translation components. Both must sample the same source coordinate because displacement is a vector, not a point.
 - **Status:** source authored and committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending.
 - **Next L2110:** audit the actual SVG filter execution path for transform composition order, then add public-Render coverage where an SVG transform and primitiveUnits mapping are composed.
+
+
+### L2110 — DisplacementMap target transform composition
+
+- Added a public-Render pixel comparison between a white-map DisplacementMap and equivalent feOffset under a translated, non-uniformly scaled target group.
+- **Status:** source authored and committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending.
+- **Next L2111:** extend public-Render matrix coverage to target rotation/reflection and nested transforms; verify transform order and filter-region clipping at transformed edges.

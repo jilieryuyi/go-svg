@@ -14976,3 +14976,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestDisplacementMapPrimitiveUnitsNonUniformScaleIgnoresTranslation` to the existing `filter_test.go`.
 - Checks independent X/Y scaling of the displacement vector and proves that affine translation components do not translate a vector. The translated and untranslated transforms must sample the same source pixel.
 - **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
+
+
+## L2110 — DisplacementMap target transform composition through Render
+
+- Added `TestSVGFilterDisplacementMapComposesTargetTransformThroughRender` to the existing `filter_test.go`.
+- Exercises public `Render` with a non-uniform target transform `matrix(2 0 0 3 4 5)`. A white map with `scale=2` produces local (+1,+1); its raster result is compared pixel-for-pixel with `feOffset dx=1 dy=1` under the same target transform.
+- This specifically checks that the already-composed target transform scales displacement vectors while its translation does not affect them.
+- **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.

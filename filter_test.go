@@ -50350,3 +50350,50 @@ func TestDisplacementMapPrimitiveUnitsNonUniformScaleIgnoresTranslation(t *testi
 		})
 	}
 }
+
+
+// L2110: the target's SVG transform is already part of the filter invocation
+// matrix. A local (+1,+1) displacement under scale(2,3) must therefore move
+// the rendered source by (+2,+3) device pixels; translation must not affect
+// that vector. Compare the public Render output with an equivalent feOffset.
+func TestSVGFilterDisplacementMapComposesTargetTransformThroughRender(t *testing.T) {
+	render := func(primitive string) *image.RGBA {
+		t.Helper()
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48">
+			<defs><filter id="transform-composition" filterUnits="userSpaceOnUse"
+				x="-20" y="-20" width="100" height="100" primitiveUnits="userSpaceOnUse">
+				%s
+			</filter></defs>
+			<g transform="matrix(2 0 0 3 4 5)" filter="url(#transform-composition)">
+				<rect x="2" y="2" width="1" height="8" fill="#ff0000"/>
+				<rect x="3" y="2" width="1" height="8" fill="#00ff00"/>
+				<rect x="4" y="2" width="1" height="8" fill="#0000ff"/>
+				<rect x="5" y="2" width="1" height="8" fill="#ffffff"/>
+				<rect x="6" y="2" width="1" height="8" fill="#808080"/>
+			</g>
+		</svg>`, primitive)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 48, 48
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render transformed displacement fixture: %v", err)
+		}
+		return img
+	}
+
+	displaced := render(`<feFlood flood-color="#ffffff" result="map"/>
+		<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+			xChannelSelector="R" yChannelSelector="G"/>`)
+	offset := render(`<feOffset in="SourceGraphic" dx="1" dy="1"/>`)
+	if displaced.Bounds() != offset.Bounds() {
+		t.Fatalf("bounds: displacement=%v offset=%v", displaced.Bounds(), offset.Bounds())
+	}
+	for y := displaced.Bounds().Min.Y; y < displaced.Bounds().Max.Y; y++ {
+		for x := displaced.Bounds().Min.X; x < displaced.Bounds().Max.X; x++ {
+			if got, want := displaced.RGBAAt(x, y), offset.RGBAAt(x, y); got != want {
+				t.Fatalf("pixel (%d,%d): transformed displacement=%#v, equivalent offset=%#v",
+					x, y, got, want)
+			}
+		}
+	}
+}
