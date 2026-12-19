@@ -12518,3 +12518,10 @@ SVG 2 §8.10 states that objectBoundingBox must not be used when target geometry
 Added `TestClipPathObjectBoundingBoxTransformMatchesEquivalentChildGeometry`. It compares a clipPath-level `translate(0.25 0) scale(0.5 1)` with an equivalent child rectangle already expressed in normalized objectBoundingBox coordinates. The full raster buffers must match, validating the combined transform rather than selected sample pixels only.
 
 **Progress:** regression authored; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1848 — clipPath transform-origin and transform-box reference box
+
+Added `TestClipPathTransformOriginFillBoxMatchesExplicitMatrix`. For an objectBoundingBox clipPath whose child geometry occupies a non-square normalized fill box, a 90-degree rotation around `transform-origin: 50% 50%` with `transform-box: fill-box` is compared pixel-for-pixel against the equivalent explicit translate-plus-rotate matrix around the origin. This isolates CSS transform reference-box resolution from the later target-bbox mapping.
+
+**Progress:** regression authored; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
