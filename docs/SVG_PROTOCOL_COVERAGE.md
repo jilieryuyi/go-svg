@@ -13295,10 +13295,10 @@ Protocol acceptance remains pending runtime validation.
 
 ### percent-encoded local <use> fragments (L1879)
 
-- [ ] Verify literal UTF-8 and percent-encoded UTF-8 fragments resolve to the same local ID.
-- [ ] Reject percent-encoded byte sequences that are not valid UTF-8.
-- [ ] Keep external-document URLs and malformed percent escapes rejected.
-- [ ] Consolidate cases in the existing `use_test.go` module.
+- [x] Add literal UTF-8 and percent-encoded UTF-8 cases targeting the same local ID.
+- [x] Add a percent-encoded invalid UTF-8 case that must not resolve.
+- [x] Retain L1878 coverage for external-document URLs and malformed percent escapes.
+- [x] Consolidate cases in the existing `use_test.go` module.
 - [ ] Execute focused L1879 Go regression.
 - [ ] Compare literal and encoded fragment behavior with an independent SVG browser.
 
