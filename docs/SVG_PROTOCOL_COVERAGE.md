@@ -13277,3 +13277,16 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Continue auditing error-path reference-stack cleanup separately.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### local-only <use> reference parsing (L1878)
+
+- [x] Reject absolute external document URLs as local references.
+- [x] Reject relative external document URLs as local references.
+- [x] Reject bare identifiers without a fragment marker.
+- [x] Cover malformed percent escape and empty fragment.
+- [ ] Execute focused L1878 Go regression.
+- [ ] Compare external-reference behavior with an independent SVG browser.
+- [ ] Review valid percent-encoded local fragments separately.
+
+Protocol acceptance remains pending runtime validation.
