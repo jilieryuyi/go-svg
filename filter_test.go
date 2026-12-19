@@ -1307,31 +1307,29 @@ func TestParseFilterMorphologyRadiusGrammar(t *testing.T) {
 	}
 }
 
-func TestSVGFilterMorphologyZeroRadiusIsIdentity(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
-		<defs><filter id="m"><feMorphology operator="dilate" radius="0"/></filter></defs>
-		<rect x="2" y="2" width="1" height="1" fill="#804020" filter="url(#m)"/>
-	</svg>`)
-	opts := DefaultOptions()
-	opts.Width, opts.Height = 5, 5
-	img, err := Render(src, opts)
-	if err != nil {
-		t.Fatalf("Render(): %v", err)
-	}
-	for y := 0; y < 5; y++ {
-		for x := 0; x < 5; x++ {
-			got := img.RGBAAt(x, y)
-			wantAlpha := uint8(0)
-			if x == 2 && y == 2 {
-				wantAlpha = 255
-				if got.R < 125 || got.R > 131 || got.G < 62 || got.G > 66 || got.B < 30 || got.B > 34 {
-					t.Errorf("center pixel = %#v, want original #804020", got)
+func TestSVGFilterMorphologyZeroRadiusProducesTransparentBlack(t *testing.T) {
+	for _, radius := range []string{`radius="0"`, `radius="1 0"`, `radius="0 1"`, ""} {
+		name := "omitted-default"
+		switch radius {
+		case `radius="0"`: name = "both-zero"
+		case `radius="1 0"`: name = "zero-y"
+		case `radius="0 1"`: name = "zero-x"
+		}
+		t.Run(name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
+				<defs><filter id="m"><feMorphology operator="dilate" ` + radius + "/></filter></defs>
+				<rect x="2" y="2" width="1" height="1" fill="#804020" filter="url(#m)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 5, Height: 5})
+			if err != nil { t.Fatalf("Render(): %v", err) }
+			for y := 0; y < 5; y++ {
+				for x := 0; x < 5; x++ {
+					if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
+						t.Errorf("pixel (%d,%d) = %#v, want transparent black", x, y, got)
+					}
 				}
 			}
-			if got.A != wantAlpha {
-				t.Errorf("pixel (%d,%d) alpha = %d, want %d", x, y, got.A, wantAlpha)
-			}
-		}
+		})
 	}
 }
 
@@ -4268,23 +4266,23 @@ func TestSVGFilterTileWithEmptyNamedInputRemainsTransparent(t *testing.T) {
 
 // Consolidated from filter_morphology_source_alpha_test.go
 func TestSVGFilterMorphologyDilatesSourceAlphaWithoutSourceColor(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="3">
 		<defs>
-			<filter id="alpha-morph" x="0" y="0" width="5" height="1" filterUnits="userSpaceOnUse">
-				<feMorphology in="SourceAlpha" operator="dilate" radius="1 0"/>
+			<filter id="alpha-morph" x="0" y="0" width="5" height="3" filterUnits="userSpaceOnUse">
+				<feMorphology in="SourceAlpha" operator="dilate" radius="1"/>
 			</filter>
 		</defs>
-		<rect x="2" y="0" width="1" height="1" fill="red" filter="url(#alpha-morph)"/>
+		<rect x="2" y="1" width="1" height="1" fill="red" filter="url(#alpha-morph)"/>
 	</svg>`)
 	opts := DefaultOptions()
-	opts.Width, opts.Height = 5, 1
+	opts.Width, opts.Height = 5, 3
 	img, err := Render(src, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for x := 0; x < 5; x++ {
-		got := img.RGBAAt(x, 0)
+		got := img.RGBAAt(x, 1)
 		wantAlpha := uint8(0)
 		if x >= 1 && x <= 3 {
 			wantAlpha = 255
@@ -31588,22 +31586,22 @@ func TestSVGFilterMorphologyUsesConfiguredColorInterpolation(t *testing.T) {
 		if interpolation != "" {
 			filterAttrs = ` color-interpolation-filters="` + interpolation + `"`
 		}
-		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
 			<defs><filter id="f"` + filterAttrs + `>
-				<feMorphology operator="erode" radius="1 0"/>
+				<feMorphology operator="erode" radius="1"/>
 			</filter></defs>
 			<g filter="url(#f)">
-				<rect width="1" height="1" fill="#333333"/>
-				<rect x="1" width="2" height="1" fill="#cccccc" fill-opacity="0.1"/>
+				<rect width="1" height="3" fill="#333333"/>
+				<rect x="1" width="2" height="3" fill="#cccccc" fill-opacity="0.1"/>
 			</g>
 		</svg>`)
 		opts := DefaultOptions()
-		opts.Width, opts.Height = 3, 1
+		opts.Width, opts.Height = 3, 3
 		img, err := Render(src, opts)
 		if err != nil {
 			t.Fatalf("Render(%q): %v", interpolation, err)
 		}
-		return img.RGBAAt(1, 0)
+		return img.RGBAAt(1, 1)
 	}
 
 	linear := render("")
@@ -31881,7 +31879,7 @@ func morphologyRGBAReference(src *image.RGBA, radiusX, radiusY int, dilate bool)
 func TestSVGFilterMorphologyErodeUsesTransparentAlphaInGap(t *testing.T) {
 	img := renderMorphologyTransparentGap(t, "erode")
 	for x := 0; x < 5; x++ {
-		if got := img.RGBAAt(x, 0); got.A != 0 {
+		if got := img.RGBAAt(x, 1); got.A != 0 {
 			t.Errorf("erode pixel at (%d,0) = %#v, want transparent because the 3-pixel neighborhood includes transparent input", x, got)
 		}
 	}
@@ -31898,19 +31896,19 @@ func TestSVGFilterMorphologyDilateFillsTransparentGap(t *testing.T) {
 
 func renderMorphologyTransparentGap(t *testing.T, operator string) *image.RGBA {
 	t.Helper()
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="3">
 		<defs>
-			<filter id="morph" x="0" y="0" width="5" height="1" filterUnits="userSpaceOnUse">
-				<feMorphology operator="` + operator + `" radius="1 0"/>
+			<filter id="morph" x="0" y="0" width="5" height="3" filterUnits="userSpaceOnUse">
+				<feMorphology operator="` + operator + `" radius="1"/>
 			</filter>
 		</defs>
 		<g filter="url(#morph)">
-			<rect x="0" y="0" width="2" height="1" fill="red"/>
-			<rect x="3" y="0" width="2" height="1" fill="red"/>
+			<rect x="0" y="0" width="2" height="3" fill="red"/>
+			<rect x="3" y="0" width="2" height="3" fill="red"/>
 		</g>
 	</svg>`)
 	opts := DefaultOptions()
-	opts.Width, opts.Height = 5, 1
+	opts.Width, opts.Height = 5, 3
 	img, err := Render(src, opts)
 	if err != nil { t.Fatal(err) }
 	return img
