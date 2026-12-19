@@ -53,7 +53,7 @@ func subtractSVGFilterVectors(a, b svgFilterVector3) svgFilterVector3 {
 // Coordinates outside the source use transparent black, matching filter input
 // sampling rather than clamping the edge to an opaque pixel.
 func svgFilterAlphaHeight(src *image.RGBA, x, y int, surfaceScale float64) float64 {
-	if src == nil || !finiteMatrixValue(surfaceScale) || surfaceScale < 0 || !image.Pt(x, y).In(src.Bounds()) {
+	if src == nil || !finiteMatrixValue(surfaceScale) || !image.Pt(x, y).In(src.Bounds()) {
 		return 0
 	}
 	offset := src.PixOffset(x, y)
@@ -91,7 +91,7 @@ func validateSVGFilterLightingCoefficients(diffuseConstant, specularConstant, sp
 }
 
 func validateSVGFilterLightingSampling(surfaceScale, kernelUnitX, kernelUnitY float64) error {
-	if !finiteMatrixValue(surfaceScale) || surfaceScale < 0 {
+	if !finiteMatrixValue(surfaceScale) {
 		return fmt.Errorf("invalid SVG lighting surface scale")
 	}
 	if !finiteMatrixValue(kernelUnitX) || !finiteMatrixValue(kernelUnitY) ||
@@ -277,7 +277,7 @@ func svgFilterSpotLightPixelFactor(src *image.RGBA, x, y int, surfaceScale float
 // filter inputs; coordinates are expressed in pixel-edge space.
 func svgFilterAlphaHeightAt(src *image.RGBA, x, y, surfaceScale float64) float64 {
 	if src == nil || !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
-		!finiteMatrixValue(surfaceScale) || surfaceScale < 0 {
+		!finiteMatrixValue(surfaceScale) {
 		return 0
 	}
 	// Pixel centers are at n+0.5. Convert edge-space coordinates to the
@@ -362,7 +362,7 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 	if err := validateSVGFilterLightingTransform(transform); err != nil {
 		return svgFilterVector3{}, err
 	}
-	if !finiteMatrixValue(surfaceScale) || surfaceScale < 0 ||
+	if !finiteMatrixValue(surfaceScale) ||
 		!finiteMatrixValue(kernelUnitX) || !finiteMatrixValue(kernelUnitY) ||
 		kernelUnitX <= 0 || kernelUnitY <= 0 {
 		return svgFilterVector3{}, fmt.Errorf("invalid SVG filter surface-normal parameters")
