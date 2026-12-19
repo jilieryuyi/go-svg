@@ -20305,3 +20305,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This complements the existing explicit-empty-href rejection and XLink-only compatibility tests, verifying precedence at rendered-output level.
 - Status: test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - Next L2125: extend the feImage rendering matrix to fragment targets with nested SVG viewBox and preserveAspectRatio combinations, then compare output against an independent SVG renderer.
+
+
+### L2125 — Nested feImage SVG viewBox origin and preserveAspectRatio meet regression
+
+- Added a public Render regression in the existing filter_test.go for a referenced nested SVG whose viewBox has a non-zero origin (10 20) and a 2:1 source aspect ratio.
+- The feImage target viewport is square and uses xMaxYMax meet. The test checks bottom-aligned red content and transparent letterbox/outside pixels, exercising viewBox origin translation plus preserveAspectRatio fitting together.
+- Status: regression source committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- Next L2126: add complementary slice/cropping and xMin/xMid alignment cases for nested SVG fragment sources, then validate edge pixels against an independent SVG renderer.
