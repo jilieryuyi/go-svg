@@ -1180,3 +1180,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Important boundary:** the invocation still uses an identity raster context in `applySVGFilter`. Primitive implementations still allocate and calculate in device space. Positive `filterRes` remains rejected; this increment is state/ownership integration, not end-to-end filterRes rendering.
 - **Progress:** SourceGraphic/SourceAlpha integration 100%; CURRENT/named-result/region integration 100%; persistent primitive and auxiliary surface ownership 100%; raster-space primitive operations 0%; filterRes coordinate conversion 0%; final device-space resampling 0%; gofmt/compile/runtime tests/vet/reference comparison 0%; formal acceptance 0%.
 - **Next L1943:** inventory and migrate primitive allocation/output coordinate assumptions behind a single raster-space adapter, starting with primitives whose operations are already pixel-local and whose region handling is explicit. Preserve the identity adapter path as the regression baseline.
+
+
+## L1943 — primitive output allocation adapter
+
+- Added `svgFilterRasterInvocation.allocateSurface` as the single allocation gateway for persistent primitive outputs. It checks invocation lifetime/budget and delegates allocation dimensions to the invocation's `svgFilterSurfaceContext`.
+- Routed `applySVGFilter`'s primitive-output allocator through this gateway while preserving the existing pending-release rollback behavior. Primitive implementations no longer directly choose the persistent output surface dimensions at this allocation point.
+- Added a grouped regression proving allocation follows a non-device raster rectangle (including its non-zero origin) and that budget accounting is released correctly.
+- **Scope boundary:** this is the allocation seam only. Primitive inputs, auxiliary scratch surfaces, region calculations, per-pixel coordinate math, filterRes parsing/acceptance, and final resampling remain device-space. The active applySVGFilter context is still identity-space, so this change does not yet enable positive filterRes.
+- **Progress:** persistent primitive output allocation gateway 100%; primitive-specific raster coordinate migration 0%; auxiliary scratch allocation migration 0%; filterRes end-to-end 0%; local formatting/compile/runtime tests/vet/reference comparison 0%; formal acceptance 0%.
+- **Next L1944:** migrate `feOffset` as the first coordinate-sensitive primitive: transform dx/dy through the invocation's user-to-raster transform, define raster-space sampling bounds, and keep identity-space behavior as the baseline. Then adapt its region propagation and tests before moving to blur/morphology.
