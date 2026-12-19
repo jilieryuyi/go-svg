@@ -48456,3 +48456,94 @@ func TestSVGFilterImplicitAndExplicitPrimitiveResultChainEquivalence(t *testing.
 		t.Fatalf("intermediate result location should not leak into final output, got %#v", got)
 	}
 }
+
+
+// L2058: named intermediate results expose pixels only inside the producing
+// primitive's committed subregion, even when a later primitive has a wider one.
+func TestSVGFilterNamedResultCarriesPrimitiveSubregionClipToNextPrimitive(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 8)
+	space, err := newSVGFilterRasterSpace(bounds, bounds.Dx(), bounds.Dy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(bounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	budget := &temporarySurfaceBudget{}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer invocation.Close()
+
+	first, firstRelease, err := invocation.allocateSurface()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			first.SetRGBA(x, y, color.RGBA{R: 220, A: 255})
+		}
+	}
+	firstRegion := image.Rect(2, 2, 5, 5)
+	if err := invocation.commitPrimitive(first, firstRegion, "clipped", firstRelease); err != nil {
+		firstRelease()
+		t.Fatal(err)
+	}
+
+	named, err := invocation.lookup("clipped")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if named != first {
+		t.Fatal("named result did not resolve to the producing primitive surface")
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got := named.RGBAAt(x, y)
+			inside := x >= firstRegion.Min.X && x < firstRegion.Max.X &&
+				y >= firstRegion.Min.Y && y < firstRegion.Max.Y
+			if inside && got != (color.RGBA{R: 220, A: 255}) {
+				t.Fatalf("named result inside producer subregion at (%d,%d) = %#v", x, y, got)
+			}
+			if !inside && got.A != 0 {
+				t.Fatalf("named result leaked producer pixels outside primitive subregion at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+
+	// Model a downstream primitive consuming the named result while declaring
+	// the full Filter region as its own output subregion.
+	second, secondRelease, err := invocation.allocateSurface()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			second.SetRGBA(x, y, named.RGBAAt(x, y))
+		}
+	}
+	if err := invocation.commitPrimitive(second, bounds, "downstream", secondRelease); err != nil {
+		secondRelease()
+		t.Fatal(err)
+	}
+	downstream, err := invocation.lookup("downstream")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := downstream.RGBAAt(3, 3); got != (color.RGBA{R: 220, A: 255}) {
+		t.Fatalf("downstream interior pixel = %#v, want opaque red", got)
+	}
+	for _, point := range [][2]int{{1, 3}, {5, 3}, {3, 1}, {3, 5}} {
+		if got := downstream.RGBAAt(point[0], point[1]); got.A != 0 {
+			t.Fatalf("downstream result resurrected clipped source at (%d,%d): %#v", point[0], point[1], got)
+		}
+	}
+	if got, want := invocation.resultRegions["clipped"], firstRegion; got != want {
+		t.Fatalf("first named result region = %v, want %v", got, want)
+	}
+	if got, want := invocation.currentRegion, bounds; got != want {
+		t.Fatalf("downstream CURRENT region = %v, want %v", got, want)
+	}
+}
