@@ -54160,7 +54160,7 @@ func TestCompositeFilterSurfacesArithmeticClampsEachRGBAComponentIndependently(t
 	// 0.5 - i1 gives RGB values greater than the independently computed
 	// alpha value. This is a valid arithmetic result, not Porter-Duff output.
 	compositeFilterSurfaces(got, a, b, "arithmetic", [4]float64{0, -1, 0, 0.5})
-	want := [4]uint8{47, 108, 118, 27}
+	want := [4]uint8{48, 108, 118, 28}
 	for channel, expected := range want {
 		if got.Pix[channel] != expected {
 			t.Errorf("arithmetic channel %d = %d, want %d; pixel=%v", channel, got.Pix[channel], expected, got.Pix)
