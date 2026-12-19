@@ -113,12 +113,20 @@ func resampleSVGFilterLightingHeightMap(dst, src *image.RGBA, lattice svgFilterL
 		!lattice.latticeToRaster.finite() {
 		return fmt.Errorf("invalid SVG Lighting height-map resampling geometry")
 	}
+	// Validate every mapped coordinate before the first write. A finite affine
+	// matrix can still overflow when evaluated at a large pixel origin; a late
+	// overflow must not leave a partially updated height map.
 	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
 		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
 			rasterX, rasterY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
 			if !finiteMatrixValue(rasterX) || !finiteMatrixValue(rasterY) {
 				return fmt.Errorf("non-finite SVG Lighting height-map sample coordinate")
 			}
+		}
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			rasterX, rasterY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
 			alpha := svgFilterAlphaHeightAt(src, rasterX, rasterY, 1)
 			offset := dst.PixOffset(x, y)
 			dst.Pix[offset], dst.Pix[offset+1], dst.Pix[offset+2] = 0, 0, 0
@@ -187,12 +195,20 @@ func resampleSVGFilterLightingResult(dst, src *image.RGBA, rasterBounds image.Re
 		bottom := at(x0, y0+1)*(1-fx) + at(x0+1, y0+1)*fx
 		return top*(1-fy) + bottom*fy
 	}
+	// Preflight all output mappings before touching dst. This keeps the
+	// resampler transactional even when finite affine coefficients overflow
+	// at a later raster coordinate.
 	for y := rasterBounds.Min.Y; y < rasterBounds.Max.Y; y++ {
 		for x := rasterBounds.Min.X; x < rasterBounds.Max.X; x++ {
 			latticeX, latticeY := lattice.rasterToLattice.point(float64(x)+0.5, float64(y)+0.5)
 			if !finiteMatrixValue(latticeX) || !finiteMatrixValue(latticeY) {
 				return fmt.Errorf("non-finite SVG Lighting output sample coordinate")
 			}
+		}
+	}
+	for y := rasterBounds.Min.Y; y < rasterBounds.Max.Y; y++ {
+		for x := rasterBounds.Min.X; x < rasterBounds.Max.X; x++ {
+			latticeX, latticeY := lattice.rasterToLattice.point(float64(x)+0.5, float64(y)+0.5)
 			offset := dst.PixOffset(x, y)
 			for channel := 0; channel < 4; channel++ {
 				dst.Pix[offset+channel] = filterByte(sample(latticeX, latticeY, channel))
