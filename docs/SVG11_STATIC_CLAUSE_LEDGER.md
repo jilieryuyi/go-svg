@@ -5141,3 +5141,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - A standalone Go 1.23.2 micro-check of the URI identity helper passed the expected equivalence matrix. This is not execution of the repository package; repository compilation, gofmt, focused/full tests, vet, race/resource checks, and independent browser/WPT comparison remain unverified.
 - Exact-head Actions run #17842 (ID `50549559203`) is pending with zero jobs exposed. #17841 and #17839 were cancelled before jobs appeared. Workflow still runs `go test ./...` and `go vet ./...` (Vet with `if: always()`) and uploads diagnostics. No failure log exists; do not label this a source failure or a pass.
 - No SVG 1.1 clause status or protocol coverage percentage changes. Next work returns to Filter Effects clause/primitive/attribute acceptance and concrete implementation gaps, with related tests grouped in existing module test files.
+
+
+## L2251 — feColorMatrix values attribute presence semantics (2026-12-20)
+
+- Normative basis: SVG 1.1 Second Edition §15.10 specifies defaults when `values` is not specified: identity matrix for `matrix`, 1 for `saturate`, and 0 for `hueRotate`. The implementation must preserve attribute presence rather than treating an explicit empty string as omission.
+- `filter.go` now routes both validation and execution through `parseColorMatrixValuesWithPresence`; explicit empty values are rejected, while omitted values retain their type-specific defaults.
+- Existing `filter_test.go` now tests helper-level presence semantics and public-Render defaults / explicit-empty rejection across all four feColorMatrix operation types. No test file was added.
+- The Filter Effects gap matrix now records the already-authored grammar, numeric-domain, type, interpolation, alpha, and region coverage for feColorMatrix as Authored; unverified. This is a documentation status correction, not acceptance.
+- Latest source/test HEAD before this ledger note: `c70833f3f974dc8449835dc21c47036d8d3643b1`. Exact-head Go Actions status at inspection: #17848 queued with zero jobs exposed; #17847 pending. No Test/Vet logs exist.
+- Repository compilation, gofmt, focused/full tests, vet, race/resource checks, independent renderer comparison, and clause acceptance remain unverified. No protocol coverage percentage changes.
