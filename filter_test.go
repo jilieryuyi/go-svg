@@ -6296,6 +6296,53 @@ func TestSVGFilterBlendHonorsColorInterpolation(t *testing.T) {
 	}
 }
 
+
+func TestSVGFilterColorInterpolationVarFallbackRollbackAtRenderLevel(t *testing.T) {
+	render := func(style, filterAttrs, primitiveAttrs string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<style>` + style + `</style>
+			<defs><filter id="f" ` + filterAttrs + `>
+				<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
+				<feBlend in="SourceGraphic" in2="blue" mode="normal" ` + primitiveAttrs + `/>
+			</filter></defs>
+			<rect width="8" height="8" fill="red" fill-opacity="0.5" filter="url(#f)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 8, 8
+		img, err := Render(source, opts)
+		if err != nil {
+			t.Fatalf("Render: %v", err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	explicitSRGB := render("", `color-interpolation-filters="sRGB"`, "")
+	tests := []struct {
+		name, style, filterAttrs, primitiveAttrs string
+	}{
+		{
+			name: "filter declaration rolls back after var substitution",
+			style: `@layer base, theme;
+				@layer base { #f { color-interpolation-filters: sRGB; } }
+				@layer theme { #f { color-interpolation-filters: var(--missing, revert-layer); } }`,
+		},
+		{
+			name: "primitive declaration rolls back after var substitution",
+			style: `@layer base, theme;
+				@layer base { feBlend { color-interpolation-filters: sRGB; } }
+				@layer theme { feBlend { color-interpolation-filters: var(--missing, revert-layer); } }`,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got := render(test.style, test.filterAttrs, test.primitiveAttrs)
+			if !bytes.Equal(got, explicitSRGB) {
+				t.Fatal("var() fallback revert-layer must match the lower-layer sRGB computed value")
+			}
+		})
+	}
+}
+
 // Source: filter_blend_contract_test.go
 func TestSVGFilterBlendDefaultInputMatchesSourceGraphic(t *testing.T) {
 	render := func(input string) []byte {
