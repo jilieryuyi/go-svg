@@ -46529,6 +46529,82 @@ func TestSVGFilterPositiveFilterResPaintInputsPreserveInheritedCurrentColor(t *t
 	}
 }
 
+// L1978: paint-server inputs must preserve the target's actual Gradient and
+// Pattern paint when materialized into a positive-filterRes invocation raster.
+func TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern(t *testing.T) {
+	tests := []struct {
+		name, paintProperty, paintServer, target, input string
+		check func(*testing.T, *image.RGBA)
+	}{
+		{
+			name: "FillPaint linear Gradient", input: "FillPaint",
+			paintServer: `<linearGradient id="paint" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>`,
+			target: `<rect x="2" y="2" width="20" height="10" fill="url(#paint)" stroke="none" filter="url(#f)"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				t.Helper()
+				left, right := img.RGBAAt(5, 7), img.RGBAAt(18, 7)
+				if left.R <= left.B || right.B <= right.R || left.A < 240 || right.A < 240 {
+					t.Fatalf("Gradient FillPaint samples = left %#v, right %#v; want red-to-blue progression", left, right)
+				}
+			},
+		},
+		{
+			name: "StrokePaint linear Gradient", input: "StrokePaint",
+			paintServer: `<linearGradient id="paint" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>`,
+			target: `<path d="M2 8H22" fill="none" stroke="url(#paint)" stroke-width="5" filter="url(#f)"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				t.Helper()
+				left, right := img.RGBAAt(5, 8), img.RGBAAt(18, 8)
+				if left.R <= left.B || right.B <= right.R || left.A < 240 || right.A < 240 {
+					t.Fatalf("Gradient StrokePaint samples = left %#v, right %#v; want red-to-blue progression", left, right)
+				}
+			},
+		},
+		{
+			name: "FillPaint Pattern", input: "FillPaint",
+			paintServer: `<pattern id="paint" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><rect width="2" height="4" fill="lime"/></pattern>`,
+			target: `<rect x="0" y="2" width="20" height="8" fill="url(#paint)" stroke="none" filter="url(#f)"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				t.Helper()
+				mark, gap := img.RGBAAt(1, 5), img.RGBAAt(3, 5)
+				if mark.G < 240 || mark.A < 240 || gap.A != 0 {
+					t.Fatalf("Pattern FillPaint mark=%#v gap=%#v; want opaque lime mark and transparent tile gap", mark, gap)
+				}
+			},
+		},
+		{
+			name: "StrokePaint Pattern", input: "StrokePaint",
+			paintServer: `<pattern id="paint" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><rect width="2" height="4" fill="cyan"/></pattern>`,
+			target: `<path d="M0 8H20" fill="none" stroke="url(#paint)" stroke-width="4" filter="url(#f)"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				t.Helper()
+				mark, gap := img.RGBAAt(1, 8), img.RGBAAt(3, 8)
+				if mark.G < 240 || mark.B < 240 || mark.A < 240 || gap.A != 0 {
+					t.Fatalf("Pattern StrokePaint mark=%#v gap=%#v; want opaque cyan mark and transparent tile gap", mark, gap)
+				}
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">
+				<defs>` + tc.paintServer + `
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="16" filterRes="48 32">
+						<feOffset in="` + tc.input + `" dx="0" dy="0"/>
+					</filter>
+				</defs>` + tc.target + `
+			</svg>`
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 24, 16
+			img, err := Render([]byte(svg), opts)
+			if err != nil {
+				t.Fatalf("Render positive-filterRes %s paint server: %v", tc.input, err)
+			}
+			tc.check(t, img)
+		})
+	}
+}
+
 
 // L1970: exercise BackgroundAlpha through the production filterRes path when
 // both the device surface and the filter region have non-zero origins.
