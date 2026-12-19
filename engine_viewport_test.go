@@ -22593,3 +22593,53 @@ func TestNestedSVGObjectBoundingBoxMaskAndFilterRegionEquivalence(t *testing.T) 
 		t.Fatal("nested SVG objectBoundingBox Mask and Filter region differ from equivalent flattened geometry with viewport clipping")
 	}
 }
+
+
+// L2051: Filter output is clipped and then masked on the same nested SVG
+// target. The flattened reference makes the nested viewport and child clip
+// explicit so their intersection can be compared at the raster boundary.
+func TestNestedSVGFilterClipPathMaskCompositionOrder(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<filter id="edge-blur" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse"
+					x="-0.25" y="-0.25" width="1.5" height="1.5">
+					<feGaussianBlur stdDeviation="2"/>
+				</filter>
+				<mask id="edge-mask" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="-0.1" y="-0.1" width="1.2" height="1.2" mask-type="alpha">
+					<rect x="0" y="0" width="0.68" height="1" fill="white"/>
+				</mask>
+				<clipPath id="child-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="14" y="10" width="25" height="18"/>
+				</clipPath>
+				<clipPath id="viewport-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="20" y="10" width="60" height="40"/>
+				</clipPath>
+				<clipPath id="flat-child-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="34" y="20" width="25" height="18"/>
+				</clipPath>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<g transform="translate(6 3) rotate(8 48 30)">
+		<svg x="20" y="10" width="60" height="40" viewBox="0 0 60 40" overflow="hidden">
+			<rect x="8.5" y="6.25" width="44.5" height="27.5" fill="red"
+				filter="url(#edge-blur)" clip-path="url(#child-clip)" mask="url(#edge-mask)"/>
+		</svg>
+	</g>`)
+	flattened := render(`<g transform="translate(6 3) rotate(8 48 30)">
+		<rect x="28.5" y="16.25" width="44.5" height="27.5" fill="red"
+			filter="url(#edge-blur)" clip-path="url(#flat-child-clip)" mask="url(#edge-mask)"/>
+	</g>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("nested Filter, ClipPath, and Mask composition differs from equivalent flattened geometry")
+	}
+}
