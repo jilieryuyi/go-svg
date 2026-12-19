@@ -726,3 +726,23 @@ This is a deterministic derivation from the current coefficient table and sampli
 - **Implementation status:** 0%. **Regression probes:** L2212/L2213/L2218/L2222 authored; not runtime-verified. **Acceptance:** 0%.
 - **Implementation sequence:** define the filter-effects-to-kernel-grid mapping from `primitiveUnits`, `kernelUnitLength`, and `filterRes`; create a budgeted alpha-height resampling surface; run normative Sobel tables on that grid; map normals/results back to destination pixels; account for allocation failure and cleanup; compare canonical affine fixtures with an independent renderer.
 - **Normative reference:** https://www.w3.org/TR/SVG11/filters.html#feDiffuseLighting (implicit pixel grid, resampling, and Sobel tables).
+
+
+#### L8 design checkpoint — coordinate contract (2026-12-20)
+
+The existing live filter invocation already exposes the two mappings needed for the design:
+
+- `primitiveUnitsTransform` maps primitive-unit coordinates to device coordinates.
+- `svgFilterRasterMatrix(rasterSpace, primitiveUnitsTransform)` composes the active filterRes device-to-raster mapping with that transform. Its result is the primitive-unit-to-current-filter-raster matrix used by the current lighting dispatch.
+
+The replacement lighting sampler must not infer implicit-grid edge classes from `src.Bounds()`. Define a separate kernel-grid coordinate space:
+
+1. Let `P` be primitive-unit-to-device and `Q` be device-to-active-filter-raster. The existing `R = Q·P` maps primitive-unit coordinates to the current filter raster.
+2. Define kernel lattice coordinates in primitive units with spacing `kernelUnitX` and `kernelUnitY`. The lattice origin and pixel-center convention must be derived from the SVG filter-effects coordinate system, not copied from the current raster's origin.
+3. Resample the alpha height input from the active filter raster onto this lattice. The lattice's finite working extent must cover the filter region after inverse mapping through `P`; a conservative rectangular envelope may be used for allocation, while samples outside the actual region remain transparent.
+4. Classify interior/edge/corner positions against the lattice extent and apply the normative SVG 1.1 Sobel table there.
+5. Resample the resulting normal/lighting field back to the active filter raster before primitive-region clipping and final filterRes-to-device composition.
+
+Important coordinate distinction: `kernelUnitLength` spacing is in primitive units, while `filterRes` controls the active intermediate raster density. Treating either as a replacement for the other is incorrect. Do not assume that the current direct transformed-tap method is equivalent for fractional, rotated, reflected, or sheared mappings.
+
+**Still unresolved before implementation:** exact lattice-origin/pixel-center alignment at fractional filter-region origins; how the specification's implicit grid behaves when a transformed filter region is a parallelogram; whether edge tables are applied at the clipped filter-region boundary or the finite resampled input's actual support; and reference-renderer interpolation behavior. Resolve these with targeted fixtures before committing to a production sampler.
