@@ -323,3 +323,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Corrected the expected rectangle from (71,34)-(77,48) to (73,34)-(79,48). This fixes a test expectation error; it does not change renderer behavior.
 - **Status:** corrected source committed; execution and CI remain pending because the GitHub Actions queue has not started the test job.
 - **Next:** L2174 — independently derive transformed partial-component cases for non-uniform scale/skew, then add only expectations verified from the full matrix composition.
+
+
+## L2173 follow-up — Restore matrix-consistent expected bounds
+
+- Re-audited the full composed mapping: device x = 80 - 15*v and device y = 10 + 30*u. Explicit x=0.8 plus inherited y=0.2, width≈0.4667, height=0.4 therefore maps to x=[71,77], y=[34,48].
+- The intermediate L2173 correction to x=[73,79] was itself incorrect; restored the mathematically consistent `image.Rect(71, 34, 77, 48)` assertion.
+- L2174 audit found existing grouped coverage for rotated/non-uniform transforms and skew (`TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsComposeRotatedNonUniformTransform`, `TestSVGFilterPartialPrimitiveDefaultsMapThroughSkew`, and `TestSVGFilterObjectBoundingBoxPartialDefaultsMapThroughNonUniformTargetTransform`). Avoided duplicating these cases; next work should inspect their assertions and identify a distinct uncovered interaction.
+- **Status:** source expectation corrected and committed; runtime/CI remains pending due to Actions jobs queued without runner assignment.

@@ -20710,3 +20710,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Corrected the rotated objectBoundingBox regression's expected device rectangle after independently recomputing the transform; expected bounds are now `(73,34)-(79,48)`.
 - L2173 source expectation is corrected; runtime/CI still pending.
 - L2174 remains gated on independently calculated inverse/forward transform expectations for non-uniform scale and skew; do not add guessed pixel bounds.
+
+
+## L2174 audit refinement
+
+- Existing tests already exercise partial primitive defaults under skew, non-uniform scaling, and a rotated/non-uniform combination. Do not add duplicate cases merely to advance the work number.
+- L2173's expected bounds were re-derived from the full composed matrix and restored to `(71,34)-(77,48)`; execution remains pending.
+- Next: inspect test overlap and extend a genuinely distinct combination (for example clipped input bounds plus skewed objectBoundingBox mapping), with independently derived corner bounds.

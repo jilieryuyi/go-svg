@@ -15431,3 +15431,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 - Re-derived the rotated rectangle after applying explicit normalized x and inverse-mapped inherited y/width/height. The correct outward-rounded device bounds are `image.Rect(73, 34, 79, 48)`.
 - Corrected the regression's expected value. Runtime/CI and independent-renderer verification remain pending; the case is not yet counted as passing conformance evidence.
+
+
+## L2173 matrix re-audit
+
+- Recomputed the actual composed objectBoundingBox mapping: `x_device = 80 - 15*v`, `y_device = 10 + 30*u`. With explicit `x=0.8` and inherited `y=0.2`, `width≈0.4667`, `height=0.4`, the correct outward-rounded result is `image.Rect(71, 34, 77, 48)`.
+- Reverted the intervening incorrect expectation change. This remains pending execution; it is not claimed as verified conformance.

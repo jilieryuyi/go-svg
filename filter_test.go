@@ -51833,7 +51833,7 @@ func TestSVGFilterObjectBoundingBoxPartialPrimitiveDefaultsUnderRotation(t *test
 	// x=0.8 is explicit; inherited y/width/height are derived from the
 	// inverse-mapped input rectangle. Transforming the resulting bounds
 	// gives device x=[71,77], y=[34,48].
-	want := image.Rect(73, 34, 79, 48)
+	want := image.Rect(71, 34, 77, 48)
 	if got != want {
 		t.Fatalf("partial objectBoundingBox region under rotation = %v, want %v", got, want)
 	}
