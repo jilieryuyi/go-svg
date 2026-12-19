@@ -4360,3 +4360,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: the secondary input to `feDisplacementMap` is sampled at each output coordinate. Where the named map input has no committed pixels, the map sample is transparent black; samples immediately inside and outside the producer subregion must therefore select the corresponding channel-derived displacement values without bleeding across the subregion boundary.
 - Added a grouped pixel-level regression in the existing `filter_test.go`, covering left/right/top/bottom edges, both channel selectors, non-zero scale, and the transparent exterior of the map producer region.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2066 — Fractional DisplacementMap producer-region crop equivalence
+
+- Clause focus: a partial viewport must not change the result of a displacement map whose named secondary input has a fractional primitive subregion. Region propagation and map sampling must agree with the corresponding pixels of a full rendering.
+- Added a public-render pixel-for-pixel crop regression using a fractional `feFlood` map producer, non-zero scale, and explicit channel selectors.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
