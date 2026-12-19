@@ -3171,3 +3171,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Scope is deliberately narrow: this locks the current left-edge coefficient table and fractional transparent-outside interpolation behavior for this fixture. It does not establish full SVG implicit-grid/resampling conformance and is not evidence that the general affine issue is resolved.
 - **Plan status:** test/reference authored 100%; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; renderer comparison 0%; conformance acceptance 0%.
 - **Next:** obtain an Actions runner and execute the focused Lighting tests. If the fixture passes, use it as a sampler control while separately testing the normative implicit kernel-grid resampling behavior. If it fails, inspect the actual Go assertion before changing production code.
+
+
+## 2026-12-20 — L2223 weighted-support fixture range review
+
+- Reviewed the new fixture's generated alpha range and adjusted its polynomial so every source alpha remains within the intended 8-bit range. This avoids accidental uint8 wraparound becoming an unintended discontinuity in the test field.
+- No production code changed; all related Lighting coverage remains grouped in `filter_test.go`.
+- **Plan status:** fixture range review 100%; Go formatting/execution 0%; CI 0%; renderer comparison 0%; acceptance 0%.
