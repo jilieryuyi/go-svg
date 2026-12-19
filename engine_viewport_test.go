@@ -20470,3 +20470,45 @@ func TestSVGMarkerDescendantClipMaskAndFilterEffects(t *testing.T) {
 		if !painted { t.Errorf("Marker %s effect suppressed all Marker and path paint", name) }
 	}
 }
+
+
+// L2004: nested SVG overflow is resolved on the nested viewport itself.
+// Explicit visible permits descendant paint outside the viewport; hidden
+// clips it. CSS declarations override the presentation attribute.
+func TestNestedSVGViewportOverflowClipsDescendantPaint(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="10">
+		<svg x="4" y="2" width="4" height="4" %s>
+			<rect x="-2" y="0" width="8" height="4" fill="red"/>
+		</svg>
+	</svg>`
+	cases := []struct {
+		name, attrs string
+		wantOutside bool
+	}{
+		{name: "overflow visible attribute", attrs: `overflow="visible"`, wantOutside: true},
+		{name: "overflow hidden attribute", attrs: `overflow="hidden"`},
+		{name: "overflow visible CSS", attrs: `style="overflow:visible"`, wantOutside: true},
+		{name: "overflow hidden CSS", attrs: `style="overflow:hidden"`},
+		{name: "CSS visible overrides hidden presentation attribute", attrs: `overflow="hidden" style="overflow:visible"`, wantOutside: true},
+		{name: "CSS hidden overrides visible presentation attribute", attrs: `overflow="visible" style="overflow:hidden"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			markup := fmt.Sprintf(document, tc.attrs)
+			img, err := Render([]byte(markup), Options{Width: 14, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(nested SVG %s): %v", tc.attrs, err)
+			}
+			outside := img.RGBAAt(3, 4).R > 200 && img.RGBAAt(3, 4).A > 0
+			if outside != tc.wantOutside {
+				t.Fatalf("paint outside nested viewport at (3,4) = %v, want %v; pixel=%#v", outside, tc.wantOutside, img.RGBAAt(3, 4))
+			}
+			if got := img.RGBAAt(5, 4); got.R < 200 || got.A == 0 {
+				t.Fatalf("paint inside nested viewport at (5,4) = %#v, want opaque red", got)
+			}
+			if got := img.RGBAAt(8, 4); got.R > 200 && got.A > 0 && !tc.wantOutside {
+				t.Fatalf("hidden nested viewport leaked paint beyond its right edge at (8,4): %#v", got)
+			}
+		})
+	}
+}
