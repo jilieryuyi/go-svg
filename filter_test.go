@@ -51595,3 +51595,22 @@ func TestFeImageUsesFinalDuplicateIDTarget(t *testing.T) {
 		t.Fatalf("feImage pixel = %#v, want opaque blue from final duplicate ID target", got)
 	}
 }
+
+
+// L2153: when multiple Filters share an ID, the final document target
+// supplies the filter primitives.
+func TestDuplicateFilterIDUsesFinalResource(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<filter id="shared" x="0" y="0" width="8" height="4" filterUnits="userSpaceOnUse"><feFlood flood-color="blue"/></filter>
+			<filter id="shared" x="0" y="0" width="8" height="4" filterUnits="userSpaceOnUse"><feFlood flood-color="lime"/></filter>
+		</defs>
+		<rect width="8" height="4" fill="red" filter="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render duplicate Filter resources: %v", err) }
+	got := img.RGBAAt(4, 2)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("final Filter target was not used: %#v, want opaque lime flood", got)
+	}
+}
