@@ -48752,8 +48752,6 @@ func TestSVGFilterCompositeAndDisplacementMapNamedInputUnionsRender(t *testing.T
 	tests := []struct {
 		name string
 		primitive string
-		left color.RGBA
-		right color.RGBA
 	}{
 		{
 			name: "composite over retains disjoint operands",
