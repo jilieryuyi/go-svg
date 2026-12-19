@@ -52787,3 +52787,36 @@ func TestSVGFilterLightingSingletonDimensionRespectsTransformedKernelAxes(t *tes
 		t.Fatalf("identity singleton normal = %#v, want a non-flat -Y-facing normal", identityNormal)
 	}
 }
+
+
+// L2210: singleton raster fallbacks must be symmetric across axes and retain
+// fractional/sheared kernel offsets that still have support inside the image.
+func TestSVGFilterLightingSingletonKernelAxisSymmetryAndShear(t *testing.T) {
+	row := image.NewRGBA(image.Rect(0, 0, 3, 1))
+	for x, alpha := range []uint8{0, 128, 255} {
+		row.SetRGBA(x, 0, color.RGBA{A: alpha})
+	}
+	rotation := matrix{a: 0, b: 1, c: -1, d: 0}
+	rowNormal, err := svgFilterSurfaceNormalForTransform(row, 1, 0, 1, 1, 1, rotation)
+	if err != nil {
+		t.Fatalf("rotated singleton-row normal: %v", err)
+	}
+	if rowNormal.x <= 0.1 || math.Abs(rowNormal.y) > 1e-12 || rowNormal.z <= 0 {
+		t.Fatalf("rotated singleton-row normal = %#v, want a non-flat +X-facing normal", rowNormal)
+	}
+
+	column := image.NewRGBA(image.Rect(0, 0, 1, 3))
+	for y, alpha := range []uint8{0, 128, 255} {
+		column.SetRGBA(0, y, color.RGBA{A: alpha})
+	}
+	shear := matrix{a: 0.25, b: 1, c: 0.5, d: 0.25}
+	shearNormal, err := svgFilterSurfaceNormalForTransform(column, 0, 1, 1, 0.5, 0.5, shear)
+	if err != nil {
+		t.Fatalf("sheared fractional-kernel singleton normal: %v", err)
+	}
+	if math.Abs(shearNormal.x) < 0.05 || math.Abs(shearNormal.y) < 0.05 ||
+		shearNormal.z <= 0 || !finiteMatrixValue(shearNormal.x) ||
+		!finiteMatrixValue(shearNormal.y) || !finiteMatrixValue(shearNormal.z) {
+		t.Fatalf("sheared singleton normal = %#v, want finite non-flat components on both axes", shearNormal)
+	}
+}
