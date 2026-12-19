@@ -21623,3 +21623,42 @@ func TestClipPathNestedSVGViewBoxMatchesEquivalentGroupTransform(t *testing.T) {
 		t.Fatal("nested SVG viewBox mapping differs from the equivalent translated/scaled Group inside clipPath")
 	}
 }
+
+
+// L2031: nested SVG viewport overflow clipping is independent of the
+// ClipPath resource boundary; the default and explicit hidden modes agree,
+// while visible overflow exposes geometry beyond the nested viewport.
+func TestClipPathNestedSVGViewportOverflowClipping(t *testing.T) {
+	render := func(overflow string) *image.RGBA {
+		t.Helper()
+		overflowAttr := ""
+		if overflow != "" {
+			overflowAttr = ` overflow="` + overflow + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+			<defs>
+				<clipPath id="clip">
+					<svg x="20" y="10" width="30" height="20" viewBox="0 0 30 20"` + overflowAttr + `>
+						<rect x="-10" y="0" width="50" height="20"/>
+					</svg>
+				</clipPath>
+			</defs>
+			<rect width="100" height="60" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(nested SVG overflow %q): %v", overflow, err)
+		}
+		return img
+	}
+
+	defaultOverflow := render("")
+	hiddenOverflow := render("hidden")
+	if !bytes.Equal(defaultOverflow.Pix, hiddenOverflow.Pix) {
+		t.Fatal("nested SVG default overflow does not match explicit overflow hidden inside clipPath")
+	}
+	visibleOverflow := render("visible")
+	if bytes.Equal(defaultOverflow.Pix, visibleOverflow.Pix) {
+		t.Fatal("nested SVG overflow visible did not expose geometry outside its viewport inside clipPath")
+	}
+}
