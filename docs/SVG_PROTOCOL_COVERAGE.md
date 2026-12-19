@@ -13891,3 +13891,14 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Not yet wired into `applySVGFilter`:** source/result surfaces and their bookkeeping remain device-space; switching only region calculations would mix coordinate spaces. Positive `filterRes` remains explicitly rejected.
 - Status: raster input/region adapters 100%; applySVGFilter invocation wiring 0%; raster source/result surfaces 0%; primitive pixel operations and offsets 0%; final device composite 0%; gofmt/compile/test/vet/browser comparison 0%.
 - Next L1940: create one invocation-scoped raster execution context and migrate source/current/named result surfaces plus their regions atomically.
+
+
+## L1940 — FilterRes invocation ownership
+
+- Added an invocation-scoped state container for raster SourceGraphic, lazy SourceAlpha, CURRENT, named result surfaces and regions, primitive-count enforcement, and cleanup ownership.
+- SourceGraphic is materialized through the shared temporary-pixel budget. Named results remain owned until invocation close, and unresolved/forward references fall back to CURRENT.
+- Primitive commits validate the raster surface and region before mutating invocation state; cleanup releases all owned surfaces in reverse allocation order and is idempotent.
+- Focused lifecycle regressions are grouped in the existing `filter_test.go`.
+- **Not integrated into `applySVGFilter`:** positive `filterRes` remains explicitly rejected. The current primitive execution path is still device-space; this helper is not protocol support.
+- Status: invocation state 100%; helper regression authoring 100%; applySVGFilter integration 0%; primitive operations/regions migration 0%; final device composite 0%; compile/test/vet/reference comparison 0%; formal SVG 1.1 acceptance 0%.
+- Next L1941: migrate SourceGraphic and primary input lookup into the invocation state while retaining the no-filterRes device-space path.
