@@ -13372,3 +13372,14 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Execute focused cross-kind depth/retry tests and related Mask/Filter boundary tests.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### Mask-to-Filter nested failure scope accounting (L1886)
+- [x] Reuse `TestFilterMaskClipFailureUnwindsAllScopesAndCanRetry`, whose target enters a Mask scope before rendering a nested Filter.
+- [x] Assert the render-wide `activeReferenceScopes` counter returns to zero after the nested Filter primitive fails.
+- [x] Repair the Filter primitive and retry with the same Mask/Filter node graph and budget.
+- [x] Assert the aggregate scope counter also returns to zero after successful retry, alongside existing per-kind stack and temporary-pixel checks.
+- [x] Keep the regression in `filter_test.go`; no production change or new test file.
+- [ ] Execute focused Mask-to-Filter failure/retry tests and the complementary Filter-to-Mask composition tests.
+
+Protocol acceptance remains pending runtime validation.
