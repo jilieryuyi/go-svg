@@ -5151,3 +5151,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - The Filter Effects gap matrix now records the already-authored grammar, numeric-domain, type, interpolation, alpha, and region coverage for feColorMatrix as Authored; unverified. This is a documentation status correction, not acceptance.
 - Latest source/test HEAD before this ledger note: `c70833f3f974dc8449835dc21c47036d8d3643b1`. Exact-head Go Actions status at inspection: #17848 queued with zero jobs exposed; #17847 pending. No Test/Vet logs exist.
 - Repository compilation, gofmt, focused/full tests, vet, race/resource checks, independent renderer comparison, and clause acceptance remain unverified. No protocol coverage percentage changes.
+
+
+## L2252 — feComponentTransfer empty tableValues distinction (2026-12-20)
+
+- SVG 1.1 Second Edition §15.11 defines an empty `tableValues` list for `type="table"` as identity. A `discrete` transfer uses n listed values to define n steps; an empty list cannot define a discrete step function.
+- Existing parser behavior was already correct: `table` empty => identity; `discrete` empty => validation error. Three test groups in `filter_test.go` incorrectly expected both types to be identity, contradicting both the parser and another existing discrete-rejection test.
+- Corrected the grouped tests only; implementation remains unchanged. No new test file.
+- feComponentTransfer gap matrix now records authored coverage as Authored; unverified. Runtime test execution and independent renderer comparison remain outstanding.
+- Test commit: `7b6687a453ac51f393fbea95b4d954cca8e85ddf`. Exact-head Actions #17853 was pending at initial inspection; latest exact-head status must be rechecked after documentation commits. No protocol percentage or clause acceptance changes.
