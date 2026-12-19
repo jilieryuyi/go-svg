@@ -171,7 +171,7 @@ func svgNodeLocalFragmentReference(node *svgNode, raw string) string {
 // url() paint-server reference. The CSS tokenizer remains responsible for
 // extracting the URL token; this helper decides whether its fragment belongs
 // to the current SVG document.
-func svgNodeGradientReference(node *svgNode, raw string) string {
+func svgNodeCSSURLReference(node *svgNode, raw string) string {
 	if node == nil {
 		return ""
 	}
