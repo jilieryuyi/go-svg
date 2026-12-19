@@ -15706,3 +15706,13 @@ The current implementation maps kernel offsets through the affine transform whil
 
 - Added public render comparisons for `over` and `lighter` under default linearRGB versus explicit sRGB, covering alpha compositing, additive blending, and output channel clamping.
 - Test: `TestSVGFeCompositeHonorsColorInterpolationFilters`; commits `53526820b5f90513575b959f6d94b8cbecc50a34`, `f78d18ea91e9a6f035bc7749a85173817561fb2c`. Runtime verification pending.
+
+
+## 2026-12-20 — L45 feComposite arithmetic component semantics
+
+- Audited feComposite operator=arithmetic against Filter Effects §9.8: the polynomial is evaluated independently for R, G, B, and A, and each channel is clamped to [0,1]. Unlike Porter-Duff operators, arithmetic output must not be forced back into the premultiplied RGB<=alpha invariant.
+- Added two grouped regressions to the existing filter_test.go: a negative-coefficient case whose valid RGB outputs exceed its independently calculated alpha, and an sRGB/linearRGB round trip preserving non-zero RGB values when alpha is zero (a possible arithmetic intermediate).
+- No production change was justified by this source audit; current compositeFilterSurfaces already clamps arithmetic channels independently, and convertFilterSurfaceColorSpace has explicit zero-alpha preservation.
+- Test commit: 74c43c7c5976ad44079b589b7aa9d6f881de1d3e.
+- Status: normative/source audit 100%; regression authoring 100%; runtime execution 0%; full Go tests/vet/race 0%; independent renderer comparison 0%; feComposite arithmetic acceptance remains open.
+- Next: execute both new regressions and the complete Filter Effects test group; if CI starts, inspect Test and Vet job logs before further source changes. Then compare arithmetic cases with a browser/reference renderer, especially negative coefficients, transparent RGB, and linearRGB/sRGB transitions.
