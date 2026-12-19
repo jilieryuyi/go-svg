@@ -8227,7 +8227,10 @@ func parseDashArrayWithViewportPathLength(raw string, parent svgStyle) ([]float6
 	if depth != 0 || !flush(len(raw)) || len(values) == 0 { return nil, nil, nil }
 	sum := 0.0
 	for _, value := range values { sum += value; if !finiteMatrixValue(sum) { return nil, nil, nil } }
-	if sum <= 0 { return nil, nil, nil }
+	// A valid all-zero list is not an invalid declaration: SVG defines it
+	// as an undashed solid stroke. Keep the zero entries so cascade validation
+	// accepts it and splitDashRuns can apply the solid-path rule.
+	if sum < 0 { return nil, nil, nil }
 	if len(values)%2 == 1 {
 		values = append(values, values...)
 		scaleEntries = append(scaleEntries, scaleEntries...)
