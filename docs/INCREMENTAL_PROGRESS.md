@@ -2916,8 +2916,8 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 ## 2026-12-20 — L2197 unrestricted finite distant-light elevation
 
 - **Finding:** SVG 1.1 §15.8.2 defines `feDistantLight.elevation` as `<number>` without a stated ±90° restriction. The specified direction formula uses sine and cosine, so finite values outside that interval remain meaningful.
-- **Implementation:** commits `7b8eda` and `46a2697` remove the parser and runtime range checks. Commit `f5638c2` reduces finite azimuth/elevation modulo 360 before converting to radians, avoiding intermediate overflow for very large finite degree values.
-- **Regression:** commits `d7d3acb`, `9760b5b`, and `146fc60` add grouped parser acceptance for -120°, 120°, 450°, and 1e308; verify periodic direction equivalence; retain rejection of non-finite NaN; and assert huge finite values yield a finite unit vector.
+- **Implementation:** commits `7b8eda` and `46a2697` remove the parser and runtime range checks. Commit `f5638c2` reduces finite azimuth/elevation modulo 360 before converting to radians, avoiding intermediate overflow for very large finite degree values. Commit `6fd29f9` exempts only distant-light azimuth/elevation from the generic 1e6 spatial numeric safety cap; non-finite values remain invalid.
+- **Regression:** commits `d7d3acb`, `9760b5b`, `146fc60`, and `b60df75` add grouped parser acceptance for -120°, 120°, 450°, and 1e308 in elevation, plus -1e308 azimuth; verify periodic direction equivalence; retain rejection of non-finite NaN; and assert huge finite values yield a finite unit vector.
 - **Files:** existing `filter_lighting_parse.go`, `filter_lighting_geometry.go`, and `filter_test.go`; no new files.
 - **Plan status:** implementation 100%; regression authoring 100%; standalone Go math smoke-check 100%; gofmt/whole-package compile 0%; focused/full tests 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
 - **CI:** prior latest run #17373 (`50512655912`) remained queued; L2197 source/test commits trigger later runs. Verify the newest run after documentation commit. Queued does not mean pass.
