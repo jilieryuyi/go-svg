@@ -1146,3 +1146,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The adapters do not yet change `applySVGFilter`; all existing execution surfaces remain device-space and non-zero filterRes is still rejected.
 - **Progress:** primitive region/input adapters 100%; applySVGFilter wiring 0%; raster source/result surfaces 0%; primitive pixel ops/offsets 0%; final device composite 0%; verification 0%; formal filterRes acceptance 0%.
 - **Next:** L1940 — invocation-scoped raster execution context and atomic migration of source/current/named surfaces plus regions.
+
+
+## L1940 — Invocation-scoped SVG filter raster state
+
+- Added `svgFilterRasterInvocation` as the owner of one filterRes execution's SourceGraphic, lazy SourceAlpha, CURRENT surface/region, named-result surfaces/regions, primitive count, and release callbacks.
+- Added constructor materialization through the existing render-wide temporary-pixel budget; failed materialization does not leave a reservation behind.
+- Added lookup semantics for SourceGraphic, SourceAlpha, named results, and unresolved/forward results (fallback to CURRENT).
+- Added atomic primitive-result commit validation and idempotent reverse-order cleanup. The 32-primitive limit is enforced by the invocation state.
+- Added grouped lifecycle tests to the existing `filter_test.go`, including alpha-only pixels, named-result retention, forward-reference fallback, invalid-commit atomicity, missing SourceGraphic handling, and complete budget release.
+- **Important boundary:** `applySVGFilter` is not migrated yet and still explicitly rejects non-zero `filterRes`. This increment establishes invocation ownership; it does not enable filterRes rendering.
+- **Progress:** invocation state/ownership 100%; helper regression authoring 100%; applySVGFilter migration 0%; primitive raster allocation/operations 0%; final device composite 0%; gofmt/compile/runtime tests/vet/browser comparison 0%; formal acceptance 0%.
+- **Next L1941:** migrate the filter's SourceGraphic and primary input lookup to the invocation object while preserving the current device-space path when filterRes is absent.
