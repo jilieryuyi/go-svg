@@ -1988,3 +1988,19 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2061 — Multi-input partial dependency propagation
+
+- Added `TestSVGFilterMultiInputPartialDependencyUsesBothProducerSubregions` to the existing `filter_test.go`.
+- Exercises the reverse dependency planner for a partial `feComposite` output: both named-result producers must be requested, and each request must be intersected with that producer's committed primitive subregion.
+- This complements existing end-to-end SVG render regressions for multi-input primitives and the L2060 input-union helper test. It specifically closes the analysis-side gap rather than merely repeating helper-level union assertions.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2062:** compare partial-region rendering with full rendering cropped to the same requested rectangle for multi-input chains, including a downstream named-result consumer.
+
+
+### L2061 verification update
+
+- Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- Existing end-to-end rendering tests remain source-level evidence only until executed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
