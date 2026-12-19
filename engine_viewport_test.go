@@ -21069,7 +21069,7 @@ func TestClipPathInheritsFromResourceAncestorsNotReferencingElement(t *testing.T
 // inherited into the resource subtree.
 func TestClipPathResourceAndChildClipPathComposition(t *testing.T) {
 	t.Run("clip-path on clipPath intersects aggregate silhouette", func(t *testing.T) {
-		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
 			<defs>
 				<clipPath id="restrict" clipPathUnits="userSpaceOnUse">
 					<rect x="1" y="1" width="3" height="4"/>
@@ -21079,7 +21079,7 @@ func TestClipPathResourceAndChildClipPathComposition(t *testing.T) {
 				</clipPath>
 			</defs>
 			<rect width="12" height="6" fill="blue" clip-path="url(#clip)"/>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(src, Options{Width: 12, Height: 6})
 		if err != nil {
 			t.Fatalf("Render(clipPath-level clip-path): %v", err)
@@ -21095,7 +21095,7 @@ func TestClipPathResourceAndChildClipPathComposition(t *testing.T) {
 	})
 
 	t.Run("child clip-path is applied before sibling OR", func(t *testing.T) {
-		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
 			<defs>
 				<clipPath id="childLimit" clipPathUnits="userSpaceOnUse">
 					<rect x="2" y="1" width="2" height="4"/>
@@ -21106,7 +21106,7 @@ func TestClipPathResourceAndChildClipPathComposition(t *testing.T) {
 				</clipPath>
 			</defs>
 			<rect width="12" height="6" fill="blue" clip-path="url(#clip)"/>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(src, Options{Width: 12, Height: 6})
 		if err != nil {
 			t.Fatalf("Render(child clip-path before OR): %v", err)
@@ -21126,7 +21126,7 @@ func TestClipPathResourceAndChildClipPathComposition(t *testing.T) {
 	})
 
 	t.Run("clipPath does not inherit ancestor clip-path", func(t *testing.T) {
-		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
 			<defs>
 				<clipPath id="ancestorLimit" clipPathUnits="userSpaceOnUse">
 					<rect x="7" y="1" width="3" height="4"/>
@@ -21138,7 +21138,7 @@ func TestClipPathResourceAndChildClipPathComposition(t *testing.T) {
 				</g>
 			</defs>
 			<rect width="12" height="6" fill="blue" clip-path="url(#clip)"/>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(src, Options{Width: 12, Height: 6})
 		if err != nil {
 			t.Fatalf("Render(clipPath ancestor clip-path isolation): %v", err)
