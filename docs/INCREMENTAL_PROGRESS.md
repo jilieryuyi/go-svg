@@ -1448,3 +1448,8 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source-path audit and regression authoring complete; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime assertions 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** only zero-scale singular transforms are authored here. Near-singular matrices, nested transform composition, transformed-target cache behavior through filterRes, and differential renderer checks remain open.
 - **Next L1987:** add a public-render integration case for one contextual Pattern reused by targets with distinct affine transforms and distinguishable objectBoundingBox content; inspect nested transform composition without duplicating existing matrix-key unit tests.
+
+### L1986 verification update
+
+- GitHub Actions push run [50465386182](https://github.com/jilieryuyi/go-svg/actions/runs/50465386182) completed with failure under the repository's existing CI workflow.
+- As in prior increments, package-level verification is blocked by the unresolved `github.com/jilieryuyi/svg2image` import in `cmd/svg2image/main.go`; the L1986 runtime assertions are not verified.
