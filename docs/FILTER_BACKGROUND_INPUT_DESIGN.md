@@ -1,6 +1,6 @@
 # SVG Filter Background Inputs Design
 
-Status: design only; BackgroundImage and BackgroundAlpha remain unsupported at runtime.
+Status: architecture proposal retained for historical rationale; its original 'unsupported at runtime' status is superseded by the Phase C implementation. BackgroundImage and BackgroundAlpha now have source-level input-resolution/materialization paths, but remain unaccepted pending executed tests and independent SVG 1.1 renderer comparison.
 
 ## Why these inputs need a renderer-level change
 
