@@ -19680,3 +19680,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Implementation:** remove the incorrect early bypass that treated a `display:none` clipPath as unavailable.
 - **Tests:** add two display applicability cases and a `clip-rule:evenodd` inheritance case to `engine_viewport_test.go`; no new test file.
 - **Status:** implementation and regression source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+
+### L2013 — ClipPath child visibility and display contribution
+
+- **Plan:** enforce SVG 1.1 §14.3.5: child geometry made invisible by \`display\` or \`visibility\` contributes no silhouette. Test \`display:none\`, \`visibility:hidden\`, and \`visibility:collapse\`; separately test visibility on a \`use\` instance, including a child override of inherited hidden visibility.
+- **Tests:** add focused raster regressions to the existing \`engine_viewport_test.go\`; no new test file.
+- **Status:** regression source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
