@@ -4063,3 +4063,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - The consolidated regression compares nested and flattened renderings. The first four viewport levels map to (104,82), 48x32; the fifth maps through viewBox origin (2,1) to (208,164), 96x64; the ancestor transform produces (314,165), 144x64.
 - Full pixel equality, visible Pattern paint, and transparent exterior samples are asserted in `filter_test.go`.
 - **Evidence state:** Authored — source committed, runtime evidence pending. Formatting, compilation, execution, and independent-renderer comparison remain outstanding; this clause is not Accepted.
+
+
+## L2003 — Six-level nested viewport composition
+
+- Clause focus: cumulative mapping across six nested SVG viewport boundaries, including a negative innermost viewBox origin, mixed positive nonzero outer origins, independent scaling, and ancestor transform-list composition while contextual Pattern FillPaint is materialized through positive `filterRes`.
+- The consolidated `filter_test.go` regression compares nested and flattened renderings. The first five viewport levels map to (208,164), 96x64; the sixth maps through viewBox origin (192,128) to (12,20), 48x32; the ancestor transform produces (20,21), 72x32.
+- Full pixel equality, visible Pattern paint, and transparent exterior samples are asserted.
+- **Evidence state:** Authored — source committed, runtime validation pending. Formatting, compilation, execution, and independent-renderer comparison remain outstanding; this clause is not Accepted.
