@@ -14255,3 +14255,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - General Gradient/Pattern tests already cover href cycles, missing targets, template inheritance, and local template-attribute overrides; this increment targets their integration with filterRes rather than duplicating those general tests.
 - **Coverage status:** selected source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%.
 - **Not covered:** Gradient invalid units, invalid `patternContentUnits`, StrokePaint parity, external references, and every local-override combination.
+
+## L1983 — filterRes StrokePaint and invalid-unit evidence
+
+- Added `TestSVGFilterPositiveFilterResStrokePaintServerFallbackAndInvalidUnits` in the existing `filter_test.go`.
+- StrokePaint cases cover missing optional Gradient/Pattern href targets, cyclic href chains, invalid `gradientUnits` (initial objectBoundingBox), and invalid `patternContentUnits` (initial userSpaceOnUse).
+- Together with L1982, this supplies authored FillPaint and StrokePaint integration cases for selected href and invalid-unit behaviors.
+- **Coverage status:** source audit and test authoring complete for selected cases; gofmt, compilation, focused/full runtime tests, independent renderer, and acceptance remain unverified.
+- **Not covered:** all coordinate systems, transform families, external references, and full paint-server conformance.
