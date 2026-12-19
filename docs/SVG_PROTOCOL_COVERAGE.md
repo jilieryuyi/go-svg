@@ -14895,3 +14895,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Public Render subtests cover R, G, B, and A selectors. Each selected channel is active within the named map's `[3,5)×[0,3)` primitive subregion and zero outside it; the A case uses opaque black to isolate alpha from RGB.
 - Opposite displacement outcomes are checked on both sides of the subregion using a grayscale source ramp with repeated rows.
 - Evidence: source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
+
+
+## L2099 — Fractional DisplacementMap sampling at map-subregion edge
+
+- Added `TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge` in the existing `filter_test.go`.
+- The test uses `scale=1`, red=191 within the named map producer subregion, and transparent black outside. It checks bilinear primary-image samples at fractional source coordinates x=1.5 and x=3.25 through expected gray values 36 and 78.
+- Evidence: source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
