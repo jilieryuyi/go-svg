@@ -15207,3 +15207,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Omitted `primitiveUnits` is compared pixel-for-pixel with explicit `userSpaceOnUse`; a second case verifies percentage-valued feImage primitive bounds in `objectBoundingBox` coordinates against a non-square target bounding box.
 - Evidence status: source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
 - Follow-up: L2142 independent-renderer comparison and additional non-zero-origin/non-uniform objectBoundingBox cases.
+## L2142 — translated objectBoundingBox primitive subregions
+
+- Extended the L2141 test in the existing `filter_test.go` with a translated target and non-square target geometry.
+- Requires the translated result to equal the original result shifted by the target's device-space translation, pixel-for-pixel.
+- The test helper returns `image.Image`, matching the renderer's public result type.
+- **Evidence state:** source committed; gofmt, compilation, focused runtime, full suite, same-document independent-renderer comparison, and acceptance pending. Not Accepted.
