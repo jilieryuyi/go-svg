@@ -946,3 +946,32 @@ func TestPatternHrefPercentEncodedFragmentInheritsTemplate(t *testing.T) {
 		t.Fatalf("encoded pattern href pixel = %#v, want opaque blue", got)
 	}
 }
+
+
+func TestParseDocumentBaseURIValidation(t *testing.T) {
+	for _, raw := range []string{"", "relative/path.svg", "https://example.test/a b.svg", "://bad"} {
+		if _, err := parseDocumentBaseURI(raw); err == nil { t.Errorf("parseDocumentBaseURI(%q) unexpectedly succeeded", raw) }
+	}
+	for _, raw := range []string{"https://example.test/a.svg", "urn:example:svg-document"} {
+		if _, err := parseDocumentBaseURI(raw); err != nil { t.Errorf("parseDocumentBaseURI(%q) error = %v", raw, err) }
+	}
+}
+
+func TestClassifyURIReferenceUsesCurrentDocumentIdentity(t *testing.T) {
+	const doc = "https://example.test/docs/main.svg"
+	tests := []struct { raw, base string; want uriReferenceKind; fragment string }{
+		{"#shape", doc, uriReferenceLocalFragment, "shape"},
+		{"#shape%2Done", doc, uriReferenceLocalFragment, "shape-one"},
+		{"#shape%252Done", doc, uriReferenceLocalFragment, "shape%2Done"},
+		{"other.svg#shape", doc, uriReferenceExternal, "shape"},
+		{"/other.svg#shape", doc, uriReferenceExternal, "shape"},
+		{"?version=2#shape", doc, uriReferenceExternal, "shape"},
+		{"#shape", "", uriReferenceLocalFragment, "shape"},
+		{"other.svg#shape", "", uriReferenceExternal, "shape"},
+		{"#bad%2", doc, uriReferenceInvalid, ""},
+	}
+	for _, tt := range tests {
+		got := classifyURIReference(tt.raw, tt.base, doc)
+		if got.kind != tt.want || got.fragment != tt.fragment { t.Errorf("classifyURIReference(%q) = {kind:%v fragment:%q}, want {%v %q}", tt.raw, got.kind, got.fragment, tt.want, tt.fragment) }
+	}
+}
