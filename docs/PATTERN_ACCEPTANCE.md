@@ -1088,3 +1088,12 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Extended `TestPatternOpacityUsesComputedCSSCascade` in existing `pattern_test.go` with important stylesheet versus normal inline declaration, `initial`, non-inherited `unset`, and `revert-layer` falling back to the presentation attribute.
 - This validates that the newly connected computed opacity path retains the generic CSS cascade's winner/rollback semantics; all new cases are authored but unexecuted.
 - **Status:** regression inventory extended; runtime, vet, race, and reference-renderer checks pending. Not Accepted.
+
+
+
+#### Explicit inherited Pattern opacity (2026-12-19)
+
+- A follow-up source audit found that the Pattern-definition collector reset each ancestor's computed opacity before descending. That is correct for ordinary non-inherited opacity behavior, but it erased the parent computed value needed by an explicit `opacity: inherit` on a referenced Pattern.
+- Removed that premature reset from the definition-collection context. `styleFor` continues to reset opacity for ordinary descendants and only copies the parent value for an explicit `inherit` keyword.
+- Added `TestPatternOpacityExplicitInheritUsesDefinitionParent` to existing `pattern_test.go`, using a Pattern under `defs opacity="0.5"` and asserting approximately 50% alpha.
+- **Status:** source and regression committed; execution, vet, race, and independent renderer comparison pending. Not Accepted.
