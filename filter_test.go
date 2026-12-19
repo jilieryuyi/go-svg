@@ -45301,3 +45301,38 @@ func TestSVGFilterRasterInvocationAllocatesSourceGraphicInOwnedSpace(t *testing.
 		t.Fatalf("reserved pixels after Close = %d, want 0", budget.usedPixels)
 	}
 }
+
+func TestSVGFilterRasterInvocationAllocatesPrimitiveOutputThroughRasterSpace(t *testing.T) {
+	deviceBounds := image.Rect(10, 20, 18, 26)
+	rasterBounds := image.Rect(2, 3, 14, 12)
+	space := svgFilterRasterSpace{
+		userBounds: deviceBounds, rasterBounds: rasterBounds,
+		userToRaster: identity(), rasterToUser: identity(),
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	budget := &temporarySurfaceBudget{}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	surface, release, err := invocation.allocateSurface()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := surface.Bounds(), rasterBounds; got != want {
+		release()
+		t.Fatalf("primitive output bounds = %v, want raster bounds %v", got, want)
+	}
+	if got, want := budget.usedPixels, rasterBounds.Dx()*rasterBounds.Dy(); got != want {
+		release()
+		t.Fatalf("reserved pixels = %d, want %d", got, want)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after release = %d, want 0", budget.usedPixels)
+	}
+	invocation.Close()
+}
