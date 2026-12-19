@@ -3631,3 +3631,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Audited the implemented Filter Effects primitive dispatch and structural validation against the README's supported-primitives inventory. The renderer and validation code include `feDiffuseLighting` and `feSpecularLighting`, with `feDistantLight`, `fePointLight`, and `feSpotLight` light-source children, but the README list omitted them.
 - Updated README to include both lighting primitives and all three light-source element names (commit c3450d5d230795d2588d49801c2342a39c0b4ac0). This is documentation accuracy only; it does not add runtime coverage or claim conformance acceptance.
 - Source-level inventory confirms this implementation area exists, but its numeric/visual behavior remains subject to executable tests and independent-renderer comparisons. SVG 1.1 coverage percentage remains unchanged.
+
+
+### L53 — Filter lighting implementation/test inventory audit (2026-12-20)
+
+- Re-audited `filter.go` dispatch and validation: both `feDiffuseLighting` and `feSpecularLighting` are recognized; supported light-source elements are `feDistantLight`, `fePointLight`, and `feSpotLight`.
+- Counted 223 `Test...` declarations in the existing `filter_test.go` whose names identify lighting, diffuse/specular lighting, or the three light-source families. The grouped file already exercises parsing/defaults, source alpha as height, color interpolation, affine transforms, surface normals, kernel units, primitive/filter regions, clipping/masks, spotlight cones, extreme finite coordinates, and public filter-pipeline paths. No new test files were added.
+- These are authored test declarations, not executed results. The latest Actions push run #17739 (ID 50534476818, head 876593e532fb3d55cd14e1435408e67d970d6b3d) remains `pending` with zero jobs at recheck; there are no Test/Vet logs. Therefore this audit improves inventory visibility only; it does not establish lighting conformance, independent-renderer parity, or a coverage percentage.
+- **Next:** once a runner job exists, run the focused lighting tests first, then the complete suite and vet. Prioritize observed divergences against a browser/reference renderer rather than adding more unexecuted cases.
