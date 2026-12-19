@@ -49338,7 +49338,7 @@ func TestDisplacementMapBilinearSamplingAcrossTransparentSourceEdges(t *testing.
 		t.Run(tc.name, func(t *testing.T) {
 			mapping := image.NewRGBA(bounds)
 			for x := bounds.Min.X; x < bounds.Max.X; x++ {
-				mapping.SetRGBA(x, bounds.Min.Y, color.RGBA{R: tc.mapRed, A: 255})
+				mapping.SetRGBA(x, bounds.Min.Y, color.RGBA{R: tc.mapRed, G: 128, A: 255})
 			}
 			dst := image.NewRGBA(bounds)
 			displacementMapRGBA(dst, source, mapping, 1, 0, 3)
@@ -49348,5 +49348,44 @@ func TestDisplacementMapBilinearSamplingAcrossTransparentSourceEdges(t *testing.
 				t.Fatalf("edge sample at x=%d = %#v, want %#v", tc.x, got, tc.want)
 			}
 		})
+	}
+}
+
+// L2089: public Render must interpolate partially transparent source pixels
+// in premultiplied-alpha space when a fractional displacement lands between
+// opaque red and half-transparent blue source samples.
+func TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs><filter id="fractional-premultiplied-source" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="#000080" result="map"/>
+			<feDisplacementMap in="SourceGraphic" in2="map" scale="1"
+				xChannelSelector="R" yChannelSelector="G"/>
+		</filter></defs>
+		<g filter="url(#fractional-premultiplied-source)">
+			<rect x="0" y="0" width="4" height="3" fill="#ff0000"/>
+			<rect x="4" y="0" width="1" height="3" fill="#0000ff" fill-opacity="0.5"/>
+			<rect x="5" y="0" width="4" height="3" fill="#00ff00" fill-opacity="0"/>
+		</g>
+	</svg>`
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 3
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render fractional displacement: %v", err)
+	}
+
+	// #000080 gives dx=-0.5. At destination x=4, the source footprint is
+	// half opaque red and half 50%-alpha blue. Premultiplied interpolation
+	// yields (R,B,A) approximately (170,85,191) after unassociation.
+	got := img.RGBAAt(4, 1)
+	for channel, check := range []struct {
+		name string
+		got  uint8
+		want int
+	}{{"red", got.R, 170}, {"green", got.G, 0}, {"blue", got.B, 85}, {"alpha", got.A, 191}} {
+		if delta := int(check.got) - check.want; delta < -3 || delta > 3 {
+			t.Errorf("%s at fractional sample = %d, want %d ±3 (pixel %#v)", check.name, check.got, check.want, got)
+		}
 	}
 }
