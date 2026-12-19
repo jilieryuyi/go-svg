@@ -3452,3 +3452,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added `TestApplyColorMatrixDoesNotClampArithmeticInputBeforeMatrix` to the existing `filter_test.go`. The fixture uses premultiplied-storage bytes [128,0,0,64] and a red-channel -1 offset; correct output is [64,0,0,64], while premature input clamping incorrectly yields transparent red.
 - **Status:** source audit and regression authored; Go execution, full test/vet/race, and independent renderer comparison remain unverified. This correction does not imply feColorMatrix or SVG protocol acceptance is complete.
 
+
+
+
+## 2026-12-20 — feComponentTransfer arithmetic-intermediate input boundary
+
+- Found the same premature upper clamp in `applyComponentTransfer`: unassociated RGB was limited to 1 before applying the transfer function. This corrupts valid `feComposite operator="arithmetic"` intermediates whose RGB channel exceeds alpha.
+- Removed the input upper clamp; the existing [0,1] clamp after each transfer function remains in place, followed by re-premultiplication using the transferred alpha.
+- Added `TestApplyComponentTransferPreservesArithmeticRGBAboveAlpha` to the existing `filter_test.go`. Input storage [128,0,0,64] represents unassociated red 2; a linear red function with slope 1 and intercept -1 must produce premultiplied output [64,0,0,64].
+- **Status:** source correction and regression authored; runtime Go tests, vet/race, and independent renderer comparison remain unverified.

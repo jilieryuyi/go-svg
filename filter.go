@@ -4156,7 +4156,11 @@ func applyComponentTransfer(dst, src *image.RGBA, functions [4]componentTransfer
 			alpha := float64(src.Pix[si+3]) / 255
 			var channels [4]float64
 			if alpha > 0 {
-				for ch:=0; ch<3; ch++ { channels[ch] = math.Min(1, float64(src.Pix[si+ch])/255/alpha) }
+				// feComposite arithmetic may produce RGB components greater than
+				// alpha. Component-transfer functions operate on unassociated
+				// values, so preserve values above 1 until the function has run;
+				// only the transfer-function output is clamped below.
+				for ch:=0; ch<3; ch++ { channels[ch] = float64(src.Pix[si+ch])/255/alpha }
 			}
 			channels[3] = alpha
 			for ch:=0; ch<4; ch++ { channels[ch] = math.Max(0, math.Min(1, functions[ch].apply(channels[ch]))) }

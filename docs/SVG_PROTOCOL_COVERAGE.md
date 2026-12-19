@@ -15743,3 +15743,10 @@ Extended the existing grouped `filter_test.go` arithmetic test with a valid prem
 
 - Corrected premature clamping of unassociated RGB before the 4x5 matrix. Arithmetic-composite intermediates can have RGB greater than alpha; matrix coefficients and offsets must operate on the unassociated values before the matrix output is clamped.
 - Added a grouped regression in `filter_test.go`. Source/test/documentation are committed, but execution and independent renderer comparison remain pending.
+
+
+
+### feComponentTransfer arithmetic-intermediate input boundary
+
+- Preserve unassociated RGB values above 1 when feeding `feComponentTransfer`; valid arithmetic-composite intermediate channels may exceed alpha. Clamp only the transfer-function output before re-premultiplication.
+- Added a grouped regression in `filter_test.go`. Execution and independent renderer comparison remain pending.

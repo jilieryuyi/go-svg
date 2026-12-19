@@ -9704,6 +9704,23 @@ func TestConvertFilterSurfaceColorSpacePreservesArithmeticRGBAboveAlpha(t *testi
 
 // Consolidated from filter_component_test.go
 // Source: filter_component_transfer_alpha_test.go
+func TestApplyComponentTransferPreservesArithmeticRGBAboveAlpha(t *testing.T) {
+	// Arithmetic feComposite results are clamped per channel, not to alpha.
+	// Component-transfer must therefore see the unassociated red value 2.
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	copy(src.Pix, []byte{128, 0, 0, 64})
+	dst := image.NewRGBA(src.Bounds())
+	var functions [4]componentTransferFunction
+	functions[0] = componentTransferFunction{kind: "linear", slope: 1, intercept: -1}
+
+	applyComponentTransfer(dst, src, functions)
+	got := dst.RGBAAt(0, 0)
+	want := color.RGBA{R: 64, A: 64}
+	if got != want {
+		t.Fatalf("component-transfer result for arithmetic RGB>alpha input = %#v, want %#v", got, want)
+	}
+}
+
 func TestApplyComponentTransferRePremultipliesAfterAlphaTransfer(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	// Store a 50%-opaque color in Go's premultiplied RGBA representation.
