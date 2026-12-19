@@ -1,6 +1,7 @@
 package svg2image
 
 import (
+	"bytes"
 	"image"
 	"testing"
 )
@@ -30,7 +31,7 @@ func TestSVGFilterDownstreamPrimitiveReceivesClippedNamedResult(t *testing.T) {
 
 	implicit := render("")
 	explicit := render("small")
-	if !imageRGBAEqual(implicit, explicit) {
+	if implicit.Bounds() != explicit.Bounds() || !bytes.Equal(implicit.Pix, explicit.Pix) {
 		t.Fatal("implicit current input and explicit named input produced different rasters")
 	}
 
@@ -47,16 +48,4 @@ func TestSVGFilterDownstreamPrimitiveReceivesClippedNamedResult(t *testing.T) {
 			}
 		}
 	}
-}
-
-func imageRGBAEqual(a, b *image.RGBA) bool {
-	if a == nil || b == nil || a.Bounds() != b.Bounds() || a.Stride != b.Stride || len(a.Pix) != len(b.Pix) {
-		return false
-	}
-	for i := range a.Pix {
-		if a.Pix[i] != b.Pix[i] {
-			return false
-		}
-	}
-	return true
 }
