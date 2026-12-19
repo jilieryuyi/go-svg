@@ -20547,3 +20547,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** test source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - L2152 CI observation: the workflow run queried for commit `194bd6d` remained queued (no conclusion available). A push run was not returned for the latest test commit at query time.
 - **Next L2154:** validate L2152/L2153 tests when CI becomes available; inspect marker placement assertion and adjust only against renderer evidence. Continue auditing duplicate-ID behavior for remaining resource consumers (use, gradients/patterns, symbols, text paths, and filter primitive references).
+
+
+### L2154 — use reference final-ID regression
+
+- Audited the central document ID collection and key consumers: `use` geometry bounds, Marker resource bounds, Filter inheritance, clipPath/mask/filter application, and feImage target resolution all consult the shared document ID map; type-specific consumers also validate the final target's element name.
+- Existing `use_test.go` coverage already checks href/xlink precedence and use-shadow-tree paint-server shadowing. Added a direct public-render test where a later duplicate `g` target replaces an earlier `g`; the `use` instance must render the final blue subtree.
+- Commit: `201efa9`.
+- **Status:** source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. GitHub Actions Go workflow for latest commit was queued at inspection time, not completed.
+- **Next L2155:** continue auditing textPath and remaining URL-bearing SVG consumers; avoid declaring broad duplicate-ID compliance until each consumer's lookup and final target type rules are covered.
