@@ -54690,6 +54690,65 @@ func TestMorphologyLineWithDequeMatchesWindowOracle(t *testing.T) {
 	}
 }
 
+// Test the complete separable RGBA morphology pass against a direct
+// rectangular-neighborhood oracle, independently of the deque implementation.
+func TestMorphologyRGBAWithRectangularWindowOracle(t *testing.T) {
+	for width := 1; width <= 6; width++ {
+		for height := 1; height <= 5; height++ {
+			bounds := image.Rect(4, -3, 4+width, -3+height)
+			src := image.NewRGBA(bounds)
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					a := uint8((x*37 - y*19 + width*23 + height*11 + 256) % 256)
+					if a < 32 { a += 32 }
+					src.SetRGBA(x, y, color.RGBA{
+						R: uint8((x*13 + y*7 + 90) % (int(a)+1)),
+						G: uint8((x*5 - y*17 + 180 + 512) % (int(a)+1)),
+						B: uint8((x*19 + y*3 + 40) % (int(a)+1)),
+						A: a,
+					})
+				}
+			}
+			for radiusX := 0; radiusX <= 2; radiusX++ {
+				for radiusY := 0; radiusY <= 2; radiusY++ {
+					for _, dilate := range []bool{false, true} {
+						name := "erode"
+						if dilate { name = "dilate" }
+						t.Run(fmt.Sprintf("%dx%d/radius=%d,%d/%s", width, height, radiusX, radiusY, name), func(t *testing.T) {
+							got, tmp := image.NewRGBA(bounds), image.NewRGBA(bounds)
+							morphologyRGBA(got, tmp, src, radiusX, radiusY, dilate)
+							for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+								for x := bounds.Min.X; x < bounds.Max.X; x++ {
+									var want [4]uint8
+									if !dilate { want = [4]uint8{255, 255, 255, 255} }
+									for sy := y-radiusY; sy <= y+radiusY; sy++ {
+										for sx := x-radiusX; sx <= x+radiusX; sx++ {
+											var sample [4]uint8
+											if image.Pt(sx, sy).In(bounds) {
+												p := src.RGBAAt(sx, sy)
+												sample = [4]uint8{p.R, p.G, p.B, p.A}
+											}
+											for ch := range want {
+												if dilate {
+													if sample[ch] > want[ch] { want[ch] = sample[ch] }
+												} else if sample[ch] < want[ch] { want[ch] = sample[ch] }
+											}
+										}
+										}
+										gotPixel := got.RGBAAt(x, y)
+										if gotPixel != (color.RGBA{R: want[0], G: want[1], B: want[2], A: want[3]}) {
+											t.Fatalf("pixel (%d,%d) = %#v, want channels %v", x, y, gotPixel, want)
+										}
+									}
+								}
+							})
+					}
+				}
+			}
+		}
+	}
+}
+
 // L1970: morphology must honor non-origin image bounds when its separable
 // horizontal/vertical passes reuse shared scanline workspaces.
 func TestMorphologyRGBAWithNonOriginBoundsMatchesTranslatedImage(t *testing.T) {
