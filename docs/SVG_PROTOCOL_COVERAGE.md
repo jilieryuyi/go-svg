@@ -15220,3 +15220,5 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Evidence state:** source committed; gofmt, compilation, focused runtime, full suite, same-document independent-renderer comparison, and acceptance pending. Not Accepted.
 
 - L2143 follow-up review: corrected the non-uniform-scale pixel samples to lie strictly inside/outside the transformed primitive subregion (rather than sampling its boundary). This is a test-fixture correction only; runtime validation remains pending.
+
+- L2143 geometry recheck: exterior Y sample moved to y=11 so it lies beyond the transformed objectBoundingBox primitive subregion; previous y=10 could be inside after target scaling. This remains source-only until Go execution.
