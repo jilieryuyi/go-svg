@@ -18263,6 +18263,16 @@ func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
 			stylesheet: `:root { --derived-alpha: 25%; } #derived { opacity: var(--derived-alpha); }`,
 			wantAlpha: 64,
 		},
+		{
+			name: "invalid derived custom property computes to initial opacity",
+			stylesheet: `:root { --derived-alpha: not-a-number; } #derived { opacity: var(--derived-alpha); }`,
+			wantAlpha: 255,
+		},
+		{
+			name: "derived custom property missing value uses var fallback",
+			stylesheet: `#derived { opacity: var(--missing-alpha, 25%); }`,
+			wantAlpha: 64,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
