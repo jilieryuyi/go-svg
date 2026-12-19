@@ -27590,6 +27590,9 @@ func TestFilterMaskClipFailureUnwindsAllScopesAndCanRetry(t *testing.T) {
 	if len(budget.filterStack) != 0 {
 		t.Fatalf("Filter recursion state after failure = %v, want empty", budget.filterStack)
 	}
+	if budget.activeReferenceScopes != 0 {
+		t.Fatalf("render-wide active reference scopes after nested Mask-to-Filter failure = %d, want 0", budget.activeReferenceScopes)
+	}
 
 	// Repair the failing primitive and retry with the same node, references,
 	// recursion maps, and budget. Stale state from any outer effect would make
@@ -27611,6 +27614,9 @@ func TestFilterMaskClipFailureUnwindsAllScopesAndCanRetry(t *testing.T) {
 	if len(clipStack) != 0 || len(budget.maskStack) != 0 || len(budget.filterStack) != 0 {
 		t.Fatalf("recursion state after successful retry: clip=%v mask=%v filter=%v",
 			clipStack, budget.maskStack, budget.filterStack)
+	}
+	if budget.activeReferenceScopes != 0 {
+		t.Fatalf("render-wide active reference scopes after successful retry = %d, want 0", budget.activeReferenceScopes)
 	}
 	if got := dst.RGBAAt(1, 1); got.A == 0 {
 		t.Fatal("successful retry produced no visible filtered, masked, and clipped output")
