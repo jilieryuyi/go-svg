@@ -18245,6 +18245,7 @@ func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
 	tests := []struct {
 		name string
 		style string
+		patternAttrs string
 		stylesheet string
 		wantAlpha int
 	}{
@@ -18276,13 +18277,13 @@ func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
 		{
 			name: "derived revert-layer exposes derived presentation opacity",
 			stylesheet: `@layer theme { #derived { opacity: revert-layer; } }`,
-			style: "opacity: 0.25",
+			patternAttrs: `opacity="0.25"`,
 			wantAlpha: 64,
 		},
 		{
 			name: "derived revert restores initial opacity",
 			stylesheet: `#derived { opacity: revert; }`,
-			style: "opacity: 0.25",
+			patternAttrs: `opacity="0.25"`,
 			wantAlpha: 255,
 		},
 	}
@@ -18296,7 +18297,7 @@ func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
 				<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4" opacity="0.5">
 					<rect width="4" height="4" fill="red"/>
 				</pattern>
-				<pattern id="derived" href="#base" style="` + tt.style + `"/>
+				<pattern id="derived" href="#base" ` + tt.patternAttrs + ` style="` + tt.style + `"/>
 			</defs>
 			<rect width="4" height="4" fill="url(#derived)"/></svg>`
 			img, err := Render([]byte(src), Options{Width: 4, Height: 4})
