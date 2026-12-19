@@ -13265,3 +13265,15 @@ Protocol acceptance remains pending runtime verification.
 - [ ] Review malformed and external-reference variants separately.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### <use> href precedence (L1877)
+
+- [x] Verify `href` wins when both `href` and `xlink:href` are present.
+- [x] Verify unresolved `href` does not silently fall back to `xlink:href`.
+- [x] Verify legacy `xlink:href` works when `href` is absent.
+- [ ] Execute focused L1877 Go regression.
+- [ ] Compare all three cases with an independent SVG browser.
+- [ ] Continue auditing error-path reference-stack cleanup separately.
+
+Protocol acceptance remains pending runtime validation.
