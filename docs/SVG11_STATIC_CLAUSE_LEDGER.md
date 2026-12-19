@@ -4026,3 +4026,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: cumulative transform composition across two nested SVG viewport boundaries, including viewport placement and viewBox mapping at each level, with contextual Pattern FillPaint through positive `filterRes`.
 - Planned evidence: paired nested and mathematically equivalent flattened renderings in `filter_test.go`, checking full pixel equality and transparent exterior samples.
 - **Evidence state:** Planned — no implementation or runtime evidence yet.
+
+
+### L1999 evidence update
+
+- Added `TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition` to the consolidated `filter_test.go` suite.
+- The paired fixture covers an inner negative-origin viewBox, an outer independently scaled viewport, and ancestor `translate(2 1) scale(1.5 1)`. The equivalent flattened target is positioned at (62,32) with size 18x8. Full pixel equality, visible Pattern paint, and transparent exterior samples are asserted through positive `filterRes` FillPaint.
+- **Evidence state:** Authored — source committed, runtime evidence pending. Formatting, compilation, execution, and independent-renderer comparison remain outstanding; this clause is not Accepted.
