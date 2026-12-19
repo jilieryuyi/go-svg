@@ -19386,3 +19386,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** focused regression source committed; gofmt, compilation, test execution, and pixel-level comparison remain pending.
 - **Remaining gap:** extend the non-zero-origin production matrix to BackgroundImage, FillPaint, and StrokePaint; exercise nested feImage/filter reads of caller backdrop snapshots under positive filterRes; test failures after partial allocation (not only failure at the first budget reservation); verify DropShadow multi-consumer named-result lifetime and successful retry using the same budget.
 - **Next L1971:** add late-failure/retry coverage after one or more raster surfaces have been allocated, including nested backdrop reads and paint-input materialization. Keep all cases grouped in filter_test.go.
+
+
+### L1971 — Late-failure cleanup and same-budget retry
+
+- Added a production-entry regression that first materializes SourceAlpha and a named feOffset result, then fails in feTurbulence Raster mapping under a sheared transform (an intentionally unsupported mapping).
+- The test asserts ErrUnsupportedTransform, zero remaining temporary-pixel reservations, unchanged caller backdrop/filter-stack state, and a successful second filter invocation using the same budget object.
+- **Status:** regression source committed. Runtime test and formatting verification remain pending; the test deliberately validates deferred invocation cleanup after prior allocations rather than only first-allocation rejection.
+- **Remaining gap:** nested feImage/filter backdrop snapshots and non-zero-origin BackgroundImage/FillPaint/StrokePaint production coverage; successful retry after a failure occurring inside paint materialization; independent comparison of Raster output against device-space reference rendering.
+- **Next L1972:** exercise nested filter and feImage input lifetimes with shared backdrop snapshots, then test paint-input failures after their initial device-space allocation.
