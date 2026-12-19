@@ -15,6 +15,14 @@ Current execution policy:
 - Keep runtime dependencies within the Go standard library and preserve the existing public API unless an API change is explicitly justified.
 - CI is an active release gate. The module-path defect has been corrected; Go run #17234 remains queued and must be monitored before acceptance.
 
+## Current-main validation checkpoint (2026-12-20)
+
+- Current `main` HEAD: `23560c6b1b4b9d0c21907c8711acdaa616292b74`. The branch inventory contains only `main`.
+- Push Actions run #17570 (`50524368882`) is pending and currently has no jobs or runner logs. No Test/Vet steps have executed for this head; status is unverified, not passing and not a reproduced failure.
+- The earlier CLI module-path issue was corrected, but do not use stale run #17234 as the current CI status. Verify the actual current-head workflow before claiming the correction is accepted.
+- Latest Lighting source audit confirms affine-lattice dispatch for Diffuse and Specular; focused/full Go tests, vet/race, and independent renderer comparison remain outstanding. SVG 1.1 §15.14 conformance remains open.
+- Immediate action: obtain a runner-backed result for #17570, inspect all Test/Vet logs, fix actual failures, and only then expand implementation. Keep same-module cases grouped in existing test files.
+
 ## Phase 1 — Complete Pattern paint servers
 
 **Status: implementation and regression inventory substantially complete; formal acceptance is pending local execution, SVG specification review, and reference-renderer comparison. See [`docs/PATTERN_ACCEPTANCE.md`](PATTERN_ACCEPTANCE.md).**
