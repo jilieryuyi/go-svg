@@ -15491,3 +15491,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - These cases remain **authored, not verified**: Go test/vet execution and independent renderer checks have not completed. Latest Go Actions run #17301 is queued and exposes no job steps or diagnostics.
 - Next: validate the current head first; then audit computed `flood-color`/`flood-opacity` and remaining Filter Effects enum/presentation attributes for parity between preflight and raster execution. Only add tests for uncovered normative behavior.
 - No claim of full SVG 1.1 or SVG 2.0 conformance is made.
+
+## L2186 — Filter Effects flood presentation attribute presence
+
+- Audited computed `flood-color` and `flood-opacity` through their CSS cascade resolution paths. Explicit empty/whitespace values are discarded as invalid declarations and fall back to initial values; percentage opacity is parsed by the shared number/percentage parser.
+- Added grouped public Render regressions in the existing `filter_test.go` for empty and whitespace values of both attributes. No additional test file.
+- Evidence is **authored only**: CI execution, `go vet`, and independent renderer pixel comparison remain pending. Not accepted conformance evidence.
+
