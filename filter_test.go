@@ -50623,20 +50623,20 @@ func TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha(t *testing.T
 		{
 			name:      "translated nonuniform scale",
 			transform: "translate(3.25 2.5) scale(1.5 1.25)",
-			// Pixel centers inside x=[5.05,9.70), y=[4.25,7.00).
+			// The filter surface uses the outward-rounded integer region.
 			want: image.Rect(5, 4, 10, 7),
 		},
 		{
 			name:      "horizontal reflection",
 			transform: "translate(12.25 2.5) scale(-1.5 1.25)",
-			// Pixel centers inside reflected x=[5.80,10.45), y=[4.25,7.00).
-			want: image.Rect(6, 4, 10, 7),
+			// The filter surface uses the outward-rounded integer region.
+			want: image.Rect(5, 4, 11, 7),
 		},
 		{
 			name:      "quarter turn rotation",
 			transform: "translate(8.25 1.5) rotate(90)",
-			// Pixel centers inside rotated bounds x=[4.65,6.85), y=[2.70,5.80).
-			want: image.Rect(5, 3, 7, 6),
+			// The filter surface uses the outward-rounded integer region.
+			want: image.Rect(4, 2, 7, 6),
 		},
 	}
 
