@@ -18707,3 +18707,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added a separate xlink-only case to verify legacy compatibility.
 - Test is grouped in the existing `use_test.go`; no additional test file created.
 - Runtime execution and browser comparison remain pending.
+
+
+## SVG protocol progress — local-only <use> references (L1878)
+
+- Added negative coverage for absolute external URLs, relative external-document URLs, bare identifiers, malformed percent escapes, and empty fragments.
+- Each fixture deliberately defines a same-named local target, ensuring non-local or malformed values cannot accidentally resolve by fragment suffix.
+- Test remains in the existing `use_test.go`; runtime and browser validation remain pending.
