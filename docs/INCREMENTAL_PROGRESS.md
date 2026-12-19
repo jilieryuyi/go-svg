@@ -3210,3 +3210,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Validation:** latest main Actions runs are still queued without runner assignment or logs. No Go test result can be inferred.
 - **Plan status:** inventory consistency correction 100%; Filter Effects runtime acceptance remains open; SVG 1.1 clause denominator and full conformance closure remain open.
 - **Next:** resume clause-level implementation only after executable feedback becomes available; prioritize the already-authored Lighting affine-boundary probes and Background/Filter focused suites rather than expanding duplicate source-only tests.
+
+
+## 2026-12-20 — L2227 Lighting implicit-grid conformance finding
+
+- Re-read the normative SVG 1.1 Second Edition §15.14 text rather than treating transformed tap sampling as equivalent to the prescribed grid model.
+- The specification says `kernelUnitLength` establishes an implicit pixel grid in filter-effects coordinates; when it differs from the filter image grid, the input is temporarily rescaled, the Sobel filters run on that resampled image, and the result is resampled back. Bilinear/bicubic interpolation is recommended for high-quality output.
+- The current helper samples at transformed kernel offsets but chooses Sobel edge/corner tables from device-space bounds. A static numerical mirror of the existing quarter-turn flat-field L2218 fixture yields a non-zero derivative at the device top-left corner. This is a source-level diagnostic, not a Go test result or renderer comparison.
+- This confirms that a table permutation alone is not a complete fix: arbitrary affine shear and fractional anisotropic units require an explicit kernel-grid mapping/resampling design.
+- Updated the Lighting plan with L8. Production algorithm unchanged pending the grid mapping, allocation-budget design, and a defensible test oracle.
+- **Status:** normative requirement audit 100%; diagnostic reproduction 100%; production implementation 0%; Go execution 0%; independent renderer comparison 0%; conformance acceptance 0%.
+- **Next:** design the bounded resampling surface and coordinate mapping; then implement it in the existing Lighting geometry path and keep tests consolidated in `filter_test.go`.
