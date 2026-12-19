@@ -47577,8 +47577,9 @@ func TestSVGFilterPositiveFilterResPatternNestedViewportXMaxYMaxMeet(t *testing.
 		}
 	}
 	// The content occupies x=[8,20), y=[10,14). Check representative
-	// pixels in the top and left letterbox bands.
-	for _, point := range [][2]int{{10, 6}, {10, 9}, {7, 12}, {8 - 1, 13}} {
+	// pixels across the top letterbox band. Since the fitted content width
+	// equals the viewport width, this case has no horizontal letterbox band.
+	for _, point := range [][2]int{{8, 6}, {14, 9}, {19, 9}} {
 		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
 			t.Fatalf("xMaxYMax meet letterbox pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
 		}
