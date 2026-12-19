@@ -889,3 +889,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Added workflow-level concurrency keyed by workflow and ref, with `cancel-in-progress: true`. This keeps the newest `main` revision as the active verification target and cancels superseded queued/running runs on that same ref; pull-request refs remain isolated by their own ref key.
 - Re-audited Lighting helper boundaries: lattice height-map generation currently samples source alpha at affine lattice pixel centers; lattice normals operate in lattice coordinates and transform normals back; output resampling maps raster centers into the lattice. Production renderers still calculate light vectors and surface positions in raster coordinates. Integration must therefore map point/spot light XY and sample positions into lattice coordinates consistently, transform distant-light directions correctly, and keep spot-cone evaluation in the same coordinate frame. A blind helper call would mix coordinate systems and silently corrupt lighting.
 - **Status:** CI supersession policy implemented; Lighting renderer integration remains open pending a coordinate-frame-safe design and end-to-end regressions. No renderer source change is claimed in this step.
+
+ 
+## L24 — Make Lighting lattice resampling failure-atomic (2026-12-20)
+
+- Found a concrete edge case: finite affine coefficients can overflow when evaluated at later raster/lattice pixel centers. The previous resamplers detected that overflow inside their write loops, so a late invalid coordinate could return an error after earlier destination pixels had already been modified.
+- Updated both height-map and output resamplers to preflight all mapped coordinates before the first destination write.
+- Added one consolidated `filter_test.go` regression covering late-coordinate overflow and byte-for-byte destination preservation for both resampling directions.
+- **Status:** implementation and regression source committed; Go execution, full suite, vet, race, and independent-renderer checks remain pending. This closes only the partial-write failure mode, not full Lighting renderer integration.
