@@ -23024,6 +23024,56 @@ func TestSVGFilterLightingResolvesImplicitKernelUnitsFromTransform(t *testing.T)
 	}
 }
 
+
+func TestSVGFilterLightingRenderersConsumeImplicitKernelUnits(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 7, 7))
+	for y := 0; y < 7; y++ {
+		for x := 0; x < 7; x++ {
+			alpha := uint8(32 + x*19 + y*11)
+			offset := src.PixOffset(x, y)
+			src.Pix[offset], src.Pix[offset+1], src.Pix[offset+2], src.Pix[offset+3] = alpha, alpha, alpha, alpha
+		}
+	}
+	transform := matrix{a: 2, d: 4}
+	light := svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 25, "elevation": 55}}
+	for _, primitive := range []string{"diffuse", "specular"} {
+		t.Run(primitive, func(t *testing.T) {
+			implicit := svgFilterLightingParameters{
+				surfaceScale: 2, diffuseConstant: 1, specularConstant: 1,
+				specularExponent: 8, kernelUnitX: 1, kernelUnitY: 1,
+				lightingColor: "white", light: light,
+			}
+			explicit := implicit
+			explicit.kernelUnitX, explicit.kernelUnitY = 0.5, 0.25
+			explicit.kernelUnitXSpecified, explicit.kernelUnitYSpecified = true, true
+			got, want := image.NewRGBA(src.Bounds()), image.NewRGBA(src.Bounds())
+			render := func(dst *image.RGBA, parameters svgFilterLightingParameters) error {
+				if primitive == "diffuse" {
+					return renderSVGFilterDiffuseLighting(dst, src, parameters, transform, "sRGB")
+				}
+				return renderSVGFilterSpecularLighting(dst, src, parameters, transform, "sRGB")
+			}
+			if err := render(got, implicit); err != nil {
+				t.Fatalf("render implicit intervals: %v", err)
+			}
+			if err := render(want, explicit); err != nil {
+				t.Fatalf("render explicit intervals: %v", err)
+			}
+			for y := 0; y < got.Bounds().Dy(); y++ {
+				for x := 0; x < got.Bounds().Dx(); x++ {
+					offset := got.PixOffset(x, y)
+					for channel := 0; channel < 4; channel++ {
+						if got.Pix[offset+channel] != want.Pix[offset+channel] {
+							t.Fatalf("implicit and equivalent explicit output differ at (%d,%d) channel %d: got %d, want %d",
+								x, y, channel, got.Pix[offset+channel], want.Pix[offset+channel])
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestSVGFilterLightingExplicitKernelUnitsRemainInPrimitiveUnits(t *testing.T) {
 	parameters := svgFilterLightingParameters{
 		kernelUnitX: 0.5, kernelUnitY: 2.25,
