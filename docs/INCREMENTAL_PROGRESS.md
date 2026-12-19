@@ -2624,3 +2624,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No production parser changes were made because the Pattern acceptance gate is not yet satisfied.
 - **Progress:** baseline test authored 100%; test runtime 0%; ordered text model 0%; inherited XML-space mode 0%; rendering/acceptance 0%. Not Accepted.
 - **Next L2159:** prioritize Pattern acceptance evidence and validation. After gate closure, implement source-ordered text/child content and inherited XML-space processing, while preserving foreignObject content behavior.
+
+
+
+## L2159 — Pattern computed opacity cascade
+
+- Found that Pattern opacity was taken directly from the `opacity` presentation attribute, bypassing the shared CSS opacity cascade. This omitted stylesheet, inline-style, and custom-property declarations.
+- Updated `patternContentBaseStyle` to retain computed Pattern opacity separately from child content style. Child opacity remains reset to 1; the Pattern opacity is applied once to the completed paint server.
+- Added `TestPatternOpacityUsesComputedCSSCascade` to existing `pattern_test.go`, covering presentation attribute, inline override, stylesheet override, and custom-property percentage. No new test file.
+- Commits: `56f6bc5b0532a00a1bec64e072fd02c2b2164b88` (implementation), `8f970fc6742da5ca4371d7dd91df08580daa5772` (tests).
+- **Status:** source and regression committed; gofmt, focused/full tests, vet, race, and independent renderer comparison not executed. Not Accepted.
+- **Next L2160:** inspect CSS-wide opacity keyword / `!important` semantics for Pattern; verify focused and full suites once CI runners become available.
