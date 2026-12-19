@@ -49079,13 +49079,16 @@ func TestSVGFilterDisplacementMapPartialAlphaLinearRGBCropMatchesFullRender(t *t
 // L2070: every displacement channel selector must use the unassociated
 // channel value, while Alpha remains the stored coverage value.
 func TestDisplacementMapSelectsEachUnpremultipliedChannel(t *testing.T) {
-	bounds := image.Rect(0, 0, 6, 1)
+	bounds := image.Rect(0, 0, 6, 3)
 	source := image.NewRGBA(bounds)
-	for x, value := range []uint8{0, 40, 80, 120, 160, 200} {
-		source.SetRGBA(x, 0, color.RGBA{R: value, A: 255})
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x, value := range []uint8{0, 40, 80, 120, 160, 200} {
+			source.SetRGBA(x, y, color.RGBA{R: value, A: 255})
+		}
 	}
 	mapImage := image.NewRGBA(bounds)
-	for x := 0; x < bounds.Max.X; x++ {
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := 0; x < bounds.Max.X; x++ {
 		// All RGB components are premultiplied values (A=200). Their
 		// unassociated values are R=204, G=153, B=102; Alpha stays 200.
 		mapImage.SetRGBA(x, 0, color.RGBA{R: 160, G: 120, B: 80, A: 200})
@@ -49108,9 +49111,9 @@ func TestDisplacementMapSelectsEachUnpremultipliedChannel(t *testing.T) {
 			sampleX := 2 + dx
 			x0 := int(math.Floor(sampleX))
 			fraction := sampleX - float64(x0)
-			want := uint8(math.Round(float64(source.RGBAAt(x0, 0).R)*(1-fraction) +
-				float64(source.RGBAAt(x0+1, 0).R)*fraction))
-			if got := dst.RGBAAt(2, 0).R; got != want {
+			want := uint8(math.Round(float64(source.RGBAAt(x0, 1).R)*(1-fraction) +
+				float64(source.RGBAAt(x0+1, 1).R)*fraction))
+			if got := dst.RGBAAt(2, 1).R; got != want {
 				t.Fatalf("%s-selected output R at x=2 = %d, want %d (sample x=%.6f)", tc.name, got, want, sampleX)
 			}
 		})
