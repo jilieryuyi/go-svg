@@ -14566,3 +14566,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Uses the non-zero viewBox `-10 5 80 40` and compares full raster output for `50% 50%`, `center center`, and `40px 20px` while applying the same 90-degree rotation.
 - The equivalence checks exercise percentage, keyword, and absolute-length parsing against one default viewBox reference box.
 - **Evidence state:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2029 — nested Group transform composition inside ClipPath
+
+- Added `TestClipPathNestedGroupTransformsMatchCombinedTransform` to the existing `engine_viewport_test.go`.
+- Compares nested Group translation plus non-uniform scaling with the equivalent combined transform list on one Group, using complete raster equality.
+- Covers parent/child transform composition within a ClipPath without creating a new test file.
+- **Evidence state:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
