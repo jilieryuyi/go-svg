@@ -18689,3 +18689,11 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - The first instance uses SVG2 `href`; the second uses legacy `xlink:href`.
 - Both must paint at their independent x offsets, proving active reference scopes do not leak between sibling instances.
 - Kept coverage in `svg2image_test.go`; runtime execution remains pending.
+
+
+## SVG protocol progress — unresolved <use> target isolation (L1876)
+
+- Added a reusable group containing an unresolved local fragment reference followed by visible paint.
+- Instantiate the group twice and compare pixels with direct equivalent rectangles.
+- Confirms a missing target is ignored without suppressing later siblings or contaminating subsequent instances.
+- No production behavior changed; runtime and independent browser validation remain pending.
