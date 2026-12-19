@@ -14880,3 +14880,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapClipsPrimaryInputAtProducerSubregion` in the existing `filter_test.go`.
 - Public Render feeds a named `feOffset` result clipped to `[3,5)×[0,3)` into the primary DisplacementMap slot, while the secondary map is full-region. The test checks transparent sampling beyond the primary producer region and preservation of an adjacent in-region gray sample.
 - Evidence: source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
+
+
+## L2097 — DisplacementMap secondary input producer-subregion clipping
+
+- Added `TestSVGFilterDisplacementMapClipsSecondaryInputAtProducerSubregion` in the existing `filter_test.go`.
+- Public Render uses full-region SourceGraphic as `in` and a white `feFlood` result clipped to `[3,5)×[0,3)` as `in2`. It verifies opposite displacement directions inside versus outside the map producer subregion using a grayscale source ramp.
+- Evidence: source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
