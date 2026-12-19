@@ -6098,6 +6098,51 @@ func TestSVGStrokeLinecapCSSWideKeywordVarFallbacks(t *testing.T) {
 
 
 // L1908: stop properties retain cascade candidates until var() substitution.
+ 
+// L1909: gradient-stop rollback must preserve stylesheet-layer metadata,
+// currentColor context, and the explicit-inherit template host boundary.
+func TestSVGGradientStopLayerRollbackAndCurrentColor(t *testing.T) {
+	root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI}
+	root.children = []*svgNode{{
+		name: "style", namespaceURI: svgNamespaceURI, parent: root,
+		text: "@layer base, override; " +
+			"@layer base { #target { stop-color: red; stop-opacity: 0.25; } } " +
+			"@layer override { #target { stop-color: var(--missing, revert-layer); stop-opacity: var(--missing, revert-layer); } }",
+	}}
+	stop := &svgNode{name: "stop", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"id": "target"}, parent: root}
+	got, _ := computedGradientStopRGBA(stop, [4]float64{0, 0, 0, 1}, nil)
+	if got != ([4]float64{1, 0, 0, 1}) {
+		t.Fatalf("stop-color after layered rollback = %v, want opaque red", got)
+	}
+	if opacity := computedGradientStopOpacity(stop, nil); opacity != 0.25 {
+		t.Fatalf("stop-opacity after layered rollback = %v, want 0.25", opacity)
+	}
+
+	current := [4]float64{0.2, 0.4, 0.8, 1}
+	stop.attrs["style"] = "stop-color: var(--missing, currentColor)"
+	got, _ = computedGradientStopRGBA(stop, current, nil)
+	if got != current {
+		t.Fatalf("var()-fallback currentColor = %v, want %v", got, current)
+	}
+}
+
+func TestSVGGradientStopExplicitInheritUsesTemplateHostBoundary(t *testing.T) {
+	host := &svgNode{name: "linearGradient", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"stop-color": "blue", "stop-opacity": "0.4"}}
+	template := &svgNode{name: "linearGradient", namespaceURI: svgNamespaceURI}
+	stop := &svgNode{name: "stop", namespaceURI: svgNamespaceURI,
+		attrs: map[string]string{"style": "stop-color: inherit; stop-opacity: inherit"}, parent: template}
+	scope := []cssCustomPropertyScope{{host: host, targetRoot: template}}
+	got, _ := computedGradientStopRGBA(stop, [4]float64{0, 0, 0, 1}, scope)
+	if got != ([4]float64{0, 0, 1, 1}) {
+		t.Fatalf("template-host inherited stop-color = %v, want opaque blue", got)
+	}
+	if opacity := computedGradientStopOpacity(stop, scope); opacity != 0.4 {
+		t.Fatalf("template-host inherited stop-opacity = %v, want 0.4", opacity)
+	}
+}
+
 func TestSVGGradientStopCascadeRollback(t *testing.T) {
 	black := [4]float64{0, 0, 0, 1}
 	red := [4]float64{1, 0, 0, 1}
