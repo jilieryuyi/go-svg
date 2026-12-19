@@ -1138,3 +1138,13 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Extended `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` with CSS-wide rollback cases on the derived Pattern: `revert-layer` exposes the derived Pattern's own presentation opacity (25%), while `revert` returns to the initial opacity (100%).
 - Fixtures deliberately use the derived Pattern's `opacity` presentation attribute rather than inline style, so the rollback expectations match cascade precedence.
 - **Status:** test source committed; execution and reference-renderer checks pending. Not Accepted.
+
+
+## Current-main acceptance checkpoint — 2026-12-20 (HEAD bfd84f5)
+
+- Current branch inventory contains only `main`; inspected HEAD is `bfd84f5e37e46c32ae32bfb0953647b638c98a8b`.
+- Exact-head Actions push run #17747 (ID `50537426829`) is pending and exposes zero jobs. Commit status reports pending with zero checks. The preceding docs runs #17745 and #17746 were cancelled with empty job lists; no Test/Vet step began.
+- The active workflow retains `go test ./...` and `go vet ./...`; concurrency is configured with `cancel-in-progress: false`. No repository-side cause for runner allocation/cancellation has been established. No workflow dispatch or retry is claimed.
+- This is an infrastructure execution gap, not a passing CI result and not a reproduced source failure. Local Go execution and independent-renderer comparisons are unavailable in this remote-only session.
+- **Phase 1 remains OPEN.** Regression inventory is not runtime acceptance. Keep every affected Pattern clause unaccepted until focused and full tests, vet/race where applicable, clause review, and named/versioned independent-renderer comparisons are recorded.
+- Supersedes stale references in earlier entries to run #17234 as the current queued gate. Historical run notes remain historical evidence only.
