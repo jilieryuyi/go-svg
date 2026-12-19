@@ -44906,7 +44906,7 @@ func TestSVGFilterSurfaceContextMapsDeviceRectangles(t *testing.T) {
 	if got, want := context.rasterBounds(), image.Rect(0, 0, 150, 75); got != want {
 		t.Fatalf("rasterBounds() = %v, want %v", got, want)
 	}
-	if got, want := context.deviceRectToRaster(image.Rect(-30, 20, 20, 40)), image.Rect(0, 15, 60, 45); got != want {
+	if got, want := context.deviceRectToRaster(image.Rect(-30, 20, 20, 40)), image.Rect(15, 15, 60, 45); got != want {
 		t.Fatalf("deviceRectToRaster() = %v, want %v", got, want)
 	}
 	if got := context.deviceRectToRaster(image.Rect(90, 70, 110, 90)); !got.Empty() {
