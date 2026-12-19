@@ -20856,3 +20856,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added four grouped public-`Render` cases to existing `filter_test.go`: empty and whitespace `flood-color` resolve to opaque black; empty and whitespace `flood-opacity` resolve to full opacity for red.
 - No new test file. **Status:** test authored; runtime execution and independent renderer comparison pending. CI runs #17301/#17304 were queued with no steps; re-check after this commit.
 - **Next:** audit primitive-specific enumerated attributes and compare preflight/render/region handling; do not mark protocol coverage accepted until CI and independent renderer evidence exist.
+### L2187 — Filter Effects enum/presence consistency audit
+
+- Re-audited `feTurbulence` (`baseFrequency`, `numOctaves`, `seed`, `type`, `stitchTiles`), `feConvolveMatrix` (`order`, numeric parameters, `edgeMode`, `preserveAlpha`), and shared enum parsing. Explicitly empty values are rejected where required; omitted values retain their documented defaults. `feBlend` and `feMorphology` use the shared presence-aware enum parser in both preflight and raster execution.
+- No new source change was justified by this inspection; avoid duplicating existing regressions. Existing `filter_test.go` already groups empty/invalid parameter coverage for these primitives.
+- CI run #17308 (`50508536821`) targets the current documentation head `30418fe9`, but its `test` job remains `queued` with no steps. This run includes the L2186 source test commit in its ancestry; no test result is available.
+- **Status:** audit completed at source-inspection level; runtime/vet and independent renderer verification remain pending. No conformance acceptance.
