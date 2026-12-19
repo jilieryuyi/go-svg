@@ -14910,3 +14910,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Covers a half-opacity named map producer with color `#bf8040`; R/G/B selectors must use unassociated color values while A uses coverage directly.
 - Uses a fractional displacement scale and a grayscale source ramp to make each selector's sampled position observable, with transparent-black producer-subregion exterior as a control.
 - Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
+
+
+## L2101 — DisplacementMap primitive color-interpolation-filters cascade
+
+- Added `TestSVGFilterDisplacementMapPrimitiveColorInterpolationOverridesFilter` to the existing `filter_test.go`.
+- Covers primitive-level sRGB overriding filter-level linearRGB and primitive-level linearRGB overriding filter-level sRGB. Each mixed case is compared pixel-for-pixel with a same-space reference render.
+- Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
