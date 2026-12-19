@@ -1626,6 +1626,34 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if allocErr == nil { pendingRelease = releaseSurface }
 				return surface, releaseSurface, allocErr
 			}
+			renderLightingLattice := func(parameters svgFilterLightingParameters, transform matrix, colorSpace string, specular bool) error {
+				var allocErr error
+				out, release, allocErr = allocatePrimitiveSurface()
+				if allocErr != nil {
+					return allocErr
+				}
+				rasterBounds := out.Bounds().Intersect(in1.Bounds())
+				if rasterBounds.Empty() {
+					return fmt.Errorf("empty SVG Lighting raster region")
+				}
+				kernelUnitX, kernelUnitY, unitErr := svgFilterLightingKernelUnits(parameters, transform)
+				if unitErr != nil {
+					return unitErr
+				}
+				lattice, latticeErr := newSVGFilterLightingSamplingLattice(rasterBounds, transform, kernelUnitX, kernelUnitY)
+				if latticeErr != nil {
+					return latticeErr
+				}
+				heightMap, _, heightErr := allocateFilterPrimitiveAuxiliarySurface(budget, lattice.bounds, &auxiliaryReleases)
+				if heightErr != nil {
+					return heightErr
+				}
+				latticeOutput, _, outputErr := allocateFilterPrimitiveAuxiliarySurface(budget, lattice.bounds, &auxiliaryReleases)
+				if outputErr != nil {
+					return outputErr
+				}
+				return renderSVGFilterLightingLatticeInternal(out, in1, parameters, transform, colorSpace, specular, lattice, heightMap, latticeOutput)
+			}
 			if invocation.primitiveCount>=32{return ErrDocumentTooComplex}
 			var in1 *image.RGBA
 		if filterPrimitiveUsesPrimaryInput(p) {
@@ -2150,16 +2178,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if unitErr != nil { return unitErr }
 			rasterPrimitiveUnitsTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
 			if rasterErr != nil { return rasterErr }
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil { return err }
-			snapshot, _, snapshotErr := allocateAuxiliarySurface()
-			if snapshotErr != nil {
-				release()
-				return snapshotErr
-			}
-			copyFilterSurface(snapshot, in1)
-			if err = renderSVGFilterSpecularLightingInternal(out, snapshot, parameters, rasterPrimitiveUnitsTransform, colorSpace, false); err != nil {
-				release()
+			if err = renderLightingLattice(parameters, rasterPrimitiveUnitsTransform, colorSpace, true); err != nil {
 				return err
 			}
 		case "feDiffuseLighting":
@@ -2172,16 +2191,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if unitErr != nil { return unitErr }
 			rasterPrimitiveUnitsTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
 			if rasterErr != nil { return rasterErr }
-			out, release, err = allocatePrimitiveSurface()
-			if err != nil { return err }
-			snapshot, _, snapshotErr := allocateAuxiliarySurface()
-			if snapshotErr != nil {
-				release()
-				return snapshotErr
-			}
-			copyFilterSurface(snapshot, in1)
-			if err = renderSVGFilterDiffuseLightingInternal(out, snapshot, parameters, rasterPrimitiveUnitsTransform, colorSpace, false); err != nil {
-				release()
+			if err = renderLightingLattice(parameters, rasterPrimitiveUnitsTransform, colorSpace, false); err != nil {
 				return err
 			}
 		case "feMerge":
