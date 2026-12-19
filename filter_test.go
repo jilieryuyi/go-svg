@@ -15304,10 +15304,11 @@ func TestSVGFilterPrimitiveInlineStyleDisplayNoneDoesNotPublishResult(t *testing
 
 func TestSVGFilterPrimitiveDisplayResolvesInheritedCustomProperties(t *testing.T) {
 	tests := []struct {
-		name, filterStyle, primitiveDisplay string
+		name, rootStyle, filterStyle, primitiveDisplay string
 		wantRed bool
 	}{
-		{name: "inherited custom property hides primitive", filterStyle: "--primitive-display: none", primitiveDisplay: "var(--primitive-display)", wantRed: true},
+		{name: "filter custom property hides primitive", filterStyle: "--primitive-display: none", primitiveDisplay: "var(--primitive-display)", wantRed: true},
+		{name: "ancestor custom property reaches filter primitive", rootStyle: "--primitive-display: none", primitiveDisplay: "var(--primitive-display)", wantRed: true},
 		{name: "var fallback hides primitive", primitiveDisplay: "var(--missing-display, none)", wantRed: true},
 		{name: "invalid var behaves as unset for non-inherited display", primitiveDisplay: "var(--missing-display)", wantRed: false},
 	}
@@ -15317,7 +15318,11 @@ func TestSVGFilterPrimitiveDisplayResolvesInheritedCustomProperties(t *testing.T
 			if tt.filterStyle != "" {
 				filterStyle = ` style="` + tt.filterStyle + `"`
 			}
-			source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+			rootStyle := ""
+			if tt.rootStyle != "" {
+				rootStyle = ` style="` + tt.rootStyle + `"`
+			}
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3"` + rootStyle + `>
 				<defs><filter id="f"` + filterStyle + `>
 					<feFlood flood-color="red" result="visible"/>
 					<feFlood flood-color="blue" style="display: ` + tt.primitiveDisplay + `" result="hidden"/>
