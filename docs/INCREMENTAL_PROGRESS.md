@@ -2922,3 +2922,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Plan status:** implementation 100%; regression authoring 100%; standalone Go math smoke-check 100%; gofmt/whole-package compile 0%; focused/full tests 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
 - **CI:** latest observed run #17384 (`50513060226`) remains queued with no job steps or logs. Queued does not mean pass.
 - **Next:** validate L2193–L2197 together; continue checking other light-source and Filter Effects attributes for implementation-imposed constraints absent from SVG 1.1.
+
+## 2026-12-20 — L2198 unrestricted finite SpotLight focus exponent
+
+- **Finding:** SVG 1.1 §15.8.4 defines `feSpotLight.specularExponent` as `<number>` with initial value 1 and no 1e6 limit. The generic lighting parser incorrectly reused the spatial-coordinate safety cap, even though the focus calculation already saturates extreme negative exponents safely.
+- **Implementation:** commit `483e362` exempts only `feSpotLight.specularExponent` from `maxSVGFilterLightCoordinate`. Distant-light azimuth/elevation exemptions remain unchanged; spatial light coordinates and other bounded coefficients retain their safety cap. Non-finite numeric syntax remains rejected.
+- **Regression:** commit `42610e4` extends grouped parser tests to `1e308` and `-1e308`, checks the finite saturated focus factor at `-1e308`, and exercises diffuse and specular render paths with the extreme negative exponent. The separate `feSpecularLighting.specularExponent` 1–128 validation remains tested.
+- **Files:** existing `filter_lighting_parse.go` and `filter_test.go`; no new files.
+- **Plan status:** implementation 100%; regression authoring 100%; standalone Go math smoke-check 100%; gofmt/whole-package compile 0%; focused/full tests 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
+- **CI:** previous latest observed run #17385 (`50513128963`) remained queued; L2198 pushes trigger newer runs. Queued does not mean pass.
+- **Next:** validate L2193–L2198 together; continue the clause-by-clause Filter Effects audit.

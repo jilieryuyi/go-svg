@@ -4852,3 +4852,13 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Existing files only: `filter_lighting_parse.go`, `filter_lighting_geometry.go`, and `filter_test.go`.
 - Normative reference: https://www.w3.org/TR/SVG11/single-page.html (section 15.8.2); direction formula: https://www.w3.org/TR/filter-effects/#element-attrdef-fedistantlight-elevation
 - **Evidence state:** implementation commits `7b8eda`, `46a2697`, `f5638c2`, `6fd29f9`; grouped test commits `d7d3acb`, `9760b5b`, `146fc60`, `b60df75`. Standalone Go 1.23.2 math smoke-check confirmed the trigonometric directions and large-angle finite unit vector. Full package formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
+
+## L2198 — Unrestricted finite SpotLight focus exponent parsing
+
+- SVG 1.1 §15.8.4 defines `feSpotLight.specularExponent` as `<number>` with initial value 1 and no 1e6 spatial-coordinate range. It is distinct from `feSpecularLighting.specularExponent`, whose separate 1–128 restriction remains enforced.
+- The shared lighting-number parser previously applied `maxSVGFilterLightCoordinate = 1e6` to every light attribute, unintentionally rejecting finite Spotlight focus exponents above that cap even though the attenuation helper already handles extreme negative exponents by saturating to a finite safe factor.
+- Exempt only `feSpotLight.specularExponent` from the coordinate cap; continue rejecting non-finite SVG numbers and keep coordinate/position limits unchanged.
+- Grouped tests accept positive and negative `1e308` exponents, check the finite saturated attenuation result for `-1e308`, and exercise both diffuse and specular render paths with that exponent. Existing `feSpecularLighting` 1–128 validation remains covered.
+- Existing files only: `filter_lighting_parse.go` and `filter_test.go`; no new test file.
+- Normative reference: https://www.w3.org/TR/SVG11/single-page.html (section 15.8.4).
+- **Evidence state:** implementation commit `483e362`; grouped regression commit `42610e4`. Standalone Go 1.23.2 math smoke-check confirms `math.Pow(0.707..., -1e308)` overflows to +Inf and is clamped to the finite safety factor. Full package formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
