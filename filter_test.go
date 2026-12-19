@@ -49625,3 +49625,47 @@ func TestSVGFilterDisplacementMapClipsSourceAlphaAtFilterRegionBoundary(t *testi
 		}
 	}
 }
+
+
+// L2096: a named primitive result is clipped to its own subregion before
+// a later primitive samples it as the primary DisplacementMap input.
+func TestSVGFilterDisplacementMapClipsPrimaryInputAtProducerSubregion(t *testing.T) {
+	var source strings.Builder
+	for x := 0; x < 9; x++ {
+		value := x * 24
+		fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+			x, value, value, value)
+	}
+	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs><filter id="primary-producer-clip" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+			<feOffset in="SourceGraphic" dx="0" dy="0" x="3" y="0"
+				width="2" height="3" result="narrow-primary"/>
+			<feFlood flood-color="#000000" result="map"/>
+			<feDisplacementMap in="narrow-primary" in2="map" scale="2"
+				xChannelSelector="R" yChannelSelector="G"/>
+		</filter></defs>
+		<g filter="url(#primary-producer-clip)">%s</g>
+	</svg>`, source.String())
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 3
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render primary producer-subregion displacement: %v", err)
+	}
+
+	// The named primary input is clipped to [3,5)×[0,3). The black
+	// displacement map samples one pixel left/up: x=3 reaches the
+	// transparent exterior, while x=4 samples the in-region gray at x=3.
+	if got := img.RGBAAt(3, 1); got.A > 2 {
+		t.Errorf("primary input sample beyond producer subregion = %#v, want transparent", got)
+	}
+	if got := img.RGBAAt(4, 1); got.A < 250 || got.R < 69 || got.R > 75 {
+		t.Errorf("primary input sample inside producer subregion = %#v, want opaque gray 72", got)
+	}
+	for _, x := range []int{0, 1, 2, 5, 6, 7, 8} {
+		if got := img.RGBAAt(x, 1); got.A > 2 {
+			t.Errorf("primary subregion output outside x=%d = %#v, want transparent", x, got)
+		}
+	}
+}
