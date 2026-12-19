@@ -3809,3 +3809,10 @@ The stop properties are non-inherited by default. Their initial computed values 
 - Implemented a stop-specific candidate resolver for stop-color and stop-opacity, preserving cascade metadata through var() substitution and layer rollback. Presentation hints remain lower-priority candidates; author revert and exhausted cascades use non-inherited initial values.
 - Added focused inline rollback, presentation hint, revert, invalid substitution and ordinary override cases in paint_test.go. No new test file.
 - Source-level implementation and test cases added; Go tests, browser comparison and CI verification have not been run. Layered stylesheet, currentColor and href-template regression coverage remain to be expanded before claiming full coverage.
+
+
+## L1909 — Gradient stop layer/currentColor/template regressions
+
+Added a stylesheet-layer regression for both stop-color and stop-opacity: the upper layer's var()-generated revert-layer must expose the lower layer's values. Added currentColor fallback coverage to ensure the resource color context survives substitution, plus an explicit-inherit test for the template boundary that redirects to the derived gradient host style.
+
+Evidence state: regression authoring complete; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. These tests are not yet evidence of full SVG protocol coverage.
