@@ -15761,3 +15761,8 @@ Extended the existing grouped `filter_test.go` arithmetic test with a valid prem
 ### feColorMatrix linearRGB extended-range precision
 
 - Evaluate the 4x5 matrix in float64 in the selected interpolation space; avoid 8-bit scratch-surface clipping of extended arithmetic-composite inputs. Regression execution and independent renderer comparison remain pending.
+
+
+### L2202 — feColorMatrix linearRGB extended-input validation state
+
+The float64 path preserves extended arithmetic-composite inputs through matrix evaluation and applies output clamping after the matrix. The grouped regression remains in filter_test.go. Helper/test formatting was normalized without intended semantic change. This is implementation/source review evidence only: execution and independent renderer comparison remain pending; no protocol coverage percentage is claimed or increased.
