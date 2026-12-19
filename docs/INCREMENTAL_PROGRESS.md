@@ -3140,3 +3140,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No production algorithm change and no new test file.
 - **Plan status:** aligned-grid regression authoring 100%; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; independent renderer comparison 0%; acceptance 0%.
 - **Next:** obtain an executable Actions runner result; run L2218/L2219 together. Preserve the identity-grid Sobel tables, then implement a normative implicit kernel-grid/resampling path only after the affine boundary fixture has an executed, independently justified failure.
+
+
+## 2026-12-20 — L2220 bilinear boundary support audit and CI queue checkpoint
+
+- Re-inspected `svgFilterAlphaHeightAt`: sampling coordinates are in pixel-edge space and each tap is bilinearly reconstructed from up to four integer pixel samples. Out-of-bounds source pixels contribute transparent zero; a tap whose center is outside the source can still have a non-zero interpolation footprint inside it.
+- Therefore a binary 3×3 tap-center in-bounds mask is insufficient as a general support oracle for fractional offsets, anisotropic kernel units, and affine transforms. The next reference model must record the four bilinear weights per tap, sum the effective source support, and compare the resulting discrete derivative against the specified intermediate kernel-grid operation.
+- This refines (does not invalidate) the L2218 quarter-turn hand derivation: its integer-aligned quarter-turn fixture has exact pixel-center tap positions, while fractional/sheared cases require weighted support analysis.
+- No production change made; no new test file added. Avoid changing edge coefficients from a boolean mask or a heuristic label swap.
+- **CI checkpoint:** the latest Actions listing still shows the newest main runs queued with no executable job logs. This is runner availability/queueing, not an observed test failure. Local Go execution remains unavailable in this pass.
+- **Plan status:** bilinear sampler audit 100%; weighted support reference model 0%; focused test execution 0%; production correction 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; independent renderer comparison 0%; acceptance 0%.
+- **Next:** implement a small test-only weighted-footprint oracle alongside the existing Lighting tests in `filter_test.go`; use it to distinguish aligned integer-grid controls from fractional/rotated/sheared cases. Then wait for Actions to start and execute the focused tests before any production algorithm change.
