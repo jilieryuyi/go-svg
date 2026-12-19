@@ -15317,3 +15317,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestUseUsesFinalDuplicateIDTarget` in existing `use_test.go`: the final duplicate graphics subtree must be rendered by `use`.
 - Commit: `201efa9ecff0d2af416f062f723ff444de7cea99`.
 - **Evidence state:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Latest GitHub Actions Go run was queued at inspection time.
+
+
+## L2155 — textPath support boundary and symbol-use duplicate IDs
+
+- Confirmed `textPath` currently has no href rendering consumer; `text` is explicitly rejected by the renderer as `ErrUnsupportedElement`. Consequently, textPath must be tracked as unsupported rather than counted as covered through the document ID index.
+- Audited href branches in `engine.go`: `use` uses the final shared ID target; embedded SVG image href follows image/document decoding; filter/clip/mask/marker and feImage are handled by dedicated paths.
+- Added `TestUseSymbolUsesFinalDuplicateIDTarget` in existing `use_test.go`.
+- Commit: `926b8edb8753a562bf1128d6edc6ef55a9636c67`.
+- **Evidence state:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
