@@ -857,3 +857,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - The lattice-space gradient is transformed into raster/device space using the inverse transpose of the lattice-to-raster affine basis. Sampling offsets and normal transformation are deliberately separated.
 - Added tests proving identity-lattice parity with the existing normal implementation and checking finite normalized normals for an affine rotated/sheared lattice, plus invalid geometry rejection.
 - **Status:** lattice normal primitive and tests added, not yet wired into Diffuse/Specular renderers. The lighting evaluation/output resampling stages remain incomplete; tests pending.
+
+
+## L18 — Lighting result resampling from affine lattice (2026-12-20)
+
+- Added a destination resampler that maps raster pixel centers into lattice coordinates and bilinearly samples all four premultiplied RGBA channels.
+- Samples outside the lattice use transparent black. The helper validates matching raster/lattice bounds and finite mappings.
+- Added grouped tests for identity pixel-exact round trips, affine resampling with premultiplied-alpha invariants, and invalid input rejection.
+- **Status:** output-resampling primitive and tests added. The independent-lattice path is still not integrated into either renderer; light geometry/coordinates must be mapped consistently before renderer integration. Tests pending.
