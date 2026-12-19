@@ -5463,6 +5463,71 @@ func svgFilterRasterPrimitiveInputRegion(context svgFilterSurfaceContext, primit
 
 // svgFilterRasterTileInputRegion keeps feTile's source subregion in the same
 // intermediate-raster coordinate system as its input and output surfaces.
+
+ 
+// svgFilterRasterRectToDevice converts an invocation-raster rectangle back to
+// device coordinates with outward rounding. The raster-to-user transform is
+// the inverse of the invocation's device-to-raster mapping; mapping all four
+// corners keeps this conservative if the raster space later gains affine axes.
+func svgFilterRasterRectToDevice(context svgFilterSurfaceContext, bounds image.Rectangle) image.Rectangle {
+	bounds = bounds.Intersect(context.rasterBounds())
+	if bounds.Empty() {
+		return image.Rectangle{}
+	}
+	transform := context.rasterSpace.rasterToUser
+	points := [4][2]float64{}
+	points[0][0], points[0][1] = transform.point(float64(bounds.Min.X), float64(bounds.Min.Y))
+	points[1][0], points[1][1] = transform.point(float64(bounds.Max.X), float64(bounds.Min.Y))
+	points[2][0], points[2][1] = transform.point(float64(bounds.Min.X), float64(bounds.Max.Y))
+	points[3][0], points[3][1] = transform.point(float64(bounds.Max.X), float64(bounds.Max.Y))
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, point := range points {
+		if !finiteMatrixValue(point[0]) || !finiteMatrixValue(point[1]) {
+			return image.Rectangle{}
+		}
+		minX, minY = math.Min(minX, point[0]), math.Min(minY, point[1])
+		maxX, maxY = math.Max(maxX, point[0]), math.Max(maxY, point[1])
+	}
+	limit := float64(int(^uint(0) >> 1))
+	if minX < -limit || minY < -limit || maxX > limit || maxY > limit {
+		return image.Rectangle{}
+	}
+	return image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY))).Intersect(context.deviceBounds)
+}
+
+// svgFilterRequiredRasterPrimitiveInputRegions adapts the established
+// device-space backward dependency planner to an invocation raster. Geometry
+// and kernel support are analyzed in device coordinates, then every required
+// producer region is conservatively mapped outward into the raster. This keeps
+// SVG primitive transforms independent from filterRes sampling density.
+func svgFilterRequiredRasterPrimitiveInputRegions(context svgFilterSurfaceContext, filter *svgNode, outputPrimitive int, outputRaster image.Rectangle, userToDevice matrix, filterRegionDevice image.Rectangle, primitiveRegionsRaster map[int]image.Rectangle, target *svgNode, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (map[int]image.Rectangle, bool, error) {
+	outputDevice := svgFilterRasterRectToDevice(context, outputRaster)
+	if outputDevice.Empty() {
+		return nil, false, fmt.Errorf("empty SVG filter raster output dependency region")
+	}
+	primitiveRegionsDevice := make(map[int]image.Rectangle, len(primitiveRegionsRaster))
+	for index, region := range primitiveRegionsRaster {
+		primitiveRegionsDevice[index] = svgFilterRasterRectToDevice(context, region)
+	}
+	filterRegionDevice = filterRegionDevice.Intersect(context.deviceBounds)
+	if filterRegionDevice.Empty() {
+		return nil, false, fmt.Errorf("empty SVG filter device dependency region")
+	}
+	requiredDevice, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+		filter, outputPrimitive, outputDevice, userToDevice, filterRegionDevice,
+		primitiveRegionsDevice, target, ids, viewportWidth, viewportHeight, budget,
+	)
+	if err != nil || !ok {
+		return nil, ok, err
+	}
+	requiredRaster := make(map[int]image.Rectangle, len(requiredDevice))
+	for index, region := range requiredDevice {
+		requiredRaster[index] = context.deviceRectToRaster(region)
+	}
+	return requiredRaster, true, nil
+}
+
 func svgFilterRasterTileInputRegion(context svgFilterSurfaceContext, inputName string, currentRegionRaster, filterRegionDevice image.Rectangle, resultRegionsRaster map[string]image.Rectangle) image.Rectangle {
 	filterRegionRaster := context.deviceRectToRaster(filterRegionDevice)
 	return filterTileInputRegion(inputName, currentRegionRaster, filterRegionRaster, resultRegionsRaster)
