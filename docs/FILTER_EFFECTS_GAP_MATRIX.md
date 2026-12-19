@@ -25,7 +25,7 @@ This inventory is a work queue, not a conformance percentage. The project has no
 | feGaussianBlur | Deviation grammar, kernel invariants, sampling, color space, alpha, region clipping | Executed tests and renderer comparison; remaining edge/intermediate precision questions | Partial audit; unverified |
 | feImage | Existing href/resource and placement coverage | External resource/security profile, preserveAspectRatio, input-independent region, color space | Open |
 | feMerge / feMergeNode | Input aggregation, defaults, empty named results, multi-result composition, translucent per-input color-space regression authored | Full node order, duplicate references, invalid/forward refs, execute color-space matrix and compare renderer | Partial audit; unverified |
-| feMorphology | Finite-surface edges, SourceAlpha, primitive region | Radius grammar/precision, 2D neighborhood matrix, infinite/periodic input semantics, renderer comparison | Partial audit; unverified |
+| feMorphology | Radius grammar/defaults; zero/omitted/one-axis-zero transparent-black output; positive anisotropic radii; component-wise RGBA extrema; SourceAlpha; finite-surface edges; primitive region; linearRGB/sRGB selection | Execute complete group; rotated/sheared primitive-coordinate kernels are explicitly unsupported; audit infinite constant/tile inputs and periodic boundary interaction; independent renderer comparison | Authored; unverified |
 | feOffset | Existing defaults, fractional/negative offsets, and input/primitive region coverage | Fractional resampling must remain independent of color-interpolation-filters (L182 regression added); verify all edge/alpha cases and renderer behavior | Partial audit; unverified |
 | feSpecularLighting | Existing parser/lighting source coverage | Normative lighting equation, specularExponent, lights, color-space and pixel oracle | Open |
 | feTile | Input-region selection, periodic copy, empty input clearing | Non-origin/negative-coordinate phase, named-result and filter-region combinations, renderer comparison | Partial audit; unverified |
@@ -349,3 +349,14 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Corrected the conflicting grouped tests to assert identity only for `table`, and removed the public-Render expectation that empty `discrete` is identity. Kept the parser's fail-closed behavior unchanged. No new test file.
 - Updated the feComponentTransfer inventory to Authored; unverified. This is a test-contract correction, not a claim of runtime pass or full primitive acceptance.
 - Exact-head Actions run #17853 (ID `50549983343`) is pending with no job result available at update time. Repository tests, gofmt, vet, race/resource checks and independent renderer comparison remain unverified.
+
+
+## L196 — feMorphology zero-radius SVG 1.1 correction (2026-12-20)
+
+- Normative basis: SVG 1.1 Second Edition §15.20, `radius` definition. A zero radius disables the filter primitive and its result is transparent black; omitted radius defaults to zero. This is edition-specific and must not be silently replaced by newer Filter Effects / SVG behavior.
+- Found a production mismatch: the renderer copied the input for `radius="0"` and applied a one-axis operation for `radius="1 0"` / `radius="0 1"`. Both contradict the SVG 1.1 zero-value rule.
+- `filter.go`: if either raster-space radius is zero, clear the output surface to transparent black; execute morphology only when both radii are positive.
+- `filter_test.go`: replaced the incorrect zero-radius identity assertion with public-Render cases for explicit both-zero, zero-X, zero-Y, and omitted radius; adjusted SourceAlpha, color-interpolation and transparent-gap render cases to use positive two-axis radii.
+- No new test file. The low-level one-axis morphology helper remains available for algorithmic tests; SVG primitive dispatch no longer treats a zero axis as an active one-dimensional kernel.
+- Evidence state remains Authored; unverified. No package test, gofmt, vet, race/resource, or independent renderer comparison is claimed. Exact-head Actions run #17860 was pending with zero jobs exposed at checkpoint.
+- Remaining morphology gaps include rotated/sheared primitive-coordinate kernels (currently rejected by the device-radius transform helper), infinite constant/tile input semantics, and cross-checking primitive region clipping with non-origin raster bounds.
