@@ -4788,7 +4788,8 @@ func cssLanguageMatches(n *svgNode, argument string) bool {
 		raw = cssTrimWhitespace(raw)
 		if raw == "" { continue }
 		var languageRange string
-		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\''' && raw[len(raw)-1] == '\''') {
+		quote := raw[0]
+		if len(raw) >= 2 && (quote == '"' || quote == 39) && raw[len(raw)-1] == quote {
 			decoded, ok := decodeCSSString(raw[1:len(raw)-1])
 			if !ok { continue }
 			languageRange = decoded
