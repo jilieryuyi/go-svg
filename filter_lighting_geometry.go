@@ -421,6 +421,29 @@ func svgFilterLightingSurfaceNormal(du, dv, scale, a, b, c, d, determinant float
 	return candidate.normalized()
 }
 
+
+ // svgFilterLightingKernelUnits resolves omitted Lighting sampling distances to
+ // one device-pixel step along each transformed primitive-unit basis vector.
+ // SVG 1.1 permits implementations to use an offscreen pixel as the implicit
+ // sampling interval; explicit kernelUnitLength values remain in primitive
+ // user units and are never rewritten.
+ func svgFilterLightingKernelUnits(parameters svgFilterLightingParameters, transform matrix) (float64, float64, error) {
+ 	if err := validateSVGFilterLightingTransform(transform); err != nil {
+ 		return 0, 0, err
+ 	}
+ 	x, y := parameters.kernelUnitX, parameters.kernelUnitY
+ 	if !parameters.kernelUnitXSpecified {
+ 		x = 1 / math.Hypot(transform.a, transform.b)
+ 	}
+ 	if !parameters.kernelUnitYSpecified {
+ 		y = 1 / math.Hypot(transform.c, transform.d)
+ 	}
+ 	if !finiteMatrixValue(x) || !finiteMatrixValue(y) || x <= 0 || y <= 0 {
+ 		return 0, 0, fmt.Errorf("invalid resolved SVG lighting sampling interval")
+ 	}
+ 	return x, y, nil
+ }
+
 func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale, kernelUnitX, kernelUnitY float64, transform matrix) (svgFilterVector3, error) {
 	if src == nil { return svgFilterVector3{}, fmt.Errorf("nil SVG filter height map") }
 	if err := validateSVGFilterLightingTransform(transform); err != nil {
