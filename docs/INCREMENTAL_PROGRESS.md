@@ -2398,3 +2398,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `29adc1c10eedccd1a6811045c83b9d03cd46a416`.
 - **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
 - **Next L2135:** end-to-end feImage positive-filterRes clipping and raster-to-device resampling boundary test.
+
+## L2135 — feImage primitive clipping through positive filterRes resampling
+
+- Added `TestSVGFilterPositiveFilterResFeImagePrimitiveRegionDoesNotLeakOnResample` to `filter_test.go`; no new test file.
+- End-to-end Render case uses an oversized referenced SVG fragment, fractional feImage primitive bounds, and `filterRes="32 24"`; verifies interior pixels and transparency beyond all four edges after raster-to-device resampling.
+- Boundary antialiasing is intentionally left for independent renderer comparison.
+- Commit: `594ba25b95eef23b1d54e0192804bdfbb86c0910`.
+- **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
+- **Next L2136:** test non-integer filterRes/device scale ratios and nonzero device destination bounds.
