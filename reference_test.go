@@ -976,3 +976,16 @@ func TestClassifyURIReferenceUsesCurrentDocumentIdentity(t *testing.T) {
 		if got.kind != tt.want || got.fragment != tt.fragment { t.Errorf("classifyURIReference(%q) = {kind:%v fragment:%q}, want {%v %q}", tt.raw, got.kind, got.fragment, tt.want, tt.fragment) }
 	}
 }
+
+
+func TestClassifyURIReferenceDoesNotAssumeLocalDocumentUnderXMLBase(t *testing.T) {
+	for _, base := range []string{"assets/", "https://cdn.example.test/icons.svg"} {
+		got := classifyURIReference("#shape", base, "")
+		if got.kind != uriReferenceExternal {
+			t.Errorf("fragment under effective base %q classified as %v, want external when document identity is unknown", base, got.kind)
+		}
+	}
+	if got := classifyURIReference("#shape", "", ""); got.kind != uriReferenceLocalFragment {
+		t.Fatalf("standalone fragment classified as %v, want legacy local fragment", got.kind)
+	}
+}
