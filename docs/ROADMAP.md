@@ -18786,3 +18786,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - The dash remains on across the close-path boundary; its rendered result must match a solid closed stroke, preserving the join at the seam rather than introducing dash end caps.
 - Reused `stroke_test.go`; no new test file or production change.
 - Runtime execution and independent-browser comparison remain pending.
+
+## SVG protocol progress — pathLength on a non-uniformly transformed vertical path (L1894)
+
+- Extended transformed pathLength coverage to a vertical segment under `scale(2 3)`, complementing the existing horizontal `scale(2 1)` case.
+- Compared ordinary stroke calibration with equivalent uncalibrated local dash values, and non-scaling-stroke calibration with equivalent host-space dash values.
+- Reused `stroke_test.go`; no new test file or production change.
+- Runtime execution and independent-browser comparison remain pending.
