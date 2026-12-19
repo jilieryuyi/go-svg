@@ -21,7 +21,7 @@ Last updated: 2026-12-20
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | URI normalization regressions authored; execution unverified | Run gofmt, focused URI/reference tests, `go test ./...`, `go vet ./...`, and race/resource checks when a runner is available. |
-| GitHub Actions | Exact-head run pending; job not yet exposed | Push run #17839 (`50549328661`) targets HEAD `da9fd837d2994f057d363ff14c95564acf60663b`; Jobs endpoint returned zero jobs. Earlier #17838 was cancelled before jobs appeared; #17835 remains queued. No Test/Vet logs exist. Do not infer pass/failure from queue state. |
+| GitHub Actions | Exact-head run pending; job not yet exposed | Push run #17842 (`50549559203`) targets HEAD `b5f4d17ae6ee60a7de7468d836351a11425a69f9`; Jobs endpoint returned zero jobs. #17841 and #17839 were cancelled before jobs appeared. No Test/Vet logs exist. Do not infer pass/failure from queue state. |
 
 ## Latest increments
 
@@ -3795,3 +3795,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Progress separation:** implementation source = authored; regression source = authored; gofmt/compiler/runtime tests = unverified; independent browser/WPT comparison = unverified; normative acceptance = pending. No SVG protocol coverage percentage is increased.
 - **CI:** exact-head push run #17839 (ID `50549328661`) is `pending`; Jobs endpoint returned zero jobs. Run #17838 for the preceding source commit was cancelled before exposing a job; older #17835 remains queued. No Test/Vet log exists, so there is no concrete CI failure to patch and no pass to report.
 - **Next:** execute the URI/reference table and existing URI/XML/Gradient/Pattern/Filter groups; inspect Test and Vet logs; correct only reproduced failures. Add a reserved-escape boundary case if the first execution indicates a gap. Then run full tests, vet, race/resource-budget checks, and compare URI/resource fixtures with a named independent renderer. Keep related cases in `reference_test.go`.
+
+
+### L1724 — URI reserved-escape and empty-query boundaries (2026-12-20)
+
+- **Branch / HEAD:** direct on the only branch, `main`; source HEAD `b5f4d17ae6ee60a7de7468d836351a11425a69f9`.
+- **Grouped tests:** extended the existing `reference_test.go` matrix with reserved escape hex-case equivalence (`%2f` vs `%2F`), a non-equivalence check proving escaped slash is not a path separator, and an empty-query-marker distinction. No new test file.
+- **Independent local micro-check:** Go 1.23.2 ran a standalone reproduction of the URI identity helper against these four URI cases (including the earlier unreserved path case); all expected equivalence/non-equivalence outcomes matched. This does not compile or execute the repository package and is not a substitute for its tests.
+- **CI:** exact-head run #17842 (ID `50549559203`) is pending and exposes zero jobs. Prior exact-head runs #17841 and #17839 were cancelled before jobs appeared. Workflow configuration is intact: `go test ./...`, `go vet ./...`, Vet runs with `if: always()`, and diagnostics are uploaded. There are no Test/Vet logs and no reproduced repository error to patch.
+- **Validation:** repository gofmt, compilation, focused tests, full suite, vet, race/resource checks, and independent browser/WPT comparison remain unverified. No SVG clause acceptance or global coverage percentage changes.
+- **Next:** inspect Filter Effects acceptance matrix and current primitive dispatch for remaining concrete gaps; continue clause-driven implementation in existing module/test files. Recheck exact-head Actions before declaring any test result.
