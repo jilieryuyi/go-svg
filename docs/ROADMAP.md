@@ -20127,3 +20127,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The assertion distinguishes map-input conversion from primary SourceGraphic sampling; it does not merely compare two internally generated reference images.
 - **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; pixel expectations are provisional until executed.
 - **Next L2104:** verify the same channel-conversion behavior for all R/G/B selectors and confirm A remains unchanged by color-space conversion.
+
+
+### L2104 — Partial-alpha RGB selector conversion versus invariant alpha selector
+
+- Added `TestSVGFilterDisplacementMapLinearRGBConvertsRGBSelectorsNotAlpha` to the existing `filter_test.go`.
+- Uses a 50%-opaque `#8040c0` map and exercises R/G/B/A selectors independently under linearRGB. The explicit expectations distinguish converted unassociated RGB channel values from the unchanged alpha coverage channel.
+- **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Pixel expectations are analytical and provisional until runtime verification.
+- **Next L2105:** probe zero-alpha displacement-map samples, including nonzero hidden RGB from arithmetic filter output, and verify the specified fallback behavior for RGB selectors.
