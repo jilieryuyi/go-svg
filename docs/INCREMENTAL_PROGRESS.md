@@ -3309,3 +3309,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Bounds are conservatively derived from all four raster corners. Geometry validation covers singular/non-finite transforms, integer bounds, and temporary pixel budget before surface allocation.
 - Added tests in existing `filter_test.go` for pixel-center anchoring, round trips under rotation/shear/reflection/nonuniform scale, invalid geometry, and budget rejection.
 - This is a geometry foundation only; renderer integration and all three resampling/Sobel stages remain incomplete. Tests have not yet been executed.
+
+
+## 2026-12-20 — L16 affine Lighting alpha height-map resampling
+
+- Implemented an alpha-only height-map resampling helper that maps lattice pixel centers into source raster coordinates and uses the established bilinear transparent-black sampler.
+- Added tests in `filter_test.go` for affine pixel-center results, RGB-zero height-map storage, nil surfaces, empty geometry, and destination-bounds mismatch.
+- This helper is not yet integrated into the renderer; lattice Sobel, lighting evaluation on the lattice, and output resampling remain outstanding. Tests have not been executed.
