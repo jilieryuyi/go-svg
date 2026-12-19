@@ -3023,3 +3023,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Regression:** commits `5b6b212` and `5fcd0a0` extend the existing `filter_test.go` with `TestSVGFilterLightingAffineCoordinateConsistency`. It covers non-uniform scale, quarter-turn rotation, and combined shear; verifies the expected transformed SpotLight axis from the affine linear components with unchanged Z; and exercises PointLight/SpotLight through both diffuse and specular renderers. No new test file or production change.
 - **Plan status:** renderer audit 100%; regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **Next:** execute and format the consolidated L2202–L2207 cases when Actions runners are available; continue reviewing the SVG 1.1 Filter Effects lighting rules, particularly coordinate systems, normal transformation, and the interaction of `kernelUnitX`/`kernelUnitY` with non-uniform transforms.
+
+
+## 2026-12-20 — L2208 inverse-transpose Lighting surface normals
+
+- **Audit finding:** the renderer's transformed surface normal must apply the inverse transpose of the affine linear transform to the height gradient. This is not equivalent to applying the forward transform, especially under non-uniform scale, shear, and reflection. Translation has no role in the normal matrix.
+- **Regression:** commit `90e9d8a` adds `TestSVGFilterLightingNormalInverseTransposeAffine` to the existing `filter_test.go`. It checks non-uniform scale, quarter-turn rotation, shear, and reflection combined with scale. Expected vectors are calculated directly from the original matrix inverse-transpose formula, independently of the scale-normalized production helper. No production change or new test file.
+- **Plan status:** inverse-transpose implementation audit 100%; independent expected-value regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **Next:** inspect kernelUnitX/kernelUnitY sampling against the primitiveUnits transform, add numerical regressions for axis-specific spacing under anisotropic transforms, and execute the accumulated L2202–L2208 suite when runners become available.
