@@ -4211,3 +4211,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: `maskUnits` and `maskContentUnits` independently select the Mask region and Mask content coordinate systems; an objectBoundingBox mapping in one must not implicitly change the other. Nested viewBox mapping must be applied consistently.
 - Added separate full-raster equivalence subtests for objectBoundingBox region/userSpaceOnUse content and userSpaceOnUse region/objectBoundingBox content.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2045 — objectBoundingBox Mask region defaults and extent validation
+
+- Clause focus: omitted objectBoundingBox Mask region values default to x/y = -10% and width/height = 120%; percentage coordinates resolve as normalized fractions of the target bounding box. Non-positive width or height produces an empty Mask region.
+- Added equivalence cases for omitted/default and percentage/fraction spellings, plus zero and negative extent cases.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.

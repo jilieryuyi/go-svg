@@ -22313,3 +22313,70 @@ func TestNestedSVGMaskRegionAndContentUnitsMapIndependentlyThroughViewBox(t *tes
 		}
 	})
 }
+
+
+// L2045: objectBoundingBox Mask region defaults and percentages use the
+// target object's normalized bounds. Non-positive region extents must not
+// paint any pixels; compare equivalent default and percentage spellings.
+func TestObjectBoundingBoxMaskDefaultPercentageAndNonPositiveRegions(t *testing.T) {
+	render := func(mask string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60">
+			<defs>` + mask + `</defs>
+			<rect x="20" y="15" width="30" height="20" fill="red" mask="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	t.Run("omitted region equals SVG default", func(t *testing.T) {
+		omitted := render(`<mask id="m" mask-type="alpha"><rect x="0" y="0" width="1" height="1" fill="white"/></mask>`)
+		explicit := render(`<mask id="m" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+			x="-10%" y="-10%" width="120%" height="120%" mask-type="alpha">
+			<rect x="0" y="0" width="1" height="1" fill="white"/>
+		</mask>`)
+		if !bytes.Equal(omitted.Pix, explicit.Pix) {
+			t.Fatal("omitted objectBoundingBox Mask region differs from the SVG default -10%/-10%/120%/120%")
+		}
+	})
+
+	t.Run("percentage region equals normalized fractions", func(t *testing.T) {
+		percent := render(`<mask id="m" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+			x="10%" y="20%" width="60%" height="50%" mask-type="alpha">
+			<rect x="0" y="0" width="1" height="1" fill="white"/>
+		</mask>`)
+		fraction := render(`<mask id="m" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+			x="0.1" y="0.2" width="0.6" height="0.5" mask-type="alpha">
+			<rect x="0" y="0" width="1" height="1" fill="white"/>
+		</mask>`)
+		if !bytes.Equal(percent.Pix, fraction.Pix) {
+			t.Fatal("percentage objectBoundingBox Mask region differs from equivalent normalized fractions")
+		}
+	})
+
+	for _, tc := range []struct {
+		name, width, height string
+	}{
+		{name: "zero width", width: "0", height: "1"},
+		{name: "zero height", width: "1", height: "0"},
+		{name: "negative width", width: "-0.2", height: "1"},
+		{name: "negative height", width: "1", height: "-0.2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			img := render(`<mask id="m" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+				x="0" y="0" width="`+tc.width+`" height="`+tc.height+`" mask-type="alpha">
+				<rect x="0" y="0" width="1" height="1" fill="white"/>
+			</mask>`)
+			for y := 0; y < img.Bounds().Dy(); y++ {
+				for x := 0; x < img.Bounds().Dx(); x++ {
+					if got := img.RGBAAt(x, y).A; got != 0 {
+						t.Fatalf("non-positive Mask region painted pixel (%d,%d), alpha=%d", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}

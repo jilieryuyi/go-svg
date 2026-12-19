@@ -19820,7 +19820,7 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Checks full-raster equivalence and samples the viewport boundaries, covering target-bounds mapping separately from the physical overflow clip.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
 
-- Next L2045: verify percentage and default objectBoundingBox Mask region coordinates, including fractional edge coverage and zero/negative extents.
+- Next L2046: verify objectBoundingBox Mask region edge coverage under fractional target bounds, scaling, and rotation, including antialiasing consistency.
 
 
 ### L2043 — objectBoundingBox Mask under ancestor transform
@@ -19836,4 +19836,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added `TestNestedSVGMaskRegionAndContentUnitsMapIndependentlyThroughViewBox` to `engine_viewport_test.go`.
 - Two subtests isolate `maskUnits="objectBoundingBox"` with userSpaceOnUse content, and userSpaceOnUse region with `maskContentUnits="objectBoundingBox"`.
 - Uses a non-origin nested viewBox and non-square geometry; each nested result is compared pixel-for-pixel with equivalent geometry and user-space coordinates in the outer document.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2045 — objectBoundingBox Mask defaults, percentages, and non-positive extents
+
+- Added `TestObjectBoundingBoxMaskDefaultPercentageAndNonPositiveRegions` to `engine_viewport_test.go`.
+- Compares omitted region attributes against the SVG defaults (-10%, -10%, 120%, 120%), and percentage coordinates against equivalent normalized fractions.
+- Adds zero and negative width/height cases and asserts that they paint no pixels.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.

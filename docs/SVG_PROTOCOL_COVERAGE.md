@@ -14687,3 +14687,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGMaskRegionAndContentUnitsMapIndependentlyThroughViewBox` with separate subtests for objectBoundingBox region and objectBoundingBox content.
 - Uses a non-origin viewBox and compares full raster output against equivalent outer-document geometry to isolate the two coordinate mappings.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2045 — objectBoundingBox Mask defaults, percentages, and non-positive extents
+
+- Added `TestObjectBoundingBoxMaskDefaultPercentageAndNonPositiveRegions` with default-vs-explicit region equivalence, percentage-vs-fraction equivalence, and zero/negative extent transparency checks.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
