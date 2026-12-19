@@ -18911,3 +18911,15 @@ This is a source-level cascade-contract gap, not yet a demonstrated pixel-level 
 - [ ] Compare the rendered gradient output and inheritance behavior with an independent browser.
 
 Evidence: paint_test.go, TestSVGGradientStopLayerRollbackAndCurrentColor and TestSVGGradientStopExplicitInheritUsesTemplateHostBoundary. Regression authoring is complete; runtime and browser verification remain pending. This does not establish complete SVG protocol coverage.
+
+
+### L1910 — Filter flood/lighting property consumer audit
+
+- [x] Reconfirm SVG 1.1 applies-to gate: lighting-color is restricted to feDiffuseLighting/feSpecularLighting; flood-color and flood-opacity are restricted to feFlood.
+- [x] Trace the feFlood and feDropShadow validation/execution call sites in filter.go: both obtain flood-color through computedSVGFilterFloodColor, while flood-opacity is read through nodeProperty then parseFilterAlphaValue; feFlood clamps the computed alpha to [0,1] at execution.
+- [x] Trace nodeProperty to engine.go: it delegates to styleProperty. styleProperty collapses stylesheet/inline/presentation candidates before any downstream custom-property handling and only has narrow CSS-wide handling for inherit/revert/revert-layer; it is not a post-substitution metadata-preserving resolver.
+- [ ] Locate and inspect the complete computedSVGFilterFloodColor implementation and lighting primitive color-consumption path before changing production code.
+- [ ] Add a minimal reproducer for var()-generated revert-layer on flood-color/flood-opacity and/or lighting-color, then fix only proven behavior.
+- [ ] Run focused filter tests and compare output with an independent browser.
+
+This pass identifies a source-level risk in the flood-opacity route, not yet a demonstrated output mismatch. The lighting-color end-to-end consumer remains unlocated in this pass; do not infer a defect solely from its applies-to registration. No production or test change is claimed. Runtime/browser verification remains pending.
