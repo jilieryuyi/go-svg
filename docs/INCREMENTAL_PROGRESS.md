@@ -1372,3 +1372,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** focused cache/source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime cache-isolation confirmation 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** this is one mixed-unit Pattern context case, not complete Pattern content-unit conformance. Rotation/shear/nonuniform target transforms, nested Pattern content, invalid units, and filterRes-specific href failure behavior remain open.
 - **Next L1982:** add filterRes-path href-cycle, missing-target, and invalid-unit behavior checks for Gradient and Pattern, distinguishing optional-template fallback from required paint-server failure; cover local attribute overrides only where the current implementation lacks an existing regression.
+
+### L1981 verification update
+
+- GitHub Actions push run [50464388099](https://github.com/jilieryuyi/go-svg/actions/runs/50464388099) failed in both Test and Vet before package tests loaded.
+- Both commands report `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`; the L1981 regression did not execute.
+- The failure matches the already-recorded repository package/import blocker. It is not evidence of a failing assertion and is not counted as a test pass. Per the user's instruction, continue protocol work without treating this CI blocker as a development stop.
