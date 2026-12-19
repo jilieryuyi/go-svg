@@ -7461,6 +7461,43 @@ func resolveSVGOpacityCascade(n *svgNode, key string, parent svgStyle) (string, 
 	return winner.value, true
 }
 
+// resolveSVGMaskTypeCascade keeps declaration metadata through var() substitution
+// so CSS-wide revert-layer values can still roll back the correct author layer.
+// mask-type is inherited; invalid-at-computed-value values behave as unset.
+func resolveSVGMaskTypeCascade(n *svgNode, parent svgStyle) (string, bool) {
+	if n == nil || !svg11PropertyAppliesTo(n, "mask-type") {
+		return "", false
+	}
+	candidates := cssCascadeCandidates(n, "mask-type")
+	winner, ok := resolveCSSCascadeCandidates(candidates, func(raw string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0)
+	})
+	if !ok {
+		return "", false
+	}
+	value := strings.ToLower(strings.TrimSpace(winner.value))
+	switch value {
+	case "initial", "revert":
+		// The renderer models author declarations only; author revert reaches
+		// the lower-origin initial value for this property.
+		return "luminance", true
+	case "inherit", "unset":
+		if parent.maskType == "" {
+			return "luminance", true
+		}
+		return parent.maskType, true
+	case "alpha", "luminance":
+		return value, true
+	default:
+		// Invalid values after substitution compute as unset. Do not revive a
+		// lower-priority declaration after the winning declaration is selected.
+		if parent.maskType == "" {
+			return "luminance", true
+		}
+		return parent.maskType, true
+	}
+}
+
 func resolveSVGClipCascade(n *svgNode, parent svgStyle) (string, bool) {
 	if n == nil || !svg11PropertyAppliesTo(n, "clip") {
 		return "", false
@@ -7568,29 +7605,8 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			s.clip = strings.TrimSpace(hint)
 		}
 	}
-	if value, ok := property("mask-type"); ok {
-		// CSS-wide keywords may be produced by var() substitution, so resolve
-		// custom properties before interpreting the computed keyword/value.
-		// An invalid-at-computed-value declaration behaves as unset; mask-type
-		// is inherited, therefore it uses the parent's computed value.
-		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0); valid {
-			value = resolved
-		} else {
-			value = "unset"
-		}
-		switch strings.ToLower(strings.TrimSpace(value)) {
-		case "initial":
-			s.maskType = "luminance"
-		case "inherit", "unset":
-			s.maskType = parent.maskType
-			if s.maskType == "" { s.maskType = "luminance" }
-		case "alpha", "luminance":
-			s.maskType = strings.ToLower(strings.TrimSpace(value))
-		default:
-			// Invalid values on this inherited property compute as unset.
-			s.maskType = parent.maskType
-			if s.maskType == "" { s.maskType = "luminance" }
-		}
+	if value, ok := resolveSVGMaskTypeCascade(n, parent); ok {
+		s.maskType = value
 	}
 	if value, ok := property("font-size"); ok {
 		if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, value, 0); valid { value = resolved } else { value = "unset" }
