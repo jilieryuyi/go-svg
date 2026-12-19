@@ -13517,3 +13517,14 @@ Status: regression authored; runtime and interoperability evidence pending.
 - [ ] Compare inherited all-zero behavior with an independent SVG browser.
 
 **Implementation note:** `splitDashRuns` already treats a zero-total pattern as a solid path. The defect was earlier in cascade validation, which had discarded the valid declaration. The parser now preserves zero entries so the existing renderer rule can be reached.
+
+### L1897 — stroke-dasharray var() computed-value behavior
+
+- [x] Winning `var()` declaration substituting a negative dash value computes as `unset` for inherited `stroke-dasharray`.
+- [x] Ensure invalid-at-computed-value declaration does not revive a lower-priority declaration.
+- [x] Verify a valid `var()` fallback is substituted.
+- [x] Verify an invalid negative fallback computes as unset.
+- [ ] Execute `TestSVGStrokeDashArrayVarComputedValueAndFallback` and adjacent CSS cascade tests.
+- [ ] Compare the three cases with an independent browser.
+
+Evidence: `paint_test.go`, `TestSVGStrokeDashArrayVarComputedValueAndFallback`. This is authored source evidence only; runtime acceptance remains pending.
