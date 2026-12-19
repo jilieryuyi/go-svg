@@ -13596,3 +13596,16 @@ Evidence: `engine.go`, `cssCustomPropertyValueWithNode`; `paint_test.go`, `TestS
 - [ ] Compare fallback-keyword results with an independent browser.
 
 Evidence: `engine.go`, `resolveSVGStrokeCascade` and `styleFor`; `paint_test.go`, `TestSVGStrokeLinecapCSSWideKeywordVarFallbacks`. Normative basis: CSS Custom Properties Level 1 §3. Source audit and regression authoring complete; runtime verification pending.
+
+
+### L1904 — mask-type CSS-wide keyword cascade
+
+- [x] Preserve stylesheet layer and inline declaration metadata through var() substitution.
+- [x] Resolve fallback-generated revert-layer by rolling back only the winning cascade layer and exposing the preceding layer.
+- [x] Resolve direct and fallback-generated author-origin revert to the lower-origin initial value (luminance in the author-only model).
+- [x] Resolve initial, inherit, and unset plus invalid-at-computed-value values using the inherited/initial behavior of mask-type.
+- [x] Keep the regression group in existing mask_test.go.
+- [ ] Execute TestSVGMaskTypeVarCSSWideKeywordsPreserveCascade and adjacent mask tests.
+- [ ] Compare direct/fallback revert and layered revert-layer with an independent browser.
+
+Evidence: engine.go, resolveSVGMaskTypeCascade and styleFor; mask_test.go, TestSVGMaskTypeVarCSSWideKeywordsPreserveCascade. Source audit, production change, and regression authoring complete; runtime verification pending.
