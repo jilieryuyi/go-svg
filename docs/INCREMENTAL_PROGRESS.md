@@ -1792,3 +1792,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - The test and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived as requested and are not counted as feature-test results.
+
+
+## L2047 — nested viewBox and transformed objectBoundingBox Mask mapping
+
+- Added `TestNestedSVGObjectBoundingBoxMaskViewBoxAndTransformEquivalence` to the existing `engine_viewport_test.go`.
+- Combines a non-zero nested viewBox origin, independent X/Y viewBox scaling, objectBoundingBox region/content coordinates, and ancestor translation/rotation. The nested render is compared pixel-for-pixel with equivalent flattened outer-space geometry.
+- **Status:** source/regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2048:** cover objectBoundingBox Mask mapping when the target geometry has fractional bounds and a nested viewBox uses meet/slice alignment, including viewport-edge clipping; then audit Mask interactions with Filter and ClipPath.
+
+### L2047 verification update
+
+- Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
