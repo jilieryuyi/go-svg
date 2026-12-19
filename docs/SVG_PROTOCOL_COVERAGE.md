@@ -15650,3 +15650,11 @@ The current implementation maps kernel offsets through the affine transform whil
 
 - Added a focused production output-resampler test for a fractional lattice offset at the source edge. It checks exact transparent-black bilinear interpolation and preserves premultiplied RGBA.
 - Updated workflow concurrency so later pushes do not cancel same-ref CI runs. Runtime verification remains pending.
+
+
+### 2026-12-20 — Current-main acceptance checkpoint (L36)
+
+- Current `main` HEAD is `23560c6b1b4b9d0c21907c8711acdaa616292b74`; branch search returns only `main`.
+- Push Actions run #17570 (`50524368882`) is pending and currently has no jobs. No Go test, vet, or CI verdict exists for this head. Do not count pending runner allocation as pass or failure.
+- Diffuse/Specular Lighting now route through the affine sampling-lattice production path, but SVG 1.1 §15.14 implicit-grid semantics, runtime execution, and independent-renderer parity remain unaccepted.
+- No coverage percentage is published: the SVG edition/profile denominator is still open, and implementation source plus authored tests are not equivalent to executed conformance evidence.
