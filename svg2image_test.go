@@ -2686,3 +2686,68 @@ func TestUnresolvedUseReferenceDoesNotAffectFollowingInstances(t *testing.T) {
 		}
 	}
 }
+
+
+func TestSVG11ConditionalProcessingSwitchUsesFirstEligibleChild(t *testing.T) {
+	src := []byte(`<svg viewBox="0 0 10 10"><switch>
+		<rect width="10" height="10" systemLanguage="fr" fill="red"/>
+		<rect width="10" height="10" systemLanguage="en-US" fill="blue"/>
+		<rect width="10" height="10" fill="green"/>
+	</switch></svg>`)
+	opts := Options{Width: 20, Height: 20, Languages: []string{"en"}}
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(10, 10)
+	if got.B != 255 || got.R != 0 || got.G != 0 || got.A != 255 {
+		t.Fatalf("switch should render first language-matching child (blue), got %#v", got)
+	}
+}
+
+func TestSVG11ConditionalProcessingSwitchSkipsUnsupportedRequirements(t *testing.T) {
+	src := []byte(`<svg viewBox="0 0 10 10"><switch>
+		<rect width="10" height="10" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Shape" fill="red"/>
+		<rect width="10" height="10" requiredExtensions="https://example.invalid/extension/1.0" fill="blue"/>
+		<rect width="10" height="10" requiredFeatures="" fill="yellow"/>
+		<rect width="10" height="10" requiredExtensions="" fill="purple"/>
+		<rect width="10" height="10" fill="green"/>
+	</switch></svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 20})
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(10, 10)
+	if got.G != 128 && got.G != 255 { // named green may be 0,128,0 or 0,255,0 depending on CSS color table.
+		t.Fatalf("switch should skip unsupported and empty requirements and reach green fallback, got %#v", got)
+	}
+	if got.R != 0 || got.B != 0 || got.A != 255 {
+		t.Fatalf("unexpected fallback pixel: %#v", got)
+	}
+}
+
+func TestSVG11ConditionalProcessingHonorsLanguageOnIndividualElement(t *testing.T) {
+	src := []byte(`<svg viewBox="0 0 10 10">
+		<rect width="5" height="10" systemLanguage="en-US" fill="red"/>
+		<rect x="5" width="5" height="10" systemLanguage="fr" fill="blue"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 20, Languages: []string{"en"}})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(5, 10); got.R != 255 || got.A != 255 {
+		t.Fatalf("matching element should render, got %#v", got)
+	}
+	if got := img.RGBAAt(15, 10); got.A != 0 {
+		t.Fatalf("non-matching element should be skipped, got %#v", got)
+	}
+}
+
+func TestSVG11SystemLanguageUsesHyphenDelimitedPrefixOnly(t *testing.T) {
+	if !systemLanguageMatches("en-US, fr", []string{"en"}) {
+		t.Fatal("preferred language should match a hyphen-delimited prefix")
+	}
+	if systemLanguageMatches("en", []string{"en-US"}) {
+		t.Fatal("a longer preferred language must not match a shorter systemLanguage tag")
+	}
+	if systemLanguageMatches("english", []string{"en"}) {
+		t.Fatal("language matching must not use an arbitrary string prefix")
+	}
+	if systemLanguageMatches("en-US", nil) {
+		t.Fatal("no configured language preferences must not match a language-gated element")
+	}
+}
