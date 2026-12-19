@@ -44663,6 +44663,21 @@ func TestSVGFilterFloodOpacityResolvesVarFallbackCascade(t *testing.T) {
 	}
 }
 
+func TestSVGFilterFloodOpacityResolvesAncestorCustomProperty(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" style="--filter-alpha:25%">
+		<defs><filter id="f"><feFlood flood-color="red" flood-opacity="var(--filter-alpha)"/></filter></defs>
+		<rect width="8" height="8" fill="blue" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil { t.Fatal(err) }
+	got := img.RGBAAt(4, 4)
+	if got.R < 240 || got.G > 12 || got.B > 12 || got.A < 60 || got.A > 68 {
+		t.Fatalf("ancestor custom-property flood-opacity = %#v, want red at about 25%% alpha", got)
+	}
+}
+
 func TestSVGFilterLightingColorVarCascadeMatchesComputedColor(t *testing.T) {
 	for _, primitiveTag := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 		for _, cascade := range []struct {
