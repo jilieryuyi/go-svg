@@ -47290,3 +47290,34 @@ func TestSVGFilterPositiveFilterResStrokePaintTransforms(t *testing.T) {
 		}
 	}
 }
+
+// L1986: singular paint-server transforms cannot be inverted for sampling and
+// must fail closed rather than producing stale or fabricated filter inputs.
+func TestSVGFilterPositiveFilterResSingularPaintServerTransformsFailClosed(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<linearGradient id="singular-gradient" gradientUnits="userSpaceOnUse"
+				x1="0" y1="0" x2="8" y2="0" gradientTransform="scale(0)">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/>
+			</linearGradient>
+			<pattern id="singular-pattern" patternUnits="userSpaceOnUse" width="4" height="4"
+				patternTransform="scale(0)">
+				<rect width="4" height="4" fill="lime"/>
+			</pattern>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="8" filterRes="32 16">
+				<feOffset in="FillPaint" dx="0" dy="0"/>
+			</filter>
+		</defs>
+		<rect x="1" y="1" width="6" height="6" fill="url(#singular-gradient)" stroke="none" filter="url(#f)"/>
+		<rect x="9" y="1" width="6" height="6" fill="url(#singular-pattern)" stroke="none" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 16, Height: 8})
+	if err != nil {
+		t.Fatalf("Render singular filterRes paint-server transforms: %v", err)
+	}
+	for _, point := range []image.Point{{3, 3}, {11, 3}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A > 5 {
+			t.Fatalf("singular paint-server transform produced filter input at %v: %#v; want transparent", point, got)
+		}
+	}
+}
