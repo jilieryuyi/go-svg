@@ -19901,3 +19901,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Uses opaque black Mask content to distinguish alpha-mask retention from luminance-mask suppression while applying semi-transparent target paint, Gaussian blur, a child ClipPath, nested viewport clipping, fractional bounds, and ancestor transform.
 - Checks nested-versus-flattened full-raster equivalence independently for both mask types and compares aggregate output alpha.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2053 — Filter and Mask region overflow at nested viewport edges
+
+- Added `TestNestedSVGFilterAndMaskRegionOverflowAtViewportEdges` to the existing `engine_viewport_test.go`.
+- Extends Filter and Mask regions beyond fractional target bounds, applies Gaussian blur and a partially transparent alpha Mask, and constrains output through a nested SVG viewport under ancestor translation/rotation.
+- Compares nested rendering with flattened geometry and an explicit viewport clip; also checks that partially transparent edge pixels remain present.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
