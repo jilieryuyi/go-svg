@@ -19909,3 +19909,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Extends Filter and Mask regions beyond fractional target bounds, applies Gaussian blur and a partially transparent alpha Mask, and constrains output through a nested SVG viewport under ancestor translation/rotation.
 - Compares nested rendering with flattened geometry and an explicit viewport clip; also checks that partially transparent edge pixels remain present.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2054 — Filter region expansion independent of Mask region
+
+- Added `TestNestedSVGFilterRegionExpansionKeepsMaskRegionIndependent` to the existing `engine_viewport_test.go`.
+- Holds the objectBoundingBox Mask region fixed while comparing tight and expanded objectBoundingBox Filter regions on a fractional target with Gaussian blur and nested viewport clipping under ancestor transform.
+- Each region configuration is compared against equivalent flattened geometry; the expanded and tight Filter outputs are also required to differ at the clipped edge.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
