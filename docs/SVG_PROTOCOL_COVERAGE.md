@@ -13215,3 +13215,16 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Accept only after runtime and cross-engine validation.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### mutual <use> cycle termination (L1873)
+
+- [x] Two-node cyclic reference graph A → B → A.
+- [x] Visible paint from both referenced groups.
+- [x] Pixel-equivalence comparison against expanded non-recursive geometry.
+- [ ] Execute focused L1873 Go regression.
+- [ ] Validate larger multi-node cycles.
+- [ ] Compare behavior with an independent SVG browser.
+- [ ] Accept after runtime and cross-engine validation.
+
+Runtime and protocol conformance acceptance remain pending.
