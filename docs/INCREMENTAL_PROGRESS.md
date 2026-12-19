@@ -1378,3 +1378,17 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - GitHub Actions push run [50464388099](https://github.com/jilieryuyi/go-svg/actions/runs/50464388099) failed in both Test and Vet before package tests loaded.
 - Both commands report `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`; the L1981 regression did not execute.
 - The failure matches the already-recorded repository package/import blocker. It is not evidence of a failing assertion and is not counted as a test pass. Per the user's instruction, continue protocol work without treating this CI blocker as a development stop.
+
+## L1982 — filterRes paint-server href failures and invalid units
+
+- Audited existing general Gradient/Pattern coverage before adding tests: both resource types already have cycle, missing-target, template inheritance, and local override tests in their focused test files. Avoided copying those tests wholesale.
+- Added one grouped public-Render regression in the existing `filter_test.go`: all cases flow through positive `filterRes` and `FillPaint`.
+  - Missing Gradient href target: the Gradient's own stops remain usable.
+  - Cyclic Gradient href chain: no paint is produced.
+  - Missing Pattern href target: the Pattern's own drawable children remain usable even though optional template attributes cannot be inherited.
+  - Cyclic Pattern href chain: unresolved template produces no paint.
+  - Invalid `patternUnits`: invalid Pattern definition fails closed rather than producing its child paint.
+- Local attribute override semantics are already covered by focused Gradient and Pattern tests (including Gradient units/transform and Pattern template attribute overrides); L1982 does not duplicate those broad tests. The filterRes-specific local override pixel path remains a separate follow-up if a gap is found.
+- **Status:** source audit 100% for the selected fallback paths; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime assertions 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** this increment checks href cycle/missing-target and invalid Pattern units only through FillPaint. It does not establish all Gradient invalid-unit behavior, StrokePaint parity, external references, CSS href resolution, or complete SVG paint-server conformance.
+- **Next L1983:** inspect Gradient invalid-unit fallback and Pattern invalid `patternContentUnits` through filterRes; add StrokePaint parity for the href failure cases where the filter input path differs, then continue rotation/shear/nonuniform-scale transformed-target coverage.
