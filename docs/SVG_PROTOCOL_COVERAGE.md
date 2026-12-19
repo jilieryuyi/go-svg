@@ -13970,3 +13970,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added grouped `filter_test.go` coverage for zero-width, zero-height, and fully out-of-raster regions, including CURRENT/result publication, primitive count, and cleanup.
 - Status: empty-region commit behavior implemented 100%; focused regression source added 100%; local execution and independent-renderer acceptance pending. This does not complete non-identity primitive clipping, input-surface clipping, tile sampling, or positive `filterRes` execution.
 - Next L1948: audit the primitive-subregion hard-clip contract for both inputs and results, then migrate `feTile` source-region sampling and final raster-to-device composition without mixing coordinate spaces.
+
+## L1948 — primitive output hard-clip ownership boundary
+
+- Moved primitive-subregion clipping into `svgFilterRasterInvocation.commitPrimitive`, the single ownership/publication boundary for CURRENT and named results. The commit path now intersects the requested region with the invocation raster bounds and clears every output pixel outside that region before the surface becomes observable.
+- Removed the duplicate caller-side clip so the output is clipped once. Empty subregions therefore publish genuinely transparent-black surfaces, not merely empty region metadata paired with stale pixels.
+- Extended the existing grouped `filter_test.go` invocation test to prefill surfaces with nonzero RGBA bytes and verify zero-width, zero-height, fully out-of-raster, and ordinary non-empty subregion clipping, along with CURRENT/result region bookkeeping and release ownership.
+- Status: hard-clip ownership boundary implemented 100%; focused regression source added 100%; local Go execution and independent-renderer acceptance pending. This does not yet migrate the active filterRes execution path or complete input/auxiliary surface clipping, tile sampling, and final output resampling.
+- Next L1949: trace the live filterRes invocation from region/resolution parsing through source rendering, every primitive input lookup and output allocation, then final destination composition. Wire the existing raster invocation helpers into that path incrementally, starting with one primitive and proving non-identity scaling before broadening primitive coverage.
