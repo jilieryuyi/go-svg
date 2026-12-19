@@ -49306,3 +49306,47 @@ func TestSVGFilterDisplacementMapZeroAlphaMapSelectorsAgree(t *testing.T) {
 		t.Errorf("zero-alpha map sample at (4,1) = %#v, want source x=3 (R=%d ±2)", got, want)
 	}
 }
+
+// L2088: displacement samples just beyond either horizontal source edge
+// retain the in-bounds half of the bilinear footprint and treat the exterior
+// half as transparent black, including images with non-zero bounds origins.
+func TestDisplacementMapBilinearSamplingAcrossTransparentSourceEdges(t *testing.T) {
+	bounds := image.Rect(5, 7, 7, 8)
+	source := image.NewRGBA(bounds)
+	source.SetRGBA(5, 7, color.RGBA{R: 100, G: 60, B: 20, A: 200})
+	source.SetRGBA(6, 7, color.RGBA{R: 80, G: 40, B: 10, A: 160})
+
+	tests := []struct {
+		name       string
+		x          int
+		mapRed     uint8
+		want       color.RGBA
+	}{
+		{
+			name: "left transparent fringe",
+			x: 5, mapRed: 0,
+			want: color.RGBA{R: 50, G: 30, B: 10, A: 100},
+		},
+		{
+			name: "right transparent fringe",
+			x: 6, mapRed: 255,
+			want: color.RGBA{R: 40, G: 20, B: 5, A: 80},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			mapping := image.NewRGBA(bounds)
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				mapping.SetRGBA(x, bounds.Min.Y, color.RGBA{R: tc.mapRed, A: 255})
+			}
+			dst := image.NewRGBA(bounds)
+			displacementMapRGBA(dst, source, mapping, 1, 0, 3)
+
+			got := dst.RGBAAt(tc.x, bounds.Min.Y)
+			if got != tc.want {
+				t.Fatalf("edge sample at x=%d = %#v, want %#v", tc.x, got, tc.want)
+			}
+		})
+	}
+}
