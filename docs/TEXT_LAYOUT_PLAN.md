@@ -474,3 +474,12 @@ A baseline test now pins the current parser limitation for ordinary SVG text: mi
 The parser already stores explicit per-element `xml:space` declarations under the expanded XML namespace key, including declarations using an alternate prefix. It does not yet compute inherited effective whitespace mode. Avoid duplicating namespace-preservation tests; add inheritance tests alongside the eventual text-tree builder.
 
 **Gate status:** Pattern acceptance remains incomplete and its accumulated regressions are still marked authored/unverified. Therefore no production SVG text capture, layout, or rendering changes are authorized yet. Continue Pattern validation first. After gate closure, the intended model is an ordered sequence of text segments and child-element references, with source character offsets preserved independently of glyph count; effective `xml:space` is computed during text-tree construction. The generic parser must continue preserving existing foreignObject mixed-content behavior and resource limits.
+
+
+## L2159 — Explicit SVG Text versus foreignObject boundary (2026-12-20)
+
+The current font abstractions and optional x/image adapter must not be mistaken for SVG Text support. `FontProvider` is wired to the bounded foreignObject rendering path; `foreignObject` contains XHTML content and is a separate embedding/layout feature. The main SVG element renderer still rejects ordinary `<text>`. This means `<text>`, `<tspan>`, `<tref>`, and `<textPath>` remain unsupported in the SVG document tree.
+
+The generic XML node model retains ordered foreignObject mixed content, but ordinary SVG nodes retain child elements separately and only a text-presence marker. Before layout, implement the Phase 2A ordered text/child representation and inherited `xml:space` processing described above. Do not expose the existing glyph contracts as SVG text support, and do not bypass the Pattern acceptance entry gate.
+
+**Current status:** audit complete; parser/layout/raster implementation not started; production text work remains gated. No test execution or conformance acceptance is claimed.
