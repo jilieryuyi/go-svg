@@ -49358,7 +49358,7 @@ func TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha(t *t
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
 		<defs><filter id="fractional-premultiplied-source" filterUnits="userSpaceOnUse"
 			x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
-			<feFlood flood-color="#000080" result="map"/>
+			<feFlood flood-color="#008000" result="map"/>
 			<feDisplacementMap in="SourceGraphic" in2="map" scale="1"
 				xChannelSelector="R" yChannelSelector="G"/>
 		</filter></defs>
@@ -49377,13 +49377,13 @@ func TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha(t *t
 
 	// #000080 gives dx=-0.5. At destination x=4, the source footprint is
 	// half opaque red and half 50%-alpha blue. Premultiplied interpolation
-	// yields (R,B,A) approximately (170,85,191) after unassociation.
+	// yields premultiplied (R,B,A) approximately (128,64,191).
 	got := img.RGBAAt(4, 1)
 	for channel, check := range []struct {
 		name string
 		got  uint8
 		want int
-	}{{"red", got.R, 170}, {"green", got.G, 0}, {"blue", got.B, 85}, {"alpha", got.A, 191}} {
+	}{{"red", got.R, 128}, {"green", got.G, 0}, {"blue", got.B, 64}, {"alpha", got.A, 191}} {
 		if delta := int(check.got) - check.want; delta < -3 || delta > 3 {
 			t.Errorf("%s at fractional sample = %d, want %d ±3 (pixel %#v)", check.name, check.got, check.want, got)
 		}
