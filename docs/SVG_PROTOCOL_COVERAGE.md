@@ -13327,3 +13327,15 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Execute focused L1881 Go regressions and inspect independent error-path behavior.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### combined SVG reference-depth accounting across nested mechanisms (L1882)
+
+- [x] Verify visible use/clip/mask/filter/Pattern stacks contribute to the combined depth.
+- [x] Verify caller-hidden contextual Pattern scopes remain represented by the render-wide counter.
+- [x] Verify mirrored scopes are not double-counted when both local stacks and the budget counter describe them.
+- [x] Verify nil budget with empty visible stacks returns zero.
+- [x] Keep the regression with existing reference-budget tests in `temporary_surface_budget_test.go`.
+- [ ] Execute focused L1882 Go regression and the broader reference-depth test set.
+
+Protocol acceptance remains pending runtime validation.
