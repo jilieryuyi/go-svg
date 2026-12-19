@@ -3914,3 +3914,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Fixed the default `filterUnits=objectBoundingBox` region: use normalized `(-0.1,-0.1,1.2,1.2)` before applying the target bbox transform, avoiding an erroneous second multiplication by target width/height. Explicit percentages and `userSpaceOnUse` defaults remain unchanged.
 - Added `TestSVGFilterObjectBoundingBoxDefaultRegionUsesNormalizedCoordinates` to the existing `filter_test.go`, covering a non-unit target bbox and the expected 10% expansion on all sides. No new test file.
 - Code and regression test are committed; execution/formatting/compile/vet/browser checks are not yet performed. Next: L1923 primitive subregion default-bound and coordinate conversion audit.
+
+
+## L1923 — Primitive subregion transform/default audit
+
+- Reviewed partial primitive subregion defaults and coordinate conversion: omitted components derive from the input subregion after inverse-mapping all four device-space corners; explicit percentages resolve against the selected `primitiveUnits`; final bounds are transformed and clipped.
+- No production defect confirmed. Added `TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsComposeRotatedNonUniformTransform` to existing `filter_test.go`, covering rotated non-uniform transforms and partial objectBoundingBox values. Existing tests cover axis-aligned, rotated, skewed, and userSpaceOnUse cases.
+- Test committed but not run; formatting, compilation, Go tests, vet, and browser comparison are unverified. Next: L1924 input subregion selection, merge unions, and clipping order.
