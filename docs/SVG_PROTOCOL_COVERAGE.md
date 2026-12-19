@@ -15246,3 +15246,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - A repository-wide test review found an existing `TestSVGFilterFeImageRendersPercentEncodedUTF8Fragment` and existing raw-plus integration coverage before L2144/L2146.
 - Removed the redundant L2144 duplicate test added during this work. The earlier L2144 entry records an incremental test attempt, not a unique net-new coverage claim; the pre-existing UTF-8 integration test is the actual coverage evidence.
 - L2145 remains a net-new end-to-end malformed-reference rejection case.
+
+
+## L2147 — encoded reserved feImage delimiters and external-document rejection
+
+- Added a grouped integration regression in the existing `filter_test.go`.
+- Verifies `href="#ns%3Aicon"` resolves the literal ID `ns:icon` and produces the expected rendered pixels.
+- Verifies relative, root-relative, scheme-relative, and absolute external-document fragment references are rejected rather than misinterpreted as same-document IDs.
+- **Evidence state:** source committed at `cafbdd6`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
