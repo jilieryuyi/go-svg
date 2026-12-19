@@ -338,10 +338,11 @@ func filterPrimitiveDisplayNone(primitive, filter *svgNode) bool {
 	if primitive == nil {
 		return true
 	}
-	parentStyle := svgStyle{fontSize: 16}
-	if filter != nil {
-		parentStyle = styleFor(filter, parentStyle)
-	}
+	// The filter resource may inherit custom properties from ancestors such
+	// as <defs>, <g>, and the root <svg>. Reconstruct its full computed style
+	// rather than starting at the resource node with an empty custom-property
+	// environment.
+	parentStyle := svgComputedStyleForNode(filter)
 	return svgNodeDisplayNone(primitive, parentStyle)
 }
 
