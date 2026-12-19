@@ -164,3 +164,12 @@ L2091: added TestSVGFilterDisplacementMapTwoAxisFractionalTransparentCorners to 
 2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
 3. L2092: inspect exact SVG filter coordinate/rasterization semantics for the public two-axis fixture and extend coverage to source bounds corners on all four sides.
 4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
+
+L2092: added TestDisplacementMapBilinearSamplingAllFourSourceEdges to filter_test.go. A constant 2×2 source is sampled with a half-pixel footprint crossing each of left/right/top/bottom bounds in turn; each case expects exactly half of the source premultiplied RGBA contribution. This isolates each edge while keeping the orthogonal axis fully covered. Source committed; gofmt, compilation, runtime, renderer comparison, and acceptance remain unverified.
+
+## Updated next queue
+
+1. L2074: run focused root-package tests for L2069, L2072, L2075, L2077, L2080, and L2083-L2092 when a Go-capable checkout is available; isolate the known CLI module-path failure.
+2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
+3. L2093: review displacement map input subregion, filter region clipping, and source bounds interaction; add a public Render regression where sampling crosses each clipped source edge.
+4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
