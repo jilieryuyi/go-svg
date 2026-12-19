@@ -22685,8 +22685,13 @@ func TestSVGFilterSpotLightFocusExponentAndConeBoundary(t *testing.T) {
 	// to directions whose dot product is a few ULPs below one.
 	narrowCone := 0.0
 	zeroConeLight := svgFilterVector3{}
-	zeroConeTarget := svgFilterVector3{x: 0.1, y: 0.1, z: 0.3}
-	zeroConeSurface := svgFilterVector3{x: 0.11, y: 0.11, z: 0.33}
+	zeroConeTarget := svgFilterVector3{x: 0.1, y: 0.1, z: 0.2}
+	zeroConeSurface := svgFilterVector3{x: 0.11000000000000001, y: 0.11000000000000001, z: 0.22000000000000003}
+	axisDirection, _, axisOK := svgFilterVectorDirection(zeroConeTarget, zeroConeLight)
+	surfaceDirection, _, surfaceOK := svgFilterVectorDirection(zeroConeSurface, zeroConeLight)
+	if !axisOK || !surfaceOK || axisDirection.dot(surfaceDirection) >= 1 {
+		t.Fatalf("regression setup must produce an exact-axis dot product below one: axis=%#v surface=%#v", axisDirection, surfaceDirection)
+	}
 	factor, err = svgFilterSpotLightFactor(zeroConeLight, zeroConeTarget, zeroConeSurface, 1, &narrowCone)
 	if err != nil {
 		t.Fatal(err)
