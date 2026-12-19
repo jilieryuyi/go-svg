@@ -3269,3 +3269,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The current parser's non-positive rejection is consistent with the SVG 1.1 Lighting rule; omission remains a distinct implicit-sampling case. This does not resolve the outstanding implicit-grid resampling algorithm.
 - No production source changed in this documentation reconciliation. Runtime tests and CI remain unverified; do not count this as conformance acceptance.
 - **Status:** normative contradiction reconciled 100%; parser runtime verification pending; affine implicit-grid implementation 0%; independent renderer acceptance 0%.
+
+
+## 2026-12-20 — L11 Lighting implicit sampling state wired into renderers
+
+- Implemented a shared resolver for omitted Lighting sampling intervals. It derives one device-pixel step independently along the transformed primitive X/Y basis vectors; explicit positive intervals remain unchanged.
+- Wired the resolver into both diffuse and specular rendering paths, replacing reliance on parser placeholder values when `kernelUnitLength` is omitted.
+- Added focused table-driven tests to the existing `filter_test.go` for identity, nonuniform scale, rotation, shear, reflection, and explicit-value preservation. No new test file created.
+- Runtime execution and CI are still pending. This change does not claim completion of the full implicit-grid resampling algorithm: the Sobel stencil remains evaluated on the destination raster, and intermediate lattice alignment/boundary semantics remain open.
+- **Status:** implementation committed; test evidence pending; full SVG 1.1 §15.14 implicit-grid conformance not yet achieved.
