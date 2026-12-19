@@ -13695,3 +13695,7 @@ Evidence: engine.go, svg11PropertyAppliesTo, styleProperty, and nodeProperty; fi
 - Added render-level output comparisons for both lighting primitives, covering custom-property substitution and var()-generated `revert-layer` rollback to a lower stylesheet layer.
 - These tests complement the L1911 flood-color/flood-opacity render-level coverage and prior helper-level lighting-color checks.
 - Execution remains unverified: no Go test, CI, or browser run in this session.
+
+### L1914 — Filter color-interpolation-filters render cascade
+
+Evidence: `filter.go`, `filterColorInterpolation`; `engine.go`, `styleFor` and `resolveSVGColorInterpolationFiltersCascade`; `filter_test.go`, `TestSVGFilterColorInterpolationVarFallbackRollbackAtRenderLevel`. The filter and primitive computed-style chain now retains post-substitution CSS-wide rollback behavior. Filter-level and primitive-level render regressions are authored. Runtime execution and independent renderer comparison remain pending; this is not a complete SVG protocol coverage claim.
