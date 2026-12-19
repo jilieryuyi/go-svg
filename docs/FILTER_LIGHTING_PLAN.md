@@ -653,3 +653,31 @@ Next implementation/verification slice:
 
 
 - Lighting follow-up: `filter_lighting_paint_fallback_reference_render_test.go` compares FillPaint/StrokePaint against SourceGraphic for cyclic Gradient/Pattern fallbacks and resolved inherited Gradient/Pattern servers, under both DiffuseLighting and SpecularLighting.
+
+
+## L2216 — Affine lighting sampling-grid acceptance tests
+
+### Normative basis
+
+SVG 1.1 Second Edition §15.14 defines the implicit pixel grid in filter-effects coordinates (the coordinate system established by `primitiveUnits`). When that grid does not align with the effective `filterRes` grid, the input is temporarily rescaled to the kernel grid, Sobel is evaluated there, and the result is resampled to the original resolution. The specification recommends suitable interpolation (for example bilinear or bicubic) but does not mandate one universal interpolation kernel.
+
+### Test-model correction
+
+The existing L2212/L2213 helper tests construct an alpha ramp directly in device-raster coordinates, then pass a non-identity transform and expect the untransformed device-raster gradient at every edge. This is a useful affine algebra probe, but it is not by itself a complete SVG conformance fixture: it does not explicitly model the primitiveUnits coordinate grid, temporary input resampling, transformed source support, or the final resampling step.
+
+Do not loosen tolerances or rewrite the expected normal merely to make these tests pass. First separate the following cases:
+
+1. **Aligned-grid control:** identity transform and aligned kernel/filter pixel grids; verify all nine normative Sobel support classes (interior, four edges, four corners).
+2. **Affine coordinate control:** define a planar alpha function in filter-effects coordinates, map it through the full affine transform, and derive expected derivatives with the chain rule. Keep the sampled region large enough that all kernel taps are supported.
+3. **Resampling case:** deliberately misalign the kernel grid and device/filter raster grid; test the documented temporary resampling and return-to-output-grid behavior. Treat interpolation choice as implementation-specific within documented tolerance.
+4. **Clipped-support case:** clip the transformed source at each side and corner; derive the effective boundary on the actual intermediate grid rather than assuming device-axis edge labels remain valid after rotation/shear.
+5. **Renderer fixtures:** exercise the same cases through SVG documents and compare librsvg output, recording renderer version and per-channel diffs. Renderer comparison is corroborating evidence, not a replacement for the normative model.
+
+### Acceptance gates
+
+- Keep L2212/L2213 marked authored/unverified until their coordinate assumptions are rewritten or justified by the model above.
+- Do not change production edge-kernel selection until a failing aligned/affine/resampling case isolates the defect.
+- Keep related unit tests in `filter_test.go`; extend the existing reference fixture corpus rather than creating one file per tiny variation.
+- Run focused lighting tests, `go test ./...`, `go vet ./...`, and the independent renderer script before marking this work accepted.
+
+**Status:** test-model audit documented; production change 0%; test execution 0%; renderer comparison 0%; conformance acceptance 0%.
