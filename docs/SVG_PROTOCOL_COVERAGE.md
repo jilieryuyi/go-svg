@@ -15936,3 +15936,12 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - The previous audit also migrated Marker child ClipPath bounds away from manual fragment parsing and corrected the nested Filter Background scan to use the current visited node for `use` resolution.
 - **Remaining URI-2 work:** audit all reference discovery paths and verify href/xlink:href precedence, then complete integration and CI acceptance. This is not yet a claim of 100% URI or SVG protocol coverage.
 - **Verification:** latest Actions run remains pending without job records; no successful test/vet result is available for the latest HEAD.
+
+
+## 2026-12-20 — URI-2 paint computation consistency
+
+- Found and fixed a mismatch between Gradient dependency discovery and computed fill/stroke references: discovery could classify SVG2 paint fallback URLs using node/document URI identity, while computed style still stored the raw absolute URL (or decoded fragment) as if it were a local ID.
+- Added `parseSVGNodePaintReference`, used by both fill and stroke computation. It resolves same-document URLs to local IDs and preserves external or XML-Base-relative references as unresolved URI strings, preventing accidental local-ID aliasing while retaining explicit fallback paint.
+- Added focused tests for same-document absolute paint URLs, external-document URLs, and fragment URLs under an external XML Base.
+- Mask, ClipPath, Pattern, Filter, and href/XLink call sites continue to use the node-aware resolver where local element references are required.
+- **Acceptance:** full runtime test and vet verification remain pending; latest Actions jobs have not yet provided a completed result. URI-2 remains in progress and is not marked 100%.
