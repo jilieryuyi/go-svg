@@ -705,3 +705,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - This increment audits only custom-property propagation through the `<use>` instance tree; it does not claim complete shadow-tree styling conformance.
 
 **Progress:** source audit 100% for the targeted inheritance path; regression authoring 100%; implementation change 0% (no defect established); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1870 — inherited custom properties on the <use> host
+
+- Added an end-to-end pixel-equivalence case: an ancestor <g> defines `--corner`, the <use> host inherits it, and the referenced rectangle consumes it through `var(--corner)` for `rx`/`ry`.
+- Kept the regression in `svg2image_test.go`; no new test file or production change was made.
+- Source-level reasoning follows the existing `styleFor` inheritance into the <use> renderer, but runtime behavior remains unverified.
+
+**Progress:** source audit 100% for the targeted inheritance path; regression authoring 100%; implementation change 0% (no defect established); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
