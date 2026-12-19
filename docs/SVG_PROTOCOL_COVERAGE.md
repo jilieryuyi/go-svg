@@ -15880,3 +15880,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - **URI-1 progress:** design 100%; API/base computation and classifier source 75%; focused regression source 75%; runtime verification 0%; independent renderer verification 0%; acceptance 0%. These percentages are work-item estimates, not SVG protocol coverage.
 - **CI:** exact latest push run #17772 (ID `50539946672`) is Pending and has no job records yet. Earlier runs for intermediate commits were cancelled as subsequent commits superseded them. No test/vet result is available; do not treat this as pass or source failure.
 - **Next:** obtain executable test/vet evidence for this exact HEAD; fix any demonstrated build/test/vet failures; then finish URI-1 acceptance. Only after that begin URI-2 consumer migration, grouped in existing reference tests.
+
+
+## 2026-12-20 — URI-1 boundary hardening follow-up
+
+- Tightened BaseURI validation so only the truly empty string selects standalone compatibility; whitespace-only input is rejected.
+- Tightened no-document-identity classification: a bare `#fragment` remains local only when no effective `xml:base` exists. Once an effective XML Base is present but the document identity is unknown, classification is conservative and does not assume the fragment names the current document.
+- Added grouped regressions in `reference_test.go` and `xml_test.go` for the above boundary, Render-level BaseURI rejection, malformed XML Base, and empty-BaseURI compatibility.
+- **Still not accepted:** no test/vet execution result is available yet. These changes are source/test additions awaiting CI.
