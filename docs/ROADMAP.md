@@ -20288,3 +20288,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The test fills the intermediate raster, resamples it back to device coordinates, then performs final device composition. It asserts every pixel inside the Filter region is opaque and every pixel outside remains transparent.
 - **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2123:** audit unsupported or unverified Filter behavior and map remaining protocol gaps to focused tests.
+
+### L2123 — Filter primitive dispatch and explicit support-boundary audit
+
+- Audited the current filter.go primitive preflight and execution dispatch. Explicit handling exists for feBlend, feColorMatrix, feComponentTransfer, feComposite, feConvolveMatrix, feDiffuseLighting, feDisplacementMap, feDropShadow, feFlood, feGaussianBlur, feImage, feMerge, feMorphology, feOffset, feSpecularLighting, feTile, and feTurbulence (17 SVG 1.1 primitive names plus the SVG 2 feDropShadow addition; 18 names total).
+- This is a dispatch inventory only; it does not establish complete attribute, error-processing, color-space, subregion, or compositing conformance for any primitive. Existing L2096–L2122 regressions remain source-level evidence only until formatting, compilation, runtime, and independent-renderer checks run.
+- Confirmed a concrete support boundary in feImage: preflight accepts same-document fragment references and validated supported image data URIs, while other external URI forms are rejected. Do not describe this as full SVG 1.1 feImage IRI support.
+- Status: source audit recorded; no production behavior changed; no conformance item promoted to Accepted.
+- Next L2124: build a focused feImage conformance matrix for same-document fragment targets (including nested SVG/viewBox and preserveAspectRatio), data-URI decoding, clipping/subregions, and invalid/unsupported URI behavior. Keep tests in the existing filter test module and distinguish deliberate external-resource restrictions from missing protocol behavior.
