@@ -14114,3 +14114,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Regression tests cover anisotropic raster scale, non-zero device origin, bounds clipping, and a Flood -> Offset dependency graph.
 - **Remaining gap:** the adapter is not yet wired into the production filter-rendering call path. It does not establish end-to-end positive `filterRes` conformance, nor blur/DropShadow support correctness under a non-identity raster.
 - **Assessment:** adapter and test source added; gofmt, compile, focused/full test execution, production integration, Gaussian/DropShadow runtime validation, and renderer comparison remain pending.
+
+
+## Incremental conformance evidence — L1965
+
+- **Gaussian backward support under filterRes:** added a grouped regression that maps a requested output raster region into device-space dependency analysis and back into anisotropic raster coordinates.
+- **Edge-mode distinction:** none, duplicate, and mirror request the conservative local Gaussian kernel footprint; wrap requests the producer's complete resolved input subregion.
+- **Evidence:** svgFilterRequiredRasterPrimitiveInputRegions, svgFilterRequiredPrimitiveInputRegionsWithSubregions, and TestSVGFilterRasterBlurDependenciesRespectEdgeModes in filter.go / filter_test.go.
+- **Remaining gap:** the adapter is still not connected to applySVGFilter; positive filterRes remains explicitly rejected. DropShadow and complete production-path dependency/allocation behavior remain open.
+- **Assessment:** regression source added; gofmt, compilation, focused/full test execution, production integration, and independent-renderer comparison remain pending. No positive-filterRes conformance claim is made.
