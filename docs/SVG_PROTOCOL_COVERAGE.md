@@ -14721,3 +14721,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGObjectBoundingBoxMaskIntersectsClipPathUnderTransform` to the existing `engine_viewport_test.go`.
 - Exercises independent objectBoundingBox Mask and userSpaceOnUse ClipPath constraints on one nested SVG target under ancestor translation/rotation, comparing the complete raster with a flattened equivalent.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2050 — objectBoundingBox Mask + Filter interaction
+
+- Added `TestNestedSVGObjectBoundingBoxMaskAndFilterRegionEquivalence` to the existing `engine_viewport_test.go`.
+- Covers fractional target bounds, objectBoundingBox Mask and Filter regions, Gaussian blur output, nested viewport clipping, and ancestor translation/rotation with full-raster comparison.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
