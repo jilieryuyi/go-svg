@@ -3359,3 +3359,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Updated the existing invalid fixture list and added a grouped parser regression for negative exponent, large slope, and table values above 16. No new test file created.
 - Commits: `31d4ead122ae0208c89e563c20f7c7c05795f825` (implementation), `5979fb009ea84aca1cf6cb3ed6f60ebde08059f1` (tests).
 - **Status:** implementation and test authoring committed; Go tests, vet/race, and independent renderer parity not yet verified. ComponentTransfer remains open for runtime and pixel-level acceptance.
+
+
+## 2026-12-20 — L39 ComponentTransfer color-space regression
+
+- Audited the existing execution path against Filter Effects §9.1/§9.7: computed `color-interpolation-filters` selects linearRGB by default; the primitive converts to linear light before transfer and converts the result back. Explicit sRGB is retained.
+- Added a paired pixel-render test to existing `filter_test.go` that verifies the same mid-gray linear transfer produces distinct, correctly ordered outputs for default linearRGB versus explicit sRGB.
+- Commit: `4804c1b563193299064b5c43d0e78b79feea35b0`.
+- **Status:** regression authored and committed; CI has not yet executed the test. Runtime acceptance remains pending.
