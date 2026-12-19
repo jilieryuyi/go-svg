@@ -19014,3 +19014,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added `TestParseSVGFilterLightingKeepsNumericParametersXMLOnly` to existing `filter_test.go`, proving style declarations do not override XML-only lighting parameters or synthesize an omitted `limitingConeAngle`. No production defect confirmed in this audit; no new test file.
 - Validation: changes committed, but gofmt, compile, tests, vet, and browser comparison have not been run. CI remains intentionally ignored.
 - **Next L1922:** audit filter region and primitive geometry parameters (`filterUnits`, `primitiveUnits`, `x/y/width/height`, `kernelUnitLength`) for defaulting, coordinate-system conversion, percentage handling, and invalid-value behavior.
+
+
+### L1922 — Filter objectBoundingBox default-region normalization
+
+- Found and fixed a coordinate-space defect in `svgFilterRegion`: when `filterUnits=objectBoundingBox` and x/y/width/height are omitted, the default values were derived as `-0.1*bboxWidth/-0.1*bboxHeight/1.2*bboxWidth/1.2*bboxHeight`, then transformed by the object-bounding-box matrix a second time. The SVG default region is normalized `(-0.1,-0.1,1.2,1.2)`; the bbox transform must scale it exactly once.
+- Changed objectBoundingBox fallbacks to normalized values while retaining viewport-relative userSpaceOnUse defaults and explicit percentage handling.
+- Added `TestSVGFilterObjectBoundingBoxDefaultRegionUsesNormalizedCoordinates` to existing `filter_test.go`; a 20×10 target at (10,20) must produce region (8,19)-(32,31). No new test file.
+- Validation: source and regression test committed on main. Tests, gofmt, compile, vet, and browser comparison have not been executed; CI remains intentionally ignored.
+- **Next L1923:** audit primitive subregion default input-bound mapping and percentage/absolute coordinate conversion across transforms and both primitiveUnits modes.
