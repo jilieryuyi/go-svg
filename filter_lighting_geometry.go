@@ -361,6 +361,20 @@ func validateSVGFilterLightingTransform(transform matrix) error {
 	return err
 }
 
+// svgFilterLightingSurfaceNormalForScale rescales the complete normal vector
+// before applying the surface height multiplier. surfaceScale is an unrestricted
+// finite SVG number; dividing all components by max(1, |surfaceScale|) preserves
+// direction while avoiding overflow for very large finite height scales.
+func svgFilterLightingSurfaceNormalForScale(du, dv, surfaceScale, scale, a, b, c, d, determinant float64) (svgFilterVector3, bool) {
+	factor := 1.0
+	if magnitude := math.Abs(surfaceScale); magnitude > 1 {
+		factor = 1 / magnitude
+	}
+	du *= surfaceScale * factor
+	dv *= surfaceScale * factor
+	return svgFilterLightingSurfaceNormal(du, dv, scale*factor, a, b, c, d, determinant)
+}
+
 func svgFilterLightingSurfaceNormal(du, dv, scale, a, b, c, d, determinant float64) (svgFilterVector3, bool) {
 	numeratorX := d*du - b*dv
 	numeratorY := -c*du + a*dv
@@ -424,9 +438,9 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 				after = svgFilterAlphaHeightAt(src, cx+transform.a*kernelUnitX, cy+transform.b*kernelUnitX, 1)
 			}
 			if x == bounds.Min.X || x == bounds.Max.X-1 {
-				if x == bounds.Min.X { du = surfaceScale*(after-center)/distance } else { du = surfaceScale*(center-before)/distance }
+				if x == bounds.Min.X { du = (after-center)/distance } else { du = (center-before)/distance }
 			} else {
-				du = surfaceScale*(after-before)/(2*distance)
+				du = (after-before)/(2*distance)
 			}
 		}
 		if height > 1 {
@@ -439,12 +453,12 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 				after = svgFilterAlphaHeightAt(src, cx+transform.c*kernelUnitY, cy+transform.d*kernelUnitY, 1)
 			}
 			if y == bounds.Min.Y || y == bounds.Max.Y-1 {
-				if y == bounds.Min.Y { dv = surfaceScale*(after-center)/distance } else { dv = surfaceScale*(center-before)/distance }
+				if y == bounds.Min.Y { dv = (after-center)/distance } else { dv = (center-before)/distance }
 			} else {
-				dv = surfaceScale*(after-before)/(2*distance)
+				dv = (after-before)/(2*distance)
 			}
 		}
-		normal, ok := svgFilterLightingSurfaceNormal(du, dv, scale,
+		normal, ok := svgFilterLightingSurfaceNormalForScale(du, dv, surfaceScale, scale,
 			normalA, normalB, normalC, normalD, determinant)
 		if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
 		return normal, nil
@@ -509,12 +523,12 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 			sumY += ky[row][col] * alpha
 		}
 	}
-	du := surfaceScale * factorX * sumX
-	dv := surfaceScale * factorY * sumY
+	du := factorX * sumX
+	dv := factorY * sumY
 
 	// Convert the user-space height gradient to device space with the
 	// inverse transpose of the affine linear transform.
-	normal, ok := svgFilterLightingSurfaceNormal(du, dv, scale,
+	normal, ok := svgFilterLightingSurfaceNormalForScale(du, dv, surfaceScale, scale,
 		normalA, normalB, normalC, normalD, determinant)
 	if !ok { return svgFilterVector3{}, fmt.Errorf("unable to normalize transformed SVG filter surface normal") }
 	return normal, nil
