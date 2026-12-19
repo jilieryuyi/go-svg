@@ -2081,6 +2081,29 @@ func TestSVGFilterCompositeArithmeticKeepsTransparentOutputTransparent(t *testin
 	}
 }
 
+func TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	current := image.NewRGBA(bounds)
+	dst := image.NewRGBA(bounds)
+	// The primitive result is valid component-wise arithmetic output but is
+	// not a valid premultiplied pixel: red exceeds alpha.
+	copy(current.Pix, []byte{255, 0, 0, 128})
+	compositeSVGFilterDeviceSurface(dst, current, bounds, 1, nil)
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 128, A: 128}); got != want {
+		t.Fatalf("final device composite = %#v, want normalized premultiplied %#v", got, want)
+	}
+
+	// A zero-alpha arithmetic intermediate may carry RGB for later filter
+	// primitives, but contributes no color to the final device surface.
+	clear(current.Pix)
+	copy(current.Pix, []byte{128, 64, 32, 0})
+	clear(dst.Pix)
+	compositeSVGFilterDeviceSurface(dst, current, bounds, 1, nil)
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{}) {
+		t.Fatalf("zero-alpha final arithmetic composite = %#v, want transparent black", got)
+	}
+}
+
 func TestSVGFilterBlendModesPreservePremultipliedAlpha(t *testing.T) {
 	bounds := image.Rect(-2, 3, 5, 4)
 	for _, mode := range []string{"normal", "multiply", "screen", "darken", "lighten"} {

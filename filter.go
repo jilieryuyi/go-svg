@@ -988,6 +988,10 @@ func compositeSVGFilterDeviceSurface(dst, current *image.RGBA, region image.Rect
 			}
 			i := current.PixOffset(x, y)
 			a := current.Pix[i+3]
+			// Filter primitives may retain component-wise arithmetic values
+			// outside the premultiplied RGB<=alpha range. The device surface is
+			// ordinary premultiplied RGBA: transparent pixels contribute nothing,
+			// and unassociated output channels are bounded to [0,1] below.
 			if a == 0 {
 				continue
 			}

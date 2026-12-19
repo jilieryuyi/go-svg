@@ -3564,3 +3564,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Kept the direct arithmetic regression from L43: the primitive result is independently clamped per channel. Tightened L2235 to separate that immediate result from later pipeline normalization.
 - Audited current production policy: arithmetic surfaces retain extended channels; color-space conversion preserves RGB>alpha and zero-alpha RGB; blend/merge/component-transfer paths have dedicated regression coverage. This is a deliberate compatibility policy, not yet proven universal conformance.
 - **Status:** normative scope clarified; independent browser fixtures are required for the chained arithmetic → color conversion → blend/merge/component-transfer and final-output cases. No production behavior changed in this increment.
+
+
+### L45 — Separate arithmetic intermediate pixels from final device output (2026-12-20)
+
+- Audited `compositeSVGFilterDeviceSurface`: it is a distinct boundary after all filter primitives. It skips alpha-zero samples and converts nonzero-alpha channels to unassociated color with a [0,1] cap before compositing into the ordinary device RGBA surface.
+- Added `TestSVGFilterArithmeticFinalDeviceCompositeNormalizesExtendedChannels` to distinguish the two stages: an intermediate `{255,0,0,128}` becomes final premultiplied `{128,0,0,128}`; `{128,64,32,0}` contributes transparent black to the final device surface. Added a clarifying production comment; no algorithm changed.
+- This is an implementation-boundary regression, not a claim that the 2012 discussion resolved the normative SVG 1.1 interoperability question. The proposed normalize-before-next-primitive behavior and actual browser outputs still need independent validation.
+- **Status:** source inspection and test authored; Go test execution and cross-renderer comparison pending.
