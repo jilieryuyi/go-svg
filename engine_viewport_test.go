@@ -22643,3 +22643,74 @@ func TestNestedSVGFilterClipPathMaskCompositionOrder(t *testing.T) {
 		t.Fatal("nested Filter, ClipPath, and Mask composition differs from equivalent flattened geometry")
 	}
 }
+
+
+// L2052: alpha and luminance masks must interpret an opaque black mask
+// differently, while preserving the same nested/flattened viewport mapping.
+func TestNestedSVGFilterSemiTransparentContentAlphaVsLuminanceMask(t *testing.T) {
+	render := func(maskID string, nested bool) *image.RGBA {
+		t.Helper()
+		markup := ""
+		if nested {
+			markup = `<g transform="translate(5 3) rotate(7 48 30)">
+				<svg x="20" y="10" width="60" height="40" viewBox="0 0 60 40" overflow="hidden">
+					<rect x="8.5" y="6.25" width="42.5" height="27.5" fill="red" fill-opacity="0.55"
+						filter="url(#soft-edge)" clip-path="url(#nested-clip)" mask="url(#` + maskID + `)"/>
+				</svg>
+			</g>`
+		} else {
+			flatMask := maskID
+			markup = `<g transform="translate(5 3) rotate(7 48 30)">
+				<rect x="28.5" y="16.25" width="42.5" height="27.5" fill="red" fill-opacity="0.55"
+					filter="url(#soft-edge)" clip-path="url(#flat-clip)" mask="url(#` + flatMask + `)"/>
+			</g>`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<filter id="soft-edge" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse"
+					x="-0.2" y="-0.2" width="1.4" height="1.4">
+					<feGaussianBlur stdDeviation="1.5"/>
+				</filter>
+				<mask id="alpha-black" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="-0.1" y="-0.1" width="1.2" height="1.2" mask-type="alpha">
+					<rect x="0" y="0" width="1" height="1" fill="black" fill-opacity="0.8"/>
+				</mask>
+				<mask id="luminance-black" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="-0.1" y="-0.1" width="1.2" height="1.2" mask-type="luminance">
+					<rect x="0" y="0" width="1" height="1" fill="black" fill-opacity="0.8"/>
+				</mask>
+				<clipPath id="nested-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="12" y="9" width="34" height="19"/>
+				</clipPath>
+				<clipPath id="flat-clip" clipPathUnits="userSpaceOnUse">
+					<rect x="32" y="19" width="34" height="19"/>
+				</clipPath>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(%q, nested=%v): %v", maskID, nested, err)
+		}
+		return img
+	}
+	alphaSum := func(img *image.RGBA) uint64 {
+		var sum uint64
+		for i := 3; i < len(img.Pix); i += 4 {
+			sum += uint64(img.Pix[i])
+		}
+		return sum
+	}
+
+	for _, maskID := range []string{"alpha-black", "luminance-black"} {
+		nested := render(maskID, true)
+		flattened := render(maskID, false)
+		if !bytes.Equal(nested.Pix, flattened.Pix) {
+			t.Fatalf("%s mask differs between nested and equivalent flattened geometry", maskID)
+		}
+	}
+	alpha := render("alpha-black", true)
+	luminance := render("luminance-black", true)
+	if alphaSum(alpha) <= alphaSum(luminance) {
+		t.Fatal("opaque black mask should retain alpha-mask content but suppress luminance-mask content")
+	}
+}
