@@ -50811,3 +50811,36 @@ func TestSVGFilterFeImageHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
 		t.Fatalf("feImage pixel = %#v, want opaque red from href target (not blue xlink target)", got)
 	}
 }
+
+
+// L2125: a non-zero-origin nested SVG viewBox must map its source content
+// through the viewBox transform before feImage applies its target viewport fit.
+func TestSVGFilterFeImageNestedSVGNonZeroViewBoxOriginAndMeetAlignment(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
+		<defs>
+			<svg id="source" viewBox="10 20 2 1">
+				<rect x="10" y="20" width="2" height="1" fill="#ff0000"/>
+			</svg>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="12">
+				<feImage href="#source" x="4" y="4" width="4" height="4" preserveAspectRatio="xMaxYMax meet"/>
+			</filter>
+		</defs>
+		<rect width="12" height="12" fill="#0000ff" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, point := range [][2]int{{6, 9}, {7, 9}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("pixel %v = %#v, want opaque red in bottom-aligned viewBox content", point, got)
+		}
+	}
+	for _, point := range [][2]int{{6, 4}, {6, 6}, {3, 9}, {9, 9}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A != 0 {
+			t.Errorf("pixel %v = %#v, want transparent outside fitted feImage content", point, got)
+		}
+	}
+}
