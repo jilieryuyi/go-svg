@@ -13830,3 +13830,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added bounded `svgFilterRasterSpace` mapping from user-space filter-region bounds to an origin-zero intermediate raster, with independent X/Y scale and inverse point mapping. It validates extents and enforces the existing 16 Mi-pixel temporary-surface cap before allocation.
 - Added consolidated tests for non-square scale, negative/non-zero origins, coordinate round trips, invalid dimensions, and over-budget dimensions.
 - **Not integrated into primitive execution:** `applySVGFilter` and primitive loops still allocate/use `dst.Bounds()` and device-pixel coordinates. Full filterRes remains unsupported until every input/output, primitive transform, subregion, kernel sampling path, and final resampling uses the raster space. Tests authored, not executed. Next L1933: refactor primitive surface contract and integrate identity-equivalent filterRes.
+
+
+## L1933 — Filter subregion raster mapping
+
+- Added `svgFilterRasterSpace.userRectToRaster`, using clipped user-space rectangles, independent axis scales, outward rounding, and final raster clipping. Consolidated tests cover full, interior non-square, partial overlap, disjoint, and empty regions.
+- Audited all current filter allocations and execution loops: they still use `dst.Bounds()` and device coordinates, including inputs, primitive outputs, auxiliary surfaces, kernel radii, and final compositing. Therefore the helper is groundwork only; positive filterRes remains unsupported until the shared surface contract is migrated. Tests authored, not executed.
