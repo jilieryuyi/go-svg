@@ -14965,3 +14965,22 @@ func TestDuplicateIDWonByNonMarkerDisablesEarlierMarker(t *testing.T) {
 		t.Fatalf("shadowed Marker remained active at marker-only point: %#v, want transparent", got)
 	}
 }
+
+
+// L2153: when multiple Markers share an ID, the final document target
+// supplies the marker content.
+func TestDuplicateMarkerIDUsesFinalResource(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8">
+		<defs>
+			<marker id="shared" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="2" orient="auto"><rect width="4" height="4" fill="red"/></marker>
+			<marker id="shared" markerUnits="userSpaceOnUse" markerWidth="4" markerHeight="4" refX="0" refY="2" orient="auto"><rect width="4" height="4" fill="blue"/></marker>
+		</defs>
+		<path d="M1 4 L5 4" fill="none" stroke="none" marker-end="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 8})
+	if err != nil { t.Fatalf("Render duplicate Marker resources: %v", err) }
+	got := img.RGBAAt(7, 4)
+	if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+		t.Fatalf("final Marker target was not used at marker body: %#v, want opaque blue", got)
+	}
+}
