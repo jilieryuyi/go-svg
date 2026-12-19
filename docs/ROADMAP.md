@@ -19643,3 +19643,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Plan:** attach a clipPath to geometry inside a nested SVG. The clip admits a strip crossing the viewport edge; compare visible and hidden overflow at an exterior point, the shared intersection, and a point beyond the clipPath.
 - Cover both `clipPathUnits="userSpaceOnUse"` and `objectBoundingBox` with equivalent geometry. Keep tests in `engine_viewport_test.go`; no additional test file.
 - **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+
+### L2008 — clipPath resource and child-level clip composition
+
+- **Plan:** verify that a clipPath resource's own `clip-path` intersects its aggregate child silhouette, while a geometry child's own clipPath remains independently active. Add a recursive resource-reference case to ensure the cycle does not restore target paint.
+- Keep the regression cases in `engine_viewport_test.go`; no additional test file.
+- **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
