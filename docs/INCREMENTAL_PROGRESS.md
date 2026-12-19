@@ -1469,3 +1469,20 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Runtime verification was not available in this remote edit. The new test is committed as source only; no formatting, compilation, focused test, full test, or pixel-pass claim is made.
 - GitHub Actions remains temporarily non-blocking under the user's instruction. Its known package-loading failure is not counted as a test result.
+
+
+## L1988 — filterRes Pattern nested transform composition
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedTransformComposition` to the existing `filter_test.go`.
+- Compares a Pattern-backed FillPaint rendered through positive `filterRes` in two equivalent scenes: one with transforms split between an ancestor group and its child rectangle, and one with the same transform list flattened onto the rectangle.
+- The regression compares the complete RGBA pixel buffers, so any lost, reordered, or double-applied ancestor/child matrix component is observable.
+- The test keeps Pattern content in `objectBoundingBox` units and uses a mixed affine transform (translation, rotation, skew, and nonuniform scale).
+- No production change was made; source-only regression coverage is added pending execution evidence.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** this checks one equivalent nested/flattened affine composition for Pattern FillPaint. It does not establish all transform-list order cases, nested viewport/viewBox transforms, transform-origin, StrokePaint parity, or near-singular matrices.
+- **Next L1989:** audit SVG nested viewport and viewBox transform composition at the filterRes paint-input boundary; add a paired nested-svg versus equivalent flattened viewport regression where the implementation supports equivalent coordinate mapping.
+
+### L1988 verification update
+
+- The source edit was committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no test pass is claimed.
+- The previously observed GitHub Actions module-loading blocker remains non-blocking per the user's instruction and must not be counted as a test result.
