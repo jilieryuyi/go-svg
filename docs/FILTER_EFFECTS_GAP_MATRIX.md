@@ -172,3 +172,6 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 
 
 - **L2169 update (2026-12-19):** replaced a stale empty-`feMerge` region test that expected the previous primitive's region. New grouped coverage checks both no children and descriptive-only children and expects the full filter region. Test execution and renderer parity remain pending.
+
+
+- **L2170 update (2026-12-19):** extended zero-node merge rendering coverage to verify that an empty named result remains transparent when consumed by a subsequent `feOffset`; runtime execution and renderer parity remain pending.
