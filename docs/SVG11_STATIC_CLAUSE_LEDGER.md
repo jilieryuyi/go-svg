@@ -3963,3 +3963,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Reviewed inherited `color-interpolation-filters`, linearRGB/sRGB conversion, premultiplied alpha and zero-alpha arithmetic values, `feFlood` color/opacity, lighting-color, CSS `currentColor`/custom properties/cascade rollback, DropShadow flood styling, and feImage opacity.
 - Existing consolidated tests cover the principal behaviors. No additional normative mismatch was established by source inspection. Evidence remains **Authored — unverified**; no clause promoted to Executed or Accepted.
 - Next: L1930 filter resource inheritance, primitive subregion geometry, coordinate units, and filterRes.
+
+
+## L1930 — Filter inheritance and intermediate resolution
+
+- Reviewed SVG 1.1 filter href inheritance, attribute override order, primitive-list inheritance, cycle/depth handling, filter primitive subregion defaults, and unit transforms.
+- **Uncovered clause recorded:** SVG 1.1 Second Edition §15.5 `filterRes` (one/two intermediate raster dimensions; negative error; zero disables rendering; fractional values truncate toward zero) is absent from the implementation. It requires full raster-space integration and cannot be considered covered by attribute parsing alone.
+- Evidence for inheritance/geometry remains **Authored — unverified**; `filterRes` is **Not implemented**. Next: L1931 bounded raster mapping, resampling, and pixel-level regressions.
