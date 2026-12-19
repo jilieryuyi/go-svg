@@ -275,3 +275,10 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Added a grouped test in `filter_test.go` for the intersection of a nested SVG physical viewport clip and legacy `clip:rect()` after filtered output, under a translated parent.
 - No new test file. Source committed; runtime and independent renderer comparison remain pending.
 - **Next:** L2120 — negative/fractional filter-region edges against transformed and non-zero-origin viewports.
+
+
+## L2120 — Negative fractional Filter regions
+
+- Extended the existing Filter-region geometry table with negative fractional coordinates and intersection against a viewport with negative origin.
+- No new test file. Source committed; runtime and independent renderer comparison remain pending.
+- **Next:** L2121 — skew and non-uniform transform combinations.
