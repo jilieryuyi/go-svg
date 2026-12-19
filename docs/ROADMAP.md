@@ -20414,3 +20414,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Covers asymmetric fractional primitive bounds, non-integer filterRes ratios, referenced-fragment overflow, and feMerge composition with SourceGraphic. Samples verify red inside the feImage region and that blue backdrop remains unchanged outside all four edges and in distant neighboring pixels.
 - Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2139:** broaden edge sampling to boundary-adjacent pixels using renderer-grounded alpha/color expectations, then exercise the same clipping with an affine-transformed filter target.
+
+### L2139 — fractional feImage clipping under translated targets
+
+- Added `TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation` to existing `filter_test.go`.
+- Covers a translated filtered target, non-integer filterRes ratios, fractional feImage placement and dimensions, interior pixels, immediately adjacent exterior samples on all four edges, and distant backdrop samples.
+- Boundary antialiasing is intentionally not assigned an exact value until renderer comparison is available.
+- Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2140:** inspect edge behavior against an independent SVG renderer and add only verified boundary-alpha expectations; if no renderer is available in the development environment, keep boundary pixels explicitly pending rather than guessing.
