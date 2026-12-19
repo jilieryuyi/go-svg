@@ -23074,7 +23074,14 @@ func TestSVGFilterLightingRenderersConsumeImplicitKernelUnits(t *testing.T) {
 			src.Pix[offset], src.Pix[offset+1], src.Pix[offset+2], src.Pix[offset+3] = alpha, alpha, alpha, alpha
 		}
 	}
-	transform := matrix{a: 2, d: 4}
+	filterSpace, err := newSVGFilterRasterSpace(image.Rect(0, 0, 7, 7), 14, 21)
+	if err != nil {
+		t.Fatalf("create anisotropic filterRes raster space: %v", err)
+	}
+	transform, err := svgFilterRasterMatrix(filterSpace, matrix{a: 1.25, b: 0.4, c: -0.3, d: 0.8})
+	if err != nil {
+		t.Fatalf("compose Lighting raster transform: %v", err)
+	}
 	light := svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 25, "elevation": 55}}
 	for _, primitive := range []string{"diffuse", "specular"} {
 		t.Run(primitive, func(t *testing.T) {
@@ -23084,7 +23091,11 @@ func TestSVGFilterLightingRenderersConsumeImplicitKernelUnits(t *testing.T) {
 				lightingColor: "white", light: light,
 			}
 			explicit := implicit
-			explicit.kernelUnitX, explicit.kernelUnitY = 0.5, 0.25
+			resolvedX, resolvedY, resolveErr := svgFilterLightingKernelUnits(implicit, transform)
+			if resolveErr != nil {
+				t.Fatalf("resolve implicit intervals for renderer parity: %v", resolveErr)
+			}
+			explicit.kernelUnitX, explicit.kernelUnitY = resolvedX, resolvedY
 			explicit.kernelUnitXSpecified, explicit.kernelUnitYSpecified = true, true
 			got, want := image.NewRGBA(src.Bounds()), image.NewRGBA(src.Bounds())
 			render := func(dst *image.RGBA, parameters svgFilterLightingParameters) error {
