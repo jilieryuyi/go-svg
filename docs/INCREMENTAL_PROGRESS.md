@@ -1158,3 +1158,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Important boundary:** `applySVGFilter` is not migrated yet and still explicitly rejects non-zero `filterRes`. This increment establishes invocation ownership; it does not enable filterRes rendering.
 - **Progress:** invocation state/ownership 100%; helper regression authoring 100%; applySVGFilter migration 0%; primitive raster allocation/operations 0%; final device composite 0%; gofmt/compile/runtime tests/vet/browser comparison 0%; formal acceptance 0%.
 - **Next L1941:** migrate the filter's SourceGraphic and primary input lookup to the invocation object while preserving the current device-space path when filterRes is absent.
+
+
+## L1941 — applySVGFilter SourceGraphic ownership migration
+
+- Integrated `svgFilterRasterInvocation` into `applySVGFilter` for the existing no-`filterRes` device-space execution path, using an explicit identity raster context so this increment preserves the current pixel coordinate system.
+- Moved SourceGraphic surface allocation and lifetime ownership into `invocation.allocateSource()`; the render target is still rendered directly into a device-bounds surface, and the invocation owns its release.
+- Routed SourceGraphic and lazy SourceAlpha lookup through the invocation object. SourceAlpha allocation and cleanup are now invocation-owned rather than maintained by a separate local cache.
+- Added a focused regression to the existing `filter_test.go` for non-zero-origin identity bounds, CURRENT initialization, alpha-only lookup, and complete temporary-pixel budget release.
+- The remaining primitive result maps, CURRENT advancement, auxiliary surfaces, paint/background inputs, and final composition still use the legacy path. Positive `filterRes` remains explicitly rejected; no end-to-end filterRes support is claimed.
+- **Progress:** invocation SourceGraphic allocation/ownership 100%; SourceGraphic/SourceAlpha lookup integration 100%; regression authoring 100%; CURRENT/named-result migration 0%; primitive raster allocation/operations 0%; filterRes coordinate conversion 0%; final device composite 0%; gofmt/compile/runtime tests/vet/reference comparison 0%; formal acceptance 0%.
+- **Next L1942:** migrate CURRENT and named-result surfaces/regions to invocation-owned state, retaining the existing device-space primitive execution until raster-space operators can be migrated as a complete unit.
