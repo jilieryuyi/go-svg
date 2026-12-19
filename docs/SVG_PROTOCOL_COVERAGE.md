@@ -13228,3 +13228,16 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Accept after runtime and cross-engine validation.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### acyclic <use> reference depth boundary (L1874)
+
+- [x] Generate long acyclic reference chains without deep XML nesting.
+- [x] Assert successful rendering at `maxSVGReferenceDepth`.
+- [x] Assert `ErrDocumentTooComplex` one reference beyond the limit.
+- [ ] Execute focused L1874 Go regression.
+- [ ] Verify the same limit across bounds calculation and paint traversal.
+- [ ] Compare depth-limit behavior with an independent SVG browser.
+- [ ] Accept after runtime and cross-engine validation.
+
+Runtime and protocol conformance acceptance remain pending.
