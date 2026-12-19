@@ -47424,3 +47424,50 @@ func TestSVGFilterPositiveFilterResPatternNestedTransformComposition(t *testing.
 		t.Fatal("nested transform composition differs from equivalent flattened transform")
 	}
 }
+
+
+// L1989: a nested SVG viewport with a viewBox and preserveAspectRatio="none"
+// must map Pattern FillPaint to the same pixels as its equivalent flattened
+// viewport geometry when captured through positive-filterRes.
+func TestSVGFilterPositiveFilterResPatternNestedViewportViewBoxEquivalence(t *testing.T) {
+	render := func(nested bool) image.Image {
+		var target string
+		if nested {
+			target = `<svg x="8" y="6" width="12" height="8" viewBox="0 0 6 4" preserveAspectRatio="none">
+				<rect x="0" y="0" width="6" height="4" fill="url(#contextual)"/>
+			</svg>`
+		} else {
+			target = `<rect x="8" y="6" width="12" height="8" fill="url(#contextual)"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="28" filterRes="72 56">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 36, Height: 28})
+		if err != nil {
+			t.Fatalf("Render nested=%v viewBox Pattern viewport: %v", nested, err)
+		}
+		return img
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("nested viewport bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+				t.Fatalf("nested viewBox viewport differs from flattened geometry at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+			}
+		}
+	}
+}
