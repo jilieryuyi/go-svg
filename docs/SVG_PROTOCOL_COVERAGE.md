@@ -13241,3 +13241,15 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Accept after runtime and cross-engine validation.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### sibling <use> instance isolation (L1875)
+
+- [x] Reuse one acyclic multi-hop target chain from sibling instances.
+- [x] Cover both `href` and `xlink:href` on the host elements.
+- [x] Assert independent placements via pixel comparison to direct paint.
+- [ ] Execute focused L1875 Go regression.
+- [ ] Verify stack cleanup on error paths and bounds traversal.
+- [ ] Compare behavior with an independent SVG browser.
+
+Protocol acceptance remains pending runtime verification.
