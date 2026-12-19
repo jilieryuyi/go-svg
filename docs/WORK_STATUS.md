@@ -290,3 +290,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - The expected transformed bounds include negative fractional edges and are outward-rounded before viewport intersection.
 - No new test file. Source committed; gofmt, compilation, runtime, and independent renderer comparison remain pending.
 - **Next:** L2122 — intermediate surface and final composition boundary consistency.
+
+
+## L2122 — FilterRes and final clipping boundary consistency
+
+- Added a test to the existing `filter_test.go` that checks the same half-open Filter region through intermediate raster resampling and final device composition.
+- Uses non-zero destination bounds and checks all pixels inside/outside the Filter region.
+- No new test file. Source committed; gofmt, compilation, runtime, and independent renderer comparison remain pending.
+- **Next:** L2123 — audit Filter coverage gaps and unsupported behavior.
