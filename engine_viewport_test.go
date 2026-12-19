@@ -20812,3 +20812,44 @@ func TestClipPathUseDirectGeometryKindsAndHrefSpellings(t *testing.T) {
 		}
 	}
 }
+
+
+// L2011: a use child in a ClipPath composes its own transform and x/y
+// placement with the referenced geometry's transform. Compare its silhouette
+// with the equivalent flattened geometry to verify the complete mapping.
+func TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry(t *testing.T) {
+	render := func(definitions, clipChild string) *image.RGBA {
+		t.Helper()
+		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+			<defs>\` + definitions + \`
+				<clipPath id="clip" clipPathUnits="userSpaceOnUse">\` + clipChild + \`</clipPath>
+			</defs>
+			<rect width="20" height="12" fill="green" clip-path="url(#clip)"/>
+		</svg>\`)
+		img, err := Render(src, Options{Width: 20, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(ClipPath use transform composition): %v", err)
+		}
+		return img
+	}
+
+	got := render(
+		\`<rect id="shape" x="1" y="1" width="2" height="3" transform="translate(2 1)"/>\`,
+		\`<use href="#shape" x="3" y="2" transform="scale(2 1)"/>\`,
+	)
+	want := render("", \`<rect x="12" y="4" width="4" height="3"/>\`)
+	if !bytes.Equal(got.Pix, want.Pix) {
+		t.Fatal("ClipPath use x/y, use transform, and referenced geometry transform did not compose to the flattened silhouette")
+	}
+
+	inside := color.NRGBAModel.Convert(got.At(13, 5)).(color.NRGBA)
+	if inside.G < 180 || inside.A < 240 {
+		t.Fatalf("composed ClipPath use interior pixel = %#v, want opaque green", inside)
+	}
+	for _, point := range [][2]int{{8, 5}, {17, 5}, {13, 8}} {
+		outside := color.NRGBAModel.Convert(got.At(point[0], point[1])).(color.NRGBA)
+		if outside.A != 0 {
+			t.Errorf("composed ClipPath use exterior pixel %v = %#v, want transparent", point, outside)
+		}
+	}
+}
