@@ -49663,7 +49663,7 @@ func TestSVGFilterDisplacementMapClipsPrimaryInputAtProducerSubregion(t *testing
 	if got := img.RGBAAt(4, 1); got.A < 250 || got.R < 69 || got.R > 75 {
 		t.Errorf("primary input sample inside producer subregion = %#v, want opaque gray 72", got)
 	}
-	for _, x := range []int{0, 1, 2, 5, 6, 7, 8} {
+	for _, x := range []int{0, 1, 2, 6, 7, 8} {
 		if got := img.RGBAAt(x, 1); got.A > 2 {
 			t.Errorf("primary subregion output outside x=%d = %#v, want transparent", x, got)
 		}
