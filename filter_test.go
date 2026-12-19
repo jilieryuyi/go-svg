@@ -53551,3 +53551,50 @@ func TestSVGFilterLightingResamplersPreflightCoordinatesBeforeWriting(t *testing
 		}
 	})
 }
+
+
+func TestSVGFilterLightingLatticeNormalIsInRasterDeviceFrame(t *testing.T) {
+	bounds := image.Rect(-17, 9, 31, 57)
+	source := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			alpha := 24 + 2*(x-bounds.Min.X) + 3*(y-bounds.Min.Y)
+			source.Pix[source.PixOffset(x, y)+3] = byte(alpha)
+		}
+	}
+
+	transform := matrix{a: 1.2, b: 0.35, c: -0.2, d: 0.9}
+	kernelX, kernelY := 0.8, 1.3
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, transform, kernelX, kernelY)
+	if err != nil {
+		t.Fatalf("create affine lattice: %v", err)
+	}
+	heightMap := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterLightingHeightMap(heightMap, source, lattice); err != nil {
+		t.Fatalf("resample height map: %v", err)
+	}
+
+	// Pick a lattice pixel near the raster center, away from all image edges.
+	rasterCenterX := float64(bounds.Min.X+bounds.Max.X) / 2
+	rasterCenterY := float64(bounds.Min.Y+bounds.Max.Y) / 2
+	latticeCenterX, latticeCenterY := lattice.rasterToLattice.point(rasterCenterX, rasterCenterY)
+	x, y := int(math.Floor(latticeCenterX)), int(math.Floor(latticeCenterY))
+	surfaceScale := 2.5
+	got, err := svgFilterLightingLatticeSurfaceNormal(heightMap, x, y, surfaceScale, lattice)
+	if err != nil {
+		t.Fatalf("compute lattice normal: %v", err)
+	}
+
+	// The source alpha plane has a constant raster-space gradient. The
+	// lattice normal helper must map its Sobel gradient back to that same
+	// device frame, independent of lattice rotation, shear, and spacing.
+	gradientX := surfaceScale * 2 / 255
+	gradientY := surfaceScale * 3 / 255
+	want, ok := (svgFilterVector3{x: -gradientX, y: -gradientY, z: 1}).normalized()
+	if !ok {
+		t.Fatal("invalid expected device-space normal")
+	}
+	if math.Abs(got.x-want.x) > 0.002 || math.Abs(got.y-want.y) > 0.002 || math.Abs(got.z-want.z) > 0.002 {
+		t.Fatalf("lattice normal = %+v, want raster/device-space normal %+v", got, want)
+	}
+}
