@@ -20868,3 +20868,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added the missing parser guard and grouped tests in `filter_test.go`. Removed stale public-render invalid cases that treated `type="table"` with omitted `tableValues` as invalid. Added parser regressions for omitted, empty, and whitespace-only discrete tables and the valid empty table identity case.
 - Normative reference: W3C Filter Effects Module Level 1, transfer-function definitions: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-tablevalues
 - **Status:** implementation and regression cases committed; execution and independent renderer comparison pending. CI has not produced a run for the latest source/test commits, and earlier run #17308 remained queued.
+### L2189 — Duplicate feComponentTransfer channel conformance
+
+- Cross-checked the duplicate-channel rule against Filter Effects §9.7: when multiple transfer-function elements of the same channel occur, the last occurrence is used. `parseComponentTransfer` already implements document-order overwrite and a dedicated render regression verifies the last function wins.
+- Removed a contradictory case from `TestSVGFilterComponentTransferRejectsInvalidFunctions` that incorrectly expected two valid `feFuncR` elements to make rendering fail. The accepted duplicate behavior remains covered by `TestRenderComponentTransferDefaultsAndLastDuplicateWin` in the same `filter_test.go`.
+- This is a test-suite consistency correction; no production-code behavior changed. Runtime execution remains pending because GitHub Actions has not yielded an executable run for recent commits.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-type
+- **Status:** contradictory test removed; duplicate-last-wins regression retained; execution pending.
