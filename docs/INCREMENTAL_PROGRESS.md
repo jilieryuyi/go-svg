@@ -1065,3 +1065,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Replaced raw `styleProperty` parsing of `feImage` opacity with a computed style path: ancestor style → filter style → primitive style. This ensures CSS custom-property substitution and cascade are applied while preserving opacity's non-inherited compositing boundary.
 - Added a root custom-property → `feImage opacity:var(...)` rendering regression to existing `filter_test.go`; no new test file.
 - Formatting, compilation, tests, vet, and browser comparison remain unverified. Next L1920 audits remaining filter primitive values and separates CSS presentation properties from primitive XML parameters.
+
+
+## L1920 — Filter CSS presentation-property consumer audit
+
+- Audited flood/lighting presentation properties: `flood-color` and `lighting-color` use the computed color-property resolver (including ancestor custom properties, `var()`, cascade rollback, and `currentColor`); `flood-opacity` uses the opacity cascade resolver and number/percentage parser. No additional production-code defect was confirmed in these consumers.
+- Added a render regression to existing `filter_test.go` for root-level custom property inheritance into `feFlood flood-opacity:var(...)` (25% alpha). Existing cascade fallback and color tests remain in place. No new test file.
+- Tests not executed; formatting, compile, vet, and browser comparison remain unverified. Next L1921 audits XML-only lighting and geometry parameters against CSS property applicability.
