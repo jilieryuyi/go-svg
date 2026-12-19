@@ -21455,3 +21455,32 @@ func TestClipPathObjectBoundingBoxTransformMatchesEquivalentChildGeometry(t *tes
 		t.Fatal("clipPath translate+scale in objectBoundingBox units differs from equivalent normalized child geometry")
 	}
 }
+
+
+// L2025: transform-origin and transform-box on a clipPath must resolve
+// against the clipPath's own fill geometry before composing with its
+// objectBoundingBox mapping.
+func TestClipPathTransformOriginFillBoxMatchesExplicitMatrix(t *testing.T) {
+	render := func(style string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">
+			<defs>
+				<clipPath id="clip" clipPathUnits="objectBoundingBox" style="` + style + `">
+					<rect x="0" y="0" width="0.5" height="0.25"/>
+				</clipPath>
+			</defs>
+			<rect x="10" y="8" width="40" height="20" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 40})
+		if err != nil {
+			t.Fatalf("Render(clipPath transform style %q): %v", style, err)
+		}
+		return img
+	}
+
+	originBased := render("transform: rotate(90deg); transform-origin: 50% 50%; transform-box: fill-box")
+	explicitMatrix := render("transform: translate(0.375px, -0.125px) rotate(90deg); transform-origin: 0 0; transform-box: fill-box")
+	if !bytes.Equal(originBased.Pix, explicitMatrix.Pix) {
+		t.Fatal("clipPath fill-box transform-origin differs from equivalent explicit transform matrix")
+	}
+}
