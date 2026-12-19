@@ -15218,3 +15218,5 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Extended the L2141 test in the existing `filter_test.go` with a non-uniform target transform (`scale(1.5 1.25)`).
 - Added interior/exterior checks proving the percentage-defined primitive subregion follows the independently scaled object-box axes.
 - **Evidence state:** source committed; gofmt, compilation, focused runtime, full suite, same-document independent-renderer comparison, and acceptance pending. Not Accepted.
+
+- L2143 follow-up review: corrected the non-uniform-scale pixel samples to lie strictly inside/outside the transformed primitive subregion (rather than sampling its boundary). This is a test-fixture correction only; runtime validation remains pending.
