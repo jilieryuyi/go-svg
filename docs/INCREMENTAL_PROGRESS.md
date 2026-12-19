@@ -944,3 +944,29 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production code changed and no new test file was created.
 
 **Progress:** regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+## L1895 — pathLength and stroke-dash clause matrix audit
+
+Performed a source-level inventory of existing parser, helper, and Render-level tests in `stroke_test.go`. The review found substantial coverage already present, so this increment is documentation-only and intentionally adds no duplicate test.
+
+| Semantic obligation | Existing evidence | Evidence status |
+|---|---|---|
+| `pathLength` must be positive and finite; invalid values do not activate calibration | `TestSVGPathLengthRejectsNonPositiveValues`, `TestSVGPathLengthScaleRejectsInvalidAuthorLengths` | Authored; runtime unverified |
+| Total path length includes all subpaths and implicit close segments | `TestSVGPathLengthScaleSumsSubpathsAndClosedGeometry`, L1889, L1890 | Authored; runtime unverified |
+| Curves/arcs use bounded high-precision measurement; fallback preserves render geometry | `TestSVGPathLengthCurveAndArcMeasurementTolerance`, `TestSVGPathLengthMeasurementPathsFallback` | Authored; runtime unverified |
+| Dash list parsing, odd-list repetition, zero/invalid values and bounded input | Existing dash parser/splitter tests in `stroke_test.go` | Authored; runtime unverified |
+| `pathLength` scales dash intervals and dash offset together | L1692–L1694, L1889–L1891 | Authored; runtime unverified |
+| Percentage components retain viewport-relative contribution while absolute parts calibrate | L1694, `TestStrokeDashOffsetPathLengthComponents` | Authored; runtime unverified |
+| Dash phase for negative/multi-period offsets | L1891 | Authored; runtime unverified |
+| New subpath restarts dash phase | L1892 | Authored; runtime unverified |
+| Closed-path seam merges a dash run; true gap stays open | Existing splitter seam/near-gap tests, L1893 | Helper and render evidence authored; runtime unverified |
+| Non-uniform transforms and `non-scaling-stroke` | Existing horizontal transformed test, L1894 vertical test | Authored; runtime unverified |
+
+### Audit findings / remaining gaps
+
+1. **Runtime evidence is the largest gap.** The recent render-level regressions have not yet been executed; do not equate authored tests with verified behavior.
+2. **Percentage dash semantics need a focused standards/browser cross-check.** Current tests exercise CSS `calc()` decomposition and calibration, but should not be treated as a complete matrix for every percentage-only / mixed-list combination.
+3. **Zero-only dash patterns and all-zero effective lists need explicit specification review.** Existing parser/splitter guards cover zero entries and invalid patterns, but the exact rendering semantics must be checked against the normative text before adding a new test.
+4. **Transform + `pathLength` + `non-scaling-stroke` ordering remains a compatibility-sensitive area.** Existing pixel-equivalence tests assert internal consistency; independent browser parity is still required.
+
+**Progress:** source inventory 100%; clause matrix 100%; gap triage 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%. Direct main documentation update.
