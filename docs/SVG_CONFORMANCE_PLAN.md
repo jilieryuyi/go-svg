@@ -12532,3 +12532,10 @@ Added `TestClipPathTransformOriginFillBoxMatchesExplicitMatrix`. For an objectBo
 Added a grouped pixel regression for non-zero displacement at the left, right, top, and bottom edges of a named map producer's committed subregion. It verifies that transparent pixels outside the producer region use transparent-black channel values and do not inherit adjacent opaque map samples.
 
 **Progress:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+
+## L2066 — Fractional DisplacementMap producer-region crop equivalence
+
+Added a public-render regression that compares a cropped viewport with the matching full-render pixels for a fractional-coordinate named `feFlood` map producer feeding a non-zero-scale `feDisplacementMap`. The crop intersects the map producer region and checks every output pixel.
+
+**Progress:** regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
