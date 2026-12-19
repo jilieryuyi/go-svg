@@ -15392,3 +15392,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 - Added grouped regressions for derived Pattern inline and stylesheet opacity overriding href-template opacity. The tests live in existing `pattern_test.go`.
 - Test execution and reference-renderer comparison remain pending; Pattern acceptance remains open.
+
+
+
+## L2164 — href-derived Pattern custom-property opacity
+
+- Added custom-property substitution coverage to the existing href-derived Pattern opacity test in `pattern_test.go`. Runtime verification remains pending.
