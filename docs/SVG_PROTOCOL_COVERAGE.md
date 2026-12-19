@@ -14053,3 +14053,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Scope note: this wires the Background inputs in the live lookup but does not enable explicit filterRes: the positive filterRes guard remains. Other producers (SourceGraphic and FillPaint/StrokePaint), all coordinate-sensitive primitive execution, and final composition still require coordinated migration.
 - Status: BackgroundImage/BackgroundAlpha snapshot + raster wiring 100% (source); focused test source 100%; execution pending; SourceGraphic and paint producers 0%; all-primitive raster migration 0%; live positive-filterRes end-to-end support 0%.
 - Next L1957: migrate FillPaint and StrokePaint by rendering each paint-only clone into a device-bounds scratch surface, then passing it through `invocation.materializeDeviceInput`. Preserve the current paint property suppression, style inheritance, filter-region clipping, caching, and ownership; do not render directly into raster dimensions until the renderer receives the composed user-to-raster transform.
+
+
+## Incremental conformance evidence — L1957
+
+- **Filter primitive inputs — FillPaint / StrokePaint:** paint-only rendering continues to use the renderer's device-space coordinate contract, then materializes into the invocation raster via the bounded device-input adapter. This preserves paint selection and filter-region clipping while ensuring the primitive pipeline receives raster-space surfaces.
+- **Evidence:** `filter.go` paint-input producer; grouped FillPaint/StrokePaint render regressions and invocation materialization coverage in `filter_test.go`.
+- **Assessment:** source implementation present; runtime and independent-renderer verification pending. This does not imply positive `filterRes` conformance or full filter-input coverage.
