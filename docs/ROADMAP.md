@@ -20841,3 +20841,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added explicit-empty and whitespace-only regression coverage to existing filter_test.go; no new test file.
 - **Progress:** implementation and static source review committed; test execution pending; CI pending; normative conformance acceptance pending.
 - **Next:** continue attribute-presence audit for flood-color/flood-opacity and remaining filter primitive attributes; then validate parser/render consistency across all filter paths.
+
+### L2185 — Filter Effects verification-first gate (2026-12-19)
+
+- Reconciled the latest `main` commits through `74b7950b`: L2181–L2184 cover omitted-versus-explicitly-empty parsing for `feConvolveMatrix`, `feTurbulence`, `feDisplacementMap`, shared filter numeric parameters, `feComponentTransfer`, `feColorMatrix`, `feComposite`, `feMorphology`, and `feBlend`.
+- No test result is inferred from authored regressions. GitHub Actions Go run #17301 (`50508034523`) for `74b7950b` is `queued`; its `test` job has no steps or diagnostics yet. Combined commit status currently reports no completed checks.
+- **Gate:** do not extend the same parser matrix with speculative cases until this head executes. Once a runner starts, inspect both `go test ./...` and `go vet ./...`; fix compiler/test/vet diagnostics on `main`, then re-run the corrected head.
+- **Next implementation audit:** inspect remaining Filter Effects presentation/computed-value attributes (`flood-color`, `flood-opacity`, color-interpolation, and primitive-specific enumerations) for consistent omitted/empty/invalid handling across preflight, render, and region analysis. Add only distinct normative gaps to the existing `filter_test.go`.
+- **Status:** source commits L2181–L2184 present; runtime verification pending; SVG protocol acceptance remains open.
