@@ -20882,3 +20882,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added consolidated parser regressions for zero/negative scalar and mixed-axis values across both lighting primitives in `filter_test.go`; removed the obsolete expectation that zero is invalid. Empty/malformed values remain invalid.
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength
 - **Status:** implementation and regression tests committed; Go execution and independent renderer comparison pending.
+### L2191 — Signed lighting surfaceScale support
+
+- W3C Filter Effects defines `surfaceScale` as an unrestricted `<number>` (height scale), unlike `diffuseConstant` and `specularConstant`, which are explicitly constrained to non-negative values. Removed the unsupported non-negative restriction from both lighting parsers and sampling/height-map validation paths.
+- Signed values now flow into the surface height and normal calculations for both `feDiffuseLighting` and `feSpecularLighting`; non-finite values remain rejected. Added parser and render-path regression tests for negative values, and changed invalid-sampling tests to use NaN.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-surfacescale and https://www.w3.org/TR/filter-effects/#element-attrdef-fespecularlighting-surfacescale
+- **Status:** implementation and regression tests committed; Go execution and independent renderer comparison pending.
