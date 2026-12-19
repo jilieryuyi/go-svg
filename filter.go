@@ -1850,10 +1850,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
 			}
-			dx, dy = deviceDX, deviceDY
+			rasterPrimitiveTransform, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, primitiveUnitsTransform)
+			if rasterErr != nil { return rasterErr }
+			dx, dy = rasterPrimitiveTransform.a*dx+rasterPrimitiveTransform.c*dy,
+				rasterPrimitiveTransform.b*dx+rasterPrimitiveTransform.d*dy
 			sx, sy, e := parseFilterDeviation(p.attrs["stdDeviation"])
 			if e != nil { return e }
-			sx, sy, e = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
+			sx, sy, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, sx, sy, true)
 			if e != nil { return e }
 			if sx > 64 || sy > 64 { return fmt.Errorf("SVG feDropShadow blur deviation exceeds limit") }
 			parsedColor := computedSVGFilterFloodColor(p)
