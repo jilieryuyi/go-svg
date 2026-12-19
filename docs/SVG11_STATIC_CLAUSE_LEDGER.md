@@ -3921,3 +3921,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Reviewed partial primitive subregion defaults and coordinate conversion: omitted components derive from the input subregion after inverse-mapping all four device-space corners; explicit percentages resolve against the selected `primitiveUnits`; final bounds are transformed and clipped.
 - No production defect confirmed. Added `TestSVGFilterPrimitiveObjectBoundingBoxPartialDefaultsComposeRotatedNonUniformTransform` to existing `filter_test.go`, covering rotated non-uniform transforms and partial objectBoundingBox values. Existing tests cover axis-aligned, rotated, skewed, and userSpaceOnUse cases.
 - Test committed but not run; formatting, compilation, Go tests, vet, and browser comparison are unverified. Next: L1924 input subregion selection, merge unions, and clipping order.
+
+
+## L1924 — Filter input graph and primitive subregion audit
+
+- SVG 1.1 Filter Effects input semantics were cross-checked against the implementation for `in`, `in2`, `feMergeNode` input ordering/defaults, named-result lookup, and the region union used to infer primitive subregions.
+- Existing regressions in `filter_test.go` cover explicit/omitted inputs, forward and unresolved references, defined-empty named results, merge unions, and clipping. No new normative gap was confirmed in this pass.
+- Evidence state remains **Authored — unverified**; this source audit does not promote the clauses to Executed or Accepted. Next audit: non-local primitive sampling bounds and edge behavior.
