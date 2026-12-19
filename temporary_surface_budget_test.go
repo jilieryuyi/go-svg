@@ -352,3 +352,69 @@ func TestSVGReferenceScopeReleaseIsIdempotent(t *testing.T) {
 		t.Fatalf("scope after repeated release: stack=%v active=%d, want empty/0", stack, budget.activeReferenceScopes)
 	}
 }
+
+
+// L1882: the combined depth must count each visible reference once, while
+// retaining scopes hidden behind contextual Pattern traversal's fresh maps.
+func TestActiveSVGReferenceDepthCombinesVisibleStacksAndHiddenScopes(t *testing.T) {
+	tests := []struct {
+		name       string
+		use        int
+		clip       int
+		mask       int
+		filter     int
+		pattern    int
+		active     int
+		want       int
+	}{
+		{
+			name: "visible per-kind stacks exceed mirrored budget counter",
+			use: 2, clip: 1, mask: 2, filter: 1, pattern: 1,
+			active: 5, want: 7,
+		},
+		{
+			name: "hidden contextual scopes exceed caller-visible stacks",
+			use: 1, clip: 1, mask: 1, filter: 0, pattern: 0,
+			active: 9, want: 9,
+		},
+		{
+			name: "mirrored scopes are not double counted",
+			use: 2, clip: 1, mask: 1, filter: 1, pattern: 1,
+			active: 6, want: 6,
+		},
+		{
+			name: "empty stacks and nil budget",
+			want: 0,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			makeStack := func(prefix string, count int) map[string]bool {
+				stack := make(map[string]bool, count)
+				for i := 0; i < count; i++ {
+					stack[fmt.Sprintf("%s-%d", prefix, i)] = true
+				}
+				return stack
+			}
+			budget := &temporarySurfaceBudget{
+				maskStack: makeStack("mask", tc.mask),
+				filterStack: makeStack("filter", tc.filter),
+				activeReferenceScopes: tc.active,
+			}
+			if tc.pattern > 0 {
+				budget.patternContexts = &patternContextCache{
+					buildingDefinitions: makeStack("pattern", tc.pattern),
+				}
+			}
+			var got int
+			if tc.name == "empty stacks and nil budget" {
+				got = activeSVGReferenceDepth(nil, nil, nil)
+			} else {
+				got = activeSVGReferenceDepth(makeStack("use", tc.use), makeStack("clip", tc.clip), budget)
+			}
+			if got != tc.want {
+				t.Fatalf("activeSVGReferenceDepth() = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
