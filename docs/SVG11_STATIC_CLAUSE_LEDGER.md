@@ -4562,3 +4562,9 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 
 - Audited the shared ID map in `use` and selected resource consumers. Added a public-render regression proving that a `use` reference resolves to the final duplicate graphics target.
 - The source audit is not a complete SVG 1.1 URL-reference audit; textPath and other consumers remain to be inspected. Runtime acceptance is pending.
+
+
+## L2155 — textPath coverage boundary
+
+- The renderer explicitly rejects `text` with `ErrUnsupportedElement`; there is no `textPath` href rendering consumer. SVG text, tspan, tref, and textPath must therefore remain visible protocol coverage gaps until implemented and tested.
+- Added a symbol-target duplicate-ID test through `use`; runtime verification remains pending.
