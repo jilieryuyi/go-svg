@@ -13952,3 +13952,13 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Limitation: active context is still identity/device-space. CURRENT/named-result region derivation and full non-identity execution/auxiliary surfaces/final composition remain device-space assumptions; positive filterRes is unsupported.
 - Status: region routing seam 100%; non-identity region and sampling integration 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
 - Next L1946: convert CURRENT and named-result regions explicitly between raster and device/user spaces and test clipping/non-zero origins.
+
+
+## L1946 — CURRENT/named-result input-region coordinate contract
+
+- `applySVGFilter` now derives primitive input regions through `svgFilterRasterPrimitiveInputRegion`; `feTile` uses `svgFilterRasterTileInputRegion`.
+- CURRENT and named-result regions are already invocation raster-space values. Helpers now preserve these values and convert only the still-device-space filter region, avoiding double transforms.
+- Added focused non-identity helper tests with a non-zero raster origin and 2x mapping for mixed CURRENT/named inputs and named tile input.
+- Limitations: active production context remains identity; primitive clipping/commit and sampling plus source/input/auxiliary surfaces/final composition are not yet fully migrated. Positive filterRes remains unsupported.
+- Status: input-region helper routing 100%; helper regression cases authored 100%; full non-identity execution 0%; local verification and formal acceptance pending.
+- Next L1947: audit and migrate remaining region consumers, clipping/commit and tile sampling.
