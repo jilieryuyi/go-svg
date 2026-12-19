@@ -14333,3 +14333,16 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Covers two nested viewport mappings (including the inner negative viewBox origin), ancestor transform-list composition, positive-filterRes Pattern FillPaint, objectBoundingBox Pattern content, full pixel comparison against flattened geometry, visible paint, and transparent exterior points.
 - The flattened target is (62,32) with dimensions 18x8 based on the composed viewport and ancestor matrices.
 - **Coverage status:** regression authoring 100% (source committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
+
+
+### L1999 matrix audit correction
+
+- Corrected the nested-to-flat expected target after recomputing each actual viewport transform from its `x/y`, viewport size, and `viewBox`: final target is (38,20), 18x8, not the previously recorded coordinates. Updated corresponding interior and exterior samples in `filter_test.go`.
+- This correction is not runtime evidence; formatting, compilation, execution, and independent renderer checks remain outstanding.
+
+
+## L2000 — three-level nested viewport transform composition
+
+- Added a three-viewport regression in the existing `filter_test.go`, retaining the negative-origin inner viewBox, `preserveAspectRatio="none"`, ancestor transform-list, positive-filterRes Pattern FillPaint, and objectBoundingBox Pattern content.
+- Compare all output pixels against flattened geometry at (77,41), size 36x16, and assert visible lime-dominant paint plus transparent exterior samples.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
