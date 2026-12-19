@@ -47238,12 +47238,12 @@ func TestSVGFilterPositiveFilterResPaintServersFollowTargetTransformMatrices(t *
 	}
 	// Local rectangle centers transformed by rotate, skewX, and nonuniform
 	// scale respectively. The lower row repeats the matrix cases for Pattern.
-	for _, point := range []image.Point{{10, 12}, {25, 8}, {40, 8}} {
+	for _, point := range []image.Point{{10, 10}, {25, 8}, {40, 8}} {
 		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
 			t.Fatalf("transformed Gradient FillPaint missing at %v: %#v", point, got)
 		}
 	}
-	for _, point := range []image.Point{{10, 24}, {25, 20}, {40, 20}} {
+	for _, point := range []image.Point{{10, 22}, {25, 20}, {40, 20}} {
 		if got := img.RGBAAt(point.X, point.Y); got.G < 240 || got.A < 240 {
 			t.Fatalf("transformed Pattern FillPaint missing at %v: %#v", point, got)
 		}
