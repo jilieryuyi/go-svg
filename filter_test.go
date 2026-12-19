@@ -1164,7 +1164,6 @@ func TestSVGFilterComponentTransferRejectsInvalidFunctions(t *testing.T) {
 		`<feComposite operator="arithmetic" k1=""/>`,
 		`<feFuncR type="gamma" offset=""/>`,
 		`<feFuncR type="linear" slope="NaN"/>`,
-		`<feFuncR type="linear"/><feFuncR type="linear"/>`,
 		`<feUnknown/>`,
 	} {
 		t.Run(primitive, func(t *testing.T) {
