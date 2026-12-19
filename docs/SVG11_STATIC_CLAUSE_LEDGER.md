@@ -4124,6 +4124,6 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 
 ## L2011 — ClipPath child use placement and transform composition
 
-- Clause focus: SVG 1.1 §14.3.5 permits a \`use\` child that directly references a basic shape; the referenced geometry must contribute its silhouette in the instance's transformed coordinate system.
-- Added a pixel-equivalence regression for \`use\` x/y placement, a non-uniform \`use\` transform, and the referenced geometry's transform, compared against the equivalent flattened rectangle.
+- Clause focus: SVG 1.1 §14.3.5 permits a `use` child that directly references a basic shape; the referenced geometry must contribute its silhouette in the instance's transformed coordinate system.
+- Added a pixel-equivalence regression for `use` x/y placement, a non-uniform `use` transform, and the referenced geometry's transform, compared against the equivalent flattened rectangle.
 - **Evidence state:** Authored — source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
