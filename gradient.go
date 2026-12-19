@@ -319,18 +319,48 @@ func gradientStopParentCurrentColor(parent *svgNode, fallbacks []cssCustomProper
 	return inheritedSVGStyleForNode(parent).currentColor
 }
 
+// gradientStopCascadeValue preserves cascade metadata through var() substitution.
+// Both stop properties are non-inherited; an exhausted cascade computes to initial.
+func gradientStopCascadeValue(n *svgNode, property string, fallbacks []cssCustomPropertyScope) (string, bool) {
+	if n == nil { return "", false }
+	valid := func(raw string) bool {
+		v := strings.ToLower(strings.TrimSpace(raw))
+		switch v {
+		case "inherit", "initial", "unset", "revert", "revert-layer":
+			return true
+		}
+		if strings.Contains(v, "var(") { return true }
+		if property == "stop-color" {
+			if v == "currentcolor" { return true }
+			if _, ok := parseCSSColorFunctionFloat(raw); ok { return true }
+			return parsePaintColor(raw, color.Black) != nil
+		}
+		if _, ok := parseGradientPercentageValue(raw); ok { return true }
+		t := strings.TrimSpace(raw)
+		_, end, err := parseSVGNumberAt(t, 0)
+		return err == nil && end == len(t)
+	}
+	candidates := cssCascadeCandidates(n, property)
+	kept := candidates[:0]
+	for _, candidate := range candidates {
+		if valid(candidate.value) { kept = append(kept, candidate) }
+	}
+	if hint, exists := n.attrs[property]; exists && svgPresentationAttributeApplies(n, property) && valid(hint) {
+		kept = append(kept, cssCascadeCandidate{value: hint, layer: "\x00presentation", layerRank: -1})
+	}
+	winner, ok := resolveCSSCascadeCandidates(kept, func(raw string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, raw, 0)
+	})
+	if !ok { return "", false }
+	return strings.TrimSpace(winner.value), true
+}
+
 func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []cssCustomPropertyScope) ([4]float64, bool) {
 	initial := [4]float64{0, 0, 0, 1}
 	if n == nil { return initial, true }
-	value, specified := styleProperty(n, "stop-color")
+	value, specified := gradientStopCascadeValue(n, "stop-color", fallbacks)
 	if !specified { return initial, true }
-	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
-	if !valid {
-		// stop-color is non-inherited: invalid-at-computed-value behaves as unset,
-		// which computes to the initial opaque black.
-		return initial, true
-	}
-	value = strings.TrimSpace(resolved)
+	value = strings.TrimSpace(value)
 	switch strings.ToLower(value) {
 	case "inherit":
 		parent, _ := gradientStopInheritanceParent(n, fallbacks)
@@ -341,7 +371,7 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 			if ok { parentColor = parentColorRGBA }
 		}
 		return computedGradientStopRGBA(parent, parentColor, fallbacks)
-	case "unset", "initial":
+	case "unset", "initial", "revert":
 		return initial, true
 	case "currentcolor":
 		return currentColor, true
@@ -357,18 +387,16 @@ func computedGradientStopRGBA(n *svgNode, currentColor [4]float64, fallbacks []c
 
 func computedGradientStopColor(n *svgNode, currentColor color.Color, fallbacks []cssCustomPropertyScope) color.Color {
 	if n == nil { return color.Black }
-	value, specified := styleProperty(n, "stop-color")
+	value, specified := gradientStopCascadeValue(n, "stop-color", fallbacks)
 	if !specified { return color.Black }
-	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
-	if !valid { return color.Black }
-	value = strings.TrimSpace(resolved)
+	value = strings.TrimSpace(value)
 	switch strings.ToLower(value) {
 	case "inherit":
 		parent, redirected := gradientStopInheritanceParent(n, fallbacks)
 		if parent == nil { return color.Black }
 		parentColor := gradientStopParentCurrentColor(parent, fallbacks, redirected, currentColor)
 		return computedGradientStopColor(parent, parentColor, fallbacks)
-	case "unset", "initial":
+	case "unset", "initial", "revert":
 		return color.Black
 	case "currentcolor":
 		return currentColor
@@ -381,19 +409,13 @@ func computedGradientStopColor(n *svgNode, currentColor color.Color, fallbacks [
 // computedGradientStopOpacity resolves the non-inherited stop-opacity
 // property, including explicit inheritance and CSS-wide initial/unset.
 func computedGradientStopOpacity(n *svgNode, fallbacks []cssCustomPropertyScope) float64 {
-	value, specified := styleProperty(n, "stop-opacity")
+	value, specified := gradientStopCascadeValue(n, "stop-opacity", fallbacks)
 	if !specified {
 		return 1
 	}
-	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
-	if !valid {
-		// stop-opacity is non-inherited. An invalid winning var() declaration
-		// therefore behaves as unset and computes to the initial value 1.
-		return 1
-	}
-	value = resolved
+	
 	switch strings.ToLower(strings.TrimSpace(value)) {
-	case "initial", "unset":
+	case "initial", "unset", "revert":
 		return 1
 	case "inherit":
 		parent, _ := gradientStopInheritanceParent(n, fallbacks)
