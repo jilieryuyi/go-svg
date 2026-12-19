@@ -5005,3 +5005,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - **Important scope boundary:** this establishes the component-wise output of the arithmetic primitive. It does not settle how invalid premultiplied intermediates (RGB>alpha, including nonzero RGB with zero alpha) are normalized by subsequent primitives or final output.
 - A 2012 www-svg discussion records competing implementation strategies, including preserving invalid intermediate values and normalizing before further operations. It is discussion evidence, not a normative amendment. The current renderer retains extended channels between primitives; its final device compositor discards zero-alpha samples and clamps unassociated color to [0,1] when writing ordinary premultiplied output. These are implementation-stage policies pending independent browser comparisons, not a settled SVG 1.1 cross-renderer requirement.
 - **Evidence state:** immediate arithmetic result contract corrected; final-device normalization and the canonical five-step arithmetic chain now have focused regressions. Intermediate behavior across all primitive classes and independent-renderer comparison remain open. Go execution pending.
+
+
+## L2236 — Current execution evidence checkpoint (2026-12-20)
+
+- Latest observed code commit on main is `310cf97d9b8cdab7532854c862eec8ece23f8919`; only `main` is present in the branch search.
+- Push Actions run #17717 (ID `50533020832`) completed as `cancelled` and its jobs endpoint returned an empty list. No Go test or vet step started; no failure log exists to diagnose. This is an infrastructure execution gap, not a pass and not a reproduced code defect.
+- The arithmetic coefficient parser regression, L2204 zero-alpha color-matrix preservation, L2206–L2210 intermediate propagation cases, and L46 canonical five-step chain are present in source/history but remain unexecuted according to the progress records.
+- Keep normative arithmetic primitive output semantics distinct from implementation policy for invalid-premultiplied intermediate values. The latter still needs independent browser/reference-renderer observations.
+- **Evidence state:** source/spec audit and authored regressions exist; gofmt execution, compilation, focused/full Go tests, vet/race, and independent-renderer parity remain unverified. No coverage percentage or acceptance status is upgraded.
+- **Next:** extend the public Render arithmetic chain through feColorMatrix and feComponentTransfer in the existing `filter_test.go`, then obtain real execution and independent-renderer evidence before accepting the slice.
