@@ -2814,3 +2814,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No additional regression was added because existing grouped cases already cover these attribute families; avoid redundant tests and file proliferation.
 - Latest visible run #17308 (`50508536821`) is queued for `30418fe979ab29c19623127e26cdc78f8d138baa`; its only `test` job has no steps yet. This commit is a docs commit after the L2186 source test commit, so the queued run's checked-out tree includes L2186. No execution result exists.
 - **Progress:** source inspection checkpoint recorded; L2186 test execution 0% verified; vet 0% verified; independent renderer comparison pending.
+## L2188 — Component transfer empty-table correction
+
+- Found and fixed an attribute-semantics mismatch: empty `tableValues` is explicitly identity for `type="table"`; `type="discrete"` needs at least one step entry. Parser now rejects omitted, empty, and whitespace-only discrete lists while retaining empty-table identity behavior.
+- Tests remain consolidated in `filter_test.go`: added parser-level table/discrete distinction and removed stale public-render expectations that an omitted table list is invalid.
+- Commits: `5895a71` (parser fix), `ebdffc4` (focused regression), `a15fc6b` (remove contradictory cases).
+- Verification: source/test edits committed on `main`; no test run result is available. Latest SHA has no associated Actions run returned by GitHub; prior #17308 was queued without steps. `go test ./...`, `go vet ./...`, and external renderer comparison remain pending.
