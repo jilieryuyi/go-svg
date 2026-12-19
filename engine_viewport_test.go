@@ -20659,3 +20659,66 @@ func TestNestedSVGViewportOverflowIntersectsChildClipPath(t *testing.T) {
 		})
 	}
 }
+
+
+// L2008: clip-path references on both a clipPath resource and its geometry
+// children compose as intersections. A recursive resource reference must not
+// accidentally restore the target paint.
+func TestClipPathResourceAndChildClipPathsIntersect(t *testing.T) {
+	t.Run("resource and child clip paths intersect", func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="5">
+			<defs>
+				<clipPath id="child" clipPathUnits="userSpaceOnUse">
+					<rect x="0" y="0" width="3" height="4"/>
+				</clipPath>
+				<clipPath id="resource" clipPathUnits="userSpaceOnUse">
+					<rect x="2" y="0" width="3" height="4"/>
+				</clipPath>
+				<clipPath id="combined" clipPathUnits="userSpaceOnUse" clip-path="url(#resource)">
+					<rect x="0" y="0" width="6" height="4" clip-path="url(#child)"/>
+				</clipPath>
+			</defs>
+			<rect x="0" y="0" width="8" height="4" fill="red" clip-path="url(#combined)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 10, Height: 5})
+		if err != nil {
+			t.Fatalf("Render(nested clipPath resource intersections): %v", err)
+		}
+		for _, tc := range []struct {
+			x int
+			want color.RGBA
+			reason string
+		}{
+			{x: 1, want: color.RGBA{}, reason: "outside resource-level clip"},
+			{x: 2, want: color.RGBA{R: 255, A: 255}, reason: "inside resource and child clips"},
+			{x: 3, want: color.RGBA{}, reason: "outside child-geometry clip"},
+			{x: 5, want: color.RGBA{}, reason: "outside aggregate child silhouette"},
+		} {
+			if got := img.RGBAAt(tc.x, 2); got != tc.want {
+				t.Errorf("pixel (%d,2) %s = %#v, want %#v", tc.x, tc.reason, got, tc.want)
+			}
+		}
+	})
+
+	t.Run("recursive resource clip fails closed", func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs>
+				<clipPath id="recursive" clipPathUnits="userSpaceOnUse" clip-path="url(#recursive)">
+					<rect x="0" y="0" width="8" height="4"/>
+				</clipPath>
+			</defs>
+			<rect x="0" y="0" width="8" height="4" fill="red" clip-path="url(#recursive)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 8, Height: 4})
+		if err != nil {
+			t.Fatalf("Render(recursive clipPath resource): %v", err)
+		}
+		for y := 0; y < img.Bounds().Dy(); y++ {
+			for x := 0; x < img.Bounds().Dx(); x++ {
+				if got := img.RGBAAt(x, y); got.A != 0 {
+					t.Fatalf("recursive clipPath painted at (%d,%d): %#v; want fail-closed transparent output", x, y, got)
+				}
+			}
+		}
+	})
+}
