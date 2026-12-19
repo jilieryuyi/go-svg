@@ -4297,3 +4297,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: each filter primitive's `x`, `y`, `width`, and `height` define a subregion that restricts calculation and rendering as a hard clip. Intermediate offscreens must remain within the intersection of that primitive subregion and the enclosing Filter region.
 - Added a regression that varies the GaussianBlur primitive subregion and `stdDeviation` independently while holding the enclosing Filter region fixed; verifies no pixels escape either boundary.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2057 — Filter primitive result references and implicit chain input
+
+- Clause focus: filter primitives execute in document order; when `in` is omitted, the primitive consumes the immediately preceding primitive's result (or SourceGraphic for the first primitive). A named `result` can be referenced explicitly by later primitives.
+- Added a full-raster equivalence regression comparing implicit previous-result input with the corresponding explicit `in` reference in a multi-step chain, including a later named-result reference.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
