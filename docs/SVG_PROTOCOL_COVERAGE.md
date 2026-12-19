@@ -13462,3 +13462,14 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Compare seam rendering with an independent SVG browser.
 
 Protocol acceptance remains pending runtime validation.
+
+### pathLength on a non-uniformly transformed vertical path (L1894)
+
+- [x] Exercise a vertical path under non-uniform `scale(2 3)`.
+- [x] Compare ordinary-stroke calibration with equivalent uncalibrated local dash values.
+- [x] Compare non-scaling-stroke calibration with equivalent host-space dash values.
+- [x] Complement existing horizontal transformed-path coverage in the same `stroke_test.go`.
+- [ ] Execute focused L1894 and related transformed pathLength tests.
+- [ ] Compare ordinary and non-scaling stroke results with an independent SVG browser.
+
+Protocol acceptance remains pending runtime validation.
