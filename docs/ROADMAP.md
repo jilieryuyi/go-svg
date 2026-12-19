@@ -4,7 +4,7 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest source checkpoint, main HEAD was `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; push run #17940 (`50556274487`) is pending and its Jobs endpoint currently exposes zero jobs. This is unverified, not passing and not a reproduced source failure. Documentation reconciliation commits will trigger a newer run; inspect the run attached to the final main HEAD before claiming any result. Do not weaken or bypass workflows.
+GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest source checkpoint, main HEAD was `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; push run #17940 (`50556274487`) is pending and its Jobs endpoint currently exposes zero jobs. This is unverified, not passing and not a reproduced source failure. After the documentation-only reconciliation commits, no newer push run is currently associated with the docs HEAD; run #17940 remains the latest observed source-validation run. Inspect any subsequent run before claiming a result. Do not weaken or bypass workflows.
 
 Current execution policy:
 - Continue implementation directly on `main`; do not create branches or pull requests.
