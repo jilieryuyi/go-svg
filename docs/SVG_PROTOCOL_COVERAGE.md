@@ -14303,3 +14303,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginNone` in the existing `filter_test.go`.
 - The regression checks independent X/Y viewBox scaling, signed negative-origin translation, objectBoundingBox Pattern content through positive-filterRes FillPaint, full pixel equality with flattened geometry, visible paint, and transparent exterior points.
 - **Coverage status:** regression authoring 100%; source committed. Runtime/gofmt/compile/full suite/vet 0%; independent renderer 0%; acceptance 0%.
+
+
+## L1998 — nested viewport transform-list composition
+
+- Planned regression: parent transform list `translate(2 3) scale(1.5 0.5)` around a negative-origin `preserveAspectRatio="none"` nested viewport; compare with flattened geometry after applying the composed matrix once.
+- Retain positive-filterRes Pattern FillPaint and objectBoundingBox Pattern content; check full pixel equality and transparent exterior samples.
+- Test location: existing `filter_test.go`.
+- **Coverage status:** plan 100%; regression authoring 0%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No conformance claim before execution.
