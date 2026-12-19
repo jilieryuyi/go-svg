@@ -475,3 +475,43 @@ func TestSVGFilterResampleCompositeBlendDefaultLinearRGBAlpha(t *testing.T) {
 		}
 	}
 }
+
+
+// L2083: a primitive-level color-interpolation-filters value overrides the
+// inherited filter-level sRGB value for that primitive's blend operation.
+func TestSVGFilterBlendPrimitiveColorInterpolationOverridesFilter(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<defs><filter id="primitive-linear-overrides-filter-srgb" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="6" height="4" primitiveUnits="userSpaceOnUse"
+			filterRes="12 8" color-interpolation-filters="sRGB">
+			<feFlood flood-color="#808080" x="1" y="1" width="2" height="2" result="first"/>
+			<feFlood flood-color="#808080" x="1" y="1" width="2" height="2" result="second"/>
+			<feBlend in="first" in2="second" mode="screen" color-interpolation-filters="linearRGB"/>
+		</filter></defs>
+		<rect width="6" height="4" fill="white" filter="url(#primitive-linear-overrides-filter-srgb)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 6, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(primitive linearRGB override of filter sRGB): %v", err)
+	}
+
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 1 && x < 3 && y >= 1 && y < 3 {
+				// Primitive linearRGB must win over filter sRGB: screen(128,128)
+				// is approximately 167 in encoded sRGB, not approximately 191.
+				for channel, value := range []uint8{got.R, got.G, got.B} {
+					if value < 165 || value > 169 {
+						t.Errorf("primitive linearRGB override channel %d at (%d,%d) = %d, want approximately 167", channel, x, y, value)
+					}
+				}
+				if got.A < 250 {
+					t.Errorf("primitive linearRGB override alpha at (%d,%d) = %d, want opaque", x, y, got.A)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside primitive override blend region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
