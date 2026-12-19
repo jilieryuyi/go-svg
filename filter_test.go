@@ -49358,7 +49358,7 @@ func TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha(t *t
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
 		<defs><filter id="fractional-premultiplied-source" filterUnits="userSpaceOnUse"
 			x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
-			<feFlood flood-color="#008000" result="map"/>
+			<feFlood flood-color="#000000" result="map"/>
 			<feDisplacementMap in="SourceGraphic" in2="map" scale="1"
 				xChannelSelector="R" yChannelSelector="G"/>
 		</filter></defs>
@@ -49538,7 +49538,7 @@ func TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions(t *testing.T) {
 	}
 }
 
- 
+
 // L2094: the Filter region is a hard clip on SourceGraphic inputs, not only
 // on the final primitive output. A displacement that samples one pixel
 // beyond the left Filter edge must therefore read transparent black.
@@ -49565,7 +49565,8 @@ func TestSVGFilterDisplacementMapClipsSourceGraphicAtFilterRegionBoundary(t *tes
 		t.Fatalf("Render SourceGraphic filter-boundary displacement: %v", err)
 	}
 
-	// The filter region is [2,6)×[0,3). The green map selects dx=-1.
+	// The filter region is [2,6)×[0,3). The black map selects -1 on
+	// both axes; repeated source rows isolate the horizontal boundary.
 	// At destination x=2 the source coordinate x=1 is outside that region
 	// and must be transparent; at x=3 the source coordinate x=2 is inside.
 	if got := img.RGBAAt(2, 1); got.A > 2 {
