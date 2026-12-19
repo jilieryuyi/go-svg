@@ -4975,18 +4975,14 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 			di := dst.PixOffset(x, y)
 			aa, ba := float64(ap[3])/255, float64(bp[3])/255
 			dst.Pix[di+3] = ap[3]
-			if aa == 0 {
-				// A zero-alpha arithmetic intermediate can still carry RGB
-				// components. Preserve those unassociated components so a later
-				// filter primitive that raises alpha can reveal the source color.
-				copy(dst.Pix[di:di+3], ap[:3])
-				continue
-			}
 			for ch := 0; ch < 3; ch++ {
-				cs := float64(ap[ch]) / 255 / aa
-				cb := 0.0
+				cs := float64(ap[ch]) / 255
+				if aa > 0 {
+					cs /= aa
+				}
+				cb := float64(bp[ch]) / 255
 				if ba > 0 {
-					cb = float64(bp[ch]) / 255 / ba
+					cb /= ba
 				}
 				mixed := cs
 				if ba > 0 {
@@ -5005,8 +5001,14 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 					case "hue", "saturation", "color", "luminosity":
 						var sourceColor, backdropColor [3]float64
 						for i := 0; i < 3; i++ {
-							if aa > 0 { sourceColor[i] = float64(ap[i])/255/aa }
-							if ba > 0 { backdropColor[i] = float64(bp[i])/255/ba }
+							sourceColor[i] = float64(ap[i]) / 255
+							if aa > 0 {
+								sourceColor[i] /= aa
+							}
+							backdropColor[i] = float64(bp[i]) / 255
+							if ba > 0 {
+								backdropColor[i] /= ba
+							}
 						}
 						blended = blendNonSeparableColor(backdropColor, sourceColor, mode)[ch]
 					default:
@@ -5014,12 +5016,17 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 					}
 					mixed = (1-ba)*cs + ba*blended
 				}
-				dst.Pix[di+ch] = filterByte(mixed * aa * 255)
+				// With non-zero alpha, image.RGBA stores premultiplied
+				// channels. Zero-alpha arithmetic intermediates can retain
+				// unassociated RGB for a later primitive to reveal.
+				if aa > 0 {
+					mixed *= aa
+				}
+				dst.Pix[di+ch] = filterByte(mixed * 255)
 			}
 		}
 	}
 }
-
 func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
 	bounds := dst.Bounds()
 	aBounds, bBounds := a.Bounds(), b.Bounds()
