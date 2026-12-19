@@ -2685,3 +2685,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `25d64a34fa1f1d27492c54c2916cfdf3aebda6d3`.
 - **Status:** committed, not executed; not Accepted.
 - **Next L2165:** cover invalid custom-property substitution behavior and check CI queue.
+
+
+
+## L2165 — derived Pattern opacity variable failure/fallback
+
+- Added derived Pattern opacity cases for invalid custom-property substitution (initial opacity) and missing-variable `var()` fallback (25%).
+- Commit: `2c1a1f8be623e8009158573dce9d9f6c7cdcd1de`.
+- **Status:** authored/committed, not executed; not Accepted.
+- **Next L2166:** review derived Pattern CSS-wide rollback and inspect CI.
