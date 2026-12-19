@@ -51979,3 +51979,54 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsSkewAndFilterClip(t *testing.T
 		t.Fatalf("skewed partial region clipped to filter region = %v, want %v", got, want)
 	}
 }
+
+
+// L2186: empty flood presentation attributes are invalid CSS declarations and
+// therefore resolve to their initial values rather than being parsed as
+// numeric/color values or silently inheriting a lower-priority malformed value.
+func TestSVGFilterFloodPresentationAttributesIgnoreExplicitEmptyValues(t *testing.T) {
+	cases := []struct {
+		name       string
+		attributes string
+		want       color.NRGBA
+	}{
+		{
+			name:       "empty flood-color uses initial black",
+			attributes: `flood-color="" flood-opacity="100%"`,
+			want:       color.NRGBA{A: 255},
+		},
+		{
+			name:       "whitespace flood-color uses initial black",
+			attributes: `flood-color="   " flood-opacity="100%"`,
+			want:       color.NRGBA{A: 255},
+		},
+		{
+			name:       "empty flood-opacity uses initial one",
+			attributes: `flood-color="red" flood-opacity=""`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name:       "whitespace flood-opacity uses initial one",
+			attributes: `flood-color="red" flood-opacity="   "`,
+			want:       color.NRGBA{R: 255, A: 255},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
+				<defs><filter id="f" color-interpolation-filters="sRGB">
+					<feFlood ` + tc.attributes + `/>
+				</filter></defs>
+				<rect width="2" height="2" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 2, Height: 2})
+			if err != nil {
+				t.Fatalf("Render empty flood presentation attribute: %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(1, 1)).(color.NRGBA)
+			if got != tc.want {
+				t.Fatalf("center pixel = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
