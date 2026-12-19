@@ -965,6 +965,28 @@ func TestApplyColorMatrixFullHueRotationIsIdentity(t *testing.T) {
 	}
 }
 
+func TestApplyColorMatrixDoesNotClampArithmeticInputBeforeMatrix(t *testing.T) {
+	// feComposite arithmetic may legally produce an RGB component greater
+	// than alpha. The color matrix must receive the unassociated value (>1)
+	// and apply its offset before clamping the matrix output.
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	copy(src.Pix, []byte{128, 0, 0, 64})
+	dst := image.NewRGBA(src.Bounds())
+	matrix := []float64{
+		1, 0, 0, 0, -1,
+		0, 1, 0, 0, 0,
+		0, 0, 1, 0, 0,
+		0, 0, 0, 1, 0,
+	}
+
+	applyColorMatrix(dst, src, "matrix", matrix)
+	got := dst.RGBAAt(0, 0)
+	want := color.RGBA{R: 64, A: 64}
+	if got != want {
+		t.Fatalf("matrix result for arithmetic RGB>alpha input = %#v, want %#v", got, want)
+	}
+}
+
 func TestApplyColorMatrixPreservesPremultipliedAlpha(t *testing.T) {
 	bounds := image.Rect(2, -3, 7, -2)
 	src := image.NewRGBA(bounds)

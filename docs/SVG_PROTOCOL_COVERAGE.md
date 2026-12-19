@@ -15736,3 +15736,10 @@ The current implementation maps kernel offsets through the affine transform whil
 ## L45 — feComposite arithmetic independent channel saturation
 
 Extended the existing grouped `filter_test.go` arithmetic test with a valid premultiplied input and coefficients that drive distinct RGBA channels below zero, within range, and above one. The asserted result `[0,129,1,255]` checks independent per-component saturation, including alpha. Status: **authored — unverified**; Go execution and independent renderer comparison remain pending.
+
+
+
+### feColorMatrix arithmetic-intermediate input boundary
+
+- Corrected premature clamping of unassociated RGB before the 4x5 matrix. Arithmetic-composite intermediates can have RGB greater than alpha; matrix coefficients and offsets must operate on the unassociated values before the matrix output is clamped.
+- Added a grouped regression in `filter_test.go`. Source/test/documentation are committed, but execution and independent renderer comparison remain pending.

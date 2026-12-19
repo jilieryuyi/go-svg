@@ -3444,3 +3444,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Extended the existing grouped arithmetic regression in `filter_test.go` with a valid premultiplied source fixture whose arithmetic outputs independently exercise lower saturation, in-range values, and upper saturation across RGBA.
 - Expected pixel is `[0,129,1,255]` for `k2=4, k4=-1`; no new test file was added.
 - This is authored source coverage only. The current Actions run remains queued with zero jobs, so compilation and execution are still unverified.
+
+## 2026-12-20 — feColorMatrix preserves arithmetic intermediate values
+
+- Found that `applyColorMatrix` clamped unassociated RGB to 1 before applying the 4x5 matrix. This changes valid `feComposite operator="arithmetic"` intermediates whose independently clamped RGB channel exceeds alpha.
+- Removed the premature upper clamp. The matrix now receives the unassociated channel value; its existing post-matrix [0,1] clamp remains the output clamp.
+- Added `TestApplyColorMatrixDoesNotClampArithmeticInputBeforeMatrix` to the existing `filter_test.go`. The fixture uses premultiplied-storage bytes [128,0,0,64] and a red-channel -1 offset; correct output is [64,0,0,64], while premature input clamping incorrectly yields transparent red.
+- **Status:** source audit and regression authored; Go execution, full test/vet/race, and independent renderer comparison remain unverified. This correction does not imply feColorMatrix or SVG protocol acceptance is complete.
+

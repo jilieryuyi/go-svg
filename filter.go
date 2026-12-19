@@ -4270,9 +4270,14 @@ func applyColorMatrix(dst, src *image.RGBA, mode string, values []float64) {
 			a := float64(src.Pix[si+3]) / 255
 			var in [5]float64
 			if a > 0 {
-				in[0] = math.Min(1, float64(src.Pix[si])/255/a)
-				in[1] = math.Min(1, float64(src.Pix[si+1])/255/a)
-				in[2] = math.Min(1, float64(src.Pix[si+2])/255/a)
+				// feComposite operator=arithmetic clamps stored RGBA channels
+				// independently, so a valid intermediate may have RGB > alpha.
+				// Color-matrix input is unassociated: divide by alpha, but do not
+				// clamp these values before applying the 4x5 matrix. The matrix
+				// output is clamped below, after all coefficients and offsets run.
+				in[0] = float64(src.Pix[si]) / 255 / a
+				in[1] = float64(src.Pix[si+1]) / 255 / a
+				in[2] = float64(src.Pix[si+2]) / 255 / a
 			}
 			in[3], in[4] = a, 1
 			var out [4]float64
