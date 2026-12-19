@@ -3816,3 +3816,16 @@ The stop properties are non-inherited by default. Their initial computed values 
 Added a stylesheet-layer regression for both stop-color and stop-opacity: the upper layer's var()-generated revert-layer must expose the lower layer's values. Added currentColor fallback coverage to ensure the resource color context survives substitution, plus an explicit-inherit test for the template boundary that redirects to the derived gradient host style.
 
 Evidence state: regression authoring complete; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. These tests are not yet evidence of full SVG protocol coverage.
+
+
+## L1910 — Filter flood and lighting computed-value trace
+
+| Property | Applies-to gate | Consumer evidence | Audit state |
+|---|---|---|---|
+| lighting-color | feDiffuseLighting / feSpecularLighting | Final computed-color consumer not located in this pass | End-to-end trace incomplete |
+| flood-color | feFlood | Validation/execution call computedSVGFilterFloodColor | Resolver implementation still to inspect |
+| flood-opacity | feFlood | nodeProperty → parseFilterAlphaValue; feFlood clamps alpha at execution | Source-level metadata-loss risk; rendered mismatch not proven |
+
+engine.go shows nodeProperty delegates to styleProperty. styleProperty selects stylesheet, inline, and presentation candidates into one value before later consumers can perform custom-property substitution; its CSS-wide handling is not a general post-substitution cascade resolver. This is a reason to continue tracing, not sufficient evidence by itself to change the renderer.
+
+**Evidence state:** applies-to gates reconfirmed; feFlood/feDropShadow call sites traced; complete flood-color resolver and lighting consumer trace incomplete; regression 0%; production fix 0%; runtime execution 0%; browser comparison 0%; formal acceptance 0%. No production or test change in L1910.
