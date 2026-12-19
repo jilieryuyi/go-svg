@@ -1153,6 +1153,7 @@ func TestSVGFilterComponentTransferRejectsInvalidFunctions(t *testing.T) {
 		`<feFuncR type="table"/>`,
 		`<feFuncR type="table"/>`,
 		`<feFuncG type="discrete" tableValues=""/>`,
+		`<feFuncG type="discrete"/>`,
 		`<feFuncB type="gamma" exponent="-1"/>`,
 		`<feFuncA type="unknown"/>`,
 		`<feFuncR type=""/>`,
@@ -10043,6 +10044,25 @@ func TestSVGFilterComponentTransferEmptyTableValuesMatchesIdentityPixels(t *test
 }
 
 // Source: filter_component_transfer_gamma_test.go
+func TestComponentTransferEmptyTableAndDiscreteSemantics(t *testing.T) {
+	table, err := parseComponentTransferFunction(&svgNode{name: "feFuncR", attrs: map[string]string{"type": "table"}})
+	if err != nil {
+		t.Fatalf("omitted tableValues for table function: %v", err)
+	}
+	if got := table.apply(0.37); got != 0.37 {
+		t.Fatalf("empty table function = %v, want identity 0.37", got)
+	}
+	for _, attrs := range []map[string]string{
+		{"type": "discrete"},
+		{"type": "discrete", "tableValues": ""},
+		{"type": "discrete", "tableValues": "   "},
+	} {
+		if _, err := parseComponentTransferFunction(&svgNode{name: "feFuncG", attrs: attrs}); err == nil {
+			t.Errorf("empty discrete table should be rejected: %#v", attrs)
+		}
+	}
+}
+
 func TestComponentTransferGammaFunction(t *testing.T) {
 	fn, err := parseComponentTransferFunction(&svgNode{
 		name: "feFuncR",
