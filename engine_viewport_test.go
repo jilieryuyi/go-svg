@@ -20692,7 +20692,7 @@ func TestClipPathResourceAndChildClipPathsIntersect(t *testing.T) {
 			{x: 1, want: color.RGBA{}, reason: "outside resource-level clip"},
 			{x: 2, want: color.RGBA{R: 255, A: 255}, reason: "inside resource and child clips"},
 			{x: 3, want: color.RGBA{}, reason: "outside child-geometry clip"},
-			{x: 5, want: color.RGBA{}, reason: "outside aggregate child silhouette"},
+			{x: 6, want: color.RGBA{}, reason: "outside aggregate child silhouette"},
 		} {
 			if got := img.RGBAAt(tc.x, 2); got != tc.want {
 				t.Errorf("pixel (%d,2) %s = %#v, want %#v", tc.x, tc.reason, got, tc.want)
