@@ -2180,3 +2180,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Test also checks the expected source-ramp sample. No new test file.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2088:** cover primitive-region boundary sampling, fractional source coordinates, and transparent source-edge behavior.
+
+## L2088 — Transparent source-edge bilinear sampling
+
+- Added TestDisplacementMapBilinearSamplingAcrossTransparentSourceEdges to the existing filter_test.go.
+- Uses non-zero source bounds and tests both horizontal edges. A half-pixel sample outside the source must blend the in-bounds edge pixel at 50% with transparent black at 50%, including the resulting Alpha.
+- Keeps the test in the existing DisplacementMap test group; no new file.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2089:** exercise fractional sampling via public Render using partially transparent SourceGraphic edges and check premultiplied interpolation.
