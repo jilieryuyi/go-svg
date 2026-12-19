@@ -182,3 +182,15 @@ Last updated: 2026-12-20
   4. Complete the SVG 1.1 normative clause denominator for each selected module before computing percentages; keep SVG 2 additions separately classified.
   5. Continue the next unimplemented normative module only after the execution gate is unblocked. Keep same-module tests in existing consolidated test files.
 - No Go source/test code or coverage percentage was changed in this checkpoint. This avoids compounding unexecuted source-only work while CI has no allocated job.
+
+
+## 2026-12-20 — L2214 SVG 1.1 normative scope ledger established
+
+- Fixed the normative baseline to the W3C SVG 1.1 Second Edition Recommendation (2011-08-16) and added `docs/SVG11_CONFORMANCE_LEDGER.md`.
+- The new ledger maps all 23 specification chapters and appendices A-Q to the bounded static-renderer profile. It separates static rendering requirements from browser-only DOM, scripting, event and animation runtime requirements, and explicitly splits mixed-scope chapters rather than blanket-excluding them.
+- Appendix G (Conformance Criteria) is identified as mandatory audit input. The ledger requires mapping the renderer's applicable conformance class and its referenced normative requirements before any clause can be accepted.
+- Defined five evidence-based states: implemented-and-verified, implemented-unverified, unsupported, out-of-profile, and not-applicable. It requires source evidence, focused tests, actual command/commit results, and independent visual oracle evidence where relevant.
+- No percentage is claimed: the clause-level denominator is not yet enumerated. Existing source inventories remain evidence pointers and must be reconciled against the normative numbered sections.
+- W3C normative source: https://www.w3.org/TR/2011/REC-SVG11-20110816/ . Its table of contents establishes the 23 chapters and appendices; Appendix G defines conformance criteria. The English Recommendation is the normative text.
+- CI remains blocked at the prior checkpoint: run #17678 was pending with no jobs. This ledger documentation change does not validate Go code or increase protocol coverage.
+- Next: enumerate Appendix G applicable conformance clauses and Chapter 3 rendering requirements, then reconcile Chapter 5 document-structure requirements against source and focused tests. Keep all work on `main`.
