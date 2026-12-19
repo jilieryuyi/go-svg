@@ -217,3 +217,12 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Regression tests cover `feDiffuseLighting` and `feSpecularLighting` with zero/negative scalar and mixed-axis values. Empty and malformed strings remain errors.
 - Implementation commit: `871a78c358faeab889132f1806fb6a3f11362f28`; test commit: `24f5ce1820b8564432d609076c88e3d18bc5c669`. Runtime/renderer validation pending.
 - Reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength
+
+
+## L2191 — Signed `surfaceScale` values (2026-12-20)
+
+- Normative definitions describe `surfaceScale` as `<number>` without a non-negative restriction. The parser and geometry code previously rejected negative values even though the adjacent lighting coefficients are the attributes explicitly constrained to non-negative numbers.
+- Removed negative checks from parse, sample-height, lighting-sampling, bilinear-height, and transformed-normal paths. Negative values invert height polarity; finite-number validation remains in place.
+- Added parser coverage for diffuse/specular primitives and render-path coverage for both implementations. Changed invalid-input preflight tests to use NaN rather than a valid signed number.
+- Commits: `588b8875262234afd8ab66f6fb871cc169f84e04`, `4c707aba381bd483068f6891e6d03764c7e0fdae`, `ee3314f9bb20ac7b12d634e2159aa47fd78ccc9b`. Runtime/renderer verification pending.
+- References: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-surfacescale ; https://www.w3.org/TR/filter-effects/#element-attrdef-fespecularlighting-surfacescale
