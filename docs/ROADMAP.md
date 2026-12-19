@@ -19492,3 +19492,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** test source committed; formatting, compilation, focused/full tests, and independent-renderer comparison pending.
 - **Remaining gap:** other slice alignments, nonzero viewBox origins, overflow variants, and nested transform composition.
 - **Next L1994:** cover nonzero viewBox origins with `preserveAspectRatio="xMidYMid meet"` and verify the origin offset in Pattern FillPaint mapping.
+
+
+### L1994 — nonzero viewBox origin at filterRes Pattern input
+
+- Added a paired regression for `viewBox="3 2 6 2"` with `preserveAspectRatio="xMidYMid meet"`.
+- Compares nested rendering against the explicitly mapped flattened geometry under positive-filterRes Pattern FillPaint.
+- Checks top and bottom meet letterbox bands remain transparent.
+- **Status:** test source committed; formatting, compilation, focused/full tests, and independent-renderer comparison pending.
+- **Remaining gap:** child geometry offset from nonzero viewBox origin, further origin/align combinations, and nested transform composition.
+- **Next L1995:** offset the child geometry within a nonzero-origin viewBox and verify geometry and Pattern objectBoundingBox mapping remain consistent.
