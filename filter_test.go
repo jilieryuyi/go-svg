@@ -52820,3 +52820,34 @@ func TestSVGFilterLightingSingletonKernelAxisSymmetryAndShear(t *testing.T) {
 		t.Fatalf("sheared singleton normal = %#v, want finite non-flat -Y-facing normal", shearNormal)
 	}
 }
+
+
+// L2211: exercise the complete Sobel sampling and inverse-transpose path with
+// a finite, nonsingular matrix whose basis vectors are almost parallel.
+func TestSVGFilterLightingSurfaceNormalNearSingularAffineSampling(t *testing.T) {
+	bounds := image.Rect(-4, 2, 7, 13)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			alpha := uint8(40 + (x-bounds.Min.X)*7 + (y-bounds.Min.Y)*11)
+			setLightingAlpha(src, x, y, alpha)
+		}
+	}
+	transform := matrix{a: 1, b: 1, c: 1, d: math.Nextafter(1, 2)}
+	if err := validateSVGFilterLightingTransform(transform); err != nil {
+		t.Fatalf("near-singular but invertible transform rejected: %v", err)
+	}
+	normal, err := svgFilterSurfaceNormalForTransform(src, 1, 7, 1.75, 0.75, 1.25, transform)
+	if err != nil {
+		t.Fatalf("near-singular affine surface normal: %v", err)
+	}
+	if !finiteMatrixValue(normal.x) || !finiteMatrixValue(normal.y) ||
+		!finiteMatrixValue(normal.z) || math.Abs(normal.length()-1) > 1e-12 {
+		t.Fatalf("near-singular affine normal = %#v, want finite unit vector", normal)
+	}
+
+	degenerate := matrix{a: 1, b: 1, c: 1, d: 1}
+	if _, err := svgFilterSurfaceNormalForTransform(src, 1, 7, 1, 1, 1, degenerate); err == nil {
+		t.Fatal("exactly singular affine transform unexpectedly produced a surface normal")
+	}
+}
