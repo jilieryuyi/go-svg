@@ -391,3 +391,11 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - This checks the current rectangular raster-kernel behavior and separable-pass composition. It is not by itself proof of SVG primitive-region/infinite-input semantics or transformed-kernel conformance.
 - Commit: `449b581de95f1491c8fc2fce16bee8f9fbbf379e`.
 - Evidence state: authored; unverified until the exact-head CI completes.
+
+## CI compile blockers found and repaired (2026-12-20)
+
+- Inspected the failed Actions run `50552185971` and retrieved its job log. `go test ./...` and `go vet ./...` were both blocked by pre-existing syntax errors unrelated to the morphology changes.
+- `engine.go`: two CSS language-range parsing predicates contained malformed single-quote rune literals. Replaced both with a shared local quote-byte check (`'"'` or byte value `39`) and matching closing quote.
+- `background_test.go`: separated the nested-loop closing brace from the following pixel-budget assertion; the previous same-line token sequence was invalid Go syntax.
+- Fix commits: `5fe98351f561d8992e510a6cf186983272b94a00`, `ce7dc1c1f9bcce37021ac93cb0de41770da58735`, `968e0f8b09c504960c2ea0a4fcc68a2b352f783a`.
+- These fixes address the exact compiler diagnostics in the retrieved failed run. The new current-head CI must still pass before marking validation complete; no local test execution is claimed here.
