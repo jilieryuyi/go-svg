@@ -4106,3 +4106,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: SVG 1.1 §14.3.5 composition of a clipPath resource's own clip-path with clip-path references on its geometry children.
 - Added pixel checks for the intersection of resource-level clipping, child-geometry clipping, and the aggregate child silhouette. Added a recursive resource-reference case that must not paint the target.
 - **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2009 — ClipPath child use reference validation and recursion
+
+- Clause focus: SVG 1.1 §14.3.5 restriction that a `use` child of `clipPath` directly reference path, text, or a basic shape; indirect references through groups or another use are invalid.
+- Added negative reference cases and a recursive direct-reference rendering case to verify fail-closed cycle handling.
+- **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
