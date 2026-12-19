@@ -4346,3 +4346,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: two-input primitives must resolve both explicit named inputs; Composite's over operator preserves non-overlapping operand pixels, while zero-scale DisplacementMap preserves the primary input and respects its primitive output region.
 - Added public `Render` regressions using disjoint named flood results, checking visible pixels and transparent gaps.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2064 — DisplacementMap viewport-crop equivalence
+
+- Clause focus: non-zero displacement sampling must remain consistent when the SVG viewport is cropped; named primary and displacement-map inputs retain their own subregion semantics.
+- Added a pixel-for-pixel comparison between a cropped public render and the corresponding full-render crop, with a downstream named-result consumer.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
