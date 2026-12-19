@@ -4134,3 +4134,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: SVG 1.1 §14.3.5 states that `display` does not apply to `clipPath`; a clipPath remains referenceable even if it or an ancestor has `display:none`. SVG 1.1 §5.6 defines use instances as cloned subtrees whose property inheritance is rooted at the use element, not the referenced element's original ancestors.
 - Removed the renderer's early bypass for display:none clipPath resources. Added regression coverage for display applicability and inherited `clip-rule` through a direct use child.
 - **Evidence state:** Authored — implementation and test sources committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2013 — ClipPath child visibility and display contribution
+
+- Clause focus: SVG 1.1 §14.3.5 states that a child made invisible by \`display\` or \`visibility\` does not contribute to the clipping path. \`visibility\` is inherited and can be overridden by descendants; the instance's computed value governs the instantiated geometry.
+- Added regressions for \`display:none\`, \`visibility:hidden\`, \`visibility:collapse\`, and visibility on a direct \`use\` instance.
+- **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
