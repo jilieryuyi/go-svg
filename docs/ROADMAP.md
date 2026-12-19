@@ -20894,3 +20894,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Removed the inappropriate 1–128 restriction from spot-light parsing and runtime validation; finite numeric values now feed the normative `pow((-L·S), exponent)` attenuation. The separate `feSpecularLighting` 1–128 constraint remains unchanged.
 - Added parser cases for 0, fractional, greater-than-128, and negative finite values, plus direct attenuation formula checks.
 - **Status:** implementation and regression tests committed; runtime and browser parity checks pending.
+
+
+## 2026-12-20 — L2213 lighting regression / CI checkpoint
+
+- The current main head at audit start was 6c7e918219cad14f1111b02348de3a2cafdc2fbc; only main exists and no development branch was created.
+- The latest push workflow observed for that head is run #17430 (50516641506), still queued. Runs #17421 and #17429 are also queued. No runner job or diagnostic log exists yet; queued is neither success nor failure.
+- L2212 rotated and L2213 sheared-anisotropic Sobel boundary regressions are present in filter_test.go. They remain authored-only pending execution; do not change production edge coefficients without a failing executable regression and a normative/reference-renderer basis.
+- Continue to treat formatting, compilation, focused/full tests, vet, and independent-renderer comparison as separate acceptance gates. Do not weaken the workflow to work around runner queueing.
