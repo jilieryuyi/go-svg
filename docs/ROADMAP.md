@@ -18996,3 +18996,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added a render regression in existing `filter_test.go`: a root-level custom property supplies 50% opacity to a referenced `feImage`, and the output alpha is checked. No new test file.
 - Validation: source and test committed; gofmt, compile, focused/full Go tests, vet, and browser comparison have not been run. CI remains intentionally ignored.
 - **Next L1920:** audit all remaining filter primitive presentation-property consumers, especially values parsed directly from XML attributes (e.g. flood/color inputs and primitive-specific values), and distinguish XML parameters from CSS properties before changing behavior.
+
+
+### L1920 — Filter CSS presentation-property consumer audit
+
+- Audited the filter primitive CSS-property consumers: `flood-color`/ `lighting-color` route through `resolveSVGFilterColorProperty` (cascade metadata retained through `var()`, ancestor custom-property fallback, CSS-wide keywords, and `currentColor`); `flood-opacity` routes through `resolveSVGOpacityCascade` and parses number/percentage values. The prior `feImage opacity` raw-token path was separately corrected in L1919.
+- No additional production-code defect was confirmed in the audited flood/lighting helpers. Added an end-to-end `filter_test.go` regression proving a root SVG custom property reaches `feFlood flood-opacity:var(...)` and yields the expected 25% alpha. Existing tests already cover cascade-layer fallback and flood/lighting color custom properties.
+- No new test file. Source behavior was audited, but the newly added test and existing suite have not been executed.
+- **Next L1921:** inspect lighting primitive numeric parameters and filter region/primitive geometry parameters for CSS-vs-XML applicability; do not route XML-only attributes through CSS cascade resolution.
+- Validation remains pending: gofmt, compile, Go tests, vet, browser comparison. CI remains intentionally ignored.
