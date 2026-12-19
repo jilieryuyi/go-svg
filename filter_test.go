@@ -50894,3 +50894,35 @@ func TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping(t *testing.T)
 		})
 	}
 }
+
+
+// L2127: fractional nested-SVG viewport dimensions must not leak child paint
+// beyond the referenced viewport when feImage rasterizes the fragment.
+func TestFeImageReferencedNestedSVGFractionalViewportClipsChildOverflow(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<svg id="fragment" x="0.25" y="0.25" width="3.5" height="2.5" viewBox="0 0 7 5">
+				<rect x="-2" y="-2" width="11" height="9" fill="#ff0000"/>
+			</svg>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="10">
+				<feImage href="#fragment" x="2" y="2" width="8" height="6" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="12" height="10" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	for _, point := range [][2]int{{2, 2}, {5, 4}, {9, 7}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != red {
+			t.Errorf("inside fractional nested viewport at %v = %#v, want %#v", point, got, red)
+		}
+	}
+	for _, point := range [][2]int{{1, 4}, {10, 4}, {5, 1}, {5, 8}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("outside feImage viewport at %v = %#v, want transparent", point, got)
+		}
+	}
+}
