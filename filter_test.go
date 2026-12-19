@@ -51304,6 +51304,7 @@ func TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation(
 			</svg>
 			<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="37 29">
 				<feImage href="#fragment" x="4.25" y="3.5" width="5.5" height="4.25" preserveAspectRatio="none" result="image"/>
+				<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="image"/></feMerge>
 			</filter>
 		</defs>
 		<g transform="translate(2 1)">
@@ -51320,7 +51321,6 @@ func TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation(
 			t.Errorf("translated feImage interior at %v = %#v, want %#v", point, got, red)
 		}
 	}
-	blue := color.NRGBA{B: 255, A: 255}
 	for _, point := range [][2]int{{5, 5}, {12, 5}, {9, 3}, {9, 9}, {3, 3}, {18, 13}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R > 5 || got.B < 240 || got.A < 250 {
