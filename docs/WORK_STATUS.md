@@ -5,11 +5,11 @@ Last updated: 2026-12-20
 ## Current verified checkpoint
 
 - Active branch: `main`; branch inventory currently contains only `main`.
-- Latest implementation commits: `2ed2167` / `aa7148d` (L2193 overflow saturation + tests), `b586b9f` / `f77c725` (L2194 perpendicular-boundary semantics + tests), and `f5395f8` / `0b4c472` (L2195 90° cone-edge rounding + regression).
-- Latest implementation increment: L2195 preserves the inclusive 90° limiting-cone boundary under floating-point rounding; L2194 handles exact perpendicular power semantics and L2193 prevents extreme negative focus exponent overflow. `feSpotLight.specularExponent` remains an unrestricted finite number, distinct from `feSpecularLighting.specularExponent`'s 1–128 interval.
-- Recent implementation increments L2188–L2195 cover ComponentTransfer table/discrete defaults, duplicate channel precedence, lighting `kernelUnitLength` fallback, signed `surfaceScale`, Spotlight focus exponent semantics, and overflow-safe rendering.
+- Latest implementation increments: L2193–L2196 Spotlight focus/cone numeric boundaries; L2197 removes the non-normative `feDistantLight.elevation` range restriction and reduces finite angles before radian conversion. L2197 commits: `7b8eda`, `46a2697`, `f5638c2` (implementation) and `d7d3acb`, `9760b5b`, `146fc60` (tests).
+- Latest implementation increment: L2197 accepts finite distant-light elevation values outside ±90° per SVG 1.1's `<number>` definition and safely reduces large finite degree values before conversion. L2193–L2196 Spotlight behavior remains in the pending validation batch. `feSpotLight.specularExponent` remains an unrestricted finite number, distinct from `feSpecularLighting.specularExponent`'s 1–128 interval.
+- Recent implementation increments L2188–L2197 cover ComponentTransfer table/discrete defaults, duplicate channel precedence, lighting `kernelUnitLength` fallback, signed `surfaceScale`, Spotlight focus/cone semantics, and unrestricted finite distant-light elevation.
 - Current code/test evidence is authored and committed; local Go formatting, compilation, focused/full test execution, and independent renderer comparison have not been verified in this session. Do not report these increments as accepted.
-- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Latest observed Actions run #17368 (ID `50512207941`) targets the L2196 regression commit and remains `queued`; the job has no execution steps or logs. The queue has not yielded compiler/test diagnostics, so runtime validation remains pending.
+- GitHub Actions workflow `.github/workflows/go.yml` is active and unchanged. Latest observed Actions run #17373 (ID `50512655912`) targets the exact-scale L2196 regression and remains `queued`; L2197 pushes have since triggered newer runs, also awaiting a runner. No compiler/test diagnostics are available. A standalone Go 1.23.2 math smoke-check was run for L2196 and L2197, but the repository checkout failed because this environment could not resolve github.com; full package validation remains pending.
 - The prior CLI import mismatch was corrected on 2026-12-19, but the correction is not yet CI-verified. Do not change or weaken CI to mask the runner queue.
 
 ## Operating constraints
@@ -22,7 +22,7 @@ Last updated: 2026-12-20
 
 ## Active priority
 
-**Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2196 batch is committed on `main`; L2195 uses exact 90° normalization, and L2196 separately protects the zero-degree axis against a few ULPs of normalization error while preserving strict rejection outside the cone. L2196's grouped regression was reviewed for declaration and threshold consistency; full Go validation is still pending. Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
+**Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2197 batch is committed on `main`; L2195 uses exact 90° normalization, and L2196 separately protects the zero-degree axis against a few ULPs of normalization error while preserving strict rejection outside the cone. L2196's grouped regression was reviewed for declaration and threshold consistency; full Go validation is still pending. Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
 
 | Increment | Scope | Implementation / regression | Formatting / compile | Focused / full tests | Independent renderer | Acceptance |
 |---|---|---|---:|---:|---:|---:|
@@ -36,8 +36,9 @@ Last updated: 2026-12-20
 | L2193 | Negative finite Spotlight focus exponent overflow | Clamp extreme focus factors to safe finite headroom; grouped helper + diffuse/specular render regressions | Authored | Pending | Pending | Pending |
 | L2194 | Exact perpendicular Spotlight axis boundary | Apply power semantics at cosine zero; grouped negative/zero/positive exponent regressions | Authored | Pending | Pending | Pending |
 | L2195 | Exact 90° SpotLight cone boundary | Normalize cos(90°) residue only; keep narrow cones strict | Authored | Pending | Pending | Pending |
-| L2196 | Exact 0° SpotLight axis boundary | Four-ULP threshold correction for zero cone only; grouped collinear-axis and outside-cone regressions | Authored | Pending | Pending | Pending |
+| L2196 | Exact 0° SpotLight axis boundary | Four-ULP threshold correction for zero cone only; grouped exactly proportional vector and outside-cone regressions | Authored | Pending | Pending | Pending |
+| L2197 | Unrestricted finite distant-light elevation | Remove unsupported ±90° restriction; reduce degrees modulo 360 before radians conversion; grouped parser/direction tests | Authored | Pending | Pending | Pending |
 
-**Next execution sequence:** (1) re-check the newest push run for L2193; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent and 0°/90° cone-edge behavior against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
+**Next execution sequence:** (1) re-check the newest push run for L2193; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent and 0°/90° cone-edge behavior, plus distant-light elevation periodicity, against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
 
 

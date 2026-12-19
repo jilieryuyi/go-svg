@@ -4842,3 +4842,13 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Existing test file `filter_test.go` only; no new file.
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fespotlight-limitingconeangle
 - **Evidence state:** implementation commit `28c7ef6`; regression commit `33063fa`, with test declaration correction `6da3078`. Formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
+
+## L2197 — Unrestricted finite `feDistantLight.elevation` and safe angle reduction
+
+- SVG 1.1 §15.8.2 defines `elevation` as `<number>` and describes its direction meaning without imposing a `[-90°, 90°]` validity range. The distant-light vector formula uses `cos(elevation)` and `sin(elevation)`, so finite values outside that interval still define directions.
+- Removed the parser's non-normative `[-90, 90]` rejection and the duplicate range check in `svgFilterDistantLightDirection`.
+- Reduce finite azimuth and elevation degrees modulo 360 before conversion to radians. This preserves the trigonometric direction while preventing multiplication of very large finite values by π from overflowing before division by 180.
+- Grouped regressions now accept parser values `-120`, `120`, `450`, and `1e308`; direction tests compare values outside the canonical hemisphere with their periodic equivalents and verify that huge finite angles produce a finite unit vector. The invalid-content test still rejects a non-finite `NaN` elevation.
+- Existing files only: `filter_lighting_parse.go`, `filter_lighting_geometry.go`, and `filter_test.go`.
+- Normative reference: https://www.w3.org/TR/SVG11/single-page.html (section 15.8.2); direction formula: https://www.w3.org/TR/filter-effects/#element-attrdef-fedistantlight-elevation
+- **Evidence state:** implementation commits `7b8eda`, `46a2697`, `f5638c2`; grouped test commits `d7d3acb`, `9760b5b`, `146fc60`. Standalone Go 1.23.2 math smoke-check confirmed the trigonometric directions and large-angle finite unit vector. Full package formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
