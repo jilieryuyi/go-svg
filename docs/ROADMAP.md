@@ -20641,3 +20641,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commit: `a2d7449cd6aeb1aba9b9381154a309b7b44a7fd5`.
 - **Status:** regression authored/committed; execution and reference-renderer validation pending. Not Accepted.
 - **Next L2163:** check Pattern href inheritance combined with CSS declarations on the derived Pattern, then inspect CI queue and close any confirmed failures before further source changes.
+
+
+
+### L2163 — href-derived Pattern CSS opacity
+
+- Audited `resolvePatternDefinition`: href templating copies only Pattern template attributes. The derived Pattern's style and presentation declarations remain on the referencing Pattern and must determine its own computed opacity.
+- Added `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` to existing `pattern_test.go`: derived inline style and stylesheet ID selector each override a template Pattern's 50% opacity to 25% (expected final alpha about 64).
+- Commit: `955427d994831b473cf9cefd94d33992619e1843`.
+- **Status:** regression authored/committed; runtime, vet, race, and reference-renderer validation pending. Not Accepted.
+- **Next L2164:** inspect Pattern href chains with CSS custom properties and CSS-wide rollback, then check whether CI runners have started and respond to any verified failures.
