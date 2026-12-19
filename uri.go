@@ -171,21 +171,22 @@ func svgNodeLocalFragmentReference(node *svgNode, raw string) string {
 // url() paint-server reference. The CSS tokenizer remains responsible for
 // extracting the URL token; this helper decides whether its fragment belongs
 // to the current SVG document.
-func svgNodeCSSURLReference(node *svgNode, raw string) string {
+func svgNodeCSSURLPaintReference(node *svgNode, raw string) string {
 	if node == nil {
 		return ""
 	}
-	target, rest, ok := parseCSSURLFunction(raw)
-	if !ok || strings.TrimSpace(rest) != "" {
+	target, _, ok := parseCSSURLFunction(raw)
+	if !ok {
 		return ""
 	}
-	root := node
-	for root.parent != nil {
-		root = root.parent
-	}
-	resolved := classifyURIReference(strings.TrimSpace(target), node.effectiveBaseURI, root.documentBaseURI)
-	if resolved.kind != uriReferenceLocalFragment {
+	return svgNodeLocalFragmentReference(node, strings.TrimSpace(target))
+}
+
+// svgNodeCSSURLReference accepts a URL-only CSS value. Callers that support
+// SVG2 paint fallbacks use svgNodeCSSURLPaintReference instead.
+func svgNodeCSSURLReference(node *svgNode, raw string) string {
+	if _, rest, ok := parseCSSURLFunction(raw); !ok || strings.TrimSpace(rest) != "" {
 		return ""
 	}
-	return resolved.fragment
+	return svgNodeCSSURLPaintReference(node, raw)
 }
