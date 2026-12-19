@@ -2990,3 +2990,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Plan status:** audit 100%; regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **CI observation:** the previously inspected Actions queue had #17401 and #17402 still queued, along with older runs. This indicates a repository-wide runner/queue delay, not a confirmed test failure. Check the push run for `c6dc5b1` before drawing a conclusion.
 - **Next:** audit transformed target coordinates for underflow/cancellation and very small affine scales; then consolidate L2202–L2203 into the lighting edge-case regression review.
+
+
+## 2026-12-20 — L2204 tiny-scale affine lighting transforms
+
+- **Audit finding:** the lighting normal transform normalizes the affine matrix before determinant evaluation, and point/spot direction construction scales both endpoints before subtraction. These paths are intended to preserve direction under very small but invertible scales; a direct renderer regression was missing.
+- **Regression:** commit `1eda2b9` adds `TestSVGFilterLightingTinyScaleAndCancellation` to the existing `filter_test.go`. PointLight and SpotLight are exercised through both diffuse and specular paths with (1) a uniform `1e-300` scale mapping `1e308` XY coordinates to finite ordinary-sized positions, and (2) an invertible affine transform combining a `1e-308` product with a `-1` translation. These cases must render without error. No new test file and no production change were made.
+- **Plan status:** numerical-path audit 100%; regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **Next:** verify L2202–L2204 under executable tests when Actions runners become available; then review cancellation-sensitive transformed XY calculations and coordinate consistency between point and spot targets.
