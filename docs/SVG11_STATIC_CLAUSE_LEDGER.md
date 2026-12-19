@@ -3977,3 +3977,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added parser for one or two values, one-value axis expansion, SVG number syntax, non-negative finite checks, truncation toward zero, and integer-overflow rejection. Validation runs after href inheritance; zero in either dimension disables the referencing element. Parser cases added to consolidated `filter_test.go`.
 - **Clause status: Partially implemented — not covered.** Positive non-zero dimensions are explicitly rejected until the intermediate raster pipeline can honor them. No claim of full §15.5 conformance. Tests authored but not executed.
 - Next: implement bounded intermediate surfaces, primitive coordinate/sample scaling, and final output resampling.
+
+
+## L1932 — SVG 1.1 §15.5 filterRes raster-space groundwork
+
+- Added bounded user-region ↔ intermediate-raster affine mapping with non-square scale, origin normalization, inverse mapping, and preflight against the render-scoped 16 Mi-pixel budget. Added consolidated mapping and rejection tests.
+- **Clause remains Partially implemented — not covered:** mapping helper is not yet connected to SourceGraphic, primitive intermediate surfaces, per-primitive geometry/kernel sampling, or final resampling. No full positive filterRes conformance claim. Tests authored, not executed.
+- Next: refactor shared filter-surface coordinate contract and wire the mapping through all primitive paths.
