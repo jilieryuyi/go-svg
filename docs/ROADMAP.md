@@ -19576,3 +19576,18 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Matrix arithmetic for the flattened comparison: inner child → (10,8), 6x4; outer viewport → (40,31), 12x8; ancestor transform → (62,32), 18x8.
 - The test compares every pixel against flattened geometry, requires visible lime-dominant Pattern paint, and checks transparent exterior samples.
 - **Status:** regression source authored and committed; source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance pending.
+
+
+### L1999 matrix audit correction
+
+- Re-audited the nested SVG fixture transform arithmetic against the actual viewport attributes. The inner viewport maps the child to (10,8), 6x4; the outer viewport (`x=4 y=3`, 24x16 over viewBox 12x8) maps it to (24,19), 12x8; the ancestor `translate(2 1) scale(1.5 1)` yields (38,20), 18x8.
+- Corrected the flattened comparison target and paint/exterior sample coordinates in `filter_test.go`. This is a source correction only; execution remains pending.
+
+
+### L2000 — three-level nested viewport transform composition
+
+- **Plan:** extend the nested fixture to three SVG viewport boundaries, with the negative-origin inner viewBox, two outer independently scaled viewBoxes, and an ancestor transform-list.
+- Compare the nested result against a single flattened rectangle using the independently recomputed final matrix; retain positive-filterRes Pattern FillPaint and objectBoundingBox Pattern content.
+- Assert complete pixel equality, visible Pattern paint, and transparent exterior samples in `filter_test.go`.
+- **Status:** regression source authored and committed; source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance pending.
+- Matrix audit: inner → (10,8), 6x4; middle → (24,19), 12x8; outer → (50,40), 24x16; ancestor transform → (77,41), 36x16.
