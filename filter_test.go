@@ -45690,6 +45690,37 @@ func TestSVGFilterArithmeticNamedResultFeedsBlendAndMergeAcrossColorSpaces(t *te
 // L2203: Arithmetic composite output can exceed alpha before subsequent
 // color-matrix and component-transfer primitives. Both consumers must process
 // the extended unassociated channels in the selected interpolation space.
+// TestSVGCompositeArithmeticComponentTransferRevealsZeroAlphaRGB exercises
+// the transparent arithmetic intermediate through the public SVG Render path.
+func TestSVGCompositeArithmeticComponentTransferRevealsZeroAlphaRGB(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
+		<defs>
+			<filter id="f" color-interpolation-filters="linearRGB">
+				<feFlood flood-color="red" flood-opacity="0.5" result="red"/>
+				<feFlood flood-color="blue" flood-opacity="0.5" result="blue"/>
+				<feComposite in="red" in2="blue" operator="arithmetic" k2="1" k3="-1" result="transparent-red"/>
+				<feComponentTransfer in="transparent-red">
+					<feFuncR type="identity"/>
+					<feFuncG type="identity"/>
+					<feFuncB type="identity"/>
+					<feFuncA type="linear" slope="1" intercept="1"/>
+				</feComponentTransfer>
+			</filter>
+		</defs>
+		<rect width="1" height="1" fill="white" filter="url(#f)"/>
+	</svg>`
+
+	img, err := Render([]byte(source), Options{Width: 1, Height: 1})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := img.RGBAAt(0, 0)
+	want := color.RGBA{R: 128, G: 0, B: 0, A: 255}
+	if got != want {
+		t.Fatalf("arithmetic -> alpha-revealing component transfer pixel = %#v, want %#v", got, want)
+	}
+}
+
 func TestSVGFilterArithmeticFeedsColorMatrixAndComponentTransfer(t *testing.T) {
 	render := func(interpolation string) color.RGBA {
 		t.Helper()
