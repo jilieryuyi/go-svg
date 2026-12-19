@@ -21111,3 +21111,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Reconciled `FILTER_EFFECTS_GAP_MATRIX.md`: feColorMatrix has authored number grammar, numeric domain, four-type, default, color-space, alpha, and primitive-subregion tests; status is Authored; unverified pending repository execution and independent renderer comparison.
 - Exact-head Actions run #17848 is queued with zero jobs exposed; #17847 is pending. No source failure log exists. Keep CI unchanged and do not report pass.
 - Next: execute the feColorMatrix and neighboring Filter Effects test groups once a runner is available; continue remaining cross-cutting region/color-space and Background Inputs contracts.
+
+
+## 2026-12-20 — feComponentTransfer table/discrete contract reconciliation
+
+- Reconciled SVG 1.1 §15.11: empty table transfer is identity; empty discrete transfer is invalid because it defines no step.
+- Found and corrected contradictory test expectations in the existing `filter_test.go`. The parser was already correct; no implementation change and no new test file.
+- Updated Filter Effects matrix and clause ledger. feComponentTransfer is Authored; unverified, not accepted.
+- Exact-head Actions #17853 was pending at initial test-commit inspection. Recheck exact current main HEAD and inspect Test/Vet steps when jobs appear. Next close component transfer per-channel/color-space/alpha/region matrix, then continue feMorphology and feTile periodic boundary acceptance.
