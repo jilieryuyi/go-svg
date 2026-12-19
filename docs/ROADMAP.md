@@ -18987,3 +18987,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The remaining raw `display` read in this scanner is eliminated. This fix addresses cycle-validation traversal; it does not claim to implement the full `<use>` shadow-tree inheritance model for all referenced rendering paths.
 - Validation: source and test changes committed; gofmt, compile, Go tests, vet, and browser comparison have not been run. CI remains intentionally ignored.
 - **Next L1919:** audit filter consumers of non-inherited CSS properties and confirm each uses computed cascade/custom-property resolution where required.
+
+
+### L1919 — feImage primitive opacity computed-value resolution
+
+- Audit found the `feImage` execution path read `opacity` with `styleProperty` and parsed the raw token directly. That bypassed CSS custom-property substitution and could silently treat `opacity:var(--x)` as fully opaque.
+- Added `computedSVGFilterPrimitiveOpacity`, which builds the filter resource's ancestor computed style, applies the filter style, then obtains the primitive's computed opacity through `styleFor`. The execution path now uses that value, preserving non-inherited opacity semantics and CSS cascade/`var()` handling.
+- Added a render regression in existing `filter_test.go`: a root-level custom property supplies 50% opacity to a referenced `feImage`, and the output alpha is checked. No new test file.
+- Validation: source and test committed; gofmt, compile, focused/full Go tests, vet, and browser comparison have not been run. CI remains intentionally ignored.
+- **Next L1920:** audit all remaining filter primitive presentation-property consumers, especially values parsed directly from XML attributes (e.g. flood/color inputs and primitive-specific values), and distinguish XML parameters from CSS properties before changing behavior.
