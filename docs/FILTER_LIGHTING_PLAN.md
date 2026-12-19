@@ -776,3 +776,25 @@ SVG 1.1 Second Edition §15.14 explicitly states that a negative or zero Lightin
 - Omission is not an invalid value: it retains the implicit `dx/dy` sampling behavior described by §15.14. The implementation must not silently conflate omission with a supplied non-positive number.
 - Parser implementation currently records whether positive explicit values were supplied and rejects non-positive components. This is source-level status only until focused Go tests and CI execute.
 - **Status:** normative interpretation reconciled; parser runtime verification pending; implicit-grid coordinate/resampling algorithm remains open; production affine sampler 0%; independent renderer acceptance 0%.
+
+
+## L10 — Parser-to-renderer sampling-state audit (2026-12-20)
+
+A fresh call-chain audit found that the L2230 parser-state change is not yet consumed by raster execution:
+
+- `parseSVGFilterLighting` sets `kernelUnitXSpecified` / `kernelUnitYSpecified` for explicit positive values and leaves them false when the attribute is omitted.
+- The current diffuse/specular raster entry points still receive numeric `kernelUnitX` / `kernelUnitY` values and pass them directly to `svgFilterSurfaceNormalForTransform`.
+- The renderer does not branch on the `Specified` flags or resolve an omitted delta from the active filter-raster mapping. The parser's legacy numeric placeholders (`1,1`) therefore still reach the direct sampler when the attribute is omitted.
+- This means the parser metadata is preserved but not yet behaviorally effective. It is not valid to count L2230 as completion of implicit-grid semantics.
+
+### Required implementation sequence
+
+1. Change the internal lighting sampling representation so an omitted delta cannot masquerade as an explicit primitive-unit value. Preserve explicit positive X/Y values independently.
+2. At filter invocation, construct the sampling-lattice transform from the primitive-unit-to-device mapping and the active filter-raster mapping. Keep the lattice coordinate system separate from the light-coordinate transform and the output raster.
+3. Resample source alpha onto the lattice with bounded allocation and transparent samples outside the valid filter input support.
+4. Apply the SVG 1.1 §15.14 Sobel support tables in lattice coordinates, including lattice-edge and corner classification.
+5. Transform the resulting height gradients/normals with the mathematically appropriate inverse-transpose mapping, then resample the lighting field back to the active filter raster.
+6. Add grouped regressions in the existing `filter_test.go` for omitted versus explicit kernel lengths, non-zero and fractional region origins, filterRes changes, anisotropic scale, quarter-turn rotation, reflection, shear, and transparent input boundaries.
+7. Execute focused tests, the full suite, vet and race checks; compare canonical fixtures with an independent renderer before accepting the phase.
+
+**Status:** parser flags present; renderer consumption 0%; implicit lattice implementation 0%; runtime tests unverified; independent-renderer acceptance 0%. Do not advance the Lighting conformance percentage based on parser-only metadata.
