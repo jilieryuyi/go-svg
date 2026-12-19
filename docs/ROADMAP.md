@@ -20400,3 +20400,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Covers nonzero device origin, non-integer filterRes/device scale ratios on both axes, conservative device-to-raster and raster-to-device rounding, and clipping requests to allocated raster bounds.
 - Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2137:** add end-to-end rendering with fractional filterRes ratios and a nonzero SVG viewBox origin, checking stable interior pixels and absence of clipping leakage outside the feImage primitive subregion.
+
+### L2137 — fractional filterRes with nonzero viewBox origins
+
+- Added end-to-end Render test `TestSVGFilterPositiveFilterResFeImageFractionalViewBoxOriginDoesNotLeak` in `filter_test.go`.
+- Covers nonzero root and referenced-fragment viewBox origins, fractional feImage placement/size, anisotropic non-integer filterRes ratios, stable opaque interior samples, and no leakage at exterior samples after resampling.
+- Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2138:** expand end-to-end clipping coverage to asymmetric fractional offsets on all four edges and verify neighboring content/backdrop behavior remains correct with positive filterRes.
