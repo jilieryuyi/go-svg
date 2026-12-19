@@ -4611,3 +4611,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Extended the existing `TestSVGFilterMergeAllowsNoMergeNodes` table with a case where all merge nodes are excluded by conditional processing, the empty merge is stored as `result="empty"`, and a following `feOffset` consumes that result. The expected rendered pixel remains transparent.
 - This is authored regression coverage, not a runtime pass. Independent renderer comparison remains pending.
 - **Evidence state:** source-path audit and test authored; execution pending. Not Accepted.
+
+
+## L2171 — empty feMerge explicit primitive-subregion cases
+
+- Audited `svgFilterPrimitiveRegion` against Filter Effects Level 1 §9.4. When any primitive subregion component is explicit, omitted components inherit the input subregion; for an empty `feMerge`, the input default is the full filter region established in L2167.
+- Added `TestSVGFilterEmptyMergeExplicitPrimitiveSubregion` to the existing `filter_test.go`. It covers width-only override (remaining components inherit full filter bounds), a fully explicit region outside the filter (clipped empty), zero width, and zero height.
+- No production change: source inspection shows the existing region resolver already applies these rules. Tests are authored but not executed; independent renderer parity remains pending. Not Accepted.
