@@ -250,3 +250,11 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Updated the consolidated invalid-input matrix and added grouped parser regressions for negative exponent and values above 16. Existing module tests remain in `filter_test.go`.
 - Source/test commits: `31d4ead122ae0208c89e563c20f7c7c05795f825`, `5979fb009ea84aca1cf6cb3ed6f60ebde08059f1`. Runtime execution, vet, and independent-renderer comparison remain pending.
 - Reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-exponent
+
+
+## L2195 — feComponentTransfer color-space regression coverage (2026-12-20)
+
+- Reconfirmed that `feComponentTransfer` resolves `color-interpolation-filters` through computed style and converts premultiplied surfaces to linearRGB before applying transfer functions, then converts output back. The initial value is linearRGB; explicit sRGB remains supported.
+- Added a paired render regression in the existing `filter_test.go`: halving mid-gray channels must produce a brighter encoded result under default linearRGB than under explicit sRGB. This is test coverage for an existing execution path, not a newly claimed implementation feature.
+- Test source commit: `4804c1b563193299064b5c43d0e78b79feea35b0`. Runtime test execution remains pending.
+- Reference: https://www.w3.org/TR/filter-effects-1/#element-attrdef-filter-color-interpolation-filters
