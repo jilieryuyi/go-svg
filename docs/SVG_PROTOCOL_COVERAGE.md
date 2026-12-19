@@ -15544,3 +15544,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Static numerical audit indicates a potential mismatch between device-space edge/corner coefficient selection and user-space Sobel axes after quarter-turn rotation. The model reproduces the algorithmic structure but is not a Go test execution or browser-reference result.
 - Required conformance work: determine support from transformed kernel sample positions for rotated/sheared/reflected transforms; preserve exact normative axis-aligned tables; validate all boundaries/corners and anisotropic kernel units against a reference renderer.
 - **Coverage status:** identified and scoped, not fixed or verified. L2212/L2213 must not be counted as accepted evidence before executable tests, vet, CI, and independent rendering comparison.
+
+
+## L2215 — Lighting implicit sampling grid and resampling audit
+
+SVG 1.1 Second Edition §15.14 states that `kernelUnitLength`, together with `filterRes`, defines an implicit pixel grid in filter-effects coordinates. If the grids do not align, the input image is temporarily resampled to the kernel grid, the 3×3 Sobel tables are applied, and the result is resampled back. The edge/corner tables therefore belong to the effective lighting sampling grid, not automatically to an arbitrary pre-existing device raster.
+
+The current implementation maps kernel offsets through the affine transform while selecting edge/corner tables from the existing raster bounds. This is a conformance risk for transformed and anisotropic cases, not yet a confirmed defect: test fixtures and an independent renderer must model the same intermediate grid and clipping. L2212/L2213 are not accepted as conformance evidence until this is resolved and executed.
