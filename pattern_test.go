@@ -18239,3 +18239,50 @@ func TestPatternOpacityInheritUsesImmediateDefinitionParent(t *testing.T) {
 		t.Fatalf("Pattern opacity:inherit must use the immediate Group's initial opacity, got %#v", got)
 	}
 }
+
+
+func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
+	tests := []struct {
+		name string
+		style string
+		stylesheet string
+		wantAlpha int
+	}{
+		{
+			name: "derived inline style overrides template opacity",
+			style: "opacity: 0.25",
+			wantAlpha: 64,
+		},
+		{
+			name: "derived stylesheet overrides template opacity",
+			stylesheet: `#derived { opacity: 25%; }`,
+			wantAlpha: 64,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">`
+			if tt.stylesheet != "" {
+				src += `<style>` + tt.stylesheet + `</style>`
+			}
+			src += `<defs>
+				<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4" opacity="0.5">
+					<rect width="4" height="4" fill="red"/>
+				</pattern>
+				<pattern id="derived" href="#base" style="` + tt.style + `"/>
+			</defs>
+			<rect width="4" height="4" fill="url(#derived)"/></svg>`
+			img, err := Render([]byte(src), Options{Width: 4, Height: 4})
+			if err != nil {
+				t.Fatalf("Render(href-derived Pattern opacity cascade): %v", err)
+			}
+			got := img.RGBAAt(2, 2)
+			if got.R < 240 || got.G > 20 || got.B > 20 {
+				t.Fatalf("expected red href-derived Pattern sample, got %#v", got)
+			}
+			if got.A < tt.wantAlpha-8 || got.A > tt.wantAlpha+8 {
+				t.Fatalf("derived Pattern alpha=%d, want approximately %d", got.A, tt.wantAlpha)
+			}
+		})
+	}
+}
