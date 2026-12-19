@@ -3031,3 +3031,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Regression:** commit `90e9d8a` adds `TestSVGFilterLightingNormalInverseTransposeAffine` to the existing `filter_test.go`. It checks non-uniform scale, quarter-turn rotation, shear, and reflection combined with scale. Expected vectors are calculated directly from the original matrix inverse-transpose formula, independently of the scale-normalized production helper. No production change or new test file.
 - **Plan status:** inverse-transpose implementation audit 100%; independent expected-value regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **Next:** inspect kernelUnitX/kernelUnitY sampling against the primitiveUnits transform, add numerical regressions for axis-specific spacing under anisotropic transforms, and execute the accumulated L2202–L2208 suite when runners become available.
+
+
+## 2026-12-20 — L2209 transformed kernel axes on singleton rasters
+
+- **Defect found:** the singleton-width/height fallback inferred whether `du` or `dv` existed from raster width/height. Under rotation or shear, user-space kernel axes map through the affine transform and can have support along the other device axis; the old branch could therefore erase a valid height gradient and produce an incorrectly flat normal.
+- **Production fix:** commit `6153fec` estimates each derivative independently along its transformed `(a,b)` or `(c,d)` kernel vector. It selects centered, forward, backward, or zero difference based on whether the corresponding sample positions lie within the source pixel-edge bounds. It no longer assumes user X corresponds to raster X or user Y to raster Y.
+- **Regression:** commits `09bb635` and `606d2b3` add `TestSVGFilterLightingSingletonDimensionRespectsTransformedKernelAxes` to the existing `filter_test.go`. A 1x3 alpha ramp under 90-degree rotation must retain a non-flat normal; identity behavior is also checked. No new test file.
+- **Plan status:** defect reproduction and affine-axis audit 100%; implementation 100%; regression authoring 100%; gofmt 0%; focused test 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **Next:** inspect singleton 3x1 symmetry, fractional and sheared kernel offsets near image boundaries, and compare the edge fallback with SVG 1.1 lighting kernel rules. Run formatting and the accumulated suite when a runner is available.
