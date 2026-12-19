@@ -2751,3 +2751,30 @@ func TestSVG11SystemLanguageUsesHyphenDelimitedPrefixOnly(t *testing.T) {
 		t.Fatal("no configured language preferences must not match a language-gated element")
 	}
 }
+
+
+func TestSVG11ConditionalProcessingDoesNotBlockUseReference(t *testing.T) {
+	src := []byte(`<svg viewBox="0 0 10 10">
+		<defs><rect id="localized" width="5" height="10" systemLanguage="fr" fill="red"/></defs>
+		<use href="#localized"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 20, Languages: []string{"en"}})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(5, 10); got.R != 255 || got.A != 255 {
+		t.Fatalf("a directly gated element must remain available through use, got %#v", got)
+	}
+}
+
+func TestSVG11ConditionalProcessingStillAppliesInsideUseShadowTree(t *testing.T) {
+	src := []byte(`<svg viewBox="0 0 10 10">
+		<defs><g id="container" systemLanguage="fr">
+			<rect width="10" height="10" systemLanguage="fr" fill="blue"/>
+		</g></defs>
+		<use href="#container"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 20, Languages: []string{"en"}})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(10, 10); got.A != 0 {
+		t.Fatalf("descendant's own failed conditional test must still suppress it, got %#v", got)
+	}
+}
