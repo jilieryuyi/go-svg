@@ -4568,3 +4568,13 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 
 - The renderer explicitly rejects `text` with `ErrUnsupportedElement`; there is no `textPath` href rendering consumer. SVG text, tspan, tref, and textPath must therefore remain visible protocol coverage gaps until implemented and tested.
 - Added a symbol-target duplicate-ID test through `use`; runtime verification remains pending.
+
+
+
+## L2157 — SVG text, tspan, tref, and textPath support boundary
+
+- The main renderer explicitly returns `ErrUnsupportedElement` for SVG `text`. There is no independently reachable text rendering path for `tspan`, `tref`, or `textPath`; all remain unsupported.
+- The parser's ordinary SVG character-data path does not preserve text nodes in `svgNode.text` or ordered `content`; only style text and bounded foreignObject mixed content are captured. Therefore parser dispatch or renderer dispatch changes alone cannot establish text support.
+- Required prerequisites: ordered mixed-content capture, expanded-name `xml:space` handling and inherited whitespace mode, a source-character-aware span model, deterministic font metrics, bounded layout, and transactional paint integration.
+- The existing Text Layout Plan's Pattern acceptance entry gate remains mandatory. This audit is not implementation or conformance acceptance.
+- **Evidence state:** source audit complete; text-family implementation 0%; runtime verification pending; Not Accepted.
