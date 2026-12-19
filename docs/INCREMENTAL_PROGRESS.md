@@ -21,7 +21,7 @@ Last updated: 2026-12-20
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | URI helper micro-check only; repository validation unverified | Go 1.23.2 standalone URI identity helper check passed its expected boundary matrix. Repository gofmt, compile, focused/full tests, vet, race/resource checks remain unverified. |
-| GitHub Actions | Exact-source-head run pending; no job exposed | Push run #17940 (`50556274487`) targets source HEAD `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; Jobs endpoint returns zero jobs and combined status has no checks. No Test/Vet logs exist. Documentation-only reconciliation commits currently have no newer push run attached; #17940 remains the latest observed source-validation run. Do not infer pass/failure from queue state. |
+| GitHub Actions | Latest docs-head job queued; runner not assigned | Push run #17945 (`50556419971`) targets docs HEAD `1fb88465c547adf9668ba1a78853a84e93d25ce8`; one `test` job exists but remains queued with no runner, steps, or logs. Source-head run #17940 (`50556274487`) remains pending with zero jobs. No Test/Vet evidence exists; do not infer pass/failure from queue state. |
 
 ## Latest increments
 
@@ -3978,3 +3978,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The morphology affine contract deliberately rejects rotated/sheared rectangular kernels with `ErrUnsupportedTransform`; this avoids silently substituting an incorrect axis-aligned approximation. Infinite constant/tile input semantics and broader primitive-region interactions remain open.
 - **Evidence state:** regression authoring is present; repository gofmt/compiler, focused/full Go tests, vet, race/resource checks, and independent-renderer comparison remain unverified. No Filter Effects clause is accepted and no global SVG coverage percentage is claimed.
 - **Next:** wait for an executing runner or a usable local Go environment; inspect exact Test/Vet logs and fix only reproduced defects. Then run the consolidated Filter tests, `go test ./...`, `go vet ./...`, race/resource checks, and named independent-renderer comparisons. Do not add redundant source-only tests while execution is blocked.
+
+
+## 2026-12-20 — CI queue and morphology source audit (L2255)
+
+- Latest documentation HEAD at inspection: `1fb88465c547adf9668ba1a78853a84e93d25ce8`; only branch is `main`.
+- Push Actions run #17945 (ID `50556419971`) now exposes one `test` job, but its status is `queued`, runner is unassigned, and there are no steps or logs. The prior source-head run #17940 (ID `50556274487`) remains pending without jobs. Neither provides Test or Vet evidence.
+- Re-inspected the current Filter implementation path: Morphology preflight validates radius/operator/color-interpolation and device-transform limits; execution separately maps primitive radii into raster space, applies the SVG 1.1 zero-radius transparent-black rule, and uses the grouped separable RGBA morphology helper. The existing explicit rejection of unsupported rotated/sheared kernels remains intentional. This source review alone does not establish runtime correctness.
+- No new source/test edits are made in this increment because no Go test execution is available and the existing module already has a broad source-only morphology/tile inventory. Avoid duplicating unexecuted test cases.
+- **Evidence:** source-reviewed only. Formatting, compile, focused/full Go tests, Vet, race/resource checks, independent-renderer comparison, and clause acceptance remain unverified.
+- **Next:** obtain an executing Runner for #17945 or a newer exact-head run; inspect the actual Test and Vet output, repair reproduced failures, and then resume protocol work with executed evidence.
