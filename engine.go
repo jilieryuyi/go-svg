@@ -10734,11 +10734,9 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		clip:=ids[ref]
 		if clip==nil||clip.name!="clipPath" { return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget) }
-		// A display:none clipPath is absent from the rendering tree; it must
-		// not produce an empty clipping mask that suppresses its target.
-		if svgNodeDisplayNone(clip, inheritedSVGStyleForNode(clip.parent)) {
-			return renderNodeContent(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget)
-		}
+		// SVG 1.1 §14.3.5: display does not apply to clipPath. A clipPath
+		// remains available for reference even when it or an ancestor has
+		// display:none; its own child geometry is still processed normally.
 		units:=clip.attrs["clipPathUnits"]
 		clipBase:=m
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
