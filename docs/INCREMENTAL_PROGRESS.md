@@ -3294,3 +3294,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added a grouped test in the existing `filter_test.go` that builds a non-zero-origin filter raster space with anisotropic filterRes, composes the primitive-unit transform through `svgFilterRasterMatrix`, and verifies omitted kernel intervals use the final raster-space basis.
 - The test also verifies explicit kernelUnitLength values remain unchanged under the same filterRes mapping.
 - Test execution is pending. This does not yet implement a separate intermediate Sobel lattice or settle affine lattice-edge support.
+
+
+## 2026-12-20 — L14 Lighting renderer parity under filterRes affine mapping
+
+- Updated the existing grouped Diffuse/Specular renderer parity test to use anisotropic filterRes composed with a rotated/sheared primitive-unit transform.
+- Equivalent explicit intervals are now resolved from the exact composed transform rather than hard-coded for a simple scale matrix.
+- Test execution remains pending; the independent implicit lattice and its resampling stages are still outstanding.
