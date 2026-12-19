@@ -128,6 +128,35 @@ func resampleSVGFilterLightingHeightMap(dst, src *image.RGBA, lattice svgFilterL
 	return nil
 }
 
+// svgFilterLightingLatticeSurfaceNormal evaluates the normative Sobel
+// neighborhood in lattice pixel coordinates, then transforms that gradient
+// into raster/device space with the inverse transpose of the lattice basis.
+// Keeping sampling and normal transforms separate is essential: Sobel taps
+// are adjacent lattice pixels, not affine offsets in the source raster.
+func svgFilterLightingLatticeSurfaceNormal(src *image.RGBA, x, y int, surfaceScale float64, lattice svgFilterLightingSamplingLattice) (svgFilterVector3, error) {
+	if src == nil || src.Bounds().Empty() || !image.Pt(x, y).In(src.Bounds()) ||
+		src.Bounds() != lattice.bounds || !lattice.latticeToRaster.finite() {
+		return svgFilterVector3{}, fmt.Errorf("invalid SVG Lighting lattice normal input")
+	}
+	latticeNormal, err := svgFilterSurfaceNormalForTransform(src, x, y, surfaceScale, 1, 1, matrix{a: 1, d: 1})
+	if err != nil {
+		return svgFilterVector3{}, err
+	}
+	if latticeNormal.z == 0 || !finiteMatrixValue(latticeNormal.z) {
+		return svgFilterVector3{}, fmt.Errorf("invalid SVG Lighting lattice normal")
+	}
+	du, dv := -latticeNormal.x/latticeNormal.z, -latticeNormal.y/latticeNormal.z
+	scale, a, b, c, d, determinant, err := svgFilterLightingNormalTransform(lattice.latticeToRaster)
+	if err != nil {
+		return svgFilterVector3{}, err
+	}
+	normal, ok := svgFilterLightingSurfaceNormalForScale(du, dv, 1, scale, a, b, c, d, determinant)
+	if !ok {
+		return svgFilterVector3{}, fmt.Errorf("unable to transform SVG Lighting lattice normal")
+	}
+	return normal, nil
+}
+
 // cloneSVGFilterLightingSource snapshots the source pixels before rendering.
 // SVG lighting repeatedly samples neighboring alpha values; dst may alias src
 // (including through overlapping subimages), so writes must not affect later
