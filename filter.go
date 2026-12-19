@@ -3786,30 +3786,30 @@ func filterPrimitiveDeviceRadii(m matrix, x, y float64, allowIsotropicRotation b
 }
 
 func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[string]*svgNode, budgets ...*temporarySurfaceBudget) (matrix, error) {
+	units := strings.TrimSpace(filter.attrs["primitiveUnits"])
+	if units == "" || units == "userSpaceOnUse" {
+		// User-space primitive lengths are already expressed in the effective
+		// filter coordinate system. They do not depend on target geometry.
+		return m, nil
+	}
+	if units != "objectBoundingBox" {
+		return matrix{}, fmt.Errorf("unsupported primitiveUnits %q", units)
+	}
 	var budget *temporarySurfaceBudget
 	if len(budgets)>0 { budget=budgets[0] }
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
 	if err != nil { return matrix{}, err }
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
-		return matrix{}, fmt.Errorf("SVG feConvolveMatrix target has empty bounds")
+		return matrix{}, fmt.Errorf("SVG filter target has empty or degenerate bounds for objectBoundingBox primitiveUnits")
 	}
 	// applySVGFilter receives the target's current transformation matrix from
 	// renderNodeContent, after the target transform has already been composed.
 	// Applying nodeTransform(target) here would therefore double-transform
 	// kernelUnitLength offsets.
-	base := m
-	units := strings.TrimSpace(filter.attrs["primitiveUnits"])
-	if units == "" { units = "userSpaceOnUse" }
-	if units == "objectBoundingBox" {
-		base, err = multiplyFiniteMatrices(base, matrix{
-			a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY,
-			e: bounds.minX, f: bounds.minY,
-		})
-		if err != nil { return matrix{}, err }
-	} else if units != "userSpaceOnUse" {
-		return matrix{}, fmt.Errorf("unsupported primitiveUnits %q", units)
-	}
-	return base, nil
+	return multiplyFiniteMatrices(m, matrix{
+		a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY,
+		e: bounds.minX, f: bounds.minY,
+	})
 }
 
 func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,divisor,bias float64,targetX,targetY int,edgeMode string,preserveAlpha bool) {
