@@ -20407,3 +20407,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Covers nonzero root and referenced-fragment viewBox origins, fractional feImage placement/size, anisotropic non-integer filterRes ratios, stable opaque interior samples, and no leakage at exterior samples after resampling.
 - Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2138:** expand end-to-end clipping coverage to asymmetric fractional offsets on all four edges and verify neighboring content/backdrop behavior remains correct with positive filterRes.
+
+### L2138 — asymmetric fractional feImage edges preserve backdrop
+
+- Added end-to-end test `TestSVGFilterPositiveFilterResFeImageAsymmetricFractionalEdgesPreserveBackdrop` in existing `filter_test.go`.
+- Covers asymmetric fractional primitive bounds, non-integer filterRes ratios, referenced-fragment overflow, and feMerge composition with SourceGraphic. Samples verify red inside the feImage region and that blue backdrop remains unchanged outside all four edges and in distant neighboring pixels.
+- Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2139:** broaden edge sampling to boundary-adjacent pixels using renderer-grounded alpha/color expectations, then exercise the same clipping with an affine-transformed filter target.
