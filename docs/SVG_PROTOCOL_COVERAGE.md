@@ -15658,3 +15658,10 @@ The current implementation maps kernel offsets through the affine transform whil
 - Push Actions run #17570 (`50524368882`) is pending and currently has no jobs. No Go test, vet, or CI verdict exists for this head. Do not count pending runner allocation as pass or failure.
 - Diffuse/Specular Lighting now route through the affine sampling-lattice production path, but SVG 1.1 §15.14 implicit-grid semantics, runtime execution, and independent-renderer parity remain unaccepted.
 - No coverage percentage is published: the SVG edition/profile denominator is still open, and implementation source plus authored tests are not equivalent to executed conformance evidence.
+
+
+## 2026-12-20 — Specification-edition split: Lighting kernelUnitLength
+
+- SVG 1.1 §15.14 and Filter Effects Module Level 1 §9.10 define different behavior for non-positive Lighting `kernelUnitLength`: SVG 1.1 reports an error; Filter Effects Level 1 falls back to the default interval.
+- The current implementation and grouped tests follow the SVG 1.1 baseline. The Level 1 behavior remains a separately tracked profile gap; it must not be counted as covered until profile selection is explicit and tests exercise both contracts.
+- No protocol-wide percentage is inferred from this correction. Runtime and independent-renderer acceptance remain outstanding.
