@@ -178,3 +178,6 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 
 
 - **L2171 update (2026-12-19):** added grouped tests for empty `feMerge` with explicit primitive subregions: partial component override, region outside filter bounds, zero width, and zero height. Existing resolver appears aligned; execution and renderer parity pending.
+
+
+- **L2172 update (2026-12-19):** added grouped rendering coverage for a zero-width explicit empty-merge named result consumed by `feOffset`, `feComposite` (both inputs empty), and `feBlend` (both inputs empty). Commit-boundary clipping appears consistent; execution and renderer parity pending.
