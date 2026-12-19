@@ -3928,3 +3928,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - SVG 1.1 Filter Effects input semantics were cross-checked against the implementation for `in`, `in2`, `feMergeNode` input ordering/defaults, named-result lookup, and the region union used to infer primitive subregions.
 - Existing regressions in `filter_test.go` cover explicit/omitted inputs, forward and unresolved references, defined-empty named results, merge unions, and clipping. No new normative gap was confirmed in this pass.
 - Evidence state remains **Authored — unverified**; this source audit does not promote the clauses to Executed or Accepted. Next audit: non-local primitive sampling bounds and edge behavior.
+
+
+## L1925 — Filter primitive sampling support and reverse bounds
+
+- Reviewed the static filter profile's required-input domains for local-kernel and non-local primitives: Gaussian Blur, Morphology, Convolve Matrix, Displacement Map, Drop Shadow, and Tile. The source computes conservative transformed support and falls back to full-domain analysis for wrap/tile cases.
+- Existing regressions map to the relevant implementation paths, but none have been executed in this work session. Evidence remains **Authored — unverified**; no clause is promoted to Accepted.
+- Next: L1926 audits the edge-index and sampling algorithms themselves, including boundary inclusion and degenerate source extents.
