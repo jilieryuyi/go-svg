@@ -1628,9 +1628,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 ## L2012 — ClipPath use instance inheritance and display applicability
 
-- Removed the incorrect display:none early return for referenced clipPath resources in \`engine.go\`.
-- Added \`TestClipPathDisplayNoneDoesNotDisableReferencedClip\` for display:none on the clipPath and its ancestor.
-- Added \`TestClipPathUseInheritsClipRuleFromInstanceContext\` to check even-odd clipping inherited from clipPath rather than the referenced path's original parent.
+- Removed the incorrect display:none early return for referenced clipPath resources in `engine.go`.
+- Added `TestClipPathDisplayNoneDoesNotDisableReferencedClip` for display:none on the clipPath and its ancestor.
+- Added `TestClipPathUseInheritsClipRuleFromInstanceContext` to check even-odd clipping inherited from clipPath rather than the referenced path's original parent.
 - **Status:** implementation authoring 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Next L2013:** test visibility inheritance and display suppression on the actual clipPath child/use instance, distinguishing it from display applicability on the clipPath resource itself.
 
