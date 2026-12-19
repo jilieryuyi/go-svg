@@ -1779,6 +1779,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					instance = &clone
 				}
 				if !primitiveRegion.Empty() {
+					rasterImageTransform, transformErr := svgFilterRasterMatrix(invocation.context.rasterSpace, m)
+					if transformErr != nil { return transformErr }
 					renderErr := renderFeImageFragment(out, primitiveRegion, useStack, stackKey, release, func() error {
 						// A same-document feImage reference is rendered with use-element semantics:
 						// referenced content inherits presentation properties from the feImage host,
@@ -1786,7 +1788,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						// inherited; it is composited once on the resulting feImage surface.
 						fragmentStyle := styleFor(p, parent)
 						fragmentStyle.opacity = 1
-						return renderNode(out, instance, fragmentStyle, m, gradients, patterns, ids, useStack, clipStack, budget)
+						return renderNode(out, instance, fragmentStyle, rasterImageTransform, gradients, patterns, ids, useStack, clipStack, budget)
 					}, budget)
 					if renderErr != nil {
 						return renderErr
@@ -1967,7 +1969,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseInput != nil { releaseInput() }
 				return unitErr
 			}
-			if hasUnitLength {
+			if hasUnitLength || hasFilterRes {
 				unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids, budget)
 				if matrixErr != nil {
 					release()
