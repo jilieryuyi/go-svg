@@ -51557,3 +51557,41 @@ func TestSVGUseAndFeImageResolvePercentEncodedUTF8Fragment(t *testing.T) {
 		}
 	}
 }
+
+
+// L2152: a later non-filter node owns a duplicate ID; the earlier filter
+// must not remain reachable through the filter property.
+func TestDuplicateIDWonByNonFilterDisablesEarlierFilter(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs><filter id="shared" x="0" y="0" width="8" height="4" filterUnits="userSpaceOnUse"><feFlood flood-color="blue"/></filter></defs>
+		<rect id="shared" width="1" height="1"/>
+		<rect width="8" height="4" fill="red" filter="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render duplicate ID shadowing filter: %v", err) }
+	got := img.RGBAAt(4, 2)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("shadowed filter remained active: pixel = %#v, want opaque source red", got)
+	}
+}
+
+// L2152: feImage must resolve its href through the final document ID map,
+// not resurrect an earlier node shadowed by a later duplicate.
+func TestFeImageUsesFinalDuplicateIDTarget(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs>
+			<rect id="source" width="4" height="4" fill="lime"/>
+			<rect id="source" width="4" height="4" fill="blue"/>
+			<filter id="image" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4">
+				<feImage href="#source" x="0" y="0" width="4" height="4" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="8" height="4" fill="red" filter="url(#image)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render feImage final duplicate ID target: %v", err) }
+	got := img.RGBAAt(2, 2)
+	if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+		t.Fatalf("feImage pixel = %#v, want opaque blue from final duplicate ID target", got)
+	}
+}
