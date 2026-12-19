@@ -2528,3 +2528,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `59d7be2488248b3336aec3b07289d2aa05759775`.
 - **Status:** authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified.
 - **Next L2150:** audit XML ID parsing/indexing for empty values, duplicate IDs, and non-ASCII values, and compare document-order winner semantics across local-reference consumers.
+
+
+## L2150 — XML ID parsing and document index audit
+
+- Inspected `parseSVG` in `engine.go`: unqualified `id` values are preserved; namespaced `id` attributes are stored separately and do not alias the SVG ID.
+- Inspected root ID collection: document-order traversal skips empty IDs and overwrites earlier entries for duplicate values, making the last occurrence the selected target. The collector does not trim, percent-decode, or validate ID lexical syntax.
+- Existing `xml_test.go` already covers whitespace preservation and namespace separation, so no redundant tests were added and no production behavior was changed.
+- Open item: normative review of SVG/XML ID lexical validity and explicit invalid-ID recovery behavior.
+- **Status:** source audit complete; normative review and cross-consumer duplicate-target audit pending. Not Accepted.
+- **Next L2151:** audit all paint-server and resource consumers for consistency with the final document ID map, especially duplicate IDs and stale definition caches.
