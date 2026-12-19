@@ -13395,3 +13395,15 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Execute this regression and related mixed-reference composition tests.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### Mask → use → Filter caller-baseline restoration (L1888)
+- [x] Exercise Mask content that instantiates a Filter-bearing target through `<use>`.
+- [x] Inject an unsupported Filter primitive while the outer Mask and inner use scopes are active.
+- [x] Seed a caller-owned use key and nonzero `activeReferenceScopes` baseline; assert failure restores that exact baseline rather than blindly resetting the counter to zero.
+- [x] Repair only the nested Filter primitive and retry with the same Mask/use/Filter graph, maps, destination, and budget.
+- [x] Assert successful retry preserves the caller scope and releases all nested scopes and temporary pixels.
+- [x] Keep the regression in existing `mask_test.go`; no production change or new test file.
+- [ ] Execute this regression and related nested Mask/use/Filter tests.
+
+Protocol acceptance remains pending runtime validation.
