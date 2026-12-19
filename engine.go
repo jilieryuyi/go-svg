@@ -7487,7 +7487,7 @@ func resolveSVGColorInterpolationFiltersCascade(n *svgNode, parent svgStyle) (st
 	}
 	if hint, exists := n.attrs["color-interpolation-filters"]; exists &&
 		svgPresentationAttributeApplies(n, "color-interpolation-filters") && valid(hint) {
-		kept = append(kept, cssCascadeCandidate{value: hint, layer: "\\x00presentation", layerRank: -1})
+		kept = append(kept, cssCascadeCandidate{value: hint, layer: "\x00presentation", layerRank: -1})
 	}
 	winner, ok := resolveCSSCascadeCandidates(kept, func(raw string) (string, bool) {
 		return resolveCSSCustomPropertiesWithFallbacks(n, parent.customPropertyFallback, raw, 0)
