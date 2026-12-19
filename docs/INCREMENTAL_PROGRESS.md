@@ -2441,3 +2441,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `dc6d26b1754c6150bb20628da5ecd9ed25f04f3c`.
 - **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; boundary-alpha expectations pending; acceptance pending.
 - **Next L2140:** establish boundary-pixel alpha/color expectations from an independent renderer before adding assertions.
+
+## L2140 — independent edge-pixel comparison and test-semantic correction
+
+- Corrected L2139 test: explicit `primitiveUnits="userSpaceOnUse"`, named feImage result, and `feMerge` with SourceGraphic. This fixes the prior invalid assumption that SourceGraphic is automatically retained outside the feImage output.
+- Added explicit `primitiveUnits="userSpaceOnUse"` to the L2135, L2137, and L2138 end-to-end tests so their fractional primitive bounds are interpreted in the coordinate system used by their expected samples.
+- Ran Inkscape 1.4 on an equivalent external-SVG-fragment fixture with target translation and `filterRes="37 29"`. Boundary samples were blended red/blue while distant exterior samples remained blue. Representative pixels: (5,5)=(38,0,252,255); (6,5)=(222,0,141,255); (11,5)=(224,0,137,255); (9,4)=(187,0,187,255); (9,8)=(223,0,138,255). No exact renderer-specific ratios are imposed.
+- Comparison limitation: this local Inkscape fixture used an external SVG reference; same-document fragment behavior still needs an independent cross-check.
+- Commits: semantic correction `9303122dda9f16149443c94308c8287ad4d6e9a3`; final edge sample alignment `7f551be3c0329d4fc4510e07135b2f9082c42844`.
+- **Status:** test changes committed; independent Inkscape fixture executed; gofmt pending; Go compilation pending; focused Go tests pending; full suite pending; same-document renderer comparison pending; acceptance pending.
+- **Next L2141:** verify default objectBoundingBox primitiveUnits against explicit userSpaceOnUse for feImage and related primitives, then add consolidated regressions.
