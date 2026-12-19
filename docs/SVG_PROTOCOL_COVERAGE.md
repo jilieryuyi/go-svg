@@ -14799,3 +14799,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapDefaultsToAlphaChannel` through public `Render`.
 - Evidence state: source authored and committed; formatting, compilation, focused runtime, full-suite, independent-renderer comparison, and acceptance remain pending (0% verified).
 - CI diagnosis: package test and vet commands fail before package execution because the CLI imports a module path not declared in `go.mod`.
+
+## L2084 — Primitive sRGB overrides Filter linearRGB
+
+- Added TestSVGFilterBlendPrimitiveSRGBOverridesFilterLinearRGB in the existing filter_chain_region_test.go.
+- Covers the reverse of L2083: Filter-level linearRGB with primitive-level sRGB, using a mid-gray screen blend whose expected encoded output is approximately 192 rather than 167.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
