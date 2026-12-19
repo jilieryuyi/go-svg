@@ -358,3 +358,13 @@ Last updated: 2026-12-20
 - No production code change was made; this is an integration regression fixture for already implemented contracts.
 - Status: authored/source-reviewed only; gofmt, compile, focused/full tests, vet, race and independent renderer comparison remain unverified. No conformance acceptance or coverage percentage is increased.
 - Next: obtain runner-backed validation; then test morphology-to-tile with a non-square finite input and an explicit output subregion, followed by built-in/infinite input semantics.
+
+
+## 2026-12-20 — L2230 non-square morphology result into feTile
+
+- Added TestSVGFilterMorphologyNonSquareNamedResultFeedsTile to existing filter_test.go; no new test file.
+- Public Render chains a finite 4×2 feFlood through horizontal-only feMorphology erosion (radius="1 0") into feTile.
+- Expected 4×2 tile period contains two opaque blue middle columns and transparent outer columns. This checks independent horizontal/vertical period dimensions and preservation of the morphology named-result region.
+- No production code change was made; the fixture extends integration coverage without asserting protocol completion.
+- Status: authored/source-reviewed only; gofmt, compile, focused/full tests, vet, race and independent renderer comparison remain unverified.
+- Next: validate explicit feTile output subregion against a morphology-produced non-square named result; then audit built-in/infinite inputs and transform edge cases.

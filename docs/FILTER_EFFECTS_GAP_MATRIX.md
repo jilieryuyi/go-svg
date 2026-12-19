@@ -420,3 +420,6 @@ L2228 update (2026-12-20): added `TestTileFilterSurfaceClipsRequestedSourceRegio
 
 
 L2229 update (2026-12-20): added `TestSVGFilterMorphologyNamedResultFeedsTileWithFiniteRegion` to the consolidated `filter_test.go`. Public `Render` chains a finite 3×3 `feFlood` result through a named `feMorphology operator="erode"` result and then `feTile`. The expected repeated 3×3 pattern contains one opaque center sample and transparent border/gaps, making both named-result source-region selection and periodic phase observable. Authored/source-reviewed only; test execution and independent renderer comparison remain pending.
+
+
+L2230 update (2026-12-20): added `TestSVGFilterMorphologyNonSquareNamedResultFeedsTile` to the consolidated `filter_test.go`. The public Render fixture chains a finite 4×2 flood through horizontal-only erosion (`radius="1 0"`) into feTile. The expected 4×2 period has two opaque middle columns and transparent outer columns, repeated vertically and horizontally. This distinguishes non-square period dimensions and verifies that morphology's named result region, not merely its surviving opaque bounds, determines the tile period. Authored/source-reviewed only; execution and independent renderer comparison remain pending.
