@@ -4618,3 +4618,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Audited `svgFilterPrimitiveRegion` against Filter Effects Level 1 §9.4. When any primitive subregion component is explicit, omitted components inherit the input subregion; for an empty `feMerge`, the input default is the full filter region established in L2167.
 - Added `TestSVGFilterEmptyMergeExplicitPrimitiveSubregion` to the existing `filter_test.go`. It covers width-only override (remaining components inherit full filter bounds), a fully explicit region outside the filter (clipped empty), zero width, and zero height.
 - No production change: source inspection shows the existing region resolver already applies these rules. Tests are authored but not executed; independent renderer parity remains pending. Not Accepted.
+
+
+## L2172 — empty explicit feMerge result through downstream consumers
+
+- Audited `svgFilterRasterInvocation.commitPrimitive`: the primitive result is clipped to its resolved region before CURRENT and named-result state advance. An empty subregion therefore commits a transparent raster together with an empty region.
+- Added `TestSVGFilterEmptyMergeExplicitEmptyResultStaysTransparentDownstream` to the consolidated `filter_test.go` suite. A zero-width explicit `feMerge` named result is consumed independently by `feOffset`, `feComposite` (both operands empty), and `feBlend` (both operands empty); the final raster must remain transparent.
+- No production change. Tests are authored but not executed; CI and independent renderer comparison remain pending. Not Accepted.
