@@ -3841,3 +3841,9 @@ engine.go shows nodeProperty delegates to styleProperty. styleProperty selects s
 - The three filter consumers (feFlood preflight, feDropShadow preflight/execution, feFlood execution) no longer parse `nodeProperty("flood-opacity")` directly.
 - They share `computedSVGFilterFloodOpacity`, which delegates declaration selection and var()-time rollback to `resolveSVGOpacityCascade`, then applies non-inherited CSS-wide keyword defaults / inheritance and the existing number-or-percentage parser.
 - Render-level layered var() fallback test added to `filter_test.go`; not executed in this session.
+
+
+### L1913 — Lighting-color renderer-path evidence
+- Added actual SVG render comparisons for `feDiffuseLighting` and `feSpecularLighting` so `lighting-color` is validated across preflight and raster execution, not only through direct helper calls.
+- Cases: `var(--light)` inherited from the root custom-property environment, and a fallback-generated `revert-layer` that must expose the lower stylesheet layer.
+- Regression code is committed; test execution and browser comparison remain pending.
