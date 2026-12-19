@@ -46404,7 +46404,7 @@ func TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults(t *testing.T) {
 				<g` + enableBackground + `>
 					<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" filterRes="40 30">
 						<feOffset in="` + tc.input + `" dx="0" dy="0" result="snapshot"/>
-						<feBlend in="snapshot" in2="snapshot" mode="normal"/>
+						<feBlend in="snapshot" in2="` + tc.input + `" mode="normal"/>
 					</filter></defs>
 					<rect x="5" y="5" width="5" height="5" fill="red" stroke="blue" stroke-width="2" filter="url(#f)"/>
 				</g>
