@@ -32915,6 +32915,42 @@ func TestSVGFilterEmptyNamedResultKeepsEmptyDefaultPrimitiveSubregion(t *testing
 	}
 }
 
+// L2172: an empty feMerge with a zero-width explicit subregion must stay
+// transparent when later primitives consume its named result.
+func TestSVGFilterEmptyMergeExplicitEmptyResultStaysTransparentDownstream(t *testing.T) {
+	consumers := []struct {
+		name string
+		markup string
+	}{
+		{name: "offset", markup: `<feOffset in="empty" dx="1" dy="0"/>`},
+		{name: "composite", markup: `<feComposite in="empty" in2="empty" operator="over"/>`},
+		{name: "blend", markup: `<feBlend in="empty" in2="empty" mode="normal"/>`},
+	}
+	for _, tc := range consumers {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6"
+					primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+					<feMerge x="3" y="1" width="0" height="4" result="empty"/>
+					` + tc.markup + `
+				</filter></defs>
+				<rect width="8" height="6" fill="red" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 8, Height: 6})
+			if err != nil {
+				t.Fatalf("Render(empty feMerge then %s): %v", tc.name, err)
+			}
+			for y := 0; y < 6; y++ {
+				for x := 0; x < 8; x++ {
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Fatalf("pixel after empty named-result %s at (%d,%d) = %#v, want transparent", tc.name, x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
+
 // Source: filter_primitive_reused_result_cross_type_render_test.go
 func TestSVGFilterRepeatedResultNameAcrossPrimitiveTypesReplacesSurfaceAndRegion(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
