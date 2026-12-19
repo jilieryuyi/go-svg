@@ -18652,3 +18652,13 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Tests remain grouped in svg2image_test.go; no new test file or production change was made.
 - Runtime execution and independent-browser comparison remain pending.
 - Next: inspect nested-use style-scope construction and test recursive-reference termination plus sibling nested-instance isolation.
+
+
+## SVG protocol progress — recursive <use> reference termination (L1872)
+
+- Added an end-to-end self-reference case: a referenced group paints ordinary geometry, contains a recursive <use> back to itself, and has a later sibling shape.
+- Expected output is compared pixel-for-pixel with the equivalent non-recursive expanded geometry.
+- The regression checks that recursion is cut at the active reference boundary without dropping already-renderable or subsequent siblings.
+- Test remains in svg2image_test.go; no new test file or production change was made.
+- Runtime execution and independent-browser comparison remain pending.
+- Next: cover mutual (two-node) reference cycles and deeply nested acyclic reference chains at the configured reference-depth boundary.
