@@ -13200,3 +13200,18 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Verify recursive-reference termination and sibling nested-instance isolation before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### recursive <use> reference termination (L1872)
+
+- [x] Direct self-reference is represented in a rendering fixture.
+- [x] Visible geometry before the recursive child is checked.
+- [x] A later sibling's paint is checked after recursion is encountered.
+- [x] Pixel-equivalence comparison uses a non-recursive expanded reference.
+- [ ] Execute focused L1872 Go regression.
+- [ ] Verify mutual two-node reference cycles.
+- [ ] Verify deeply nested acyclic references at the configured depth limit.
+- [ ] Compare behavior with an independent SVG browser.
+- [ ] Accept only after runtime and cross-engine validation.
+
+Runtime and protocol conformance acceptance remain pending.
