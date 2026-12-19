@@ -44532,8 +44532,8 @@ func TestSVGFilterLightingColorVarCascadeMatchesComputedColor(t *testing.T) {
 		for _, cascade := range []struct {
 			name, style, expected string
 		}{
-			{name: "custom-property", style: "feDiffuseLighting, feSpecularLighting { lighting-color: var(--light); }", expected: "#d08040"},
-			{name: "var-fallback-revert-layer", style: "@layer base { feDiffuseLighting, feSpecularLighting { lighting-color: lime; } } @layer override { feDiffuseLighting, feSpecularLighting { lighting-color: var(--missing, revert-layer); } }", expected: "lime"},
+			{name: "custom-property", style: "PRIMITIVE { lighting-color: var(--light); }", expected: "#d08040"},
+			{name: "var-fallback-revert-layer", style: "@layer base { PRIMITIVE { lighting-color: lime; } } @layer override { PRIMITIVE { lighting-color: var(--missing, revert-layer); } }", expected: "lime"},
 		} {
 			t.Run(primitiveTag+"/"+cascade.name, func(t *testing.T) {
 				lightingAttrs := `surfaceScale="2"`
@@ -44551,7 +44551,7 @@ func TestSVGFilterLightingColorVarCascadeMatchesComputedColor(t *testing.T) {
 						<rect x="1" y="1" width="8" height="7" fill="black" filter="url(#f)"/>
 					</svg>`)
 				}
-				style := strings.ReplaceAll(cascade.style, "feDiffuseLighting, feSpecularLighting", primitiveTag)
+				style := strings.ReplaceAll(cascade.style, "PRIMITIVE", primitiveTag)
 				rootStyle := "--light: " + cascade.expected + ";"
 				got, err := Render(build(style, rootStyle), Options{Width: 12, Height: 10})
 				if err != nil {
