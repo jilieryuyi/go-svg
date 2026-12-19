@@ -20923,19 +20923,19 @@ func TestClipPathInvisibleChildrenDoNotContribute(t *testing.T) {
 	cases := []struct {
 		name, childAttrs string
 	}{
-		{name: "display none", childAttrs: \`display="none"\`},
-		{name: "visibility hidden", childAttrs: \`visibility="hidden"\`},
-		{name: "visibility collapse", childAttrs: \`visibility="collapse"\`},
+		{name: "display none", childAttrs: `display="none"`},
+		{name: "visibility hidden", childAttrs: `visibility="hidden"`},
+		{name: "visibility collapse", childAttrs: `visibility="collapse"`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
 				<defs><clipPath id="clip" clipPathUnits="userSpaceOnUse">
-					<rect x="1" y="1" width="3" height="4" \` + tc.childAttrs + \`/>
+					<rect x="1" y="1" width="3" height="4" ` + tc.childAttrs + `/>
 					<rect x="7" y="1" width="3" height="4"/>
 				</clipPath></defs>
 				<rect width="12" height="6" fill="red" clip-path="url(#clip)"/>
-			</svg>\`)
+			</svg>`)
 			img, err := Render(src, Options{Width: 12, Height: 6})
 			if err != nil {
 				t.Fatalf("Render(invisible clipPath child): %v", err)
@@ -20959,21 +20959,21 @@ func TestClipPathUseVisibilityAppliesToInstance(t *testing.T) {
 		name, useAttrs string
 		wantVisible bool
 	}{
-		{name: "hidden instance", useAttrs: \`visibility="hidden"\`, wantVisible: false},
-		{name: "collapse instance", useAttrs: \`visibility="collapse"\`, wantVisible: false},
-		{name: "visible instance overrides hidden clipPath", useAttrs: \`visibility="visible"\`, wantVisible: true},
+		{name: "hidden instance", useAttrs: `visibility="hidden"`, wantVisible: false},
+		{name: "collapse instance", useAttrs: `visibility="collapse"`, wantVisible: false},
+		{name: "visible instance overrides hidden clipPath", useAttrs: `visibility="visible"`, wantVisible: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
 				<defs>
 					<rect id="shape" x="1" y="1" width="5" height="4"/>
 					<clipPath id="clip" clipPathUnits="userSpaceOnUse" visibility="hidden">
-						<use href="#shape" \` + tc.useAttrs + \`/>
+						<use href="#shape" ` + tc.useAttrs + `/>
 					</clipPath>
 				</defs>
 				<rect width="8" height="6" fill="red" clip-path="url(#clip)"/>
-			</svg>\`)
+			</svg>`)
 			img, err := Render(src, Options{Width: 8, Height: 6})
 			if err != nil {
 				t.Fatalf("Render(clipPath use visibility instance): %v", err)
