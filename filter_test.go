@@ -46164,3 +46164,49 @@ func TestSVGFilterRequiredRasterPrimitiveInputRegionsAdaptsDevicePlanner(t *test
 		t.Fatalf("raster source dependency = %v, want %v", got[0], want)
 	}
 }
+
+
+// L1965: Gaussian blur's backward dependency support is converted through
+// anisotropic filterRes raster coordinates for every SVG edge mode. Wrapped
+// sampling requires the producer's complete resolved input subregion;
+// local-support modes require only the expanded kernel footprint.
+func TestSVGFilterRasterBlurDependenciesRespectEdgeModes(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 10, 10)
+	space, err := newSVGFilterRasterSpace(deviceBounds, 20, 30)
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"none", "duplicate", "mirror", "wrap"} {
+		t.Run(mode, func(t *testing.T) {
+			filter := &svgNode{name: "filter", children: []*svgNode{
+				{name: "feFlood", attrs: map[string]string{"result": "source"}},
+				{name: "feGaussianBlur", attrs: map[string]string{"in": "source", "stdDeviation": "1", "edgeMode": mode}},
+			}}
+			regions := map[int]image.Rectangle{
+				0: context.rasterBounds(),
+				1: context.rasterBounds(),
+			}
+			got, ok, err := svgFilterRequiredRasterPrimitiveInputRegions(
+				context, filter, 1, image.Rect(8, 12, 12, 18), identity(),
+				deviceBounds, regions,
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !ok {
+				t.Fatal("raster dependency adapter should analyze the Gaussian blur graph")
+			}
+			want := image.Rect(2, 3, 18, 27)
+			if mode == "wrap" {
+				want = context.rasterBounds()
+			}
+			if got[0] != want {
+				t.Fatalf("%s blur source dependency = %v, want %v", mode, got[0], want)
+			}
+		})
+	}
+}
