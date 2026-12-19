@@ -1929,3 +1929,82 @@ func TestMaskConditionalAttributesDoNotDisableReference(t *testing.T) {
 		t.Fatalf("area contributed only by ineligible Mask child = %#v, want transparent", outside)
 	}
 }
+
+
+// L1888: a Mask child instantiates a Filter-bearing target through <use>.
+// The nested Filter failure must restore the caller's pre-existing scope
+// baseline, and the same resource graph must remain reusable after repair.
+func TestMaskUseNestedFilterFailurePreservesCallerScopesAndCanRetry(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 4)
+	dst := image.NewRGBA(bounds)
+	mask := &svgNode{
+		name: "mask",
+		attrs: map[string]string{
+			"maskUnits": "userSpaceOnUse", "x": "0", "y": "0",
+			"width": "4", "height": "4", "maskContentUnits": "userSpaceOnUse",
+			"mask-type": "alpha",
+		},
+		children: []*svgNode{{
+			name: "use", attrs: map[string]string{"href": "#filtered-mask-shape"},
+		}},
+	}
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "4", "height": "4"},
+		children: []*svgNode{{name: "feUnsupported"}},
+	}
+	filteredShape := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "4", "height": "4", "fill": "white", "filter": "url(#nested-filter)",
+		},
+	}
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{
+			"width": "4", "height": "4", "fill": "red", "mask": "url(#outer-mask)",
+		},
+	}
+	ids := map[string]*svgNode{
+		"outer-mask": mask, "nested-filter": filter, "filtered-mask-shape": filteredShape,
+	}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	useStack["caller-owned-scope"] = true
+	const callerScopeBaseline = 1
+	budget := &temporarySurfaceBudget{
+		viewportWidth: 4, viewportHeight: 4,
+		maskStack: make(map[string]bool), filterStack: make(map[string]bool),
+		activeReferenceScopes: callerScopeBaseline,
+	}
+
+	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget)
+	if !errors.Is(err, ErrUnsupportedElement) {
+		t.Fatalf("Mask -> use -> Filter descendant failure = %v, want ErrUnsupportedElement", err)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 1 || !useStack["caller-owned-scope"] || len(clipStack) != 0 ||
+		budget.activeReferenceScopes != callerScopeBaseline || budget.usedPixels != 0 {
+		t.Fatalf("nested failure did not restore caller baseline: mask=%v filter=%v use=%v clip=%v active=%d pixels=%d",
+			budget.maskStack, budget.filterStack, useStack, clipStack,
+			budget.activeReferenceScopes, budget.usedPixels)
+	}
+
+	// Repair the nested Filter only; preserve the Mask, <use> instance,
+	// referenced target, caller scopes, destination, and shared budget.
+	filter.children[0] = &svgNode{
+		name: "feOffset", attrs: map[string]string{"in": "SourceGraphic", "dx": "0", "dy": "0"},
+	}
+	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+		t.Fatalf("same-budget Mask -> use -> Filter retry failed: %v", err)
+	}
+	if len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
+		len(useStack) != 1 || !useStack["caller-owned-scope"] || len(clipStack) != 0 ||
+		budget.activeReferenceScopes != callerScopeBaseline || budget.usedPixels != 0 {
+		t.Fatalf("successful retry did not preserve caller baseline: mask=%v filter=%v use=%v clip=%v active=%d pixels=%d",
+			budget.maskStack, budget.filterStack, useStack, clipStack,
+			budget.activeReferenceScopes, budget.usedPixels)
+	}
+	if got := dst.RGBAAt(2, 2); got.A == 0 || got.R < 200 {
+		t.Fatalf("successful Mask -> use -> Filter retry did not paint the target: %#v", got)
+	}
+}
