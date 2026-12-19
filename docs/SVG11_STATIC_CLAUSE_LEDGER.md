@@ -4939,3 +4939,12 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - General affine transforms require separate modeling of the raster-aligned default sampling lattice and the coordinate transform used for surface normals; two scalar spacings alone are insufficient.
 - **Evidence state:** source discrepancy identified; correction and runtime acceptance remain open. Preserve the explicit/implicit attribute distinction in the next implementation step.
 - Normative reference: https://www.w3.org/TR/SVG11/filters.html#feDiffuseLighting and https://www.w3.org/TR/SVG11/filters.html#feConvolveMatrix
+
+
+## L2230 — Correct Lighting default interpretation and preserve explicit-axis state
+
+- Correction to L2229: SVG 1.1 §15.13's exact one-pixel offscreen default statement concerns feConvolveMatrix. Lighting §15.14 instead describes omitted dx/dy as very small deltas and notes that implementations may use one intermediate offscreen pixel. This is not a mandatory fixed primitive-unit spacing.
+- Production parser now preserves kernelUnitXSpecified and kernelUnitYSpecified independently. Only positive explicit axis values set the corresponding flag; omitted/non-positive axes remain implicit while retaining the existing numeric placeholder until invocation-time resolution is implemented.
+- Grouped parser regressions were added to filter_test.go; no test file proliferation.
+- Runtime sampling behavior is unchanged; implicit spacing resolution, resampling, Go execution, and independent-renderer acceptance remain open.
+- Normative references: SVG 1.1 Second Edition §§15.13–15.14.
