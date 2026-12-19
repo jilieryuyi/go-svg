@@ -4617,39 +4617,35 @@ func mergeFilterSurface(dst, src *image.RGBA) {
 
 
 // filterColorInterpolation resolves the inherited color-interpolation-filters
-// setting. SVG defaults filter primitives to linearRGB.
+// setting. Use computed styles rather than nodeProperty: the latter collapses
+// cascade metadata before var() substitution and cannot honor revert-layer.
 func filterColorInterpolation(primitive, filter *svgNode, inherited ...string) (string, error) {
-	for _, node := range []*svgNode{primitive, filter} {
-		if node == nil { continue }
-		value := strings.TrimSpace(nodeProperty(node, "color-interpolation-filters"))
-		if value == "" || strings.EqualFold(value, "inherit") || strings.EqualFold(value, "unset") { continue }
-		switch strings.ToLower(value) {
-		case "initial":
-			return "linearRGB", nil
-		case "linearrgb", "auto":
-			// "auto" permits the user agent to choose either supported
-			// interpolation space. Choose linearRGB for deterministic output.
-			return "linearRGB", nil
-		case "srgb":
-			return "sRGB", nil
-		default:
-			return "", fmt.Errorf("unsupported SVG color-interpolation-filters value %q", value)
-		}
+	parentStyle := svgStyle{}
+	if filter != nil && filter.parent != nil {
+		parentStyle = inheritedSVGStyleForNode(filter.parent)
 	}
-	if len(inherited) > 0 {
-		value := strings.TrimSpace(inherited[0])
-		if value != "" && !strings.EqualFold(value, "inherit") && !strings.EqualFold(value, "unset") {
-			switch strings.ToLower(value) {
-			case "initial", "linearrgb", "auto":
-				return "linearRGB", nil
-			case "srgb":
-				return "sRGB", nil
-			default:
-				return "", fmt.Errorf("unsupported SVG color-interpolation-filters value %q", value)
-			}
-		}
+	if len(inherited) > 0 && strings.TrimSpace(inherited[0]) != "" {
+		parentStyle.colorInterpolationFilters = inherited[0]
 	}
-	return "linearRGB", nil
+	filterStyle := parentStyle
+	if filter != nil {
+		filterStyle = styleFor(filter, parentStyle)
+	}
+	computed := filterStyle
+	if primitive != nil {
+		computed = styleFor(primitive, filterStyle)
+	}
+	value := strings.ToLower(strings.TrimSpace(computed.colorInterpolationFilters))
+	switch value {
+	case "", "initial", "linearrgb", "auto":
+		// "auto" permits either supported interpolation space. Choose linearRGB
+		// for deterministic output, matching the SVG initial value.
+		return "linearRGB", nil
+	case "srgb":
+		return "sRGB", nil
+	default:
+		return "", fmt.Errorf("unsupported SVG color-interpolation-filters value %q", computed.colorInterpolationFilters)
+	}
 }
 
 func srgbToLinear(value float64) float64 {
