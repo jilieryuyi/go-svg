@@ -15270,3 +15270,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Audited the `feImage` validation, execution, and cycle-validation call sites: they all resolve through `svgSameDocumentFragmentID`, which delegates strict percent/UTF-8 decoding to the shared fragment decoder.
 - XML parser ID lexical validation and duplicate-ID winner semantics remain a separate audit item.
 - **Evidence state:** source committed at `59d7be2`; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
+
+
+## L2150 — XML ID parsing and document index
+
+- `parseSVG` preserves unqualified `id` values without trimming or URI decoding. Namespaced `id` attributes are stored separately and do not become the unqualified SVG ID.
+- The root renderer's document index walks nodes in document order, skips empty IDs, and overwrites earlier entries for duplicate IDs; therefore the last occurrence is the selected lookup target.
+- No ID lexical validation is performed by this collector. URI fragment decoding remains a separate reference-resolution step.
+- Existing `xml_test.go` coverage already checks whitespace preservation and namespaced/unqualified ID separation. No redundant test was added.
+- **Conformance status:** implementation behavior audited; SVG ID lexical-validity policy and normative acceptance remain open. No production change; not Accepted.
