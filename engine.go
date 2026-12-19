@@ -13022,6 +13022,7 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		offsetX,offsetY:=0.0,0.0
 		scale:=math.Min(sx,sy);if mode=="slice"{scale=math.Max(sx,sy)}
 		extraX:=float64(dst.Bounds().Dx())-vw*scale;extraY:=float64(dst.Bounds().Dy())-vh*scale
+		if strings.HasPrefix(align,"xMid"){offsetX=extraX/2}else if strings.HasPrefix(align,"xMax"){offsetX=extraX}
 		if strings.HasSuffix(align,"YMid"){offsetY=extraY/2}else if strings.HasSuffix(align,"YMax"){offsetY=extraY}
 		scaleX,scaleY=scale,scale;tx=offsetX-vx*scale;ty=offsetY-vy*scale
 	}
