@@ -3949,3 +3949,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Reviewed SVG filter blend modes, premultiplied storage conversions, Porter-Duff and arithmetic composite operators, `preserveAlpha`, color-interpolation-filters conversion, and output clamping/rounding.
 - Existing tests cover the principal mode/operator and alpha/color-space cases. Source review did not establish a normative mismatch. Evidence remains **Authored — unverified**; no clause promoted to Executed or Accepted.
 - Next: L1928 lighting primitive normal, light-source, and coordinate-space behavior.
+
+
+## L1928 — Filter lighting and light-source geometry
+
+- Reviewed `feDiffuseLighting`/`feSpecularLighting`, `feDistantLight`/`fePointLight`/`feSpotLight`, alpha-height sampling, Sobel normal estimation at interior/edge/corner pixels, singleton dimensions, affine transforms, and output color/alpha rules.
+- Existing tests cover the major geometry and parameter paths. No new normative mismatch was demonstrated by source inspection. Evidence remains **Authored — unverified**; no clauses promoted to Executed or Accepted.
+- Next: L1929 color-space transitions, primitive styling/opacity and cascade inheritance.
