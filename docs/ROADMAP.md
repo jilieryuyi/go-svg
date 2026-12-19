@@ -20241,3 +20241,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This separates two different contracts: L2114 checks outward-rounded geometry bounds; L2115/L2116 rendered alpha checks pixel-center inclusion. It avoids a false expectation that every pixel touched by the bounding box must be opaque.
 - **Status:** corrected test source committed; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison remain unverified. Not counted as verified conformance.
 - **Next L2118:** execute the corrected test and inspect actual clip/compositor behavior; compare edge pixels with an independent renderer before changing production code.
+
+
+### L2118 — Reconcile filter-region raster bounds with compositor pixel-center clipping
+
+- Follow-up source audit corrected the L2117 interpretation. The `(x+0.5,y+0.5)` predicate in `compositeSVGFilterDeviceSurface` is the optional device clip used for nested viewport/legacy clip handling; it is not the filter-region edge rule.
+- Filter-region clipping is applied by allocating/intersecting the integer filter surface and by `clipFilterSurface(..., region)` before compositing. `svgFilterRegion` deliberately transforms the four geometric corners and rounds the resulting bounds outward with floor/ceil.
+- Therefore the rendered-alpha test should expect the full outward-rounded integer filter surface, including edge cells touched by the fractional geometric region. Reverted the L2117 narrower pixel-center expectations: scale `[5,10)×[4,7)`; reflection `[5,11)×[4,7)`; quarter-turn rotation `[4,7)×[2,6)`.
+- The L2117 hypothesis was incorrect; this entry supersedes it. The test oracle is now aligned with the actual filter-surface clipping path, subject to runtime confirmation.
+- CI for the preceding commit failed before running package tests: `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which is not provided by the current module. Per project direction, this unrelated CI/module issue is recorded but not addressed here.
+- **Status:** source audit and test expectation correction committed; focused test/runtime and independent renderer comparison still pending. No verified-conformance claim.
