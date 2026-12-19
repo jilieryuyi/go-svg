@@ -15993,3 +15993,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - **CI:** exact-head run #17824 (ID `50541862582`) is queued; Jobs endpoint currently returns no jobs. Previous intermediate runs #17822–#17823 were cancelled/superseded before exposing test logs. This is not a test pass or a failure diagnosis.
 - **Acceptance/progress:** source fix and regression authoring complete; formatting/compiler/focused test/full test/vet/race/reference-renderer execution remain unverified. No SVG protocol coverage percentage or conformance acceptance is increased until evidence exists.
 - **Next:** inspect exact-head CI when a job is assigned; fix any reproduced Test/Vet issue. Then execute grouped Gradient/Use/URI regressions and the full suite. Continue the final resource-consumer audit without creating separate test files for related cases.
+
+## 2026-12-20 — URI-1 source integration reconciliation
+
+- BaseURI and XML Base resolution are implemented: the caller may supply an absolute document BaseURI; effective xml:base is inherited per node; references are classified against document identity; fragments are decoded once; and no resource I/O occurs.
+- Existing grouped regressions cover BaseURI validation, nested XML Base, URI identity, external-reference isolation, fragment decoding, and legacy standalone #id behavior. Existing resource consumers route through node-aware helpers in engine.go, gradient.go, pattern.go, filter.go, and marker.go; Gradient/use-host custom-property and nested Pattern fallback dependency fixes are present.
+- Status is source-implemented/source-reviewed, not conformance-accepted. Formatting, compilation, Go tests, vet, race/budget checks, independent renderer/WPT comparisons, and clause-by-clause acceptance remain unverified because exact-head Actions run #17827 was pending with zero jobs and zero checks.
+- Do not count external resource loading as implemented; it remains deliberately disabled and requires a separate opt-in/security/budget scope. No overall SVG 1.1 or SVG 2 coverage percentage is claimed.
