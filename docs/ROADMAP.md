@@ -20651,3 +20651,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commit: `955427d994831b473cf9cefd94d33992619e1843`.
 - **Status:** regression authored/committed; runtime, vet, race, and reference-renderer validation pending. Not Accepted.
 - **Next L2164:** inspect Pattern href chains with CSS custom properties and CSS-wide rollback, then check whether CI runners have started and respond to any verified failures.
+
+
+
+### L2164 — href-derived Pattern custom-property opacity
+
+- Extended `TestPatternHrefDerivedOpacityUsesComputedCSSCascade` with `:root { --derived-alpha: 25%; }` and `#derived { opacity: var(--derived-alpha); }`.
+- This checks custom-property substitution on the derived Pattern itself while its href template supplies only geometry/content and has 50% opacity. Expected final alpha is approximately 64.
+- Commit: `25d64a34fa1f1d27492c54c2916cfdf3aebda6d3`.
+- **Status:** regression authored/committed; runtime, vet, race, and reference-renderer validation pending. Not Accepted.
+- **Next L2165:** inspect invalid-at-computed-value custom-property fallback on derived Pattern opacity, then reassess the queued Actions runs before expanding the test matrix further.
