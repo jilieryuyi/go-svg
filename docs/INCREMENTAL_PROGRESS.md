@@ -2172,3 +2172,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Keeps DisplacementMap cases grouped in filter_test.go; no new test file.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2087:** cover zero-alpha input semantics and source sampling at primitive-region edges, then compare with a reference renderer.
+
+## L2087 — Zero-alpha displacement map selectors
+
+- Added TestSVGFilterDisplacementMapZeroAlphaMapSelectorsAgree to the existing filter_test.go.
+- Public Render fixture uses a fully transparent feFlood map. Since premultiplied RGB and Alpha are all zero, R/G/B selectors must agree with Alpha and apply the same negative half-scale displacement.
+- Test also checks the expected source-ramp sample. No new test file.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2088:** cover primitive-region boundary sampling, fractional source coordinates, and transparent source-edge behavior.
