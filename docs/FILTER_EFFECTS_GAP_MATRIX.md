@@ -14,7 +14,7 @@ This inventory is a work queue, not a conformance percentage. The project has no
 |---|---|---|---|
 | feBlend | Defaults, all 16 modes, separable/non-separable equations, premultiplied bounds, region/input matrices, public-Render mode acceptance | Execute new all-16-mode public-Render expected-pixel matrix; complete mode × color-space/alpha matrix, malformed values, chained inputs, and independent renderer | Authored; unverified |
 | feColorMatrix | SVG number-list grammar, malformed separators/counts, unrestricted matrix coefficients, saturate domain, hueRotate, all four operation types, omitted-value defaults, sRGB/linearRGB, alpha premultiplication, and public-Render primitive-subregion chaining | Execute current suite; complete the color-space × alpha × region cross-product and independent renderer comparison | Authored; unverified |
-| feComponentTransfer | Function types, table grammar, repeated channel function behavior | Full per-type boundary matrix, empty/short tables, color-space and alpha cases | Open |
+| feComponentTransfer | All five function types, channel defaults, last duplicate wins, table interpolation, discrete bins, empty table identity, empty discrete rejection, SVG number-list grammar and count bounds, alpha premultiplication, public-Render pixel matrix | Execute full group; finish short/single-entry table boundaries, per-channel color-space × alpha × region cross-product and independent renderer comparison | Authored; unverified |
 | feComposite | Operator/default matrix, arithmetic channels, named results, region and color-space chaining; public-Render operator matrix authored | Execute all-operator pixel oracle; extend arithmetic coefficient and translucent/disjoint cross-product; independent renderer comparison | Authored; unverified |
 | feConvolveMatrix | Kernel grammar, edge modes, target, preserveAlpha, kernelUnitLength, region and chaining | Full order/kernel/divisor/bias cross-product and reference-render comparison | Partial audit; unverified |
 | feDiffuseLighting | Existing parser/lighting source coverage | Normative lighting equation, surfaceScale, kernelUnitLength, lighting-color and region pixel oracles | Open |
@@ -340,3 +340,12 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Grouped regressions in existing `filter_test.go`: helper-level omission/empty distinction and public-Render cases for default type/default values plus explicit empty values on all four types.
 - Existing test inventory was re-audited: it already includes number-list grammar, malformed separators/counts, numeric domains, all four public pixel oracles, interpolation space, alpha premultiplication, and primitive subregion chaining. The feColorMatrix row is therefore changed from Open to Authored; unverified, not accepted.
 - Exact-head Actions run #17848 (ID `50549754851`) is queued with zero jobs exposed. #17847 remains pending. No repository Test/Vet log exists; source compile and test execution remain unverified. No global protocol percentage or clause acceptance changes.
+
+
+## L195 — feComponentTransfer empty-table contract reconciliation (2026-12-20)
+
+- Reconciled SVG 1.1 Second Edition §15.11: an empty `tableValues` list for `type="table"` is an identity transfer function; a `discrete` function requires a non-empty list to define its steps.
+- Found contradictory existing tests in `filter_test.go`: several tests incorrectly expected omitted/empty/whitespace-only `discrete` values to behave as identity, while the parser correctly rejected an empty discrete table and another test already asserted rejection.
+- Corrected the conflicting grouped tests to assert identity only for `table`, and removed the public-Render expectation that empty `discrete` is identity. Kept the parser's fail-closed behavior unchanged. No new test file.
+- Updated the feComponentTransfer inventory to Authored; unverified. This is a test-contract correction, not a claim of runtime pass or full primitive acceptance.
+- Exact-head Actions run #17853 (ID `50549983343`) is pending with no job result available at update time. Repository tests, gofmt, vet, race/resource checks and independent renderer comparison remain unverified.
