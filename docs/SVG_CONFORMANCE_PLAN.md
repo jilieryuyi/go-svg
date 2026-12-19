@@ -12458,3 +12458,10 @@ Added a render-level resource-effects matrix for Marker descendant paint: a user
 Added a grouped regression in the existing `engine_viewport_test.go` to combine three distinct operations in one fixture: child-level clipping, sibling silhouette union, and resource-level clipping of the aggregate. The expected result retains only the intersection of the clipped first child and the resource clip; a second sibling outside the resource clip must not leak into the final mask.
 
 **Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified. Next audit resource/child clip-path reference cycles and fail-closed behavior, then broaden to transformed and objectBoundingBox variants without duplicating test files.
+
+
+## L1840 — ClipPath self-reference and mutual-cycle termination
+
+Added a table-driven render regression in the existing `engine_viewport_test.go` for a clipPath that references itself and a pair of clipPath resources that reference each other. Both cases assert that cyclic clip geometry does not paint through the clipped target, that rendering terminates without error, and that unrelated sibling paint remains intact.
+
+**Progress:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified. Follow-up: verify cycle semantics against SVG specifications and at least one independent renderer before treating transparent cyclic output as normative.
