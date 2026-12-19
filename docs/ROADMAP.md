@@ -21024,3 +21024,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Recent earlier runs #17735–#17743 mostly ended `cancelled` with empty job lists. No Test or Vet step has started in those runs, so there is no source failure log to diagnose and no passing evidence.
 - Workflow configuration remains unchanged: `.github/workflows/go.yml` runs `go test ./...` then `go vet ./...`; concurrency uses `cancel-in-progress: false`. Inspection did not identify a repository-side configuration defect. Do not weaken the workflow.
 - Action: monitor #17744 and subsequent main-head runs. Once a job is assigned, inspect its exact failed step/log, fix only demonstrated repository defects, and rerun. Until then, keep implementation acceptance and numeric protocol coverage unchanged; avoid accumulating further unexecuted tests.
+
+
+## Current-main validation checkpoint — 2026-12-20 (HEAD a3743f7)
+
+- Only branch: `main`. Current HEAD: `a3743f703d9c7d4b65b561d65f1e12181d17df0d`.
+- Exact-head push Actions run #17751 (ID `50537653952`) is pending with zero jobs; commit status has zero reported checks. No Test/Vet step or failure log exists.
+- The active workflow still runs `go test ./...` and `go vet ./...`; its same-ref concurrency setting is `cancel-in-progress: false`. Recent runs #17747–#17750 were cancelled or remained pending without jobs. Do not infer either a source failure or a pass from this state.
+- No manual workflow dispatch or retry was performed; the available session actions do not expose a dispatch operation. No workflow gate was weakened.
+- Pattern Phase 1 remains open; Filter Effects acceptance remains pending; SVG Text production work remains gated by Pattern acceptance. The SVG 1.1 100% target remains unmeasured.
+- This checkpoint supersedes older current-status summaries above; their run IDs and waiver notes are historical records, not active exceptions.
