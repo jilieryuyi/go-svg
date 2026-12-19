@@ -2050,3 +2050,19 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - The crop-equivalence regression and planning records are committed to `main` and read back.
 - Formatting, compilation, and focused/full test execution remain pending; no runtime pass is claimed.
+
+
+## L2065 — DisplacementMap producer-subregion sampling boundaries
+
+- Added `TestSVGFilterDisplacementMapSamplesMapProducerSubregionBoundaries` to the existing `filter_test.go`.
+- Models a full-sized intermediate surface whose opaque map pixels are restricted to a committed producer subregion; all pixels outside it remain transparent black.
+- Checks non-zero displacement at the four subregion edges: immediately inside samples the positive half-scale offset, while immediately outside samples the negative half-scale offset. Both selected channels are exercised, including top/bottom boundaries.
+- No new test file was created and no production behavior was changed without evidence of a defect.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2066:** compare partial-region execution against a full-render crop for a displacement map whose requested output crosses each edge of its named map producer subregion, including fractional/bilinear source samples.
+
+### L2065 verification update
+
+- Test source and planning records are committed directly to `main`.
+- Formatting, compilation, focused execution, and full-suite execution remain pending; no runtime pass is claimed.
+- GitHub Actions failures remain temporarily waived and are not counted as passing verification.
