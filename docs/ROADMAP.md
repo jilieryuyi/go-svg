@@ -18870,3 +18870,15 @@ Added TestSVGFilterColorInterpolationFiltersVarCSSWideCascade to existing filter
 **Progress:** source audit 100%; production fix 100%; regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main updates; runtime-unverified.
 
 - **Next:** L1906 — audit other inherited filter primitive properties (lighting-color, flood-color, flood-opacity, stop-color/opacity) for the same post-substitution CSS-wide rollback inconsistency, while keeping SVG 1.1 applies-to constraints intact.
+
+
+
+## L1906 — inherited filter/gradient color-property audit (scope refinement)
+
+Completed a first-pass source trace for `lighting-color`, `flood-color`, `flood-opacity`, `stop-color`, and `stop-opacity`. The SVG 1.1 applies-to gate is explicit: lighting-color is limited to `feDiffuseLighting`/`feSpecularLighting`; flood properties to `feFlood`; stop properties to `stop`. The existing generic opacity resolver preserves cascade candidates through custom-property substitution, but the actual filter/gradient computed-value consumers are distributed across `filter.go` and `gradient.go`; a blanket helper substitution would risk changing non-inherited defaults, gradient href-template inheritance, and `currentColor` resolution.
+
+No production or test change is made in this audit pass because the complete consumer chain for all five properties has not yet been established. In particular, do not infer that the L1905 defect is present in every consumer merely because the property names are registered as presentation attributes. The next pass must trace the exact computed-value function and render entry point for each property, then add only a demonstrated regression in existing `filter_test.go` or `paint_test.go`.
+
+**Progress:** SVG 1.1 applicability inventory 100%; first-pass source mapping 100%; end-to-end consumer trace partial; production change 0%; regression authoring 0%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Runtime-unverified; direct main audit; no new test file.
+
+- **Next:** L1907 — complete end-to-end tracing for `lighting-color` and `flood-color/flood-opacity`, including `currentColor`, CSS-wide keywords and `var()`; prove or rule out cascade-layer metadata loss before changing code.
