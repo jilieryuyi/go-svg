@@ -24032,6 +24032,74 @@ func lightingTestBilinearAlpha(src *image.RGBA, x, y float64) float64 {
 	return a*(1-ty) + b*ty
 }
 
+// lightingTestBilinearAlphaTransparent independently evaluates a pixel-edge
+// bilinear sample, treating every source pixel outside src.Bounds as transparent.
+func lightingTestBilinearAlphaTransparent(src *image.RGBA, x, y float64) float64 {
+	fx, fy := x-0.5, y-0.5
+	x0, y0 := int(math.Floor(fx)), int(math.Floor(fy))
+	tx, ty := fx-float64(x0), fy-float64(y0)
+	alpha := func(px, py int) float64 {
+		if !image.Pt(px, py).In(src.Bounds()) {
+			return 0
+		}
+		return float64(src.RGBAAt(px, py).A) / 255
+	}
+	a := alpha(x0, y0)*(1-tx) + alpha(x0+1, y0)*tx
+	b := alpha(x0, y0+1)*(1-tx) + alpha(x0+1, y0+1)*tx
+	return a*(1-ty) + b*ty
+}
+
+// This reference keeps the existing left-edge Sobel support table but
+// independently accounts for the fractional, transparent-outside bilinear
+// footprint of each transformed kernel tap.
+func TestSVGFilterLightingFractionalAffineBoundaryUsesWeightedTapSupport(t *testing.T) {
+	bounds := image.Rect(3, 5, 12, 14)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			u, v := float64(x-bounds.Min.X), float64(y-bounds.Min.Y)
+			setLightingAlpha(src, x, y, uint8(35+7*u+5*v+2*u*v))
+		}
+	}
+
+	const (
+		x, y = 3, 9
+		kernelX, kernelY = 0.65, 1.2
+		surfaceScale = 1.75
+	)
+	transform := matrix{a: 1, b: 0.35, c: 0.45, d: 1}
+	kx := [3][3]float64{{0, -1, 1}, {0, -2, 2}, {0, -1, 1}}
+	ky := [3][3]float64{{0, -2, -1}, {0, 0, 0}, {0, 2, 1}}
+	var sumX, sumY float64
+	for row := 0; row < 3; row++ {
+		for col := 0; col < 3; col++ {
+			sampleX := float64(x)+0.5+float64(col-1)*transform.a*kernelX+float64(row-1)*transform.c*kernelY
+			sampleY := float64(y)+0.5+float64(col-1)*transform.b*kernelX+float64(row-1)*transform.d*kernelY
+			alpha := lightingTestBilinearAlphaTransparent(src, sampleX, sampleY)
+			sumX += kx[row][col]*alpha
+			sumY += ky[row][col]*alpha
+		}
+	}
+	du := sumX/(2*kernelX)
+	dv := sumY/(3*kernelY)
+	det := transform.a*transform.d-transform.b*transform.c
+	gx := (transform.d*du-transform.b*dv)/det
+	gy := (-transform.c*du+transform.a*dv)/det
+	want, ok := (svgFilterVector3{x: -surfaceScale*gx, y: -surfaceScale*gy, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize independent weighted-tap reference")
+	}
+	got, err := svgFilterSurfaceNormalForTransform(src, x, y, surfaceScale, kernelX, kernelY, transform)
+	if err != nil {
+		t.Fatalf("surface normal: %v", err)
+	}
+	if math.Abs(got.x-want.x) > 1e-12 ||
+		math.Abs(got.y-want.y) > 1e-12 ||
+		math.Abs(got.z-want.z) > 1e-12 {
+		t.Fatalf("fractional affine boundary normal = %+v, independent weighted-tap reference = %+v (du=%v dv=%v)", got, want, du, dv)
+	}
+}
+
 func TestSVGFilterSurfaceNormalNonPlanarFractionalAnisotropicReference(t *testing.T) {
 	bounds := image.Rect(3, 5, 14, 16)
 	src := image.NewRGBA(bounds)
