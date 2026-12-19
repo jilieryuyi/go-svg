@@ -152,3 +152,167 @@ func renderSVGFilterDiffuseLightingInternal(dst, src *image.RGBA, parameters svg
 	}
 	return nil
 }
+
+
+// renderSVGFilterLightingLatticeInternal evaluates Diffuse or Specular Lighting
+// on the affine sampling lattice. heightMap and latticeOutput are caller-owned
+// budgeted surfaces; dst is only modified after the lattice result is complete
+// and output-coordinate preflight succeeds.
+func renderSVGFilterLightingLatticeInternal(dst, src *image.RGBA, parameters svgFilterLightingParameters, transform matrix, colorSpace string, specular bool, lattice svgFilterLightingSamplingLattice, heightMap, latticeOutput *image.RGBA) error {
+	if dst == nil || src == nil || heightMap == nil || latticeOutput == nil {
+		return fmt.Errorf("SVG Lighting lattice renderer requires all surfaces")
+	}
+	rasterBounds := dst.Bounds().Intersect(src.Bounds())
+	if rasterBounds.Empty() || heightMap.Bounds() != lattice.bounds ||
+		latticeOutput.Bounds() != lattice.bounds || !lattice.latticeToRaster.finite() ||
+		!lattice.rasterToLattice.finite() {
+		return fmt.Errorf("invalid SVG Lighting lattice renderer geometry")
+	}
+	if err := validateSVGFilterLightingTransform(transform); err != nil {
+		return err
+	}
+	parsed := parseColor(parameters.lightingColor)
+	if parsed == nil {
+		return fmt.Errorf("invalid SVG lighting color")
+	}
+	lightColor := color.NRGBAModel.Convert(parsed).(color.NRGBA)
+	lightRGB := [3]float64{float64(lightColor.R) / 255, float64(lightColor.G) / 255, float64(lightColor.B) / 255}
+	if colorSpace == "linearRGB" {
+		for i := range lightRGB {
+			lightRGB[i] = srgbToLinear(lightRGB[i])
+		}
+	}
+
+	var distant, point, spotTarget svgFilterVector3
+	var spotExponent float64
+	var limitingCone *float64
+	switch parameters.light.kind {
+	case "feDistantLight":
+		var err error
+		distant, err = svgFilterDistantLightDirection(parameters.light.values["azimuth"], parameters.light.values["elevation"])
+		if err != nil {
+			return err
+		}
+		distant, err = svgFilterTransformDistantLightDirection(distant, transform)
+		if err != nil {
+			return err
+		}
+	case "fePointLight", "feSpotLight":
+		values := parameters.light.values
+		px, py := transform.point(values["x"], values["y"])
+		point = svgFilterVector3{x: px, y: py, z: values["z"]}
+		if parameters.light.kind == "feSpotLight" {
+			tx, ty := transform.point(values["pointsAtX"], values["pointsAtY"])
+			spotTarget = svgFilterVector3{x: tx, y: ty, z: values["pointsAtZ"]}
+			spotExponent = values["specularExponent"]
+			if angle, ok := values["limitingConeAngle"]; ok {
+				limitingCone = &angle
+			}
+		}
+	default:
+		return fmt.Errorf("unsupported SVG lighting source %q", parameters.light.kind)
+	}
+	if specular {
+		if err := validateSVGFilterLightingCoefficients(0, parameters.specularConstant, parameters.specularExponent, false); err != nil {
+			return err
+		}
+	} else if err := validateSVGFilterLightingCoefficients(parameters.diffuseConstant, 0, 0, true); err != nil {
+		return err
+	}
+	if parameters.light.kind != "feDistantLight" {
+		if err := validateSVGFilterLightPosition(point); err != nil {
+			return err
+		}
+	}
+	if parameters.light.kind == "feSpotLight" {
+		if err := validateSVGFilterSpotLight(spotExponent, limitingCone, point, spotTarget); err != nil {
+			return err
+		}
+	}
+	kernelUnitX, kernelUnitY, err := svgFilterLightingKernelUnits(parameters, transform)
+	if err != nil {
+		return err
+	}
+	if err := validateSVGFilterLightingSampling(parameters.surfaceScale, kernelUnitX, kernelUnitY); err != nil {
+		return err
+	}
+	if err := resampleSVGFilterLightingHeightMap(heightMap, src, lattice); err != nil {
+		return err
+	}
+
+	viewer := svgFilterVector3{z: 1}
+	for y := lattice.bounds.Min.Y; y < lattice.bounds.Max.Y; y++ {
+		for x := lattice.bounds.Min.X; x < lattice.bounds.Max.X; x++ {
+			offset := latticeOutput.PixOffset(x, y)
+			if specular {
+				latticeOutput.Pix[offset], latticeOutput.Pix[offset+1], latticeOutput.Pix[offset+2], latticeOutput.Pix[offset+3] = 0, 0, 0, 0
+			} else {
+				latticeOutput.Pix[offset], latticeOutput.Pix[offset+1], latticeOutput.Pix[offset+2], latticeOutput.Pix[offset+3] = 0, 0, 0, 255
+			}
+			normal, normalErr := svgFilterLightingLatticeSurfaceNormal(heightMap, x, y, parameters.surfaceScale, lattice)
+			if normalErr != nil {
+				return normalErr
+			}
+			surface, surfaceErr := svgFilterLightingLatticeSurfacePoint(heightMap, x, y, parameters.surfaceScale, lattice)
+			if surfaceErr != nil {
+				return surfaceErr
+			}
+			direction := distant
+			spotFactor := 1.0
+			if parameters.light.kind != "feDistantLight" {
+				var ok bool
+				direction, _, ok = svgFilterPointLightDirection(point, surface)
+				if !ok {
+					continue
+				}
+				if parameters.light.kind == "feSpotLight" {
+					spotFactor, err = svgFilterSpotLightLatticePixelFactor(heightMap, x, y, parameters.surfaceScale, point, spotTarget, spotExponent, limitingCone, lattice)
+					if err != nil {
+						return err
+					}
+				}
+			}
+			if !specular {
+				intensity := parameters.diffuseConstant * math.Max(0, normal.dot(direction)) * spotFactor
+				if intensity <= 0 {
+					continue
+				}
+				for channel := 0; channel < 3; channel++ {
+					value := lightRGB[channel] * intensity
+					if colorSpace == "linearRGB" {
+						value = linearToSRGB(value)
+					}
+					latticeOutput.Pix[offset+channel] = filterByte(value * 255)
+				}
+				latticeOutput.Pix[offset+3] = 255
+				continue
+			}
+			halfVector, ok := (svgFilterVector3{x: direction.x + viewer.x, y: direction.y + viewer.y, z: direction.z + viewer.z}).normalized()
+			if !ok {
+				continue
+			}
+			highlight := parameters.specularConstant * math.Pow(math.Max(0, normal.dot(halfVector)), parameters.specularExponent) * spotFactor
+			if math.IsNaN(highlight) || highlight <= 0 {
+				continue
+			}
+			var straight [3]float64
+			for channel := range straight {
+				value := math.Min(1, lightRGB[channel]*highlight)
+				if colorSpace == "linearRGB" {
+					value = linearToSRGB(value)
+				}
+				straight[channel] = math.Max(0, math.Min(1, value))
+			}
+			alpha := math.Max(straight[0], math.Max(straight[1], straight[2]))
+			if alpha <= 0 {
+				continue
+			}
+			for channel := range straight {
+				latticeOutput.Pix[offset+channel] = filterByte(straight[channel] * alpha * 255)
+			}
+			latticeOutput.Pix[offset+3] = filterByte(alpha * 255)
+		}
+	}
+	target := dst.SubImage(rasterBounds).(*image.RGBA)
+	return resampleSVGFilterLightingResult(target, latticeOutput, rasterBounds, lattice)
+}
