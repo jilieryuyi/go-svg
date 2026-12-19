@@ -1212,7 +1212,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feColorMatrix":
-			modeRaw,modeSpecified:=p.attrs["type"];mode:=strings.TrimSpace(modeRaw);if !modeSpecified{mode="matrix"}else if mode==""{return fmt.Errorf("invalid empty SVG feColorMatrix type")}
+			modeRaw,modeSpecified:=primitive.attrs["type"];mode:=strings.TrimSpace(modeRaw);if !modeSpecified{mode="matrix"}else if mode==""{return fmt.Errorf("invalid empty SVG feColorMatrix type")}
 			if _, err := parseColorMatrixValues(mode, primitive.attrs["values"]); err != nil {
 				return err
 			}

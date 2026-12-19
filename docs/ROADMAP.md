@@ -20823,3 +20823,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added regression cases to existing filter_test.go; no test file added.
 - **Progress:** parser and regression changes committed; execution pending; CI pending; conformance acceptance pending.
 - **Next:** verify all changed callsites and audit blend/composite/color-matrix enum defaults, then run full tests when CI becomes available.
+
+
+### L2183 follow-up — correct enum validation receiver and extend regression coverage
+
+- Corrected the feColorMatrix preflight check to read attributes from its primitive node (the first source review caught an incorrect receiver before validation could be accepted).
+- Added explicit-empty regressions for feColorMatrix type, feComposite operator, and arithmetic k1.
+- This follow-up supersedes the intermediate L2183 source revision; tests remain unexecuted pending available runners.
