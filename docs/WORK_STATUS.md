@@ -46,3 +46,12 @@ Last updated: 2026-12-20
 **Next execution sequence:** (1) re-check the newest push run for L2201; (2) if a runner starts, inspect `go test ./...` and `go vet ./...` logs and fix concrete failures; (3) otherwise obtain a working Go checkout and run focused Lighting tests, the full suite, and vet; (4) compare negative Spotlight exponent extremes and 0°/90° cone-edge behavior, plus distant-light elevation periodicity and extreme lighting-constant saturation, against an independent SVG renderer; (5) resume clause-by-clause Filter Effects audit. Keep related tests in `filter_test.go`; do not add one-case files.
 
 
+
+
+## 2026-12-20 — Current main checkpoint (L2202)
+
+- Active branch: main; repository branch inventory contains only main. Current development commits: b84344703f66bbd95d6f802ebc04d842bc304e70 and f330b2ef8c145a783fe8e6b012832fba074573f8.
+- L2202 is a formatting/source-review checkpoint for the feColorMatrix float64 linearRGB path and its regression, not a new conformance feature. Existing filter.go and filter_test.go were retained; no test file was added.
+- Validation remains pending: gofmt -l ., focused tests, go test ./..., go vet ./..., race tests, and independent renderer comparison have not executed in this session.
+- Latest observed Go Actions run #17625 (ID 50528672971) is pending with no jobs exposed. Previous recent runs are cancelled with empty job lists. No Go failure log is available; do not mark CI or tests as passing.
+- Next priority: obtain execution evidence for the current main head; then add one public-Render regression covering arithmetic composite output consumed by feColorMatrix and feComponentTransfer, grouped in filter_test.go. Compare against an independent SVG renderer before accepting the chain.
