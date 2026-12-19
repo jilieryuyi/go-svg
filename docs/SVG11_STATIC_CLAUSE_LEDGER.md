@@ -3984,3 +3984,9 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added bounded user-region ↔ intermediate-raster affine mapping with non-square scale, origin normalization, inverse mapping, and preflight against the render-scoped 16 Mi-pixel budget. Added consolidated mapping and rejection tests.
 - **Clause remains Partially implemented — not covered:** mapping helper is not yet connected to SourceGraphic, primitive intermediate surfaces, per-primitive geometry/kernel sampling, or final resampling. No full positive filterRes conformance claim. Tests authored, not executed.
 - Next: refactor shared filter-surface coordinate contract and wire the mapping through all primitive paths.
+
+
+## L1933 — SVG 1.1 §15.5 subregion mapping groundwork
+
+- Added bounded user-space rectangle → intermediate raster mapping with clipping, independent X/Y scaling, outward rounding, and raster-bound clipping. Consolidated tests cover non-square and partial-region cases.
+- **Clause remains Partially implemented — not covered:** mapping is not yet called by `applySVGFilter`; all inputs, primitive surfaces, kernel coordinates, and final compositing remain device-space. Positive filterRes rendering is still unsupported. Tests authored, not executed.
