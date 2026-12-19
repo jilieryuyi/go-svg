@@ -732,3 +732,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Kept the regression in `svg2image_test.go`; no production change was made because the inspected renderer already guards active reference IDs.
 
 **Progress:** source audit 100% for direct self-reference guard; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1873 — mutual <use> cycle termination
+
+- Added a two-group reference cycle (A → B → A).
+- The expected scene contains the rectangle from A and circle from B, with the recursive edge omitted.
+- Compared full raster output pixel-for-pixel against that expected scene.
+- Test is grouped in `svg2image_test.go`; no production change was justified by the source audit.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance pending.
