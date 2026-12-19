@@ -14805,3 +14805,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added TestSVGFilterBlendPrimitiveSRGBOverridesFilterLinearRGB in the existing filter_chain_region_test.go.
 - Covers the reverse of L2083: Filter-level linearRGB with primitive-level sRGB, using a mid-gray screen blend whose expected encoded output is approximately 192 rather than 167.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+## L2085 — Public DisplacementMap selectors with partial-alpha map input
+
+- Added TestSVGFilterDisplacementMapPublicSelectorsUsePartialAlphaChannels in the existing filter_test.go.
+- Covers all four xChannelSelector values through public Render with a 50%-opacity #ff8040 map producer. RGB selectors must use unpremultiplied color values; Alpha must use the stored coverage value. The source ramp checks the resulting fractional displacement.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
