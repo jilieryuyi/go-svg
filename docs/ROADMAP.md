@@ -19702,3 +19702,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Tests:** add three raster subtests to the existing `engine_viewport_test.go`; no new test file.
 - **Implementation review:** current `engine.go` already has a resource-level intersection pass and renders each child through the ordinary clip pipeline. This task first adds focused regressions to verify those paths and ancestor isolation before changing implementation.
 - **Status:** regression source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
+
+
+## Current focused work — ClipPath transform reference boxes
+
+- L2025 covers explicit `transform-box: fill-box` and a non-square ClipPath child geometry.
+- L2026 adds the default `transform-box: view-box` case and compares viewport-centered rotation with an explicit matrix.
+- Next: exercise non-zero viewBox origins, then continue transformed ClipPath/resource composition and validate against an independent SVG renderer.
+- Progress accounting remains evidence-based: authored tests are not runtime-verified or accepted until local execution and independent comparison are recorded. GitHub CI package-loading errors remain non-blocking per the user's instruction.
+
