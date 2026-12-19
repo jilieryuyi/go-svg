@@ -2351,3 +2351,59 @@ func TestCSSCustomPropertyInheritanceComputedContext(t *testing.T) {
 	}
 	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){assertSame(tc.name,render(tc.parent,tc.child,tc.sheet),tc.want)}) }
 }
+
+
+// L1869: custom properties inherited from a <use> host are visible in the
+// referenced element's instance tree, and per-instance values stay isolated.
+func TestCSSCustomPropertiesInUseShadowTree(t *testing.T) {
+	render := func(source string) image.Image {
+		t.Helper()
+		img, err := Render([]byte(source), Options{Width: 64, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want image.Image) {
+		t.Helper()
+		for y := 0; y < 32; y++ {
+			for x := 0; x < 64; x++ {
+				gr, gg, gb, ga := got.At(x, y).RGBA()
+				wr, wg, wb, wa := want.At(x, y).RGBA()
+				if gr != wr || gg != wg || gb != wb || ga != wa {
+					t.Fatalf("%s differs at (%d,%d): got %#v want %#v", name, x, y,
+						got.At(x, y), want.At(x, y))
+				}
+			}
+		}
+	}
+
+	const usePrefix = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">
+		<defs><rect id="rounded" width="24" height="24"
+			style="rx:var(--corner); ry:var(--corner)" fill="red"/></defs>`
+	const directPrefix = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">`
+	t.Run("use host custom property reaches referenced geometry", func(t *testing.T) {
+		got := render(usePrefix + `
+			<use href="#rounded" x="4" y="4" style="--corner:8px"/>
+		</svg>`)
+		want := render(directPrefix + `
+			<rect x="4" y="4" width="24" height="24"
+				style="--corner:8px; rx:var(--corner); ry:var(--corner)" fill="red"/>
+		</svg>`)
+		assertSame("use host inherited custom property", got, want)
+	})
+
+	t.Run("sibling use instances keep custom properties isolated", func(t *testing.T) {
+		got := render(usePrefix + `
+			<use href="#rounded" x="4" y="4" style="--corner:4px"/>
+			<use href="#rounded" x="36" y="4" style="--corner:10px"/>
+		</svg>`)
+		want := render(directPrefix + `
+			<rect x="4" y="4" width="24" height="24"
+				style="--corner:4px; rx:var(--corner); ry:var(--corner)" fill="red"/>
+			<rect x="36" y="4" width="24" height="24"
+				style="--corner:10px; rx:var(--corner); ry:var(--corner)" fill="red"/>
+		</svg>`)
+		assertSame("isolated use instance custom properties", got, want)
+	})
+}
