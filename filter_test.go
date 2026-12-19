@@ -49771,3 +49771,48 @@ func TestSVGFilterDisplacementMapChannelSelectorsRespectMapSubregion(t *testing.
 		})
 	}
 }
+
+
+// L2099: fractional displacement samples the primary image bilinearly while
+// the map's producer-subregion edge supplies transparent black outside.
+func TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge(t *testing.T) {
+	var source strings.Builder
+	for x := 0; x < 9; x++ {
+		value := x * 24
+		fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+			x, value, value, value)
+	}
+	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs><filter id="fractional-map-edge" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="#bf0000" x="3" y="0" width="2" height="3"
+				result="fractional-map"/>
+			<feDisplacementMap in="SourceGraphic" in2="fractional-map" scale="1"
+				xChannelSelector="R" yChannelSelector="A"/>
+		</filter></defs>
+		<g filter="url(#fractional-map-edge)">%s</g>
+	</svg>`, source.String())
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 3
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render fractional map-edge displacement: %v", err)
+	}
+	// Outside the map producer subregion R=0, so x=2 samples x=1.5.
+	// Inside, R=191/255, so x=3 samples x=3.25. The source ramp rises
+	// by 24 per pixel, making the bilinear expectations 36 and 78.
+	for _, sample := range []struct {
+		x, want int
+	}{
+		{x: 2, want: 36},
+		{x: 3, want: 78},
+	} {
+		got := img.RGBAAt(sample.x, 1)
+		if got.A < 250 || got.R < uint8(sample.want-3) || got.R > uint8(sample.want+3) ||
+			got.G < uint8(sample.want-3) || got.G > uint8(sample.want+3) ||
+			got.B < uint8(sample.want-3) || got.B > uint8(sample.want+3) {
+			t.Errorf("fractional map-edge sample at x=%d = %#v, want opaque gray %d ±3",
+				sample.x, got, sample.want)
+		}
+	}
+}
