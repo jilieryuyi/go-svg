@@ -19445,3 +19445,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** test source committed; formatting, compilation, focused/full execution, and independent-renderer comparison pending.
 - **Remaining gap:** nested viewport/viewBox composition, transform-list ordering matrix, transform-origin, StrokePaint parity, and near-singular matrices.
 - **Next L1989:** audit nested SVG viewport/viewBox transform composition at the filterRes paint-input boundary and add a paired equivalence regression where supported.
+
+
+### L1989 — nested SVG viewport and viewBox Pattern mapping
+
+- Added a paired positive-filterRes Pattern FillPaint regression: nested SVG viewport with explicit viewBox and preserveAspectRatio=`none` versus equivalent flattened target geometry.
+- Compares all output pixels to detect viewport/viewBox coordinate mapping drift at the paint-input boundary.
+- **Status:** source committed; formatting, compilation, focused/full tests, and independent-renderer comparison pending.
+- **Remaining gap:** preserveAspectRatio meet/slice and alignment, viewport clipping, nonzero viewBox origins, and nested viewport transform composition.
+- **Next L1990:** add non-matching viewport/viewBox aspect ratio coverage for preserveAspectRatio=`xMidYMid meet`, including centering and letterboxing behavior.
