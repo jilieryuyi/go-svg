@@ -362,3 +362,11 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Recomputed L2174 skew inverse corners: `u=[0.125,0.625]`, `v=[0.25,0.5]`; with explicit x=0.5 and inherited y/width/height, output is `(55,25)-(70,30)`. Corrected assertion.
 - L2175 forward x maximum is 72, not 73; corrected explanatory comment. Its final clipped rectangle remains `(56,26)-(70,29)`.
 - These repeated expectation corrections underline that all geometry cases must remain pending until actually executed and independently checked. No conformance pass is claimed.
+
+
+## L2174–L2175 follow-up — Correct object-box origin in skew matrix
+
+- Final audit found that the target bbox origin `(10,20)` had been omitted from the skew mapping comments/calculations. The actual composed mapping is `deviceX=10+40u+20v`, `deviceY=20+20v`.
+- L2174 inverse bounds for input `(45,25)-(60,30)` are `u=[0.625,1.125]`, `v=[0.25,0.5]`; explicit x=0.5 plus inherited components maps to `(35,25)-(60,30)`. Corrected the test and comment.
+- L2175 clipped input `(50,26)-(60,29)` inverse-maps to `u=[0.775,1.1]`, `v=[0.3,0.45]`. Explicit x=0.5 yields pre-clip x `[36,52]`; final filter clipping yields `(50,26)-(52,29)`. Corrected the test and comment.
+- **Status:** corrected expectations are still authored-only; no runtime or CI success is claimed. Pause additional geometry-case expansion until tests can execute, because successive hand calculations exposed multiple prior expectation errors.

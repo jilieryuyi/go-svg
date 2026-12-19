@@ -15459,3 +15459,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Skew L2174: inverse-mapped bounds are `u=[0.125,0.625]`, `v=[0.25,0.5]`; correct expected rectangle is `(55,25)-(70,30)`.
 - Skew plus clipping L2175: un-clipped forward bounds are `(56,26)-(72,29)`; final filter-clipped bounds remain `(56,26)-(70,29)`.
 - Runtime/CI and independent-renderer verification remain pending.
+
+
+## L2174–L2175 skew origin correction
+
+- The correct combined map includes the target bounding-box origin: `x=10+40u+20v`, `y=20+20v`.
+- L2174 expected rectangle corrected to `(35,25)-(60,30)` from inverse bounds `u=[0.625,1.125]`, `v=[0.25,0.5]`.
+- L2175 expected rectangle corrected to `(50,26)-(52,29)` after inverse-mapping the filter-clipped input and clipping the transformed output.
+- Both remain pending execution; not counted as verified conformance.

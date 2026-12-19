@@ -20739,3 +20739,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Corrected L2174 skew expected bounds to `(55,25)-(70,30)` using all inverse-mapped corners.
 - Corrected L2175 explanatory pre-clip maximum x to 72; final clipped expectation remains `(56,26)-(70,29)`.
 - Treat these tests as authored only until a runnable local/CI test result and independent renderer comparison are available.
+
+
+## L2174–L2175 matrix-origin correction
+
+- Include the target object bounding-box origin in the skew transform composition. Correct mapping: `x=10+40u+20v`, `y=20+20v`.
+- Corrected L2174 and L2175 expected rectangles to `(35,25)-(60,30)` and `(50,26)-(52,29)` respectively.
+- Do not add more hand-derived transform regressions until the queued CI can run or an executable local test environment is available; prioritize validating the existing cases first.
