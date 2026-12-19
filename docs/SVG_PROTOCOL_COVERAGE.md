@@ -14509,3 +14509,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Source audit confirms the render path composes target transform, local object-bounds mapping, clipPath transform, and child transforms in that order.
 - Normative reference: SVG coordinate-system rules describe objectBoundingBox as a supplemental transformation mapping the unit square to the target's tight object bounding box.
 - **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2022 — clipPathUnits default and invalid-token handling
+
+- Added pixel-for-pixel equivalence coverage for omitted `clipPathUnits` versus explicit `userSpaceOnUse`.
+- Added a negative test requiring an error for an unsupported `clipPathUnits` token on a referenced resource.
+- Source audit: empty string enters the userSpaceOnUse path; the renderer rejects other unsupported non-empty values.
+- **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified.
