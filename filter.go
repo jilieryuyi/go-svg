@@ -1639,10 +1639,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			// opacity is a non-inherited compositing property on the feImage
 			// primitive. Keep it off the referenced subtree and apply it once
 			// to the completed primitive surface below.
-			primitiveOpacity := 1.0
-			if raw, ok := styleProperty(p, "opacity"); ok {
-				primitiveOpacity = parseOpacity(raw, 1)
-			}
+			primitiveOpacity := computedSVGFilterPrimitiveOpacity(p, filter)
 			href := filterImageHref(p.attrs)
 			if isSVGDataURI(href) {
 				// The preflight above fully validates and renders embedded SVG
@@ -4637,6 +4634,21 @@ func mergeFilterSurface(dst, src *image.RGBA) {
 // filterColorInterpolation resolves the inherited color-interpolation-filters
 // setting. Use computed styles rather than nodeProperty: the latter collapses
 // cascade metadata before var() substitution and cannot honor revert-layer.
+func computedSVGFilterPrimitiveOpacity(primitive, filter *svgNode) float64 {
+	parentStyle := svgStyle{fontSize: 16, opacity: 1}
+	if filter != nil && filter.parent != nil {
+		parentStyle = inheritedSVGStyleForNode(filter.parent)
+	}
+	filterStyle := parentStyle
+	if filter != nil {
+		filterStyle = styleFor(filter, parentStyle)
+	}
+	if primitive == nil {
+		return 1
+	}
+	return styleFor(primitive, filterStyle).opacity
+}
+
 func filterColorInterpolation(primitive, filter *svgNode, inherited ...string) (string, error) {
 	parentStyle := svgStyle{}
 	if filter != nil && filter.parent != nil {
