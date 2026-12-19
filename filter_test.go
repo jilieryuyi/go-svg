@@ -2410,6 +2410,20 @@ func TestOffsetRGBAFloatInterpolatesFractionalPixels(t *testing.T) {
 	}
 }
 
+func TestOffsetRGBAFloatPreservesZeroAlphaArithmeticRGB(t *testing.T) {
+	bounds := image.Rect(-1, 2, 3, 4)
+	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	copy(src.Pix[src.PixOffset(0, 2):], []byte{200, 100, 50, 0})
+	offsetRGBAFloat(dst, src, 0.5, 0)
+
+	want := color.RGBA{R: 100, G: 50, B: 25, A: 0}
+	for _, x := range []int{0, 1} {
+		if got := dst.RGBAAt(x, 2); got != want {
+			t.Errorf("fractionally offset zero-alpha pixel at x=%d = %#v, want %#v", x, got, want)
+		}
+	}
+}
+
 func TestSVGFilterOffsetPreservesFractionalTranslation(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><defs><filter id="f"><feOffset dx="0.5" dy="0"/></filter></defs><rect x="2" y="1" width="1" height="1" fill="white" filter="url(#f)"/></svg>`)
 	opts := DefaultOptions()
@@ -2425,28 +2439,16 @@ func TestSVGFilterOffsetPreservesFractionalTranslation(t *testing.T) {
 }
 
 
-func TestGaussianBlurClampsMalformedPremultipliedInput(t *testing.T) {
-	bounds := image.Rect(0, 0, 3, 1)
+func TestGaussianBlurPreservesArithmeticRGBAboveAlpha(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
 	src := image.NewRGBA(bounds)
-	// Deliberately write malformed raw bytes to guard the filter boundary
-	// against externally constructed RGBA surfaces with RGB greater than A.
-	src.Pix = []byte{
-		255, 180, 90, 64,
-		240, 120, 60, 80,
-		200, 100, 50, 100,
-	}
+	copy(src.Pix, []byte{255, 180, 90, 64})
+
 	for _, deviation := range [][2]float64{{1, 0}, {0, 1}, {1, 1}} {
 		tmp, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
-		if deviation[0] == 0 || deviation[1] == 0 {
-			gaussianBlurRGBAOneAxis(dst, src, deviation[0], deviation[1])
-		} else {
-			gaussianBlurRGBA(dst, tmp, src, deviation[0], deviation[1])
-		}
-		for x := 0; x < bounds.Dx(); x++ {
-			pixel := dst.RGBAAt(x, 0)
-			if pixel.R > pixel.A || pixel.G > pixel.A || pixel.B > pixel.A {
-				t.Fatalf("blur (%v,%v) produced invalid premultiplied pixel at x=%d: %#v", deviation[0], deviation[1], x, pixel)
-			}
+		gaussianBlurRGBAWithEdgeMode(dst, tmp, src, deviation[0], deviation[1], "duplicate")
+		if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 255, G: 180, B: 90, A: 64}); got != want {
+			t.Errorf("blur (%v,%v) pixel = %#v, want component-preserved %#v", deviation[0], deviation[1], got, want)
 		}
 	}
 }
