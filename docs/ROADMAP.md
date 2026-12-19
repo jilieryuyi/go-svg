@@ -19720,3 +19720,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Add/maintain one grouped viewport regression for percentage, keyword, and length forms against a non-zero viewBox reference box.
 - After runtime validation, proceed to nested Group transform composition (L2029); do not count authored-only equivalence as conformance acceptance.
+
+
+### L2029 — nested Group transform composition
+
+- Add one grouped raster equivalence regression comparing nested parent/child Group transforms with a single combined transform list inside ClipPath.
+- Keep non-uniform scaling in the fixture to expose axis/order mistakes; runtime validation and an independent renderer remain required before acceptance.
+- Next L2030 covers ClipPath transforms in nested SVG viewport/viewBox scopes.
