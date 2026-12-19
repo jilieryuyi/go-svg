@@ -49816,3 +49816,59 @@ func TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge(t *testing.T)
 		}
 	}
 }
+
+
+// L2100: partially transparent map pixels expose unassociated RGB channels
+// to DisplacementMap, while the A selector uses coverage directly.
+func TestSVGFilterDisplacementMapPartialAlphaChannelsAtFractionalScale(t *testing.T) {
+	var source strings.Builder
+	for x := 0; x < 9; x++ {
+		value := x * 24
+		fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+			x, value, value, value)
+	}
+
+	for _, tc := range []struct {
+		name, selector string
+		want            int
+	}{
+		{name: "red-unassociated", selector: "R", want: 84},
+		{name: "green-unassociated", selector: "G", want: 72},
+		{name: "blue-unassociated", selector: "B", want: 60},
+		{name: "alpha-coverage", selector: "A", want: 72},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+				<defs><filter id="partial-alpha-map" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="9" height="3" primitiveUnits="userSpaceOnUse">
+					<feFlood flood-color="#bf8040" flood-opacity="0.5"
+						x="3" y="0" width="2" height="3" result="partial-map"/>
+					<feDisplacementMap in="SourceGraphic" in2="partial-map" scale="2"
+						xChannelSelector="%s" yChannelSelector="G"/>
+				</filter></defs>
+				<g filter="url(#partial-alpha-map)">%s</g>
+			</svg>`, tc.selector, source.String())
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 9, 3
+			img, err := Render([]byte(svg), opts)
+			if err != nil {
+				t.Fatalf("Render %s selector with partial-alpha map: %v", tc.name, err)
+			}
+
+			// Outside [3,5), the named map is transparent black and its
+			// selected channel displaces by -1 pixel. Inside, RGB selectors
+			// observe #bf8040 as unassociated color despite alpha 128;
+			// A observes coverage 128/255. The source ramp rises by 24.
+			if got := img.RGBAAt(2, 1); got.A < 250 || got.R < 21 || got.R > 27 {
+				t.Errorf("transparent map exterior = %#v, want opaque gray 24 ±3", got)
+			}
+			got := img.RGBAAt(3, 1)
+			if got.A < 250 || got.R < uint8(tc.want-3) || got.R > uint8(tc.want+3) ||
+				got.G < uint8(tc.want-3) || got.G > uint8(tc.want+3) ||
+				got.B < uint8(tc.want-3) || got.B > uint8(tc.want+3) {
+				t.Errorf("%s partial-alpha sample = %#v, want opaque gray %d ±3",
+					tc.name, got, tc.want)
+			}
+		})
+	}
+}
