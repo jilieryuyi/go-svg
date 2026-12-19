@@ -1540,9 +1540,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return nil, renderErr
 		}
 		clipFilterSurface(paintSurface, region)
-		paintInputs[name] = paintSurface
-		if ownErr := invocation.ownSurface(paintSurface, releasePaint); ownErr != nil { releasePaint(); return nil, ownErr }
-		return paintSurface, nil
+		// Paint servers are rendered by renderNode in device coordinates. Keep
+		// that renderer contract, then cross the same bounded ownership boundary
+		// as other device inputs before exposing the paint to raster primitives.
+		rasterPaint, materializeErr := invocation.materializeDeviceInput(paintSurface)
+		releasePaint()
+		if materializeErr != nil {
+			return nil, materializeErr
+		}
+		paintInputs[name] = rasterPaint
+		return rasterPaint, nil
 	}
 	// BackgroundImage and BackgroundAlpha must resolve against one scope
 	// snapshot for the lifetime of this filter invocation. In particular, a
