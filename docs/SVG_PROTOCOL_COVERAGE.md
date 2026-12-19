@@ -13816,3 +13816,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Audited href-chain attribute precedence, whole-list primitive inheritance, cycle/depth validation, inherited `primitiveUnits`, explicit overrides, primitive subregion defaults, inverse coordinate mapping, objectBoundingBox transforms, and viewport clipping.
 - **Gap confirmed:** `filterRes` has no implementation or validation path. SVG 1.1 §15.5 requires one/two intermediate-image pixel dimensions; negative is an error, zero disables the referencing element, and fractional values truncate toward zero. It must be integrated into raster dimensions, primitive coordinate/sampling transforms, and final compositing—not merely accepted as an attribute. The attribute is legacy/removed from Filter Effects Level 1 but remains in this repository's SVG 1.1 target.
 - Status: inheritance/geometry source-audited; filterRes not implemented. Execution remains pending. Next L1931: implement bounded filterRes raster mapping and consolidated pixel regressions.
+
+
+## L1931 — filterRes parser and zero semantics
+
+- Implemented SVG 1.1 filterRes one/two-value parsing, finite/non-negative validation, truncation toward zero, integer overflow rejection, and inheritance-aware validation in `applySVGFilter`. Zero in either axis disables the referencing element.
+- Added table-driven coverage to the existing `filter_test.go` for single/two values, separators, truncation, signed/exponent values, zero, negatives, malformed input, non-finite values, and overflow.
+- **Partial only:** non-zero explicit `filterRes` is currently rejected as unsupported; intermediate raster sizing/resampling is not implemented. Do not count the SVG 1.1 clause as fully covered. Tests have not been executed. Next L1932: implement bounded intermediate raster dimensions and coordinate transforms.
