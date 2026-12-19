@@ -2254,3 +2254,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Specification basis: Filter Effects Level 1 §9.2 (SourceAlpha) and §9.4 (Filter region hard-clips primitive input images).
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2096:** isolate primitive-subregion clipping from Filter-region clipping for DisplacementMap's primary and secondary inputs.
+
+
+## L2096 — DisplacementMap primary input producer-subregion clipping
+
+- Added `TestSVGFilterDisplacementMapClipsPrimaryInputAtProducerSubregion` to the existing `filter_test.go`.
+- A grayscale SourceGraphic is passed through a named `feOffset` whose explicit primitive subregion is `[3,5)×[0,3)`. A later DisplacementMap uses that named result as `in` and a separate full-region black Flood as `in2`.
+- The black map samples one pixel left/up. Destination x=3 must sample transparent black beyond the primary producer subregion; x=4 samples the in-region gray value 72. Farther samples whose source coordinate is outside the producer region are checked transparent.
+- This isolates primary-input clipping; secondary-input clipping is intentionally not tested in this increment.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2097:** test secondary DisplacementMap input clipping with a full-region primary source.
