@@ -1392,3 +1392,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100% for the selected fallback paths; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime assertions 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** this increment checks href cycle/missing-target and invalid Pattern units only through FillPaint. It does not establish all Gradient invalid-unit behavior, StrokePaint parity, external references, CSS href resolution, or complete SVG paint-server conformance.
 - **Next L1983:** inspect Gradient invalid-unit fallback and Pattern invalid `patternContentUnits` through filterRes; add StrokePaint parity for the href failure cases where the filter input path differs, then continue rotation/shear/nonuniform-scale transformed-target coverage.
+
+### L1982 verification update
+
+- GitHub Actions push run [50464591335](https://github.com/jilieryuyi/go-svg/actions/runs/50464591335) failed before test execution in both Test and Vet.
+- Both commands report the known package-loading error: `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`.
+- The L1982 pixel assertions have not executed. This is recorded as an environment/repository import blocker, not a regression-test failure or pass. Continue protocol work per the user's instruction.
