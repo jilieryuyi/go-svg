@@ -4967,3 +4967,14 @@ The current implementation evaluates the 4x5 matrix in float64 in the selected i
 ### L2202 — linearRGB matrix regression expected-value correction
 
 The authored extended-input fixture represents unassociated sRGB red 2. Applying the sRGB transfer curve, the 0.2 matrix coefficient, the inverse transfer curve, and alpha premultiplication yields a red byte of 64, not 43. The expected value was corrected in filter_test.go (commit 567dc2502b16ee7dcfe419db3622364ee43cc789). This is arithmetic review only; execution and independent renderer verification remain pending.
+
+
+## L2232 — Supersede stale Lighting lattice implementation status
+
+- This entry corrects the earlier L2228 and L2231 statements that the production implicit-grid resampling pipeline was not implemented. Those statements were accurate at their historical checkpoint but are no longer current.
+- Current production dispatch in `filter.go` routes both `feDiffuseLighting` and `feSpecularLighting` through `newSVGFilterLightingSamplingLattice` and `renderSVGFilterLightingLatticeInternal`.
+- The shared path in `filter_lighting_geometry.go` and `filter_lighting_render.go` includes input alpha resampling, affine lattice coordinate mapping, Sobel evaluation on lattice neighbors, inverse-transpose normal mapping, device-space light/surface coordinates, SpotLight lattice sub-sampling, and output resampling to the active raster.
+- Omitted `kernelUnitLength` axes currently resolve to one active raster-pixel step along each transformed primitive-unit basis vector. The effective transform includes the filterRes raster mapping. Explicit positive axis values remain primitive-unit distances; parser state distinguishes explicit from omitted axes.
+- SVG 1.1 §15.14 allows implementations to use one intermediate offscreen pixel for the implicit sampling interval. The exact pixel-center/origin convention, affine edge/corner behavior, and output interpolation parity still require independent-renderer comparison. Implementation presence is not equivalent to conformance acceptance.
+- Existing consolidated `filter_test.go` cases cover implicit/equivalent-explicit spacing under affine transforms and anisotropic filterRes, explicit-unit preservation, lattice pixel centers, Sobel edge/corner support, negative/fractional origins, SpotLight subpixel sampling, and transactional resampling failures. These cases are authored but not runtime-verified.
+- **Evidence state:** production integration confirmed by source inspection; regression inventory confirmed; Go test/vet/race execution and independent-renderer comparison unverified; Lighting acceptance open.

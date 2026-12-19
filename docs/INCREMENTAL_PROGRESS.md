@@ -21,7 +21,7 @@ Last updated: 2026-12-20
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Runner availability blocked / unverified | Run #17709 (`50532375779`) for main HEAD `3018ef858e7ca5ace052fa5023f664ac033ff60e` is pending with zero jobs exposed. No Test/Vet step has started; inspect the next main run and its job logs before treating any code as verified. |
+| GitHub Actions | Runner availability blocked / unverified | Run #17711 (`50532463302`) for main HEAD `a0971f2fbe6fd61ab5f273355a8002525b93bb1f` remains pending with zero jobs exposed. No Test/Vet step has started; no failure log exists. |
 
 ## Latest increments
 
@@ -3511,3 +3511,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The next blocker is evidence: omitted-kernel-unit grid semantics and affine edge/corner behavior need independent-renderer comparison, and all authored regressions need actual execution.
 - Actions run #17709 (`50532375779`) for main HEAD `3018ef858e7ca5ace052fa5023f664ac033ff60e` remains pending with zero jobs. No Test/Vet result or failure log exists.
 - **Status:** production lattice integration present; regression source present; formatting/compile/full Go tests/vet/race/renderer parity/acceptance unverified. No SVG coverage percentage is increased.
+
+
+### L39 — Reconcile Lighting implicit-grid implementation and stale clause notes
+
+- Re-inspected the production call chain in `filter.go`, `filter_lighting_geometry.go`, and `filter_lighting_render.go`. Both Lighting primitives resolve effective kernel spacing, construct an affine lattice using the active raster transform, resample the alpha height map, evaluate the normative lattice Sobel neighborhood, transform normals/light positions, and resample the lighting output back.
+- For omitted axes, `svgFilterLightingKernelUnits` resolves one active raster-pixel step along each transformed primitive-unit basis vector using the effective transform (which includes `filterRes`). Explicit positive values remain primitive-unit distances. This is an implementation choice within the SVG 1.1 allowance for an intermediate offscreen pixel; independent renderer evidence is still required to validate pixel-center/origin and affine edge semantics.
+- Corrected the stale wording in the clause ledger by adding L2232, which supersedes the old L2228/L2231 statements that production lattice resampling was absent. Historical entries remain intact for audit traceability.
+- Reviewed existing `filter_test.go` coverage for implicit-vs-equivalent-explicit units under anisotropic `filterRes` and affine transforms, explicit primitive-unit preservation, affine pixel-center resampling, lattice Sobel normals, edge/corner support, negative/fractional origins, SpotLight subpixel sampling, and failure atomicity. No duplicate tests or files were added.
+- Latest observed Actions run #17711 (`50532463302`) is pending with zero jobs; no Go test or vet step has started. Do not treat it as pass/fail. This session has no working Go checkout, so local tests cannot be honestly reported.
+- **Status:** source path present; grouped regression source present; runtime/compile/vet/race/renderer parity/acceptance unverified. No global SVG coverage percentage change.
+- **Next:** obtain a completed Go Actions run; compare Lighting fixtures in an independent SVG renderer; then resolve any observed omitted-grid origin or edge discrepancies before closing the clause slice.
