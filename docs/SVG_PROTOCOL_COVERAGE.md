@@ -15377,3 +15377,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 
 - Preserved computed opacity in the Pattern-definition ancestry context so explicit `opacity: inherit` can resolve the immediate parent's computed value. Normal descendants remain non-inherited through `styleFor` reset semantics.
 - Added a grouped regression in existing `pattern_test.go`; runtime verification and independent renderer comparison remain pending.
+
+
+
+## L2162 — Pattern opacity inheritance boundary
+
+- Confirmed existing grouped coverage already tests nested Pattern opacity, ancestor Group opacity composition, and href-derived Pattern opacity inheritance/override.
+- Added one missing boundary regression in existing `pattern_test.go`: explicit `opacity: inherit` must use the immediate Group parent's computed initial value rather than a non-immediate ancestor's opacity.
+- Runtime validation and renderer comparison remain pending; Pattern acceptance remains open.
