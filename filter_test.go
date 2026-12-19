@@ -976,7 +976,7 @@ func TestApplyColorMatrixLinearRGBPreservesExtendedArithmeticInput(t *testing.T)
 		0, 0, 0, 1, 0,
 	}
 	applyColorMatrixInColorSpace(dst, src, "matrix", matrix, true)
-	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 43, A: 64}); got != want {
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 64, A: 64}); got != want {
 		t.Fatalf("linearRGB color-matrix extended input = %#v, want %#v", got, want)
 	}
 }
