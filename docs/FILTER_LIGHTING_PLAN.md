@@ -849,3 +849,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - The destination stores alpha-only height data (RGB is zero), preserving non-zero source origins and rotated/sheared sampling geometry.
 - Added grouped tests for affine pixel-center sampling and invalid/nil/mismatched surfaces.
 - **Status:** resampling primitive and tests added, but it is not yet wired into Diffuse/Specular renderers. The independent-lattice Sobel and output-resampling stages remain incomplete; execution pending.
+
+
+## L17 — Sobel normals on the affine Lighting lattice (2026-12-20)
+
+- Added a lattice-normal path that evaluates the existing normative Sobel kernel in lattice pixel coordinates, so interior/edge/corner selection follows the independent lattice bounds.
+- The lattice-space gradient is transformed into raster/device space using the inverse transpose of the lattice-to-raster affine basis. Sampling offsets and normal transformation are deliberately separated.
+- Added tests proving identity-lattice parity with the existing normal implementation and checking finite normalized normals for an affine rotated/sheared lattice, plus invalid geometry rejection.
+- **Status:** lattice normal primitive and tests added, not yet wired into Diffuse/Specular renderers. The lighting evaluation/output resampling stages remain incomplete; tests pending.
