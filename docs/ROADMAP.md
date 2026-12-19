@@ -20753,3 +20753,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The outer x-skew adds y to x. The correct composed map is `x=30+40u+20v`, `y=20+20v`; previous notes that used x-origin 10 omitted the skew contribution from the target bbox y-origin.
 - Restored L2174 expected bounds to `(55,25)-(80,30)` and L2175 final clipped bounds to `(56,26)-(70,29)`.
 - Do not mark either as verified until tests execute successfully.
+
+
+## L2176 — validation gate before more geometry cases
+
+- Audited the current implementation and existing tests instead of adding another overlapping case.
+- Confirmed the intended order in code: clip input to filter/viewport, inverse-map all four corners, fill omitted x/y/width/height independently, forward-map all four output corners, outward-round and clip.
+- Existing tests cover the affine inverse helper's axis-aligned/rotation/skew/singular paths and related negative/fractional transformed filter bounds.
+- L2173–L2175 are still unexecuted. Next milestone is test execution, not further speculative expected rectangles.

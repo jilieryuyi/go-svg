@@ -378,3 +378,13 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - L2174 input `(45,25)-(60,30)` inverse-maps to `u=[0.125,0.625]`, `v=[0.25,0.5]`. With explicit x=0.5 and inherited y=0.25, width=0.5, height=0.25, the output is `(55,25)-(80,30)`.
 - L2175 clipped input `(50,26)-(60,29)` inverse-maps to `u=[0.275,0.6]`, `v=[0.3,0.45]`. The forward output is `(56,26)-(72,29)` and filter clipping yields `(56,26)-(70,29)`.
 - Test expectations and comments have been restored to these matrix-consistent values. All remain authored-only pending actual test execution; no conformance pass is claimed.
+
+
+## L2176 audit checkpoint — validation before further geometry expansion
+
+- Re-inspected `svgFilterPrimitiveRegion`: it intersects the filter region with the viewport, intersects the input/default region with that clipped filter region before inverse mapping, applies only omitted primitive components from the inverse-mapped bounds, then forward-maps the primitive rectangle and clips its final device bounds.
+- Re-inspected `filterPrimitiveDefaultBounds`: all four corners of the clipped device rectangle are mapped through the affine inverse; this is necessary for rotated and skewed transforms.
+- Existing grouped tests already cover axis-aligned, rotated, skewed, non-invertible and extreme inverse cases, plus negative/fractional transformed dependency regions. Avoid adding duplicate coverage.
+- The L2173–L2175 cases remain authored but unexecuted. Their expected values have been independently recomputed from the actual composed affine maps; they are not counted as verified.
+- CI runs for consecutive main commits remain queued with no runner/job steps or logs. The local container also cannot resolve GitHub, so no local checkout or Go test execution was possible in this session.
+- **Gate:** do not add further hand-derived transform cases or change production code until an actual test execution is available. Next work is to restore a runnable validation path, run focused tests and `go test ./...`, then address any concrete failure.

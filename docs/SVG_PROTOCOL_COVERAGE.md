@@ -15475,3 +15475,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - L2174 inverse bounds: `u=[0.125,0.625]`, `v=[0.25,0.5]`; expected output `(55,25)-(80,30)`.
 - L2175 inverse bounds after input/filter intersection: `u=[0.275,0.6]`, `v=[0.3,0.45]`; pre-clip output `(56,26)-(72,29)`, final clipped output `(56,26)-(70,29)`.
 - Earlier notes omitting the skew's `c*y` term are superseded. Tests remain pending execution.
+
+
+## L2176 audit checkpoint — inverse mapping and clipping order
+
+- Source audit confirms filter-region/viewport intersection occurs before the default input subregion is inverse-mapped.
+- `filterPrimitiveDefaultBounds` inverse-maps all four corners and builds the primitive-space AABB; final primitive bounds are transformed forward and clipped to the filter region.
+- Existing tests cover axis-aligned, rotated, skewed and singular transforms, plus negative/fractional transformed regions. L2173–L2175 remain authored-only until executed.
+- No 100% conformance claim is made. CI queue and lack of local network prevent runtime confirmation at this checkpoint.
