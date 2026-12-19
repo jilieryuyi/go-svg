@@ -5313,3 +5313,132 @@ func svgFilterRasterTileInputRegion(context svgFilterSurfaceContext, inputName s
 	}
 	return filterTileInputRegion(inputName, currentRaster, filterRaster, resultRaster)
 }
+
+
+// svgFilterRasterInvocation owns every surface and region participating in one
+// filterRes execution. Named results remain live until Close because later
+// primitives may reference an earlier result after current has advanced.
+type svgFilterRasterInvocation struct {
+	context       svgFilterSurfaceContext
+	budget        *temporarySurfaceBudget
+	source        *image.RGBA
+	sourceAlpha   *image.RGBA
+	current       *image.RGBA
+	currentRegion image.Rectangle
+	results       map[string]*image.RGBA
+	resultRegions map[string]image.Rectangle
+	releases      []func()
+	primitiveCount int
+	closed        bool
+}
+
+func newSVGFilterRasterInvocation(context svgFilterSurfaceContext, sourceDevice *image.RGBA, budget *temporarySurfaceBudget) (*svgFilterRasterInvocation, error) {
+	if budget == nil {
+		return nil, fmt.Errorf("nil temporary surface budget for SVG filter invocation")
+	}
+	if context.deviceBounds.Empty() || context.rasterBounds().Empty() {
+		return nil, fmt.Errorf("invalid SVG filter invocation bounds")
+	}
+	invocation := &svgFilterRasterInvocation{
+		context: context,
+		budget: budget,
+		results: make(map[string]*image.RGBA),
+		resultRegions: make(map[string]image.Rectangle),
+	}
+	if sourceDevice == nil {
+		return invocation, nil
+	}
+	source, release, err := materializeSVGFilterRasterInput(context, sourceDevice, budget)
+	if err != nil {
+		return nil, err
+	}
+	invocation.source = source
+	invocation.current = source
+	invocation.currentRegion = context.rasterBounds()
+	invocation.releases = append(invocation.releases, release)
+	return invocation, nil
+}
+
+// Lookup follows the SVG filter input rules for the invocation-owned inputs.
+// An unresolved/forward result name falls back to the preceding result.
+func (invocation *svgFilterRasterInvocation) lookup(name string) (*image.RGBA, error) {
+	if invocation == nil || invocation.closed {
+		return nil, fmt.Errorf("SVG filter raster invocation is closed")
+	}
+	name = strings.TrimSpace(name)
+	if name == "" || name == "SourceGraphic" {
+		return invocation.source, nil
+	}
+	if name == "SourceAlpha" {
+		if invocation.source == nil {
+			return nil, fmt.Errorf("SVG filter SourceAlpha requires SourceGraphic")
+		}
+		if invocation.sourceAlpha != nil {
+			return invocation.sourceAlpha, nil
+		}
+		alpha, release, err := allocateSVGFilterRasterSurface(invocation.context, invocation.budget)
+		if err != nil {
+			return nil, err
+		}
+		for y := alpha.Bounds().Min.Y; y < alpha.Bounds().Max.Y; y++ {
+			for x := alpha.Bounds().Min.X; x < alpha.Bounds().Max.X; x++ {
+				src := invocation.source.PixOffset(x, y)
+				dst := alpha.PixOffset(x, y)
+				alpha.Pix[dst+3] = invocation.source.Pix[src+3]
+			}
+		}
+		invocation.sourceAlpha = alpha
+		invocation.releases = append(invocation.releases, release)
+		return alpha, nil
+	}
+	if result := invocation.results[name]; result != nil {
+		return result, nil
+	}
+	return invocation.current, nil
+}
+
+// CommitPrimitive transfers ownership of a completed raster surface to the
+// invocation and advances CURRENT plus the optional named result atomically.
+func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA, region image.Rectangle, resultName string, release func()) error {
+	if invocation == nil || invocation.closed {
+		return fmt.Errorf("SVG filter raster invocation is closed")
+	}
+	if surface == nil || release == nil || surface.Bounds() != invocation.context.rasterBounds() {
+		return fmt.Errorf("invalid SVG filter primitive raster result")
+	}
+	region = region.Intersect(invocation.context.rasterBounds())
+	if region.Empty() {
+		return fmt.Errorf("empty SVG filter primitive raster region")
+	}
+	if invocation.primitiveCount >= 32 {
+		return ErrDocumentTooComplex
+	}
+	// No state is changed until every validation above has succeeded.
+	invocation.releases = append(invocation.releases, release)
+	invocation.current = surface
+	invocation.currentRegion = region
+	invocation.primitiveCount++
+	if resultName = strings.TrimSpace(resultName); resultName != "" {
+		invocation.results[resultName] = surface
+		invocation.resultRegions[resultName] = region
+	}
+	return nil
+}
+
+// Close releases invocation-owned surfaces in reverse allocation order.
+// It is safe to call more than once.
+func (invocation *svgFilterRasterInvocation) Close() {
+	if invocation == nil || invocation.closed {
+		return
+	}
+	invocation.closed = true
+	for i := len(invocation.releases) - 1; i >= 0; i-- {
+		invocation.releases[i]()
+	}
+	invocation.releases = nil
+	invocation.source = nil
+	invocation.sourceAlpha = nil
+	invocation.current = nil
+	invocation.results = nil
+	invocation.resultRegions = nil
+}
