@@ -3899,3 +3899,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `09a4c6b5efdc50d346cdf35f1f882a01ec086f90`. No new test file added.
 - This is source hygiene/compile-risk cleanup, not morphology protocol acceptance. Exact-head GitHub Actions validation is pending; no Go Test/Vet pass is claimed.
 - Next: validate the new head, then continue transformed-kernel, infinite-input, and primitive-region semantics for `feMorphology`.
+
+
+### L1972 — feMorphology affine-kernel contract regression (2026-12-20)
+
+- Added focused cases to the existing `filter_test.go` module: identity, non-uniform scale, axis reflection, quarter-turn with isotropic and anisotropic radii, and shear.
+- The tests pin the current fail-closed contract: axis-aligned transforms scale the rectangular radii; rotated/sheared morphology kernels return `ErrUnsupportedTransform`. A quarter-turn is rejected even for equal radii because a rectangular morphology neighborhood is not rotation-invariant (unlike an isotropic Gaussian).
+- Commit: `2ab35cb07aa053043a2c146355e714dea0bbdee2`. No new test file created.
+- Validation: authored, not yet executed. Keep the feature marked partial until Go Test/Vet and independent-renderer semantics are verified.
