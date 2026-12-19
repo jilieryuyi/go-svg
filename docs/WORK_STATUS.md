@@ -80,10 +80,12 @@ L2080: added `TestSVGFilterResampleCompositeBlendDefaultLinearRGBAlpha` to the e
 
 L2082: corrected the L2080 translucent-pixel assertion after tracing the public `Render` return type. `Render` returns `*image.RGBA`, whose RGB bytes are alpha-premultiplied; the approximately 142 value is the straight sRGB channel, while the stored channel at alpha 0.75 is approximately 107. Updated the expected stored-channel range to 105–109 and made the distinction explicit in the test comment/error. Analytical calculation using the implementation transfer functions gives approximately 106.82 stored channel and alpha 191. This is a test-expectation correction from source/API semantics, not a runtime test result.
 
+L2083: added `TestSVGFilterBlendPrimitiveColorInterpolationOverridesFilter` in the existing filter-region test file. The Filter resource explicitly sets `color-interpolation-filters="sRGB"`, while its `feBlend` primitive explicitly sets `linearRGB`; two overlapping opaque mid-gray inputs use screen mode. The assertion expects encoded sRGB channels near 167, proving the primitive-level value takes precedence over the inherited Filter value (sRGB-space output would be near 191). This is source-informed regression coverage; it has not been executed.
+
 ## Next queue
 
-1. L2074: execute root-package focused tests for L2069, L2072, L2075, L2077, and corrected L2080 in an environment with repository checkout/network access; do not route through the currently broken cmd/svg2image package.
-2. L2081: independently verify L2077 and L2080 default linearRGB outputs (opaque and translucent mid-gray) plus L2075 explicit-sRGB overlap; record renderer/version and observed pixels.
+1. L2074: execute root-package focused tests for L2069, L2072, L2075, L2077, and corrected L2080 and L2083 in an environment with repository checkout/network access; do not route through the currently broken cmd/svg2image package.
+2. L2081: independently verify L2077 and L2080 default linearRGB outputs (opaque and translucent mid-gray), L2083 primitive-level linearRGB override, plus L2075 explicit-sRGB overlap; record renderer/version and observed pixels.
 3. Run `go test ./...`, `go vet ./...`, and independent-renderer comparisons before formal acceptance. Keep the known cmd/svg2image CI failure separate from root-package test status.
 
 ## Scope and reporting
