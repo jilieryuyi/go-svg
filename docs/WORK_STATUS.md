@@ -81,3 +81,9 @@ Last updated: 2026-12-20
 - **Status:** source change and grouped regression committed; gofmt/compiler/focused test/full suite/vet/race/independent renderer comparison are not yet executed. Acceptance remains pending; no coverage percentage is increased.
 - CI: prior Actions runs repeatedly stayed pending or were cancelled with zero jobs. Check the new head's run; if no runner job appears, treat this as infrastructure blockage, not a code pass/failure. Local clone/test was attempted but this execution environment cannot resolve github.com.
 - Next: execute the zero-alpha matrix regression and the arithmetic → matrix → component-transfer public-render chain; then full `go test ./...`, `go vet ./...`, race tests, and reference-renderer parity. Keep all Filter Effects tests grouped in `filter_test.go`.
+
+## L2205 — ComponentTransfer can reveal zero-alpha arithmetic RGB (2026-12-20)
+
+- Added a paired sRGB/linearRGB regression in the existing `filter_test.go` for a valid arithmetic intermediate containing non-zero RGB with zero alpha, followed by an alpha transfer that raises alpha to one.
+- The test asserts that the stored RGB survives the transfer and becomes visible when the output alpha changes. This locks down the existing extended-intermediate handling; no production change or new test file was needed.
+- Test commit: `c40d354e3580db0cf8f7505987805980d223f942`. Status: authored/committed; formatting, compilation, execution, full suite, vet/race, and independent renderer parity remain unverified. Do not increase accepted coverage.
