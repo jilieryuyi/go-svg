@@ -102,7 +102,7 @@ func validateSVGFilterLightingSampling(surfaceScale, kernelUnitX, kernelUnitY fl
 }
 
 func validateSVGFilterSpotLight(spotExponent float64, limitingCone *float64, light, target svgFilterVector3) error {
-	if !finiteMatrixValue(spotExponent) || spotExponent < 1 || spotExponent > 128 {
+ 	if !finiteMatrixValue(spotExponent) {
 		return fmt.Errorf("invalid SVG spot-light focus exponent")
 	}
 	if limitingCone != nil && (!finiteMatrixValue(*limitingCone) || *limitingCone < 0 || *limitingCone > 180) {
@@ -204,7 +204,7 @@ func svgFilterPointLightDirection(light, surface svgFilterVector3) (svgFilterVec
 // The factor is zero outside the forward hemisphere or an optional limiting
 // cone, and follows the SVG spot focus exponent inside the cone.
 func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExponent float64, limitingConeAngle *float64) (float64, error) {
-	if !finiteMatrixValue(focusExponent) || focusExponent < 1 || focusExponent > 128 {
+ 	if !finiteMatrixValue(focusExponent) {
 		return 0, fmt.Errorf("invalid SVG spot-light focus exponent")
 	}
 	axis, _, ok := svgFilterVectorDirection(target, light)
