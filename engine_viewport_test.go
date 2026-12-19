@@ -20722,3 +20722,58 @@ func TestClipPathResourceAndChildClipPathsIntersect(t *testing.T) {
 		}
 	})
 }
+
+
+// L2009: SVG 1.1 clipPath child use elements must directly reference a
+// basic shape/path/text element. Missing and indirect references are rejected;
+// a valid direct reference that recursively clips itself must fail closed.
+func TestClipPathUseDirectReferenceValidationAndRecursion(t *testing.T) {
+	t.Run("rejects missing and indirect references", func(t *testing.T) {
+		cases := []struct {
+			name, defs, href string
+		}{
+			{name: "missing target", href: "#missing"},
+			{name: "group target", defs: `<g id="group"><rect width="4" height="4"/></g>`, href: "#group"},
+			{name: "nested use target", defs: `<rect id="shape" width="4" height="4"/><use id="alias" href="#shape"/>`, href: "#alias"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+					<defs>` + tc.defs + `
+						<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+							<use href="` + tc.href + `"/>
+						</clipPath>
+					</defs>
+					<rect width="8" height="6" fill="red" clip-path="url(#clip)"/>
+				</svg>`)
+				_, err := Render(src, Options{Width: 8, Height: 6})
+				if !errors.Is(err, ErrUnsupportedElement) {
+					t.Fatalf("Render(invalid clipPath use href=%q) error = %v, want ErrUnsupportedElement", tc.href, err)
+				}
+			})
+		}
+	})
+
+	t.Run("direct reference recursion fails closed", func(t *testing.T) {
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+			<defs>
+				<rect id="shape" width="8" height="6" clip-path="url(#clip)"/>
+				<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+					<use href="#shape"/>
+				</clipPath>
+			</defs>
+			<rect width="8" height="6" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 8, Height: 6})
+		if err != nil {
+			t.Fatalf("Render(recursive direct clipPath use): %v", err)
+		}
+		for y := 0; y < img.Bounds().Dy(); y++ {
+			for x := 0; x < img.Bounds().Dx(); x++ {
+				if got := img.RGBAAt(x, y); got.A != 0 {
+					t.Fatalf("recursive clipPath use painted at (%d,%d): %#v; want transparent output", x, y, got)
+				}
+			}
+		}
+	})
+}
