@@ -810,3 +810,14 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Added the L1880 checklist to `SVG_PROTOCOL_COVERAGE.md`.
 
 **Progress:** regression authored 100%; runtime execution pending; independent browser comparison pending.
+
+
+## L1881 — SVG reference-scope cleanup after callback errors
+
+- Inspected the shared `renderWithSVGReferenceStack` / `enterSVGReferenceStackWithBudget` cleanup path.
+- Added a regression that injects a callback error and checks both the per-reference map and render-wide `activeReferenceScopes` counter are restored.
+- The same test retries the same key after failure to ensure the stale reference does not cause a false cycle.
+- Added a separate idempotent-release regression for the budget-aware scope helper.
+- Reused `temporary_surface_budget_test.go`; no new test file.
+
+**Progress:** regression authored 100%; runtime execution pending; independent browser comparison is not applicable to this internal cleanup invariant.
