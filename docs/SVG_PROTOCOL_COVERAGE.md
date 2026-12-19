@@ -15012,3 +15012,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds` to the existing filter tests.
 - Asserts exact expected raster rectangles for identity/integer edges, translated non-uniform scaling with fractional edges, horizontal reflection, and viewport clipping. The expectations are derived from transformed rectangle corners, outward floor/ceil coverage, and viewport intersection—not from comparing two renderer paths.
 - **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
+
+
+## L2115 — Rendered alpha coverage at transformed filter-region edges
+
+- Added `TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha` in the existing `filter_test.go`.
+- Exercises public `Render` with fractional user-space filter bounds under translated non-uniform scaling and horizontal reflection. It checks opaque alpha for every pixel inside the expected outward-rounded half-open raster bounds and transparent alpha outside.
+- This adds rendered-pixel evidence to the direct geometry assertions in L2114; the source rectangle covers the viewport so the observed edge is attributable to filter clipping.
+- **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
