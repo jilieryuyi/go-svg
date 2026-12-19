@@ -399,3 +399,11 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - `background_test.go`: separated the nested-loop closing brace from the following pixel-budget assertion; the previous same-line token sequence was invalid Go syntax.
 - Fix commits: `5fe98351f561d8992e510a6cf186983272b94a00`, `ce7dc1c1f9bcce37021ac93cb0de41770da58735`, `968e0f8b09c504960c2ea0a4fcc68a2b352f783a`.
 - These fixes address the exact compiler diagnostics in the retrieved failed run. The new current-head CI must still pass before marking validation complete; no local test execution is claimed here.
+
+## Repository-wide Go syntax repair follow-up (2026-12-20)
+
+- Further inspection of failed CI logs uncovered additional malformed Go source outside the morphology work: CSS escape rune literals and a duplicated `feMerge` switch fragment in `filter.go`; concatenated statements and malformed loop structure in `engine.go`; and a malformed nested clip fixture in `clip_test.go`.
+- Repaired the CSS escape rune literals and removed the duplicated switch fragment. Reconstructed `fillSubpaths` with explicit nested supersampling loops, restored `floatBounds.height` finite-value handling, and repaired the `preserveAspectRatio` horizontal/vertical alignment statement boundaries.
+- Repaired the nested clip viewport fixture using an explicitly nested composite literal.
+- Relevant commits: `dd549a6`, `f361a05`, `3a3ea9a` (plus earlier targeted scanner/fixture repairs).
+- This is a compile-recovery effort only; SVG conformance status is unchanged. Exact current-head Actions run `50552983110` is queued/pending and has not yet validated these repairs.
