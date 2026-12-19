@@ -4549,3 +4549,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added integration regressions for clipPath, Mask, Filter, Marker, and feImage to ensure references honor the final document ID target.
 - Four consumers assert that a later non-resource element prevents an earlier resource from remaining reachable; feImage asserts that the later duplicate target is actually sampled.
 - The tests are in existing module test files. Runtime and normative acceptance remain pending.
+
+
+## L2153 — same-type duplicate resource replacement
+
+- Added tests proving the final same-type duplicate target is used for clipPath geometry, Mask content, Filter primitives, and Marker content.
+- Existing Gradient and Pattern coverage already checks final duplicate target selection and derived-resource inheritance.
+- Runtime verification and normative acceptance remain pending.
