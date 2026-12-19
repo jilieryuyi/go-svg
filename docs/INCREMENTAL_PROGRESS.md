@@ -1685,3 +1685,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2027:** cover non-zero viewBox origin with default `transform-box: view-box`, ensuring percentage transform-origin resolves from the active viewBox dimensions and its origin translation is applied exactly once.
 
+
+
+## L2027 — ClipPath default viewBox reference with non-zero origin
+
+- Added `TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin` in the existing `engine_viewport_test.go`.
+- The fixture uses a non-zero viewBox origin and percentage transform-origin, then compares the full raster with an equivalent explicit matrix around the computed viewBox center.
+- This extends L2026 from zero-origin viewport coordinates to signed/non-zero viewBox coordinates.
+- **Status:** source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2028:** test transform-origin keyword and length forms against equivalent percentage coordinates on the same viewBox reference box, then continue ClipPath transform/resource composition.
+
