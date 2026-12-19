@@ -3867,3 +3867,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - It checks the deque's clipped dilation windows and transparent-outside erosion rule, including the large-radius fast path, against a simple direct scan.
 - Commit: `1aefc6b84a00b1b1eefcc5894b8b73d7df45941e`. No new test file or production change.
 - Validation remains authored/unverified; exact-head Actions Test/Vet still required.
+
+### L1970 follow-up — full RGBA rectangular morphology oracle (2026-12-20)
+
+- Added a direct 2D rectangular-window oracle test in existing `filter_test.go`, separate from the deque-specific oracle. It checks the whole horizontal-plus-vertical RGBA pass.
+- Includes non-zero-origin images, small and degenerate dimensions, independent X/Y radii, both operators, premultiplied channel samples, and transparent out-of-bounds neighborhoods.
+- Commit: `449b581de95f1491c8fc2fce16bee8f9fbbf379e`. No production code changed and no new test file created.
+- Validation state: authored/unverified; exact-head Actions result required.
