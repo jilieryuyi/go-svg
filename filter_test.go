@@ -49902,11 +49902,7 @@ func TestSVGFilterDisplacementMapPrimitiveColorInterpolationOverridesFilter(t *t
 		if err != nil {
 			t.Fatalf("Render filter=%s primitive=%s: %v", filterSpace, primitiveSpace, err)
 		}
-		rgba, ok := img.(*image.RGBA)
-		if !ok {
-			t.Fatalf("Render returned %T, want *image.RGBA", img)
-		}
-		return rgba
+		return img
 	}
 
 	for _, tc := range []struct {
