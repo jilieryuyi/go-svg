@@ -1503,3 +1503,20 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
 - Existing GitHub Actions package-loading failure remains non-blocking under the user's instruction and is not counted as a test result.
+
+
+## L1990 — preserveAspectRatio meet letterboxing at filterRes Pattern input
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportMeetLetterboxing` to the existing `filter_test.go`.
+- Uses a 12x8 nested SVG viewport with a 6x2 viewBox and `preserveAspectRatio="xMidYMid meet"`; the expected content is a centered 12x4 rectangle.
+- Compares the complete nested-viewport output against the manually flattened 12x4 geometry under positive-filterRes Pattern FillPaint.
+- Adds explicit transparency assertions in the top and bottom letterbox bands.
+- This covers one meet/alignment/aspect-ratio case only; it does not establish all alignment keywords, slice behavior, or nested viewport overflow policy.
+- No production change was made; this increment is a targeted regression probe for viewBox fitting and Pattern paint-input coordinates.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L1991:** cover `preserveAspectRatio="xMaxYMax meet"` with the same mismatched aspect ratio; verify the content is bottom/right aligned and the top/left letterbox bands remain transparent.
+
+### L1990 verification update
+
+- Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
+- Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
