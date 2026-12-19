@@ -14484,3 +14484,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Uses a target rectangle offset from the origin and fractional clip geometry to verify that objectBoundingBox coordinates map through the target's geometric bounds.
 - Checks pixels inside the mapped central half and outside all four sides.
 - **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer/specification comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2019 — Transformed target with objectBoundingBox ClipPath
+
+- Added `TestClipPathObjectBoundingBoxMapsThroughTargetTranslation` to the existing `engine_viewport_test.go`.
+- Combines a non-square target rectangle, fractional objectBoundingBox clip geometry, and a target-level translation.
+- Checks that clipping follows the transformed target rather than remaining at the untransformed document coordinates.
+- **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer/specification comparison 0%; acceptance 0%. Runtime-unverified.
