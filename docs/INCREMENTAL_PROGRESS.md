@@ -2971,3 +2971,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Next:** inspect the exact transformed-position behavior and test identity/non-identity transforms; validate L2193–L2201 together.
 
 - **CI recheck after L2201:** push run #17399 (`50514687262`, HEAD `9b33099`) is still `queued`; its `test` job has no steps or logs yet. This is not a pass. Earlier queued runs #17396–#17398 are also not evidence of test success.
+
+
+## 2026-12-20 — L2202 transformed unrestricted lighting coordinates
+
+- **Finding:** L2201 removed the parser's arbitrary numeric cap for finite PointLight/SpotLight coordinates. Forward rendering then maps their XY positions through the effective primitiveUnits affine transform. The contract must distinguish finite source coordinates that remain representable after transformation from values whose transformed result overflows float64.
+- **Implementation review:** both diffuse and specular paths transform PointLight/SpotLight XY coordinates before validating the resulting light position; SpotLight target XY coordinates follow the same transform and are validated through target-direction construction. Z remains in the filter's lighting coordinate system. No production defect was confirmed in this review.
+- **Regression:** commit `128cd53` adds one grouped test in the existing `filter_test.go`: PointLight and SpotLight with finite coordinates at 1e308 must pass under identity transform for both diffuse and specular rendering; a scale-2 transform that makes transformed XY unrepresentable must fail safely. No new test file.
+- **Plan status:** implementation review 100%; regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; independent renderer comparison 0%; acceptance 0%.
+- **CI:** the latest observed main push run before this regression was #17400 (`50514801070`, HEAD `aa53800`), queued with no completed job evidence. Check the new test commit's push run; queued is not a pass.
+- **Next:** verify the L2202 regression against the actual CI result; then audit transformed SpotLight target coordinates separately (including finite-to-infinite affine overflow), followed by the combined L2193–L2202 Lighting regression suite.
