@@ -54877,3 +54877,21 @@ func TestSVGFilterMorphologyRejectsDeviceRadiusOverLimit(t *testing.T) {
 		t.Fatal("device-space morphology radius 34 should exceed the implementation limit")
 	}
 }
+
+
+func TestSVGFilterMorphologyObjectBoundingBoxPrimitiveUnits(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10"><defs><filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="objectBoundingBox" x="2" y="2" width="8" height="6"><feMorphology operator="dilate" radius="0.25 0.5"/></filter></defs><rect x="4" y="4" width="4" height="2" fill="red" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 10
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() with objectBoundingBox primitiveUnits: %v", err)
+	}
+	// The 4×2 target bbox maps primitive radii (0.25, 0.5) to
+	// (1, 1) user/device pixels. Both the left and top edges must expand.
+	for _, point := range []image.Point{{3, 5}, {5, 3}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A == 0 || got.R < 200 {
+			t.Fatalf("objectBoundingBox morphology boundary at %v = %#v, want expanded red", point, got)
+		}
+	}
+}
