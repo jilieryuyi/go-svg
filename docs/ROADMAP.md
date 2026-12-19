@@ -19820,7 +19820,7 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Checks full-raster equivalence and samples the viewport boundaries, covering target-bounds mapping separately from the physical overflow clip.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
 
-- Next L2044: isolate objectBoundingBox Mask region mapping from content mapping, including percentage/default region behavior and target bounds after nested viewBox mapping.
+- Next L2045: verify percentage and default objectBoundingBox Mask region coordinates, including fractional edge coverage and zero/negative extents.
 
 
 ### L2043 — objectBoundingBox Mask under ancestor transform
@@ -19828,4 +19828,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added `TestNestedSVGObjectBoundingBoxMaskComposesWithAncestorTransform` to `engine_viewport_test.go`.
 - Uses a non-origin, non-square target geometry and fractional objectBoundingBox region/content under ancestor translation and rotation.
 - Compares the nested SVG with an equivalent flattened target and explicit physical viewport ClipPath using full-raster equality.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2044 — independent Mask region/content units through nested viewBox
+
+- Added `TestNestedSVGMaskRegionAndContentUnitsMapIndependentlyThroughViewBox` to `engine_viewport_test.go`.
+- Two subtests isolate `maskUnits="objectBoundingBox"` with userSpaceOnUse content, and userSpaceOnUse region with `maskContentUnits="objectBoundingBox"`.
+- Uses a non-origin nested viewBox and non-square geometry; each nested result is compared pixel-for-pixel with equivalent geometry and user-space coordinates in the outer document.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.

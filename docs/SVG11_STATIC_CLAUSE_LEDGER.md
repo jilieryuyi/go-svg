@@ -4204,3 +4204,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: objectBoundingBox Mask region and content mappings remain attached to the target geometric bounding box when the nested SVG is transformed by its ancestors; the physical viewport clip is transformed consistently but does not redefine the target bounds.
 - Added a full-raster equivalence regression with fractional bbox coordinates, asymmetric target geometry, ancestor translation/rotation, and an explicit viewport clip in the flattened reference.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2044 — independent Mask region and content coordinate systems
+
+- Clause focus: `maskUnits` and `maskContentUnits` independently select the Mask region and Mask content coordinate systems; an objectBoundingBox mapping in one must not implicitly change the other. Nested viewBox mapping must be applied consistently.
+- Added separate full-raster equivalence subtests for objectBoundingBox region/userSpaceOnUse content and userSpaceOnUse region/objectBoundingBox content.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.

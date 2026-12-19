@@ -22257,3 +22257,59 @@ func TestNestedSVGObjectBoundingBoxMaskComposesWithAncestorTransform(t *testing.
 		t.Fatal("objectBoundingBox Mask region/content were not composed with the ancestor transform and nested viewport like the flattened target")
 	}
 }
+
+
+// L2044: isolate objectBoundingBox Mask region mapping from content mapping
+// on geometry inside a nested SVG with a non-origin viewBox. Each subtest
+// changes exactly one coordinate system and compares against the equivalent
+// geometry expressed in the outer document's user space.
+func TestNestedSVGMaskRegionAndContentUnitsMapIndependentlyThroughViewBox(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<mask id="nested-region-bbox" maskUnits="objectBoundingBox" maskContentUnits="userSpaceOnUse"
+					x="0.25" y="0.2" width="0.5" height="0.6" mask-type="alpha">
+					<rect x="12" y="22" width="10" height="5" fill="white"/>
+				</mask>
+				<mask id="flat-region-bbox" maskUnits="objectBoundingBox" maskContentUnits="userSpaceOnUse"
+					x="0.25" y="0.2" width="0.5" height="0.6" mask-type="alpha">
+					<rect x="24" y="14" width="20" height="10" fill="white"/>
+				</mask>
+				<mask id="nested-content-bbox" maskUnits="userSpaceOnUse" maskContentUnits="objectBoundingBox"
+					x="12" y="22" width="10" height="5" mask-type="alpha">
+					<rect x="0.25" y="0.2" width="0.5" height="0.6" fill="white"/>
+				</mask>
+				<mask id="flat-content-bbox" maskUnits="userSpaceOnUse" maskContentUnits="objectBoundingBox"
+					x="24" y="14" width="20" height="10" mask-type="alpha">
+					<rect x="0.25" y="0.2" width="0.5" height="0.6" fill="white"/>
+				</mask>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	t.Run("objectBoundingBox region with userSpaceOnUse content", func(t *testing.T) {
+		nested := render(`<svg x="20" y="10" width="60" height="40" viewBox="10 20 30 20" preserveAspectRatio="none">
+			<rect x="12" y="22" width="10" height="5" fill="red" mask="url(#nested-region-bbox)"/>
+		</svg>`)
+		flattened := render(`<rect x="24" y="14" width="20" height="10" fill="red" mask="url(#flat-region-bbox)"/>`)
+		if !bytes.Equal(nested.Pix, flattened.Pix) {
+			t.Fatal("objectBoundingBox Mask region did not map independently of userSpaceOnUse content through the nested viewBox")
+		}
+	})
+
+	t.Run("userSpaceOnUse region with objectBoundingBox content", func(t *testing.T) {
+		nested := render(`<svg x="20" y="10" width="60" height="40" viewBox="10 20 30 20" preserveAspectRatio="none">
+			<rect x="12" y="22" width="10" height="5" fill="red" mask="url(#nested-content-bbox)"/>
+		</svg>`)
+		flattened := render(`<rect x="24" y="14" width="20" height="10" fill="red" mask="url(#flat-content-bbox)"/>`)
+		if !bytes.Equal(nested.Pix, flattened.Pix) {
+			t.Fatal("objectBoundingBox Mask content did not map independently of userSpaceOnUse region through the nested viewBox")
+		}
+	})
+}
