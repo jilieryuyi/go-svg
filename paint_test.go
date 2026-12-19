@@ -5793,3 +5793,38 @@ func TestSVGUseShadowTreeInheritsHostCurrentColorPerInstance(t *testing.T) {
 	}
 	if painted == 0 { t.Fatal("use shadow-tree baseline produced no visible pixels") }
 }
+
+// L1896: a valid all-zero dash list computes to an undashed stroke and must
+// override, rather than be discarded in favor of, an inherited dash pattern.
+func TestSVGStrokeAllZeroDashArrayOverridesInheritedPattern(t *testing.T) {
+	render := func(declaration string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12" viewBox="0 0 36 12">
+			<g fill="none" stroke="black" stroke-width="4" stroke-linecap="butt"
+				stroke-dasharray="4 4">
+				<path d="M2 6 H34" ` + declaration + `/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(%q): %v", declaration, err)
+		}
+		return img
+	}
+	solid := render(`stroke-dasharray="none"`)
+	for _, tc := range []struct {
+		name, declaration string
+	}{
+		{name: "single zero", declaration: `stroke-dasharray="0"`},
+		{name: "even zero list", declaration: `stroke-dasharray="0 0"`},
+		{name: "odd zero list", declaration: `stroke-dasharray="0 0 0"`},
+		{name: "style attribute", declaration: `style="stroke-dasharray: 0 0"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := render(tc.declaration)
+			if !bytes.Equal(got.Pix, solid.Pix) {
+				t.Fatal("all-zero dasharray failed to override the inherited dashed pattern with a solid stroke")
+			}
+		})
+	}
+}
