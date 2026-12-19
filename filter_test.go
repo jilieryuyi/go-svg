@@ -45440,7 +45440,7 @@ func TestSVGFilterRasterTileInputRegionPreservesNamedRasterRegion(t *testing.T) 
 }
 
 
-func TestSVGFilterRasterInvocationCommitsEmptyPrimitiveRegion(t *testing.T) {
+func TestSVGFilterRasterInvocationCommitsAndHardClipsPrimitiveRegion(t *testing.T) {
 	bounds := image.Rect(7, 9, 15, 15)
 	tests := []struct {
 		name   string
