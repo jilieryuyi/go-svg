@@ -20183,3 +20183,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added a public-Render pixel comparison between a white-map DisplacementMap and equivalent feOffset under a translated, non-uniformly scaled target group.
 - **Status:** source authored and committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending.
 - **Next L2111:** extend public-Render matrix coverage to target rotation/reflection and nested transforms; verify transform order and filter-region clipping at transformed edges.
+
+
+### L2111 — Public Render rotation/reflection/nested CTM cases
+
+- Added grouped public-Render transform composition cases for rotation, reflections, and nested transform lists.
+- **Status:** source committed; runtime and renderer verification pending.
+- **Next L2112:** verify filter-region clipping and sampling at transformed boundaries, including fractional transformed coordinates and nested clipping.

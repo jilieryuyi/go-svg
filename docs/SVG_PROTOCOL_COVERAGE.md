@@ -14984,3 +14984,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Exercises public `Render` with a non-uniform target transform `matrix(2 0 0 3 4 5)`. A white map with `scale=2` produces local (+1,+1); its raster result is compared pixel-for-pixel with `feOffset dx=1 dy=1` under the same target transform.
 - This specifically checks that the already-composed target transform scales displacement vectors while its translation does not affect them.
 - **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
+
+
+## L2111 — DisplacementMap rotation, reflection, and nested transforms
+
+- Added `TestSVGFilterDisplacementMapRenderTransformCompositionCases` to `filter_test.go`.
+- Public `Render` pixel comparisons cover quarter-turn rotation, horizontal and vertical reflection, nested non-uniform scale/rotation, and nested transform lists. Each constant-map displacement is compared with the equivalent `feOffset` under the same target CTM.
+- **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.

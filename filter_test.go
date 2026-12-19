@@ -50397,3 +50397,60 @@ func TestSVGFilterDisplacementMapComposesTargetTransformThroughRender(t *testing
 		}
 	}
 }
+
+
+// L2111: public Render comparisons exercise transform composition order for
+// rotation, reflection, and nested transforms. The constant white map yields
+// local displacement (+1,+1), which must follow the target CTM exactly.
+func TestSVGFilterDisplacementMapRenderTransformCompositionCases(t *testing.T) {
+	cases := []struct {
+		name, transform string
+	}{
+		{name: "quarter turn", transform: "rotate(90 12 12)"},
+		{name: "horizontal reflection", transform: "translate(40 0) scale(-1 1)"},
+		{name: "vertical reflection", transform: "translate(0 40) scale(1 -1)"},
+		{name: "nested nonuniform scale and rotation", transform: "translate(8 6) rotate(90) scale(2 3)"},
+		{name: "nested transform list", transform: "translate(5 7) scale(2 1)"},
+	}
+
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			render := func(primitive string) *image.RGBA {
+				t.Helper()
+				svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+					<defs><filter id="f" filterUnits="userSpaceOnUse" x="-100" y="-100"
+						width="300" height="300" primitiveUnits="userSpaceOnUse">%s</filter></defs>
+					<g transform="%s" filter="url(#f)">
+						<rect x="10" y="10" width="1" height="1" fill="#ff0000"/>
+						<rect x="11" y="10" width="1" height="1" fill="#00ff00"/>
+						<rect x="10" y="11" width="1" height="1" fill="#0000ff"/>
+						<rect x="11" y="11" width="1" height="1" fill="#ffffff"/>
+					</g>
+				</svg>`, primitive, tt.transform)
+				opts := DefaultOptions()
+				opts.Width, opts.Height = 64, 64
+				img, err := Render([]byte(svg), opts)
+				if err != nil {
+					t.Fatalf("Render %s: %v", tt.name, err)
+				}
+				return img
+			}
+
+			displaced := render(`<feFlood flood-color="#ffffff" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+					xChannelSelector="R" yChannelSelector="G"/>`)
+			offset := render(`<feOffset in="SourceGraphic" dx="1" dy="1"/>`)
+			if displaced.Bounds() != offset.Bounds() {
+				t.Fatalf("bounds: displacement=%v offset=%v", displaced.Bounds(), offset.Bounds())
+			}
+			for y := displaced.Bounds().Min.Y; y < displaced.Bounds().Max.Y; y++ {
+				for x := displaced.Bounds().Min.X; x < displaced.Bounds().Max.X; x++ {
+					if got, want := displaced.RGBAAt(x, y), offset.RGBAAt(x, y); got != want {
+						t.Fatalf("pixel (%d,%d): displacement=%#v, equivalent offset=%#v",
+							x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}

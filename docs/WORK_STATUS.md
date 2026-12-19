@@ -212,3 +212,10 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Added `TestSVGFilterDisplacementMapComposesTargetTransformThroughRender` in `filter_test.go`.
 - Uses public `Render` and compares a transformed (+1,+1) displacement against the equivalent transformed `feOffset` over the complete output raster.
 - **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+
+
+## L2111 — DisplacementMap rotation/reflection/nested transforms
+
+- Added grouped public-Render pixel comparisons in `filter_test.go`.
+- Covers quarter-turn rotation, horizontal/vertical reflection, nested nonuniform scale plus rotation, and nested transform lists.
+- **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
