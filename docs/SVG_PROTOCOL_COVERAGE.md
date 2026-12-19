@@ -15234,3 +15234,15 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added table-driven end-to-end `Render` tests in `filter_test.go` for truncated escapes, invalid hexadecimal escapes, and invalid UTF-8 fragment bytes.
 - Verifies malformed references fail closed during Filter Effects validation.
 - **Evidence state:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
+
+## L2146 — percent-encoded plus in feImage fragment
+
+- Added an end-to-end `Render` case for a plus-containing element ID referenced through `%2B`.
+- Confirms percent-decoded identifier lookup preserves literal plus semantics through actual Filter Effects rendering.
+- **Evidence state:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
+
+### Coverage audit correction
+
+- A repository-wide test review found an existing `TestSVGFilterFeImageRendersPercentEncodedUTF8Fragment` and existing raw-plus integration coverage before L2144/L2146.
+- Removed the redundant L2144 duplicate test added during this work. The earlier L2144 entry records an incremental test attempt, not a unique net-new coverage claim; the pre-existing UTF-8 integration test is the actual coverage evidence.
+- L2145 remains a net-new end-to-end malformed-reference rejection case.
