@@ -989,3 +989,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No new test file was created.
 
 **Progress:** source defect isolated 100%; production fix authored 100%; Render regression authored 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
+
+## L1897 — stroke-dasharray custom-property substitution
+
+- Reviewed CSS Custom Properties §3.1: when a declaration becomes invalid after `var()` substitution, its computed value behaves as `unset`; for inherited `stroke-dasharray`, this means using the inherited value. The earlier cascaded declaration is not revived because it was already discarded when the winning declaration was selected.
+- Added `TestSVGStrokeDashArrayVarComputedValueAndFallback` to the existing `paint_test.go`.
+- Cases cover: (1) a winning `var(--bad-dash)` that substitutes `-1`, which must inherit the parent's pattern rather than revive a lower-priority `2 2`; (2) a valid fallback `var(--missing-dash, 2 2)`; and (3) an invalid negative fallback, which must compute as unset.
+- No production change was made because source tracing shows the existing cascade path resolves the winning variable declaration before the property-specific parser falls back to the inherited style. The new regression is intended to lock that behavior down.
+
+**Progress:** normative review 100%; source-path audit 100%; regression authored 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
