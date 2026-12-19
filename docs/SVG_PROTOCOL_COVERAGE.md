@@ -15157,3 +15157,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Uses device/user bounds with nonzero origin, raster bounds `(7,9)-(47,69)`, independent X/Y raster scales, and a translated target. It verifies the exact mapped raster rectangle and asserts it remains inside the raster bounds.
 - Exercises `svgFilterRasterPrimitiveRegion` and the production user-to-raster composition; this is a focused geometry regression, not an end-to-end pixel conformance result.
 - **Evidence state:** source committed at `29adc1c`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+
+## L2135 — feImage primitive clipping through positive filterRes resampling
+
+- Added `TestSVGFilterPositiveFilterResFeImagePrimitiveRegionDoesNotLeakOnResample` to the existing `filter_test.go`.
+- End-to-end `Render` case uses a referenced nested SVG that paints beyond its viewport, a fractional feImage primitive subregion, and positive anisotropic-independent `filterRes="32 24"` (2× raster density).
+- Checks retained interior red pixels and transparent samples beyond all four primitive-subregion edges after raster-to-device resampling.
+- The assertions intentionally sample beyond the fractional edge rather than asserting a particular antialiasing value on the boundary pixel.
+- **Evidence state:** test source committed at `594ba25`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
