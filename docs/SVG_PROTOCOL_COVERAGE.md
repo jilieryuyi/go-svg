@@ -15346,3 +15346,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - A conforming next step requires source-order-preserving text/element content, `xml:space` expanded-name capture and inherited mode computation, then span/style/positioning layout. Code-point-to-glyph iteration alone is not an adequate shaping substitute.
 - The existing Text Layout Plan correctly gates rendering on Pattern acceptance and keeps complex shaping, bidi, ligatures, textPath, vertical writing, and external font discovery outside its initial subset. Existing font-provider/glyph-painter primitives do not close the SVG text coverage gap.
 - **Evidence state:** parser/dispatch source audit complete; implementation and runtime evidence absent; not Accepted.
+
+
+
+## L2158 — SVG text parser baseline and gated implementation
+
+- Added a baseline parser regression in existing `xml_test.go` for interleaved text, `tspan`, CDATA, and comment content. It records that ordinary SVG character payload/order is currently lost while `hasText` and child elements remain available. Test execution is unverified.
+- Parser source already preserves per-element expanded-name `xml:space`; inherited effective whitespace mode is not yet calculated. Existing parser tests cover namespace-aware per-element preservation.
+- Production text parser/layout/rendering work remains blocked by the Pattern acceptance gate in `PATTERN_ACCEPTANCE.md`; its validation evidence is still authored/unverified.
+- **Evidence state:** baseline test authored; runtime not executed; no text implementation; Not Accepted.
