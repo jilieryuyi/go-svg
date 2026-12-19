@@ -1120,3 +1120,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The helper is **not integrated**: `applySVGFilter` still rejects positive `filterRes`; this is not protocol completion.
 - **Progress:** allocator bridge 100%; focused test authoring 100%; gofmt/compile/runtime execution 0%; applySVGFilter integration 0%; input/primitive/final-composite migration 0%; formal acceptance 0%.
 - **Next:** L1937 — define invocation-level allocation and cleanup lifecycle, then migrate SourceGraphic/SourceAlpha without changing final device-space compositing.
+
+
+## L1937 — Source input raster materialization bridge
+
+- Added `materializeSVGFilterRasterInput` to allocate a filterRes surface through the render-wide temporary-pixel budget and resample device-space source pixels into it. Allocation is released immediately if resampling fails.
+- Added two focused tests to existing `filter_test.go`: non-unit scaling/pixel content/budget accounting and error-path reservation cleanup.
+- The helper is **not integrated** into `applySVGFilter`; primitive surfaces, named results, subregions, and geometry still use device-space coordinates. Positive `filterRes` remains unsupported.
+- **Progress:** materialization helper 100%; regression authoring 100%; applySVGFilter integration 0%; SourceAlpha/external input migration 0%; primitive coordinate migration 0%; final composite 0%; formatting/compile/test/vet/browser comparison 0%; formal acceptance 0%.
+- **Next:** L1938 — migrate the primitive execution context as a unit, including lookup, result bookkeeping, and subregion clipping.

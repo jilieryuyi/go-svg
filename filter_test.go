@@ -45002,3 +45002,59 @@ func TestAllocateSVGFilterRasterSurfaceRejectsInvalidBudgetAndLimit(t *testing.T
 		t.Fatal("expected exhausted temporary pixel budget to be rejected")
 	}
 }
+
+
+// L1937: materializing a device-space input into filterRes owns exactly one
+// budget reservation and releases it if resampling fails.
+func TestMaterializeSVGFilterRasterInput(t *testing.T) {
+	userBounds := image.Rect(10, 20, 14, 22)
+	space, err := newSVGFilterRasterSpace(userBounds, 8, 6)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(image.Rect(0, 0, 40, 40), space)
+	if err != nil { t.Fatal(err) }
+	source := image.NewRGBA(image.Rect(0, 0, 40, 40))
+	for y := userBounds.Min.Y; y < userBounds.Max.Y; y++ {
+		for x := userBounds.Min.X; x < userBounds.Max.X; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: 90, G: 30, B: 10, A: 255})
+		}
+	}
+	budget := &temporarySurfaceBudget{}
+	raster, release, err := materializeSVGFilterRasterInput(context, source, budget)
+	if err != nil { t.Fatal(err) }
+	if got, want := raster.Bounds(), image.Rect(0, 0, 8, 6); got != want {
+		t.Fatalf("raster bounds = %v, want %v", got, want)
+	}
+	if got := raster.RGBAAt(4, 3); got.A == 0 || got.R == 0 {
+		t.Fatalf("resampled source pixel = %#v, want opaque source color", got)
+	}
+	if budget.usedPixels != 48 {
+		t.Fatalf("reserved pixels = %d, want 48", budget.usedPixels)
+	}
+	release()
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after release = %d, want 0", budget.usedPixels)
+	}
+}
+
+func TestMaterializeSVGFilterRasterInputReleasesOnFailure(t *testing.T) {
+	space, err := newSVGFilterRasterSpace(image.Rect(0, 0, 4, 4), 4, 4)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(image.Rect(0, 0, 4, 4), space)
+	if err != nil { t.Fatal(err) }
+	budget := &temporarySurfaceBudget{}
+	if _, _, err := materializeSVGFilterRasterInput(context, nil, budget); err == nil {
+		t.Fatal("expected nil source to fail")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("nil source reserved %d pixels, want 0", budget.usedPixels)
+	}
+	// A mismatched raster destination forces the resampler's validation path.
+	badContext := context
+	badContext.rasterSpace.rasterBounds = image.Rect(0, 0, 3, 3)
+	if _, _, err := materializeSVGFilterRasterInput(badContext, image.NewRGBA(image.Rect(0, 0, 4, 4)), budget); err == nil {
+		t.Fatal("expected invalid raster mapping to fail")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("failed materialization leaked %d reserved pixels", budget.usedPixels)
+	}
+}

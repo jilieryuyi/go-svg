@@ -13863,3 +13863,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Integration remains pending:** `applySVGFilter` still rejects non-zero `filterRes` before rendering. The allocator is not yet called by the filter execution path; no protocol support is claimed.
 - Status: allocator bridge 100%; regression authoring 100%; gofmt/compile/runtime execution 0%; applySVGFilter integration 0%; input migration 0%; primitive migration 0%; final composite migration 0%; formal SVG 1.1 acceptance 0%.
 - Next L1937: plan a single filter invocation lifecycle that reserves all required surfaces before mutation and migrates SourceGraphic/SourceAlpha while preserving the existing device-space destination contract.
+
+
+## L1937 — Source input raster materialization bridge
+
+- Added `materializeSVGFilterRasterInput`: allocates an invocation-budgeted intermediate raster and resamples a device-space input into it. Allocation ownership transfers only on success; resampling errors release the reservation immediately.
+- Added two tests in the existing `filter_test.go` for non-unit raster scaling, pixel content, budget accounting, nil source rejection, and cleanup after invalid mapping.
+- **Important boundary:** this helper is not yet called by `applySVGFilter`. The current primitive engine assumes device-space bounds throughout; switching only SourceGraphic would mix coordinate systems and break named results, subregions, and primitive geometry. Positive `filterRes` remains explicitly unsupported until the full pipeline is migrated.
+- Status: source materialization helper 100%; focused regression authoring 100%; applySVGFilter integration 0%; SourceAlpha/external inputs 0%; primitive coordinate migration 0%; final device-space composite 0%; gofmt/compile/test/vet/browser comparison 0%.
+- Next L1938: establish the filter invocation's raster-space execution context and migrate primitive surfaces/regions as a unit, beginning with input lookup and result bookkeeping.

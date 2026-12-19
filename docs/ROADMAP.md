@@ -19154,3 +19154,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Not integrated:** `applySVGFilter` still rejects positive `filterRes`. The helper is infrastructure only; no end-to-end rendering support is claimed.
 - **L1936 status:** helper and test authoring complete; formatting, compile, test, vet, and browser comparison pending.
 - **Next L1937:** define the invocation surface lifecycle and migrate SourceGraphic/SourceAlpha with explicit allocation cleanup and unchanged device-space destination semantics.
+
+
+### L1937 — Source input raster materialization bridge
+
+- Added a budgeted input materialization helper with failure-safe release semantics and focused tests in the existing filter test file.
+- This is preparatory: do not enable non-zero filterRes by switching only SourceGraphic, because the current primitive loop, named-result map, subregion clipping, and geometry calculations are device-space based.
+- **L1937 status:** helper/test authoring complete; execution-path integration and protocol support remain pending.
+- **Next L1938:** migrate primitive input lookup, result surfaces, and subregion bookkeeping to a shared raster-space execution context before enabling positive filterRes.

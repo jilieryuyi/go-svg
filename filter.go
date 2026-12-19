@@ -5175,6 +5175,26 @@ func allocateSVGFilterRasterSurface(context svgFilterSurfaceContext, budget *tem
 }
 
 
+// materializeSVGFilterRasterInput allocates and resamples one device-space
+// filter input into the invocation's explicit filterRes raster. On failure it
+// releases the reservation before returning; on success ownership transfers
+// to the caller, which must invoke release on every exit path.
+func materializeSVGFilterRasterInput(context svgFilterSurfaceContext, source *image.RGBA, budget *temporarySurfaceBudget) (*image.RGBA, func(), error) {
+	if source == nil {
+		return nil, nil, fmt.Errorf("nil SVG filter source surface")
+	}
+	surface, release, err := allocateSVGFilterRasterSurface(context, budget)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := resampleFilterSurfaceToRaster(surface, source, context.rasterSpace); err != nil {
+		release()
+		return nil, nil, err
+	}
+	return surface, release, nil
+}
+
+
 // resampleFilterSurfaceToRaster converts a device/user-space input surface to
 // the explicitly sized filterRes intermediate raster. Pixel centers are
 // mapped through the shared raster transform; subtracting 0.5 converts SVG
