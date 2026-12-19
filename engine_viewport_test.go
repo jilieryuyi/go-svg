@@ -21401,3 +21401,30 @@ func TestClipPathRejectsUnsupportedUnits(t *testing.T) {
 		t.Fatal("Render() error = nil, want unsupported clipPathUnits error")
 	}
 }
+
+
+// L2023: objectBoundingBox effects are ignored for zero-width or
+// zero-height target geometry; visible target strokes must still render.
+func TestClipPathObjectBoundingBoxDegenerateTargetIgnoresEffect(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14">
+		<defs>
+			<clipPath id="box" clipPathUnits="objectBoundingBox">
+				<rect x="0" y="0" width="0.1" height="0.1"/>
+			</clipPath>
+		</defs>
+		<line x1="2" y1="4" x2="12" y2="4" stroke="red" stroke-width="2"
+			clip-path="url(#box)"/>
+		<line x1="16" y1="2" x2="16" y2="12" stroke="blue" stroke-width="2"
+			clip-path="url(#box)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 14})
+	if err != nil {
+		t.Fatalf("Render(degenerate objectBoundingBox targets): %v", err)
+	}
+	for _, point := range [][2]int{{6, 4}, {16, 7}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.A < 240 {
+			t.Errorf("stroke on degenerate objectBoundingBox target should remain visible at %v: %#v", point, got)
+		}
+	}
+}
