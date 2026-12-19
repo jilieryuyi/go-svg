@@ -78,9 +78,11 @@ L2078 static color-space review: verified the checked-in sRGB transfer functions
 
 L2080: added `TestSVGFilterResampleCompositeBlendDefaultLinearRGBAlpha` to the existing filter-region test file. It screen-blends two overlapping 50%-opacity mid-gray flood inputs under the default linearRGB interpolation, asserting approximately 0.75 output alpha (≈191) and approximately sRGB 142 output channels, with transparent exterior. This extends L2077 beyond opaque inputs to exercise premultiplied-alpha blend composition. Expected values were derived analytically from the SVG blend equation and the repository transfer functions; test is authored only, not executed.
 
+L2082: corrected the L2080 translucent-pixel assertion after tracing the public `Render` return type. `Render` returns `*image.RGBA`, whose RGB bytes are alpha-premultiplied; the approximately 142 value is the straight sRGB channel, while the stored channel at alpha 0.75 is approximately 107. Updated the expected stored-channel range to 105–109 and made the distinction explicit in the test comment/error. Analytical calculation using the implementation transfer functions gives approximately 106.82 stored channel and alpha 191. This is a test-expectation correction from source/API semantics, not a runtime test result.
+
 ## Next queue
 
-1. L2074: execute root-package focused tests for L2069, L2072, L2075, L2077, and L2080 in an environment with repository checkout/network access; do not route through the currently broken cmd/svg2image package.
+1. L2074: execute root-package focused tests for L2069, L2072, L2075, L2077, and corrected L2080 in an environment with repository checkout/network access; do not route through the currently broken cmd/svg2image package.
 2. L2081: independently verify L2077 and L2080 default linearRGB outputs (opaque and translucent mid-gray) plus L2075 explicit-sRGB overlap; record renderer/version and observed pixels.
 3. Run `go test ./...`, `go vet ./...`, and independent-renderer comparisons before formal acceptance. Keep the known cmd/svg2image CI failure separate from root-package test status.
 
