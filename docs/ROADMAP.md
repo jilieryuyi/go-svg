@@ -20321,3 +20321,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Covers xMinYMin slice, xMidYMid slice, and xMaxYMax slice using distinct red/blue source halves, checking alignment-dependent crop results and transparent pixels outside the target viewport.
 - Status: regression source committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - Next L2127: verify nested SVG overflow clipping and fractional viewport edges, then compare raster output with an independent SVG renderer.
+
+
+### L2127 — Nested feImage fractional viewport clipping
+
+- Added a public Render regression in the existing filter_test.go for a referenced nested SVG with fractional viewport dimensions (3.5 × 2.5), a non-zero fractional origin, and child geometry extending beyond all viewport edges.
+- The child must be clipped by the nested SVG's default overflow policy while the feImage instance is scaled into its own 8 × 6 primitive viewport. Checks interior paint and transparency outside the feImage viewport.
+- Status: regression source committed; gofmt, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- Next L2128: compare nested fragment viewport behavior for default/hidden/visible overflow and fractional edge pixels with a second SVG renderer; resolve any pixel-boundary differences before acceptance.
