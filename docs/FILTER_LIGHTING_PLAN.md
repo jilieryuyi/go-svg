@@ -954,3 +954,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - The test checks non-empty output, Diffuse's opaque-alpha contract, and Specular's premultiplied-channel invariant. It exercises the production lattice renderer rather than only its coordinate helpers.
 - **Status:** regression source committed at `2618cb994245308949e88f333ddc2a7e70f76475`; not yet executed. This closes a test-inventory gap only; it does not establish runtime correctness or renderer parity.
 - **Next:** obtain a non-cancelled Actions execution; then add or refine clipping/resampling boundary and extreme-transform coverage based on actual test results.
+
+
+## L32 — Atomic output-resampling overflow regression (2026-12-20)
+
+- Added a consolidated `filter_test.go` regression for a finite affine matrix whose evaluation overflows at a later raster pixel.
+- Verifies `resampleSVGFilterLightingResult` rejects the non-finite mapped coordinate during preflight and leaves the destination byte-for-byte unchanged.
+- **Status:** test source committed; CI execution remains pending. This validates the transactional failure contract once executed, not yet a passing result.
+- **Next:** obtain a non-cancelled Actions run, fix any reproduced failures, then continue with source-height-map preflight and clipping/resampling edge cases.

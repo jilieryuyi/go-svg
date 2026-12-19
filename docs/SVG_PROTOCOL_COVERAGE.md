@@ -15637,3 +15637,9 @@ The current implementation maps kernel offsets through the affine transform whil
 
 - Added one grouped `filter_test.go` production-path regression covering Diffuse and Specular Lighting, all three light-source kinds, negative raster origins, affine shear/scale/translation, opaque diffuse alpha, and premultiplied specular output.
 - The regression source is committed, but has not yet executed. It is not counted as passing coverage. SVG Lighting acceptance and the overall SVG protocol target remain open.
+
+
+### 2026-12-20 — Atomic Lighting output-resampling overflow regression
+
+- Added a focused regression in existing `filter_test.go`: a finite inverse-affine matrix overflows when mapped across the raster; the output resampler must reject it during preflight and preserve the destination byte-for-byte.
+- Test source is committed but not yet executed. It is not counted as passed coverage.
