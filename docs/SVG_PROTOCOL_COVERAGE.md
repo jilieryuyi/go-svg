@@ -15193,3 +15193,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Applies the filtered target through `transform="translate(2 1)"` while retaining the asymmetric fractional feImage subregion and non-integer `filterRes="37 29"`.
 - Checks red interior samples and blue SourceGraphic samples immediately outside the left/right/top/bottom edges, plus distant neighboring pixels. This exercises affine target-to-device placement without asserting exact antialiasing values on the mathematical boundary itself.
 - **Evidence state:** source committed at `dc6d26b`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+
+## L2140 — independent edge-pixel comparison and test-semantic correction
+
+- Reviewed the L2139 end-to-end case and corrected its filter semantics: `primitiveUnits="userSpaceOnUse"` is now explicit, and `feMerge` combines `SourceGraphic` with the named feImage result. Without this merge, expecting blue pixels outside the feImage result was not a valid assertion because SourceGraphic is not implicitly composited.
+- Made `primitiveUnits="userSpaceOnUse"` explicit in the L2135, L2137, and L2138 cases too; their numeric primitive-region coordinates are intended to be user-space values.
+- Ran an independent Inkscape 1.4 rasterization of an equivalent external-SVG-fragment fixture (same translated target, 37×29 filterRes, fractional feImage bounds, and explicit SourceGraphic merge). It confirms opaque red interior samples, opaque blue exterior samples, and blended opaque red/blue coverage at fractional edges. Representative edge samples: (5,5)=(38,0,252,255), (6,5)=(222,0,141,255), (11,5)=(224,0,137,255), (9,4)=(187,0,187,255), (9,8)=(223,0,138,255). The fixture uses an external SVG reference because this local Inkscape run did not provide a trustworthy same-document fragment comparison.
+- Updated L2139 assertions to check blended boundary coverage without hard-coding renderer-specific channel ratios, and moved pure-blue exterior samples farther beyond the resampling fringe.
+- **Evidence state:** test corrections committed at `7f551be`; independent Inkscape fixture executed; repository Go tests, gofmt, compilation, and same-document cross-renderer comparison remain pending. Not Accepted.
