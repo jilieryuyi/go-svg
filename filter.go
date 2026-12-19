@@ -1470,7 +1470,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	invocation, invocationErr := newSVGFilterRasterInvocation(surfaceContext, nil, budget)
 	if invocationErr != nil { return invocationErr }
 	defer invocation.Close()
-	var source *image.RGBA
 	// Element/group opacity is composited after the filter, not baked into
 	// SourceGraphic. This matters for primitives such as feFlood that do not
 	// consume SourceGraphic at all.
@@ -1500,7 +1499,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return renderErr
 		}
 		clipFilterSurface(sourceDevice, region)
-		source, err = invocation.setSourceDeviceInput(sourceDevice)
+		_, err = invocation.setSourceDeviceInput(sourceDevice)
 		releaseSourceDevice()
 		if err != nil { return err }
 	}
