@@ -23025,6 +23025,46 @@ func TestSVGFilterLightingResolvesImplicitKernelUnitsFromTransform(t *testing.T)
 }
 
 
+
+func TestSVGFilterLightingImplicitKernelUnitsUseFilterResMapping(t *testing.T) {
+	userBounds := image.Rect(10, 20, 110, 70)
+	space, err := newSVGFilterRasterSpace(userBounds, 300, 125)
+	if err != nil {
+		t.Fatalf("create filterRes raster space: %v", err)
+	}
+	primitiveUnits := matrix{a: 1.25, b: 0.4, c: -0.3, d: 0.8, e: 7, f: -2}
+	rasterTransform, err := svgFilterRasterMatrix(space, primitiveUnits)
+	if err != nil {
+		t.Fatalf("compose filterRes and primitive-unit transforms: %v", err)
+	}
+	parameters := svgFilterLightingParameters{kernelUnitX: 1, kernelUnitY: 1}
+	gotX, gotY, err := svgFilterLightingKernelUnits(parameters, rasterTransform)
+	if err != nil {
+		t.Fatalf("resolve implicit filterRes sampling intervals: %v", err)
+	}
+	wantX := 1 / math.Hypot(rasterTransform.a, rasterTransform.b)
+	wantY := 1 / math.Hypot(rasterTransform.c, rasterTransform.d)
+	if math.Abs(gotX-wantX) > 1e-12 || math.Abs(gotY-wantY) > 1e-12 {
+		t.Fatalf("implicit filterRes intervals = (%v,%v), want (%v,%v)", gotX, gotY, wantX, wantY)
+	}
+	if math.Abs(gotX-1/math.Hypot(primitiveUnits.a, primitiveUnits.b)) < 1e-6 {
+		t.Fatal("X interval ignored filterRes scale")
+	}
+	if math.Abs(gotY-1/math.Hypot(primitiveUnits.c, primitiveUnits.d)) < 1e-6 {
+		t.Fatal("Y interval ignored filterRes scale")
+	}
+
+	parameters.kernelUnitX, parameters.kernelUnitY = 0.375, 1.625
+	parameters.kernelUnitXSpecified, parameters.kernelUnitYSpecified = true, true
+	explicitX, explicitY, err := svgFilterLightingKernelUnits(parameters, rasterTransform)
+	if err != nil {
+		t.Fatalf("resolve explicit filterRes sampling intervals: %v", err)
+	}
+	if explicitX != 0.375 || explicitY != 1.625 {
+		t.Fatalf("explicit primitive-unit intervals changed under filterRes: (%v,%v)", explicitX, explicitY)
+	}
+}
+
 func TestSVGFilterLightingRenderersConsumeImplicitKernelUnits(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 7, 7))
 	for y := 0; y < 7; y++ {
