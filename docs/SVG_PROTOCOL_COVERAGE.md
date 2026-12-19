@@ -15614,3 +15614,10 @@ The current implementation maps kernel offsets through the affine transform whil
 - Lattice height-map and output surfaces are allocated through the filter invocation's temporary-pixel budget and registered for primitive-local cleanup.
 - Added identity-grid output-equivalence regressions for Diffuse and Specular with DistantLight, PointLight, and SpotLight, plus affine-grid opaque-alpha coverage for Diffuse.
 - This closes the previously documented gap where the production dispatch still used only raster-coordinate renderers. It does **not** establish 100% SVG protocol coverage: broader filterRes/subregion/memory-limit and independent-renderer validation remains open. CI and local runtime tests are not yet confirmed.
+
+
+### 2026-12-20 — Lighting filterRes and scratch-budget regressions
+
+- Added public-renderer regressions for Diffuse and Specular Lighting under anisotropic `filterRes`, affine shear, and a restricted primitive subregion.
+- Added allocation-failure regressions covering both lattice scratch surfaces and verifying temporary-pixel budget rollback when either allocation fails.
+- These tests are committed but not yet executed. They strengthen implementation coverage; they do not mark filterRes/subregion or Lighting protocol conformance complete until CI and independent reference-renderer comparisons pass.
