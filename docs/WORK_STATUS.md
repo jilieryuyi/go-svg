@@ -117,3 +117,13 @@ Last updated: 2026-12-20
 - Added `TestBlendFilterSurfacesNoCompositeBlendsZeroAlphaArithmeticRGB` and public Render regression `TestSVGCompositeArithmeticNoCompositeBlendThenRevealRGB` in the existing `filter_test.go`. The public chain is arithmetic composite → multiply no-composite blend → component transfer alpha reveal.
 - Commits: `294ab87f496829e4093e895161cb303c150871f8` (fix), `b015e15b5426bc90fb23273e346ad880331d8ce1` (unit test), `0de675fda00636b8f0dc21592c8f501b9dfc8efd` (public Render test).
 - Status: authored/committed only. gofmt, compilation, focused/full tests, vet/race and independent renderer parity are still unverified; do not increase verified coverage or mark this normative acceptance complete.
+
+
+## L2209 — Preserve arithmetic RGB through spatial filter primitives (2026-12-20)
+
+- Source review found two real intermediate-surface data-loss paths: `writeBlurPixel` clamped each blurred RGB channel to alpha, and `offsetRGBAFloat` applied the same clamp after bilinear interpolation. Both operations destroyed valid component-wise `feComposite operator="arithmetic"` results where RGB can exceed alpha or remain nonzero at alpha zero.
+- Removed the post-operation RGB-to-alpha clamps. Blur and fractional offset now interpolate/write all four filter components independently. The ordinary premultiplied invariant remains naturally true for ordinary premultiplied inputs; arithmetic intermediates are not forcibly rewritten.
+- Added/updated tests in existing `filter_test.go`: `TestGaussianBlurPreservesArithmeticRGBAboveAlpha` and `TestOffsetRGBAFloatPreservesZeroAlphaArithmeticRGB`. Replaced the old malformed-input clamp test because it asserted destructive behavior for legitimate arithmetic intermediate values.
+- Reviewed `mergeFilterSurface`: its source-over component equation retains source RGB when source alpha is zero, so no additional merge clamp fix is indicated by this path. Integer `offsetRGBA` copies all four channels unchanged.
+- Commits: `3cc545351376cf474c590a673d1184ce0ba9cbc9` (production), `519f2afc48c54ffbd8f6ab8b7e003e56ce836acc` (tests).
+- Status: authored/committed only. gofmt, compilation, focused/full tests, vet/race and renderer parity remain unverified. This is implementation robustness for arithmetic intermediate propagation, not a claim that SVG requires preserving hidden RGB through every primitive.

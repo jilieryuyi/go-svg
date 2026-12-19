@@ -15807,3 +15807,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Preserves and processes zero-alpha unassociated RGB through the selected blend mode instead of bypassing blend math. Output alpha remains the source alpha; RGB remains unassociated when that alpha is zero.
 - Regressions in `filter_test.go`: `TestBlendFilterSurfacesNoCompositeBlendsZeroAlphaArithmeticRGB` and `TestSVGCompositeArithmeticNoCompositeBlendThenRevealRGB`.
 - Commits `294ab87`, `b015e15`, `0de675f`. Runtime verification and conformance status pending.
+
+
+### L2209 — arithmetic intermediate RGB through blur and offset
+
+- Fixed RGB-to-alpha clamping in Gaussian blur output and fractional `feOffset` interpolation. These operations now process all four components independently, retaining arithmetic-composite values with RGB greater than alpha and zero-alpha RGB.
+- Tests: `TestGaussianBlurPreservesArithmeticRGBAboveAlpha`, `TestOffsetRGBAFloatPreservesZeroAlphaArithmeticRGB` in `filter_test.go`.
+- `mergeFilterSurface` source-over math and integer `offsetRGBA` were inspected; both already preserve the source RGB components in this scenario. No additional change made.
+- Commits `3cc5453`, `519f2af`. Runtime verification pending.
