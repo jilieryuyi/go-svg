@@ -43634,6 +43634,52 @@ func TestNestedSVGClipRectIsAppliedAfterFilterEffects(t *testing.T) {
 }
 
 
+// L2119: a filtered nested SVG must intersect its physical viewport clip
+// with the independent SVG 1.1 clip:rect() after the filter output is produced.
+// The parent translation ensures both clip predicates use the composed CTM.
+func TestSVGFilterNestedViewportAndLegacyClipRectIntersectAfterFiltering(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20">
+		<defs>
+			<filter id="f" filterUnits="userSpaceOnUse" x="-20" y="-20" width="60" height="50">
+				<feFlood flood-color="red"/>
+			</filter>
+		</defs>
+		<g transform="translate(2 1)">
+			<svg x="8" y="4" width="16" height="8" viewBox="0 0 16 8"
+				style="clip:rect(1px, 12px, 7px, 4px)" filter="url(#f)">
+				<rect x="-10" y="-10" width="40" height="30" fill="blue"/>
+			</svg>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 32, Height: 20})
+	if err != nil {
+		t.Fatalf("Render filtered nested viewport with legacy clip:rect(): %v", err)
+	}
+
+	// Parent translation maps the physical viewport to [10,26)×[5,13)
+	// and the legacy clip to [14,22)×[6,12). Their intersection is the
+	// only region in which the post-filter flood may remain visible.
+	for _, point := range []image.Point{{X: 17, Y: 8}, {X: 14, Y: 6}, {X: 21, Y: 11}} {
+		got := img.RGBAAt(point.X, point.Y)
+		if got.R < 240 || got.A < 240 || got.G > 10 || got.B > 10 {
+			t.Errorf("intersection pixel %v = %#v, want opaque red", point, got)
+		}
+	}
+	for _, point := range []image.Point{
+		{X: 12, Y: 8}, // outside legacy clip
+		{X: 23, Y: 8}, // outside legacy clip
+		{X: 17, Y: 5}, // above legacy clip
+		{X: 17, Y: 12}, // below legacy clip
+		{X: 9, Y: 8},  // outside physical viewport
+		{X: 26, Y: 8}, // outside physical viewport
+	} {
+		if got := img.RGBAAt(point.X, point.Y); got.A != 0 {
+			t.Errorf("pixel outside clip intersection %v = %#v, want transparent", point, got)
+		}
+	}
+}
+
+
 // L1355: objectBoundingBox mask region and mask content coordinates must use
 // the full, unclipped nested-SVG geometry. The nested SVG is clipped to its
 // left half, while both mask variants select only the right half of the full
