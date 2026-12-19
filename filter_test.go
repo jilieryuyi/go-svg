@@ -50454,3 +50454,55 @@ func TestSVGFilterDisplacementMapRenderTransformCompositionCases(t *testing.T) {
 		})
 	}
 }
+
+
+// L2112: a transformed target with a deliberately tight filter region must
+// clip both the displacement result and the equivalent offset identically.
+func TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset(t *testing.T) {
+	render := func(primitive string) *image.RGBA {
+		t.Helper()
+		svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="48">
+			<defs><filter id="tight-region" filterUnits="userSpaceOnUse"
+				x="1" y="1" width="5" height="5" primitiveUnits="userSpaceOnUse">
+				%s
+			</filter></defs>
+			<g transform="translate(8 6) scale(2 3)" filter="url(#tight-region)">
+				<rect x="0" y="0" width="9" height="8" fill="#ff0000"/>
+				<rect x="1" y="0" width="1" height="8" fill="#00ff00"/>
+				<rect x="2" y="0" width="1" height="8" fill="#0000ff"/>
+				<rect x="3" y="0" width="1" height="8" fill="#ffffff"/>
+			</g>
+		</svg>`, primitive)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 64, 48
+		img, err := Render([]byte(svg), opts)
+		if err != nil {
+			t.Fatalf("Render transformed tight filter region: %v", err)
+		}
+		return img
+	}
+
+	displaced := render(`<feFlood flood-color="#ffffff" result="map"/>
+		<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+			xChannelSelector="R" yChannelSelector="G"/>`)
+	offset := render(`<feOffset in="SourceGraphic" dx="1" dy="1"/>`)
+	if displaced.Bounds() != offset.Bounds() {
+		t.Fatalf("bounds: displacement=%v offset=%v", displaced.Bounds(), offset.Bounds())
+	}
+	nonTransparent := 0
+	for y := displaced.Bounds().Min.Y; y < displaced.Bounds().Max.Y; y++ {
+		for x := displaced.Bounds().Min.X; x < displaced.Bounds().Max.X; x++ {
+			got, want := displaced.RGBAAt(x, y), offset.RGBAAt(x, y)
+			if got != want {
+				t.Fatalf("pixel (%d,%d): displacement=%#v, clipped offset=%#v",
+					x, y, got, want)
+			}
+			if got.A != 0 {
+				nonTransparent++
+			}
+		}
+	}
+	if nonTransparent == 0 {
+		t.Fatal("tight transformed filter region unexpectedly rendered no pixels")
+	}
+}

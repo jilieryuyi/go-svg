@@ -219,3 +219,9 @@ L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filte
 - Added grouped public-Render pixel comparisons in `filter_test.go`.
 - Covers quarter-turn rotation, horizontal/vertical reflection, nested nonuniform scale plus rotation, and nested transform lists.
 - **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.
+
+
+## L2112 — Transformed filter-region boundary
+
+- Added a grouped public-Render test comparing DisplacementMap with equivalent feOffset under a tight filter region and transformed target.
+- **Status:** source committed; formatting, compilation, focused runtime, full suite, independent renderer comparison, and acceptance pending. Not counted as verified conformance.

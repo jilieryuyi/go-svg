@@ -14991,3 +14991,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapRenderTransformCompositionCases` to `filter_test.go`.
 - Public `Render` pixel comparisons cover quarter-turn rotation, horizontal and vertical reflection, nested non-uniform scale/rotation, and nested transform lists. Each constant-map displacement is compared with the equivalent `feOffset` under the same target CTM.
 - **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
+
+
+## L2112 — Transformed filter-region clipping
+
+- Added `TestSVGFilterDisplacementMapTransformedFilterRegionBoundaryMatchesOffset` in the existing `filter_test.go`.
+- Exercises public `Render` with a tight user-space filter region and a translated, non-uniformly scaled target. Compares every output pixel against equivalent `feOffset` and ensures the clipped result is non-empty.
+- **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.

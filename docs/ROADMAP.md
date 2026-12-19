@@ -20190,3 +20190,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added grouped public-Render transform composition cases for rotation, reflections, and nested transform lists.
 - **Status:** source committed; runtime and renderer verification pending.
 - **Next L2112:** verify filter-region clipping and sampling at transformed boundaries, including fractional transformed coordinates and nested clipping.
+
+
+### L2112 — Transformed filter-region boundary
+
+- Added public-Render regression for displacement sampling inside a tight filter region under translated, non-uniform target scaling; compares full output against equivalent offset to cover clipping consistency.
+- **Status:** source committed; runtime and renderer verification pending.
+- **Next L2113:** probe fractional sampling exactly at transformed filter-region edges and compare viewport-cropped rendering with the corresponding crop of a full render.
