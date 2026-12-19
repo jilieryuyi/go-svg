@@ -3350,3 +3350,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Preserved SVG 1.1 baseline behavior. A future Level 1 behavior must be separately selected by an explicit profile/version contract; no mixed-edition coverage claim is allowed.
 - Corrected the inaccurate L2190 gap-matrix statement and reconciled the Lighting plan's stale concurrency description with the current workflow (`cancel-in-progress: false`).
 - **Status:** source audit and documentation reconciliation committed; Go tests, vet, race, and independent-renderer comparison remain unverified. No runtime pass is claimed.
+
+
+## 2026-12-20 — L38 feComponentTransfer numeric-domain conformance correction
+
+- Audited Filter Effects §9.7 against `parseComponentTransferFunction` and found implementation-only restrictions: a [-16, 16] cap on transfer coefficients/table entries and rejection of negative gamma exponents. The normative definitions specify ordinary SVG `<number>` values and do not state those restrictions.
+- Removed those restrictions for component transfer. Added a dedicated table-values parser that accepts finite SVG numbers and valid comma-wsp/adjacent-sign separators while retaining a 256-entry resource bound. Other filter number-list parsers retain their existing guards.
+- Updated the existing invalid fixture list and added a grouped parser regression for negative exponent, large slope, and table values above 16. No new test file created.
+- Commits: `31d4ead122ae0208c89e563c20f7c7c05795f825` (implementation), `5979fb009ea84aca1cf6cb3ed6f60ebde08059f1` (tests).
+- **Status:** implementation and test authoring committed; Go tests, vet/race, and independent renderer parity not yet verified. ComponentTransfer remains open for runtime and pixel-level acceptance.
