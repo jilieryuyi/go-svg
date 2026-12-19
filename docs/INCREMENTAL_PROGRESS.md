@@ -15,13 +15,13 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2195 | Reconcile clauses against source/tests; distinguish unsupported, authored, executed, compared, and accepted states. |
-| Filter Effects | Active implementation through L2195 | L2186–L2195 are committed; runtime, vet, and independent renderer evidence remain pending. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2231 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
+| Filter Effects | Active; lighting implicit-grid semantics are the next implementation blocker | L2230–L2231 preserve explicit/implicit kernelUnitLength state and reject non-positive explicit values; L8 resample → Sobel → resample-back remains unimplemented. Filter arithmetic L2204 has source/regression changes awaiting execution. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Active; L2193–L2196 push runs #17349–#17360 queued | Latest run #17360 (`50511533504`) is queued. Queue is neither pass nor failure. |
+| GitHub Actions | Runner availability blocked / unverified | Latest observed main push run #177xx (`50532265487`), HEAD `d5ee119d278ccb577b31688c804277b322406153`, is pending with zero jobs exposed; recent superseded runs are cancelled. No Test/Vet step has started. |
 
 ## Latest increments
 
@@ -117,12 +117,12 @@ Progress for L1712:
 
 ## Next actions
 
-1. Audit host inheritance through intermediate ancestors, then whitespace ownership and line-breaking opportunities across nested inline wrappers and transitions among `normal`, `nowrap`, `pre`, `pre-wrap`, and `pre-line`.
-2. Reconcile the next apparent SVG 1.1 static-clause gaps against current source and later ledger entries before implementing anything.
-3. Prefer end-to-end Render oracles for observable semantics; retain helper tests for parser/math/geometry boundaries.
-4. Keep all related foreignObject layout tests in `engine_viewport_test.go`, and keep stroke/path tests in `stroke_test.go`.
-5. Revisit formal acceptance only after local Go tests, vet, and independent SVG renderer comparisons have actually run.
-6. Monitor the queued Go Actions run and confirm the corrected CLI package-loading path before adding more unexecuted conformance cases.
+1. Resolve Lighting L8 from SVG 1.1 §15.14: define the primitive-coordinate kernel lattice, pixel-center/origin mapping, resample input alpha to the lattice, apply the normative Sobel edge/corner tables there, and resample the lighting field back. Validate fractional origins, affine rotation/shear/reflection, anisotropic kernel units, and filterRes interaction before changing production code.
+2. Obtain an actual runner-backed or local Go execution environment for the current main HEAD. Run focused Filter Effects tests, `go test ./...`, `go vet ./...`, and race tests; do not add more source-only test cases until this validation gate is cleared.
+3. Compare Lighting and Filter arithmetic fixtures against an independent SVG renderer; keep implementation, regression authoring, execution, comparison, and acceptance as separate progress measures.
+4. Continue the SVG 1.1 clause audit from L2232 onward, reconciling every candidate gap against existing source and grouped tests before implementing it.
+5. Keep Filter Effects tests in `filter_test.go`; keep related tests in existing module files and avoid one-feature-per-file proliferation.
+6. Inspect the latest Actions run after each main update. If jobs start, inspect failed step logs and fix reproduced defects; queued/cancelled runs with no jobs are infrastructure blockage, not code failures or passes.
 
 
 
@@ -3492,3 +3492,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Independently recomputed the new feColorMatrix linearRGB extended-input fixture. For unassociated sRGB red 2, linear input is approximately 4.95385; multiplying by 0.2 gives 0.99077; encoding and premultiplying by alpha 64/255 rounds to 64.
 - Corrected the expected red channel from 43 to 64 in filter_test.go. Commit: 567dc2502b16ee7dcfe419db3622364ee43cc789.
 - This fixes the test oracle only; the regression remains unexecuted and is not accepted. Full Go validation and independent renderer comparison remain pending.
+
+
+## 2026-12-20 — Current main / CI queue checkpoint
+
+- Latest observed main HEAD: `d5ee119d278ccb577b31688c804277b322406153` (commit message: `docs: record initial core and structure audit`). Branch inventory contains only `main`.
+- Latest observed push run: #177xx, Actions run ID `50532265487`, created 2026-12-19 19:52:13Z, pending with an empty job list. The immediately preceding push attempts shown in the same Actions window are cancelled and also expose no jobs.
+- No Test/Vet job has started; there is no failing step log to diagnose. This is runner/queue unavailability, not a reproduced source defect and not a passing result.
+- The current Filter Effects work has unexecuted source/regression changes through L2204. Lighting L2230–L2231 establishes parser-side explicit/implicit kernelUnitLength state and positive-value validation; the normative L8 implicit-grid resampling pipeline is still open.
+- Local Go validation was not possible in this remote GitHub-only editing session because no working repository checkout is mounted. Do not mark formatting, compilation, tests, vet, race, or renderer acceptance as complete.
+- Next gate: obtain a real Go execution result for current main before further production edits; meanwhile continue specification-led clause reconciliation without inflating the coverage percentage.
