@@ -1624,3 +1624,17 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Source and planning updates are committed remotely. No local Go runtime was available in this edit session, so formatting, compilation, and execution are not claimed.
 - GitHub Actions package-loading failures remain non-blocking under the user's instruction and are not counted as feature-test results.
+
+
+## L2012 — ClipPath use instance inheritance and display applicability
+
+- Removed the incorrect display:none early return for referenced clipPath resources in \`engine.go\`.
+- Added \`TestClipPathDisplayNoneDoesNotDisableReferencedClip\` for display:none on the clipPath and its ancestor.
+- Added \`TestClipPathUseInheritsClipRuleFromInstanceContext\` to check even-odd clipping inherited from clipPath rather than the referenced path's original parent.
+- **Status:** implementation authoring 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L2013:** test visibility inheritance and display suppression on the actual clipPath child/use instance, distinguishing it from display applicability on the clipPath resource itself.
+
+### L2012 verification update
+
+- Implementation, regression, and planning updates are committed remotely. Formatting, compilation, and execution have not been run in this edit session; no pass is claimed.
+- GitHub Actions package-loading failures remain non-blocking per project instruction and are not counted as feature-test results.
