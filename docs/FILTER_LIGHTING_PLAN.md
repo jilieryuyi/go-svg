@@ -763,3 +763,8 @@ Important coordinate distinction: `kernelUnitLength` spacing is in primitive uni
 A specification wording correction is required: the exact “default is one pixel in the offscreen bitmap” wording belongs to SVG 1.1 §15.13 feConvolveMatrix. It must not be transferred verbatim to §15.14 feDiffuseLighting / feSpecularLighting. Lighting says omitted dx/dy deltas should be very small relative to the sample position and notes that some implementations may use one pixel in the intermediate offscreen bitmap. This is an implementation possibility, not a universal normative mandate to set primitive-unit spacing to exactly 1 or to always allocate a one-pixel lattice.
 
 The implementation change in this phase is deliberately narrower: preserve whether each axis has a positive explicit kernelUnitLength value. Invocation-time implicit spacing remains unresolved and must be chosen from the Lighting §15.14 model plus the active filter raster, not inferred from the ConvolveMatrix default sentence.
+
+
+#### L8 correction — non-positive kernelUnitLength is an error (2026-12-20)
+
+SVG 1.1 Second Edition §15.14 explicitly states that a negative or zero Lighting kernelUnitLength value is an error. The previous parser fallback to 1 for zero/negative components was non-conforming and has been removed. This is distinct from an omitted attribute: omission retains implicit sampling state, while any supplied non-positive component is rejected. The same rule applies to diffuse and specular lighting. Do not carry the feConvolveMatrix behavior or generic fallback assumptions into Lighting.
