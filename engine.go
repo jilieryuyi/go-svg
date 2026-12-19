@@ -6803,6 +6803,13 @@ func cssCustomPropertyValueWithNode(n *svgNode, name string) (string, bool, *svg
 			layer := winner.layer
 			kept := candidates[:0]
 			for _, candidate := range candidates {
+				// Revert-layer rolls back only the current importance tier.
+				// The opposite tier remains eligible after the current tier
+				// has been exhausted, matching the ordinary property cascade.
+				if candidate.important != winner.important {
+					kept = append(kept, candidate)
+					continue
+				}
 				if winner.inline {
 					if !candidate.inline { kept = append(kept, candidate) }
 				} else if candidate.inline || candidate.layer != layer {
