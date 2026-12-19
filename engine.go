@@ -7391,7 +7391,7 @@ func resolveSVGPaintCascade(n *svgNode, key string, parent svgStyle, currentColo
 		if _, _, valid := parseSVGPaintReference(raw, currentColor); valid {
 			return true
 		}
-		if parseGradientReference(raw) != "" {
+		if svgNodeGradientReference(n, raw) != "" {
 			return true
 		}
 		return parsePaintColor(raw, currentColor) != nil || strings.EqualFold(strings.TrimSpace(raw), "none")
@@ -7735,7 +7735,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			s.fillPaintContext = false
 			if reference, fallback, valid := parseSVGPaintReference(v, s.currentColor); valid {
 				s.fillRef, s.fill = reference, fallback
-			} else if reference := parseGradientReference(v); reference != "" {
+			} else if reference := svgNodeGradientReference(n, v); reference != "" {
 				s.fillRef, s.fill = reference, nil
 			} else if parsed := parsePaintColor(v, s.currentColor); parsed != nil || strings.EqualFold(strings.TrimSpace(v), "none") {
 				s.fillRef, s.fill = "", parsed
@@ -7766,7 +7766,7 @@ func styleFor(n *svgNode, parent svgStyle) svgStyle {
 			s.strokePaintContext = false
 			if reference, fallback, valid := parseSVGPaintReference(v, s.currentColor); valid {
 				s.strokeRef, s.stroke = reference, fallback
-			} else if reference := parseGradientReference(v); reference != "" {
+			} else if reference := svgNodeGradientReference(n, v); reference != "" {
 				s.strokeRef, s.stroke = reference, nil
 			} else if parsed := parsePaintColor(v, s.currentColor); parsed != nil || strings.EqualFold(strings.TrimSpace(v), "none") {
 				s.strokeRef, s.stroke = "", parsed
@@ -9137,7 +9137,7 @@ func markerObjectBoundingBoxMaskBounds(n *svgNode, bounds floatBounds, ids map[s
 	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
 		return bounds, true, nil
 	}
-	id := parseGradientReference(raw)
+	id := svgNodeGradientReference(n, raw)
 	mask := ids[id]
 	if id == "" || mask == nil || mask.name != "mask" {
 		return floatBounds{}, false, fmt.Errorf("%w: invalid Marker mask reference", ErrUnsupportedTransform)
@@ -9180,7 +9180,7 @@ func markerUserSpaceMaskRegionBounds(n *svgNode, ids map[string]*svgNode, viewpo
 	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
 		return floatBounds{}, true, nil
 	}
-	id := parseGradientReference(raw)
+	id := svgNodeGradientReference(n, raw)
 	mask := ids[id]
 	if id == "" || mask == nil || mask.name != "mask" {
 		return floatBounds{}, false, fmt.Errorf("%w: invalid Marker mask reference", ErrUnsupportedTransform)
@@ -9221,7 +9221,7 @@ func markerUserSpaceMaskRegionBounds(n *svgNode, ids map[string]*svgNode, viewpo
 func markerObjectBoundingBoxFilterBounds(n *svgNode, bounds floatBounds, ids map[string]*svgNode) (floatBounds, bool, error) {
 	raw := strings.TrimSpace(nodeProperty(n, "filter"))
 	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") { return bounds, true, nil }
-	id := parseGradientReference(raw)
+	id := svgNodeGradientReference(n, raw)
 	filter := ids[id]
 	if id == "" || filter == nil || filter.name != "filter" { return floatBounds{}, false, fmt.Errorf("%w: invalid Marker filter reference", ErrUnsupportedTransform) }
 	// Filter href inheritance can change both the region and primitive graph.
@@ -9268,7 +9268,7 @@ func markerUserSpaceFilterBounds(n *svgNode, bounds floatBounds, ids map[string]
 	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
 		return bounds, true, nil
 	}
-	id := parseGradientReference(raw)
+	id := svgNodeGradientReference(n, raw)
 	filter := ids[id]
 	if id == "" || filter == nil || filter.name != "filter" {
 		return floatBounds{}, false, fmt.Errorf("%w: invalid Marker filter reference", ErrUnsupportedTransform)
@@ -10741,7 +10741,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		raw = "none"
 	}
 	raw=strings.TrimSpace(raw)
-	ref:=parseGradientReference(raw)
+	ref:=svgNodeGradientReference(n, raw)
 	if ref!="" && clipStack[ref] { return nil }
 	if ref!="" {
 		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
@@ -10889,7 +10889,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		return nil
 	}
 	if maskRaw:=nodeProperty(n,"mask"); maskRaw!="" && !strings.EqualFold(maskRaw,"none") && !strings.EqualFold(maskRaw,"initial") && !strings.EqualFold(maskRaw,"unset") {
-		ref:=parseGradientReference(maskRaw); maskNode:=ids[ref]
+		ref:=svgNodeGradientReference(n, maskRaw); maskNode:=ids[ref]
 		if ref=="" || maskNode==nil || maskNode.name!="mask" { return fmt.Errorf("%w: mask reference",ErrUnsupportedElement) }
 		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
@@ -10972,7 +10972,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		return nil
 	}
 	if filterRaw:=strings.TrimSpace(nodeProperty(n,"filter")); filterRaw!="" && !strings.EqualFold(filterRaw,"none") && !strings.EqualFold(filterRaw,"initial") && !strings.EqualFold(filterRaw,"unset") {
-		ref:=parseGradientReference(filterRaw)
+		ref:=svgNodeGradientReference(n, filterRaw)
 		if ref=="" { return fmt.Errorf("%w: filter reference",ErrUnsupportedElement) }
 		return applySVGFilter(dst,n,parent,m,gradients,patterns,ids,useStack,clipStack,budget,ref)
 	}
@@ -12760,7 +12760,7 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 			return false
 		}
 		if checkSelf {
-			if ref := parseGradientReference(strings.TrimSpace(nodeProperty(node, "filter"))); ref != "" &&
+			if ref := svgNodeGradientReference(node, strings.TrimSpace(nodeProperty(node, "filter"))); ref != "" &&
 				filterUsesBackground(ids[ref]) {
 				return true
 			}
