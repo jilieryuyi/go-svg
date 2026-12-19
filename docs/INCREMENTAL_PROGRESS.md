@@ -3825,3 +3825,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Commit:** `7b6687a453ac51f393fbea95b4d954cca8e85ddf`.
 - **CI:** exact-head run #17853 (ID `50549983343`) pending; job result not available at documentation update. Do not claim tests pass until Test and Vet logs exist.
 - **Remaining:** execute focused/full suite, gofmt, vet, race/resource checks; finish short/single-entry table, channel/color-space/alpha/region matrix and independent renderer comparison. No global SVG coverage percentage or acceptance status changes.
+
+
+### L1727 — feMorphology zero-radius SVG 1.1 correction (2026-12-20)
+
+- **Normative basis:** SVG 1.1 Second Edition §15.20 states that a zero radius disables the primitive and yields transparent black; omitted radius behaves as zero.
+- **Confirmed mismatch:** public rendering previously copied the input when both radii were zero and performed a one-axis morphology when only one radius was zero. Neither matches the SVG 1.1 rule.
+- **Production correction:** `filter.go` now clears the primitive output whenever either raster-space radius is zero; the two-axis morphology algorithm runs only when both radii are positive.
+- **Grouped regressions:** `filter_test.go` now checks explicit `0`, `1 0`, `0 1`, and omitted radius via public Render. Existing SourceAlpha, color-interpolation, and transparent-gap render tests were moved to positive two-axis radii so they continue testing the intended behavior. No new test file.
+- **Commits:** source `94e1db53f08e29350a4a738e8bbfe57fb15d9438`; test corrections `bf47d20fbee4e2f6d0d5435bf0134031b60a5353`; fixture syntax correction `b78037e398810abf442f1fefa944f0a36f830f9d`.
+- **CI:** exact-head run #17860 (ID `50550340228`) pending with no jobs exposed. Tests, gofmt, compiler, vet, race/resource and renderer comparison remain unverified.
+- **Remaining:** rotated/sheared primitive-coordinate morphology kernels are explicitly unsupported; audit infinite constant/tile inputs and non-origin primitive-region interactions. Keep overall Filter Effects and SVG 1.1 acceptance open.
