@@ -1343,15 +1343,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			case isSVGDataURI(href):
 				if err := validateFilterImageDataURI(href); err != nil {
 					return err
-				}			case strings.HasPrefix(href, "#") && len(href) > 1:
-				id, validFragment := svgSameDocumentFragmentID(href)
-				if !validFragment {
-					return fmt.Errorf("invalid SVG feImage fragment reference %q", href)
+				}			default:
+				id := svgNodeLocalFragmentReference(primitive, href)
+				if id == "" {
+					return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
 				}
 				if ids[id] == nil {
 					return fmt.Errorf("unresolved SVG feImage reference %q", href)
 				}
-			default:				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
+			}
+		case "feMerge":				return fmt.Errorf("SVG feImage requires an internal fragment or supported image data URI")
 			}
 		case "feMerge":
 			if isPrimary {
@@ -1768,8 +1769,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if err != nil { return err }
 				}
 			} else {
-				id, validFragment := svgSameDocumentFragmentID(href)
-				if !validFragment { return fmt.Errorf("SVG feImage requires a valid internal fragment or supported image data URI") }
+				id := svgNodeLocalFragmentReference(primitive, href)
+				if id == "" { return fmt.Errorf("SVG feImage requires a valid internal fragment or supported image data URI") }
 				target := ids[id]
 				if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", href) }
 				if useStack == nil { useStack = make(map[string]bool) }
@@ -2784,7 +2785,7 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 		}
 		if node.name == "feImage" || node.name == "use" {
 			href := filterImageHref(node.attrs)
-			if id, validFragment := svgSameDocumentFragmentID(href); validFragment {
+			if id := svgNodeLocalFragmentReference(node, href); id != "" {
 				if node.name == "feImage" {
 					if err := visitID(id); err != nil { return err }
 				} else if target := ids[id]; target != nil && !activeUse[id] {
