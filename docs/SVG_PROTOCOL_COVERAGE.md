@@ -13323,7 +13323,7 @@ Protocol acceptance remains pending runtime validation.
 - [x] Verify render-wide `activeReferenceScopes` accounting returns to its original value on callback failure.
 - [x] Verify a subsequent independent traversal can enter the same key after failure.
 - [x] Verify release remains idempotent for direct scope cleanup.
-- [ ] Keep the regression beside existing reference-budget tests in `temporary_surface_budget_test.go`.
+- [x] Keep the regression beside existing reference-budget tests in `temporary_surface_budget_test.go`.
 - [ ] Execute focused L1881 Go regressions and inspect independent error-path behavior.
 
 Protocol acceptance remains pending runtime validation.
