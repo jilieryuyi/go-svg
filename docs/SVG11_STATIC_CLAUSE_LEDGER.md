@@ -4077,7 +4077,7 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 
 - Clause focus: overflow clipping on a nested SVG viewport and the cascade relationship between the SVG presentation attribute and CSS `overflow` declarations.
 - Added a consolidated viewport regression for explicit visible/hidden values, CSS visible/hidden values, and conflicting presentation-attribute/CSS declarations. It checks descendant paint outside and inside the nested viewport.
-- **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+- **Evidence state:** Authored — test source committed. The latest push workflow did not reach package tests: both test and vet steps stopped because `cmd/svg2image/main.go` imports unresolved module `github.com/jilieryuyi/svg2image`. Formatting, dedicated execution, independent-renderer comparison, and acceptance remain pending. The known CI/module issue is not treated as a feature-development blocker. This entry is not Accepted.
 
 
 ## L2005 — Nested viewport overflow under ancestor rotation
