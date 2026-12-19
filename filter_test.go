@@ -52851,3 +52851,37 @@ func TestSVGFilterLightingSurfaceNormalNearSingularAffineSampling(t *testing.T) 
 		t.Fatal("exactly singular affine transform unexpectedly produced a surface normal")
 	}
 }
+
+
+// L2212: rotated kernel axes exchange their relationship to device-space
+// image edges. Edge/corner Sobel support must still recover a planar height
+// field consistently at every boundary pixel.
+func TestSVGFilterLightingRotatedSobelKernelAtAllImageEdges(t *testing.T) {
+	bounds := image.Rect(-3, 4, 8, 15)
+	src := image.NewRGBA(bounds)
+	const alphaX, alphaY = 9.0, 14.0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, uint8(40+alphaX*float64(x-bounds.Min.X)+alphaY*float64(y-bounds.Min.Y)))
+		}
+	}
+	rotation := matrix{a: 0, b: 1, c: -1, d: 0}
+	gradientX, gradientY := alphaX/255, alphaY/255
+	want, ok := (svgFilterVector3{x: -gradientX, y: -gradientY, z: 1}).normalized()
+	if !ok {
+		t.Fatal("failed to normalize expected planar surface normal")
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got, err := svgFilterSurfaceNormalForTransform(src, x, y, 1, 1, 1, rotation)
+			if err != nil {
+				t.Fatalf("normal at (%d,%d): %v", x, y, err)
+			}
+			if math.Abs(got.x-want.x) > 0.015 ||
+				math.Abs(got.y-want.y) > 0.015 ||
+				math.Abs(got.z-want.z) > 0.015 {
+				t.Fatalf("rotated planar normal at (%d,%d) = %+v, want %+v", x, y, got, want)
+			}
+		}
+	}
+}
