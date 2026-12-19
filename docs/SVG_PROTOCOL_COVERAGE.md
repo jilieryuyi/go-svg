@@ -15524,3 +15524,8 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - `surfaceScale` is specified as `<number>` and is not constrained to non-negative values. Removed negative-value rejection from parsing and all lighting height/normal validation paths while retaining finite-number checks.
 - Both `feDiffuseLighting` and `feSpecularLighting` now accept signed values. Added parser and render-path regressions; non-finite values continue to fail preflight.
 - **Status:** implementation/tests committed; runtime suite and independent renderer parity pending. Normative references: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-surfacescale
+## L2192 — `feSpotLight` focus exponent semantics
+
+- Corrected an implementation restriction that conflated `feSpotLight.specularExponent` with `feSpecularLighting.specularExponent`. The spot-light exponent is an unrestricted finite `<number>` controlling angular falloff; the surface highlight exponent retains its distinct 1–128 constraint.
+- Parser and runtime checks now accept finite numeric values and apply the specified power function. Added parser and attenuation formula regression tests.
+- **Status:** implementation/tests committed; runtime suite and independent renderer comparison pending.
