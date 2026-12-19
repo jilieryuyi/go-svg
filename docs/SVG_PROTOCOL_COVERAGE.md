@@ -15777,3 +15777,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Preserve stored non-zero RGB when an arithmetic composite produces zero alpha; a later color matrix must treat those stored channels as its unassociated input rather than replacing them with black. The matrix output alpha can make the resulting RGB visible.
 - Fixed the zero-alpha input path and added grouped sRGB/linearRGB regression coverage in `filter_test.go`. Runtime execution and independent renderer comparison remain pending; this item is not accepted yet.
+
+
+
+### feComponentTransfer after zero-alpha arithmetic intermediate
+
+- Preserve non-zero stored RGB from an arithmetic intermediate whose alpha is zero when a later component-transfer primitive changes alpha and makes the sample visible.
+- Added paired sRGB/linearRGB regression coverage in the existing `filter_test.go`; source behavior is unchanged. Test execution and independent renderer comparison remain pending, so this case is not yet accepted.
