@@ -317,3 +317,20 @@ Implementation correction: `conditionalProcessingAppliesToDirectRendering` now e
 Regression correction: renamed/reworked the ordinary-shape test to `TestSVG11ConditionalProcessingOutsideSwitchGatesElementRendering`, asserting that an unsupported `requiredFeatures` suppresses the shape outside <switch>. Existing `TestPatternConditionalAttributesDoNotDisableReference` and `TestMaskConditionalAttributesDoNotDisableReference` preserve the distinction between an ignored resource-root test and an effective child-content test.
 
 Normative sources: SVG 1.1 §§5.8.1–5.8.6. <Cite refs={["turn147861search0","turn147861search1"]}/>
+
+
+### ConditionalProcessing — referenced paint-resource root regression matrix
+
+Source inspection of the three existing resource paths confirms that the resource root is not passed through ordinary direct rendering, while its content is rendered through `renderNode`:
+- `pattern.go`: Pattern tile builders render each content child with `renderNode`.
+- ClipPath path in `engine.go`: the resource root is resolved as a clip resource; its geometry children are normalized and rendered independently.
+- Mask path: the Mask root is resolved as a resource and its content is rendered into a bounded surface.
+
+Existing consolidated regression coverage:
+| Resource root | Root test attributes must not disable reference | Child test attributes must affect content |
+|---|---|---|
+| Pattern | `TestPatternConditionalAttributesDoNotDisableReference` | same test: unsupported child `requiredFeatures` contributes no paint |
+| Mask | `TestMaskConditionalAttributesDoNotDisableReference` | same test: unsupported child `requiredFeatures` contributes no mask coverage |
+| ClipPath | `TestClipPathConditionalAttributesDoNotDisableReference` | geometry child semantics are exercised through the shared `renderNode` path; SVG 1.1 clipPath content model disallows the conditional text/link containers used for the direct-rendering tests |
+
+The three resource-root tests were present before this audit and were rechecked against the updated helper. They cover ignored root attributes for all three resources and effective child-shape `requiredFeatures` behavior for Pattern and Mask. This is source-level traceability, not executed test evidence.
