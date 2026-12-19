@@ -4542,3 +4542,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Reviewed the shared root ID map and its consumers: clipPath, mask, filter, marker, `use`, and feImage use the final map for reference lookup. Gradient and Pattern registries additionally verify that a candidate definition is the final node selected for its ID.
 - Existing tests cover duplicate-ID paint-server shadowing for Gradient and Pattern, including nested Pattern dependency paths.
 - No concrete implementation defect was identified in the reviewed source. Missing integration tests for clipPath, mask, filter, marker, and feImage remain explicit coverage gaps; this audit is not protocol acceptance.
+
+
+## L2152 — duplicate-ID shadowing across resource consumers
+
+- Added integration regressions for clipPath, Mask, Filter, Marker, and feImage to ensure references honor the final document ID target.
+- Four consumers assert that a later non-resource element prevents an earlier resource from remaining reachable; feImage asserts that the later duplicate target is actually sampled.
+- The tests are in existing module test files. Runtime and normative acceptance remain pending.
