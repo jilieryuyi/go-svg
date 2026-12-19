@@ -51167,7 +51167,7 @@ func TestSVGFilterPositiveFilterResFeImagePrimitiveRegionDoesNotLeakOnResample(t
 			<svg id="fragment" viewBox="0 0 4 4">
 				<rect x="-4" y="-4" width="12" height="12" fill="#ff0000"/>
 			</svg>
-			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="32 24">
+			<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="32 24">
 				<feImage href="#fragment" x="4.25" y="3.25" width="5.5" height="4.5" preserveAspectRatio="none"/>
 			</filter>
 		</defs>
@@ -51235,7 +51235,7 @@ func TestSVGFilterPositiveFilterResFeImageFractionalViewBoxOriginDoesNotLeak(t *
 			<svg id="fragment" viewBox="100 200 4 4">
 				<rect x="96" y="196" width="12" height="12" fill="#ff0000"/>
 			</svg>
-			<filter id="f" filterUnits="userSpaceOnUse" x="10" y="20" width="13" height="9" filterRes="19 13">
+			<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="10" y="20" width="13" height="9" filterRes="19 13">
 				<feImage href="#fragment" x="13.25" y="22.25" width="5.5" height="4.5" preserveAspectRatio="none"/>
 			</filter>
 		</defs>
@@ -51266,7 +51266,7 @@ func TestSVGFilterPositiveFilterResFeImageAsymmetricFractionalEdgesPreserveBackd
 			<svg id="fragment" viewBox="0 0 4 4">
 				<rect x="-4" y="-4" width="12" height="12" fill="#ff0000"/>
 			</svg>
-			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="37 29">
+			<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="37 29">
 				<feImage href="#fragment" x="4.25" y="3.5" width="5.5" height="4.25" preserveAspectRatio="none" result="image"/>
 				<feMerge>
 					<feMergeNode in="SourceGraphic"/>
@@ -51302,8 +51302,8 @@ func TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation(
 			<svg id="fragment" viewBox="0 0 4 4">
 				<rect x="-4" y="-4" width="12" height="12" fill="#ff0000"/>
 			</svg>
-			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="37 29">
-				<feImage href="#fragment" x="4.25" y="3.5" width="5.5" height="4.25" preserveAspectRatio="none"/>
+			<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="37 29">
+				<feImage href="#fragment" x="4.25" y="3.5" width="5.5" height="4.25" preserveAspectRatio="none" result="image"/>
 			</filter>
 		</defs>
 		<g transform="translate(2 1)">
@@ -51315,19 +51315,24 @@ func TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation(
 		t.Fatalf("Render() with translated target and fractional feImage region: %v", err)
 	}
 	red := color.NRGBA{R: 255, A: 255}
-	for _, point := range [][2]int{{7, 5}, {9, 6}, {11, 7}} {
+	for _, point := range [][2]int{{7, 5}, {9, 6}, {10, 6}} {
 		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != red {
 			t.Errorf("translated feImage interior at %v = %#v, want %#v", point, got, red)
 		}
 	}
 	blue := color.NRGBA{B: 255, A: 255}
-	for _, point := range [][2]int{
-		{6, 5}, {12, 5}, // immediately outside left and right edges
-		{9, 4}, {9, 9},  // immediately outside top and bottom edges
-		{3, 3}, {18, 13},
-	} {
-		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != blue {
-			t.Errorf("translated target backdrop at/outside feImage edge %v = %#v, want %#v", point, got, blue)
+	for _, point := range [][2]int{{5, 5}, {12, 5}, {9, 3}, {9, 9}, {3, 3}, {18, 13}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R > 5 || got.B < 240 || got.A < 250 {
+			t.Errorf("translated target exterior backdrop at %v = %#v, want opaque blue", point, got)
+		}
+	}
+	// Inkscape's independent rasterization shows partial red/blue coverage at
+	// the four fractional edges. Avoid pinning renderer-specific channel ratios.
+	for _, point := range [][2]int{{6, 5}, {11, 5}, {9, 4}, {9, 8}} {
+		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
+		if got.R < 10 || got.B < 10 || got.A < 250 {
+			t.Errorf("translated fractional boundary sample at %v = %#v, want opaque antialiased red/blue mixture", point, got)
 		}
 	}
 }
