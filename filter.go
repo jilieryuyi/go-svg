@@ -101,7 +101,7 @@ func cssStartsIdent(raw string) bool {
 }
 
 func trimCSSWhitespace(value string) string {
-	return strings.Trim(value, " \\t\\n\\f\\r")
+	return strings.Trim(value, " \t\n\f\r")
 }
 
 func isCSSReservedCustomIdent(value string) bool {
