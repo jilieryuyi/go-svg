@@ -4084,4 +4084,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 
 - Clause focus: coordinate-space interaction between nested SVG viewport overflow clipping and an ancestor rotation transform.
 - Added a paired visible/hidden regression. It checks a transformed descendant sample outside the viewport and a transformed sample inside it, ensuring hidden clips only the exterior while visible preserves it.
-- **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. Scale/skew combinations and interactions with clipPath/mask are not covered by this entry.
+- **Evidence state:** Authored — test source committed; pixel-center sample coordinates were subsequently corrected during L2006 review. Formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. Scale/skew combinations and interactions with clipPath/mask are not covered by this entry.
+
+
+## L2006 — Nested viewport overflow under non-uniform scale and skew
+
+- Clause focus: affine transform-space correctness for nested SVG viewport overflow clipping under non-uniform scaling and horizontal skew.
+- Added paired visible/hidden cases for `scale(2 1)` and `skewX(30)`, checking transformed exterior paint and retained interior paint.
+- **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
