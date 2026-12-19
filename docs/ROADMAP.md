@@ -132,7 +132,7 @@ Acceptance criteria include deterministic output, bounded text/font resource usa
 
 ## Working sequence
 
-Work directly on `main`, with one commit per independent improvement. After each change, inspect the resulting commit. During the temporary CI waiver, continue feature work with focused regression coverage and run local test/vet checks whenever possible; do not describe unavailable CI runs as passing. Reassess the CI release gate separately from feature progress.
+Work directly on `main`, with one commit per independent improvement. After each change, inspect the resulting commit. Keep GitHub Actions as an active validation gate; continue only work that does not bypass an open acceptance prerequisite. Run local test/vet checks whenever possible, inspect actual failed steps, and never describe queued or unavailable CI runs as passing.
 - Added a non-zero 90-degree Pattern child rotation regression: the rotated child crosses the negative tile edge, and pixel assertions verify clipping before periodic sampling on both axes.
 - Added skewX(45) and skewY(45) Pattern child regressions: diagonal content crossing tile edges is sampled only within each tile, with repeated interior pixels and transparent exterior samples checked across adjacent tiles.
 - Added an end-to-end nested SVG viewport fixture that paints a root-defined, skewX-transformed userSpaceOnUse Pattern inside a non-zero-origin nested viewBox with overflow hidden; pixel assertions check the viewport's four exterior edges and require visible interior paint.
@@ -259,7 +259,7 @@ The Phase 2 kickoff must include a focused test baseline and a documented compat
 
 ### Phase 1 follow-up decision (2026-12-14)
 
-The latest Pattern href style-inheritance work is recorded in the source tests and acceptance matrix. The implementation/regression inventory is substantially complete, but Phase 1 is not accepted: local Go execution, specification review, and independent-renderer comparison remain outstanding. The next development slice is therefore evidence collection and defect-driven fixes, not another broad Pattern feature expansion and not production text rendering. See the updated Next execution slice in PATTERN_ACCEPTANCE.md. The GitHub Actions runner-allocation issue remains temporarily waived by the user and must not be treated as a successful validation result.
+The latest Pattern href style-inheritance work is recorded in the source tests and acceptance matrix. The implementation/regression inventory is substantially complete, but Phase 1 is not accepted: local Go execution, specification review, and independent-renderer comparison remain outstanding. The next development slice is evidence collection and defect-driven fixes, not another broad Pattern feature expansion and not production text rendering. See the updated Next execution slice in PATTERN_ACCEPTANCE.md. GitHub Actions is an active validation gate; run #17234 for the CLI module-path fix remains queued and is not a successful validation result.
 
 
 ### SVG 2 Pattern review follow-up (2026-12-14)
@@ -519,7 +519,7 @@ Acceptance criteria:
 - Reject malformed trailing escapes and invalid raw identifier characters without corrupting later declarations.- Keep custom-property names case-sensitive and ordinary property names ASCII-case-insensitive.
 - Add focused table-driven tests for decoder boundaries and declaration-level integration; avoid claiming full CSS Syntax or stylesheet-cascade support.
 - Keep scans linear in input length and avoid unbounded allocation for hostile style attributes.
-This is a bounded inline-declaration parsing increment. Full tokenization, custom-property substitution, stylesheet selectors/cascade, and external stylesheets remain out of scope. Local Go tests and vet remain the required evidence when a Go runtime is available; GitHub Actions runner-allocation failures remain temporarily non-blocking under the validation policy above.
+This is a bounded inline-declaration parsing increment. Full tokenization, custom-property substitution, stylesheet selectors/cascade, and external stylesheets remain out of scope. Local Go tests and vet remain required evidence when a Go runtime is available; GitHub Actions remains an active validation gate under the policy above.
 
 ### CSS hexadecimal escape CRLF terminator (2026-12-14)
 
