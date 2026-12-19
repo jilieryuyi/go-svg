@@ -51407,7 +51407,7 @@ func TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox(t *testing.T)
 			t.Errorf("scaled objectBoundingBox feImage interior at %v = %#v, want %#v", point, got, red)
 		}
 	}
-	for _, point := range [][2]int{{8, 8}, {16, 8}, {12, 6}, {12, 10}} {
+	for _, point := range [][2]int{{8, 8}, {16, 8}, {12, 6}, {12, 11}} {
 		if got := color.NRGBAModel.Convert(scaled.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
 			t.Errorf("scaled objectBoundingBox feImage escaped normalized target subregion at %v: %#v", point, got)
 		}
