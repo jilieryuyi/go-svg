@@ -24432,14 +24432,49 @@ func TestSVGFilterSpotLightFactorUsesUnrestrictedFiniteExponent(t *testing.T) {
 	for _, test := range []struct {
 		exponent float64
 		want float64
-	}{{0, 1}, {0.5, math.Sqrt(0.5)}, {129, math.Pow(math.Sqrt(0.5), 129)}, {-1, math.Sqrt(2)}} {
+	}{{0, 1}, {0.5, math.Sqrt(0.5)}, {129, math.Pow(math.Sqrt(0.5), 129)}, {-1, math.Sqrt(2)}, {-1e6, math.MaxFloat64 / (maxSVGFilterLightCoordinate * 16)}} {
 		got, err := svgFilterSpotLightFactor(light, target, surface, test.exponent, nil)
 		if err != nil {
 			t.Fatalf("exponent %v: %v", test.exponent, err)
 		}
-		if math.Abs(got-test.want) > 1e-12 {
-			t.Errorf("exponent %v factor = %.15g, want %.15g", test.exponent, got, test.want)
+		if !finiteMatrixValue(got) || math.Abs(got-test.want) > 1e-12*math.Max(1, test.want) {
+			t.Errorf("exponent %v factor = %.15g, want finite %.15g", test.exponent, got, test.want)
 		}
+	}
+}
+
+func TestSVGFilterLightingNegativeSpotExponentSaturatesWithoutOverflow(t *testing.T) {
+	for _, primitive := range []string{"diffuse", "specular"} {
+		t.Run(primitive, func(t *testing.T) {
+			src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+			for i := 3; i < len(src.Pix); i += 4 {
+				src.Pix[i] = 255
+			}
+			dst := image.NewRGBA(src.Bounds())
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 1, diffuseConstant: 1, specularConstant: 1,
+				specularExponent: 1, kernelUnitX: 1, kernelUnitY: 1,
+				lightingColor: "white",
+				light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
+					"x": 1.5, "y": 1.5, "z": 10,
+					"pointsAtX": 1.5, "pointsAtY": 1.5, "pointsAtZ": 0,
+					"specularExponent": -1e6,
+				}},
+			}
+			var err error
+			if primitive == "diffuse" {
+				err = renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB")
+			} else {
+				err = renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB")
+			}
+			if err != nil {
+				t.Fatalf("render %s lighting with negative spot exponent: %v", primitive, err)
+			}
+			got := dst.RGBAAt(2, 1)
+			if got.R < 250 || got.G < 250 || got.B < 250 || got.A < 250 {
+				t.Fatalf("off-axis spotlight pixel = %#v, want saturated opaque white", got)
+			}
+		})
 	}
 }
 
