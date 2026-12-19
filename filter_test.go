@@ -49488,3 +49488,52 @@ func TestDisplacementMapBilinearSamplingAllFourSourceEdges(t *testing.T) {
 		})
 	}
 }
+
+// L2093: verify the filter region clips the final primitive result while a
+// narrower feFlood subregion remains transparent outside its own bounds.
+// The transparent map exterior selects -scale/2; the red interior selects
+// +scale/2. The orthogonal selector is held near its neutral midpoint.
+func TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions(t *testing.T) {
+	var source strings.Builder
+	for x := 0; x < 9; x++ {
+		value := x * 24
+		fmt.Fprintf(&source, "<rect x=\"%d\" y=\"0\" width=\"1\" height=\"3\" fill=\"#%02x%02x%02x\"/>",
+			x, value, value, value)
+	}
+	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
+		<defs><filter id="clipped-displacement" filterUnits="userSpaceOnUse"
+			x="2" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse">
+			<feFlood x="3" y="0" width="2" height="3" flood-color="#ff8000" result="map"/>
+			<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
+				xChannelSelector="R" yChannelSelector="G"/>
+		</filter></defs>
+		<g filter="url(#clipped-displacement)">%s</g>
+	</svg>`, source.String())
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 9, 3
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render clipped displacement regions: %v", err)
+	}
+
+	// The filter region is [2,6)×[0,3); output beyond it is clipped.
+	for _, x := range []int{0, 1, 6, 7, 8} {
+		if got := img.RGBAAt(x, 1); got.A > 2 {
+			t.Errorf("pixel outside filter region x=%d = %#v, want transparent", x, got)
+		}
+	}
+	// At x=2 the map is outside its [3,5) subregion and transparent black,
+	// selecting source x=1. At x=3 the map is opaque red, selecting x=4.
+	for _, tc := range []struct {
+		x    int
+		want uint8
+	}{{2, 24}, {3, 96}} {
+		got := img.RGBAAt(tc.x, 1)
+		if delta := int(got.R) - int(tc.want); delta < -3 || delta > 3 {
+			t.Errorf("clipped displacement at x=%d = %#v, want gray %d ±3", tc.x, got, tc.want)
+		}
+		if got.A < 250 {
+			t.Errorf("clipped displacement at x=%d alpha=%d, want opaque", tc.x, got.A)
+		}
+	}
+}
