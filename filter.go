@@ -2114,7 +2114,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		default:
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
- 			resultName := strings.TrimSpace(p.attrs["result"])
+			resultName := strings.TrimSpace(p.attrs["result"])
 			if commitErr := invocation.commitPrimitive(out, primitiveRegion, resultName, release); commitErr != nil { return commitErr }
 			pendingRelease = nil
 			return nil
