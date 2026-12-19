@@ -5516,7 +5516,7 @@ func svgFilterRequiredRasterPrimitiveInputRegions(context svgFilterSurfaceContex
 	}
 	requiredDevice, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
 		filter, outputPrimitive, outputDevice, userToDevice, filterRegionDevice,
-		primitiveRegionsDevice, target, ids, viewportWidth, viewportHeight, budget,
+		primitiveRegionsDevice,
 	)
 	if err != nil || !ok {
 		return nil, ok, err
