@@ -1831,3 +1831,16 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2050 — Mask + Filter region interaction under nested viewport transform
+
+- Added `TestNestedSVGObjectBoundingBoxMaskAndFilterRegionEquivalence` to the existing `engine_viewport_test.go`.
+- Combines objectBoundingBox Mask region/content and objectBoundingBox Filter region on a fractional-bounds target with Gaussian blur, nested SVG viewport clipping, and ancestor translation/rotation. Compares nested and flattened full rasters.
+- **Status:** source/regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2051:** extend the interaction audit to Filter + ClipPath + Mask ordering, including filter overflow at the nested viewport edge and alpha behavior; keep related cases in `engine_viewport_test.go`.
+
+### L2050 verification update
+
+- Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
