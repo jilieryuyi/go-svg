@@ -2744,3 +2744,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Attempted to obtain a fresh checkout of the repository to run the focused regression and `go test ./...`; the container could not resolve `github.com`, so clone failed before any source or test command could run.
 - This is an environment/network limitation, not a test failure and not a passing result. The source and test remain unexecuted until a runner can check out the commit.
 - GitHub Actions Go run #17247 (run ID `50501972484`) for the L2167 source change is still queued with no job steps or conclusion.
+
+
+## L2168 — feMerge zero-node content-model regression
+
+- W3C Filter Effects Level 1 §9.16 says feMerge may contain any number of feMergeNode children; zero nodes is valid. §9.4 defines the full filter region as the default primitive subregion when there are no referenced nodes.
+- Corrected an existing empty-geometry negative test that incorrectly treated a zero-node feMerge as malformed. Added a positive preflight regression, `TestSVGFilterAllowsEmptyMergeForEmptyRegion`, to the existing `filter_test.go`.
+- L2167's helper-level region regression remains in place. Both changes are authored, not executed; no conformance acceptance is claimed.
+- **Next L2169:** audit feMerge's empty-input rendering and named-result propagation, then compare empty output semantics against an independent SVG renderer.
