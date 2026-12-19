@@ -20109,3 +20109,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Each mixed-cascade raster is compared pixel-for-pixel with a uniform-space reference raster, avoiding provisional hard-coded color expectations.
 - **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; no conformance claim.
 - **Next L2102:** exercise interpolation-space cascade with partial-alpha displacement-map inputs and compare producer-subregion edge samples.
+
+
+### L2102 — DisplacementMap interpolation cascade with partial alpha and producer clipping
+
+- Added `TestSVGFilterDisplacementMapInterpolationCascadeWithPartialAlphaSubregion` to the existing `filter_test.go`.
+- Exercises both primitive/filter interpolation precedence directions with a half-opacity `#bf8040` displacement map restricted to a narrow producer subregion.
+- Compares each mixed-cascade result pixel-for-pixel with a uniform-space reference, covering the partial-alpha input and transparent-black producer exterior without relying on hand-calculated intermediate channel values.
+- **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; no conformance claim.
+- **Next L2103:** isolate whether displacement-map channel values are sampled before or after interpolation-space conversion, using explicit pixel expectations and an independent renderer.
