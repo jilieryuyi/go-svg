@@ -20888,3 +20888,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Signed values now flow into the surface height and normal calculations for both `feDiffuseLighting` and `feSpecularLighting`; non-finite values remain rejected. Added parser and render-path regression tests for negative values, and changed invalid-sampling tests to use NaN.
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-surfacescale and https://www.w3.org/TR/filter-effects/#element-attrdef-fespecularlighting-surfacescale
 - **Status:** implementation and regression tests committed; Go execution and independent renderer comparison pending.
+### L2192 — Spot-light focus exponent follows SVG `<number>` semantics
+
+- W3C Filter Effects distinguishes `feSpotLight.specularExponent` (spot-beam focus) from `feSpecularLighting.specularExponent` (surface highlight exponent). The former is defined as `<number>` and is not constrained to the latter's 1–128 interval.
+- Removed the inappropriate 1–128 restriction from spot-light parsing and runtime validation; finite numeric values now feed the normative `pow((-L·S), exponent)` attenuation. The separate `feSpecularLighting` 1–128 constraint remains unchanged.
+- Added parser cases for 0, fractional, greater-than-128, and negative finite values, plus direct attenuation formula checks.
+- **Status:** implementation and regression tests committed; runtime and browser parity checks pending.
