@@ -1943,3 +1943,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2058 — Named intermediate results preserve primitive subregion clipping
+
+- Added `TestSVGFilterNamedResultCarriesPrimitiveSubregionClipToNextPrimitive` to the existing `filter_test.go`.
+- Creates a first primitive surface with pixels across the full raster, commits it with a smaller primitive subregion and a named result, then resolves that named result for a downstream primitive whose own output subregion is the full Filter raster.
+- Verifies the producer's pixels outside its primitive subregion are transparent in the named intermediate and remain transparent downstream; checks interior pixels, result-region metadata, and the downstream CURRENT region.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2059:** cover primitive subregion defaulting when x/y/width/height are omitted, including the default-to-filter-region case and input-dependent bounds for primitives consuming prior results.
+
+
+### L2058 verification update
+
+- Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
