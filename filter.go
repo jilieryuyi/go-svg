@@ -1949,7 +1949,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feFlood":
 			raw:=nodeProperty(p,"flood-color");if strings.TrimSpace(raw)==""{raw="black"}
 			col:=computedSVGFilterFloodColor(p);if col==nil{return fmt.Errorf("invalid SVG feFlood flood-color")}
-			alpha,e:=parseFilterAlphaValue(nodeProperty(p,"flood-opacity"),1);if e!=nil{return e}
+			alpha,e:=computedSVGFilterFloodOpacity(p);if e!=nil{return e}
 			alpha=math.Max(0,math.Min(1,alpha))
 			out,release,err=allocatePrimitiveSurface();if err!=nil{return err}
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
