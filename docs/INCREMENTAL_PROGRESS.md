@@ -3316,3 +3316,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Implemented an alpha-only height-map resampling helper that maps lattice pixel centers into source raster coordinates and uses the established bilinear transparent-black sampler.
 - Added tests in `filter_test.go` for affine pixel-center results, RGB-zero height-map storage, nil surfaces, empty geometry, and destination-bounds mismatch.
 - This helper is not yet integrated into the renderer; lattice Sobel, lighting evaluation on the lattice, and output resampling remain outstanding. Tests have not been executed.
+
+
+## 2026-12-20 — L17 Sobel normals on affine Lighting lattice
+
+- Added `svgFilterLightingLatticeSurfaceNormal`, applying Sobel in lattice pixel coordinates and transforming its gradient with the inverse-transpose affine basis.
+- Added grouped tests in `filter_test.go`: identity lattice matches the existing normal path, affine lattice produces finite unit normals, and mismatched geometry is rejected.
+- Renderer integration and output resampling remain outstanding. Tests have not been executed.
