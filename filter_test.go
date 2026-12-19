@@ -46671,6 +46671,58 @@ func TestSVGFilterPositiveFilterResPaintInputsPreserveTemplateAndTransforms(t *t
 	}
 }
 
+// L1980: exercise objectBoundingBox paint-server geometry after target
+// transforms and filterRes paint-only materialization.
+func TestSVGFilterPositiveFilterResPaintInputsPreserveObjectBoundingBoxCoordinates(t *testing.T) {
+	tests := []struct {
+		name, definition, target string
+		check func(*testing.T, *image.RGBA)
+	}{
+		{
+			name: "objectBoundingBox linear Gradient",
+			definition: `<linearGradient id="paint" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>`,
+			target: `<rect x="2" y="2" width="16" height="8" transform="translate(2 0)" fill="url(#paint)" stroke="none" filter="url(#f)"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				t.Helper()
+				left, right := img.RGBAAt(6, 6), img.RGBAAt(18, 6)
+				if left.R <= left.B || right.B <= right.R || left.A < 240 || right.A < 240 {
+					t.Fatalf("transformed objectBoundingBox Gradient left=%#v right=%#v; want red-to-blue progression", left, right)
+				}
+			},
+		},
+		{
+			name: "objectBoundingBox Pattern content",
+			definition: `<pattern id="paint" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" x="0" y="0" width="0.25" height="0.5"><rect x="0" y="0" width="0.125" height="1" fill="lime"/></pattern>`,
+			target: `<rect x="2" y="2" width="16" height="8" transform="translate(2 0)" fill="url(#paint)" stroke="none" filter="url(#f)"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				t.Helper()
+				mark, gap := img.RGBAAt(5, 6), img.RGBAAt(7, 6)
+				if mark.G < 240 || mark.A < 240 || gap.A > 5 {
+					t.Fatalf("transformed objectBoundingBox Pattern mark=%#v gap=%#v; want opaque mark and transparent gap", mark, gap)
+				}
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">
+				<defs>` + tc.definition + `
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="16" filterRes="48 32">
+						<feOffset in="FillPaint" dx="0" dy="0"/>
+					</filter>
+				</defs>` + tc.target + `
+			</svg>`
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 24, 16
+			img, err := Render([]byte(svg), opts)
+			if err != nil {
+				t.Fatalf("Render positive-filterRes objectBoundingBox paint: %v", err)
+			}
+			tc.check(t, img)
+		})
+	}
+}
+
 
 // L1970: exercise BackgroundAlpha through the production filterRes path when
 // both the device surface and the filter region have non-zero origins.
