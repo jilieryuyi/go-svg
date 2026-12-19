@@ -21119,3 +21119,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Found and corrected contradictory test expectations in the existing `filter_test.go`. The parser was already correct; no implementation change and no new test file.
 - Updated Filter Effects matrix and clause ledger. feComponentTransfer is Authored; unverified, not accepted.
 - Exact-head Actions #17853 was pending at initial test-commit inspection. Recheck exact current main HEAD and inspect Test/Vet steps when jobs appear. Next close component transfer per-channel/color-space/alpha/region matrix, then continue feMorphology and feTile periodic boundary acceptance.
+
+
+## 2026-12-20 — feMorphology zero-radius conformance correction
+
+- SVG 1.1 Second Edition §15.20 requires zero radius to disable the primitive with transparent-black output; omitted radius defaults to zero.
+- Corrected production dispatch: if either raster-space radius is zero, clear the output. Do not route one-zero-axis cases through a 1D morphology kernel.
+- Updated grouped public-Render regressions for `0`, `1 0`, `0 1`, and omitted radius; adjusted related SourceAlpha/color-space/gap cases to use positive two-axis radii. No new test file.
+- Morphology remains Authored; unverified. Rotated/sheared kernel transforms and infinite constant/tile inputs remain open. Wait for actual Actions Test/Vet jobs before claiming execution.
