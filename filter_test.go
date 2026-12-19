@@ -50953,11 +50953,7 @@ func TestFeImageReferencedNestedSVGFractionalViewportDefaultOverflowMatchesHidde
 		if err != nil {
 			t.Fatalf("Render(overflow=%q): %v", overflow, err)
 		}
-		rgba, ok := img.(*image.RGBA)
-		if !ok {
-			t.Fatalf("Render(overflow=%q) returned %T, want *image.RGBA", overflow, img)
-		}
-		return rgba
+		return img
 	}
 
 	defaultOverflow := render("")
