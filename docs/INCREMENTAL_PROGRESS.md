@@ -3745,3 +3745,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **CI:** exact-head run #17824 (ID `50541862582`) is queued; Jobs endpoint currently returns no jobs. Previous intermediate runs #17822–#17823 were cancelled/superseded before exposing test logs. This is not a test pass or a failure diagnosis.
 - **Acceptance/progress:** source fix and regression authoring complete; formatting/compiler/focused test/full test/vet/race/reference-renderer execution remain unverified. No SVG protocol coverage percentage or conformance acceptance is increased until evidence exists.
 - **Next:** inspect exact-head CI when a job is assigned; fix any reproduced Test/Vet issue. Then execute grouped Gradient/Use/URI regressions and the full suite. Continue the final resource-consumer audit without creating separate test files for related cases.
+
+### L64 — URI-1 source integration and exact-main CI reconciliation (2026-12-20)
+
+- Source audit corrected the earlier design-only status: Options.BaseURI / ErrInvalidBaseURI are implemented in svg2image.go; uri.go computes effective XML Base, classifies references against the current document identity, decodes fragments once, and performs no I/O. Grouped tests are present in existing xml_test.go and reference_test.go.
+- Consumer audit confirmed node-aware local-reference helpers in engine.go, gradient.go, pattern.go, filter.go, and marker.go. Recent fixes also cover Gradient dependencies discovered through use-host custom properties and nested Pattern paint fallback dependencies.
+- Progress: URI-1 source integration/source review 100%; formatting/compiler/focused tests/full tests/vet/race 0% verified; independent browser/WPT comparison 0%; clause acceptance 0%. These are evidence gates, not feature-count estimates.
+- Latest inspected source HEAD: f7b312b152d2af46d1fcfd9d215c1796f4987092. Exact-head push run #17827 / ID 50541911973 is pending with zero jobs and zero reported checks. No Test/Vet step has started; no failure log exists.
+- Next: complete the remaining repository-wide consumer bypass audit, then execute existing grouped tests and full validation when a runner is allocated. Do not add duplicate test files or count unexecuted regressions as passing. External resource loading remains disabled and out of URI-1 scope.
