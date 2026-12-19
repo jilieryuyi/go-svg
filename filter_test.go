@@ -46605,6 +46605,72 @@ func TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern(t *test
 	}
 }
 
+// L1979: verify Gradient and Pattern template inheritance and coordinate
+// transforms survive paint-only materialization into a filterRes raster.
+func TestSVGFilterPositiveFilterResPaintInputsPreserveTemplateAndTransforms(t *testing.T) {
+	tests := []struct {
+		name, definitions, target, input string
+		check func(*testing.T, *image.RGBA)
+	}{
+		{
+			name: "linear Gradient href with local transform", input: "FillPaint",
+			definitions: `<linearGradient id="base" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient>
+				<linearGradient id="derived" href="#base" gradientTransform="translate(4 0)"/>`,
+			target: `<rect x="0" y="2" width="24" height="10" fill="url(#derived)" stroke="none" filter="url(#f)"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				t.Helper()
+				left, right := img.RGBAAt(6, 7), img.RGBAAt(20, 7)
+				if left.R <= left.B || right.B <= right.R || left.A < 240 || right.A < 240 {
+					t.Fatalf("inherited transformed Gradient samples = %#v, %#v; want red-to-blue progression", left, right)
+				}
+			},
+		},
+		{
+			name: "radial Gradient FillPaint", input: "FillPaint",
+			definitions: `<radialGradient id="radial" gradientUnits="userSpaceOnUse" cx="12" cy="8" r="10"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></radialGradient>`,
+			target: `<rect x="1" y="1" width="22" height="14" fill="url(#radial)" stroke="none" filter="url(#f)"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				t.Helper()
+				center, edge := img.RGBAAt(12, 8), img.RGBAAt(3, 8)
+				if center.R <= center.B || edge.B <= edge.R || center.A < 240 || edge.A < 240 {
+					t.Fatalf("radial Gradient samples center=%#v edge=%#v; want red center and blue edge", center, edge)
+				}
+			},
+		},
+		{
+			name: "Pattern href content and transform", input: "FillPaint",
+			definitions: `<pattern id="base" patternUnits="userSpaceOnUse" x="0" y="0" width="4" height="4"><rect width="2" height="4" fill="lime"/></pattern>
+				<pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`,
+			target: `<rect x="0" y="2" width="20" height="8" fill="url(#derived)" stroke="none" filter="url(#f)"/>`,
+			check: func(t *testing.T, img *image.RGBA) {
+				t.Helper()
+				mark, gap := img.RGBAAt(2, 5), img.RGBAAt(4, 5)
+				if mark.G < 240 || mark.A < 240 || gap.A > 5 {
+					t.Fatalf("inherited transformed Pattern mark=%#v gap=%#v; want lime mark and transparent gap", mark, gap)
+				}
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16">
+				<defs>` + tc.definitions + `
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="16" filterRes="48 32">
+						<feOffset in="` + tc.input + `" dx="0" dy="0"/>
+					</filter>
+				</defs>` + tc.target + `
+			</svg>`
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 24, 16
+			img, err := Render([]byte(svg), opts)
+			if err != nil {
+				t.Fatalf("Render positive-filterRes inherited/transformed paint: %v", err)
+			}
+			tc.check(t, img)
+		})
+	}
+}
+
 
 // L1970: exercise BackgroundAlpha through the production filterRes path when
 // both the device surface and the filter region have non-zero origins.
