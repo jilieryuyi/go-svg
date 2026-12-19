@@ -9891,3 +9891,46 @@ func TestUseRejectsNonLocalAndMalformedReferences(t *testing.T) {
 		})
 	}
 }
+
+
+// L1879: percent-encoded UTF-8 fragments identify the same local SVG ID as
+// literal UTF-8, while invalid UTF-8 octets must not resolve to that target.
+func TestUsePercentEncodedLocalFragmentReferences(t *testing.T) {
+	tests := []struct {
+		name string
+		href string
+		want color.NRGBA
+	}{
+		{
+			name: "literal UTF-8 fragment",
+			href: "#shapeé",
+			want: color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name: "percent-encoded UTF-8 fragment",
+			href: "#shape%C3%A9",
+			want: color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name: "invalid UTF-8 fragment octet",
+			href: "#shape%FF",
+			want: color.NRGBA{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+				<defs><rect id="shapeé" width="12" height="10" fill="red"/></defs>
+				<use href="` + tt.href + `"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 12, Height: 10})
+			if err != nil {
+				t.Fatalf("Render(%q): %v", tt.href, err)
+			}
+			got := color.NRGBAModel.Convert(img.At(5, 5)).(color.NRGBA)
+			if got != tt.want {
+				t.Fatalf("reference %q pixel = %#v, want %#v", tt.href, got, tt.want)
+			}
+		})
+	}
+}
