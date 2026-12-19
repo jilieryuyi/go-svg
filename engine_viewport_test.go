@@ -21699,3 +21699,41 @@ func TestClipPathNestedSVGViewportIntersectsChildClipPath(t *testing.T) {
 		t.Fatal("non-overlapping nested SVG viewport and child clip-path unexpectedly produced visible pixels")
 	}
 }
+
+
+// L2033: preserveAspectRatio changes the mapping of nested SVG content into
+// its viewport, and that mapping remains observable when the SVG is used by
+// a ClipPath resource.
+func TestClipPathNestedSVGPreserveAspectRatioModes(t *testing.T) {
+	render := func(preserve string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50" viewBox="0 0 80 50">
+			<defs>
+				<clipPath id="clip">
+					<svg x="10" y="5" width="40" height="30" viewBox="0 0 20 10" preserveAspectRatio="` + preserve + `">
+						<rect x="-5" y="-5" width="30" height="20"/>
+					</svg>
+				</clipPath>
+			</defs>
+			<rect width="80" height="50" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 50})
+		if err != nil {
+			t.Fatalf("Render(nested SVG preserveAspectRatio %q): %v", preserve, err)
+		}
+		return img
+	}
+
+	meet := render("xMidYMid meet")
+	slice := render("xMidYMid slice")
+	none := render("none")
+	if bytes.Equal(meet.Pix, slice.Pix) {
+		t.Fatal("nested SVG preserveAspectRatio meet and slice produced identical ClipPath rasters for overflowing content")
+	}
+	if bytes.Equal(meet.Pix, none.Pix) {
+		t.Fatal("nested SVG preserveAspectRatio meet and none produced identical ClipPath rasters for a non-matching aspect ratio")
+	}
+	if bytes.Equal(slice.Pix, none.Pix) {
+		t.Fatal("nested SVG preserveAspectRatio slice and none produced identical ClipPath rasters for a non-matching aspect ratio")
+	}
+}
