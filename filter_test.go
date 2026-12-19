@@ -48805,3 +48805,49 @@ func TestSVGFilterCompositeAndDisplacementMapNamedInputUnionsRender(t *testing.T
 		})
 	}
 }
+
+
+// L2064: rendering a viewport crop must preserve the same displacement-map
+// pixels as the corresponding crop of a full render, including map-subregion
+// sampling and the transparent area outside the union of both inputs.
+func TestSVGFilterDisplacementMapViewportCropMatchesFullRenderCrop(t *testing.T) {
+	const fullWidth, fullHeight = 12, 8
+	const cropX, cropY, cropWidth, cropHeight = 4, 0, 5, 8
+	filter := `<defs>
+		<filter id="displace" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="8"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="red" x="2" y="1" width="8" height="6" result="source"/>
+			<feFlood flood-color="white" x="6" y="2" width="2" height="4" result="map"/>
+			<feDisplacementMap in="source" in2="map" scale="2"
+				xChannelSelector="R" yChannelSelector="G" result="shifted"/>
+			<feOffset in="shifted" dx="0" dy="0"/>
+		</filter>
+	</defs>`
+	render := func(width, height int, viewBox string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="` +
+			strconv.Itoa(width) + `" height="` + strconv.Itoa(height) + `" viewBox="` + viewBox + `">` +
+			filter + `<rect x="0" y="0" width="12" height="8" fill="green" filter="url(#displace)"/></svg>`
+		img, err := Render([]byte(svg), Options{Width: width, Height: height})
+		if err != nil {
+			t.Fatalf("Render(viewBox=%q): %v", viewBox, err)
+		}
+		rgba, ok := img.(*image.RGBA)
+		if !ok {
+			t.Fatalf("Render returned %T, want *image.RGBA", img)
+		}
+		return rgba
+	}
+	full := render(fullWidth, fullHeight, "0 0 12 8")
+	cropped := render(cropWidth, cropHeight, "4 0 5 8")
+	for y := 0; y < cropHeight; y++ {
+		for x := 0; x < cropWidth; x++ {
+			got := cropped.RGBAAt(x, y)
+			want := full.RGBAAt(x+cropX, y+cropY)
+			if got != want {
+				t.Errorf("cropped displacement pixel (%d,%d) = %#v, full-render crop = %#v",
+					x, y, got, want)
+			}
+		}
+	}
+}
