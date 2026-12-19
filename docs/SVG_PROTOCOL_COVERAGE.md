@@ -15700,3 +15700,9 @@ The current implementation maps kernel offsets through the affine transform whil
 
 - Added a public Render test comparing default linearRGB and explicit sRGB for the same half-intensity matrix and mid-gray input. Checks numeric ranges, gray channel equality, and alpha.
 - Test commit: `453ffe91d4983640d7bc092fd830a329d0958821`. Runtime execution remains pending.
+
+
+### 2026-12-20 — feComposite color-space regression
+
+- Added public render comparisons for `over` and `lighter` under default linearRGB versus explicit sRGB, covering alpha compositing, additive blending, and output channel clamping.
+- Test: `TestSVGFeCompositeHonorsColorInterpolationFilters`; commits `53526820b5f90513575b959f6d94b8cbecc50a34`, `f78d18ea91e9a6f035bc7749a85173817561fb2c`. Runtime verification pending.
