@@ -5501,7 +5501,7 @@ func svgFilterRasterRectToDevice(context svgFilterSurfaceContext, bounds image.R
 // and kernel support are analyzed in device coordinates, then every required
 // producer region is conservatively mapped outward into the raster. This keeps
 // SVG primitive transforms independent from filterRes sampling density.
-func svgFilterRequiredRasterPrimitiveInputRegions(context svgFilterSurfaceContext, filter *svgNode, outputPrimitive int, outputRaster image.Rectangle, userToDevice matrix, filterRegionDevice image.Rectangle, primitiveRegionsRaster map[int]image.Rectangle, target *svgNode, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (map[int]image.Rectangle, bool, error) {
+func svgFilterRequiredRasterPrimitiveInputRegions(context svgFilterSurfaceContext, filter *svgNode, outputPrimitive int, outputRaster image.Rectangle, userToDevice matrix, filterRegionDevice image.Rectangle, primitiveRegionsRaster map[int]image.Rectangle) (map[int]image.Rectangle, bool, error) {
 	outputDevice := svgFilterRasterRectToDevice(context, outputRaster)
 	if outputDevice.Empty() {
 		return nil, false, fmt.Errorf("empty SVG filter raster output dependency region")
