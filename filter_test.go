@@ -49552,7 +49552,7 @@ func TestSVGFilterDisplacementMapClipsSourceGraphicAtFilterRegionBoundary(t *tes
 	svg := fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="3">
 		<defs><filter id="source-input-clip" filterUnits="userSpaceOnUse"
 			x="2" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse">
-			<feFlood flood-color="#008000" result="map"/>
+			<feFlood flood-color="#000000" result="map"/>
 			<feDisplacementMap in="SourceGraphic" in2="map" scale="2"
 				xChannelSelector="R" yChannelSelector="G"/>
 		</filter></defs>
