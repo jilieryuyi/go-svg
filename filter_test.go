@@ -52612,3 +52612,24 @@ func TestSVGFilterVectorDirectionPreservesAdjacentLargeCoordinates(t *testing.T)
 		t.Fatalf("opposite extreme coordinates = (%#v, %g, %v), want +X, +Inf, true", direction, distance, ok)
 	}
 }
+
+
+// L2206: Spotlight validation and attenuation must preserve the direction
+// between adjacent, representable coordinates at very large magnitudes.
+func TestSVGFilterSpotLightAdjacentLargeTargetDirection(t *testing.T) {
+	light := svgFilterVector3{x: 1e308, y: 0, z: 0}
+	targetX := math.Nextafter(light.x, math.Inf(1))
+	target := svgFilterVector3{x: targetX, y: 0, z: 0}
+	surface := svgFilterVector3{x: targetX, y: 0, z: 0}
+
+	if err := validateSVGFilterSpotLight(2, nil, light, target); err != nil {
+		t.Fatalf("adjacent large target must retain a valid direction: %v", err)
+	}
+	factor, err := svgFilterSpotLightFactor(light, target, surface, 2, nil)
+	if err != nil {
+		t.Fatalf("spotlight attenuation for adjacent large target: %v", err)
+	}
+	if factor != 1 {
+		t.Fatalf("forward-collinear adjacent large target factor = %g, want 1", factor)
+	}
+}
