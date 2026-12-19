@@ -21052,3 +21052,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Treat this as a scoped capability gap. Do not add implicit network access. First define a base URI input, XML Base inheritance, URI normalization, and error semantics; external loading, if in scope, requires explicit opt-in loader plus scheme/origin policy, byte/pixel budgets, and recursion limits.
 - No speculative production patch was made. Tests/vet/race and renderer comparisons remain unexecuted. Pattern Phase 1 remains OPEN; Filter Effects acceptance pending; SVG Text remains gated; 100% protocol coverage is not claimed.
 - Next: write the URI/base-resolution design and keep the CI execution gate visible; implement only after the target profile and resource policy are explicit.
+
+
+## 2026-12-20 — URI-1 design checkpoint
+
+- Added the staged URI/XML Base design to docs/ENGINE_DESIGN.md. It specifies an optional absolute document BaseURI, per-node effective-base inheritance, centralized URI-reference classification, exactly-once fragment decoding, preservation of standalone #id compatibility when no BaseURI is supplied, and no-I/O behavior.
+- External loading is explicitly a separate scope decision. The design requires caller opt-in plus scheme/origin, redirect, resource-count, byte/pixel, recursion, and cancellation limits before any loader can exist.
+- Implementation has not started: this is a design checkpoint, not a completed feature. Existing local fragment consumers still use their current parsing paths. No tests, vet, race, or renderer comparison ran.
+- Next: review the contract against the exact target SVG 1.1/SVG 2 clauses, then implement URI-1 in a bounded internal resolver and consolidate consumer coverage in reference_test.go and xml_test.go without adding test files.

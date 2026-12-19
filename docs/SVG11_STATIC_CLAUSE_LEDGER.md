@@ -5097,3 +5097,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Exact-head push Actions run #17758 (ID `50537993273`) remains pending with zero jobs; combined commit status reports zero checks. Runs #17747–#17757 are cancelled without exposed jobs. The active workflow still contains `go test ./...` and `go vet ./...`; no job log exists to diagnose.
 - Pattern Phase 1 remains OPEN; Filter Effects acceptance remains pending; SVG Text remains gated. No tests/vet/race or independent renderer were executed and no SVG 1.1 100% claim is made.
 - This entry supersedes earlier exact-head run references as current status; historical checkpoints remain historical.
+
+
+## L2246 — URI/XML Base design checkpoint (2026-12-20)
+
+- Current main source audit: xml:base is preserved per element, but effective base-URI inheritance is absent. Existing href and CSS url(...) consumers independently resolve local IDs; relative/external references are not loaded.
+- docs/ENGINE_DESIGN.md now defines a staged, resolution-only design: optional absolute document BaseURI, inherited effective base per node, one URI-reference classifier for all consumers, exactly-once fragment decoding, and preservation of legacy standalone #id behavior when no base is supplied.
+- No I/O is permitted in URI-1. External resource loading is a separate opt-in scope requiring scheme/origin, redirect, resource-count, byte/pixel, recursion, and cancellation limits. External IRI coverage must be classified by the chosen SVG profile, not automatically counted against SVG 1.1 static rendering.
+- This entry records design only; no production API/resolver was implemented and no tests/vet/race/renderer comparison ran. Pattern Phase 1 remains OPEN; Filter Effects acceptance pending; SVG Text remains gated; no coverage percentage changes.
+- Next: validate the design against target clauses, then implement URI-1 with regression cases grouped in existing xml_test.go and reference_test.go.

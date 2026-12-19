@@ -3706,3 +3706,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This establishes an explicit URI/base-resolution capability gap; it does not automatically make all external-resource loading part of the SVG 1.1 static-rendering target. Keep no-network-by-default behavior and define explicit resource-loader/security/budget policy before external loading.
 - No production code or tests changed in this checkpoint. Go tests, vet, race, and independent renderer comparison remain unexecuted. Pattern Phase 1 remains OPEN; Filter Effects acceptance pending; SVG Text remains gated; global protocol coverage remains unmeasured.
 - **Next:** specify the base-URI/IRI contract and scope; continue monitoring for an actual Actions job. Avoid adding more unexecuted tests while CI has no jobs.
+
+
+### URI-1 design and implementation gate (2026-12-20)
+
+- docs/ENGINE_DESIGN.md now defines URI-1 as resolution-only: optional absolute Options.BaseURI, inherited effective xml:base, shared URI-reference classification, exactly-once fragment decoding, and no network/filesystem I/O.
+- External loading remains out of scope until separately approved and protected by an explicit loader/security/budget contract. Do not classify all external references as an automatic SVG 1.1 static-rendering requirement.
+- No production API or resolver has been added yet. Existing local-reference consumers remain unchanged. Tests/vet/race and renderer comparison are unexecuted; acceptance and coverage values are unchanged.
+- Next implementation step: add focused tests in existing xml_test.go and reference_test.go, then implement URI-1. Preserve legacy standalone fragment behavior when BaseURI is empty.

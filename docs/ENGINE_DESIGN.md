@@ -191,3 +191,46 @@ A further rendered regression covers `feFlood` → `feColorMatrix` → `feCompon
 
 
 Component-transfer alpha coverage now includes both `table` interpolation and `discrete` bucket selection. The tests apply these functions to a semi-transparent pixel, verify that the transformed alpha—not the original alpha—controls output RGB premultiplication, and pin the expected 8-bit quantization. The discrete case specifically exercises selection in the upper bucket for an alpha value just above the midpoint. The new tests are committed but not runtime-verified here.
+
+
+## URI reference resolution and XML Base — staged design (2026-12-20)
+
+### Scope and compatibility
+
+The renderer currently indexes in-document IDs and resolves local fragment references. The XML parser preserves the expanded-name xml:base attribute on each node, but does not compute effective inherited base URIs. Relative and external IRIs are not fetched; paint-server references retain unresolved URI text so SVG 2 paint fallback can be applied. feImage supports its separately bounded raster Data-URI path and in-document fragment rendering; this design does not broaden that behavior.
+
+Treat XML Base and URI resolution as a separate cross-cutting capability. Do not count arbitrary external-resource loading as an automatic SVG 1.1 static-rendering requirement. The clause ledger must classify each consumer against the selected SVG 1.1/SVG 2 target profile before implementation or coverage changes.
+
+### Proposed API boundary (design only; not yet implemented)
+
+- Add an optional Options.BaseURI string representing the absolute URI of the input SVG document. Empty preserves current standalone-document behavior.
+- Do not add implicit HTTP, HTTPS, file, or other scheme loading. This first stage is resolution-only and has no network or filesystem side effects.
+- Validate a non-empty document BaseURI as an absolute URI before rendering. Reject malformed values deterministically; do not silently reinterpret an invalid base as a local path.
+- During a single tree walk, compute each node's effective base URI: the document base inherited by the root, then each element's xml:base resolved against its parent's effective base. An absent xml:base inherits unchanged. Keep original parsed attributes intact; do not synthesize inherited attributes into attrs.
+- Use the XML namespace expanded name for xml:base, never lexical-prefix matching. The parser already normalizes XML attributes to expanded names.
+- Centralize URI-reference resolution for href/xlink:href, CSS url(...) consumers (paint, gradient/pattern inheritance, clip, mask, filter, marker, and feImage), and any later resource references. Consumers must receive a classified result rather than independently stripping # or parsing paths.
+
+### Resolution and lookup contract
+
+1. Parse a reference as a URI-reference, preserving query and fragment distinctions. Resolve it against the referring node's effective base with RFC 3986 reference resolution.
+2. Normalize and decode a fragment exactly once. Preserve literal + as plus; reject malformed percent escapes and invalid UTF-8 consistently with the existing fragment decoder.
+3. A reference is eligible for the in-document ID map only when resolution identifies the current document resource (or, when no BaseURI is supplied and no absolute/authority/path component is present, the existing standalone #id compatibility form). A fragment on a different resource is external, not a local ID.
+4. Empty, malformed, unsupported, external, and unresolved references remain distinguishable. Each consumer applies its specification-defined invalid-reference behavior; SVG 2 paint fallback remains available for a valid paint declaration whose server cannot be resolved.
+5. Query-only, path-relative, absolute-path, scheme-relative, and absolute-URI references must not be accidentally treated as local merely because they contain a fragment. Fragment-only references must not lose the referring element's effective base.
+6. A data: URI is not automatically accepted by this generic resolver. Existing feImage raster Data-URI validation remains a separate, bounded decoder path until it is explicitly integrated.
+
+### Security and resource-loading boundary
+
+- Resolution alone never opens a URI.
+- Any later external loader must be explicitly supplied by the caller and must have deterministic close/error semantics.
+- Before enabling a loader, specify allowed schemes and origin policy, redirect policy, maximum resource count, per-resource and aggregate encoded/decoded byte limits, image dimensions/pixel budget, SVG nesting/reference depth, cycle detection, timeouts/cancellation, and whether the loader may access local files.
+- Reject or fail closed on disallowed schemes, recursive document graphs, resource-budget exhaustion, and malformed response formats. Never use the process working directory as an implicit base.
+
+### Implementation sequence and acceptance gates
+
+- URI-1: land the API/contract and tests for absolute BaseURI validation, inherited xml:base, alternate XML namespace prefixes, nested relative/absolute bases, URI-reference classification, fragment decoding once, and unchanged behavior when BaseURI is empty. No I/O.
+- URI-2: route existing local-reference consumers through one resolver and prove pixel parity for existing #id and percent-encoded fragment fixtures. Confirm references whose resolved resource is not the current document do not hit the local ID map.
+- URI-3 (separate scope decision): only if external resources are part of the chosen profile, design and implement an opt-in loader with the security/budget contract above. Add fixtures and independent renderer comparisons per resource type.
+- Each stage requires focused tests, full go test ./..., go vet ./..., relevant race/budget tests, and independent renderer comparisons where semantics are externally observable. Do not mark acceptance from source inspection or test declarations alone.
+
+Current state: design proposal only. No Options field, URI resolver, external loader, or new conformance claim is implemented by this entry.
