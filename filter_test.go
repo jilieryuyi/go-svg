@@ -15302,6 +15302,45 @@ func TestSVGFilterPrimitiveInlineStyleDisplayNoneDoesNotPublishResult(t *testing
 	}
 }
 
+func TestSVGFilterPrimitiveDisplayResolvesInheritedCustomProperties(t *testing.T) {
+	tests := []struct {
+		name, filterStyle, primitiveDisplay string
+		wantRed bool
+	}{
+		{name: "inherited custom property hides primitive", filterStyle: "--primitive-display: none", primitiveDisplay: "var(--primitive-display)", wantRed: true},
+		{name: "var fallback hides primitive", primitiveDisplay: "var(--missing-display, none)", wantRed: true},
+		{name: "invalid var behaves as unset for non-inherited display", primitiveDisplay: "var(--missing-display)", wantRed: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			filterStyle := ""
+			if tt.filterStyle != "" {
+				filterStyle = ` style="` + tt.filterStyle + `"`
+			}
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3">
+				<defs><filter id="f"` + filterStyle + `>
+					<feFlood flood-color="red" result="visible"/>
+					<feFlood flood-color="blue" style="display: ` + tt.primitiveDisplay + `" result="hidden"/>
+					<feMerge><feMergeNode in="hidden"/></feMerge>
+				</filter></defs>
+				<rect width="3" height="3" fill="lime" filter="url(#f)"/>
+			</svg>`
+			img, err := Render([]byte(source), Options{Width: 3, Height: 3})
+			if err != nil {
+				t.Fatalf("Render: %v", err)
+			}
+			got := img.RGBAAt(1, 1)
+			if tt.wantRed {
+				if got.R < 250 || got.G > 5 || got.B > 5 || got.A < 250 {
+					t.Fatalf("center pixel = %#v, want preceding red result because display computed to none", got)
+				}
+			} else if got.B < 250 || got.R > 5 || got.G > 5 || got.A < 250 {
+				t.Fatalf("center pixel = %#v, want blue result because invalid display var computes as unset", got)
+			}
+		})
+	}
+}
+
 // Consolidated from filter_drop_shadow_test.go
 func TestSVGFilterDropShadowOffsetsAndCompositesSource(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
