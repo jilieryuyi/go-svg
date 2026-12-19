@@ -18937,3 +18937,9 @@ This pass identifies a source-level risk in the flood-opacity route, not yet a d
 - Replaced the old `nodeProperty` reads in feFlood / feDropShadow preflight and execution, so all consumers use the same computed alpha value.
 - Added a render-level regression for layered `var(--missing, 25%)` fallback over a lower-priority 90% declaration.
 - Verification: committed on `main`; Go tests, CI, and browser tests were not run in this session.
+
+
+### L1913 — Lighting-color render-level cascade coverage
+- Added render-level comparisons for both `feDiffuseLighting` and `feSpecularLighting`: a custom-property `var()` value must match the same explicit computed color, and a `var()` fallback yielding `revert-layer` must match the lower author layer.
+- This closes a test-evidence gap left by the earlier helper-level lighting-color checks; it does not claim the Go tests were executed.
+- Verification: source/test/docs are committed on `main`; Go tests, CI, and browser tests remain unrun in this session.
