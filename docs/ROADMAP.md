@@ -19330,3 +19330,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** focused regression source added; formatting, compilation, test execution, and independent-renderer comparison remain pending.
 - **Remaining gap:** this still tests the Raster dependency adapter in isolation. applySVGFilter rejects positive filterRes, and production integration remains unimplemented.
 - **Next L1966:** audit and connect Raster dependency analysis to the production filter invocation only after every primitive's input support, raster-space geometry, allocation ownership, and final device-space composition are proven consistent. Include DropShadow and all non-local/wrap inputs; keep positive filterRes explicitly unsupported until end-to-end tests pass.
+
+
+### L1966 — Positive filterRes production-path connection
+
+- Removed the unconditional rejection of positive SVG 1.1 filterRes dimensions. Zero dimensions continue to disable the referencing element.
+- Connected the explicit filterRes execution context to the existing invocation-owned raster pipeline after filter-region resolution. SourceGraphic materialization, primitive surfaces, named results, raster-aware primitive geometry, and final device-space restoration now share the invocation context.
+- Final composition resamples the completed raster into a temporary-budget-accounted device surface, then applies the existing device-space clip and opacity compositor. Scratch ownership is released on every return path.
+- Added public-renderer regressions for positive filterRes with feOffset and feGaussianBlur.
+- **Status:** production-path source and focused end-to-end regression source committed; formatting, compilation, focused/full test execution, budget-failure-path verification, and independent-renderer comparison pending.
+- **Remaining gap:** audit every primitive's required input support and any algorithm whose behavior depends on full-source bounds; specifically verify feDropShadow, feDisplacementMap, feTile, feTurbulence stitchTiles, BackgroundImage/Alpha, FillPaint/StrokePaint, and non-zero device origins under positive filterRes.
+- **Next L1967:** run focused and full tests, fix integration regressions, then add grouped production-path tests for DropShadow and multi-input/named-result graphs. Do not mark filterRes conformance complete until these cases and independent-renderer comparisons pass.
