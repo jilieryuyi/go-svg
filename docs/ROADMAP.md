@@ -21102,3 +21102,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - A standalone Go 1.23.2 helper-level micro-check matched the expected URI identity outcomes; this is explicitly not repository test execution. No test file was added.
 - Exact-head Actions #17842 (`50549559203`) is pending with zero jobs exposed; prior #17841/#17839 runs were cancelled before job allocation. CI remains intact (`go test ./...`, `go vet ./...`, diagnostics artifact); no logs exist to diagnose.
 - Resume primary SVG protocol work at Filter Effects: reconcile the normative primitive/attribute/input/output matrix with `filter.go`, `filter_test.go`, and `docs/FILTER_EFFECTS_GAP_MATRIX.md`; implement the next evidenced gap and add related cases to existing `filter_test.go`. Do not claim acceptance without repository tests and independent renderer comparison.
+
+
+## 2026-12-20 — feColorMatrix attribute-presence correction
+
+- SVG 1.1 §15.10 defaults apply when `values` is absent, not when the attribute is explicitly empty. `filter.go` now carries the XML attribute-presence bit through preflight and execution; explicitly empty lists fail closed while omitted values preserve matrix/saturate/hueRotate defaults.
+- Added helper and public-Render regressions to existing `filter_test.go` for all four operation types, including omitted type and omitted values. No test file proliferation.
+- Reconciled `FILTER_EFFECTS_GAP_MATRIX.md`: feColorMatrix has authored number grammar, numeric domain, four-type, default, color-space, alpha, and primitive-subregion tests; status is Authored; unverified pending repository execution and independent renderer comparison.
+- Exact-head Actions run #17848 is queued with zero jobs exposed; #17847 is pending. No source failure log exists. Keep CI unchanged and do not report pass.
+- Next: execute the feColorMatrix and neighboring Filter Effects test groups once a runner is available; continue remaining cross-cutting region/color-space and Background Inputs contracts.
