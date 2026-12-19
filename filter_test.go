@@ -51341,7 +51341,7 @@ func TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation(
 // L2141: the omitted primitiveUnits value is userSpaceOnUse; objectBoundingBox
 // must instead normalize the primitive subregion against the target geometry.
 func TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox(t *testing.T) {
-	render := func(primitiveUnits string) *image.RGBA {
+	render := func(primitiveUnits string) image.Image {
 		units := ""
 		if primitiveUnits != "" {
 			units = ` primitiveUnits="` + primitiveUnits + `"`
