@@ -20135,3 +20135,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Uses a 50%-opaque `#8040c0` map and exercises R/G/B/A selectors independently under linearRGB. The explicit expectations distinguish converted unassociated RGB channel values from the unchanged alpha coverage channel.
 - **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Pixel expectations are analytical and provisional until runtime verification.
 - **Next L2105:** probe zero-alpha displacement-map samples, including nonzero hidden RGB from arithmetic filter output, and verify the specified fallback behavior for RGB selectors.
+
+
+### L2105 — Zero-alpha DisplacementMap input is transparent black
+
+- Added `TestSVGFilterDisplacementMapZeroAlphaUsesTransparentBlackChannels` to the existing `filter_test.go`.
+- Uses a flood primitive with zero opacity and nonzero authored flood color, then checks R/G/B/A selector behavior against transparent-black semantics. All four selectors must read zero from the fully transparent pixel and produce the same negative half-scale displacement.
+- Explicit center-sample expectation: gray 120 ±4 from a 40-step source ramp with scale 2.
+- **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified.
+- **Next L2106:** cover spatially varying alpha at the boundary between transparent-black and partially transparent map pixels, including interpolation and channel unpremultiplication.
