@@ -2510,3 +2510,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `cafbdd6f5800d6de91949243196bf11d25187b32`.
 - **Status:** authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. No conformance claim.
 - **Next L2148:** audit empty/query/whitespace fragment forms and href-over-xlink:href precedence against the relevant URL and SVG rules.
+
+
+## L2148 — feImage fragment delimiter and whitespace audit
+
+- Audited existing tests first: empty fragment, malformed escapes, trimming of surrounding href whitespace, modern href precedence, explicit empty href, and XLink fallback were already covered.
+- Added a compact grouped helper regression in `filter_test.go` for literal query delimiters, percent-encoded equivalents, and preservation of interior whitespace.
+- Commit: `e98f26c643d396374cd28bbda95c47ff0a0c75cb`.
+- **Status:** authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified.
+- **Next L2149:** inspect fragment decoding and XML ID collection semantics to determine whether non-XML-Name decoded values need explicit rejection or should simply remain unresolved.
