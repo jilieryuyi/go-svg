@@ -14887,3 +14887,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapClipsSecondaryInputAtProducerSubregion` in the existing `filter_test.go`.
 - Public Render uses full-region SourceGraphic as `in` and a white `feFlood` result clipped to `[3,5)×[0,3)` as `in2`. It verifies opposite displacement directions inside versus outside the map producer subregion using a grayscale source ramp.
 - Evidence: source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
+
+
+## L2098 — DisplacementMap channel selectors at map-subregion edges
+
+- Added `TestSVGFilterDisplacementMapChannelSelectorsRespectMapSubregion` in the existing `filter_test.go`.
+- Public Render subtests cover R, G, B, and A selectors. Each selected channel is active within the named map's `[3,5)×[0,3)` primitive subregion and zero outside it; the A case uses opaque black to isolate alpha from RGB.
+- Opposite displacement outcomes are checked on both sides of the subregion using a grayscale source ramp with repeated rows.
+- Evidence: source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
