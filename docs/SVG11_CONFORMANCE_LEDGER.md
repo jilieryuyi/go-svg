@@ -334,3 +334,28 @@ Existing consolidated regression coverage:
 | ClipPath | `TestClipPathConditionalAttributesDoNotDisableReference` | geometry child semantics are exercised through the shared `renderNode` path; SVG 1.1 clipPath content model disallows the conditional text/link containers used for the direct-rendering tests |
 
 The three resource-root tests were present before this audit and were rechecked against the updated helper. They cover ignored root attributes for all three resources and effective child-shape `requiredFeatures` behavior for Pattern and Mask. This is source-level traceability, not executed test evidence.
+
+
+## CoreAttribute / Structure — initial source-and-test audit (2026-12-20)
+
+This is a traceability audit, not a claim of complete SVG 1.1 conformance.
+
+| Clause area | Current source/test evidence | Audit result / remaining gap |
+|---|---|---|
+| XML namespace identity and prefix scope | `parseSVG` resolves raw QNames against scoped namespace maps; `xml_test.go` covers prefix shadowing/restoration, default namespace behavior, reserved XML namespace bindings, expanded-name duplicate attributes, and foreign namespace identity | Strong parser-level coverage; full XML 1.0/Namespaces conformance is still not established |
+| XLink and SVG2 `href` separation | Parser maps only the XLink namespace's `href` to `xlink:href`; separate tests cover namespace aliasing and precedence | Source/test evidence exists; external IRI fetching remains outside the current local-fragment model |
+| `xml:lang` | Parser preserves the expanded XML namespace key; CSS `:lang()` walks ancestors and observes nearest explicit XML lang | CSS selector behavior has source evidence; does not imply complete language-sensitive SVG text support |
+| `xml:space` | Parser preserves the XML namespace-qualified attribute and has `TestParseSVGPreservesXMLSpaceAndLangPerElement` | Runtime whitespace semantics are not demonstrated for SVG text; text rendering is not currently a complete supported feature |
+| `xml:base` | Parser preserves the XML namespace-qualified attribute and has `TestParseSVGPreservesXMLBasePerElement` and alternate-prefix tests | No general base-IRI resolution path was found in the audited render/reference code; external URI resolution remains a gap |
+| IDs and local fragments | `renderTreeWithBudget` builds a document ID map; reference tests cover percent-encoded fragments, duplicate-ID final-target behavior, invalid references and recursion/depth limits | Local-fragment behavior has extensive tests; duplicate-ID recovery is deterministic but is not proof of validity checking against all SVG/XML ID constraints |
+| `defs`, `symbol`, `use` | `defs` and `symbol` are excluded from ordinary descendant rendering; `use` expands references; `use_test.go` covers symbol viewports, dimensions, transforms, nested references, href precedence and depth | Broad source/test evidence; external references, full shadow-tree DOM semantics and all style inheritance edge cases remain separate audit items |
+| Root SVG / viewBox | `Render` resolves root intrinsic sizing and viewBox; `svg2image_test.go`, `viewbox_parser_test.go`, and `engine_viewport_test.go` contain related regression coverage | Many sizing cases are tested; G.8 viewer-level accuracy and independent renderer comparisons remain unverified |
+
+**Immediate CoreAttribute/Structure gaps to resolve before marking complete:**
+1. Decide and document the supported input profile for XML DTD/entity handling. The parser intentionally rejects DOCTYPE declarations to prevent external-entity expansion; this is a security-conscious subset, not full XML 1.0 document-type support.
+2. Specify whether `xml:base` is intentionally unsupported for external resources or implement safe base-IRI resolution for supported local/embedded URI contexts.
+3. Define observable `xml:space` behavior once SVG text rendering is implemented; preserving the attribute in the node map alone is not semantic support.
+4. Expand clause-level traceability for core attributes, structural elements, and all `use` instance inheritance rules.
+5. Keep local-fragment duplicate-ID behavior separate from XML ID validity/conformance.
+
+Validation status: source inspection and test-name/fixture review only; no Go tests were executed in this audit.
