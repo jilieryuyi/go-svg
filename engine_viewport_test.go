@@ -21662,3 +21662,40 @@ func TestClipPathNestedSVGViewportOverflowClipping(t *testing.T) {
 		t.Fatal("nested SVG overflow visible did not expose geometry outside its viewport inside clipPath")
 	}
 }
+
+
+// L2032: the nested SVG viewport clip and a child clip-path are intersected;
+// neither clipping boundary may replace the other.
+func TestClipPathNestedSVGViewportIntersectsChildClipPath(t *testing.T) {
+	render := func(content string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+			<defs>
+				<clipPath id="outer">
+					` + content + `
+				</clipPath>
+				<clipPath id="bounds">
+					<rect x="25" y="15" width="20" height="10"/>
+				</clipPath>
+			</defs>
+			<rect width="100" height="60" fill="red" clip-path="url(#outer)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(nested SVG and child clip-path %q): %v", content, err)
+		}
+		return img
+	}
+
+	nested := render(`<svg x="20" y="10" width="30" height="20" viewBox="-5 2 30 20" clip-path="url(#bounds)"><rect x="-15" y="2" width="40" height="20"/></svg>`)
+	expectedIntersection := render(`<rect x="25" y="15" width="20" height="10"/>`)
+	if !bytes.Equal(nested.Pix, expectedIntersection.Pix) {
+		t.Fatal("nested SVG viewport and child clip-path did not produce their expected intersection")
+	}
+
+	disjoint := render(`<svg x="20" y="10" width="30" height="20" viewBox="-5 2 30 20"><rect x="-15" y="2" width="40" height="20" clip-path="url(#bounds)"/></svg>`)
+	empty := render(`<rect x="55" y="15" width="10" height="10"/>`)
+	if !bytes.Equal(disjoint.Pix, empty.Pix) {
+		t.Fatal("non-overlapping nested SVG viewport and child clip-path unexpectedly produced visible pixels")
+	}
+}
