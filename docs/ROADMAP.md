@@ -19622,3 +19622,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Plan:** add a focused nested-`svg` integration matrix for `overflow="visible|hidden"` and equivalent CSS declarations. Verify descendant paint outside the viewport, retained paint inside, and CSS style precedence over the SVG presentation attribute.
 - Keep the regression in `engine_viewport_test.go`, alongside existing viewport/overflow coverage; no new test file.
 - **Status:** test source authored and committed. Formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%). This is targeted coverage, not a claim of complete overflow conformance.
+
+
+### L2005 — nested viewport overflow under ancestor rotation
+
+- **Plan:** exercise nested SVG `overflow=visible|hidden` beneath a quarter-turn ancestor transform. Select corresponding pre-transform points inside descendant geometry but outside/inside the nested viewport, then assert their transformed output pixels.
+- Keep the case in `engine_viewport_test.go` beside L2004. This targets transform-space correctness for viewport clipping; it does not claim exhaustive rotate/scale/skew or clipPath/mask interaction coverage.
+- **Status:** regression source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
