@@ -3007,3 +3007,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Regression:** commit `96a081c` adds `TestSVGFilterVectorDirectionPreservesAdjacentLargeCoordinates` to the existing `filter_test.go`. It checks forward/reverse adjacent values around 1e308, exact direction and representable distance, plus the opposite-sign MaxFloat64 fallback whose true distance is +Inf. No new test file.
 - **Plan status:** defect reproduced by numerical analysis; implementation 100%; regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **Next:** exercise the corrected vector helper through PointLight and SpotLight renderer paths, and inspect near-coincident target/light vectors after affine transforms. Then execute focused and full tests when Actions runners become available.
+
+
+## 2026-12-20 — L2206 SpotLight near-coincident large target direction
+
+- **End-to-end numerical follow-up:** the L2205 helper regression proves the vector direction survives adjacent large coordinates. This additional case verifies the same geometry through SpotLight validation and angular attenuation, where the target and light are distinct by exactly one representable float64 step near 1e308.
+- **Regression:** commit `9adb1d8` adds `TestSVGFilterSpotLightAdjacentLargeTargetDirection` to `filter_test.go`. It requires the target direction to validate and the forward-collinear attenuation factor to remain 1. No new test file or production change.
+- **Plan status:** targeted regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **Next:** once CI runners start, run the L2202–L2206 focused Lighting set and full suite; inspect any failure before changing implementation. Continue the SVG 1.1 filter-lighting clause matrix after numerical validation.
