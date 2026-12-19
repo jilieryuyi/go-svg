@@ -52918,3 +52918,45 @@ func TestSVGFilterLightingShearedAnisotropicSobelAtAllImageEdges(t *testing.T) {
 		}
 	}
 }
+
+
+// L2218: a constant height field must have a +Z normal at every boundary.
+// With a quarter-turn, the transformed kernel row/column support is exchanged
+// relative to device X/Y. This catches selecting an axis-aligned device corner
+// Sobel table when its missing-tap pattern does not match the transformed kernel.
+func TestSVGFilterLightingRotatedKernelEdgeSupportUsesKernelAxes(t *testing.T) {
+	bounds := image.Rect(-3, 4, 8, 15)
+	src := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			setLightingAlpha(src, x, y, 128)
+		}
+	}
+
+	rotation := matrix{a: 0, b: 1, c: -1, d: 0}
+	positions := []struct {
+		name string
+		x, y int
+	}{
+		{"top-left", bounds.Min.X, bounds.Min.Y},
+		{"top", 2, bounds.Min.Y},
+		{"top-right", bounds.Max.X - 1, bounds.Min.Y},
+		{"left", bounds.Min.X, 9},
+		{"right", bounds.Max.X - 1, 9},
+		{"bottom-left", bounds.Min.X, bounds.Max.Y - 1},
+		{"bottom", 2, bounds.Max.Y - 1},
+		{"bottom-right", bounds.Max.X - 1, bounds.Max.Y - 1},
+	}
+
+	for _, position := range positions {
+		t.Run(position.name, func(t *testing.T) {
+			got, err := svgFilterSurfaceNormalForTransform(src, position.x, position.y, 1, 1, 1, rotation)
+			if err != nil {
+				t.Fatalf("surface normal: %v", err)
+			}
+			if math.Abs(got.x) > 1e-12 || math.Abs(got.y) > 1e-12 || math.Abs(got.z-1) > 1e-12 {
+				t.Fatalf("constant height field normal = %+v, want (0,0,1); transformed kernel support must select matching edge/corner coefficients", got)
+			}
+		})
+	}
+}
