@@ -4463,3 +4463,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added grouped public-Render regressions in the existing `filter_test.go` for both cascade directions. Mixed-cascade output is compared pixel-for-pixel with a uniform-space reference render, avoiding assumptions about intermediate encoded channel values.
 - Specification basis: Filter Effects Level 1, `color-interpolation-filters` property and DisplacementMap primitive.
 - **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2102 — DisplacementMap interpolation cascade with partial alpha and producer clipping
+
+- Clause focus: primitive-level `color-interpolation-filters` precedence remains effective when the displacement input contains partial alpha and is bounded by its producer primitive subregion.
+- Added grouped public-Render regressions in the existing `filter_test.go` for both sRGB/linearRGB cascade directions. Each mixed result is compared pixel-for-pixel with a same-space reference render, including the producer-subregion exterior.
+- Specification basis: Filter Effects Level 1, filter primitive input image/subregion semantics and `color-interpolation-filters`.
+- **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
