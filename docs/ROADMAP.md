@@ -20902,3 +20902,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The latest push workflow observed for that head is run #17430 (50516641506), still queued. Runs #17421 and #17429 are also queued. No runner job or diagnostic log exists yet; queued is neither success nor failure.
 - L2212 rotated and L2213 sheared-anisotropic Sobel boundary regressions are present in filter_test.go. They remain authored-only pending execution; do not change production edge coefficients without a failing executable regression and a normative/reference-renderer basis.
 - Continue to treat formatting, compilation, focused/full tests, vet, and independent-renderer comparison as separate acceptance gates. Do not weaken the workflow to work around runner queueing.
+
+
+## 2026-12-20 — L2214 affine lighting edge-support audit
+
+- Recorded L2214 in the incremental progress, SVG 1.1 clause ledger, and protocol coverage matrix. A standalone numerical model predicts the L2212 quarter-turn fixture can expose a mismatch between device-edge Sobel coefficient selection and transformed kernel support; this is a diagnostic hypothesis only, not a Go test or CI failure.
+- Current main after these audit records: 9f423bea75bcd9d18434345e84025952c3b6f2fe. Development remains directly on main; no extra test file or feature branch was created.
+- Latest observed Actions run #17436 (for the ledger update) and #17435 remain queued. The #17436 job has no runner ID/name and no steps have started. This is infrastructure queueing, not a code failure. No successful CI claim is made.
+- Next gate: obtain actual execution of L2212/L2213. If the rotated case fails, implement and test support-aware transformed-boundary handling while preserving normative axis-aligned coefficient tables. Then run gofmt, focused test, go test ./..., go vet ./..., and independent renderer comparison. Keep related regressions grouped in filter_test.go.
