@@ -24539,6 +24539,44 @@ func TestParseSVGFilterSpotLightAcceptsFiniteNumberFocusExponent(t *testing.T) {
 	}
 }
 
+func TestParseSVGFilterLightingAcceptsUnrestrictedFiniteSurfaceScale(t *testing.T) {
+	for _, scale := range []string{"-1e308", "0", "1e308"} {
+		t.Run(scale, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting",
+				map[string]string{"surfaceScale": scale},
+				lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatalf("parse finite surfaceScale %q: %v", scale, err)
+			}
+			want, _ := strconv.ParseFloat(scale, 64)
+			if got.surfaceScale != want {
+				t.Fatalf("surfaceScale = %g, want %g", got.surfaceScale, want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingSurfaceNormalHandlesExtremeFiniteSurfaceScale(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 3; x++ {
+			setLightingAlpha(src, x, y, uint8(x*100))
+		}
+	}
+	for _, scale := range []float64{-1e308, 1e308} {
+		normal, err := svgFilterSurfaceNormal(src, 1, 1, scale, 1, 1)
+		if err != nil {
+			t.Fatalf("surfaceScale %g: %v", scale, err)
+		}
+		if !finiteMatrixValue(normal.x) || !finiteMatrixValue(normal.y) || !finiteMatrixValue(normal.z) {
+			t.Fatalf("surfaceScale %g produced non-finite normal: %+v", scale, normal)
+		}
+		if math.Abs(normal.x) < 0.99 || math.Abs(normal.z) > 1e-6 {
+			t.Fatalf("surfaceScale %g normal = %+v, want near-horizontal finite normal", scale, normal)
+		}
+	}
+}
+
 func TestParseSVGFilterLightingAcceptsUnrestrictedFiniteLightingConstants(t *testing.T) {
 	for _, tc := range []struct {
 		name string
