@@ -5979,3 +5979,28 @@ func TestCSSRevertLayerPreservesOtherImportanceTier(t *testing.T) {
 		}
 	})
 }
+
+
+// L1901: custom-property revert-layer rollback preserves the opposite
+// importance tier, just like the ordinary-property cascade.
+func TestSVGCustomPropertyRevertLayerPreservesOtherImportanceTier(t *testing.T) {
+	render := func(stylesheet string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="12">
+			<style>` + stylesheet + `</style>
+			<g><path d="M2 6 H34" style="path-length: var(--pl, 3px)"
+			 fill="none" stroke="black" stroke-width="2" stroke-dasharray="2 2"/></g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 36, Height: 12})
+		if err != nil { t.Fatalf("Render custom-property revert-layer fixture: %v", err) }
+		return img
+	}
+	baseline := render(`@layer theme { g { --pl: 5px; } }`)
+	got := render(`@layer theme {
+		g { --pl: 5px; }
+		g { --pl: revert-layer !important; }
+	}`)
+	if !bytes.Equal(got.Pix, baseline.Pix) {
+		t.Fatal("important custom-property revert-layer discarded the normal declaration in the same layer")
+	}
+}
