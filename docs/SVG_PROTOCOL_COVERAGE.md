@@ -14295,7 +14295,7 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Planned a positive-filterRes Pattern FillPaint regression for a nested SVG viewport using a negative nonzero viewBox origin and `preserveAspectRatio="none"`.
 - The fixture will compare independently scaled nested geometry with the equivalent flattened target, including objectBoundingBox Pattern content and transparent exterior pixels.
 - Test location: existing `filter_test.go`; no new test file.
-- **Coverage status:** source audit 0%; regression authoring 0%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. This is a planned increment, not evidence of conformance.
+- **Coverage status:** regression authoring 100% (source committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. Source authoring is complete, but this is not yet executed conformance evidence.
 
 
 ### L1997 progress update
