@@ -14419,3 +14419,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestClipPathUseDirectGeometryKindsAndHrefSpellings` with a table-driven matrix for path, text, rect, circle, ellipse, line, polygon, and polyline; each is referenced using both `href` and `xlink:href`.
 - The cases assert that valid direct references are accepted by the renderer. Pixel-geometry equivalence and independent-renderer comparison remain separate follow-up verification.
 - **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%.
+
+
+## L2011 — ClipPath child use placement and transform composition
+
+- Added \`TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry\` to the existing \`engine_viewport_test.go\`.
+- Compares a direct ClipPath child \`use\` with a flattened rectangle after composing \`x\`/\`y\`, a non-uniform scale on the \`use\`, and a translation on the referenced rectangle. The comparison checks every output pixel plus representative interior/exterior samples.
+- This is authored evidence only. Formatting, compilation, runtime execution, independent-renderer comparison, and acceptance remain pending.
