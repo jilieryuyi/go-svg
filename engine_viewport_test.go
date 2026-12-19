@@ -20995,7 +20995,7 @@ func TestClipPathUseVisibilityAppliesToInstance(t *testing.T) {
 // from the clipPath's resource ancestors, not from the referencing target.
 func TestClipPathInheritsFromResourceAncestorsNotReferencingElement(t *testing.T) {
 	t.Run("clip-rule from resource ancestor", func(t *testing.T) {
-		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
 			<defs><g clip-rule="evenodd">
 				<clipPath id="clip" clipPathUnits="userSpaceOnUse">
 					<path d="M1 1 H9 V9 H1 Z M3 3 H7 V7 H3 Z"/>
@@ -21004,7 +21004,7 @@ func TestClipPathInheritsFromResourceAncestorsNotReferencingElement(t *testing.T
 			<g clip-rule="nonzero">
 				<rect width="10" height="10" fill="blue" clip-path="url(#clip)"/>
 			</g>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(src, Options{Width: 10, Height: 10})
 		if err != nil {
 			t.Fatalf("Render(clip-rule resource ancestor): %v", err)
@@ -21020,7 +21020,7 @@ func TestClipPathInheritsFromResourceAncestorsNotReferencingElement(t *testing.T
 	})
 
 	t.Run("custom property from resource ancestor", func(t *testing.T) {
-		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
 			<defs><g style="--clip-rule:evenodd;clip-rule:var(--clip-rule)">
 				<clipPath id="clip" clipPathUnits="userSpaceOnUse">
 					<path d="M1 1 H9 V9 H1 Z M3 3 H7 V7 H3 Z"/>
@@ -21029,7 +21029,7 @@ func TestClipPathInheritsFromResourceAncestorsNotReferencingElement(t *testing.T
 			<g style="--clip-rule:nonzero;clip-rule:var(--clip-rule)">
 				<rect width="10" height="10" fill="blue" clip-path="url(#clip)"/>
 			</g>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(src, Options{Width: 10, Height: 10})
 		if err != nil {
 			t.Fatalf("Render(clipPath custom property resource scope): %v", err)
@@ -21041,7 +21041,7 @@ func TestClipPathInheritsFromResourceAncestorsNotReferencingElement(t *testing.T
 	})
 
 	t.Run("visibility from resource ancestor", func(t *testing.T) {
-		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6">
 			<defs><g visibility="hidden">
 				<clipPath id="clip" clipPathUnits="userSpaceOnUse">
 					<rect x="1" y="1" width="5" height="4"/>
@@ -21050,7 +21050,7 @@ func TestClipPathInheritsFromResourceAncestorsNotReferencingElement(t *testing.T
 			<g visibility="visible">
 				<rect width="8" height="6" fill="blue" clip-path="url(#clip)"/>
 			</g>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(src, Options{Width: 8, Height: 6})
 		if err != nil {
 			t.Fatalf("Render(clipPath visibility resource ancestor): %v", err)
