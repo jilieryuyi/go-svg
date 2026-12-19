@@ -18727,3 +18727,9 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Strengthened the existing unresolved `feImage` failure/retry regression to check the render-wide active reference-scope counter in addition to Filter/use/clip stacks and temporary pixel accounting.
 - The test repairs the unresolved target and retries with the same render state, confirming the expected post-call baseline in both paths.
 - Kept the test in the existing `filter_test.go` file; runtime execution remains pending.
+
+
+## SVG protocol progress — Cross-kind Mask-to-Filter depth guard (L1885)
+- Strengthened the existing Filter depth-limit retry regression to use active Mask references and the shared render-wide scope counter as the caller baseline.
+- Verified by test assertions that Filter entry is rejected at the aggregate limit without mutating caller-owned state, then succeeds after one Mask scope is unwound using the same budget.
+- Kept the regression in `filter_test.go`; runtime execution remains pending.
