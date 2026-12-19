@@ -4197,3 +4197,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: objectBoundingBox Mask region and content units are resolved against the target element's geometric bounding box, while the nested SVG physical viewport remains an independent overflow clip.
 - Added a full-raster equivalence regression using identical oversized target geometry and an explicit viewport ClipPath in the flattened reference.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2043 — objectBoundingBox Mask composition with ancestor transform
+
+- Clause focus: objectBoundingBox Mask region and content mappings remain attached to the target geometric bounding box when the nested SVG is transformed by its ancestors; the physical viewport clip is transformed consistently but does not redefine the target bounds.
+- Added a full-raster equivalence regression with fractional bbox coordinates, asymmetric target geometry, ancestor translation/rotation, and an explicit viewport clip in the flattened reference.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.

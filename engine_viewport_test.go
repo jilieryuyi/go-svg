@@ -22217,3 +22217,43 @@ func TestNestedSVGObjectBoundingBoxMaskUsesTargetGeometryAndViewportClip(t *test
 		}
 	}
 }
+
+
+// L2043: objectBoundingBox Mask mapping must remain attached to the nested
+// SVG target's non-origin, non-square geometric bounds under ancestor
+// translation and rotation. The flattened reference keeps the same target
+// bounds and models the nested physical viewport with an explicit clip.
+func TestNestedSVGObjectBoundingBoxMaskComposesWithAncestorTransform(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90" viewBox="0 0 120 90">
+			<defs>
+				<mask id="bbox-mask" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox"
+					x="0.15" y="0.1" width="0.7" height="0.8" mask-type="alpha">
+					<rect x="0.15" y="0.1" width="0.7" height="0.8" fill="white"/>
+				</mask>
+				<clipPath id="nested-viewport" clipPathUnits="userSpaceOnUse">
+					<rect x="20" y="10" width="30" height="20"/>
+				</clipPath>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 120, Height: 90})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<g transform="translate(17 9) rotate(19)">
+		<svg x="20" y="10" width="30" height="20" overflow="hidden" mask="url(#bbox-mask)">
+			<rect x="-10" y="-10" width="60" height="40" fill="red"/>
+		</svg>
+	</g>`)
+	flattened := render(`<g transform="translate(17 9) rotate(19)">
+		<rect x="10" y="0" width="60" height="40" fill="red"
+			mask="url(#bbox-mask)" clip-path="url(#nested-viewport)"/>
+	</g>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("objectBoundingBox Mask region/content were not composed with the ancestor transform and nested viewport like the flattened target")
+	}
+}
