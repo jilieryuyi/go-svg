@@ -14749,3 +14749,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGFilterAndMaskRegionOverflowAtViewportEdges` to `engine_viewport_test.go`.
 - Covers expanded objectBoundingBox Filter and Mask regions, Gaussian blur, partially transparent alpha-mask content, fractional target bounds, nested viewport clipping, and ancestor transform with full-raster equivalence.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2054 — Filter region expansion with fixed Mask region
+
+- Added `TestNestedSVGFilterRegionExpansionKeepsMaskRegionIndependent` to `engine_viewport_test.go`.
+- Holds Mask region fixed while varying Filter region from target bounds to expanded bounds; covers Gaussian blur, fractional target geometry, nested viewport clipping, ancestor transform, and nested/flattened raster equivalence.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
