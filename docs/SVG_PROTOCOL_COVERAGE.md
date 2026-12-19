@@ -13361,3 +13361,14 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Execute focused L1884 Filter failure/retry and auxiliary-surface cleanup tests.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### Cross-kind Mask-to-Filter depth guard and recovery (L1885)
+- [x] Seed a full active Mask traversal in the shared render budget and verify a new Filter reference is rejected with `ErrDocumentTooComplex`.
+- [x] Verify rejection does not mutate the caller's Mask stack, aggregate active-scope count, or Filter/use/clip stacks.
+- [x] Unwind one caller-owned Mask scope and retry the same Filter with the same budget object.
+- [x] Verify the Filter succeeds and restores the caller's remaining Mask stack and aggregate counter exactly.
+- [x] Extend the existing `TestFilterReferenceDepthFailureAllowsRetryAfterUnwinding` in `filter_test.go`; no new file.
+- [ ] Execute focused cross-kind depth/retry tests and related Mask/Filter boundary tests.
+
+Protocol acceptance remains pending runtime validation.
