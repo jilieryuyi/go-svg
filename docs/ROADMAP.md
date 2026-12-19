@@ -19980,3 +19980,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Added an actual `Render` regression in `filter_test.go`: two disjoint `feFlood` results feed `feBlend`, then a downstream `feOffset` consumes the named union.
 - Verifies both input regions, transparent gap, and Filter exterior clipping. Execution remains pending.
+
+
+### L2063 — Composite and DisplacementMap named-input rendering
+
+- Added end-to-end render coverage for disjoint named inputs to `feComposite` and `feDisplacementMap`.
+- Confirms Composite preserves both operands, zero-scale displacement preserves its primary input, and neither result leaks into the gap or outside Filter.
+- Runtime verification remains pending.
