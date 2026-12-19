@@ -16681,6 +16681,39 @@ func TestFeImageReferencedNestedSVGOverflowVisible(t *testing.T) {
 	}
 }
 
+
+ 
+// L2130: fractional feImage primitive bounds must clip referenced SVG overflow
+// to the outward-rounded raster subregion, not to the nested SVG viewport.
+func TestFeImageReferencedNestedSVGOverflowVisibleRespectsFractionalPrimitiveRegion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
+		<defs>
+			<svg id="fragment" x="0" y="0" width="12" height="10" overflow="visible">
+				<rect x="-4" y="-4" width="20" height="20" fill="#0000ff"/>
+			</svg>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="10">
+				<feImage href="#fragment" x="2.25" y="2.25" width="4.5" height="3.5" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect width="12" height="10" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 12, Height: 10})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	blue := color.NRGBA{B: 255, A: 255}
+	for _, point := range [][2]int{{2, 2}, {6, 2}, {2, 5}, {6, 5}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != blue {
+			t.Errorf("inside fractional feImage primitive region at %v = %#v, want %#v", point, got, blue)
+		}
+	}
+	for _, point := range [][2]int{{1, 2}, {7, 2}, {2, 1}, {2, 6}, {7, 5}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("overflow-visible content escaped fractional feImage primitive region at %v: %#v", point, got)
+		}
+	}
+}
+
 // --- Consolidated from filter_feimage_nested_svg_percentage_viewport_render_test.go ---
 // Percentage dimensions on a referenced nested SVG resolve against the
 // containing SVG viewport, independently of the feImage primitive's size.
