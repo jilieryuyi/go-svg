@@ -20054,3 +20054,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Specification basis: Filter Effects Level 1 §9.2 defines SourceAlpha as SourceGraphic with only its alpha channel; §9.4 makes the Filter region a hard clip on primitive input images.
 - **Status:** test source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
 - **Next L2096:** isolate primitive-subregion clipping from Filter-region clipping, including primary and secondary DisplacementMap inputs.
+
+
+### L2096 — DisplacementMap primary input clipped to producer subregion
+
+- Added `TestSVGFilterDisplacementMapClipsPrimaryInputAtProducerSubregion` to the existing `filter_test.go`.
+- A named `feOffset` result is constrained to `[3,5)×[0,3)`; a later `feDisplacementMap` samples one pixel to its left. The sample beyond the producer subregion must be transparent, while the adjacent sample inside it must preserve the source gray value.
+- The map input is a separate full-region `feFlood`, isolating clipping of the primary input from clipping of the secondary map input.
+- **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
+- **Next L2097:** isolate secondary DisplacementMap input clipping at its producer subregion, keeping the primary input full-region.
