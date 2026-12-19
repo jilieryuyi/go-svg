@@ -239,6 +239,33 @@ func TestSVGFilterRejectsCyclicFeImageReferencesForEmptyRegion(t *testing.T) {
 }
 
 
+func TestSVGFilterReferenceCycleScanUsesComputedAncestorDisplay(t *testing.T) {
+	for _, tc := range []struct {
+		name, rootStyle, targetDisplay string
+	}{
+		{name: "ancestor custom property", rootStyle: "--target-display:none", targetDisplay: "var(--target-display)"},
+		{name: "var fallback", targetDisplay: "var(--missing-target-display, none)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := &svgNode{name: "svg", attrs: map[string]string{"style": tc.rootStyle}}
+			filter := &svgNode{name: "filter", parent: root}
+			root.children = []*svgNode{filter}
+			filter.children = []*svgNode{{name: "feImage", parent: filter, attrs: map[string]string{"href": "#hidden"}}}
+			target := &svgNode{
+				name: "g",
+				parent: root,
+				attrs: map[string]string{"style": "display:" + tc.targetDisplay},
+				children: []*svgNode{{name: "feImage", attrs: map[string]string{"href": "#hidden"}}},
+			}
+			target.children[0].parent = target
+			ids := map[string]*svgNode{"hidden": target}
+			if err := validateFilterImageReferenceCycles(filter, ids); err != nil {
+				t.Fatalf("hidden referenced subtree should not be scanned: %v", err)
+			}
+		})
+	}
+}
+
 func TestSVGFilterIgnoresFeImageCyclesInDisplayNoneTargets(t *testing.T) {
 	ids := map[string]*svgNode{
 		"hidden": {
