@@ -45050,9 +45050,9 @@ func TestMaterializeSVGFilterRasterInputReleasesOnFailure(t *testing.T) {
 	}
 	// A mismatched raster destination forces the resampler's validation path.
 	badContext := context
-	badContext.rasterSpace.rasterBounds = image.Rect(0, 0, 3, 3)
+	badContext.rasterSpace.rasterToUser.a = math.NaN()
 	if _, _, err := materializeSVGFilterRasterInput(badContext, image.NewRGBA(image.Rect(0, 0, 4, 4)), budget); err == nil {
-		t.Fatal("expected invalid raster mapping to fail")
+		t.Fatal("expected non-finite raster mapping to fail")
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("failed materialization leaked %d reserved pixels", budget.usedPixels)
