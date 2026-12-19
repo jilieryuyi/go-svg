@@ -4058,7 +4058,7 @@ type svgFilterRasterSpace struct {
 
 func newSVGFilterRasterSpace(userBounds image.Rectangle, width, height int) (svgFilterRasterSpace, error) {
 	if userBounds.Empty() || width <= 0 || height <= 0 {
-		return svgFilterRasterSpace{}, fmt.Errorf("invalid SVG filter raster dimensions")
+		return svgFilterRasterSpace{}, ErrTemporaryPixelLimit
 	}
 	w, h := uint64(width), uint64(height)
 	if w > uint64(maxTemporarySurfacePixels) || h > uint64(maxTemporarySurfacePixels) ||
