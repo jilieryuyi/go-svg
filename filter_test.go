@@ -54169,6 +54169,19 @@ func TestCompositeFilterSurfacesArithmeticClampsEachRGBAComponentIndependently(t
 	if got.Pix[0] <= got.Pix[3] {
 		t.Fatalf("fixture did not preserve component-wise RGB greater than alpha: %v", got.Pix)
 	}
+
+	t.Run("clamps each channel independently", func(t *testing.T) {
+		// Valid premultiplied input; the same arithmetic coefficients drive
+		// different channels below zero, within range, and above one.
+		copy(a.Pix, []byte{32, 96, 64, 128})
+		compositeFilterSurfaces(got, a, b, "arithmetic", [4]float64{0, 4, 0, -1})
+		want := [4]uint8{0, 129, 1, 255}
+		for channel, expected := range want {
+			if got.Pix[channel] != expected {
+				t.Errorf("clamped arithmetic channel %d = %d, want %d; pixel=%v", channel, got.Pix[channel], expected, got.Pix)
+			}
+		}
+	})
 }
 
 // TestFilterColorSpaceRoundTripPreservesTransparentArithmeticRGB verifies

@@ -15730,3 +15730,9 @@ The current implementation maps kernel offsets through the affine transform whil
 - Recomputed the arithmetic fixture against filterByte: it uses math.Round, so 127.5-80 rounds to 48 and 127.5-100 rounds to 28. Corrected the expected pixel from [47,108,118,27] to [48,108,118,28]. This is a test expectation correction, not a production-code change.
 - Correction commit: cd484ff8189120775c0222deb71703b1cb76b9ca.
 - CI remains pending with no jobs exposed on run #17623; this test correction itself has not yet been executed.
+
+
+
+## L45 — feComposite arithmetic independent channel saturation
+
+Extended the existing grouped `filter_test.go` arithmetic test with a valid premultiplied input and coefficients that drive distinct RGBA channels below zero, within range, and above one. The asserted result `[0,129,1,255]` checks independent per-component saturation, including alpha. Status: **authored — unverified**; Go execution and independent renderer comparison remain pending.

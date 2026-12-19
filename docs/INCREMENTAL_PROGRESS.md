@@ -3437,3 +3437,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added a manual `workflow_dispatch` trigger; the 30-minute job timeout is applied in the follow-up correction to the existing Go workflow. Existing `go test ./...`, `go vet ./...`, permissions, and same-ref concurrency remain unchanged.
 - Recent Actions records have pending/cancelled conclusions with empty job lists. The evidence points to unavailable runner/queue execution, not a reproduced Go failure. The latest pending run is the only useful candidate to await; repeated pushes can supersede an older pending run in the same concurrency group.
 - Runtime execution, vet, race, and independent SVG renderer comparison remain unverified. No coverage acceptance percentage is increased.
+
+
+## 2026-12-20 — L45 arithmetic per-channel saturation edge case
+
+- Extended the existing grouped arithmetic regression in `filter_test.go` with a valid premultiplied source fixture whose arithmetic outputs independently exercise lower saturation, in-range values, and upper saturation across RGBA.
+- Expected pixel is `[0,129,1,255]` for `k2=4, k4=-1`; no new test file was added.
+- This is authored source coverage only. The current Actions run remains queued with zero jobs, so compilation and execution are still unverified.
