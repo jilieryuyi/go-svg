@@ -555,6 +555,48 @@ func svgFilterSpotLightPixelFactor(src *image.RGBA, x, y int, surfaceScale float
 }
 
  
+// svgFilterSpotLightLatticePixelFactor evaluates the spotlight at a lattice
+// pixel. Subpixel coverage samples stay in lattice coordinates for height
+// lookup, while every surface XY position is mapped back to device space
+// before the light/target vectors are evaluated.
+func svgFilterSpotLightLatticePixelFactor(heightMap *image.RGBA, x, y int, surfaceScale float64, light, target svgFilterVector3, focusExponent float64, limitingConeAngle *float64, lattice svgFilterLightingSamplingLattice) (float64, error) {
+	if heightMap == nil || heightMap.Bounds().Empty() || heightMap.Bounds() != lattice.bounds ||
+		!image.Pt(x, y).In(lattice.bounds) || !finiteMatrixValue(surfaceScale) ||
+		!lattice.latticeToRaster.finite() {
+		return 0, fmt.Errorf("invalid SVG spot-light lattice input")
+	}
+	if limitingConeAngle == nil {
+		surface, err := svgFilterLightingLatticeSurfacePoint(heightMap, x, y, surfaceScale, lattice)
+		if err != nil {
+			return 0, err
+		}
+		return svgFilterSpotLightFactor(light, target, surface, focusExponent, nil)
+	}
+	const samplesPerAxis = 4
+	total := 0.0
+	for sy := 0; sy < samplesPerAxis; sy++ {
+		for sx := 0; sx < samplesPerAxis; sx++ {
+			latticeX := float64(x) + (float64(sx)+0.5)/samplesPerAxis
+			latticeY := float64(y) + (float64(sy)+0.5)/samplesPerAxis
+			rasterX, rasterY := lattice.latticeToRaster.point(latticeX, latticeY)
+			if !finiteMatrixValue(rasterX) || !finiteMatrixValue(rasterY) {
+				return 0, fmt.Errorf("non-finite SVG spot-light lattice sample position")
+			}
+			surface := svgFilterVector3{
+				x: rasterX,
+				y: rasterY,
+				z: svgFilterAlphaHeightAt(heightMap, latticeX, latticeY, surfaceScale),
+			}
+			factor, err := svgFilterSpotLightFactor(light, target, surface, focusExponent, limitingConeAngle)
+			if err != nil {
+				return 0, err
+			}
+			total += factor
+		}
+	}
+	return total / (samplesPerAxis * samplesPerAxis), nil
+}
+
 // svgFilterAlphaHeightAt bilinearly samples the alpha height field. Samples
 // beyond the source rectangle contribute transparent black, as required for
 // filter inputs; coordinates are expressed in pixel-edge space.
