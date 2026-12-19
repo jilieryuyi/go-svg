@@ -14811,3 +14811,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added TestSVGFilterDisplacementMapPublicSelectorsUsePartialAlphaChannels in the existing filter_test.go.
 - Covers all four xChannelSelector values through public Render with a 50%-opacity #ff8040 map producer. RGB selectors must use unpremultiplied color values; Alpha must use the stored coverage value. The source ramp checks the resulting fractional displacement.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+## L2086 — Transparent displacement-map exterior
+
+- Added TestSVGFilterDisplacementMapTransparentExteriorUsesZeroChannels to the existing filter_test.go.
+- Exercises public Render with R/G/B/A selectors where the feFlood map is restricted to a subregion. Verifies zero-valued channels outside the producer region and nonzero displacement inside the opaque red region.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
