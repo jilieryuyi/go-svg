@@ -4282,9 +4282,10 @@ func applyColorMatrixInColorSpace(dst, src *image.RGBA, mode string, values []fl
 			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
 			alpha := float64(src.Pix[si+3]) / 255
 			var input [5]float64
-			if alpha > 0 {
-				for channel := 0; channel < 3; channel++ {
-					input[channel] = float64(src.Pix[si+channel]) / 255 / alpha
+			for channel := 0; channel < 3; channel++ {
+				input[channel] = float64(src.Pix[si+channel]) / 255
+				if alpha > 0 {
+					input[channel] /= alpha
 				}
 			}
 			if linearRGB {
