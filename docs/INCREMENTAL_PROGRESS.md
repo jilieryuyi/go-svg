@@ -1527,7 +1527,7 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added `TestSVGFilterPositiveFilterResPatternNestedViewportXMaxYMaxMeet` to the existing `filter_test.go`.
 - Uses a 12x8 nested viewport and a 6x2 viewBox with `preserveAspectRatio="xMaxYMax meet"`; the 12x4 fitted content is bottom-aligned, starting at y=10, and right-aligned in the viewport.
 - Compares every output pixel against equivalent flattened geometry under positive-filterRes Pattern FillPaint.
-- Adds representative transparency checks in top and left letterbox bands.
+- Adds representative transparency checks across the top letterbox band; the fitted content spans the viewport width, so there is no horizontal letterbox band.
 - **Scope:** one non-default meet alignment; other alignments, slice, clipping/overflow, and nonzero viewBox origin remain unverified.
 - **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Next L1992:** cover `preserveAspectRatio="xMinYMin slice"` with a mismatched aspect ratio and compare the clipped viewport result to explicitly clipped flattened geometry.
