@@ -19869,3 +19869,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Covers fractional target bounds under nested `preserveAspectRatio="xMidYMid meet"` and `slice`, with vertical letterboxing and horizontal cropping respectively.
 - Both cases apply an ancestor translation/rotation and compare the nested raster against mathematically equivalent flattened geometry plus the explicit physical viewport clip.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2049 — objectBoundingBox Mask and ClipPath intersection under nested transform
+
+- Added `TestNestedSVGObjectBoundingBoxMaskIntersectsClipPathUnderTransform` to the existing `engine_viewport_test.go`.
+- Applies an objectBoundingBox Mask and an independent userSpaceOnUse ClipPath to the same target inside a nested SVG viewport.
+- Compares full raster output with equivalent flattened outer-space geometry and transformed clip coordinates under ancestor translation/rotation.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
