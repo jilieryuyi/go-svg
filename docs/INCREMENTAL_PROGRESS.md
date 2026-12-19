@@ -2519,3 +2519,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `e98f26c643d396374cd28bbda95c47ff0a0c75cb`.
 - **Status:** authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified.
 - **Next L2149:** inspect fragment decoding and XML ID collection semantics to determine whether non-XML-Name decoded values need explicit rejection or should simply remain unresolved.
+
+
+## L2149 — shared UTF-8 fragment resolution across use and feImage
+
+- Added one public-Render regression to the existing `filter_test.go`: `use` and `feImage` both reference the same non-ASCII ID (`café`) through `#caf%C3%A9`, and both rendered samples must be opaque green.
+- Audited feImage preflight, execution, and cycle validation; all use `svgSameDocumentFragmentID` and the shared strict fragment decoder.
+- Commit: `59d7be2488248b3336aec3b07289d2aa05759775`.
+- **Status:** authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified.
+- **Next L2150:** audit XML ID parsing/indexing for empty values, duplicate IDs, and non-ASCII values, and compare document-order winner semantics across local-reference consumers.
