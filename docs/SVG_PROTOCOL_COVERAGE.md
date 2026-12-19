@@ -15570,3 +15570,11 @@ The current implementation maps kernel offsets through the affine transform whil
 - This supersedes the L2215 statement that the implicit lattice/resampling path is wholly unimplemented. It does **not** close acceptance: the code and regressions have not been executed in a Go environment, and independent-renderer output parity has not been measured.
 - Next audit: verify that both diffuse and specular renderers use the lattice consistently for every light-source type; verify filterRes mapping, primitive subregion clipping order, non-zero/negative raster origins, degenerate and extreme affine transforms, alpha interpolation, and destination atomicity on failure. Then run focused tests, `go test ./...`, `go vet ./...`, race checks, and canonical comparisons against an independent SVG renderer.
 - **Status:** implementation/source tests present; runtime verification and normative acceptance pending. Do not count this item as accepted protocol coverage yet.
+
+
+### 2026-12-20 — Lighting lattice integration and CI queue follow-up
+
+- Reconfirmed that affine lattice geometry, alpha-height resampling, lattice-space Sobel normals, and output resampling exist as helpers, but the production Diffuse/Specular renderers have not yet adopted a shared lattice lifecycle.
+- Coordinate-frame requirement: point/spot XY coordinates, surface sample positions, distant-light vectors, and spot-cone evaluation must be transformed into one consistent lattice frame (or evaluated through a rigorously equivalent raster-space mapping). Mixing lattice normals with raster-space light vectors is non-conformant.
+- The Go Actions workflow now cancels superseded runs on the same ref so a burst of `main` commits does not leave every stale revision queued. This improves CI signal freshness; it does not itself prove any test passed.
+- **Coverage status:** no new SVG protocol feature is marked complete by this maintenance step. Lighting implicit-grid conformance remains open pending renderer integration, focused tests, successful CI execution, and independent-renderer comparison.
