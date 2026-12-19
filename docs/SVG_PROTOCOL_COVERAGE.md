@@ -14141,3 +14141,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Referenced content:** same-document feImage subtrees now receive the raster-composed transform when rendered into a filter primitive surface.
 - **Evidence:** svgFilterRasterPrimitiveRadii, svgFilterRasterMatrix, displacementMapRGBAWithTransform, convolveMatrixRGBAWithUnitLength, lighting execution branches, feImage rendering branch, and TestSVGFilterPositiveFilterResRasterSensitivePrimitives.
 - **Remaining gap:** turbulence frequency/phase mapping and broader auxiliary/non-local input semantics remain open. Runtime test execution and independent renderer comparison are still pending; this is not a complete positive-filterRes conformance claim.
+
+
+## Incremental conformance evidence — L1968
+
+- **feTurbulence frequency:** positive filterRes scales baseFrequency inversely with the raster sampling scale, preserving the device-space noise frequency.
+- **Phase/origin:** raster offsets compensate for the origin-zero intermediate surface so a non-zero device filter-region origin does not shift the noise field. stitchTiles wrap origins include the same phase offset.
+- **Affine boundary:** rotated/sheared raster mappings are rejected because the current separable turbulence implementation cannot represent them without changing the noise field.
+- **Evidence:** mapSVGFilterTurbulenceToRaster, turbulenceConfig offset fields, renderTurbulence, TestSVGFilterTurbulenceRasterMappingPreservesNoiseCoordinates, and TestSVGFilterPositiveFilterResTurbulence.
+- **Assessment:** implementation and regression source committed; runtime tests, complete filterRes integration, and independent renderer comparison remain pending.
