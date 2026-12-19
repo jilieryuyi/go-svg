@@ -20536,20 +20536,67 @@ func TestNestedSVGViewportOverflowClipsAfterAncestorRotation(t *testing.T) {
 	visible := render("visible")
 	hidden := render("hidden")
 
-	// Before rotation, (3,5) is outside the nested viewport but inside
-	// descendant geometry. rotate(90 7 7) maps it to (9,3).
-	if got := visible.RGBAAt(9, 3); got.R < 200 || got.A == 0 {
-		t.Fatalf("visible overflow did not preserve transformed exterior paint at (9,3): %#v", got)
+	// The output pixel center (8.5,3.5) inverse-maps to (3.5,5.5):
+	// inside the descendant but left of the nested viewport.
+	if got := visible.RGBAAt(8, 3); got.R < 200 || got.A == 0 {
+		t.Fatalf("visible overflow did not preserve transformed exterior paint at (8,3): %#v", got)
 	}
-	if got := hidden.RGBAAt(9, 3); got.A != 0 {
-		t.Fatalf("hidden overflow leaked transformed exterior paint at (9,3): %#v", got)
+	if got := hidden.RGBAAt(8, 3); got.A != 0 {
+		t.Fatalf("hidden overflow leaked transformed exterior paint at (8,3): %#v", got)
 	}
 
-	// Before rotation, (5,5) is inside both the viewport and descendant.
-	// It maps to (9,5) and must remain painted in either mode.
+	// The output pixel center (8.5,5.5) inverse-maps to (5.5,5.5),
+	// inside both the viewport and descendant.
 	for name, img := range map[string]*image.RGBA{"visible": visible, "hidden": hidden} {
-		if got := img.RGBAAt(9, 5); got.R < 200 || got.A == 0 {
-			t.Errorf("%s overflow lost transformed interior paint at (9,5): %#v", name, got)
+		if got := img.RGBAAt(8, 5); got.R < 200 || got.A == 0 {
+			t.Errorf("%s overflow lost transformed interior paint at (8,5): %#v", name, got)
 		}
+	}
+}
+
+
+// L2006: non-uniform scale and skew must transform the nested viewport clip
+// together with descendant geometry, rather than clipping in device space.
+func TestNestedSVGViewportOverflowClipsAfterScaleAndSkew(t *testing.T) {
+	const document = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12">
+		<g transform="%s">
+			<svg x="4" y="2" width="4" height="4" overflow="%s">
+				<rect x="-2" y="0" width="8" height="4" fill="red"/>
+			</svg>
+		</g>
+	</svg>`
+	cases := []struct {
+		name, transform string
+		outsideX, insideX int
+	}{
+		{name: "non-uniform scale", transform: "scale(2 1)", outsideX: 7, insideX: 11},
+		{name: "skew X", transform: "skewX(30)", outsideX: 6, insideX: 8},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(overflow string) *image.RGBA {
+				t.Helper()
+				markup := fmt.Sprintf(document, tc.transform, overflow)
+				img, err := Render([]byte(markup), Options{Width: 24, Height: 12})
+				if err != nil {
+					t.Fatalf("Render(transform=%q overflow=%q): %v", tc.transform, overflow, err)
+				}
+				return img
+			}
+			visible, hidden := render("visible"), render("hidden")
+			// Both samples are at y=5.5. Their inverse-mapped x coordinates
+			// are outside (left of x=4) and inside (between x=4 and x=8).
+			if got := visible.RGBAAt(tc.outsideX, 5); got.R < 200 || got.A == 0 {
+				t.Errorf("visible overflow lost transformed exterior paint at (%d,5): %#v", tc.outsideX, got)
+			}
+			if got := hidden.RGBAAt(tc.outsideX, 5); got.A != 0 {
+				t.Errorf("hidden overflow leaked transformed exterior paint at (%d,5): %#v", tc.outsideX, got)
+			}
+			for name, img := range map[string]*image.RGBA{"visible": visible, "hidden": hidden} {
+				if got := img.RGBAAt(tc.insideX, 5); got.R < 200 || got.A == 0 {
+					t.Errorf("%s overflow lost transformed interior paint at (%d,5): %#v", name, tc.insideX, got)
+				}
+			}
+		})
 	}
 }
