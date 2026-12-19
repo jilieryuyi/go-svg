@@ -4267,3 +4267,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: `mask-type="alpha"` derives coverage from mask alpha, whereas `mask-type="luminance"` derives coverage from mask color and alpha; opaque black mask content therefore distinguishes the two semantics even when the target is translucent and filtered.
 - Added nested-versus-flattened full-raster checks for both mask types, plus an aggregate-alpha distinction assertion under nested viewport and ancestor transform.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2053 — Filter/Mask region overflow at nested viewport boundaries
+
+- Clause focus: Filter and Mask regions are independently defined relative to target bounds and may extend beyond the target; the nested SVG viewport still clips the resulting rendered output. Fractional edges and partial alpha must not collapse into binary clipping.
+- Added full-raster nested-versus-flattened comparison with expanded objectBoundingBox regions, Gaussian blur, translucent alpha-mask content, child ClipPath, and ancestor transform.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
