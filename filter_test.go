@@ -52660,18 +52660,20 @@ func TestSVGFilterLightingAffineCoordinateConsistency(t *testing.T) {
 				t.Fatal("finite source coordinates must map to finite light and target coordinates")
 			}
 
-			// Verify that the transformed target direction is measured from
-			// the transformed light position, while Z remains unchanged.
-			wantAxis, _, wantOK := svgFilterVectorDirection(
-				svgFilterVector3{x: targetX, y: targetY, z: 7},
-				svgFilterVector3{x: lightX, y: lightY, z: 5},
-			)
+			// The shared translation cancels from the XY direction.
+			// Z is not transformed by the two-dimensional affine matrix.
+			wantAxis, wantOK := (svgFilterVector3{
+				x: 2*transformCase.value.a + 2*transformCase.value.c,
+				y: 2*transformCase.value.b + 2*transformCase.value.d,
+				z: 2,
+			}).normalized()
 			gotAxis, _, gotOK := svgFilterVectorDirection(
 				svgFilterVector3{x: targetX, y: targetY, z: 7},
 				svgFilterVector3{x: lightX, y: lightY, z: 5},
 			)
-			if !wantOK || !gotOK || gotAxis != wantAxis {
-				t.Fatalf("transformed SpotLight axis = %#v (%v), want %#v (%v)", gotAxis, gotOK, wantAxis, wantOK)
+			if !wantOK || !gotOK || math.Abs(gotAxis.x-wantAxis.x) > 1e-14 ||
+				math.Abs(gotAxis.y-wantAxis.y) > 1e-14 || math.Abs(gotAxis.z-wantAxis.z) > 1e-14 {
+				t.Fatalf("transformed SpotLight axis = %#v, want %#v", gotAxis, wantAxis)
 			}
 
 			for _, kind := range []string{"fePointLight", "feSpotLight"} {
