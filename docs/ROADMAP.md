@@ -19049,3 +19049,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Confirmed required regions are intersected with each named producer's resolved primitive subregion, while built-in inputs are bounded by the filter region. Existing consolidated filter tests cover kernel expansion, transformed bounds, wrap fallback, and producer-subregion clipping; no source change or duplicate test was justified by this audit.
 - No additional production defect confirmed. Validation remains source-only: formatting, compile, Go tests, vet, and independent renderer comparison have not run; CI remains waived.
 - **Next L1926:** audit actual edge-index and sampling implementations against the bounds model, especially Gaussian `duplicate`/`mirror` boundary inclusion, convolve edge modes, bilinear fringe, and empty/one-pixel source extents. Add or correct pixel-level regressions where a semantic mismatch is found.
+
+
+### L1926 — Filter edge-index and pixel-sampling audit
+
+- Audited `blurEdgeIndex`, `mirrorConvolveIndex`, `gaussianBlurRGBAWithEdgeMode`, `convolveSampleRGBA`, `convolveMatrixRGBAWithUnitLength`, and `sampleFilterBilinear` against the reverse-bound assumptions.
+- Confirmed Gaussian Blur's `none` mode supplies transparent-black taps, `duplicate` clamps to the nearest edge pixel, `wrap` uses positive modulo for negative/non-zero origins, and `mirror` uses edge-inclusive reflection. Gaussian horizontal/vertical passes preserve the same mapping, including one-pixel axes.
+- Confirmed Convolve Matrix maps each bilinear neighbor independently for `wrap`/`mirror`/`duplicate`, while `none` drops out-of-bounds neighbors; its sampling and reverse-bound logic include the bilinear fringe. Displacement-style bilinear sampling intentionally uses transparent extension rather than convolution edge extension.
+- Existing consolidated `filter_test.go` already covers negative/non-zero origins, repeated mirror reflections, one-pixel extents, Gaussian one-pixel axes across all edge modes, and cross-primitive mirror consistency. No confirmed mismatch or new production defect; no redundant tests or files added.
+- **L1926 status:** source audit complete; execution remains unverified. Formatting, compile, `go test ./...`, `go vet ./...`, and independent-renderer comparison remain pending. CI is intentionally not used as a blocker.
+- **Next L1927:** audit filter primitive color processing and compositing boundaries: premultiplied versus unpremultiplied conversions, alpha handling, `preserveAlpha`, `feComposite` operators/arithmetic, `feBlend` blend modes, and clamping/rounding consistency. Reuse `filter_test.go` and only add regressions for demonstrated gaps.
