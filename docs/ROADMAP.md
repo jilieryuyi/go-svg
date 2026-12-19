@@ -20830,3 +20830,5 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Corrected the feColorMatrix preflight check to read attributes from its primitive node (the first source review caught an incorrect receiver before validation could be accepted).
 - Added explicit-empty regressions for feColorMatrix type, feComposite operator, and arithmetic k1.
 - This follow-up supersedes the intermediate L2183 source revision; tests remain unexecuted pending available runners.
+
+- **Additional pipeline consistency:** Drop-shadow transform normalization now uses the same presence-aware dx/dy parser before rewriting transformed attributes, preventing explicit empty source values from being normalized into valid defaults ahead of preflight.

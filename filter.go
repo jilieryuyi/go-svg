@@ -555,9 +555,9 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 					primitiveCopy.attrs = make(map[string]string,len(primitive.attrs))
 					for key,value := range primitive.attrs { primitiveCopy.attrs[key]=value }
 					if primitive.name == "feDropShadow" {
-						dx, parseErr := parseFilterNumber(primitive.attrs["dx"],2)
+						dx, parseErr := parseFilterNumberAttribute(primitive,"dx",2)
 						if parseErr != nil { return nil, false, parseErr }
-						dy, parseErr := parseFilterNumber(primitive.attrs["dy"],2)
+						dy, parseErr := parseFilterNumberAttribute(primitive,"dy",2)
 						if parseErr != nil { return nil, false, parseErr }
 						primitiveCopy.attrs["dx"] = strconv.FormatFloat(primitiveTransform.a*dx+primitiveTransform.c*dy,'g',-1,64)
 						primitiveCopy.attrs["dy"] = strconv.FormatFloat(primitiveTransform.b*dx+primitiveTransform.d*dy,'g',-1,64)
