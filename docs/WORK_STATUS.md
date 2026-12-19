@@ -173,3 +173,12 @@ L2092: added TestDisplacementMapBilinearSamplingAllFourSourceEdges to filter_tes
 2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
 3. L2093: review displacement map input subregion, filter region clipping, and source bounds interaction; add a public Render regression where sampling crosses each clipped source edge.
 4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
+
+L2093: added TestSVGFilterDisplacementMapRespectsFilterAndMapSubregions to filter_test.go. Public Render uses a userSpaceOnUse filter region [2,6)×[0,3) and a narrower feFlood map subregion [3,5)×[0,3). It checks final output clipping outside the filter region, transparent-black map behavior immediately outside the flood subregion, and positive red-channel displacement inside it. Expected ramp samples are x=1 at destination x=2 and x=4 at destination x=3. Source committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain unverified.
+
+## Updated next queue
+
+1. L2074: run focused root-package tests for L2069, L2072, L2075, L2077, L2080, and L2083-L2093 when a Go-capable checkout is available; isolate the known CLI module-path failure.
+2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
+3. L2094: inspect whether filter-region clipping affects SourceGraphic sampling at displacement edges; compare the L2093 expected samples with the SVG filter model and an independent renderer.
+4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
