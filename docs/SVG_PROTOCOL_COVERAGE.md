@@ -13303,3 +13303,15 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Compare literal and encoded fragment behavior with an independent SVG browser.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### percent-escape case normalization in local <use> fragments (L1880)
+
+- [x] Verify uppercase percent-escape hex digits resolve to the same XML-name-safe ID.
+- [x] Verify lowercase percent-escape hex digits resolve identically.
+- [x] Compare encoded hyphen references with the literal fragment reference.
+- [x] Keep all rendering cases grouped in the existing `use_test.go`.
+- [ ] Execute focused L1880 Go regression.
+- [ ] Compare percent-escape case handling with an independent SVG browser.
+
+Protocol acceptance remains pending runtime validation.
