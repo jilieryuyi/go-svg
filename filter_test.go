@@ -45395,3 +45395,46 @@ func TestSVGFilterPrimitiveRegionUsesInvocationRasterContext(t *testing.T) {
 		t.Fatalf("source location should be transparent after offset, got %#v", got)
 	}
 }
+
+func TestSVGFilterRasterPrimitiveInputRegionPreservesRasterRegions(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 4, 3)
+	space := svgFilterRasterSpace{
+		userBounds: deviceBounds,
+		rasterBounds: image.Rect(7, 9, 15, 15),
+		userToRaster: matrix{a: 2, d: 2, e: 7, f: 9},
+		rasterToUser: matrix{a: 0.5, d: 0.5, e: -3.5, f: -4.5},
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	primitive := &svgNode{name: "feBlend", attrs: map[string]string{"in": "named", "in2": "CURRENT"}}
+	current := image.Rect(8, 10, 10, 12)
+	named := map[string]image.Rectangle{"named": image.Rect(11, 11, 13, 13)}
+	got := svgFilterRasterPrimitiveInputRegion(context, primitive, current, deviceBounds, named)
+	want := image.Rect(8, 10, 13, 13)
+	if got != want {
+		t.Fatalf("raster input region = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterRasterTileInputRegionPreservesNamedRasterRegion(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 4, 3)
+	space := svgFilterRasterSpace{
+		userBounds: deviceBounds,
+		rasterBounds: image.Rect(7, 9, 15, 15),
+		userToRaster: matrix{a: 2, d: 2, e: 7, f: 9},
+		rasterToUser: matrix{a: 0.5, d: 0.5, e: -3.5, f: -4.5},
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := svgFilterRasterTileInputRegion(context, "named", image.Rect(8, 10, 10, 12), deviceBounds, map[string]image.Rectangle{
+		"named": image.Rect(11, 11, 13, 13),
+	})
+	want := image.Rect(11, 11, 13, 13)
+	if got != want {
+		t.Fatalf("raster tile input region = %v, want %v", got, want)
+	}
+}
