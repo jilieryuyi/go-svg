@@ -21,7 +21,7 @@ Last updated: 2026-12-20
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Runner availability blocked / unverified | Latest observed main push run #177xx (`50532265487`), HEAD `d5ee119d278ccb577b31688c804277b322406153`, is pending with zero jobs exposed; recent superseded runs are cancelled. No Test/Vet step has started. |
+| GitHub Actions | Runner availability blocked / unverified | Latest observed run #177xx (`50532265487`) for prior main HEAD `d5ee119d278ccb577b31688c804277b322406153` is now cancelled with zero jobs; the documentation checkpoint commit has no run returned yet. No Test/Vet step has started. |
 
 ## Latest increments
 
@@ -3497,8 +3497,8 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 ## 2026-12-20 — Current main / CI queue checkpoint
 
 - Latest observed main HEAD: `d5ee119d278ccb577b31688c804277b322406153` (commit message: `docs: record initial core and structure audit`). Branch inventory contains only `main`.
-- Latest observed push run: #177xx, Actions run ID `50532265487`, created 2026-12-19 19:52:13Z, pending with an empty job list. The immediately preceding push attempts shown in the same Actions window are cancelled and also expose no jobs.
-- No Test/Vet job has started; there is no failing step log to diagnose. This is runner/queue unavailability, not a reproduced source defect and not a passing result.
+- Latest observed prior push run: #177xx, Actions run ID `50532265487`, created 2026-12-19 19:52:13Z, now cancelled with an empty job list. The immediately preceding push attempts are also cancelled and expose no jobs.
+- The documentation checkpoint commit `53a29c273b27d22d388b4b47e05983ab13c6f4c0` is the current main HEAD; its commit-specific push-run lookup returned no run. No Test/Vet job has started and there is no failing step log to diagnose. This is runner/queue unavailability, not a reproduced source defect and not a passing result.
 - The current Filter Effects work has unexecuted source/regression changes through L2204. Lighting L2230–L2231 establishes parser-side explicit/implicit kernelUnitLength state and positive-value validation; the normative L8 implicit-grid resampling pipeline is still open.
 - Local Go validation was not possible in this remote GitHub-only editing session because no working repository checkout is mounted. Do not mark formatting, compilation, tests, vet, race, or renderer acceptance as complete.
 - Next gate: obtain a real Go execution result for current main before further production edits; meanwhile continue specification-led clause reconciliation without inflating the coverage percentage.
