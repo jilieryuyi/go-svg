@@ -20229,3 +20229,15 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This adds rendered alpha assertions for rotation alongside scaling and reflection, using the same viewport-covering source to isolate filter clipping.
 - **Status:** source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; not counted as verified conformance.
 - **Next L2117:** execute L2115–L2116 and compare the exact edge pixels against an independent SVG renderer; investigate any mismatch before expanding the matrix further.
+
+
+### L2117 — Correct rendered-alpha expectations to pixel-center clipping
+
+- Review found that L2115/L2116 incorrectly treated the outward-rounded geometric bounds as the set of fully opaque pixels. The renderer's filter clip evaluates device pixel centers, so a fractional edge can include a pixel in the geometric bounding rectangle while that pixel's center remains outside the clip.
+- Corrected the grouped assertions in `filter_test.go`:
+  - translated nonuniform scale: `[5,10)×[4,7)`;
+  - horizontal reflection: `[6,10)×[4,7)` (not the full outward-rounded `[5,11)`);
+  - quarter-turn rotation: `[5,7)×[3,6)` (not the full outward-rounded `[4,7)×[2,6)`).
+- This separates two different contracts: L2114 checks outward-rounded geometry bounds; L2115/L2116 rendered alpha checks pixel-center inclusion. It avoids a false expectation that every pixel touched by the bounding box must be opaque.
+- **Status:** corrected test source committed; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison remain unverified. Not counted as verified conformance.
+- **Next L2118:** execute the corrected test and inspect actual clip/compositor behavior; compare edge pixels with an independent renderer before changing production code.
