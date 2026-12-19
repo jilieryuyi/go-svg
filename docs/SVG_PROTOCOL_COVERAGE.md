@@ -14945,3 +14945,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapZeroAlphaUsesTransparentBlackChannels` in the existing `filter_test.go`.
 - A zero-opacity flood with nonzero authored RGB verifies that the resulting fully transparent map pixel is transparent black for R/G/B/A selection. All selectors are compared pixel-for-pixel and against an explicit center-sample expectation.
 - Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Runtime-unverified; no conformance claim.
+
+
+## L2106 — DisplacementMap channel semantics across a sharp alpha boundary
+
+- Added `TestSVGFilterDisplacementMapAlphaBoundaryKeepsRGBAndAlphaSelectorsDistinct` in the existing `filter_test.go`.
+- Adjacent zero-alpha and half-alpha white map regions distinguish transparent-black channels from unassociated RGB=255 and alpha=128. Explicit output samples check R versus A selector displacement on both sides of the boundary.
+- Evidence: source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain 0% verified. Pixel expectations are analytical and runtime-unverified.
