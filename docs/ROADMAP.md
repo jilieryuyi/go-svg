@@ -19567,3 +19567,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Compare against a single flattened target with the equivalent final affine mapping; retain contextual Pattern FillPaint through positive `filterRes`.
 - Check complete pixel equality, visible Pattern output, and transparent exterior regions. Add the regression to `filter_test.go`.
 - **Status:** planned; implementation 0%; runtime 0%; independent renderer 0%; acceptance 0%.
+
+
+### L1999 progress update
+
+- Added `TestSVGFilterPositiveFilterResPatternTwoLevelNestedViewportComposition` to the existing `filter_test.go`.
+- Two viewport boundaries are represented: inner negative-origin viewBox (`preserveAspectRatio="none"`) and outer viewBox (`0 0 12 8`) with independent viewport mapping; an ancestor `translate(2 1) scale(1.5 1)` is applied above both.
+- Matrix arithmetic for the flattened comparison: inner child → (10,8), 6x4; outer viewport → (40,31), 12x8; ancestor transform → (62,32), 18x8.
+- The test compares every pixel against flattened geometry, requires visible lime-dominant Pattern paint, and checks transparent exterior samples.
+- **Status:** regression source authored and committed; source authoring 100%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance pending.
