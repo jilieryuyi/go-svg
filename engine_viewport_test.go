@@ -21903,3 +21903,65 @@ func TestClipPathNestedSVGPreserveAspectRatioSliceAlignment(t *testing.T) {
 		}
 	})
 }
+
+
+// L2036: exercise all X/Y alignment keyword combinations for slice. With
+// horizontal overflow only, X alignment changes the crop while Y alignment
+// must not introduce a spurious vertical shift.
+func TestClipPathNestedSVGPreserveAspectRatioSliceNineWayAlignment(t *testing.T) {
+	render := func(preserve string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="50" viewBox="0 0 70 50">
+			<defs><clipPath id="clip">
+				<svg x="10" y="5" width="40" height="30" viewBox="-5 7 20 10" preserveAspectRatio="` + preserve + `">
+					<rect x="-5" y="7" width="10" height="10"/>
+				</svg>
+			</clipPath></defs>
+			<rect width="70" height="50" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 70, Height: 50})
+		if err != nil {
+			t.Fatalf("Render(preserveAspectRatio=%q): %v", preserve, err)
+		}
+		return img
+	}
+
+	xAlignments := []struct {
+		name string
+		wantAt25 bool
+		wantAt35 bool
+	}{
+		{name: "xMin", wantAt25: true, wantAt35: true},
+		{name: "xMid", wantAt25: true, wantAt35: false},
+		{name: "xMax", wantAt25: false, wantAt35: false},
+	}
+	yAlignments := []string{"YMin", "YMid", "YMax"}
+	for _, x := range xAlignments {
+		for _, y := range yAlignments {
+			preserve := x.name + y + " slice"
+			t.Run(preserve, func(t *testing.T) {
+				img := render(preserve)
+				if got := img.RGBAAt(15, 20).A; got == 0 {
+					t.Fatal("expected common painted sample at (15,20)")
+				}
+				if got := img.RGBAAt(25, 20).A != 0; got != x.wantAt25 {
+					t.Fatalf("paint at (25,20) = %v, want %v for %s", got, x.wantAt25, preserve)
+				}
+				if got := img.RGBAAt(35, 20).A != 0; got != x.wantAt35 {
+					t.Fatalf("paint at (35,20) = %v, want %v for %s", got, x.wantAt35, preserve)
+				}
+				// The viewBox and viewport have equal scaled height: YMin/YMid/YMax
+				// must all retain the same vertical placement and clip at y=35.
+				if got := img.RGBAAt(15, 34).A; got == 0 {
+					t.Fatal("expected paint immediately inside the bottom viewport edge")
+				}
+				if got := img.RGBAAt(15, 35).A; got != 0 {
+					t.Fatalf("paint escaped bottom viewport edge: alpha=%d", got)
+				}
+				if got := img.RGBAAt(50, 20).A; got != 0 {
+					t.Fatalf("paint escaped right viewport edge: alpha=%d", got)
+				}
+			})
+		}
+	}
+}
