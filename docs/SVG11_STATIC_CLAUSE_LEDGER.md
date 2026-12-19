@@ -4556,3 +4556,9 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added tests proving the final same-type duplicate target is used for clipPath geometry, Mask content, Filter primitives, and Marker content.
 - Existing Gradient and Pattern coverage already checks final duplicate target selection and derived-resource inheritance.
 - Runtime verification and normative acceptance remain pending.
+
+
+## L2154 — use reference and final duplicate ID
+
+- Audited the shared ID map in `use` and selected resource consumers. Added a public-render regression proving that a `use` reference resolves to the final duplicate graphics target.
+- The source audit is not a complete SVG 1.1 URL-reference audit; textPath and other consumers remain to be inspected. Runtime acceptance is pending.
