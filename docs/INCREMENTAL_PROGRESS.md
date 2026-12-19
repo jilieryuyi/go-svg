@@ -3015,3 +3015,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Regression:** commit `9adb1d8` adds `TestSVGFilterSpotLightAdjacentLargeTargetDirection` to `filter_test.go`. It requires the target direction to validate and the forward-collinear attenuation factor to remain 1. No new test file or production change.
 - **Plan status:** targeted regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
 - **Next:** once CI runners start, run the L2202–L2206 focused Lighting set and full suite; inspect any failure before changing implementation. Continue the SVG 1.1 filter-lighting clause matrix after numerical validation.
+
+
+## 2026-12-20 — L2207 affine lighting coordinate consistency
+
+- **Audit finding:** diffuse and specular renderers both map PointLight XY and SpotLight target XY through the same effective affine transform, while retaining each light's Z coordinate. This is consistent with the two-dimensional transform model; translation cancels from direction vectors, while non-uniform scale and shear legitimately change their direction.
+- **Regression:** commits `5b6b212` and `5fcd0a0` extend the existing `filter_test.go` with `TestSVGFilterLightingAffineCoordinateConsistency`. It covers non-uniform scale, quarter-turn rotation, and combined shear; verifies the expected transformed SpotLight axis from the affine linear components with unchanged Z; and exercises PointLight/SpotLight through both diffuse and specular renderers. No new test file or production change.
+- **Plan status:** renderer audit 100%; regression authoring 100%; gofmt 0%; focused tests 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; acceptance 0%.
+- **Next:** execute and format the consolidated L2202–L2207 cases when Actions runners are available; continue reviewing the SVG 1.1 Filter Effects lighting rules, particularly coordinate systems, normal transformation, and the interaction of `kernelUnitX`/`kernelUnitY` with non-uniform transforms.
