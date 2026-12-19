@@ -19244,3 +19244,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added helper-level tests with a 2x raster mapping and non-zero origin for mixed CURRENT/named inputs and named `feTile` input.
 - **Status:** helper routing and focused tests authored; production context remains identity; full non-identity surfaces/sampling/composition and filterRes remain incomplete; local verification pending.
 - **Next L1947:** audit remaining primitive region consumers, clipping/commit, and tile sampling for consistent raster-space coordinates.
+
+
+### L1957 — FillPaint / StrokePaint raster input migration
+
+- Render FillPaint and StrokePaint paint-only clones into a budgeted device-space scratch surface, preserving the current style suppression, inherited style, nested rendering, and filter-region clipping behavior.
+- Convert the completed device-space paint surface through the invocation's `materializeDeviceInput` adapter. The raster result is invocation-owned and cached; the device scratch is released immediately.
+- Existing FillPaint-only and StrokePaint-only render regressions remain grouped in `filter_test.go`; invocation adapter tests cover scaled raster dimensions, non-zero origins, and cleanup.
+- Positive `filterRes` remains disabled: SourceGraphic production, all primitive coordinate paths, and final composition are not yet connected as one raster-space pipeline.
+- **Status:** producer source complete; runtime execution, formatting, compilation, vet, independent-renderer comparison, and formal acceptance pending.
+- **Next L1958:** migrate SourceGraphic via device scratch + invocation materialization, then derive SourceAlpha from the rasterized source.
