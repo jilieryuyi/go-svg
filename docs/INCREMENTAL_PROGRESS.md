@@ -15,7 +15,7 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2233 (Lighting implicit-grid wording refined in L41) | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2234 (Lighting implicit-grid wording refined in L41; arithmetic coefficient range audited in L42) | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
 | Filter Effects | Active; affine Lighting kernel-lattice path integrated, acceptance pending | Production Diffuse/Specular dispatch uses the affine lattice, input/output resampling, lattice Sobel normals, and transformed light evaluation. Omitted-unit spacing resolves to one active raster-pixel step per transformed primitive axis; verify SVG 1.1 pixel-center/origin and affine edge semantics against an independent renderer. Filter arithmetic L2204 and all Go runtime evidence remain pending. See `FILTER_LIGHTING_PLAN.md` L38–L40 and ledger L2232–L2233. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
@@ -3540,3 +3540,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Kept the resampling rule distinct: the section describes resampling when the implicit grid established by `kernelUnitLength` does not match `filterRes`. Do not infer a unique omitted-grid phase from that rule.
 - Tightened L39 and L2233 so the current one-active-raster-pixel-per-transformed-primitive-axis resolver is recorded as an implementation strategy requiring independent comparison, not as a uniquely dictated normative result.
 - **Status:** source/spec wording audit corrected; no production code or coverage percentage changed. Runtime and independent-renderer acceptance remain blocked.
+
+
+### L42 — Correct feComposite arithmetic coefficient conformance test (2026-12-20)
+
+- Audited SVG 1.1 §15.12 and the current `parseCompositeCoefficient` implementation. The specification defines `k1`–`k4` as `<number>` without an absolute magnitude cap; the [0,1] clamp applies to the computed result channels.
+- Removed the erroneous `k1="17"` rejection case from the invalid-primitive table and added an explicit parser regression accepting the finite coefficient 17. Kept malformed/non-finite number rejection.
+- No production code change was needed: the parser already accepted the normative value. This increment corrects the test contract so future work does not add an unsupported limit.
+- **Status:** source/spec and regression expectation reconciled; Go execution and independent-renderer verification pending.

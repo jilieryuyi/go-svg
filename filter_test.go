@@ -193,7 +193,6 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 		{name: "unsupported blend mode", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"in2": "SourceGraphic", "mode": "overlay"}}},
 		{name: "missing blend input", primitive: &svgNode{name: "feBlend", attrs: map[string]string{"mode": "multiply"}}},
 		{name: "unsupported composite operator", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in2": "SourceGraphic", "operator": "plus"}}},
-		{name: "composite coefficient exceeds limit", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in2": "SourceGraphic", "operator": "arithmetic", "k1": "17"}}},
 		{name: "unsupported morphology operator", primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"operator": "open"}}},
 		{name: "morphology radius exceeds limit", primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"operator": "dilate", "radius": "33"}}},
 		{name: "drop shadow offset exceeds limit", primitive: &svgNode{name: "feDropShadow", attrs: map[string]string{"dx": "100"}}},
@@ -11036,6 +11035,7 @@ func TestParseCompositeCoefficientSVGNumberGrammar(t *testing.T) {
 	}{
 		{name: "omitted defaults to zero", raw: "", want: 0},
 		{name: "integer", raw: "2", want: 2},
+		{name: "finite coefficient above arbitrary small bounds", raw: "17", want: 17},
 		{name: "signed decimal with exponent", raw: " -1.25e+2 ", want: -125},
 		{name: "leading decimal point", raw: ".5", want: 0.5},
 		{name: "trailing decimal point", raw: "1.", want: 1},

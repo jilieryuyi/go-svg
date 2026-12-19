@@ -4988,3 +4988,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Existing tests cover resolver values, anisotropic `filterRes`, affine lattice round trips, center anchoring, Sobel edge/corner cases, and transparent-black output interpolation. They are authored but not runtime-verified.
 - The exact phase/origin under fractional translations and parity under rotation/shear are not established by source inspection. Independent renderer fixtures are required before acceptance.
 - **Evidence state:** normative wording cross-checked and qualified; production path present; test execution and independent-renderer comparison pending.
+
+
+## L2234 — SVG 1.1 feComposite arithmetic coefficient range
+
+- Reconciled the existing validation test against SVG 1.1 Second Edition §15.12. The `k1`–`k4` attributes are `<number>` values; the Recommendation does not impose an absolute-value limit of 16. It clamps each computed result channel to [0,1], not each coefficient.
+- Removed the false-negative test case that treated `k1="17"` as invalid and extended the grouped coefficient parser grammar test to assert that a finite value of 17 is accepted.
+- Kept rejection for malformed and non-finite SVG numbers. No production code limit was added.
+- **Evidence state:** source/spec and test expectation reconciled; test execution and renderer comparison remain pending.
