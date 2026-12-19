@@ -2147,3 +2147,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Additional source-review hardening: the public default-Alpha fixture now declares a user-space filter region covering the rendered viewport, preventing a vacuous equality caused by clipping the source graphic. Commit: `7da4c70987592f8712e08f25e6ec16a1ec97bd43`.
 - Workflow `50483518325` was queued for this latest test-source commit at the time of inspection. Its result is pending; formatting and runtime remain unverified.
+
+## L2084 — Reverse primitive/filter color-interpolation precedence
+
+- Added TestSVGFilterBlendPrimitiveSRGBOverridesFilterLinearRGB to the existing filter_chain_region_test.go.
+- Filter-level linearRGB is explicitly overridden by primitive-level sRGB for an overlapping mid-gray screen blend. The expected output (about 192) is deliberately distinct from inherited linearRGB (about 167).
+- Complements L2083 so both directions of primitive-over-filter precedence have authored regression coverage without creating another test file.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next:** execute L2083/L2084 together with L2077/L2080 and compare both override directions against an independent renderer.
