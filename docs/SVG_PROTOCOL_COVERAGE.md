@@ -15228,3 +15228,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added an end-to-end `Render` regression in the existing `filter_test.go` for `href="#caf%C3%A9"` resolving an element with ID `café`.
 - This covers URI decoding, document ID resolution, fragment rendering, and output pixels in one integration test.
 - **Evidence state:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
+
+## L2145 — malformed percent-encoded feImage fragment rejection
+
+- Added table-driven end-to-end `Render` tests in `filter_test.go` for truncated escapes, invalid hexadecimal escapes, and invalid UTF-8 fragment bytes.
+- Verifies malformed references fail closed during Filter Effects validation.
+- **Evidence state:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
