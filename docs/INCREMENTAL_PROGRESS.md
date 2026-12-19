@@ -1667,7 +1667,7 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 ## L2015 — ClipPath resource/child clip-path composition
 
-- Added \`TestClipPathResourceAndChildClipPathComposition\` with resource-level intersection, child-level pre-OR clipping, and ancestor clipping isolation cases.
+- Added `TestClipPathResourceAndChildClipPathComposition` with resource-level intersection, child-level pre-OR clipping, and ancestor clipping isolation cases.
 - **Status:** regression authoring 100%; implementation change 0% (pending runtime evidence); gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Next L2016:** test nested clipPath references, self-reference and indirect cycles, and ensure cycle handling is fail-closed without suppressing unrelated sibling geometry.
 
