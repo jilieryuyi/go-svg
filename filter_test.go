@@ -49088,10 +49088,11 @@ func TestDisplacementMapSelectsEachUnpremultipliedChannel(t *testing.T) {
 	}
 	mapImage := image.NewRGBA(bounds)
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := 0; x < bounds.Max.X; x++ {
-		// All RGB components are premultiplied values (A=200). Their
-		// unassociated values are R=204, G=153, B=102; Alpha stays 200.
-		mapImage.SetRGBA(x, 0, color.RGBA{R: 160, G: 120, B: 80, A: 200})
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			// All RGB components are premultiplied values (A=200). Their
+			// unassociated values are R=204, G=153, B=102; Alpha stays 200.
+			mapImage.SetRGBA(x, y, color.RGBA{R: 160, G: 120, B: 80, A: 200})
+		}
 	}
 
 	for _, tc := range []struct {
