@@ -13339,3 +13339,14 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Execute focused L1882 Go regression and the broader reference-depth test set.
 
 Protocol acceptance remains pending runtime validation.
+
+
+### Marker reference-scope cleanup after viewport validation failure (L1883)
+- [x] Trigger a negative Marker viewport dimension after entering its reference scope.
+- [x] Verify the render reports an error instead of accepting the invalid viewport.
+- [x] Verify render-wide active reference scopes and temporary pixel allocations are restored.
+- [x] Verify mask/filter stacks remain empty after the failed Marker render.
+- [x] Keep the regression in the existing `marker_test.go`.
+- [ ] Execute focused L1883 Go regression and related Marker cleanup tests.
+
+Protocol acceptance remains pending runtime validation.
