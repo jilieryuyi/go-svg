@@ -46009,3 +46009,38 @@ func TestSVGFilterRasterPrimitiveInputRegionAcrossPrimitiveKinds(t *testing.T) {
 		})
 	}
 }
+
+
+func TestSVGFilterRasterPrimitiveRadiiUseRasterPixelScale(t *testing.T) {
+	deviceBounds := image.Rect(-3, 5, 5, 11)
+	rasterBounds := image.Rect(7, 9, 23, 27)
+	space := svgFilterRasterSpace{
+		userBounds: deviceBounds,
+		rasterBounds: rasterBounds,
+		userToRaster: matrix{a: 2, d: 3, e: 13, f: -6},
+		rasterToUser: matrix{a: 0.5, d: 1.0 / 3, e: -6.5, f: 2},
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil { t.Fatal(err) }
+	sx, sy, err := svgFilterRasterPrimitiveRadii(context, identity(), 2, 4, true)
+	if err != nil { t.Fatal(err) }
+	if sx != 4 || sy != 12 {
+		t.Fatalf("raster blur radii = (%v, %v), want (4, 12)", sx, sy)
+	}
+}
+
+func TestSVGFilterRasterPrimitiveRadiiRejectUnsupportedShear(t *testing.T) {
+	bounds := image.Rect(0, 0, 8, 8)
+	space := svgFilterRasterSpace{
+		userBounds: bounds,
+		rasterBounds: bounds,
+		userToRaster: identity(),
+		rasterToUser: identity(),
+	}
+	context, err := newSVGFilterSurfaceContext(bounds, space)
+	if err != nil { t.Fatal(err) }
+	shear := matrix{a: 1, b: 0.25, c: 0.5, d: 1}
+	if _, _, err := svgFilterRasterPrimitiveRadii(context, shear, 2, 3, true); !errors.Is(err, ErrUnsupportedTransform) {
+		t.Fatalf("sheared blur transform error = %v, want ErrUnsupportedTransform", err)
+	}
+}
