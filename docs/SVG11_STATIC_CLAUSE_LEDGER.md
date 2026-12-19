@@ -4455,3 +4455,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added a grouped public-Render regression in the existing `filter_test.go` for R/G/B/A selectors over a half-opacity `#bf8040` map producer. The source ramp distinguishes the resulting fractional samples, and the transparent producer-subregion exterior supplies a zero-channel control.
 - Specification basis: Filter Effects Level 1, DisplacementMap primitive and filter input image semantics.
 - **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2101 — DisplacementMap primitive color-interpolation-filters cascade
+
+- Clause focus: a filter primitive's `color-interpolation-filters` value overrides the inherited filter-level value for that primitive; both sRGB and linearRGB must be honored.
+- Added grouped public-Render regressions in the existing `filter_test.go` for both cascade directions. Mixed-cascade output is compared pixel-for-pixel with a uniform-space reference render, avoiding assumptions about intermediate encoded channel values.
+- Specification basis: Filter Effects Level 1, `color-interpolation-filters` property and DisplacementMap primitive.
+- **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
