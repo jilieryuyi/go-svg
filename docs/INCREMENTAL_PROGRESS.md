@@ -840,3 +840,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Reused `marker_test.go`; no production-code change or new test file was warranted.
 
 **Progress:** regression authored 100%; runtime execution pending; this internal error-path invariant does not require browser comparison.
+
+
+## L1884 — Filter reference-scope counter cleanup and retry
+- Reviewed `applySVGFilter`: its Filter reference entry is protected by `defer`, while primitive auxiliary surfaces have a separate deferred cleanup path.
+- Existing tests already covered unresolved `feImage` failure followed by a retry using the same render state, and separately covered auxiliary surface release on error/panic.
+- Strengthened the existing `TestNestedFeImageFailureAllowsRetryWithSameRenderState` regression to assert `activeReferenceScopes == 0` after both the failure and the successful retry, alongside the existing stack and pixel-budget assertions.
+- Reused `filter_test.go`; no production change or additional test file was justified.
+
+**Progress:** regression assertions authored 100%; runtime execution pending. This validates internal cleanup/retry invariants rather than browser rendering.
