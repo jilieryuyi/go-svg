@@ -3608,3 +3608,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Latest observed run for the L48 test commit #17725 (ID `50533875581`) is cancelled with zero jobs. The subsequent docs-triggered run #17728 (ID `50533911681`) remains pending and also exposes zero jobs at recheck time.
 - The workflow is active. Since no workflow-dispatch/write action is available in this session and no job has started, do not claim to have retried CI or run tests. No code modification is justified by these infrastructure-only observations.
 - L48 remains authored/unexecuted. Next gate is an actual runner/job: inspect Test/Vet logs and fix any demonstrated code failure; otherwise keep acceptance pending. Do not inflate coverage counts.
+
+
+### L50 — Correct arithmetic → ColorMatrix → ComponentTransfer fixture oracle (2026-12-20)
+
+- Source-level review found that the L48 fixture used two 50%-opacity floods but expected full-intensity opaque red after alpha replacement. That expected value did not follow the current linearRGB conversion path.
+- Corrected only the L48 fixture inputs to opaque red and opaque blue floods. With arithmetic coefficients k2=1 and k3=-1, the intermediate has full red RGB and zero alpha; the ColorMatrix alpha row makes it opaque, and identity ComponentTransfer preserves it. The authored expected final pixel (255,0,0,255) is now consistent with this constructed full-intensity case.
+- Final corrective commit: ac4515ce05036f9b5640a81ad91f22a503118627. The immediately preceding edit commit 6a13567ff97990a9bde994547bc72428dd6cd5fc briefly changed two unrelated fixtures; the corrective commit restored those exact unrelated values. Its diff confirms the final net change is limited to the intended L48 fixture.
+- No production implementation change was made. The test is still unexecuted; this is a source-level oracle correction, not a test pass or protocol acceptance.
+- CI must be checked on the corrected head. Keep coverage percentage and acceptance status unchanged until focused/full tests, vet/race, and independent-renderer comparison have real evidence.
