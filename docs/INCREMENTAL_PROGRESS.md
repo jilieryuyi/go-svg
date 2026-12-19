@@ -2102,3 +2102,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Regression source and planning records are committed directly to `main`; the test was corrected to isolate X-channel displacement so alpha-based Y displacement cannot invalidate the pixel expectations.
 - GitHub Actions push run `50482154565` was observed **in_progress** at inspection time; no conclusion is available.
 - Local gofmt, compilation, focused runtime, full-suite runtime, independent renderer comparison, and acceptance remain unverified. Do not count the running workflow as a pass.
+
+
+## L2068 — Fractional displacement sampling with partial alpha
+
+- Added `TestSVGFilterDisplacementMapFractionalSampleKeepsPremultipliedSource` to the existing `filter_test.go`.
+- A partially transparent map pixel produces a fractional X displacement after RGB unpremultiplication. The displaced source sample crosses a partially transparent/transparent edge and must retain premultiplied bilinear output.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2069:** exercise the same fractional sample through public SVG rendering and compare sRGB/linearRGB behavior with an independent reference.
