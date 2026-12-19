@@ -18681,3 +18681,11 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - A chain one reference beyond the limit must return `ErrDocumentTooComplex`.
 - Test is grouped in `svg2image_test.go`; no new test file and no production change.
 - Runtime execution and cross-engine behavior comparison remain pending.
+
+
+## SVG protocol progress — sibling instances reuse acyclic <use> chains (L1875)
+
+- Added a pixel-equivalence regression for two sibling instances of the same two-hop acyclic reference chain.
+- The first instance uses SVG2 `href`; the second uses legacy `xlink:href`.
+- Both must paint at their independent x offsets, proving active reference scopes do not leak between sibling instances.
+- Kept coverage in `svg2image_test.go`; runtime execution remains pending.
