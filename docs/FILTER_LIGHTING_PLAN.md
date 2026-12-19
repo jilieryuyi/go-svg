@@ -808,3 +808,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Added grouped tests to the existing `filter_test.go` for identity, nonuniform scale, rotated basis, shear, reflection, and explicit-value preservation.
 - **Scope limitation:** this does not yet implement a distinct intermediate implicit sampling lattice, rasterize/resample the input height map onto that lattice, or resample the Lighting result back. The current Sobel stencil still runs on the destination raster. Lattice origin, pixel-center alignment, affine parallelogram support, and edge/corner semantics remain open. This is a bounded implementation step, not full §15.14 conformance.
 - **Status:** parser state consumed by both renderers; focused tests added but not executed in this environment; implicit interval resolution implemented; intermediate lattice/resampling 0%; independent renderer acceptance 0%.
+
+
+## L12 — Renderer-level implicit interval parity regressions (2026-12-20)
+
+- Added a shared table-driven renderer regression in the existing `filter_test.go`: for both diffuse and specular Lighting, render once with omitted `kernelUnitLength` and once with the equivalent explicit primitive-unit intervals under non-uniform scale; compare every output channel.
+- This closes a test gap in L11: tests now exercise both production renderer entry points rather than only the interval resolver helper.
+- The test is committed but has not yet been executed locally or by a completed CI run. No passing status is claimed.
+- **Status:** helper tests added; both renderer paths wired; renderer-level parity regression added; runtime evidence pending; intermediate implicit lattice/resampling still not implemented.
