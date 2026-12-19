@@ -14468,3 +14468,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestClipPathResourceAndChildClipPathsComposeAcrossSiblingUnion` to the existing `engine_viewport_test.go`.
 - Combines a child-level clipPath, sibling silhouette union, and clip-path on the enclosing clipPath resource. The expected final mask is the intersection of the resource clip and the already-unioned child contributions; a sibling outside the resource clip must not remain visible.
 - **Evidence state:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent-renderer comparison 0%; acceptance 0%. This is authored evidence only, not an executed conformance claim.
+
+
+## L2017 — ClipPath self-reference and mutual-cycle termination
+
+- Added `TestClipPathSelfAndMutualResourceCyclesTerminate` to the existing `engine_viewport_test.go`.
+- Covers a self-referencing clipPath and a two-resource mutual cycle.
+- Checks termination, no cyclic clipped-target contribution, and preservation of unrelated sibling paint.
+- **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer/specification comparison 0%; acceptance 0%. Expected rendering semantics remain provisional until cross-checked with normative SVG text and an independent implementation.
