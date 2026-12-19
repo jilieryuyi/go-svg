@@ -13913,3 +13913,14 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - CURRENT/named-result state, primitive surfaces and operations, positive filterRes raster conversion, and final device composition are not yet migrated. Positive filterRes is still rejected.
 - Status: SourceGraphic/SourceAlpha integration 100%; CURRENT/named-result migration 0%; primitive raster migration 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
 - Next L1942: migrate CURRENT and named-result surfaces/regions into invocation-owned state.
+
+
+## L1942 — CURRENT and named-result graph integration
+
+- `applySVGFilter` no longer maintains independent local CURRENT, CURRENT-region, named-result, or named-result-region stores. These now reside in `svgFilterRasterInvocation`.
+- Input lookup, merge-node default input, primitive input-region calculation, tile input-region calculation, and final compositing use invocation-owned state.
+- Primitive result publication is atomic through `commitPrimitive`; the invocation owns persistent primitive outputs and registered paint/background auxiliary surfaces. Reusing a result name updates the lookup target and region without releasing the superseded result prematurely.
+- The grouped invocation tests cover replacement semantics and verify that all superseded/current surfaces remain budget-accounted until Close.
+- **Not yet protocol support for positive filterRes:** the context remains identity/device-space; primitive raster math and final resampling are not migrated. Positive filterRes remains rejected.
+- Status: invocation state and persistent ownership integration 100%; raster-space primitive operations 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
+- Next L1943: introduce a shared raster-space primitive adapter and migrate pixel-local primitives while retaining identity-space regression behavior.
