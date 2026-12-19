@@ -12479,3 +12479,10 @@ Added a render-level regression in the existing `engine_viewport_test.go` using 
 Added a render-level regression in the existing `engine_viewport_test.go` for a non-square target rectangle translated away from its original position. The fixture checks that the fractional objectBoundingBox clip is first resolved against target-local geometry and then follows the target transform, with pixels sampled inside and outside the translated clip.
 
 **Progress:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified. Next cover scale/rotation and assess zero-area object bounding boxes against normative SVG behavior.
+
+
+## L1843 — Corrected translated ClipPath samples and added scale transform
+
+Review of L1842 found two sampled pixels at the translated clip's right-hand exterior incorrectly listed as included. Corrected the expected pixel set so it respects the mapped clip extent, then added `TestClipPathObjectBoundingBoxMapsThroughTargetScale` for a non-uniformly sized target under a scale transform.
+
+**Progress:** assertion review/correction 100%; scale regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified; pixel expectations still require execution and independent renderer comparison.
