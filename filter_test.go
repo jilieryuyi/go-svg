@@ -45374,3 +45374,24 @@ func TestSVGFilterDeviceVectorToRasterRejectsSingularTransform(t *testing.T) {
 		t.Fatal("expected singular raster-to-device transform to fail")
 	}
 }
+
+func TestSVGFilterPrimitiveRegionUsesInvocationRasterContext(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+		<defs><filter id="f" x="0" y="0" width="100%" height="100%">
+			<feOffset dx="2" dy="1"/>
+		</filter></defs>
+		<rect x="1" y="1" width="3" height="2" fill="red" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 12, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := img.RGBAAt(4, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("offset output inside invocation region = %#v, want opaque red", got)
+	}
+	if got := img.RGBAAt(1, 1); got.A != 0 {
+		t.Fatalf("source location should be transparent after offset, got %#v", got)
+	}
+}
