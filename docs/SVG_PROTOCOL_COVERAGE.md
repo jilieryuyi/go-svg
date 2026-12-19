@@ -14098,3 +14098,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Evidence:** `svgFilterRasterPrimitiveRadii`, `svgFilterRasterPrimitiveVector`, and `TestSVGFilterRasterPrimitiveVectorUsesRasterAxesAndIgnoresTranslation` in `filter.go` / `filter_test.go`.
 - **Edge/support qualification:** edge-mode sampling implementations exist for none, duplicate, wrap, and mirror, but required-input region behavior has not yet been fully validated with non-identity Raster invocation. No end-to-end positive-`filterRes` conformance claim is made.
 - **Assessment:** source migration and focused test source present; gofmt, compilation, test execution, integrated raster validation, and independent renderer comparison pending.
+
+
+## Incremental conformance evidence — L1963
+
+- **feGaussianBlur edge modes:** source implements `none`, `duplicate`, `wrap`, and `mirror` using source surface bounds; added tests cover non-zero origins and one-pixel domains.
+- **Remaining gap:** backward dependency/support expansion for Gaussian blur and DropShadow is still performed by the device-space dependency planner; it is not yet proven correct for non-identity `filterRes` Raster coordinates.
+- **Evidence:** `blurEdgeIndex`, `gaussianBlurRGBAWithEdgeMode`, `TestSVGFilterGaussianBlurEdgeIndexNonZeroOrigin`, and `TestSVGFilterGaussianBlurEdgeIndexSinglePixelDomain`.
+- **Assessment:** edge sampler source/test evidence present; dependency-region integration, gofmt, compile, test execution, integrated Raster validation, and renderer comparison remain pending. No end-to-end positive-`filterRes` claim is made.
