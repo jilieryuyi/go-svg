@@ -14924,3 +14924,27 @@ func TestNestedUseMarkerViewportClipsRotatedNonUniformScale(t *testing.T) {
 		t.Fatalf("pixel outside rotated Marker instance = %#v, want transparent", pixel)
 	}
 }
+
+
+// L1883: a Marker viewport validation error must unwind its reference scope
+// and temporary surface budget before the failed render returns.
+func TestMarkerReferenceScopeUnwindsAfterViewportError(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2" viewBox="0 0 4 2">
+		<defs><marker id="invalid-budget-marker" markerUnits="userSpaceOnUse" markerWidth="-1" markerHeight="1"><rect width="1" height="1" fill="blue"/></marker></defs>
+		<path d="M1 1 L3 1" fill="none" stroke="red" marker-start="url(#invalid-budget-marker)"/>
+	</svg>`)
+	root, err := parseSVG(bytes.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() marker error fixture: %v", err)
+	}
+	budget := &temporarySurfaceBudget{}
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	if _, _, err := renderTreeWithBudget(root, dst, budget); err == nil {
+		t.Fatal("renderTreeWithBudget() accepted a negative Marker viewport dimension")
+	}
+	if budget.activeReferenceScopes != 0 || budget.usedPixels != 0 ||
+		len(budget.maskStack) != 0 || len(budget.filterStack) != 0 {
+		t.Fatalf("failed Marker render leaked budget state: scopes=%d pixels=%d masks=%v filters=%v",
+			budget.activeReferenceScopes, budget.usedPixels, budget.maskStack, budget.filterStack)
+	}
+}
