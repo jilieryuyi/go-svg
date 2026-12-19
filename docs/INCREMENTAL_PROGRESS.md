@@ -2433,3 +2433,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `687dcbca54e47b6b41df43c52e7eadc5ef01db6a`.
 - **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
 - **Next L2139:** boundary-adjacent pixel expectations grounded in renderer comparison, then affine-transformed target clipping.
+
+## L2139 — fractional feImage clipping under translated targets
+
+- Added `TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation` to `filter_test.go`; no new test file.
+- Uses a 20×16 output, target translation (2,1), `filterRes="37 29"`, and fractional feImage region (4.25, 3.5, 5.5, 4.25). Checks red interior, blue samples just beyond all four edges, and distant blue neighbors.
+- Commit: `dc6d26b1754c6150bb20628da5ecd9ed25f04f3c`.
+- **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; boundary-alpha expectations pending; acceptance pending.
+- **Next L2140:** establish boundary-pixel alpha/color expectations from an independent renderer before adding assertions.
