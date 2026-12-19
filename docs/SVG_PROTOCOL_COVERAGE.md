@@ -14770,3 +14770,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapFractionalProducerRegionCropMatchesFullRender` to the existing `filter_test.go`.
 - Covers a fractional-coordinate named map producer and non-zero displacement under a cropped viewport; every cropped pixel is compared with the corresponding full-render pixel.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2067 — DisplacementMap premultiplied RGB and alpha selectors
+
+- Added `TestSVGFilterDisplacementMapUnpremultipliesRGBButNotAlpha` to the existing `filter_test.go`.
+- Covers partial-alpha premultiplied RGB unpremultiplication, direct alpha-channel selection, and transparent-black RGB selection.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
