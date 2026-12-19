@@ -19541,3 +19541,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The fixture uses `viewBox="-3 -2 6 2"` and `preserveAspectRatio="none"` in a 12x8 viewport, forcing independent scales (2,4); the offset child maps to the flattened rectangle at (10,8) with size 6x4.
 - Compares every output pixel against the flattened equivalent, requires visible lime-dominant Pattern pixels, and checks transparent exterior samples.
 - **Status:** regression authored and committed; 100% of the planned test source is present. Runtime validation 0%; independent-renderer comparison 0%; acceptance pending.
+
+
+### L1998 — nested viewport and transform-list composition
+
+- **Plan:** wrap the negative-origin, independently scaled nested SVG viewport in a parent transform list combining translation and nonuniform scaling; verify the viewport matrix and parent transform compose exactly once.
+- Compare nested output against the mathematically equivalent flattened target after matrix composition; retain positive-filterRes Pattern FillPaint and objectBoundingBox Pattern content.
+- Assert complete pixel-buffer equality, expected transformed target bounds/visible paint, and transparent exterior pixels. Keep the test in `filter_test.go`.
+- **Status:** planned; source implementation not yet committed.
+- **Progress:** plan 100%; regression authoring 0%; gofmt/compile/runtime 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L1999:** cover a second nested viewport level and ensure each viewport transform is composed once across the full ancestor chain.
