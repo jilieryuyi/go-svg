@@ -20511,3 +20511,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Gap:** the parser does not appear to enforce SVG's ID lexical constraints at the XML boundary. Whether this renderer should reject invalid ID values or simply leave them unaddressable needs a normative clause review and cross-consumer behavior tests before changing behavior. Empty IDs are omitted from the lookup index; duplicate IDs use last-in-document-order wins as a deterministic recovery policy.
 - **Status:** source audit complete; normative conformance decision and additional runtime tests pending. No implementation change.
 - **Next L2151:** compare duplicate-ID resolution across Gradient, Pattern, clipPath, mask, filter, marker, `use`, and `feImage` consumers; find any collectors that bypass the final document ID map or keep stale earlier definitions.
+
+
+### L2151 — duplicate-ID consistency across resource consumers
+
+- Audited the single root document ID map passed through the render pipeline. The renderer's clipPath, mask, filter, marker, `use`, and feImage resolution paths receive this same map; these paths look up the final node rather than independently rebuilding an earlier-wins ID registry.
+- Gradient indexing explicitly filters candidates against `ids[id] == node`; it also removes a parsed Gradient when the final node for that ID is a different element type. Pattern collection likewise requires `ids[id] == node`. This prevents stale earlier paint-server definitions from surviving a later duplicate ID.
+- Existing regression coverage already exercises duplicate-ID shadowing for Gradient and Pattern, including nested Pattern dependencies and `use`-discovered external Gradient dependencies. The audit found no concrete stale-ID implementation defect in the reviewed consumers, so no speculative production patch or duplicate tests were added.
+- **Remaining coverage gap:** there is not yet a clearly identified equivalent public-render regression for duplicate-ID shadowing of clipPath, mask, filter, marker, and feImage. Shared-map plumbing is source evidence, not a substitute for consumer-level integration tests.
+- **Status:** source audit complete; broad per-consumer regression matrix pending. Not Accepted.
+- **Next L2152:** add a compact grouped integration test matrix in existing module test files (prefer existing files; do not create a new test file) for final duplicate-ID target behavior in clipPath, mask, filter, marker, and feImage.
