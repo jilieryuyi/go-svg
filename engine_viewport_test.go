@@ -21737,3 +21737,76 @@ func TestClipPathNestedSVGPreserveAspectRatioModes(t *testing.T) {
 		t.Fatal("nested SVG preserveAspectRatio slice and none produced identical ClipPath rasters for a non-matching aspect ratio")
 	}
 }
+
+
+// L2034: meet alignment controls where letterboxed nested SVG content lands.
+func TestClipPathNestedSVGPreserveAspectRatioMeetAlignment(t *testing.T) {
+	render := func(viewBox, preserve string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="70" height="50" viewBox="0 0 70 50">
+			<defs><clipPath id="clip">
+				<svg x="10" y="5" width="40" height="30" viewBox="` + viewBox + `" preserveAspectRatio="` + preserve + `">
+					<rect x="-5" y="7" width="10" height="20"/>
+				</svg>
+			</clipPath></defs>
+			<rect width="70" height="50" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 70, Height: 50})
+		if err != nil {
+			t.Fatalf("Render(viewBox=%q preserveAspectRatio=%q): %v", viewBox, preserve, err)
+		}
+		return img
+	}
+
+	t.Run("horizontal letterboxing", func(t *testing.T) {
+		// A 10x20 viewBox in a 40x30 viewport scales to 15x30.
+		// The three X alignments place that 15px-wide region at x=10, 22.5, and 35.
+		cases := []struct {
+			name string
+			preserve string
+			insideX int
+			outsideX int
+		}{
+			{name: "xMin", preserve: "xMinYMid meet", insideX: 12, outsideX: 30},
+			{name: "xMid", preserve: "xMidYMid meet", insideX: 30, outsideX: 12},
+			{name: "xMax", preserve: "xMaxYMid meet", insideX: 47, outsideX: 30},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				img := render("-5 7 10 20", tc.preserve)
+				if got := img.RGBAAt(tc.insideX, 20).A; got == 0 {
+					t.Fatalf("expected painted pixel at (%d,20), got alpha 0", tc.insideX)
+				}
+				if got := img.RGBAAt(tc.outsideX, 20).A; got != 0 {
+					t.Fatalf("expected letterbox pixel at (%d,20) to be transparent, got alpha %d", tc.outsideX, got)
+				}
+			})
+		}
+	})
+
+	t.Run("vertical letterboxing", func(t *testing.T) {
+		// A 20x10 viewBox in a 40x30 viewport scales to 40x20.
+		// The three Y alignments place that 20px-high region at y=5, 10, and 15.
+		cases := []struct {
+			name string
+			preserve string
+			insideY int
+			outsideY int
+		}{
+			{name: "yMin", preserve: "xMidYMin meet", insideY: 7, outsideY: 33},
+			{name: "yMid", preserve: "xMidYMid meet", insideY: 20, outsideY: 7},
+			{name: "yMax", preserve: "xMidYMax meet", insideY: 33, outsideY: 7},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				img := render("-5 7 20 10", tc.preserve)
+				if got := img.RGBAAt(30, tc.insideY).A; got == 0 {
+					t.Fatalf("expected painted pixel at (30,%d), got alpha 0", tc.insideY)
+				}
+				if got := img.RGBAAt(30, tc.outsideY).A; got != 0 {
+					t.Fatalf("expected letterbox pixel at (30,%d) to be transparent, got alpha %d", tc.outsideY, got)
+				}
+			})
+		}
+	})
+}
