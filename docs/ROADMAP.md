@@ -20393,3 +20393,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Boundary-adjacent fractional pixels are deliberately not assigned exact alpha expectations until independent-renderer comparison is available.
 - Status: test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2136:** cover filterRes values that are not integer multiples of the device viewport and exercise nonzero device destination bounds; verify the clip mapping remains stable with fractional raster scale.
+
+### L2136 — fractional filterRes round-trip with nonzero device origin
+
+- Added `TestSVGFilterFeImageRegionRoundTripsFractionalFilterResWithNonzeroOrigin` to `filter_test.go`.
+- Covers nonzero device origin, non-integer filterRes/device scale ratios on both axes, conservative device-to-raster and raster-to-device rounding, and clipping requests to allocated raster bounds.
+- Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2137:** add end-to-end rendering with fractional filterRes ratios and a nonzero SVG viewBox origin, checking stable interior pixels and absence of clipping leakage outside the feImage primitive subregion.
