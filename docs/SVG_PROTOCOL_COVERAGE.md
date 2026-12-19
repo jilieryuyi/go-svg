@@ -14582,3 +14582,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Uses a nested SVG viewport with a non-zero viewBox origin and compares its mapped rectangle against the equivalent translated/scaled Group, using complete raster equality.
 - The fixture checks the viewBox-to-viewport mapping in a ClipPath resource without creating another test file.
 - **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2031 — nested SVG viewport overflow clipping inside ClipPath
+
+- Added `TestClipPathNestedSVGViewportOverflowClipping` to the existing `engine_viewport_test.go`.
+- Compares the default nested-SVG overflow behavior with explicit `overflow="hidden"`, then checks that `overflow="visible"` changes the clipped raster when child geometry extends beyond the nested viewport.
+- Separates viewport overflow clipping from the outer ClipPath resource boundary.
+- **Evidence state:** regression authoring 100%; gofmt/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
