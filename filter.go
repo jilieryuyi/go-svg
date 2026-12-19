@@ -5129,6 +5129,27 @@ type svgFilterSurfaceContext struct {
 	rasterSpace  svgFilterRasterSpace
 }
 
+// newSVGFilterRasterExecutionContext binds the device output bounds to the
+// filter region and explicit intermediate dimensions. The filter region is
+// expressed in the same device-coordinate plane used by the current renderer;
+// the returned raster space is origin-zero and owns the requested filterRes
+// dimensions. Keeping this construction in one place prevents callers from
+// accidentally using dst.Bounds() as the raster extent.
+func newSVGFilterRasterExecutionContext(deviceBounds, filterRegion image.Rectangle, filterResX, filterResY int) (svgFilterSurfaceContext, error) {
+	if deviceBounds.Empty() || filterRegion.Empty() {
+		return svgFilterSurfaceContext{}, fmt.Errorf("invalid SVG filter execution region")
+	}
+	filterRegion = filterRegion.Intersect(deviceBounds)
+	if filterRegion.Empty() {
+		return svgFilterSurfaceContext{}, fmt.Errorf("SVG filter region does not intersect the device surface")
+	}
+	space, err := newSVGFilterRasterSpace(filterRegion, filterResX, filterResY)
+	if err != nil {
+		return svgFilterSurfaceContext{}, err
+	}
+	return newSVGFilterSurfaceContext(deviceBounds, space)
+}
+
 func newSVGFilterSurfaceContext(deviceBounds image.Rectangle, rasterSpace svgFilterRasterSpace) (svgFilterSurfaceContext, error) {
 	if deviceBounds.Empty() || rasterSpace.userBounds.Empty() || rasterSpace.rasterBounds.Empty() {
 		return svgFilterSurfaceContext{}, fmt.Errorf("invalid SVG filter surface bounds")
