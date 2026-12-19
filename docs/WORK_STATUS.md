@@ -349,3 +349,12 @@ Last updated: 2026-12-20
 - This isolates source-region clipping from the previously covered full-bounds negative-coordinate case. No production change was made; the existing implementation intersects the requested region before calculating its period.
 - Status: authored/source-reviewed only; gofmt, compile, focused/full tests, vet, race and independent renderer comparison remain unverified. No conformance acceptance or coverage percentage is increased.
 - Next: add a public Render integration fixture where a finite morphology result feeds feTile, asserting both the selected named-result region and repeated output phase; keep the fixture in filter_test.go.
+
+
+## 2026-12-20 — L2229 feMorphology named result into feTile
+
+- Added TestSVGFilterMorphologyNamedResultFeedsTileWithFiniteRegion to the existing consolidated filter_test.go; no new test file.
+- Public Render chains a finite 3×3 feFlood input through named feMorphology erosion output into feTile. The expected pattern has one opaque center pixel per 3×3 tile and transparent surrounding samples, checking finite named-result region and repeated phase together.
+- No production code change was made; this is an integration regression fixture for already implemented contracts.
+- Status: authored/source-reviewed only; gofmt, compile, focused/full tests, vet, race and independent renderer comparison remain unverified. No conformance acceptance or coverage percentage is increased.
+- Next: obtain runner-backed validation; then test morphology-to-tile with a non-square finite input and an explicit output subregion, followed by built-in/infinite input semantics.

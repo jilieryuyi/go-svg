@@ -55035,3 +55035,44 @@ func TestTileFilterSurfaceClipsRequestedSourceRegionBeforeTiling(t *testing.T) {
 		}
 	}
 }
+
+
+// L2229: a finite morphology result keeps its declared tile period when
+// consumed by feTile through a named result in the public Render pipeline.
+func TestSVGFilterMorphologyNamedResultFeedsTileWithFiniteRegion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="6">
+		<defs>
+			<filter id="morphology-tile" filterUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="6" primitiveUnits="userSpaceOnUse"
+				color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="3" height="3" result="finite-source"/>
+				<feMorphology in="finite-source" operator="erode" radius="1"
+					x="1" y="1" width="3" height="3" result="eroded-pattern"/>
+				<feTile in="eroded-pattern"/>
+			</filter>
+		</defs>
+		<rect width="9" height="6" fill="white" filter="url(#morphology-tile)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 9, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 9; x++ {
+			// The named morphology result occupies [1,4)×[1,4).
+			// Erosion leaves only its center sample; feTile repeats that
+			// transparent 3×3 pattern over the filter output region.
+			localX := ((x-1)%3 + 3) % 3
+			localY := ((y-1)%3 + 3) % 3
+			got := img.RGBAAt(x, y)
+			if localX == 1 && localY == 1 {
+				if got.R < 240 || got.G > 12 || got.B > 12 || got.A < 240 {
+					t.Errorf("tiled morphology center at (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("tiled morphology gap at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}

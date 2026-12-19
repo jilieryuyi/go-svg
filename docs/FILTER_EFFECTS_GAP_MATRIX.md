@@ -417,3 +417,6 @@ L2227 update (2026-12-20): added `TestTileFilterSurfacePreservesPhaseAcrossNegat
 
 
 L2228 update (2026-12-20): added `TestTileFilterSurfaceClipsRequestedSourceRegionBeforeTiling` in the existing `filter_test.go`. The requested source rectangle extends beyond all four source bounds; the test independently intersects it with the finite source surface, then checks periodic x/y sampling across a negative-origin destination against that clipped rectangle. Authored/source-reviewed only; no test execution or renderer comparison is claimed.
+
+
+L2229 update (2026-12-20): added `TestSVGFilterMorphologyNamedResultFeedsTileWithFiniteRegion` to the consolidated `filter_test.go`. Public `Render` chains a finite 3×3 `feFlood` result through a named `feMorphology operator="erode"` result and then `feTile`. The expected repeated 3×3 pattern contains one opaque center sample and transparent border/gaps, making both named-result source-region selection and periodic phase observable. Authored/source-reviewed only; test execution and independent renderer comparison remain pending.
