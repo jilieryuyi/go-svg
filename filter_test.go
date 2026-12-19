@@ -7040,6 +7040,12 @@ func TestBlendFilterSurfacesNoCompositeTransparentInputs(t *testing.T) {
 			backdrop: [4]uint8{0, 0, 0, 0},
 			want: [4]uint8{128, 32, 0, 128},
 		},
+		{
+			name: "zero-alpha arithmetic RGB survives transparent backdrop",
+			source: [4]uint8{192, 64, 16, 0},
+			backdrop: [4]uint8{0, 0, 0, 0},
+			want: [4]uint8{192, 64, 16, 0},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
