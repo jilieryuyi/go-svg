@@ -4332,3 +4332,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: when a partial output of a two-input filter primitive is requested, dependency analysis must propagate the required region to both input producers and intersect each propagated region with that producer's primitive subregion.
 - Added a reverse-dependency regression using two disjoint named-result producer regions and a partially requested `feComposite` output.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2062 — End-to-end multi-input named-result union
+
+- Clause focus: a two-input primitive's default subregion must cover the union of its input subregions; the committed named result must remain consumable by a downstream primitive without filling the gap or escaping the Filter region.
+- Added a real SVG rendering regression with disjoint named `feFlood` inputs, `feBlend`, and a downstream `feOffset`.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
