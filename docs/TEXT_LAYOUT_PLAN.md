@@ -464,3 +464,13 @@ Before Phase 2C layout work can be exposed through SVG, Phase 2A must first add 
 ### Next parser increment L2158
 
 Define the text-content node representation and XML-space inheritance algorithm. Add focused cases to existing `xml_test.go` for interleaved text and child spans, CDATA boundaries, comments, empty spans, explicit `xml:space=default/preserve`, inherited overrides, and unsupported XML-space values. These tests should assert source order and effective whitespace mode, not prematurely assert rendered glyph pixels. Do not begin production glyph rendering until the Pattern entry gate is met.
+
+
+
+## L2158 — text parser baseline and gate status (2026-12-19)
+
+A baseline test now pins the current parser limitation for ordinary SVG text: mixed character data around a `tspan`, including CDATA, is not retained as an ordered text/child sequence. The parser only sets `hasText` for these nodes and preserves child elements separately. The test lives in existing `xml_test.go`; it is authored but has not been executed. It must be updated when the new model is introduced rather than retained as a permanent expected limitation.
+
+The parser already stores explicit per-element `xml:space` declarations under the expanded XML namespace key, including declarations using an alternate prefix. It does not yet compute inherited effective whitespace mode. Avoid duplicating namespace-preservation tests; add inheritance tests alongside the eventual text-tree builder.
+
+**Gate status:** Pattern acceptance remains incomplete and its accumulated regressions are still marked authored/unverified. Therefore no production SVG text capture, layout, or rendering changes are authorized yet. Continue Pattern validation first. After gate closure, the intended model is an ordered sequence of text segments and child-element references, with source character offsets preserved independently of glyph count; effective `xml:space` is computed during text-tree construction. The generic parser must continue preserving existing foreignObject mixed-content behavior and resource limits.
