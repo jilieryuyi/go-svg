@@ -51341,7 +51341,7 @@ func TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation(
 // L2141: the omitted primitiveUnits value is userSpaceOnUse; objectBoundingBox
 // must instead normalize the primitive subregion against the target geometry.
 func TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox(t *testing.T) {
-	render := func(primitiveUnits string) image.Image {
+	render := func(primitiveUnits, targetTransform string) image.Image {
 		units := ""
 		if primitiveUnits != "" {
 			units = ` primitiveUnits="` + primitiveUnits + `"`
@@ -51355,7 +51355,7 @@ func TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox(t *testing.T)
 					<feImage href="#fragment" x="25%" y="25%" width="50%" height="50%" preserveAspectRatio="none"/>
 				</filter>
 			</defs>
-			<rect x="4" y="4" width="8" height="6" fill="none" filter="url(#f)"/>
+			<rect x="4" y="4" width="8" height="6" transform="` + targetTransform + `" fill="none" filter="url(#f)"/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 20, Height: 16})
 		if err != nil {
@@ -51364,8 +51364,8 @@ func TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox(t *testing.T)
 		return img
 	}
 
-	implicit := render("")
-	explicitUserSpace := render("userSpaceOnUse")
+	implicit := render("", "")
+	explicitUserSpace := render("userSpaceOnUse", "")
 	if implicit.Bounds() != explicitUserSpace.Bounds() {
 		t.Fatalf("implicit primitiveUnits bounds = %v, explicit userSpaceOnUse = %v", implicit.Bounds(), explicitUserSpace.Bounds())
 	}
@@ -51379,13 +51379,26 @@ func TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox(t *testing.T)
 		}
 	}
 
-	objectBox := render("objectBoundingBox")
+	objectBox := render("objectBoundingBox", "")
 	red := color.NRGBA{R: 255, A: 255}
 	for _, point := range [][2]int{{6, 6}, {8, 7}, {9, 8}} {
 		if got := color.NRGBAModel.Convert(objectBox.At(point[0], point[1])).(color.NRGBA); got != red {
 			t.Errorf("objectBoundingBox feImage interior at %v = %#v, want %#v", point, got, red)
 		}
 	}
+	// A translated target with the same non-square object box must translate
+	// the normalized primitive subregion by the same device-space offset.
+	translated := render("objectBoundingBox", "translate(3 2)")
+	for y := objectBox.Bounds().Min.Y; y < objectBox.Bounds().Max.Y; y++ {
+		for x := objectBox.Bounds().Min.X; x < objectBox.Bounds().Max.X; x++ {
+			got := color.NRGBAModel.Convert(translated.At(x+3, y+2)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(objectBox.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("translated objectBoundingBox pixel (%d,%d) = %#v, want translated base pixel %#v", x+3, y+2, got, want)
+			}
+		}
+	}
+
 	for _, point := range [][2]int{{5, 6}, {10, 6}, {8, 4}, {8, 9}} {
 		if got := color.NRGBAModel.Convert(objectBox.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
 			t.Errorf("objectBoundingBox feImage escaped normalized target subregion at %v: %#v", point, got)
