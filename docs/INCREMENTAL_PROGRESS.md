@@ -3423,3 +3423,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The test commit 74c43c7c5976ad44079b589b7aa9d6f881de1d3e was associated with Go Actions run #17617 (ID 50526619060), which is cancelled; its job list is empty, so no Test/Vet step started and no diagnostic log exists.
 - The prior run #17616 (ID 50526223498) remains pending with an empty job list. The documentation-only follow-up commits do not have a push run returned.
 - This is unavailable/cancelled runner execution, not a reproduced code failure and not a passing result. The new regressions remain unexecuted; do not mark them accepted. Main remains the only branch.
+
+
+## 2026-12-20 — L45 arithmetic test expectation correction
+
+- Recomputed the arithmetic fixture against filterByte: it uses math.Round, so 127.5-80 rounds to 48 and 127.5-100 rounds to 28. Corrected the expected pixel from [47,108,118,27] to [48,108,118,28]. This is a test expectation correction, not a production-code change.
+- Correction commit: cd484ff8189120775c0222deb71703b1cb76b9ca.
+- CI remains pending with no jobs exposed on run #17623; this test correction itself has not yet been executed.
