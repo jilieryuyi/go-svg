@@ -13924,3 +13924,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Not yet protocol support for positive filterRes:** the context remains identity/device-space; primitive raster math and final resampling are not migrated. Positive filterRes remains rejected.
 - Status: invocation state and persistent ownership integration 100%; raster-space primitive operations 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
 - Next L1943: introduce a shared raster-space primitive adapter and migrate pixel-local primitives while retaining identity-space regression behavior.
+
+
+## L1943 — primitive output allocation adapter
+
+- Persistent primitive outputs now allocate through `svgFilterRasterInvocation.allocateSurface`, which delegates surface dimensions to the invocation raster-space context and validates invocation/budget lifetime.
+- The grouped regression exercises non-device raster bounds with a non-zero origin and verifies budget release.
+- This does **not** mean filterRes support: active `applySVGFilter` still creates an identity/device-space context. Primitive coordinate calculations, input and scratch surfaces, region propagation, filterRes acceptance, and final resampling remain unimplemented.
+- Status: persistent output allocation seam 100%; coordinate-sensitive primitive migration 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
+- Next L1944: migrate `feOffset` through user-to-raster displacement conversion and raster-space sampling.
