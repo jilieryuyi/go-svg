@@ -14526,3 +14526,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestClipPathObjectBoundingBoxDegenerateTargetIgnoresEffect`, covering visible strokes on horizontal and vertical lines.
 - Normative basis: SVG 2 §8.10 says objectBoundingBox effects are ignored when target geometry has no width or no height; stroke width does not make the object bounding box non-degenerate.
 - **Evidence state:** source audit 100%; implementation authored; regression authored; gofmt/compile/runtime 0%; independent browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L2024 — objectBoundingBox clipPath transform equivalence
+
+- Added a full-raster equivalence regression for clipPath-level translation plus scaling in objectBoundingBox coordinates.
+- Reference geometry is the same normalized rectangle with the transform folded into its x/width coordinates.
+- This complements the existing clipPath translation test and target translation/scale/rotation tests.
+- **Evidence state:** test authored; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
