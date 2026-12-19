@@ -7245,7 +7245,8 @@ func TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry(t *t
 				t.Fatalf("destination at (%d,%d) after nested feImage failure = %#v, want transparent", x, y, got)
 			}
 		}
-	}	if budget.usedPixels != baseline {
+	}
+	if budget.usedPixels != baseline {
 		t.Fatalf("temporary pixel budget after combined-background failure = %d, want baseline %d", budget.usedPixels, baseline)
 	}
 	if len(budget.filterStack) != 0 {
