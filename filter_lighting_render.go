@@ -314,5 +314,17 @@ func renderSVGFilterLightingLatticeInternal(dst, src *image.RGBA, parameters svg
 		}
 	}
 	target := dst.SubImage(rasterBounds).(*image.RGBA)
-	return resampleSVGFilterLightingResult(target, latticeOutput, rasterBounds, lattice)
+	if err := resampleSVGFilterLightingResult(target, latticeOutput, rasterBounds, lattice); err != nil {
+		return err
+	}
+	if !specular {
+		// Diffuse Lighting is opaque even when the interpolated lattice
+		// footprint touches transparent samples beyond its rectangular bounds.
+		for y := rasterBounds.Min.Y; y < rasterBounds.Max.Y; y++ {
+			for x := rasterBounds.Min.X; x < rasterBounds.Max.X; x++ {
+				target.Pix[target.PixOffset(x, y)+3] = 255
+			}
+		}
+	}
+	return nil
 }
