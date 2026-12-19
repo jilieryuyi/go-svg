@@ -15843,3 +15843,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added a public Render regression in the existing `filter_test.go`: arithmetic creates transparent red RGB, ColorMatrix replaces alpha with one, and ComponentTransfer identity carries the visible result to final output.
 - Test name: `TestSVGCompositeArithmeticColorMatrixThenComponentTransferRevealsZeroAlphaRGB`; commit `591fa881d18a19b1aa14f5a87067876884a7b410`.
 - Runtime execution, full suite, vet/race, and independent renderer parity are pending. The expected opaque-red pixel is not yet accepted evidence. Keep the protocol coverage percentage unchanged until execution and reference comparison complete.
+
+
+### L50 — Corrected arithmetic reveal fixture inputs
+
+- Source review corrected the L48 public Render fixture: use opaque red/blue floods so arithmetic k2=1, k3=-1 yields full-strength red RGB with zero alpha before the ColorMatrix replaces alpha.
+- Final corrective commit: ac4515ce05036f9b5640a81ad91f22a503118627; unrelated fixture edits from the immediately preceding commit were restored in this correction (verified by the final commit diff).
+- Still authored/unexecuted. No SVG 1.1 acceptance or coverage percentage increase until CI execution and independent renderer parity are recorded.
