@@ -2228,3 +2228,42 @@ func TestCSSCustomPropertyDependencyGraphBoundaries(t *testing.T) {
 		if got!="green" { t.Fatalf("resolved=%q want green (guarded chain must fail closed)",got) }
 	})
 }
+
+
+// L1866: custom properties are inherited by default; CSS-wide keywords
+// override that behavior and must remain case-insensitive at computed value.
+func TestCSSCustomPropertyWideKeywordsAndCascade(t *testing.T) {
+	render := func(parentStyle, childStyle, sheet string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+			<style>`+sheet+`</style>
+			<g style="`+parentStyle+`">
+				<rect x="4" y="4" width="24" height="24" rx="2" ry="2"
+					style="`+childStyle+`" fill="red"/>
+			</g>
+		</svg>`)
+		img,err:=Render(src,Options{Width:32,Height:32})
+		if err!=nil { t.Fatalf("Render(parent=%q child=%q sheet=%q): %v",parentStyle,childStyle,sheet,err) }
+		return img
+	}
+	assertSame:=func(name string,got,want image.Image){
+		t.Helper()
+		for y:=0;y<32;y++ { for x:=0;x<32;x++ {
+			gr,gg,gb,ga:=got.At(x,y).RGBA()
+			wr,wg,wb,wa:=want.At(x,y).RGBA()
+			if gr!=wr || gg!=wg || gb!=wb || ga!=wa { t.Fatalf("%s differs at (%d,%d)",name,x,y) }
+		} }
+	}
+	rounded4:=render("--corner: 4px","","")
+	rounded8:=render("--corner: 8px","","")
+	cases:=[]struct{name,parent,child,sheet string; want image.Image}{
+		{name:"unset inherits parent custom property",parent:"--corner: 4px",child:"--corner: unset; rx: var(--corner); ry: var(--corner)",want:rounded4},
+		{name:"inherit explicitly inherits parent custom property",parent:"--corner: 4px",child:"--corner: inherit; rx: var(--corner); ry: var(--corner)",want:rounded4},
+		{name:"initial makes custom property guaranteed-invalid",parent:"--corner: 4px",child:"--corner: initial; rx: var(--corner, 8px); ry: var(--corner, 8px)",want:rounded8},
+		{name:"revert leaves author origin and becomes invalid without lower origin",parent:"--corner: 4px",child:"--corner: revert; rx: var(--corner, 8px); ry: var(--corner, 8px)",want:rounded8},
+		{name:"wide keyword matching is case-insensitive",parent:"--corner: 4px",child:"--corner: InHeRiT; rx: var(--corner); ry: var(--corner)",want:rounded4},
+		{name:"revert-layer rolls back only winning named layer",parent:"",child:"rx: var(--corner); ry: var(--corner)",sheet:"@layer base, theme; @layer base { rect { --corner: 4px; } } @layer theme { rect { --corner: 8px; } rect { --corner: revert-layer; } }",want:rounded4},
+		{name:"important layer order remains reversed for custom properties",parent:"",child:"rx: var(--corner); ry: var(--corner)",sheet:"@layer base, theme; @layer base { rect { --corner: 4px !important; } } @layer theme { rect { --corner: 8px !important; } }",want:rounded4},
+	}
+	for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){assertSame(tc.name,render(tc.parent,tc.child,tc.sheet),tc.want)}) }
+}

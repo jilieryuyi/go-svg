@@ -666,3 +666,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Tests remain consolidated in `svg2image_test.go`.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
+
+
+## L1866 — custom-property CSS-wide keywords and cascade
+
+- Added seven rendering cases covering `unset`, `inherit`, `initial`, `revert`, keyword case-insensitivity, named-layer `revert-layer`, and important layer ordering.
+- Source review found existing branches for the tested behavior; no production edit was justified.
+- Updated the roadmap, incremental log, and protocol coverage ledger.
+
+**Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Runtime-unverified.

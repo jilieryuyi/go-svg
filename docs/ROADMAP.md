@@ -18612,3 +18612,11 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added a long acyclic dependency chain to exercise the conservative recursion guard and fallback behavior.
 - No production change: current traversal already skips quoted/commented text, detects cycles with definition-node identity, and fails closed at its depth guard.
 - Tests remain in `svg2image_test.go`; runtime execution and browser comparison are pending.
+
+
+## SVG protocol progress — custom-property CSS-wide keywords (L1866)
+
+- Added rendering regressions for inherited `unset`/`inherit`, invalidating `initial`/`revert`, case-insensitive CSS-wide keyword matching, named-layer `revert-layer`, and reversed important-layer order.
+- Tests are consolidated in `svg2image_test.go`.
+- No production change was made: the inspected resolver already implements these keyword branches and the layer rollback path; this stage adds end-to-end checks.
+- Go runtime execution and independent-browser comparison remain pending.

@@ -13112,3 +13112,19 @@ Runtime and protocol conformance acceptance remain pending.
 - [ ] Resolve any demonstrated mismatch before acceptance.
 
 Runtime and protocol conformance acceptance remain pending.
+
+
+### custom-property CSS-wide keywords and cascade (L1866)
+
+- [x] `unset` inherits custom-property values.
+- [x] `inherit` explicitly inherits custom-property values.
+- [x] `initial` produces the guaranteed-invalid initial value.
+- [x] `revert` rolls back the modeled author origin.
+- [x] CSS-wide keyword matching is case-insensitive.
+- [x] Named-layer `revert-layer` exposes the preceding layer.
+- [x] Important layer ordering is reversed for custom properties.
+- [ ] Execute focused L1862–L1866 Go regressions.
+- [ ] Compare computed values with an independent browser.
+- [ ] Resolve any demonstrated mismatch before acceptance.
+
+Runtime and protocol conformance acceptance remain pending.
