@@ -51442,3 +51442,23 @@ func TestSVGFilterFeImageResolvesPercentEncodedUTF8Fragment(t *testing.T) {
 		t.Fatalf("percent-encoded UTF-8 feImage fragment pixel = %#v, want opaque red", got)
 	}
 }
+
+
+func TestSVGFilterFeImageRejectsInvalidPercentEncodedFragments(t *testing.T) {
+	for _, href := range []string{"#bad%2", "#bad%GG", "#bad%C3%28"} {
+		t.Run(href, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+				<defs>
+					<rect id="bad" width="2" height="2" fill="#ff0000"/>
+					<filter id="f" x="0" y="0" width="4" height="4" filterUnits="userSpaceOnUse">
+						<feImage href="` + href + `"/>
+					</filter>
+				</defs>
+				<rect width="4" height="4" fill="#0000ff" filter="url(#f)"/>
+			</svg>`
+			if _, err := Render([]byte(source), Options{Width: 4, Height: 4}); err == nil {
+				t.Fatalf("Render() accepted invalid feImage fragment %q", href)
+			}
+		})
+	}
+}
