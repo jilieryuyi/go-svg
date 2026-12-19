@@ -15058,3 +15058,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Coverage includes a wholly negative fractional filter rectangle and a negative fractional rectangle clipped by a viewport with negative origin; expected bounds explicitly exercise floor/ceil and rectangle intersection.
 - No new test file.
 - **Evidence state:** test source authored and committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance remain pending. Not Accepted.
+
+
+## L2121 — Skew and non-uniform transform coverage
+
+- Added a case to the existing `TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds` table combining translation, non-uniform scale, and skew using an explicit affine matrix.
+- Checks negative fractional coordinates, transformed four-corner bounds, outward rounding, and intersection with a negative-origin viewport.
+- No new test file. Source committed; runtime and independent renderer comparison remain pending. Not Accepted.
