@@ -3301,3 +3301,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Updated the existing grouped Diffuse/Specular renderer parity test to use anisotropic filterRes composed with a rotated/sheared primitive-unit transform.
 - Equivalent explicit intervals are now resolved from the exact composed transform rather than hard-coded for a simple scale matrix.
 - Test execution remains pending; the independent implicit lattice and its resampling stages are still outstanding.
+
+
+## 2026-12-20 — L15 affine Lighting sampling-lattice geometry
+
+- Added `svgFilterLightingSamplingLattice` and its constructor to represent the independent affine lattice using both forward and inverse mappings.
+- Bounds are conservatively derived from all four raster corners. Geometry validation covers singular/non-finite transforms, integer bounds, and temporary pixel budget before surface allocation.
+- Added tests in existing `filter_test.go` for pixel-center anchoring, round trips under rotation/shear/reflection/nonuniform scale, invalid geometry, and budget rejection.
+- This is a geometry foundation only; renderer integration and all three resampling/Sobel stages remain incomplete. Tests have not yet been executed.
