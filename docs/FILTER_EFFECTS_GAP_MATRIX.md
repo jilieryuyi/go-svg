@@ -226,3 +226,11 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Added parser coverage for diffuse/specular primitives and render-path coverage for both implementations. Changed invalid-input preflight tests to use NaN rather than a valid signed number.
 - Commits: `588b8875262234afd8ab66f6fb871cc169f84e04`, `4c707aba381bd483068f6891e6d03764c7e0fdae`, `ee3314f9bb20ac7b12d634e2159aa47fd78ccc9b`. Runtime/renderer verification pending.
 - References: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-surfacescale ; https://www.w3.org/TR/filter-effects/#element-attrdef-fespecularlighting-surfacescale
+
+
+## L2192 — `feSpotLight.specularExponent` is not the surface exponent (2026-12-20)
+
+- The W3C specification says the spot-light `specularExponent` serves a different use case from the `feSpecularLighting` primitive's exponent. The light-source attribute is `<number>` and has no 1–128 bound; that range belongs to the primitive-level surface highlight exponent.
+- Removed the inappropriate range checks from parser, runtime preflight, and spotlight attenuation. Finite-value checks remain. The `feSpecularLighting` primitive's 1–128 validation is unchanged.
+- Added tests covering finite values `0`, `0.5`, `129`, and `-1`, including direct power-attenuation formula checks.
+- Commits: `8f82718274fb0fb935ad35e4a27c0d8375dd34e4`, `09657333bba9ff2134c10a35951f83e484af0b57`, `d9e60382537b0584875368e7e800c11b713d7d92`. Runtime/renderer verification pending.
