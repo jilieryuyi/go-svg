@@ -15262,3 +15262,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added grouped helper-level cases proving literal query delimiters (`?`, `=`) remain part of the fragment identifier, percent-encoded delimiters decode consistently, and interior whitespace is not silently trimmed.
 - **Evidence state:** source committed at `e98f26c`; formatting, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
 - External-document URL rejection remains an implementation support boundary, not a normative SVG prohibition.
+
+
+## L2149 — shared UTF-8 fragment behavior for use and feImage
+
+- Added a grouped public-Render regression in the existing `filter_test.go` using the same non-ASCII ID (`café`) from both `use` and `feImage` via `#caf%C3%A9`; both rendered pixels must be opaque green.
+- Audited the `feImage` validation, execution, and cycle-validation call sites: they all resolve through `svgSameDocumentFragmentID`, which delegates strict percent/UTF-8 decoding to the shared fragment decoder.
+- XML parser ID lexical validation and duplicate-ID winner semantics remain a separate audit item.
+- **Evidence state:** source committed at `59d7be2`; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
