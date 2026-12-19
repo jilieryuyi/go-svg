@@ -55,7 +55,7 @@ func newSVGFilterLightingSamplingLattice(rasterBounds image.Rectangle, rasterTra
 		minX, minY = math.Min(minX, x), math.Min(minY, y)
 		maxX, maxY = math.Max(maxX, x), math.Max(maxY, y)
 	}
-	minInt, maxInt := float64(-int(^uint(0)>>1)-1), float64(int(^uint(0)>>1))
+	minInt, maxInt := float64(-int(^uint(0)>>1)-1), math.Nextafter(float64(int(^uint(0)>>1)), math.Inf(-1))
 	if !finiteMatrixValue(minX) || !finiteMatrixValue(minY) ||
 		!finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
 		minX < minInt || minY < minInt || maxX > maxInt || maxY > maxInt {
