@@ -20534,3 +20534,16 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Tests are grouped in existing `clip_test.go`, `mask_test.go`, `filter_test.go`, and `marker_test.go`; no new test files.
 - **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2153:** verify these new regressions against actual renderer behavior; fix only reproducible failures, then add duplicate-resource-to-resource cases where a later valid resource replaces an earlier resource of the same type.
+
+
+### L2153 — same-type duplicate resource replacement
+
+- Added integration tests for duplicate IDs where both candidates are resources of the same type:
+  - clipPath: final geometry clips through x=6, not the earlier x=2 boundary.
+  - Mask: final opaque-white content reveals the source, not the earlier black mask.
+  - Filter: final lime flood is used instead of the earlier blue flood.
+  - Marker: final blue marker content is expected at the marker body.
+- Existing Gradient and Pattern suites already contain same-type duplicate-ID and final-target coverage; no duplicate tests were added there.
+- **Status:** test source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- L2152 CI observation: the workflow run queried for commit `194bd6d` remained queued (no conclusion available). A push run was not returned for the latest test commit at query time.
+- **Next L2154:** validate L2152/L2153 tests when CI becomes available; inspect marker placement assertion and adjust only against renderer evidence. Continue auditing duplicate-ID behavior for remaining resource consumers (use, gradients/patterns, symbols, text paths, and filter primitive references).
