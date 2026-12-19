@@ -3660,8 +3660,8 @@ Added `TestStrokeDashPatternRestartsAtEachSubpath` in `stroke_test.go`. It compa
 
 ## L1893 — rendered dash continuity across a closed-path seam
 
-Added `TestRenderedClosedDashSpanningSeamMatchesSolidStroke` in `stroke_test.go`. It renders a closed rectangle with a long dash and compares the result against a solid closed stroke to catch incorrect dash end caps or loss of the join at the closing seam. The fixture's actual dash phase and seam-spanning behavior still require runtime confirmation before acceptance.
+Added `TestRenderedClosedDashSpanningSeamMatchesSolidStroke` in `stroke_test.go`. It renders a closed 16-by-16 rectangle (64-unit perimeter) with an 80-unit dash interval, so the on-run covers the complete path and crosses the closing seam. The result is compared with a solid closed stroke to detect incorrect end caps or loss of the join at the seam.
 
-**Progress:** regression authoring 100%; fixture semantic verification 0%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
+**Progress:** regression authoring 100%; fixture semantics source-reviewed 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1894 — verify pathLength calibration under affine/non-uniform transforms against equivalent explicit dash values, reusing `stroke_test.go`.
