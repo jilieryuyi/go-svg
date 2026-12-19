@@ -4381,3 +4381,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: displacement-map channel selection and source sampling are distinct stages. The selected map RGB channel is unpremultiplied, while fractional source-image interpolation retains premultiplied component/alpha values.
 - Added a low-level pixel regression crossing a partially transparent source pixel and transparent neighbor at a fractional displacement.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2069 — Public partial-alpha displacement, color space, and crop parity
+
+- Clause focus: `feDisplacementMap` consumes the second input in the primitive's `color-interpolation-filters` space; the resulting channel values control displacement. Partial-alpha map RGB is evaluated as unassociated color.
+- Added a public-render regression comparing full and cropped viewports for both sRGB and linearRGB, with a fractional half-opacity map producer and a source color boundary.
+- **CI note:** current Go workflow fails before test execution on the unrelated CLI import/module-path mismatch (`github.com/jilieryuyi/svg2image` vs module `github.com/jilieryuyi/go-svg`). This clause remains unverified and is not Accepted.
