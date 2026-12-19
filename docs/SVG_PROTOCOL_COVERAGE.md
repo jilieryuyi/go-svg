@@ -14195,3 +14195,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Nested feImage failure unwinding:** added `TestSVGFilterPositiveFilterResNestedFeImageFailureUnwinds`. The outer positive-filterRes filter invokes a same-document feImage subtree with a separate enable-background scope; the subtree executes a nested filter that allocates SourceAlpha and a named intermediate before an unsupported primitive fails.
 - **Rollback assertions:** verifies ErrUnsupportedElement propagation, zero remaining temporary pixel reservations, unchanged caller backdrop bytes/context, and restored filter/mask/use/clip/reference-scope state.
 - **Assessment:** source-level regression only; Actions has not reached test execution because package compilation fails on the existing `github.com/jilieryuyi/svg2image` import. No passing claim is made.
+
+
+## Incremental conformance evidence — L1975
+
+- **Repeated built-in paint input consumption:** strengthened `TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults`. A first feOffset stores the selected built-in input as a named result; a later feBlend consumes that result and also references the same built-in input directly, exercising repeated FillPaint / StrokePaint lookup and invocation-level caching (the backdrop inputs traverse the same pattern).
+- **Lifecycle path:** the implementation creates a device-space paint surface, renders and clips the paint-only target, converts it to the invocation Raster, releases the device surface, and reuses the cached Raster input for later consumers.
+- **Assessment:** source-level regression only; no passing runtime evidence. Pixel-exact distinction between fill and stroke paint and late allocation-failure rollback remain open.
