@@ -19727,3 +19727,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Add one grouped raster equivalence regression comparing nested parent/child Group transforms with a single combined transform list inside ClipPath.
 - Keep non-uniform scaling in the fixture to expose axis/order mistakes; runtime validation and an independent renderer remain required before acceptance.
 - Next L2030 covers ClipPath transforms in nested SVG viewport/viewBox scopes.
+
+
+### L2030 — nested SVG viewport mapping in ClipPath
+
+- Add one grouped raster equivalence test for a nested SVG viewport with a non-zero viewBox origin versus an equivalent translated/scaled Group.
+- Keep viewport overflow clipping as a separate next regression so mapping and clipping failures remain diagnosable.
+- Runtime validation and independent SVG renderer comparison are required before acceptance.
