@@ -5154,3 +5154,49 @@ func (context svgFilterSurfaceContext) deviceRectToRaster(bounds image.Rectangle
 func (context svgFilterSurfaceContext) rasterBounds() image.Rectangle {
 	return context.rasterSpace.rasterBounds
 }
+
+
+// resampleFilterSurfaceToRaster converts a device/user-space input surface to
+// the explicitly sized filterRes intermediate raster. Pixel centers are
+// mapped through the shared raster transform; subtracting 0.5 converts SVG
+// edge coordinates to the integer-centered image sampling convention used by
+// sampleFilterBilinear.
+func resampleFilterSurfaceToRaster(dst, src *image.RGBA, space svgFilterRasterSpace) error {
+	if dst == nil || src == nil || dst.Bounds() != space.rasterBounds || space.userBounds.Empty() {
+		return fmt.Errorf("invalid SVG filter raster input surface")
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			ux, uy := space.rasterToUser.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(ux) || !finiteMatrixValue(uy) {
+				return fmt.Errorf("non-finite SVG filter raster sample")
+			}
+			sampleFilterBilinear(dst, x, y, src, ux-0.5, uy-0.5)
+		}
+	}
+	return nil
+}
+
+// resampleFilterSurfaceToDevice maps a completed filterRes surface back to
+// the destination's device-space pixels. Pixels outside the filter region are
+// left transparent; callers retain responsibility for the final SVG clip and
+// opacity compositing.
+func resampleFilterSurfaceToDevice(dst, src *image.RGBA, space svgFilterRasterSpace) error {
+	if dst == nil || src == nil || src.Bounds() != space.rasterBounds || space.userBounds.Empty() {
+		return fmt.Errorf("invalid SVG filter raster output surface")
+	}
+	clear(dst.Pix)
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			if !image.Pt(x, y).In(space.userBounds) {
+				continue
+			}
+			rx, ry := space.userToRaster.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(rx) || !finiteMatrixValue(ry) {
+				return fmt.Errorf("non-finite SVG filter device sample")
+			}
+			sampleFilterBilinear(dst, x, y, src, rx-0.5, ry-0.5)
+		}
+	}
+	return nil
+}
