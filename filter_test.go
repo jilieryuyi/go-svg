@@ -23020,35 +23020,25 @@ func TestParseSVGFilterLightingKernelUnitLengthPreservesAxisValues(t *testing.T)
 	}
 }
 
-func TestParseSVGFilterLightingNonPositiveKernelUnitLengthUsesDefault(t *testing.T) {
+func TestParseSVGFilterLightingRejectsNonPositiveKernelUnitLength(t *testing.T) {
 	tests := []struct {
 		name, raw string
-		wantX, wantY float64
 	}{
-		{name: "zero scalar", raw: "0", wantX: 1, wantY: 1},
-		{name: "negative scalar", raw: "-2", wantX: 1, wantY: 1},
-		{name: "zero first axis", raw: "0 2", wantX: 1, wantY: 2},
-		{name: "negative second axis", raw: "2 -3", wantX: 2, wantY: 1},
+		{name: "zero scalar", raw: "0"},
+		{name: "negative scalar", raw: "-2"},
+		{name: "zero first axis", raw: "0 2"},
+		{name: "negative first axis", raw: "-2 3"},
+		{name: "zero second axis", raw: "2 0"},
+		{name: "negative second axis", raw: "2 -3"},
 	}
 	for _, test := range tests {
 		for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
 			t.Run(primitiveName+"/"+test.name, func(t *testing.T) {
-				got, err := parseSVGFilterLighting(lightingNode(primitiveName,
+				_, err := parseSVGFilterLighting(lightingNode(primitiveName,
 					map[string]string{"kernelUnitLength": test.raw},
 					lightingNode("feDistantLight", nil)))
-				if err != nil {
-					t.Fatalf("parseSVGFilterLighting: %v", err)
-				}
-				if got.kernelUnitX != test.wantX || got.kernelUnitY != test.wantY {
-					t.Fatalf("kernel units = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, test.wantX, test.wantY)
-				}
-				wantXSpecified := test.raw == "2 -3"
-				if got.kernelUnitXSpecified != wantXSpecified {
-					t.Fatalf("kernelUnitXSpecified = %v for %q, want %v", got.kernelUnitXSpecified, test.raw, wantXSpecified)
-				}
-				wantYSpecified := test.raw == "0 2"
-				if got.kernelUnitYSpecified != wantYSpecified {
-					t.Fatalf("kernelUnitYSpecified = %v for %q, want %v", got.kernelUnitYSpecified, test.raw, wantYSpecified)
+				if err == nil {
+					t.Fatalf("parseSVGFilterLighting accepted non-positive kernelUnitLength %q", test.raw)
 				}
 			})
 		}
