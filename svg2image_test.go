@@ -2724,16 +2724,27 @@ func TestSVG11ConditionalProcessingSwitchSkipsUnsupportedRequirements(t *testing
 
 func TestSVG11ConditionalProcessingHonorsLanguageOnIndividualElement(t *testing.T) {
 	src := []byte(`<svg viewBox="0 0 10 10">
-		<rect width="5" height="10" systemLanguage="en-US" fill="red"/>
-		<rect x="5" width="5" height="10" systemLanguage="fr" fill="blue"/>
+		<a systemLanguage="en-US"><rect width="5" height="10" fill="red"/></a>
+		<a systemLanguage="fr"><rect x="5" width="5" height="10" fill="blue"/></a>
 	</svg>`)
 	img, err := Render(src, Options{Width: 20, Height: 20, Languages: []string{"en"}})
 	if err != nil { t.Fatal(err) }
 	if got := img.RGBAAt(5, 10); got.R != 255 || got.A != 255 {
-		t.Fatalf("matching element should render, got %#v", got)
+		t.Fatalf("matching a element should render, got %#v", got)
 	}
 	if got := img.RGBAAt(15, 10); got.A != 0 {
-		t.Fatalf("non-matching element should be skipped, got %#v", got)
+		t.Fatalf("non-matching a element should be skipped, got %#v", got)
+	}
+}
+
+func TestSVG11ConditionalProcessingHasNoEffectOnOrdinaryShapeOutsideSwitch(t *testing.T) {
+	src := []byte(`<svg viewBox="0 0 10 10">
+		<rect width="10" height="10" systemLanguage="fr" fill="red"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 20, Languages: []string{"en"}})
+	if err != nil { t.Fatal(err) }
+	if got := img.RGBAAt(10, 10); got.R != 255 || got.A != 255 {
+		t.Fatalf("systemLanguage on an ordinary rect must not gate direct rendering, got %#v", got)
 	}
 }
 
@@ -2755,7 +2766,7 @@ func TestSVG11SystemLanguageUsesHyphenDelimitedPrefixOnly(t *testing.T) {
 
 func TestSVG11ConditionalProcessingDoesNotBlockUseReference(t *testing.T) {
 	src := []byte(`<svg viewBox="0 0 10 10">
-		<defs><rect id="localized" width="5" height="10" systemLanguage="fr" fill="red"/></defs>
+		<defs><a id="localized" systemLanguage="fr"><rect width="5" height="10" fill="red"/></a></defs>
 		<use href="#localized"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 20, Height: 20, Languages: []string{"en"}})
@@ -2767,8 +2778,8 @@ func TestSVG11ConditionalProcessingDoesNotBlockUseReference(t *testing.T) {
 
 func TestSVG11ConditionalProcessingStillAppliesInsideUseShadowTree(t *testing.T) {
 	src := []byte(`<svg viewBox="0 0 10 10">
-		<defs><g id="container" systemLanguage="fr">
-			<rect width="10" height="10" systemLanguage="fr" fill="blue"/>
+		<defs><g id="container">
+			<a systemLanguage="fr"><rect width="10" height="10" fill="blue"/></a>
 		</g></defs>
 		<use href="#container"/>
 	</svg>`)
