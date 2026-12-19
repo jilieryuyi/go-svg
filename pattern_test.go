@@ -18197,3 +18197,23 @@ func TestPatternOpacityUsesComputedCSSCascade(t *testing.T) {
 		})
 	}
 }
+
+
+func TestPatternOpacityExplicitInheritUsesDefinitionParent(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+		<defs opacity="0.5">
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" style="opacity: inherit">
+				<rect width="4" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="4" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 4, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(Pattern opacity:inherit): %v", err)
+	}
+	got := img.RGBAAt(2, 2)
+	if got.R < 240 || got.G > 20 || got.B > 20 || got.A < 120 || got.A > 136 {
+		t.Fatalf("Pattern opacity:inherit pixel = %#v, want opaque red at approximately 50%% alpha", got)
+	}
+}
