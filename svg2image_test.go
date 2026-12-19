@@ -2407,3 +2407,36 @@ func TestCSSCustomPropertiesInUseShadowTree(t *testing.T) {
 		assertSame("isolated use instance custom properties", got, want)
 	})
 }
+
+
+// L1870: inherited custom properties on an ancestor of <use> participate in
+// the referenced instance's computed style.
+func TestCSSCustomPropertiesInheritedByUseHost(t *testing.T) {
+	render := func(source string) image.Image {
+		t.Helper()
+		img, err := Render([]byte(source), Options{Width: 40, Height: 32})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+	got := render(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32">
+		<defs><rect id="rounded" width="24" height="24"
+			style="rx:var(--corner); ry:var(--corner)" fill="red"/></defs>
+		<g style="--corner:8px"><use href="#rounded" x="4" y="4"/></g>
+	</svg>`)
+	want := render(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="32">
+		<rect x="4" y="4" width="24" height="24"
+			style="--corner:8px; rx:var(--corner); ry:var(--corner)" fill="red"/>
+	</svg>`)
+	for y := 0; y < 32; y++ {
+		for x := 0; x < 40; x++ {
+			gr, gg, gb, ga := got.At(x, y).RGBA()
+			wr, wg, wb, wa := want.At(x, y).RGBA()
+			if gr != wr || gg != wg || gb != wb || ga != wa {
+				t.Fatalf("ancestor-inherited use custom property differs at (%d,%d): got %#v want %#v",
+					x, y, got.At(x, y), want.At(x, y))
+			}
+		}
+	}
+}
