@@ -5392,7 +5392,7 @@ func resolveCSSNamespaceSelectorsWithinBudget(selector string, namespaces map[st
 			if ch == quote { quote = 0 }
 			continue
 		}
-		if ch == 34 || ch == 39 { quote = ch; out.WriteByte(ch); i++; continue }
+		if ch == '"' || ch == '\'' { quote = ch; out.WriteByte(ch); continue }
 		if ch == '\\' {
 			next, ok := consumeCSSIdentifierEscape(selector, i)
 			if !ok { return "", false }
