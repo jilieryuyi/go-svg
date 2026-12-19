@@ -5443,3 +5443,25 @@ func (invocation *svgFilterRasterInvocation) Close() {
 	invocation.results = nil
 	invocation.resultRegions = nil
 }
+
+
+// allocateSource reserves the invocation's SourceGraphic directly in its
+// raster space. The caller renders the referencing element into the returned
+// surface; ownership remains with the invocation until Close.
+func (invocation *svgFilterRasterInvocation) allocateSource() (*image.RGBA, error) {
+	if invocation == nil || invocation.closed {
+		return nil, fmt.Errorf("SVG filter raster invocation is closed")
+	}
+	if invocation.source != nil {
+		return nil, fmt.Errorf("SVG filter SourceGraphic is already allocated")
+	}
+	surface, release, err := allocateSVGFilterRasterSurface(invocation.context, invocation.budget)
+	if err != nil {
+		return nil, err
+	}
+	invocation.source = surface
+	invocation.current = surface
+	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
+	invocation.releases = append(invocation.releases, release)
+	return surface, nil
+}
