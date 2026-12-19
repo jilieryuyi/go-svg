@@ -1555,7 +1555,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 			}
 		}
-		defaultPrimitiveRegion := filterPrimitiveInputRegion(p, invocation.currentRegion, region, invocation.resultRegions)
+		defaultPrimitiveRegion := svgFilterRasterPrimitiveInputRegion(invocation.context, p, invocation.currentRegion, region, invocation.resultRegions)
 		primitiveRegion, regionErr := svgFilterRasterPrimitiveRegion(invocation.context, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
 		if regionErr != nil { return regionErr }
 		var out *image.RGBA
@@ -1719,7 +1719,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 		case "feTile":
 			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
-			tileInputRegion := filterTileInputRegion(p.attrs["in"], invocation.currentRegion, region, invocation.resultRegions)
+			tileInputRegion := svgFilterRasterTileInputRegion(invocation.context, p.attrs["in"], invocation.currentRegion, region, invocation.resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
 			in2 := source
@@ -5315,26 +5315,16 @@ func svgFilterRasterPrimitiveRegion(context svgFilterSurfaceContext, defaultRegi
 // invocation's device-to-raster mapping before applying the existing input
 // dependency rules. Mapping all operands first preserves CURRENT, named
 // result, and built-in input semantics in one coordinate space.
-func svgFilterRasterPrimitiveInputRegion(context svgFilterSurfaceContext, primitive *svgNode, currentRegion, filterRegion image.Rectangle, resultRegions map[string]image.Rectangle) image.Rectangle {
-	currentRaster := context.deviceRectToRaster(currentRegion)
-	filterRaster := context.deviceRectToRaster(filterRegion)
-	resultRaster := make(map[string]image.Rectangle, len(resultRegions))
-	for name, bounds := range resultRegions {
-		resultRaster[name] = context.deviceRectToRaster(bounds)
-	}
-	return filterPrimitiveInputRegion(primitive, currentRaster, filterRaster, resultRaster)
+func svgFilterRasterPrimitiveInputRegion(context svgFilterSurfaceContext, primitive *svgNode, currentRegionRaster, filterRegionDevice image.Rectangle, resultRegionsRaster map[string]image.Rectangle) image.Rectangle {
+	filterRegionRaster := context.deviceRectToRaster(filterRegionDevice)
+	return filterPrimitiveInputRegion(primitive, currentRegionRaster, filterRegionRaster, resultRegionsRaster)
 }
 
 // svgFilterRasterTileInputRegion keeps feTile's source subregion in the same
 // intermediate-raster coordinate system as its input and output surfaces.
-func svgFilterRasterTileInputRegion(context svgFilterSurfaceContext, inputName string, currentRegion, filterRegion image.Rectangle, resultRegions map[string]image.Rectangle) image.Rectangle {
-	currentRaster := context.deviceRectToRaster(currentRegion)
-	filterRaster := context.deviceRectToRaster(filterRegion)
-	resultRaster := make(map[string]image.Rectangle, len(resultRegions))
-	for name, bounds := range resultRegions {
-		resultRaster[name] = context.deviceRectToRaster(bounds)
-	}
-	return filterTileInputRegion(inputName, currentRaster, filterRaster, resultRaster)
+func svgFilterRasterTileInputRegion(context svgFilterSurfaceContext, inputName string, currentRegionRaster, filterRegionDevice image.Rectangle, resultRegionsRaster map[string]image.Rectangle) image.Rectangle {
+	filterRegionRaster := context.deviceRectToRaster(filterRegionDevice)
+	return filterTileInputRegion(inputName, currentRegionRaster, filterRegionRaster, resultRegionsRaster)
 }
 
 
