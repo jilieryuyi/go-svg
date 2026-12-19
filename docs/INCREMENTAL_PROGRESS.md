@@ -3103,3 +3103,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - CI runs #17430–#17438 remain queued in the latest observed Actions listing; no runner or step logs are available. No local Go toolchain result is available in this environment.
 - **Status:** normative clarification 100%; implementation 0%; Go execution 0%; CI 0%; independent renderer comparison 0%; acceptance 0%.
 - **Next:** construct a fixture whose input field and clipping are defined in filter-effects coordinates, derive its implicit kernel grid, then compare output with librsvg/browser. Prefer an explicit intermediate-grid resampling path if required by evidence; preserve the normative edge/corner kernels on that grid.
+
+
+## 2026-12-20 — L2217 rotated edge-classification candidate
+
+- Source review isolated a specific coordinate-frame mismatch candidate in `svgFilterSurfaceNormalForTransform`: kernel taps are positioned along transformed kernel axes, while the Sobel edge/corner table is selected from axis-aligned device-raster bounds.
+- At a 90° rotation, device top/left support maps to different kernel-grid row/column sides. Under shear, the clipped rectangle becomes a parallelogram in kernel coordinates, so a simple edge-label swap is insufficient.
+- This is a source-level candidate only. No claim of a reproduced rendering failure is made. Next test: enumerate the 3×3 tap support mask for rotated and sheared transforms, assert its correspondence with the selected table, then model normative intermediate-grid resampling.
+- CI latest run #17442 remains queued without a runner; Go tests, vet and renderer comparison remain unexecuted.
+- **Status:** source audit 100%; focused reproduction 0%; production correction 0%; Go execution 0%; CI 0%; renderer comparison 0%; acceptance 0%.
