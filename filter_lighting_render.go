@@ -86,7 +86,11 @@ func renderSVGFilterDiffuseLightingInternal(dst, src *image.RGBA, parameters svg
 	// Convert kernel-unit distances from user units to device-pixel spacing.
 	// Separate axis magnitudes preserve non-uniform scale without pretending
 	// that the transformed raster grid is isotropic.
-	if err := validateSVGFilterLightingSampling(parameters.surfaceScale, parameters.kernelUnitX, parameters.kernelUnitY); err != nil {
+	kernelUnitX, kernelUnitY, err := svgFilterLightingKernelUnits(parameters, transform)
+	if err != nil {
+		return err
+	}
+	if err := validateSVGFilterLightingSampling(parameters.surfaceScale, kernelUnitX, kernelUnitY); err != nil {
 		return err
 	}
 	if parameters.light.kind == "feSpotLight" {
@@ -108,7 +112,7 @@ func renderSVGFilterDiffuseLightingInternal(dst, src *image.RGBA, parameters svg
 			// SVG diffuse lighting defines an opaque output; a back-facing or
 			// zero-intensity sample is opaque black, not transparent.
 			dst.Pix[offset], dst.Pix[offset+1], dst.Pix[offset+2], dst.Pix[offset+3] = 0, 0, 0, 255
-			normal, err := svgFilterSurfaceNormalForTransform(src, x, y, parameters.surfaceScale, parameters.kernelUnitX, parameters.kernelUnitY, transform)
+			normal, err := svgFilterSurfaceNormalForTransform(src, x, y, parameters.surfaceScale, kernelUnitX, kernelUnitY, transform)
 			if err != nil {
 				return err
 			}
