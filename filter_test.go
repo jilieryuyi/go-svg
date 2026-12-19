@@ -51226,3 +51226,34 @@ func TestSVGFilterFeImageRegionRoundTripsFractionalFilterResWithNonzeroOrigin(t 
 		t.Fatalf("out-of-bounds device request maps to %v, want complete raster bounds %v", clipped, rasterSpace.rasterBounds)
 	}
 }
+
+// L2137: exercise fractional filterRes resampling with nonzero root and
+// referenced-fragment viewBox origins through the public Render entry point.
+func TestSVGFilterPositiveFilterResFeImageFractionalViewBoxOriginDoesNotLeak(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="13" height="9" viewBox="10 20 13 9">
+		<defs>
+			<svg id="fragment" viewBox="100 200 4 4">
+				<rect x="96" y="196" width="12" height="12" fill="#ff0000"/>
+			</svg>
+			<filter id="f" filterUnits="userSpaceOnUse" x="10" y="20" width="13" height="9" filterRes="19 13">
+				<feImage href="#fragment" x="13.25" y="22.25" width="5.5" height="4.5" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<rect x="10" y="20" width="13" height="9" fill="none" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 13, Height: 9})
+	if err != nil {
+		t.Fatalf("Render() with fractional filterRes and nonzero viewBox origins: %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	for _, point := range [][2]int{{4, 3}, {6, 4}, {8, 5}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != red {
+			t.Errorf("inside fractional filterRes feImage region at %v = %#v, want %#v", point, got, red)
+		}
+	}
+	for _, point := range [][2]int{{2, 4}, {9, 4}, {6, 1}, {6, 7}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got.A != 0 {
+			t.Errorf("fractional filterRes feImage leaked outside primitive region at %v: %#v", point, got)
+		}
+	}
+}
