@@ -50180,8 +50180,8 @@ func TestSVGFilterDisplacementMapAlphaBoundaryKeepsRGBAndAlphaSelectorsDistinct(
 				<feFlood flood-color="#ff0000" flood-opacity="0" result="transparent"/>
 				<feFlood x="4" y="0" width="5" height="3" flood-color="#ffffff"
 					flood-opacity="0.5" result="partial"/>
-				<feMerge><feMergeNode in="transparent"/><feMergeNode in="partial"/></feMerge>
-				<feDisplacementMap in="SourceGraphic" in2="result"
+				<feMerge result="map"><feMergeNode in="transparent"/><feMergeNode in="partial"/></feMerge>
+				<feDisplacementMap in="SourceGraphic" in2="map"
 					scale="2" xChannelSelector="%s" yChannelSelector="%s"/>
 			</filter></defs>
 			<g filter="url(#displacement-alpha-boundary)">%s</g>
