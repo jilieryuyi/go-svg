@@ -2645,3 +2645,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `b85bdcedc1f234738fa8717b8abc43853dc12a8e`.
 - **Status:** authored/committed; runtime, vet, race, and reference-renderer checks pending. Not Accepted.
 - **Next L2161:** cover explicit inherited Pattern opacity from a definition ancestor, then resume Pattern acceptance validation.
+
+
+
+## L2161 — explicit inherited Pattern opacity
+
+- Found that Pattern-definition collection prematurely reset ancestor computed opacity, making explicit `opacity: inherit` resolve to 1 instead of the immediate definition parent's computed value.
+- Removed the premature reset. Ordinary descendants still reset opacity in `styleFor`; only an explicit inherit consumes the parent's computed value.
+- Added `TestPatternOpacityExplicitInheritUsesDefinitionParent` to existing `pattern_test.go`; no new test file.
+- Commits: `2dbae18d5a52889c60a1ca00e4a40adb0a2d5209`, `bb08f64761a52d06d00d859b0698d8a81baf5895`.
+- **Status:** authored/committed; runtime and static validation pending. Not Accepted.
+- **Next L2162:** verify opacity inheritance alongside nested Pattern and ancestor Group compositing; then continue Pattern acceptance review.
