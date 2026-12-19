@@ -9580,6 +9580,22 @@ func TestApplyColorMatrixClampsNegativeAndOversizedChannels(t *testing.T) {
 	}
 }
 
+func TestSVGFeColorMatrixHonorsColorInterpolationFilters(t *testing.T) {
+	render := func(colorSpace string) color.RGBA {
+		attribute := ""
+		if colorSpace != "" { attribute = ` color-interpolation-filters="` + colorSpace + `"` }
+		svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><defs><filter id="f"` + attribute + `><feColorMatrix type="matrix" values="0.5 0 0 0 0 0 0.5 0 0 0 0 0 0.5 0 0 0 0 0 1 0"/></filter></defs><rect width="1" height="1" fill="#808080" filter="url(#f)"/></svg>`)
+		img, err := Render(svg, Options{Width: 1, Height: 1})
+		if err != nil { t.Fatalf("Render color-interpolation-filters=%q: %v", colorSpace, err) }
+		return img.RGBAAt(0, 0)
+	}
+	linear, srgb := render(""), render("sRGB")
+	if linear.A != 255 || srgb.A != 255 { t.Fatalf("unexpected alpha: default linearRGB=%#v, explicit sRGB=%#v", linear, srgb) }
+	if linear.R < 90 || linear.R > 96 || srgb.R < 62 || srgb.R > 66 { t.Fatalf("unexpected red channel: default linearRGB=%d (want 90..96), explicit sRGB=%d (want 62..66)", linear.R, srgb.R) }
+	if linear.R <= srgb.R+20 { t.Fatalf("default linearRGB result %d should be clearly brighter than explicit sRGB result %d", linear.R, srgb.R) }
+	for _, pixel := range []color.RGBA{linear, srgb} { if pixel.R != pixel.G || pixel.G != pixel.B { t.Fatalf("gray matrix output lost channel equality: %#v", pixel) } }
+}
+
 func TestSVGFeColorMatrixPublicRenderAlphaPremultiplication(t *testing.T) {
 	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
 		<defs><filter id="f" color-interpolation-filters="sRGB">
