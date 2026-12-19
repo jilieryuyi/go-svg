@@ -19226,3 +19226,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Active filter rendering remains identity-space. Region propagation, input/scratch surface conversion, and final compositing remain device-space; positive filterRes is still unsupported.
 - **Status:** displacement conversion and sampling seam complete; local verification and full non-identity end-to-end coverage pending.
 - **Next L1945:** migrate feOffset region propagation to the same raster-space transform and add end-to-end coverage.
+
+
+### L1945 — primitive-region calculation routed through raster context
+
+- Routed `applySVGFilter` primitive-region evaluation through `svgFilterRasterPrimitiveRegion`, which uses invocation raster bounds, maps the default region, and composes the raster transform.
+- Added an end-to-end `feOffset` render regression for translated pixels and source transparency.
+- Active context remains identity-space; current/result region conversion and full non-identity input/sampling/composition are not complete. Positive filterRes remains unsupported.
+- **Status:** region-calculation routing complete; non-identity end-to-end behavior and local verification pending.
+- **Next L1946:** migrate CURRENT/named-result input-region derivation and region round-tripping to invocation raster coordinates.
