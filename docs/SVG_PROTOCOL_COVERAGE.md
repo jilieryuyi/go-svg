@@ -15592,3 +15592,10 @@ The current implementation maps kernel offsets through the affine transform whil
 - Added an analytic planar-alpha test for `svgFilterLightingLatticeSurfaceNormal` under an affine transform and anisotropic kernel spacing. The expected result is derived in raster/device coordinates, validating the inverse-transpose conversion rather than only checking that the normal is finite and normalized.
 - The test documents the renderer integration contract: lattice pixel centers must map back through `latticeToRaster` for PointLight/SpotLight surface positions; distant-light vectors and transformed light positions remain in the same device frame as the returned normals.
 - This is a focused geometry regression, not proof of production renderer integration or complete SVG Lighting conformance.
+
+
+### 2026-12-20 — Shared lattice-to-device surface-point mapping
+
+- Added a shared Lighting lattice helper that maps lattice pixel centers back to device-space XY and derives Z from the sampled alpha height map. This is the required coordinate bridge for PointLight and SpotLight surface positions when the renderers adopt lattice sampling.
+- Added focused source regressions for affine mapping, non-zero raster origin, anisotropic lattice intervals, alpha-derived height, and invalid/overflow coordinates.
+- This is preparatory geometry support only. Production Diffuse/Specular dispatch still uses the existing raster-grid renderers; no SVG Lighting protocol coverage is newly marked complete. Runtime execution and independent-renderer validation remain outstanding.
