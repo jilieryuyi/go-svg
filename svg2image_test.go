@@ -2579,3 +2579,36 @@ func TestMutuallyRecursiveUseReferencesPreserveBothGroups(t *testing.T) {
 		}
 	}
 }
+
+
+// L1874: long acyclic <use> chains are accepted through the configured
+// reference limit and rejected deterministically when they exceed it.
+func TestUseReferenceDepthLimitForAcyclicChains(t *testing.T) {
+	build := func(groupCount int) []byte {
+		t.Helper()
+		var source strings.Builder
+		source.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><defs>`)
+		for i := 0; i < groupCount; i++ {
+			fmt.Fprintf(&source, `<g id="g%d">`, i)
+			if i+1 < groupCount {
+				fmt.Fprintf(&source, `<use href="#g%d"/>`, i+1)
+			} else {
+				source.WriteString(`<rect width="16" height="16" fill="red"/>`)
+			}
+			source.WriteString(`</g>`)
+		}
+		source.WriteString(`</defs><use href="#g0"/></svg>`)
+		return []byte(source.String())
+	}
+
+	// The outermost <use> plus 255 nested references yields 256 active
+	// reference scopes, which is the documented maximum.
+	if _, err := Render(build(maxSVGReferenceDepth), Options{Width: 16, Height: 16}); err != nil {
+		t.Fatalf("chain at maxSVGReferenceDepth=%d should render: %v", maxSVGReferenceDepth, err)
+	}
+
+	// One additional reference must fail with the stable complexity sentinel.
+	if _, err := Render(build(maxSVGReferenceDepth+1), Options{Width: 16, Height: 16}); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("chain beyond maxSVGReferenceDepth=%d: got %v, want ErrDocumentTooComplex", maxSVGReferenceDepth, err)
+	}
+}
