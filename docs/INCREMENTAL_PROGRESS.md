@@ -2233,3 +2233,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Expected source ramp samples: destination x=2 reads source x=1; destination x=3 reads source x=4.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; expected pixel values still require runtime/spec comparison.
 - **Next L2094:** validate SourceGraphic sampling semantics at filter-region boundaries and compare this fixture with an independent renderer.
+
+
+
+## L2094 — SourceGraphic input clipping at the Filter boundary
+
+- Added `TestSVGFilterDisplacementMapClipsSourceGraphicAtFilterRegionBoundary` to the existing `filter_test.go`.
+- The Filter region is `[2,6)×[0,3)`. A green displacement map samples one pixel left of the region at the first output pixel; that SourceGraphic sample must be transparent. The adjacent in-region sample remains opaque and retains its grayscale value.
+- Covers the distinction between clipping filter primitive input images to the Filter region and clipping the final output. No new test file.
+- Specification basis: Filter Effects Level 1 §9.4 says the Filter region is a hard clip on filter primitive input images.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2095:** compare SourceAlpha and SourceGraphic clipping at the Filter boundary and check primitive-subregion input clipping separately.
