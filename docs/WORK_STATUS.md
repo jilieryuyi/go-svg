@@ -135,3 +135,9 @@ Last updated: 2026-12-20
 - The test asserts that hidden nonzero red survives spatial processing and becomes visible after the later alpha transfer. It complements the lower-level L2209 unit tests and covers the optimized transparent-zero blur path as well as the fractional offset path through actual SVG markup.
 - Commit: `3a77ab9f8a08447a0b39916644a9aa480d0e1b11`.
 - Status: test authored and committed; execution, gofmt, compilation, full test, vet/race and independent renderer parity remain unverified. No protocol conformance percentage is raised.
+
+
+### L2210 test expectation correction
+
+- Corrected the new public Render test's expected output ranges after recalculating the fixture: the arithmetic red component is 0.5 in linearRGB (not 1.0); duplicate-edge blur should render approximately sRGB 188, while a 0.25px fractional offset attenuates it to approximately sRGB 165 before alpha reveal. Test commit: `9155b9e4579ce9de41392a9d4cdda81499211cd1`.
+- This is an expectation correction only; runtime execution remains pending.

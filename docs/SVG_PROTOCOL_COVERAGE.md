@@ -15821,3 +15821,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added `TestSVGCompositeArithmeticSpatialFiltersPreserveZeroAlphaRGB` in `filter_test.go`. Public Render scenarios cover arithmetic -> Gaussian blur -> alpha reveal and arithmetic -> fractional offset -> alpha reveal.
 - Commit `3a77ab9`. Runtime verification pending; this is a regression test, not a completed protocol acceptance claim.
+
+
+### L2210 test expectation correction
+
+- Corrected the new public Render test's expected output ranges after recalculating the fixture: the arithmetic red component is 0.5 in linearRGB (not 1.0); duplicate-edge blur should render approximately sRGB 188, while a 0.25px fractional offset attenuates it to approximately sRGB 165 before alpha reveal. Test commit: `9155b9e4579ce9de41392a9d4cdda81499211cd1`.
+- This is an expectation correction only; runtime execution remains pending.
