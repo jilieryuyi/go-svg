@@ -20013,3 +20013,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Added a grouped regression in `filter_test.go` for partially transparent premultiplied map pixels, direct alpha selection, and transparent-black RGB selection.
 - Runtime verification and independent renderer comparison remain pending.
+
+
+### L2068 — Fractional displacement sampling with partial alpha
+
+- Added a regression for fractional displacement driven by partially transparent map RGB, verifying premultiplied bilinear source sampling at a transparent edge.
+- Runtime verification and independent renderer comparison remain pending.
