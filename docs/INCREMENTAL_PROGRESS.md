@@ -1036,3 +1036,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Removed redundant raw flood-color lookups from feFlood/feDropShadow preflight and execution; computedSVGFilterFloodColor is the single source of truth for initial value and computed color semantics.
 - Existing regressions remain in `filter_test.go`; no new test file. Source audit and cleanup are committed, but tests, formatting, compilation, vet, and independent browser comparison are unverified.
 - Next: L1916 audits CSS `display` cascade and primitive skip/index/input-graph consistency.
+
+
+## L1916 — Filter primitive display computed-value consistency
+
+- Unified filter primitive display checks through `filterPrimitiveDisplayNone`, using the computed custom-property environment of the filter resource and `svgNodeDisplayNone` for CSS variable substitution and invalid-at-computed-value behavior.
+- Applied consistently to primitive indexing, dependency graphs, region analysis, preflight, effective-tree detection, and rendering execution. This prevents display:none primitives expressed through `var()` from publishing results or shifting graph indices.
+- Added regressions to existing `filter_test.go` for inherited custom properties, fallback values, and invalid variable references. No additional test file.
+- Implementation and test source committed; formatting, compile, Go tests, vet, and independent browser comparison not yet executed. Next L1917 audits custom-property ancestry for nested/referenced filters and remaining non-inherited property consumers.
