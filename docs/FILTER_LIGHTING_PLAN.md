@@ -715,3 +715,14 @@ A source-level hand calculation now makes the regression's expected signal concr
 This is a deterministic derivation from the current coefficient table and sampling-coordinate expressions, not an executed test. It strongly predicts that L2218 will fail at the top-left subtest before any production fix. For this exact quarter-turn, the support pattern corresponds to the kernel-grid bottom-left class, not device top-left. Do not generalize this simple class remapping to arbitrary rotations/shears: fractional bilinear footprints and the normative implicit-grid resampling still need a separate model.
 
 **Updated evidence status:** source-level mismatch derivation 100%; runtime reproduction 0%; general affine solution 0%; production fix 0%; CI 0%.
+
+
+### L8 — Normative kernel-grid resampling and affine boundary conformance (2026-12-20)
+
+- Re-read SVG 1.1 Second Edition §15.14. When the implicit pixel grid established by `kernelUnitLength` does not match the filter image grid, the input image is temporarily rescaled to the kernel grid, the 3×3 Sobel operation is applied on that resampled image, and the result is resampled back. Bilinear or bicubic interpolation is recommended for high-quality viewers.
+- The current implementation instead samples bilinearly at transformed kernel offsets in the device raster, while selecting one of the nine Sobel coefficient tables from device-space `x/y` edge flags. This is not equivalent in general to the normative resample → kernel-grid Sobel → resample-back pipeline under rotation, reflection, shear, and anisotropic units.
+- Static numerical reproduction of the existing L2218 quarter-turn/flat-alpha fixture shows a non-zero derivative at the top-left device corner: the device-space top-left coefficient table is applied although the transformed kernel footprint has a different missing-tap pattern. This is a diagnostic mirror of the current source algorithm, not a Go test execution.
+- Do not patch this by merely permuting the nine edge tables. That can address signed axis permutations but does not solve fractional/sheared support or interpolation onto the implicit grid.
+- **Implementation status:** 0%. **Regression probes:** L2212/L2213/L2218/L2222 authored; not runtime-verified. **Acceptance:** 0%.
+- **Implementation sequence:** define the filter-effects-to-kernel-grid mapping from `primitiveUnits`, `kernelUnitLength`, and `filterRes`; create a budgeted alpha-height resampling surface; run normative Sobel tables on that grid; map normals/results back to destination pixels; account for allocation failure and cleanup; compare canonical affine fixtures with an independent renderer.
+- **Normative reference:** https://www.w3.org/TR/SVG11/filters.html#feDiffuseLighting (implicit pixel grid, resampling, and Sobel tables).
