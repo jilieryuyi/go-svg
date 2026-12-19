@@ -20451,3 +20451,5 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Next L2144: run gofmt and Go tests for L2141–L2143, then compare the same-document fragment fixture against an independent renderer.
 
 - L2143 follow-up review: corrected the non-uniform-scale pixel samples to lie strictly inside/outside the transformed primitive subregion (rather than sampling its boundary). This is a test-fixture correction only; runtime validation remains pending.
+
+- L2143 geometry recheck: exterior Y sample moved to y=11 so it lies beyond the transformed objectBoundingBox primitive subregion; previous y=10 could be inside after target scaling. This remains source-only until Go execution.
