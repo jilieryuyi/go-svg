@@ -20260,3 +20260,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Assertions check opaque pixels in the transformed intersection and transparent pixels outside either independent clip boundary. This covers their intersection after filter evaluation, rather than testing the clip mechanisms only in isolation.
 - **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not counted as verified conformance.
 - **Next L2120:** validate negative/fractional filter-region edges intersecting non-zero-origin and transformed viewports.
+
+
+### L2120 — Negative fractional Filter regions and negative-origin viewport intersection
+
+- Extended the existing `TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds` table in `filter_test.go`; no new file.
+- Added a fully negative fractional region with bounds `[-8.25,-2.75] × [-6.5,-2.25]`, expected outward raster rectangle `image.Rect(-9,-7,-2,-2)`.
+- Added a second region crossing the negative viewport origin: geometric bounds `[-6.25,-1.75] × [-3.5,-1.25]`, intersected with viewport `[-5,-4,8,9)`, expected `image.Rect(-5,-4,-1,-1)`.
+- These cases cover floor/ceil behavior for negative values and intersection against a viewport whose origin is not (0,0).
+- **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not counted as verified conformance.
+- **Next L2121:** add transformed skew/non-uniform-scale cases with negative and fractional coordinates.
