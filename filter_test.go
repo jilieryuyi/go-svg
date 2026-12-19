@@ -48744,3 +48744,66 @@ func TestSVGFilterMultiInputNamedResultUnionSurvivesDownstreamConsumer(t *testin
 		}
 	}
 }
+
+
+// L2063: Composite and DisplacementMap must consume both named inputs while
+// preserving the visible source pixels and the union's transparent gap.
+func TestSVGFilterCompositeAndDisplacementMapNamedInputUnionsRender(t *testing.T) {
+	tests := []struct {
+		name string
+		primitive string
+		left color.RGBA
+		right color.RGBA
+	}{
+		{
+			name: "composite over retains disjoint operands",
+			primitive: `<feComposite in="left" in2="right" operator="over"/>`,
+			left: color.RGBA{R:255, A:255},
+			right: color.RGBA{B:255, A:255},
+		},
+		{
+			name: "zero-scale displacement retains primary and respects map subregion",
+			primitive: `<feDisplacementMap in="left" in2="right" scale="0"/>`,
+			left: color.RGBA{R:255, A:255},
+			right: color.RGBA{B:255, A:255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8">
+				<defs><filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+					x="0" y="0" width="12" height="8">
+					<feFlood x="1" y="1" width="3" height="3" flood-color="red" result="left"/>
+					<feFlood x="7" y="1" width="3" height="3" flood-color="blue" result="right"/>`+
+					tc.primitive+`
+				</filter></defs>
+				<rect width="12" height="8" fill="white" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(svg, Options{Width:12, Height:8})
+			if err != nil { t.Fatalf("Render: %v", err) }
+			if tc.name == "composite over retains disjoint operands" {
+				for _, p := range []image.Point{{1,1},{3,3}} {
+					if got:=img.RGBAAt(p.X,p.Y); got.R<240 || got.G>10 || got.B>10 || got.A<240 {
+						t.Errorf("left pixel %v = %#v, want opaque red",p,got)
+					}
+				}
+				for _, p := range []image.Point{{7,1},{9,3}} {
+					if got:=img.RGBAAt(p.X,p.Y); got.B<240 || got.R>10 || got.G>10 || got.A<240 {
+						t.Errorf("right pixel %v = %#v, want opaque blue",p,got)
+					}
+				}
+			} else {
+				for _, p := range []image.Point{{1,1},{3,3}} {
+					if got:=img.RGBAAt(p.X,p.Y); got.R<240 || got.G>10 || got.B>10 || got.A<240 {
+						t.Errorf("displacement primary pixel %v = %#v, want opaque red",p,got)
+					}
+				}
+			}
+			for _, p := range []image.Point{{5,2},{0,0},{11,7}} {
+				if got:=img.RGBAAt(p.X,p.Y); got.A!=0 {
+					t.Errorf("gap or Filter exterior at %v = %#v, want transparent",p,got)
+				}
+			}
+		})
+	}
+}
