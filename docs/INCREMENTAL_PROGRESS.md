@@ -742,3 +742,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Test is grouped in `svg2image_test.go`; no production change was justified by the source audit.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance pending.
+
+
+## L1874 — acyclic <use> reference depth boundary
+
+- Added a generated acyclic chain test at exactly the configured `maxSVGReferenceDepth` and one level beyond.
+- The in-limit chain must render; the over-limit chain must return `ErrDocumentTooComplex`.
+- Generated definitions are sibling nodes, so this isolates reference depth from XML element-depth limits.
+- Kept the test in `svg2image_test.go`; no production change made.
+
+**Progress:** boundary test authored 100%; source limit identified (256); runtime execution 0%; cross-engine comparison 0%; acceptance pending.
