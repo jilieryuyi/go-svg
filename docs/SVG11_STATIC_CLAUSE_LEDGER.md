@@ -5033,3 +5033,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - The workflow configuration inspection did not establish a repository-side cause for the runner cancellations. This session has no workflow-dispatch write action; do not imply a manual retry occurred.
 - **Status:** CI execution gate blocked; arithmetic ColorMatrix/ComponentTransfer public Render fixture remains unexecuted; SVG 1.1 clause acceptance and coverage percentage unchanged.
 - **Next:** obtain a real runner/job, review exact logs, and only then fix code or update acceptance. Avoid adding further unexecuted assertions until the current fixture is run.
+
+
+## L2239 — Corrected arithmetic fixture and CI gate recheck (2026-12-20)
+
+- L48 arithmetic → ColorMatrix → ComponentTransfer fixture inputs were corrected to opaque red/blue floods in commit ac4515ce05036f9b5640a81ad91f22a503118627. Final commit diff confirms unrelated fixtures were restored; the net change is confined to the intended test fixture.
+- Corrected-head push run #17732 was cancelled with zero jobs; docs push #17733 was also cancelled. Recent #17725–#17733 runs show the same no-job cancellation pattern. There are no Test/Vet logs to inspect.
+- **Evidence state:** source-level fixture correction only; not executed. No production-code change, no test pass, no independent-renderer parity, and no coverage percentage change.
+- **Next:** unblock Actions job creation/runner execution before adding more tests; once a job exists, inspect exact Test/Vet output and repair only demonstrated failures.
