@@ -14707,3 +14707,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGObjectBoundingBoxMaskViewBoxAndTransformEquivalence` to the existing `engine_viewport_test.go`.
 - Covers non-zero nested viewBox origin, non-uniform viewBox scaling, objectBoundingBox Mask region/content, and ancestor translation/rotation using full-raster equivalence against flattened geometry.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2048 — fractional Mask mapping with nested viewBox meet/slice
+
+- Added `TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip` to the existing `engine_viewport_test.go`.
+- Covers fractional target geometry, nested viewBox meet letterboxing, slice cropping, ancestor translation/rotation, objectBoundingBox region/content, and viewport-edge clipping with full-raster comparisons.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
