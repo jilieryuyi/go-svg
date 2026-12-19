@@ -48901,3 +48901,45 @@ func TestSVGFilterDisplacementMapSamplesMapProducerSubregionBoundaries(t *testin
 		})
 	}
 }
+
+
+// L2066: partial viewport rendering must preserve displacement-map sampling
+// across every edge of a fractional named map producer subregion.
+func TestSVGFilterDisplacementMapFractionalProducerRegionCropMatchesFullRender(t *testing.T) {
+	const fullWidth, fullHeight = 12, 9
+	const cropX, cropY, cropWidth, cropHeight = 5, 1, 5, 7
+	filter := `<defs>
+		<filter id="displace" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="9"
+			primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feFlood flood-color="#ff0000" x="1" y="0" width="10" height="9" result="source"/>
+			<feFlood flood-color="#ffffff" x="6.25" y="2.25" width="1.5" height="3.5" result="map"/>
+			<feDisplacementMap in="source" in2="map" scale="3.5"
+				xChannelSelector="R" yChannelSelector="G" result="shifted"/>
+			<feOffset in="shifted" dx="0" dy="0"/>
+		</filter>
+	</defs>`
+	render := func(width, height int, viewBox string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="` +
+			strconv.Itoa(width) + `" height="` + strconv.Itoa(height) + `" viewBox="` + viewBox + `">` +
+			filter + `<rect x="0" y="0" width="12" height="9" fill="green" filter="url(#displace)"/></svg>`
+		img, err := Render([]byte(svg), Options{Width: width, Height: height})
+		if err != nil {
+			t.Fatalf("Render(viewBox=%q): %v", viewBox, err)
+		}
+		return img
+	}
+
+	full := render(fullWidth, fullHeight, "0 0 12 9")
+	cropped := render(cropWidth, cropHeight, "5 1 5 7")
+	for y := 0; y < cropHeight; y++ {
+		for x := 0; x < cropWidth; x++ {
+			got := cropped.RGBAAt(x, y)
+			want := full.RGBAAt(x+cropX, y+cropY)
+			if got != want {
+				t.Errorf("fractional map-region cropped pixel (%d,%d) = %#v, full-render crop (%d,%d) = %#v",
+					x, y, got, x+cropX, y+cropY, want)
+			}
+		}
+	}
+}
