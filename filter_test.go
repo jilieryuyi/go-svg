@@ -22891,6 +22891,52 @@ func TestSVGFilterSurfaceNormalSupportsFractionalAnisotropicKernelUnits(t *testi
 	}
 }
 
+func TestParseSVGFilterLightingAllowsNegativeSurfaceScale(t *testing.T) {
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode(primitiveName,
+				map[string]string{"surfaceScale": "-2.5"},
+				lightingNode("feDistantLight", nil)))
+			if err != nil {
+				t.Fatalf("parseSVGFilterLighting: %v", err)
+			}
+			if got.surfaceScale != -2.5 {
+				t.Fatalf("surfaceScale = %v, want -2.5", got.surfaceScale)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingRendersWithNegativeSurfaceScale(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 2; x++ {
+			o := src.PixOffset(x, y)
+			src.Pix[o], src.Pix[o+1], src.Pix[o+2], src.Pix[o+3] = 80, 120, 160, 255
+		}
+	}
+	light := svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}}
+	for _, primitive := range []string{"diffuse", "specular"} {
+		t.Run(primitive, func(t *testing.T) {
+			dst := image.NewRGBA(src.Bounds())
+			parameters := svgFilterLightingParameters{
+				surfaceScale: -2, diffuseConstant: 1, specularConstant: 1,
+				specularExponent: 8, kernelUnitX: 1, kernelUnitY: 1,
+				lightingColor: "white", light: light,
+			}
+			var err error
+			if primitive == "diffuse" {
+				err = renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB")
+			} else {
+				err = renderSVGFilterSpecularLighting(dst, src, parameters, identity(), "sRGB")
+			}
+			if err != nil {
+				t.Fatalf("render negative surfaceScale: %v", err)
+			}
+		})
+	}
+}
+
 func TestParseSVGFilterLightingKernelUnitLengthPreservesAxisValues(t *testing.T) {
 	tests := []struct {
 		name, raw string
@@ -24196,7 +24242,6 @@ func TestParseSVGFilterLightingRejectsInvalidContent(t *testing.T) {
 		{"empty spot exponent", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"specularExponent":""})), "specularExponent"},
 		{"empty kernel unit length", lightingNode("feDiffuseLighting", map[string]string{"kernelUnitLength":"  "}, lightingNode("fePointLight", nil)), "kernelUnitLength"},
 		{"empty limiting cone angle", lightingNode("feDiffuseLighting", nil, lightingNode("feSpotLight", map[string]string{"limitingConeAngle":""})), "limitingConeAngle"},
-		{"negative surface scale", lightingNode("feDiffuseLighting", map[string]string{"surfaceScale":"-1"}, lightingNode("fePointLight", nil)), "surfaceScale"},
 		{"negative diffuse constant", lightingNode("feDiffuseLighting", map[string]string{"diffuseConstant":"-0.1"}, lightingNode("fePointLight", nil)), "diffuseConstant"},
 		{"specular exponent too high", lightingNode("feSpecularLighting", map[string]string{"specularExponent":"129"}, lightingNode("fePointLight", nil)), "specularExponent"},
 		{"invalid lighting color", lightingNode("feDiffuseLighting", map[string]string{"lighting-color":"not-a-color"}, lightingNode("fePointLight", nil)), "lighting-color"},
@@ -25291,12 +25336,12 @@ func TestSVGFilterDiffuseLightingRejectsInvalidSamplingBeforeMutatingOutput(t *t
 	dst := image.NewRGBA(src.Bounds())
 	for i := range dst.Pix { dst.Pix[i] = 0x6b }
 	parameters := svgFilterLightingParameters{
-		surfaceScale: -1, diffuseConstant: 1,
+		surfaceScale: math.NaN(), diffuseConstant: 1,
 		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
 		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
 	}
 	if err := renderSVGFilterDiffuseLighting(dst, src, parameters, identity(), "sRGB"); err == nil {
-		t.Fatal("expected negative surfaceScale to be rejected")
+		t.Fatal("expected non-finite surfaceScale to be rejected")
 	}
 	for i, value := range dst.Pix {
 		if value != 0x6b { t.Fatalf("destination byte %d changed to %d after preflight failure", i, value) }
@@ -26413,7 +26458,7 @@ func TestSVGFilterSpecularLightingRejectsInvalidSamplingBeforeMutatingOutput(t *
 	dst := image.NewRGBA(src.Bounds())
 	for i := range dst.Pix { dst.Pix[i] = 0x6b }
 	parameters := svgFilterLightingParameters{
-		surfaceScale: -1, specularConstant: 1, specularExponent: 8,
+		surfaceScale: math.NaN(), specularConstant: 1, specularExponent: 8,
 		kernelUnitX: 1, kernelUnitY: 1, lightingColor: "white",
 		light: svgFilterLightSource{kind: "feDistantLight", values: map[string]float64{"azimuth": 0, "elevation": 90}},
 	}
