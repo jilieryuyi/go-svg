@@ -13701,3 +13701,12 @@ Evidence: engine.go, svg11PropertyAppliesTo, styleProperty, and nodeProperty; fi
 Evidence: `filter.go`, `filterColorInterpolation`; `engine.go`, `styleFor` and `resolveSVGColorInterpolationFiltersCascade`; `filter_test.go`, `TestSVGFilterColorInterpolationVarFallbackRollbackAtRenderLevel`. The filter and primitive computed-style chain now retains post-substitution CSS-wide rollback behavior. Filter-level and primitive-level render regressions are authored. Runtime execution and independent renderer comparison remain pending; this is not a complete SVG protocol coverage claim.
 
 L1914 follow-up: the computed-style chain explicitly retains `filter` as the renderer's filter-level inheritance host, so existing filter-level declarations remain effective while primitive declarations override them. Tests remain authored — unverified.
+
+
+## L1915 — Filter primitive property consumer audit
+
+- Audited filter-side `nodeProperty` consumers and classified CSS presentation properties separately from SVG primitive XML parameters. The reviewed SVG 1.1 filter presentation-property set is `color-interpolation-filters`, `flood-color`, `flood-opacity`, and `lighting-color`; their computed-value consumers are explicit.
+- Remaining `display` reads are CSS tree-inclusion gates. Primitive parameters (`stdDeviation`, `dx`, `operator`, `in`, etc.) are XML attributes and intentionally remain on attribute parsers.
+- Removed redundant raw flood-color lookups from feFlood/feDropShadow preflight and execution; computedSVGFilterFloodColor is the single source of truth for initial value and computed color semantics.
+- Existing regressions remain in `filter_test.go`; no new test file. Source audit and cleanup are committed, but tests, formatting, compilation, vet, and independent browser comparison are unverified.
+- Next: L1916 audits CSS `display` cascade and primitive skip/index/input-graph consistency.
