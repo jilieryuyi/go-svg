@@ -423,10 +423,11 @@ func svgFilterLightingSurfaceNormal(du, dv, scale, a, b, c, d, determinant float
 
 
 // svgFilterLightingKernelUnits resolves omitted Lighting sampling distances to
-// one device-pixel step along each transformed primitive-unit basis vector.
+// one active filter-raster pixel along each transformed primitive-unit basis
+// vector. The supplied transform must therefore include filterRes mapping.
 // SVG 1.1 permits implementations to use an offscreen pixel as the implicit
 // sampling interval; explicit kernelUnitLength values remain in primitive
- // user units and are never rewritten.
+// user units and are never rewritten.
 func svgFilterLightingKernelUnits(parameters svgFilterLightingParameters, transform matrix) (float64, float64, error) {
 	if err := validateSVGFilterLightingTransform(transform); err != nil {
 		return 0, 0, err
