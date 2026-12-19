@@ -2,6 +2,8 @@
 
 Last updated: 2026-12-19
 
+L2059 test commit: `e2c1b1ab534f2a49d743a7247213f7cefdfda8b2`. This regression exercises a named 2×2 flood through two successive offsets, each declaring a full-filter primitive subregion; expected final output is restricted to the twice-translated 2×2 region. Authored only; execution and acceptance remain pending.
+
 ## Operating constraints
 
 - Develop directly on `main`; do not create feature branches or pull requests.
@@ -23,11 +25,10 @@ L2058 regression: `filter_chain_region_test.go`, commit `99e1282089038aef25a0449
 
 ## Next queue
 
-1. L2059: verify the upstream named-result subregion remains clipped when the downstream primitive has a larger explicit subregion and performs a second operation.
-2. L2060: verify a downstream multi-input primitive unions only the clipped intermediate bounds and the second input's own bounds.
-3. L2061: audit default and explicit primitive subregions against the enclosing Filter region, including empty and negative/fractional bounds.
-4. Continue the Filter + Mask + ClipPath composition matrix without duplicating existing cases.
-5. Run focused Go tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons when a compatible Go environment is available.
+1. L2060: verify a downstream multi-input primitive unions only the clipped intermediate bounds and the second input's own bounds.
+2. L2061: audit default and explicit primitive subregions against the enclosing Filter region, including empty and negative/fractional bounds.
+3. L2062: extend Filter + Mask + ClipPath composition matrix without duplicating existing cases.
+4. Run focused Go tests, `go test ./...`, `go vet ./...`, and independent-renderer comparisons when a compatible Go environment is available.
 
 ## Scope and reporting
 
