@@ -4753,7 +4753,8 @@ func validCSSLangArgument(argument string) bool {
 		raw = cssTrimWhitespace(raw)
 		if raw == "" { return false }
 		if raw == "*" { continue }
-		if len(raw) >= 2 && (raw[0] == '"' && raw[len(raw)-1] == '"' || raw[0] == '\''' && raw[len(raw)-1] == '\''') {
+		quote := raw[0]
+		if len(raw) >= 2 && (quote == '"' || quote == 39) && raw[len(raw)-1] == quote {
 			if _, ok := decodeCSSString(raw[1:len(raw)-1]); !ok { return false }
 		} else {
 			identifier := strings.TrimSuffix(raw, "-*")
