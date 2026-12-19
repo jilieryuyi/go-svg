@@ -14763,3 +14763,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestSVGFilterDisplacementMapSamplesMapProducerSubregionBoundaries` to the existing `filter_test.go`.
 - Covers non-zero displacement samples immediately inside and outside all four edges of a committed map-producer subregion. The transparent exterior is verified to contribute transparent-black channel values rather than neighboring map pixels.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2066 — Fractional DisplacementMap producer-region crop equivalence
+
+- Added `TestSVGFilterDisplacementMapFractionalProducerRegionCropMatchesFullRender` to the existing `filter_test.go`.
+- Covers a fractional-coordinate named map producer and non-zero displacement under a cropped viewport; every cropped pixel is compared with the corresponding full-render pixel.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
