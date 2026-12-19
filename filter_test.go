@@ -1116,6 +1116,10 @@ func TestSVGFilterColorMatrixRejectsInvalidParameters(t *testing.T) {
 		{"saturate", "0.5 0.5"},
 		{"unknown", "1"},
 		{"luminanceToAlpha", "1"},
+		{"matrix", ""},
+		{"saturate", ""},
+		{"hueRotate", ""},
+		{"luminanceToAlpha", ""},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feColorMatrix type="` + tc.kind + `" values="` + tc.values + `"/></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
@@ -9626,7 +9630,24 @@ func TestParseColorMatrixValuesUsesSVG11NumericDomains(t *testing.T) {
 	}
 }
 
-func TestParseColorMatrixValuesRetainsEmptyValueDefaults(t *testing.T) {
+func TestParseColorMatrixValuesRejectsExplicitEmptyValuesAttribute(t *testing.T) {
+	for _, mode := range []string{"matrix", "saturate", "hueRotate", "luminanceToAlpha"} {
+		t.Run(mode, func(t *testing.T) {
+			if _, err := parseColorMatrixValuesWithPresence(mode, "", true); err == nil {
+				t.Fatalf("explicitly empty values attribute for %s must be rejected", mode)
+			}
+		})
+	}
+	for _, mode := range []string{"matrix", "saturate", "hueRotate"} {
+		t.Run(mode+" omitted", func(t *testing.T) {
+			if _, err := parseColorMatrixValuesWithPresence(mode, "", false); err != nil {
+				t.Fatalf("omitted values attribute for %s should use its SVG 1.1 default: %v", mode, err)
+			}
+		})
+	}
+}
+
+func TestParseColorMatrixValuesRetainsOmittedValueDefaults(t *testing.T) {
 	matrix, err := parseColorMatrixValues("matrix", "")
 	if err != nil {
 		t.Fatalf("empty matrix should use identity default: %v", err)
