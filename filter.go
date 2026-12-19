@@ -1745,19 +1745,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if e != nil { return e }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
-			transferInput := in1
-			var releaseInput func()
-			if colorSpace == "linearRGB" {
-				transferInput, releaseInput, e = allocateAuxiliarySurface()
-				if e != nil { return e }
-				convertFilterSurfaceColorSpace(transferInput, in1, true)
-			}
 			out, release, err = allocatePrimitiveSurface()
-			if err != nil { if releaseInput != nil { releaseInput() }; return err }
-			applyComponentTransfer(out, transferInput, functions)
-			if releaseInput != nil {				releaseInput()
-				convertFilterSurfaceColorSpace(out, out, false)
-			}
+			if err != nil { return err }
+			applyComponentTransferInColorSpace(out, in1, functions, colorSpace == "linearRGB")
 		case "feImage":
 			// opacity is a non-inherited compositing property on the feImage
 			// primitive. Keep it off the referenced subtree and apply it once
@@ -4149,24 +4139,44 @@ func (fn componentTransferFunction) apply(v float64) float64 {
 }
 
 func applyComponentTransfer(dst, src *image.RGBA, functions [4]componentTransferFunction) {
+	applyComponentTransferInColorSpace(dst, src, functions, false)
+}
+
+// applyComponentTransferInColorSpace evaluates RGB transfer functions in the
+// primitive's interpolation space without quantizing extended arithmetic
+// intermediates through an 8-bit temporary surface. Converting an unassociated
+// sRGB component greater than 1 to linearRGB can itself produce a value > 1;
+// storing that value in premultiplied uint8 RGBA would irreversibly clip it.
+func applyComponentTransferInColorSpace(dst, src *image.RGBA, functions [4]componentTransferFunction, linearRGB bool) {
 	bounds := src.Bounds()
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			si, di := src.PixOffset(x,y), dst.PixOffset(x,y)
+			si, di := src.PixOffset(x, y), dst.PixOffset(x, y)
 			alpha := float64(src.Pix[si+3]) / 255
 			var channels [4]float64
-			if alpha > 0 {
-				// feComposite arithmetic may produce RGB components greater than
-				// alpha. Component-transfer functions operate on unassociated
-				// values, so preserve values above 1 until the function has run;
-				// only the transfer-function output is clamped below.
-				for ch:=0; ch<3; ch++ { channels[ch] = float64(src.Pix[si+ch])/255/alpha }
+			for ch := 0; ch < 3; ch++ {
+				if alpha > 0 {
+					channels[ch] = float64(src.Pix[si+ch]) / 255 / alpha
+				} else {
+					channels[ch] = float64(src.Pix[si+ch]) / 255
+				}
+				if linearRGB {
+					channels[ch] = srgbToLinear(channels[ch])
+				}
 			}
 			channels[3] = alpha
-			for ch:=0; ch<4; ch++ { channels[ch] = math.Max(0, math.Min(1, functions[ch].apply(channels[ch]))) }
+			for ch := 0; ch < 4; ch++ {
+				channels[ch] = math.Max(0, math.Min(1, functions[ch].apply(channels[ch])))
+			}
 			newAlpha := channels[3]
-			for ch:=0; ch<3; ch++ { dst.Pix[di+ch] = filterByte(channels[ch]*newAlpha*255) }
-			dst.Pix[di+3] = filterByte(newAlpha*255)
+			for ch := 0; ch < 3; ch++ {
+				value := channels[ch]
+				if linearRGB {
+					value = linearToSRGB(value)
+				}
+				dst.Pix[di+ch] = filterByte(value * newAlpha * 255)
+			}
+			dst.Pix[di+3] = filterByte(newAlpha * 255)
 		}
 	}
 }

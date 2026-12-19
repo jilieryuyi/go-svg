@@ -3461,3 +3461,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Removed the input upper clamp; the existing [0,1] clamp after each transfer function remains in place, followed by re-premultiplication using the transferred alpha.
 - Added `TestApplyComponentTransferPreservesArithmeticRGBAboveAlpha` to the existing `filter_test.go`. Input storage [128,0,0,64] represents unassociated red 2; a linear red function with slope 1 and intercept -1 must produce premultiplied output [64,0,0,64].
 - **Status:** source correction and regression authored; runtime Go tests, vet/race, and independent renderer comparison remain unverified.
+
+
+## 2026-12-20 — feComponentTransfer linearRGB extended-range precision
+
+- Found that the previous linearRGB path converted arithmetic intermediates into an 8-bit premultiplied temporary surface. An unassociated sRGB channel above 1 can decode to a linear-light value above 1 and be clipped by that temporary before the transfer function runs.
+- Reworked component transfer to decode unassociated RGB to linearRGB in float64, evaluate and clamp the transfer function, encode back to sRGB, and premultiply by the transformed alpha. This avoids intermediate 8-bit clipping.
+- Added `TestApplyComponentTransferLinearRGBPreservesExtendedArithmeticInput` to the existing `filter_test.go`.
+- **Status:** source and regression authored; runtime Go tests, vet/race, and independent renderer comparison remain unverified.
