@@ -208,3 +208,12 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Removed the conflicting fixture from `TestSVGFilterComponentTransferRejectsInvalidFunctions` that marked two valid `feFuncR` elements as invalid. No production code change; same consolidated test file.
 - Commit: `f493d04a910df3310f08979b8c78cb0a09008533`. Test execution and independent renderer parity remain pending.
 - Reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-type
+
+
+## L2190 — Lighting kernelUnitLength non-positive values (2026-12-20)
+
+- Spec §9.10 says negative or zero `kernelUnitLength` values use the default value. Previous lighting parser rejected zero and the generic deviation parser rejected negatives.
+- Added `parseSVGFilterLightingKernelUnitLength`: zero/negative axis components independently fall back to `1`; positive components are preserved. Shared generic parser remains unchanged.
+- Regression tests cover `feDiffuseLighting` and `feSpecularLighting` with zero/negative scalar and mixed-axis values. Empty and malformed strings remain errors.
+- Implementation commit: `871a78c358faeab889132f1806fb6a3f11362f28`; test commit: `24f5ce1820b8564432d609076c88e3d18bc5c669`. Runtime/renderer validation pending.
+- Reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength
