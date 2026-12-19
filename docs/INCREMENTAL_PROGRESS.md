@@ -1896,3 +1896,19 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and all planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+
+## L2055 — Mask region expansion independent of Filter region
+
+- Added `TestNestedSVGMaskRegionExpansionKeepsFilterRegionIndependent` to the existing `engine_viewport_test.go`.
+- Holds a broad objectBoundingBox Filter region and Gaussian blur fixed while comparing tight and expanded objectBoundingBox Mask regions on a fractional target under ancestor translation/rotation and nested viewport clipping.
+- Each nested rendering is compared pixel-for-pixel with equivalent flattened geometry and an explicit viewport ClipPath; expanded and tight Mask outputs must differ observably.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2056:** test the converse interaction at the primitive level: keep Filter and Mask regions fixed while expanding the GaussianBlur output via `stdDeviation`, proving Filter region is the hard primitive clip and Mask region remains an independent post-filter constraint.
+
+
+### L2055 verification update
+
+- Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
