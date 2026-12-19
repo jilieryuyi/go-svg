@@ -45508,3 +45508,62 @@ func TestSVGFilterRasterInvocationCommitsAndHardClipsPrimitiveRegion(t *testing.
 		})
 	}
 }
+
+
+// L1950: exercise the complete raster-adapter lifecycle with non-identity
+// filterRes dimensions, from device input materialization through primitive
+// result commit and final device-space resampling. This is deliberately an
+// adapter contract test, not a claim that applySVGFilter accepts filterRes.
+func TestSVGFilterRasterInvocationRunsNonIdentityAdapterPipeline(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 8, 6)
+	filterBounds := image.Rect(2, 2, 6, 4)
+	space, err := newSVGFilterRasterSpace(filterBounds, 8, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceDevice := image.NewRGBA(deviceBounds)
+	for y := filterBounds.Min.Y; y < filterBounds.Max.Y; y++ {
+		for x := filterBounds.Min.X; x < filterBounds.Max.X; x++ {
+			sourceDevice.SetRGBA(x, y, color.RGBA{G: 180, A: 255})
+		}
+	}
+	budget := &temporarySurfaceBudget{}
+	invocation, err := newSVGFilterRasterInvocation(context, sourceDevice, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer invocation.Close()
+	if got, want := invocation.source.Bounds(), image.Rect(0, 0, 8, 4); got != want {
+		t.Fatalf("materialized SourceGraphic bounds = %v, want %v", got, want)
+	}
+	primitive, release, err := invocation.allocateSurface()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for y := primitive.Bounds().Min.Y; y < primitive.Bounds().Max.Y; y++ {
+		for x := primitive.Bounds().Min.X; x < primitive.Bounds().Max.X; x++ {
+			primitive.SetRGBA(x, y, color.RGBA{R: 200, A: 255})
+		}
+	}
+	if err := invocation.commitPrimitive(primitive, primitive.Bounds(), "result", release); err != nil {
+		release()
+		t.Fatal(err)
+	}
+	deviceOutput := image.NewRGBA(deviceBounds)
+	if err := resampleFilterSurfaceToDevice(deviceOutput, invocation.current, space); err != nil {
+		t.Fatal(err)
+	}
+	if got := deviceOutput.RGBAAt(3, 2); got != (color.RGBA{R: 200, A: 255}) {
+		t.Fatalf("device output interior pixel = %#v, want opaque red", got)
+	}
+	if got := deviceOutput.RGBAAt(1, 2); got.A != 0 {
+		t.Fatalf("device output outside filter region = %#v, want transparent", got)
+	}
+	if got := deviceOutput.RGBAAt(6, 2); got.A != 0 {
+		t.Fatalf("device output at filter-region far edge = %#v, want transparent", got)
+	}
+}
