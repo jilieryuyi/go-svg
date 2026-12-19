@@ -2635,3 +2635,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commits: `56f6bc5b0532a00a1bec64e072fd02c2b2164b88` (implementation), `8f970fc6742da5ca4371d7dd91df08580daa5772` (tests).
 - **Status:** source and regression committed; gofmt, focused/full tests, vet, race, and independent renderer comparison not executed. Not Accepted.
 - **Next L2160:** inspect CSS-wide opacity keyword / `!important` semantics for Pattern; verify focused and full suites once CI runners become available.
+
+
+
+## L2160 — Pattern opacity CSS-wide and importance regressions
+
+- Extended the grouped Pattern opacity cascade test with important stylesheet versus normal inline style, `initial`, non-inherited `unset`, and `revert-layer` fallback to the presentation attribute.
+- Added to existing `pattern_test.go`; no new test file and no production change.
+- Commit: `b85bdcedc1f234738fa8717b8abc43853dc12a8e`.
+- **Status:** authored/committed; runtime, vet, race, and reference-renderer checks pending. Not Accepted.
+- **Next L2161:** cover explicit inherited Pattern opacity from a definition ancestor, then resume Pattern acceptance validation.
