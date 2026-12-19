@@ -15143,3 +15143,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Checks intersecting edge pixels are retained by the current outward-rounded raster bounds and pixels wholly beyond each side remain transparent.
 - Normative reference: Filter Effects §9.4 requires offscreens to include pixels that partly intersect primitive subregions and defines the primitive subregion as a hard clip on the result: https://www.w3.org/TR/filter-effects/#FilterPrimitiveSubRegion.
 - **Evidence state:** test source committed at `12ebda0`; formatting, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+
+## L2133 — feImage primitive subregion under target affine transforms
+
+- Added `TestSVGFilterFeImagePrimitiveRegionUnderTargetAffineTransforms` to the existing `filter_test.go`; no new test file.
+- Directly exercises the production primitive-region resolver with target transforms: translation, non-uniform scale, shear, and fractional translation. Expected device-pixel rectangles verify affine corner mapping followed by outward raster-bound rounding.
+- This is a focused geometry regression, not yet an end-to-end independent-renderer conformance result.
+- **Evidence state:** test source committed at `1e5fd33`; formatting, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
