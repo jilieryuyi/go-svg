@@ -15694,3 +15694,9 @@ The current implementation maps kernel offsets through the affine transform whil
 - Audited the 4x5 matrix application path: unpremultiply input RGB, compute four outputs, clamp each output to [0,1], then premultiply RGB using output alpha.
 - Added a grouped pixel regression for negative and oversized matrix outputs; expected channel clamp is asserted exactly. Test commit: `87bda2a91a9afbcc858379505ca306f247cf07f5`.
 - Runtime verification remains pending.
+
+
+### 2026-12-20 — feColorMatrix color-space render regression
+
+- Added a public Render test comparing default linearRGB and explicit sRGB for the same half-intensity matrix and mid-gray input. Checks numeric ranges, gray channel equality, and alpha.
+- Test commit: `453ffe91d4983640d7bc092fd830a329d0958821`. Runtime execution remains pending.
