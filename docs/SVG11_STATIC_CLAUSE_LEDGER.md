@@ -5068,3 +5068,14 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - The active workflow still contains Test and Vet steps and `cancel-in-progress: false`; inspection has not established a repository-side cause for runner allocation failure. No manual dispatch/retry was performed.
 - **Evidence state:** branch/HEAD/workflow and run metadata inspected; Go execution, vet/race, and renderer comparison remain unverified. No protocol coverage percentage or acceptance status changes.
 - **Next:** monitor exact-head Actions job allocation; when a job exists, inspect actual step logs and fix only reproduced code defects. Avoid adding unexecuted regression cases while this execution gate remains blocked.
+
+
+## L2243 — Exact-main execution checkpoint and evidence reconciliation (2026-12-20)
+
+- Current main HEAD at inspection: `ed6a0f41c14432087e4da5956e3be0940cefb5be`; branch inventory contains only `main`.
+- Exact-head push Actions run #17754 (ID `50537760327`) remains `pending`; its Jobs endpoint returns an empty list and combined commit status is pending with zero reported checks.
+- Recent runs #17747–#17753 completed as cancelled without exposed jobs. No Test/Vet step began and no failure log is available. This establishes neither source failure nor passing validation.
+- The active workflow still declares `go test ./...` and `go vet ./...`, with `cancel-in-progress: false`. It declares `workflow_dispatch`, but the available GitHub action surface has no workflow-dispatch operation; no dispatch or retry is claimed.
+- This checkpoint supersedes the earlier L2236/L2238/L2239/L2242 current-run references. Those entries remain historical evidence only.
+- **Evidence state:** branch, exact-head run, jobs, commit status, and workflow configuration inspected. Go execution, vet/race, and independent-renderer comparison remain unverified. No SVG 1.1 coverage percentage or acceptance state changes.
+- **Next:** wait for a real Actions job or a working Go checkout. Do not add more unexecuted regression assertions while execution is blocked; inspect exact Test/Vet logs if a job appears.
