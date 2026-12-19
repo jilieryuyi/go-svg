@@ -47107,3 +47107,52 @@ func TestSVGFilterPositiveFilterResPatternContentContextIsolatedAcrossTargets(t 
 		}
 	}
 }
+
+// L1982: href failure and invalid paint-server units must retain their
+// established fallback behavior when the paint is materialized as filterRes
+// FillPaint, rather than leaking a partially resolved template into the filter.
+func TestSVGFilterPositiveFilterResPaintServerHrefFailuresAndInvalidUnits(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<linearGradient id="gradient-missing" href="#absent-gradient" x1="0" y1="0" x2="1" y2="0">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/>
+			</linearGradient>
+			<linearGradient id="gradient-cycle-a" href="#gradient-cycle-b"/>
+			<linearGradient id="gradient-cycle-b" href="#gradient-cycle-a"/>
+			<pattern id="pattern-missing" href="#absent-pattern" patternUnits="userSpaceOnUse"
+				width="4" height="4">
+				<rect width="4" height="4" fill="lime"/>
+			</pattern>
+			<pattern id="pattern-cycle-a" href="#pattern-cycle-b"/>
+			<pattern id="pattern-cycle-b" href="#pattern-cycle-a"/>
+			<pattern id="pattern-invalid-units" patternUnits="invalid" width="4" height="4">
+				<rect width="4" height="4" fill="blue"/>
+			</pattern>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="8" filterRes="32 16">
+				<feOffset in="FillPaint" dx="0" dy="0"/>
+			</filter>
+		</defs>
+		<rect x="0" y="0" width="4" height="4" fill="url(#gradient-missing)" filter="url(#f)"/>
+		<rect x="4" y="0" width="4" height="4" fill="url(#gradient-cycle-a)" filter="url(#f)"/>
+		<rect x="8" y="0" width="4" height="4" fill="url(#pattern-missing)" filter="url(#f)"/>
+		<rect x="12" y="0" width="2" height="4" fill="url(#pattern-cycle-a)" filter="url(#f)"/>
+		<rect x="14" y="0" width="2" height="4" fill="url(#pattern-invalid-units)" filter="url(#f)"/>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 16, Height: 8})
+	if err != nil {
+		t.Fatalf("Render filterRes paint-server href failure cases: %v", err)
+	}
+	for _, point := range []image.Point{{1, 1}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("Gradient with missing optional href target lost its own stops at %v: %#v", point, got)
+		}
+	}
+	if got := img.RGBAAt(9, 1); got.G < 240 || got.A < 240 {
+		t.Fatalf("Pattern with missing optional href target lost its own children: %#v", got)
+	}
+	for _, point := range []image.Point{{5, 1}, {12, 1}, {14, 1}} {
+		if got := img.RGBAAt(point.X, point.Y); got.A > 5 {
+			t.Fatalf("cyclic or invalid paint server unexpectedly painted at %v: %#v; want fail-closed transparency", point, got)
+		}
+	}
+}
