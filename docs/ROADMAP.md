@@ -19861,3 +19861,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Combines a non-zero nested viewBox origin, non-uniform viewBox mapping, objectBoundingBox Mask region/content, and ancestor translation/rotation.
 - Compares the complete raster against equivalent flattened outer-space geometry; no additional test file is introduced.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+### L2048 — fractional objectBoundingBox Mask with nested viewBox meet/slice
+
+- Added `TestNestedSVGObjectBoundingBoxMaskMeetSliceAndViewportClip` to the existing `engine_viewport_test.go`.
+- Covers fractional target bounds under nested `preserveAspectRatio="xMidYMid meet"` and `slice`, with vertical letterboxing and horizontal cropping respectively.
+- Both cases apply an ancestor translation/rotation and compare the nested raster against mathematically equivalent flattened geometry plus the explicit physical viewport clip.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
