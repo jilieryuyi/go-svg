@@ -20378,3 +20378,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Cases cover translation, non-uniform scale, shear, and fractional translation. The test invokes the production `svgFilterPrimitiveRegion` resolver and asserts exact device-pixel bounds after transformed-corner mapping and outward rounding.
 - Status: test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2134:** verify the same transformed primitive region when filterRes maps user space to a non-origin raster-space rectangle; assert the resolved region and raster mapping stay consistent.
+
+### L2134 — feImage primitive region in non-origin filterRes raster space
+
+- Added `TestSVGFilterFeImagePrimitiveRegionUsesNonOriginFilterResRaster` to `filter_test.go` (no new test file).
+- Covers nonzero device/user origin, non-origin raster bounds, anisotropic filterRes scale, and target translation. Checks exact mapped raster coordinates and containment.
+- Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2135:** add end-to-end rendering coverage for feImage under positive filterRes, verifying that the primitive hard clip survives raster-to-device resampling and does not leak into neighboring device pixels.
