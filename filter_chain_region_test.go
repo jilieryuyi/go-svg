@@ -49,3 +49,41 @@ func TestSVGFilterDownstreamPrimitiveReceivesClippedNamedResult(t *testing.T) {
 		}
 	}
 }
+
+ 
+// L2059: a second primitive must not expand pixels beyond the clipped
+// upstream result merely because the first downstream primitive had a
+// larger explicit primitive subregion.
+func TestSVGFilterClippedNamedResultSurvivesMultipleDownstreamOperations(t *testing.T) {
+	render := func() *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="6">
+			<defs><filter id="multi-step" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="6" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="red" x="1" y="1" width="2" height="2" result="seed"/>
+				<feOffset in="seed" dx="3" dy="0" x="0" y="0" width="14" height="6" result="first-shift"/>
+				<feOffset in="first-shift" dx="3" dy="0" x="0" y="0" width="14" height="6"/>
+			</filter></defs>
+			<rect width="14" height="6" fill="white" filter="url(#multi-step)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 14, Height: 6})
+		if err != nil {
+			t.Fatalf("Render(two-step filter chain): %v", err)
+		}
+		return img
+	}
+
+	img := render()
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 14; x++ {
+			got := img.RGBAAt(x, y)
+			inside := x >= 7 && x < 9 && y >= 1 && y < 3
+			if inside {
+				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+					t.Errorf("two-step translated pixel (%d,%d) = %#v, want opaque red", x, y, got)
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside twice-translated clipped region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
