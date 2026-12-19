@@ -10723,3 +10723,20 @@ func TestClipPathNestedInvalidUnitsRestoresBudgetAndStack(t *testing.T) {
 		t.Fatalf("successful retry did not paint target: %#v", got)
 	}
 }
+
+
+// L2152: a later non-clipPath node owns a duplicate ID; the earlier clipPath
+// must not remain reachable through clip-path url().
+func TestDuplicateIDWonByNonClipPathDisablesEarlierClipPath(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs><clipPath id="shared"><rect width="2" height="4"/></clipPath></defs>
+		<rect id="shared" width="1" height="1"/>
+		<rect width="8" height="4" fill="lime" clip-path="url(#shared)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render duplicate ID shadowing clipPath: %v", err) }
+	got := img.RGBAAt(6, 2)
+	if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("shadowed clipPath remained active: pixel = %#v, want opaque lime outside earlier clip geometry", got)
+	}
+}
