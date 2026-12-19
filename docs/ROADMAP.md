@@ -20875,3 +20875,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This is a test-suite consistency correction; no production-code behavior changed. Runtime execution remains pending because GitHub Actions has not yielded an executable run for recent commits.
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-type
 - **Status:** contradictory test removed; duplicate-last-wins regression retained; execution pending.
+### L2190 — Lighting kernelUnitLength non-positive fallback
+
+- Corrected `feDiffuseLighting` and `feSpecularLighting` parsing: each zero or negative `kernelUnitLength` component now falls back to the implementation default sampling interval (`1`) instead of rejecting the primitive. Positive values on the other axis are preserved.
+- Added `parseSVGFilterLightingKernelUnitLength` so lighting follows Filter Effects §9.10 semantics without changing the shared `parseFilterDeviation` behavior used by other primitives.
+- Added consolidated parser regressions for zero/negative scalar and mixed-axis values across both lighting primitives in `filter_test.go`; removed the obsolete expectation that zero is invalid. Empty/malformed values remain invalid.
+- Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength
+- **Status:** implementation and regression tests committed; Go execution and independent renderer comparison pending.
