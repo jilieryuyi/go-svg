@@ -1080,3 +1080,11 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Updated `patternContentBaseStyle` to preserve the computed Pattern opacity separately while resetting child opacity to the non-inherited initial value. `buildPatternTile` now applies that computed value once to the completed paint server.
 - Added `TestPatternOpacityUsesComputedCSSCascade` to existing `pattern_test.go`, covering presentation-attribute baseline, inline override, stylesheet override, and custom-property percentage value. No new test file.
 - **Status:** source change and regression committed; gofmt, focused/full Go execution, vet, race, and independent renderer comparison pending. Regression-authored / runtime-unverified; not accepted.
+
+
+
+#### Pattern opacity CSS-wide keywords and importance (2026-12-19)
+
+- Extended `TestPatternOpacityUsesComputedCSSCascade` in existing `pattern_test.go` with important stylesheet versus normal inline declaration, `initial`, non-inherited `unset`, and `revert-layer` falling back to the presentation attribute.
+- This validates that the newly connected computed opacity path retains the generic CSS cascade's winner/rollback semantics; all new cases are authored but unexecuted.
+- **Status:** regression inventory extended; runtime, vet, race, and reference-renderer checks pending. Not Accepted.
