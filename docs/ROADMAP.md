@@ -20144,3 +20144,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Explicit center-sample expectation: gray 120 ±4 from a 40-step source ramp with scale 2.
 - **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified.
 - **Next L2106:** cover spatially varying alpha at the boundary between transparent-black and partially transparent map pixels, including interpolation and channel unpremultiplication.
+
+
+### L2106 — DisplacementMap channel semantics across a sharp alpha boundary
+
+- Added `TestSVGFilterDisplacementMapAlphaBoundaryKeepsRGBAndAlphaSelectorsDistinct` to the existing `filter_test.go`.
+- Builds adjacent fully transparent and 50%-opaque white map regions. At the transparent side, RGB and A both resolve to zero. At the partial-alpha side, RGB unpremultiplies to 255 while A remains 128; the test checks the resulting distinct displacement samples.
+- **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Pixel expectations are analytical and runtime-unverified.
+- **Next L2107:** exercise map-edge behavior under non-integer raster scaling and explicit filterRes, checking that alpha and unassociated RGB remain correctly associated with their source pixels.
