@@ -2120,3 +2120,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **CI diagnosis:** run `50482320311` fails before tests execute because `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which is not provided by this module (`go.mod` declares `github.com/jilieryuyi/go-svg`). This is the existing CLI/module-path mismatch; per project instruction it is not a blocker for SVG protocol development.
 - **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2070:** add public-render coverage for non-zero-alpha map RGB selectors across all R/G/B/A combinations and default Alpha selection, including a transparent-map exterior.
+
+
+### L2069 verification update
+
+- GitHub Actions push run `50482670717` was observed **queued** for the documentation commit at inspection time; its result is not yet known.
+- The previous completed run `50482320311` confirms the existing CI failure occurs before package tests: the CLI import path `github.com/jilieryuyi/svg2image` does not match this module's declared path `github.com/jilieryuyi/go-svg`.
+- The L2069 test remains source-reviewed only; no formatting, compile, focused runtime, full-suite, independent browser comparison, or acceptance result is claimed.
