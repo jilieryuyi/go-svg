@@ -2008,3 +2008,50 @@ func TestMaskUseNestedFilterFailurePreservesCallerScopesAndCanRetry(t *testing.T
 		t.Fatalf("successful Mask -> use -> Filter retry did not paint the target: %#v", got)
 	}
 }
+
+// L1904: mask-type retains cascade metadata when var() produces CSS-wide keywords.
+func TestSVGMaskTypeVarCSSWideKeywordsPreserveCascade(t *testing.T) {
+	renderMask := func(t *testing.T, defs, rules string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="8">
+			<style>` + rules + `</style>
+			<defs style="mask-type: alpha">` + defs + `</defs>
+			<rect width="48" height="8" fill="red" mask="url(#m)"/>
+		</svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 48, 8
+		img, err := Render(src, opts)
+		if err != nil { t.Fatalf("Render(mask-type CSS-wide cascade): %v", err) }
+		return img
+	}
+	// A half-gray mask distinguishes luminance (about 54/255) from alpha (255).
+	assertLuminance := func(t *testing.T, img *image.RGBA, want bool) {
+		t.Helper()
+		got := img.RGBAAt(4, 4).A
+		if want && (got < 50 || got > 60) {
+			t.Fatalf("mask alpha = %d, want luminance alpha near 54", got)
+		}
+		if !want && got != 255 {
+			t.Fatalf("mask alpha = %d, want alpha mask 255", got)
+		}
+	}
+	t.Run("direct revert reaches initial", func(t *testing.T) {
+		img := renderMask(t, `<mask id="m" style="mask-type: revert"><rect width="8" height="8" fill="#808080"/></mask>`, "")
+		assertLuminance(t, img, true)
+	})
+	t.Run("var fallback revert reaches initial", func(t *testing.T) {
+		img := renderMask(t, `<mask id="m" style="mask-type: var(--missing, revert)"><rect width="8" height="8" fill="#808080"/></mask>`, "")
+		assertLuminance(t, img, true)
+	})
+	t.Run("var fallback revert-layer exposes base layer", func(t *testing.T) {
+		img := renderMask(t, `<mask id="m" style="mask-type: var(--missing, revert-layer)"><rect width="8" height="8" fill="#808080"/></mask>`,
+			`@layer base, theme;
+			@layer base { mask { mask-type: luminance; } }
+			@layer theme { mask { mask-type: alpha; } }`)
+		assertLuminance(t, img, true)
+	})
+	t.Run("revert-layer with no remaining author declaration uses inherited value", func(t *testing.T) {
+		img := renderMask(t, `<mask id="m" style="mask-type: var(--missing, revert-layer)"><rect width="8" height="8" fill="#808080"/></mask>`, "")
+		assertLuminance(t, img, false)
+	})
+}
