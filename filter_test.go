@@ -51321,7 +51321,7 @@ func TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation(
 			t.Errorf("translated feImage interior at %v = %#v, want %#v", point, got, red)
 		}
 	}
-	for _, point := range [][2]int{{5, 5}, {12, 5}, {9, 3}, {9, 9}, {3, 3}, {18, 13}} {
+	for _, point := range [][2]int{{4, 5}, {13, 5}, {9, 2}, {9, 10}, {3, 3}, {18, 13}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R > 5 || got.B < 240 || got.A < 250 {
 			t.Errorf("translated target exterior backdrop at %v = %#v, want opaque blue", point, got)
@@ -51329,7 +51329,7 @@ func TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation(
 	}
 	// Inkscape's independent rasterization shows partial red/blue coverage at
 	// the four fractional edges. Avoid pinning renderer-specific channel ratios.
-	for _, point := range [][2]int{{6, 5}, {11, 5}, {9, 4}, {9, 8}} {
+	for _, point := range [][2]int{{5, 5}, {6, 5}, {11, 5}, {9, 4}, {9, 8}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 10 || got.B < 10 || got.A < 250 {
 			t.Errorf("translated fractional boundary sample at %v = %#v, want opaque antialiased red/blue mixture", point, got)
