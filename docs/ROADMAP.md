@@ -20251,3 +20251,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The L2117 hypothesis was incorrect; this entry supersedes it. The test oracle is now aligned with the actual filter-surface clipping path, subject to runtime confirmation.
 - CI for the preceding commit failed before running package tests: `cmd/svg2image/main.go` imports `github.com/jilieryuyi/svg2image`, which is not provided by the current module. Per project direction, this unrelated CI/module issue is recorded but not addressed here.
 - **Status:** source audit and test expectation correction committed; focused test/runtime and independent renderer comparison still pending. No verified-conformance claim.
+
+
+### L2119 — Filtered nested viewport and legacy clip intersection
+
+- Added `TestSVGFilterNestedViewportAndLegacyClipRectIntersectAfterFiltering` to the existing `filter_test.go`; no new test file.
+- Fixture combines a nested SVG physical viewport clip with SVG 1.1 `clip:rect()`, applies a parent translation, and attaches a broad user-space `feFlood` filter to the nested SVG.
+- Assertions check opaque pixels in the transformed intersection and transparent pixels outside either independent clip boundary. This covers their intersection after filter evaluation, rather than testing the clip mechanisms only in isolation.
+- **Status:** test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not counted as verified conformance.
+- **Next L2120:** validate negative/fractional filter-region edges intersecting non-zero-origin and transformed viewports.
