@@ -32130,11 +32130,27 @@ func TestFilterPrimitiveInputRegionFeMergeDefaultsOmittedNodeInputToCurrent(t *t
 	if got != want { t.Fatalf("feMerge implicit current input region = %v, want %v", got, want) }
 }
 
-func TestFilterPrimitiveInputRegionFeMergeWithoutNodesFallsBackToCurrent(t *testing.T) {
+func TestFilterPrimitiveInputRegionFeMergeWithoutReferencedNodesUsesFilterRegion(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 8)
 	current := image.Rect(1, 1, 3, 3)
-	primitive := &svgNode{name: "feMerge"}
-	got := filterPrimitiveInputRegion(primitive, current, image.Rect(0, 0, 12, 8), nil)
-	if got != current { t.Fatalf("empty feMerge input list region = %v, want current %v", got, current) }
+	cases := []struct {
+		name string
+		children []*svgNode
+	}{
+		{name: "no children"},
+		{name: "descriptive children only", children: []*svgNode{
+			{name: "title"}, {name: "desc"}, {name: "metadata"},
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feMerge", children: tc.children}
+			got := filterPrimitiveInputRegion(primitive, current, filterRegion, nil)
+			if got != filterRegion {
+				t.Fatalf("feMerge without referenced inputs region = %v, want full filter region %v", got, filterRegion)
+			}
+		})
+	}
 }
 
 // Source: filter_primitive_merge_subregion_render_test.go
