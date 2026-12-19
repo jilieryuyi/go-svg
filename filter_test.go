@@ -47707,3 +47707,60 @@ func TestSVGFilterPositiveFilterResPatternNestedViewportXMaxYMaxSlice(t *testing
 		}
 	}
 }
+
+
+// L1994: a nonzero viewBox origin must be subtracted before applying the
+// preserveAspectRatio meet transform. Pattern FillPaint coordinates should
+// therefore match the equivalent zero-origin flattened target.
+func TestSVGFilterPositiveFilterResPatternNestedViewportNonzeroViewBoxOrigin(t *testing.T) {
+	render := func(nested bool) image.Image {
+		var target string
+		if nested {
+			target = `<svg x="8" y="6" width="12" height="8" viewBox="3 2 6 2" preserveAspectRatio="xMidYMid meet">
+				<rect x="3" y="2" width="6" height="2" fill="url(#contextual)"/>
+			</svg>`
+		} else {
+			// The nonzero viewBox origin (3,2) is removed by the
+			// viewBox transform. Meet scale is 2, with 2px vertical
+			// centering offset, yielding target geometry (8,8)-(20,12).
+			target = `<rect x="8" y="8" width="12" height="4" fill="url(#contextual)"/>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28">
+			<defs>
+				<pattern id="contextual" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox"
+					x="0" y="0" width="4" height="4">
+					<rect x="0" y="0" width="50%" height="100%" fill="lime"/>
+				</pattern>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="28" filterRes="72 56">
+					<feOffset in="FillPaint" dx="0" dy="0"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)" stroke="none">` + target + `</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 36, Height: 28})
+		if err != nil {
+			t.Fatalf("Render nested=%v nonzero viewBox origin Pattern viewport: %v", nested, err)
+		}
+		return img
+	}
+
+	nested := render(true)
+	flattened := render(false)
+	if nested.Bounds() != flattened.Bounds() {
+		t.Fatalf("nested nonzero-origin bounds %v differ from flattened bounds %v", nested.Bounds(), flattened.Bounds())
+	}
+	for y := nested.Bounds().Min.Y; y < nested.Bounds().Max.Y; y++ {
+		for x := nested.Bounds().Min.X; x < nested.Bounds().Max.X; x++ {
+			if got, want := nested.At(x, y), flattened.At(x, y); got != want {
+				t.Fatalf("nested nonzero viewBox origin differs from flattened geometry at (%d,%d): nested=%#v flattened=%#v", x, y, got, want)
+			}
+		}
+	}
+	// The fitted content occupies y=[8,12); the meet letterbox bands
+	// above and below it remain transparent.
+	for _, point := range [][2]int{{10, 6}, {10, 7}, {10, 12}, {10, 13}} {
+		if got := nested.At(point[0], point[1]); got != (color.RGBA{}) {
+			t.Fatalf("nonzero-origin meet letterbox pixel (%d,%d) = %#v, want transparent", point[0], point[1], got)
+		}
+	}
+}
