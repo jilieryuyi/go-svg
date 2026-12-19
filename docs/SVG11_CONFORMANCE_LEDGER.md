@@ -185,7 +185,7 @@ The SVG 1.1 Chapter 3 model is normative. The renderer's internal implementation
 
 ## Appendix O — SVG-static feature-string denominator (2026-12-20)
 
-SVG 1.1 Appendix O.2 is normative. The `SVG-static` feature string expands to the following **23 named feature strings**. A Static SVG Viewer must successfully process and render all language features corresponding to this list. This list is the first finite denominator for the language-feature portion of the target profile; it is not the entire G.8 viewer acceptance denominator (which also includes common viewer criteria).
+SVG 1.1 Appendix O.2 is normative. The `SVG-static` feature string expands to the following **22 named feature strings**. A Static SVG Viewer must successfully process and render all language features corresponding to this list. This list is the first finite denominator for the language-feature portion of the target profile; it is not the entire G.8 viewer acceptance denominator (which also includes common viewer criteria).
 
 | # | Feature string suffix | SVG 1.1 scope (summary) | Repository inventory evidence | Initial audit status |
 |---:|---|---|---|---|
