@@ -20118,3 +20118,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Compares each mixed-cascade result pixel-for-pixel with a uniform-space reference, covering the partial-alpha input and transparent-black producer exterior without relying on hand-calculated intermediate channel values.
 - **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; no conformance claim.
 - **Next L2103:** isolate whether displacement-map channel values are sampled before or after interpolation-space conversion, using explicit pixel expectations and an independent renderer.
+
+
+### L2103 — DisplacementMap channel selection after interpolation-space conversion
+
+- Added `TestSVGFilterDisplacementMapLinearRGBChannelSamplingUsesConvertedMap` to the existing `filter_test.go`.
+- Uses an opaque mid-gray displacement map and a grayscale SourceGraphic ramp. It checks explicit output samples in sRGB and linearRGB: sRGB map channel 128 yields near-zero displacement, while linearRGB conversion maps 128/255 to approximately 0.216 and shifts the sample by about -1.14 pixels at scale 4.
+- The assertion distinguishes map-input conversion from primary SourceGraphic sampling; it does not merely compare two internally generated reference images.
+- **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; pixel expectations are provisional until executed.
+- **Next L2104:** verify the same channel-conversion behavior for all R/G/B selectors and confirm A remains unchanged by color-space conversion.
