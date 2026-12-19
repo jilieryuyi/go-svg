@@ -14434,3 +14434,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestClipPathDisplayNoneDoesNotDisableReferencedClip` for `display:none` on the clipPath and its ancestor.
 - Added `TestClipPathUseInheritsClipRuleFromInstanceContext` to verify the use instance takes inherited `clip-rule` from the clipPath context rather than the referenced path's original parent.
 - **Coverage status:** implementation/source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%.
+
+
+## L2013 — ClipPath child visibility and display contribution
+
+- Added \`TestClipPathInvisibleChildrenDoNotContribute\` for child \`display:none\`, \`visibility:hidden\`, and \`visibility:collapse\`; confirms the visible sibling still contributes while the invisible geometry is excluded.
+- Added \`TestClipPathUseVisibilityAppliesToInstance\` for hidden/collapsed use instances and an explicit visible override of inherited hidden visibility.
+- **Evidence state:** regression source authored and committed; gofmt, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This is not Accepted.
