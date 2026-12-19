@@ -1369,6 +1369,8 @@ func TestSVGFilterMorphologyRejectsInvalidParameters(t *testing.T) {
 		`<feMorphology operator="" radius="1"/>`,
 		`<feMorphology operator=" " radius="1"/>`,
 		`<feMorphology operator="erode" radius="-1"/>`,
+		`<feMorphology operator="dilate" radius=""/>`,
+		`<feMorphology operator="dilate" radius=" "/>`,
 		`<feMorphology operator="dilate" radius="33"/>`,
 		`<feMorphology operator="erode" radius="1 2 3"/>`,
 	} {
