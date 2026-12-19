@@ -4078,3 +4078,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: overflow clipping on a nested SVG viewport and the cascade relationship between the SVG presentation attribute and CSS `overflow` declarations.
 - Added a consolidated viewport regression for explicit visible/hidden values, CSS visible/hidden values, and conflicting presentation-attribute/CSS declarations. It checks descendant paint outside and inside the nested viewport.
 - **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2005 — Nested viewport overflow under ancestor rotation
+
+- Clause focus: coordinate-space interaction between nested SVG viewport overflow clipping and an ancestor rotation transform.
+- Added a paired visible/hidden regression. It checks a transformed descendant sample outside the viewport and a transformed sample inside it, ensuring hidden clips only the exterior while visible preserves it.
+- **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. Scale/skew combinations and interactions with clipPath/mask are not covered by this entry.
