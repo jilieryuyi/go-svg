@@ -18751,3 +18751,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added a focused reverse nesting regression in the existing `mask_test.go`: Mask content references a Filter-bearing shape through `<use>`, the nested Filter fails, and the same graph/budget succeeds after repairing the primitive.
 - The test verifies exact restoration of a pre-existing caller scope baseline, including a caller-owned use key and nonzero `activeReferenceScopes`; nested scopes and temporary pixel reservations must be released.
 - Runtime execution remains pending; this records authored regression coverage only, not a protocol conformance result or global coverage percentage.
+
+## SVG protocol progress — pathLength calibration across multiple subpaths (L1889)
+
+- Added a render-level regression in the existing `stroke_test.go` for a path containing two open subpaths.
+- Compared `pathLength="10"` with dash array/offset `2 2` / `1` against the equivalent uncalibrated values `4 4` / `2`, proving one path-wide calibration factor is applied consistently.
+- Kept the test in the existing stroke module; no new test file and no production change.
+- Runtime execution and independent-browser comparison remain pending; this is authored regression coverage, not a conformance pass or global coverage percentage.
