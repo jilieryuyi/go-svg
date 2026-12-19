@@ -4056,6 +4056,24 @@ type svgFilterRasterSpace struct {
 	rasterToUser matrix
 }
 
+
+func (space svgFilterRasterSpace) userRectToRaster(bounds image.Rectangle) image.Rectangle {
+	bounds = bounds.Intersect(space.userBounds)
+	if bounds.Empty() || space.rasterBounds.Empty() {
+		return image.Rectangle{}
+	}
+	minX, minY := space.userToRaster.point(float64(bounds.Min.X), float64(bounds.Min.Y))
+	maxX, maxY := space.userToRaster.point(float64(bounds.Max.X), float64(bounds.Max.Y))
+	if !finiteMatrixValue(minX) || !finiteMatrixValue(minY) ||
+		!finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) {
+		return image.Rectangle{}
+	}
+	mapped := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)),
+		int(math.Ceil(maxX)), int(math.Ceil(maxY)))
+	return mapped.Intersect(space.rasterBounds)
+}
+
+
 func newSVGFilterRasterSpace(userBounds image.Rectangle, width, height int) (svgFilterRasterSpace, error) {
 	if userBounds.Empty() || width <= 0 || height <= 0 {
 		return svgFilterRasterSpace{}, ErrTemporaryPixelLimit
