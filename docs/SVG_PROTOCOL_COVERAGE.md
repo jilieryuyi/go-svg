@@ -15020,3 +15020,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Exercises public `Render` with fractional user-space filter bounds under translated non-uniform scaling and horizontal reflection. It checks opaque alpha for every pixel inside the expected outward-rounded half-open raster bounds and transparent alpha outside.
 - This adds rendered-pixel evidence to the direct geometry assertions in L2114; the source rectangle covers the viewport so the observed edge is attributable to filter clipping.
 - **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
+
+
+## L2116 — Rotated fractional filter-region alpha coverage
+
+- Extended `TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha` with a translated quarter-turn rotation.
+- Expected transformed raster bounds are explicit: `[4,7)×[2,6)`, derived from the transformed fractional rectangle and outward rounding.
+- **Evidence state:** source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified. Not Accepted.
