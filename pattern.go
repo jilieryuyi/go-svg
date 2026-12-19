@@ -1222,8 +1222,9 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 			}
 		}
 		childStyle := styleFor(n, inherited)
-		// Opacity is a group effect and is not inherited by descendants.
-		childStyle.opacity = 1
+		// Keep the parent's computed opacity in the style context. styleFor
+		// resets opacity for ordinary descendants, but an explicit
+		// opacity:inherit on a referenced Pattern must still see this value.
 		for _, child := range n.children {
 			collect(child, childStyle)
 		}
