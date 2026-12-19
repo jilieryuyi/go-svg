@@ -798,3 +798,13 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 7. Execute focused tests, the full suite, vet and race checks; compare canonical fixtures with an independent renderer before accepting the phase.
 
 **Status:** parser flags present; renderer consumption 0%; implicit lattice implementation 0%; runtime tests unverified; independent-renderer acceptance 0%. Do not advance the Lighting conformance percentage based on parser-only metadata.
+
+
+## L11 — Consume implicit Lighting sampling state (2026-12-20)
+
+- Added `svgFilterLightingKernelUnits`: omitted X/Y intervals resolve independently to one device-pixel step along the corresponding transformed primitive-unit basis vector. This uses the SVG 1.1 §15.14 implementation latitude that an implementation may use an offscreen pixel as its implicit sampling interval.
+- Explicit positive `kernelUnitLength` values remain unchanged in primitive units; omitted X and Y axes are resolved independently, including under nonuniform scale, rotation, reflection, and shear.
+- Both diffuse and specular raster paths now call the resolver before sampling, so the parser's `Specified` flags affect actual rendering instead of leaving the legacy `1,1` placeholders active.
+- Added grouped tests to the existing `filter_test.go` for identity, nonuniform scale, rotated basis, shear, reflection, and explicit-value preservation.
+- **Scope limitation:** this does not yet implement a distinct intermediate implicit sampling lattice, rasterize/resample the input height map onto that lattice, or resample the Lighting result back. The current Sobel stencil still runs on the destination raster. Lattice origin, pixel-center alignment, affine parallelogram support, and edge/corner semantics remain open. This is a bounded implementation step, not full §15.14 conformance.
+- **Status:** parser state consumed by both renderers; focused tests added but not executed in this environment; implicit interval resolution implemented; intermediate lattice/resampling 0%; independent renderer acceptance 0%.
