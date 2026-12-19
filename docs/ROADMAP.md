@@ -19765,3 +19765,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Use non-zero viewBox origins; assert paint inside the aligned content region and transparency in the corresponding letterbox.
 - Keep all cases in `engine_viewport_test.go` and compare against an independent SVG renderer before acceptance.
 - Next L2035 covers non-centered `slice` alignment and all viewport clipping edges.
+
+
+### L2035 — nested SVG preserveAspectRatio slice alignment
+
+- Add grouped horizontal xMin/xMid/xMax and vertical YMin/YMid/YMax `slice` cases using non-zero viewBox origins and asymmetric child geometry.
+- Verify alignment-dependent raster samples and confirm that scaled content outside the nested SVG viewport is clipped at the viewport edge.
+- Keep tests in `engine_viewport_test.go`; independent SVG renderer comparison is required before acceptance.
+- Next L2036 covers mixed X/Y alignment combinations and corner clipping.
