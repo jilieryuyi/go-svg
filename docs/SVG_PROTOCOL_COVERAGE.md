@@ -15888,3 +15888,13 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Tightened no-document-identity classification: a bare `#fragment` remains local only when no effective `xml:base` exists. Once an effective XML Base is present but the document identity is unknown, classification is conservative and does not assume the fragment names the current document.
 - Added grouped regressions in `reference_test.go` and `xml_test.go` for the above boundary, Render-level BaseURI rejection, malformed XML Base, and empty-BaseURI compatibility.
 - **Still not accepted:** no test/vet execution result is available yet. These changes are source/test additions awaiting CI.
+
+
+## 2026-12-20 — URI-2 consumer migration, first slice
+
+- Added document identity to the parsed root node and introduced `svgNodeLocalFragmentReference`, which classifies an element reference using both the referencing node's effective XML Base and the original document BaseURI.
+- Migrated existing local-fragment consumers in the `use` traversal/geometry paths, Gradient href inheritance/discovery, Pattern href inheritance, and Filter href inheritance to the shared classifier.
+- This allows an absolute URI naming the known current SVG document to resolve its fragment locally, while a fragment resolved against an external `xml:base` is no longer incorrectly looked up in the current document's ID table.
+- Added grouped `use_test.go` regressions for absolute same-document references, external XML Base references, and standalone compatibility.
+- **URI-2 remains partial:** CSS `url()`, Marker/Mask/ClipPath and other remaining consumers still need node-context migration. External resource loading remains intentionally disabled.
+- **Verification:** CI has not produced a completed test/vet result for this sequence. Runtime and acceptance remain 0 until a successful run for the final HEAD is observed.
