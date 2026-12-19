@@ -18733,3 +18733,9 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Strengthened the existing Filter depth-limit retry regression to use active Mask references and the shared render-wide scope counter as the caller baseline.
 - Verified by test assertions that Filter entry is rejected at the aggregate limit without mutating caller-owned state, then succeeds after one Mask scope is unwound using the same budget.
 - Kept the regression in `filter_test.go`; runtime execution remains pending.
+
+
+## SVG protocol progress — Mask-to-Filter nested failure cleanup (L1886)
+- Extended the existing Mask + Filter + ClipPath failure/retry regression to assert render-wide active-reference scope cleanup after nested Filter failure and after successful retry.
+- The test preserves the same parsed resource graph and budget across retry, and remains in `filter_test.go`.
+- Runtime execution remains pending; no production behavior or global coverage percentage is claimed.
