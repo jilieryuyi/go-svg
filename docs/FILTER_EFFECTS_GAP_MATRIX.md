@@ -175,3 +175,6 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 
 
 - **L2170 update (2026-12-19):** extended zero-node merge rendering coverage to verify that an empty named result remains transparent when consumed by a subsequent `feOffset`; runtime execution and renderer parity remain pending.
+
+
+- **L2171 update (2026-12-19):** added grouped tests for empty `feMerge` with explicit primitive subregions: partial component override, region outside filter bounds, zero width, and zero height. Existing resolver appears aligned; execution and renderer parity pending.
