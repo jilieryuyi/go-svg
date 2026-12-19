@@ -4518,13 +4518,22 @@ func TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry(t *testing
 			}
 			outer := &svgNode{
 				name: "clipPath",
-				children: []*svgNode{{name: "svg", attrs: map[string]string{
-					"x": "0", "y": "0", "width": "1", "height": "1",
-					"viewBox": "0 0 1 1", "overflow": "hidden",
-				}, children: []*svgNode{{name: "rect", attrs: map[string]string{
-					"width": "1", "height": "1", "clip-path": "url(#inner)",
-				}}}}}},
+				children: []*svgNode{
+					{
+						name: "svg",
+						attrs: map[string]string{
+							"x": "0", "y": "0", "width": "1", "height": "1",
+							"viewBox": "0 0 1 1", "overflow": "hidden",
+						},
+						children: []*svgNode{
+							{name: "rect", attrs: map[string]string{
+								"width": "1", "height": "1", "clip-path": "url(#inner)",
+							}},
+						},
+					},
+				},
 			}
+			
 			ids := map[string]*svgNode{"outer": outer, "inner": inner}
 			clipStack := make(map[string]bool)
 			baseline := maxTemporarySurfacePixels - (stage.allocation - 1)
