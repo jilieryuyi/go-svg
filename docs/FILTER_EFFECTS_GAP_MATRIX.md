@@ -163,3 +163,6 @@ L207 update (2026-12-16): added `filter_turbulence_filter_region_intersection_re
 
 
 L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render_test.go`. Public Render compares forward and unresolved result references with the current-input fallback using an identity arithmetic composite. A zero-width feFlood named result is then passed to feGaussianBlur to verify that an explicitly empty input subregion remains empty. Tests authored and committed, not executed; independent renderer parity pending.
+
+
+- **L2167 update (2026-12-19):** Filter Effects Level 1 §§9.4 and 9.16 audit found and corrected the empty-`feMerge` default-subregion case. An `feMerge` with zero `feMergeNode` children has no referenced input images, so its default primitive subregion is the complete filter region. Added a grouped helper regression in `filter_test.go`; runtime and independent renderer verification remain pending.
