@@ -54851,3 +54851,19 @@ func TestSVGFilterMorphologyRejectsRotatedAndShearedTargetTransforms(t *testing.
 		})
 	}
 }
+
+
+func TestSVGFilterMorphologySupportsAxisAlignedTargetScale(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><defs><filter id="f"><feMorphology operator="dilate" radius="1"/></filter></defs><rect x="2" y="2" width="2" height="2" fill="red" transform="scale(2)" filter="url(#f)"/></svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 20, 20
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() with axis-aligned scale: %v", err)
+	}
+	// The target occupies [4,8) in device space; a one-unit morphology
+	// radius under scale(2) must expand the raster result by two pixels.
+	if got := img.RGBAAt(2, 6); got.A == 0 || got.R < 200 {
+		t.Fatalf("scaled morphology boundary = %#v, want expanded red at (2,6)", got)
+	}
+}
