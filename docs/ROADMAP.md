@@ -20910,3 +20910,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Current main after these audit records: 9f423bea75bcd9d18434345e84025952c3b6f2fe. Development remains directly on main; no extra test file or feature branch was created.
 - Latest observed Actions run #17436 (for the ledger update) and #17435 remain queued. The #17436 job has no runner ID/name and no steps have started. This is infrastructure queueing, not a code failure. No successful CI claim is made.
 - Next gate: obtain actual execution of L2212/L2213. If the rotated case fails, implement and test support-aware transformed-boundary handling while preserving normative axis-aligned coefficient tables. Then run gofmt, focused test, go test ./..., go vet ./..., and independent renderer comparison. Keep related regressions grouped in filter_test.go.
+
+
+## L2215 — Normative sampling-grid clarification
+
+- SVG 1.1 §15.14 specifies an implicit lighting pixel grid derived from `kernelUnitLength` and `filterRes`; mismatched grids require temporary input resampling, Sobel evaluation on the resampled grid, and resampling back.
+- The current direct transformed-sample approach plus edge classification on the original device raster may not implement that model under rotation/shear. This is a scoped conformance risk, not a confirmed failure.
+- Next work must build a filter-coordinate-defined planar fixture, explicitly model intermediate-grid alignment and clipping, and compare against librsvg or a browser before changing the algorithm. Existing L2212/L2213 expectations must be revisited against this model.
+- CI #17430–#17438 remain queued with no runner logs in the latest observation; tests/vet are still unverified.
