@@ -1293,3 +1293,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** edge sampler source audit 100%; focused edge-mode test source 100%; backward dependency/support expansion migration 0%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; non-identity end-to-end blur validation 0%; renderer comparison 0%; formal acceptance 0%.
 - **Boundary:** no claim that blur support-region propagation is Raster-correct. Positive `filterRes` remains disabled/unaccepted until the backward dependency planner, forward primitive regions, source materialization, and final composition share and validate one coordinate system.
 - **Next L1964:** design a context-aware backward dependency-region adapter. Convert requested Raster output bounds to device bounds, compute conservative blur/DropShadow support in the existing device planner, then convert the result outward back to Raster; explicitly handle clipping, non-zero origins, and wrap's complete-input dependency without losing edge pixels.
+
+
+## L1964 — Raster backward dependency adapter
+
+- Added `svgFilterRasterRectToDevice`: converts invocation Raster rectangles through `rasterToUser` to device-space bounds using all four corners and outward floor/ceil rounding, then clips to device bounds.
+- Added `svgFilterRequiredRasterPrimitiveInputRegions`: adapts the existing subregion-aware backward dependency planner by converting the requested output and producer subregions to device coordinates, running the existing dependency analysis, and converting each required input region back to Raster with the invocation's outward-rounded device-to-raster mapping.
+- Added regression coverage in the existing `filter_test.go` for anisotropic Raster scale, non-zero device origin, outward rectangle mapping, clipping, and a complete Flood -> Offset dependency graph through the adapter.
+- **Status:** adapter source 100%; coordinate conversion test source 100%; graph-adapter test source 100%; caller integration 0%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; non-identity blur/DropShadow end-to-end validation 0%; renderer comparison 0%; formal acceptance 0%.
+- **Important limitation:** this is an analysis adapter, not yet connected to the active filter renderer or a production crop/allocation decision. The current top-level invocation still uses identity Raster mapping; no positive-`filterRes` support claim is made.
+- **Next L1965:** integrate the adapter at the actual backward dependency-analysis call site, verify primitive subregion maps are generated in the same invocation Raster context, and add Gaussian blur / DropShadow tests under anisotropic Raster scales, non-zero origins, filter clipping, and wrap edge mode.
