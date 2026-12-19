@@ -236,3 +236,18 @@ Last updated: 2026-12-20
 - Commits: `511268a0780e80cd3f76a6b2c011e3d64ce32ff9` (consolidated tests), `4bc33854b9ae7d59c4871fedef906a688ba9cd03` (normative trace), both on `main`.
 - No local test execution is claimed. CI was already stuck pending on previous HEAD; next check must confirm whether GitHub assigned jobs to the new commit. If not, continue recording the CI execution blocker without marking tests passed.
 - Next: fix the conditional-attribute applicability discrepancy with reference/resource rendering cases; then continue CoreAttribute/Structure clause mapping.
+
+
+## 2026-12-20 — L2218 Preserve conditional targets referenced through use
+
+- Normative re-check of SVG 1.1 §5.8.1 confirmed that conditional-processing attributes affect direct rendering but must not make an element unavailable to references such as `use`.
+- Found a concrete implementation defect: `renderNode` applied `conditionalProcessingMatches` to a referenced target during its `use` shadow-tree instantiation, suppressing a target that should remain referenceable.
+- Fixed `engine.go`: when the node ID is the active target in `useStack`, bypass only that target's own conditional test. Descendants still evaluate their own conditions. This uses the existing reference-stack lifecycle and does not globally disable conditions in the shadow tree.
+- Added two tests to existing `svg2image_test.go`:
+  - `TestSVG11ConditionalProcessingDoesNotBlockUseReference`
+  - `TestSVG11ConditionalProcessingStillAppliesInsideUseShadowTree`
+- Added a corrected trace and explicit scope boundary to `docs/SVG11_CONFORMANCE_LEDGER.md`. Resource-element applicability remains a separate audit item; this change specifically resolves the direct-rendering versus reference-instantiation rule.
+- Normative source: SVG 1.1 §5.8.1 https://www.w3.org/TR/SVG11/struct.html. <Cite refs={["turn736530search0","turn736530search2"]}/>
+- Commits on `main`: `2bec0f7083e7083df1d1d2a70bc524280203ff92` (implementation), `6a4f78609859e0e3f51c88819c410e61cd73e05e` (tests), `04bf456acbe63f11e8a1d6edd2b87f2c286db6c6` (ledger).
+- Validation: source-level review only. No local Go test execution; CI status must be checked on the latest commit. Do not mark tests passed until a runner executes them.
+- Next: inspect use reference stack identity/clone edge cases and add regression coverage for referenced containers with multiple descendants; continue resource-element applicability, then CoreAttribute/Structure.
