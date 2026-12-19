@@ -2450,7 +2450,7 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Comparison limitation: this local Inkscape fixture used an external SVG reference; same-document fragment behavior still needs an independent cross-check.
 - Commits: semantic correction `9303122dda9f16149443c94308c8287ad4d6e9a3`; final edge sample alignment `7f551be3c0329d4fc4510e07135b2f9082c42844`.
 - **Status:** test changes committed; independent Inkscape fixture executed; gofmt pending; Go compilation pending; focused Go tests pending; full suite pending; same-document renderer comparison pending; acceptance pending.
-- **Next L2141:** verify default objectBoundingBox primitiveUnits against explicit userSpaceOnUse for feImage and related primitives, then add consolidated regressions.
+- **Next L2141:** verify default userSpaceOnUse primitiveUnits against explicit userSpaceOnUse for feImage and related primitives, then add consolidated regressions.
 ## L2141 — feImage primitiveUnits default and objectBoundingBox regression
 
 - Added `TestSVGFilterFeImagePrimitiveUnitsDefaultAndObjectBoundingBox` to the existing `filter_test.go`; no new test file.
@@ -2465,3 +2465,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added a translated-target equivalence check: translating the filtered target by (3,2) must translate the complete rendered objectBoundingBox primitive result by the same device-space offset. The target remains non-square (8×6), exercising non-uniform object-box dimensions.
 - **Status:** source committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent same-document renderer comparison 0%; acceptance 0%. Runtime-unverified.
 - **Next L2143:** run formatting and Go tests in a Go-capable environment; then compare same-document fragment behavior with Inkscape before treating the assertions as conformance evidence.
+## L2143 — non-uniform target scaling and objectBoundingBox
+
+- Extended the consolidated L2141 regression in `filter_test.go`; no new test file.
+- Added a target transform `scale(1.5 1.25)` to exercise independent X/Y scaling of the non-square object bounding box.
+- Added interior and exterior pixel checks for the percentage-defined feImage primitive subregion. Sample coordinates were chosen from the transformed expected subregion, not its mathematical boundary.
+- **Status:** source committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; same-document independent-renderer comparison 0%; acceptance 0%. Runtime-unverified.
+- **Next L2144:** validate L2141–L2143 with gofmt and focused/full Go tests; independently compare same-document fragment behavior before accepting pixel expectations.
