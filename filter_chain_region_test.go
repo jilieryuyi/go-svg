@@ -434,3 +434,44 @@ func TestSVGFilterResampleCompositeBlendDefaultLinearRGB(t *testing.T) {
 		}
 	}
 }
+
+
+// L2080: exercise the default linearRGB blend with translucent inputs so the
+// premultiplied blend equation and the resulting union alpha are both covered.
+func TestSVGFilterResampleCompositeBlendDefaultLinearRGBAlpha(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
+		<defs><filter id="raster-screen-linear-alpha" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="6" height="4" primitiveUnits="userSpaceOnUse"
+			filterRes="12 8">
+			<feFlood flood-color="#808080" flood-opacity="0.5" x="1" y="1" width="2" height="2" result="first"/>
+			<feFlood flood-color="#808080" flood-opacity="0.5" x="1" y="1" width="2" height="2" result="second"/>
+			<feBlend in="first" in2="second" mode="screen"/>
+		</filter></defs>
+		<rect width="6" height="4" fill="white" filter="url(#raster-screen-linear-alpha)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 6, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(translucent default linearRGB filterRes screen blend): %v", err)
+	}
+
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 6; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 1 && x < 3 && y >= 1 && y < 3 {
+				// For two 50%-alpha 128/255 gray inputs, the premultiplied
+				// linearRGB screen result has alpha 0.75 and straight sRGB
+				// channels approximately 142.
+				if got.A < 190 || got.A > 192 {
+					t.Errorf("default linearRGB screen alpha at (%d,%d) = %d, want approximately 191", x, y, got.A)
+				}
+				for channel, value := range []uint8{got.R, got.G, got.B} {
+					if value < 140 || value > 144 {
+						t.Errorf("default linearRGB translucent screen channel %d at (%d,%d) = %d, want approximately 142", channel, x, y, value)
+					}
+				}
+			} else if got.A != 0 {
+				t.Errorf("pixel outside translucent linearRGB blend region at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+}
