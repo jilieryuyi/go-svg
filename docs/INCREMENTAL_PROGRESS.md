@@ -1536,3 +1536,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
 - Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
+
+
+## L1992 — xMinYMin slice clipping at filterRes Pattern input
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportXMinYMinSlice` in the existing `filter_test.go`.
+- Uses a 12x8 nested viewport and a 6x2 viewBox; `slice` scales the content to 24x8 and anchors it at the viewport's top-left.
+- Compares nested viewport rendering with equivalent 24x8 flattened geometry constrained by an explicit user-space clipPath.
+- Compares every output pixel under positive-filterRes Pattern FillPaint and checks representative pixels immediately outside the viewport remain transparent.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; runtime pixel comparison 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L1993:** cover `preserveAspectRatio="xMaxYMax slice"` and verify the opposite overflow direction and bottom/right anchoring.
+
+### L1992 verification update
+
+- Test source and planning updates are committed remotely. Formatting, compilation, and runtime execution were not available in this edit session; no pass is claimed.
+- Existing GitHub Actions package-loading failure remains non-blocking and is not counted as a test result.
