@@ -2768,3 +2768,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Extended the consolidated zero-node merge rendering test with a downstream `feOffset` that consumes the named result after all conditional merge nodes are excluded. The output must remain transparent.
 - No new test file and no production change. Runtime tests, vet, and independent renderer parity are still pending.
 - **Next L2171:** continue auditing default subregion and clipping interactions for empty named results produced by empty merge, especially when explicit primitive subregion attributes narrow the full default region.
+
+
+## L2171 — empty feMerge explicit primitive-subregion cases
+
+- Confirmed explicit/omitted component resolution in `svgFilterPrimitiveRegion`: omitted x/y/width/height components inherit the input region, so empty `feMerge` must inherit the full filter region from L2167.
+- Added grouped helper coverage for width-only override, explicit region outside the filter region, zero width, and zero height in the existing `filter_test.go`.
+- No production change. Runtime tests, vet, and independent renderer comparison remain pending.
+- **Next L2172:** inspect the renderer's actual pixel clipping for explicit empty-merge subregions and ensure no transparent output can be resurrected by a downstream primitive.
