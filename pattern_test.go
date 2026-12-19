@@ -18258,6 +18258,11 @@ func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
 			stylesheet: `#derived { opacity: 25%; }`,
 			wantAlpha: 64,
 		},
+		{
+			name: "derived stylesheet custom property overrides template opacity",
+			stylesheet: `:root { --derived-alpha: 25%; } #derived { opacity: var(--derived-alpha); }`,
+			wantAlpha: 64,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
