@@ -12223,6 +12223,22 @@ func TestSVGCompositeDefaultOverAndPorterDuffNamedResultChain(t *testing.T) {
 // Source: filter_composite_public_render_pixel_matrix_test.go
 // Each case uses two half-transparent named flood inputs. Expected values
 // follow the Porter-Duff factors or the component-wise arithmetic equation.
+func TestSVGFeCompositeHonorsColorInterpolationFilters(t *testing.T) {
+	tests := []struct { operator, coefficients string; wantLinear, wantSRGB [4]uint8 }{
+		{operator: "over", wantLinear: [4]uint8{188, 0, 137, 192}, wantSRGB: [4]uint8{128, 0, 64, 192}},
+		{operator: "lighter", wantLinear: [4]uint8{188, 0, 188, 255}, wantSRGB: [4]uint8{128, 0, 128, 255}},
+	}
+	for _, tc := range tests { t.Run(tc.operator, func(t *testing.T) {
+		render := func(colorSpace string) [4]uint8 {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><defs><filter id="f"` + colorSpace + `><feFlood flood-color="#ff0000" flood-opacity="0.5" result="source"/><feFlood flood-color="#0000ff" flood-opacity="0.5" result="backdrop"/><feComposite in="source" in2="backdrop" operator="` + tc.operator + `"/></filter></defs><rect width="1" height="1" fill="white" filter="url(#f)"/></svg>`)
+			img, err := Render(svg, Options{Width: 1, Height: 1}); if err != nil { t.Fatalf("Render %s: %v", colorSpace, err) }
+			p := img.RGBAAt(0, 0); return [4]uint8{p.R,p.G,p.B,p.A}
+		}
+		linear, srgb := render(""), render(` color-interpolation-filters="sRGB"`)
+		for ch := range tc.wantLinear { if d:=int(linear[ch])-int(tc.wantLinear[ch]); d < -2 || d > 2 { t.Errorf("default linearRGB channel %d = %d, want %d (+/-2); pixel=%v",ch,linear[ch],tc.wantLinear[ch],linear) }; if d:=int(srgb[ch])-int(tc.wantSRGB[ch]); d < -2 || d > 2 { t.Errorf("explicit sRGB channel %d = %d, want %d (+/-2); pixel=%v",ch,srgb[ch],tc.wantSRGB[ch],srgb) } }
+	}) }
+}
+
 func TestSVGFeCompositeAllOperatorsPublicRenderPixelMatrix(t *testing.T) {
 	tests := []struct {
 		operator string
