@@ -20958,3 +20958,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Added a public render regression for default linearRGB versus explicit sRGB matrix processing. Test commit: `453ffe91d4983640d7bc092fd830a329d0958821`.
 - Runtime verification pending.
+
+
+### feComposite color-space regression — 2026-12-20
+
+- Added render-level coverage for `over` and `lighter` in default linearRGB and explicit sRGB. Test commits: `53526820b5f90513575b959f6d94b8cbecc50a34`, `f78d18ea91e9a6f035bc7749a85173817561fb2c`.
+- Runtime verification pending; next audit arithmetic operator's component-wise semantics and transparent RGB preservation.
