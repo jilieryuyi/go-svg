@@ -14311,3 +14311,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Retain positive-filterRes Pattern FillPaint and objectBoundingBox Pattern content; check full pixel equality and transparent exterior samples.
 - Test location: existing `filter_test.go`.
 - **Coverage status:** plan 100%; regression authoring 0%; gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No conformance claim before execution.
+
+
+### L1998 progress update
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportTransformListComposition` in the existing `filter_test.go`.
+- Covers ancestor transform-list composition around a negative-origin `preserveAspectRatio="none"` nested viewport, positive-filterRes Pattern FillPaint, objectBoundingBox Pattern content, complete pixel comparison with flattened geometry, visible paint, and transparent exterior samples.
+- **Coverage status:** regression authoring 100% (source committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
