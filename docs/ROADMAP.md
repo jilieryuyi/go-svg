@@ -20952,3 +20952,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - Verified existing clamp/premultiplication order and added a grouped pixel test for negative and oversized matrix outputs. Commit: `87bda2a91a9afbcc858379505ca306f247cf07f5`.
 - Runtime verification pending.
+
+
+### feColorMatrix color-space regression — 2026-12-20
+
+- Added a public render regression for default linearRGB versus explicit sRGB matrix processing. Test commit: `453ffe91d4983640d7bc092fd830a329d0958821`.
+- Runtime verification pending.
