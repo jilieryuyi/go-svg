@@ -54662,8 +54662,15 @@ func TestMorphologyRGBAWithNonOriginBoundsMatchesTranslatedImage(t *testing.T) {
 		t.Run(operator.name, func(t *testing.T) {
 			origin := image.NewRGBA(image.Rect(0, 0, 7, 6))
 			offset := image.NewRGBA(image.Rect(5, 7, 12, 13))
-			origin.SetRGBA(3, 2, color.RGBA{R: 180, G: 90, B: 45, A: 220})
-			offset.SetRGBA(8, 9, color.RGBA{R: 180, G: 90, B: 45, A: 220})
+			for y := 0; y < origin.Bounds().Dy(); y++ {
+				for x := 0; x < origin.Bounds().Dx(); x++ {
+					base := color.RGBA{R: 80, G: 60, B: 40, A: 180}
+					origin.SetRGBA(x, y, base)
+					offset.SetRGBA(x+5, y+7, base)
+				}
+			}
+			origin.SetRGBA(3, 2, color.RGBA{R: 180, G: 140, B: 100, A: 240})
+			offset.SetRGBA(8, 9, color.RGBA{R: 180, G: 140, B: 100, A: 240})
 
 			originOut, originTmp := image.NewRGBA(origin.Bounds()), image.NewRGBA(origin.Bounds())
 			offsetOut, offsetTmp := image.NewRGBA(offset.Bounds()), image.NewRGBA(offset.Bounds())
