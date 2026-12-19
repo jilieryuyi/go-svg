@@ -2832,7 +2832,7 @@ func TestCSSLanguagePseudoClassInheritanceAndSubtagBoundaries(t *testing.T) {
 		{name: "ancestor language exact", node: inherited, argument: "en-US", want: true},
 		{name: "ancestor language prefix", node: inherited, argument: "en", want: true},
 		{name: "explicit wildcard prefix", node: inherited, argument: "EN-*", want: true},
-		{name: "case insensitive quoted argument", node: inherited, argument: `"En-uS"`, want: true},
+		{name: "case insensitive quoted argument", node: inherited, argument: "\"En-uS\"", want: true},
 		{name: "subtag boundary rejects longer token", node: inherited, argument: "eng", want: false},
 		{name: "subtag boundary rejects different region", node: inherited, argument: "en-GB", want: false},
 		{name: "nearest declaration overrides ancestor", node: overridden, argument: "fr", want: true},
