@@ -998,3 +998,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No production change was made because source tracing shows the existing cascade path resolves the winning variable declaration before the property-specific parser falls back to the inherited style. The new regression is intended to lock that behavior down.
 
 **Progress:** normative review 100%; source-path audit 100%; regression authored 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
+
+## L1898 — stroke-dasharray custom-property cycles
+
+- Audited `cssCustomPropertyDependencyCycle`: it traverses every `var()` dependency, including references inside fallback branches, and marks cyclic custom properties invalid.
+- Audited `resolveCSSVariablesWithStack`: it rejects unresolved/cyclic references, applies the consuming `var()` fallback, and recursively resolves nested fallback expressions.
+- Added `TestSVGStrokeDashArrayCustomPropertyCyclesAndNestedFallbacks` to the existing `paint_test.go`.
+- Cases cover mutual dependency cycles with an outer fallback; a self-reference in a fallback branch that invalidates an otherwise available primary dependency; and nested fallbacks when successive primary variables are missing.
+- No production change was made because the source path already implements the expected cycle graph and recursive fallback behavior.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
