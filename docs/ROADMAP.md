@@ -19757,3 +19757,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Use child geometry extending beyond the viewBox to make scaling and viewport clipping visible in the raster.
 - Next validate alignment keywords and meet letterboxing offsets independently.
 - Runtime validation and independent SVG renderer comparison are required before acceptance.
+
+
+### L2034 — nested SVG preserveAspectRatio meet alignment
+
+- Add grouped raster checks for horizontal letterboxing with xMin/xMid/xMax and vertical letterboxing with YMin/YMid/YMax.
+- Use non-zero viewBox origins; assert paint inside the aligned content region and transparency in the corresponding letterbox.
+- Keep all cases in `engine_viewport_test.go` and compare against an independent SVG renderer before acceptance.
+- Next L2035 covers non-centered `slice` alignment and all viewport clipping edges.
