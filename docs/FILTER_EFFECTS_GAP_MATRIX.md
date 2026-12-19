@@ -267,3 +267,10 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Added grouped tests for matrix coefficients ±100, a large hue angle, and saturate endpoints/out-of-range values in existing `filter_test.go`.
 - Commits: `10cb325ddbec3ad2948e88b8d6c4e1033a12dd4c` (implementation), `a8ca8826e79062aa433ab74eedab99f4af2bd959` (tests). Runtime tests, vet/race, and renderer parity remain pending.
 - References: https://www.w3.org/TR/SVG11/filters.html ; https://www.w3.org/TR/filter-effects/#element-attrdef-fecolormatrix-values
+
+
+## L2197 — feColorMatrix output-channel clamping regression (2026-12-20)
+
+- Audited the pixel path: input RGB is unpremultiplied before the 4x5 matrix, each output component including alpha is clamped to [0,1], and RGB is premultiplied by the resulting alpha before byte conversion. The implementation already follows this ordering.
+- Added a consolidated direct pixel regression to `filter_test.go` covering negative green output and red/blue outputs above 1, with exact expected channel clamping.
+- Test commit: `87bda2a91a9afbcc858379505ca306f247cf07f5`. Runtime Go tests/vet/race and independent-renderer parity remain pending.
