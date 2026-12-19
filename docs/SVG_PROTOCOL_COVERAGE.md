@@ -13665,3 +13665,15 @@ Evidence: gradient.go computedGradientStopRGBA, computedGradientStopColor, compu
 - [ ] Compare with an independent browser, including actual rendered gradient output.
 
 Evidence: paint_test.go, TestSVGGradientStopLayerRollbackAndCurrentColor and TestSVGGradientStopExplicitInheritUsesTemplateHostBoundary. Tests are authored but not executed; browser verification and formal acceptance remain pending.
+
+
+### L1910 — Filter flood/lighting property audit
+
+- [x] Reconfirm property applies-to constraints for lighting-color and flood-color/flood-opacity.
+- [x] Trace feFlood and feDropShadow consumers: flood color goes through computedSVGFilterFloodColor; flood opacity goes through nodeProperty and parseFilterAlphaValue, then feFlood clamps at render time.
+- [x] Confirm nodeProperty delegates to styleProperty, whose ordinary selection collapses cascade candidates before downstream substitution; this path does not itself preserve cascade metadata for a var()-generated revert-layer.
+- [ ] Inspect the complete computedSVGFilterFloodColor implementation and locate the lighting primitive's final color consumer.
+- [ ] Prove a rendered regression for flood and/or lighting CSS-wide keywords before implementing a resolver.
+- [ ] Execute focused filter tests and browser comparison.
+
+Evidence: engine.go, svg11PropertyAppliesTo, styleProperty, and nodeProperty; filter.go, feFlood/feDropShadow validation and execution branches. Source-level risk identified; exact color computation and lighting end-to-end trace incomplete. No implementation or test change in this pass; runtime verification pending.
