@@ -2476,3 +2476,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - L2143 follow-up review: corrected the non-uniform-scale pixel samples to lie strictly inside/outside the transformed primitive subregion (rather than sampling its boundary). This is a test-fixture correction only; runtime validation remains pending.
 
 - L2143 geometry recheck: exterior Y sample moved to y=11 so it lies beyond the transformed objectBoundingBox primitive subregion; previous y=10 could be inside after target scaling. This remains source-only until Go execution.
+
+## L2144 — percent-encoded UTF-8 feImage integration
+
+- Added an end-to-end `Render` regression in the existing `filter_test.go`: an `feImage href="#caf%C3%A9"` resolves an element whose ID contains UTF-8 (`café`) and verifies the rendered pixel.
+- Complements the existing fragment-decoder unit test by exercising document ID lookup, href decoding, fragment rendering, and final filter output together.
+- No new test file created.
+- **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified.
+- **Next L2145:** validate L2141–L2144 in a Go-capable environment, then compare UTF-8 fragment rendering with an independent SVG renderer.
