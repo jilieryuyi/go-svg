@@ -15363,3 +15363,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Corrected Pattern opacity to use the shared computed opacity cascade rather than reading only the raw presentation attribute. The computed Pattern opacity is stored separately from child content style and composited once at paint-server level.
 - Added grouped coverage to existing `pattern_test.go` for presentation-attribute opacity, inline override, stylesheet override, and custom-property percentage.
 - Runtime execution, gofmt, vet, race, and independent renderer comparison remain pending. This closes a source-identified cascade defect but does not close Pattern acceptance or establish overall SVG conformance.
+
+
+
+## L2160 — Pattern opacity cascade edge cases
+
+- Extended existing Pattern opacity regression coverage for important stylesheet precedence, `initial`, `unset`, and `revert-layer` fallback to presentation-attribute opacity.
+- Tests are authored but not executed. Pattern acceptance remains open; this does not constitute SVG conformance acceptance.
