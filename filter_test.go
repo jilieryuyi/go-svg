@@ -23066,6 +23066,76 @@ func TestSVGFilterLightingImplicitKernelUnitsUseFilterResMapping(t *testing.T) {
 }
 
 
+func TestSVGFilterLightingLatticeSurfaceNormalUsesLatticeNeighbors(t *testing.T) {
+	source := image.NewRGBA(image.Rect(4, -2, 12, 6))
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			source.Pix[source.PixOffset(x, y)+3] = byte((x-source.Bounds().Min.X)*21 + (y-source.Bounds().Min.Y)*13)
+		}
+	}
+	identityLattice, err := newSVGFilterLightingSamplingLattice(source.Bounds(), identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	identityHeight := image.NewRGBA(identityLattice.bounds)
+	if err := resampleSVGFilterLightingHeightMap(identityHeight, source, identityLattice); err != nil {
+		t.Fatal(err)
+	}
+	for y := identityHeight.Bounds().Min.Y; y < identityHeight.Bounds().Max.Y; y++ {
+		for x := identityHeight.Bounds().Min.X; x < identityHeight.Bounds().Max.X; x++ {
+			got, err := svgFilterLightingLatticeSurfaceNormal(identityHeight, x, y, 1, identityLattice)
+			if err != nil {
+				t.Fatalf("identity lattice normal at (%d,%d): %v", x, y, err)
+			}
+			want, err := svgFilterSurfaceNormalForTransform(identityHeight, x, y, 1, 1, 1, identity())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(got.x-want.x) > 1e-10 || math.Abs(got.y-want.y) > 1e-10 || math.Abs(got.z-want.z) > 1e-10 {
+				t.Fatalf("identity lattice normal at (%d,%d) = %+v, want %+v", x, y, got, want)
+			}
+		}
+	}
+
+	affine := matrix{a: 0.8, b: 0.35, c: -0.25, d: 1.1}
+	lattice, err := newSVGFilterLightingSamplingLattice(source.Bounds(), affine, 0.75, 1.4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	heightMap := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterLightingHeightMap(heightMap, source, lattice); err != nil {
+		t.Fatal(err)
+	}
+	for y := heightMap.Bounds().Min.Y; y < heightMap.Bounds().Max.Y; y++ {
+		for x := heightMap.Bounds().Min.X; x < heightMap.Bounds().Max.X; x++ {
+			normal, err := svgFilterLightingLatticeSurfaceNormal(heightMap, x, y, 1, lattice)
+			if err != nil {
+				t.Fatalf("affine lattice normal at (%d,%d): %v", x, y, err)
+			}
+			if !finiteMatrixValue(normal.x) || !finiteMatrixValue(normal.y) || !finiteMatrixValue(normal.z) ||
+				math.Abs(normal.length()-1) > 1e-10 || normal.z <= 0 {
+				t.Fatalf("invalid affine lattice normal at (%d,%d): %+v", x, y, normal)
+			}
+		}
+	}
+}
+
+func TestSVGFilterLightingLatticeSurfaceNormalRejectsMismatchedGeometry(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 3, 3))
+	lattice, err := newSVGFilterLightingSamplingLattice(src.Bounds(), identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svgFilterLightingLatticeSurfaceNormal(src, 0, 0, 1, svgFilterLightingSamplingLattice{}); err == nil {
+		t.Fatal("expected empty lattice geometry to be rejected")
+	}
+	if _, err := svgFilterLightingLatticeSurfaceNormal(src, 0, 0, 1, svgFilterLightingSamplingLattice{
+		bounds: lattice.bounds, latticeToRaster: matrix{a: 1, d: 1},
+	}); err != nil {
+		t.Fatalf("valid identity lattice normal: %v", err)
+	}
+}
+
 func TestSVGFilterLightingHeightMapResamplingUsesAffinePixelCenters(t *testing.T) {
 	source := image.NewRGBA(image.Rect(-3, 5, 2, 9))
 	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
