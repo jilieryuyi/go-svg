@@ -286,11 +286,7 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 		if parseErr != nil { return result, parseErr }
 		result.light.values[key] = value
 	}
-	if light.name == "feDistantLight" {
-		if result.light.values["elevation"] < -90 || result.light.values["elevation"] > 90 {
-			return result, fmt.Errorf("SVG feDistantLight elevation must be between -90 and 90")
-		}
-	} else if light.name == "feSpotLight" {
+	if light.name == "feSpotLight" {
 		if raw, specified := light.attrs["limitingConeAngle"]; specified {
 			if strings.TrimSpace(raw) == "" {
 				return result, fmt.Errorf("invalid SVG feSpotLight limitingConeAngle %q", raw)
