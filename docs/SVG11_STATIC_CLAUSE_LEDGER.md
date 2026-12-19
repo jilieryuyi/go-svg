@@ -5132,3 +5132,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Source implementation/review: complete for the current URI-1 slice. Runtime validation, gofmt/compiler, focused/full tests, vet, race/resource-budget checks, independent browser/WPT comparison, and clause acceptance: unverified / 0%. No clause status or protocol coverage percentage is advanced.
 - Exact source HEAD inspected before this ledger update: f7b312b152d2af46d1fcfd9d215c1796f4987092. Push Actions #17827 (ID 50541911973) was pending with no jobs and zero reported checks. This is an execution-capacity gap, not a passing result or a reproduced source defect.
 - Next: finish the remaining repository-wide reference-consumer bypass audit; when a runner is available, execute grouped URI/Gradient/Pattern tests and full Go validation. Keep tests consolidated in existing module files; external resource loading remains disabled.
+
+
+## L2250 — URI reserved-escape boundary regression and exact-main CI (2026-12-20)
+
+- Current main HEAD at source checkpoint: `b5f4d17ae6ee60a7de7468d836351a11425a69f9`; branch inventory contains only `main`.
+- Existing `reference_test.go` now additionally tests reserved escape hex-case equivalence, ensures an escaped slash is not decoded into a path separator, and preserves the distinction between an absent query and an empty query marker.
+- A standalone Go 1.23.2 micro-check of the URI identity helper passed the expected equivalence matrix. This is not execution of the repository package; repository compilation, gofmt, focused/full tests, vet, race/resource checks, and independent browser/WPT comparison remain unverified.
+- Exact-head Actions run #17842 (ID `50549559203`) is pending with zero jobs exposed. #17841 and #17839 were cancelled before jobs appeared. Workflow still runs `go test ./...` and `go vet ./...` (Vet with `if: always()`) and uploads diagnostics. No failure log exists; do not label this a source failure or a pass.
+- No SVG 1.1 clause status or protocol coverage percentage changes. Next work returns to Filter Effects clause/primitive/attribute acceptance and concrete implementation gaps, with related tests grouped in existing module test files.
