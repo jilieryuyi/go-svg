@@ -10726,7 +10726,8 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	// its shadow-tree instance is rendered; bypass only the target's own test.
 	// Descendants still undergo their own conditional-processing tests.
 	referencedUseTarget := n.attrs["id"] != "" && useStack[n.attrs["id"]]
-	if !referencedUseTarget && !conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
+	if !referencedUseTarget && conditionalProcessingAppliesToDirectRendering(n) &&
+		!conditionalProcessingMatches(n, budget.preferredLanguages) { return nil }
 	if !m.finite() { return fmt.Errorf("%w: non-finite parent transform", ErrUnsupportedTransform) }
 	if svgNodeDisplayNone(n, parent) { return nil }
 	raw,_:=styleProperty(n,"clip-path")
@@ -12185,15 +12186,31 @@ func requiredFeaturesSupported(value string, supported map[string]struct{}) bool
 	return true
 }
 
-// conditionalProcessingMatches applies the SVG conditional-processing tests
-// to any element. Unsupported feature and extension requirements make an
-// element ineligible; switch traversal then continues to its next child.
+// conditionalProcessingMatches evaluates the three SVG 1.1 conditional
+// processing tests. It is used unconditionally for direct children selected
+// by <switch>; ordinary rendering must additionally check the element's
+// applicability via conditionalProcessingAppliesToDirectRendering.
 func conditionalProcessingMatches(n *svgNode, preferred []string) bool {
 	if n == nil { return false }
 	if value, present := n.attrs["requiredFeatures"]; present && !requiredFeaturesSupported(value, nil) { return false }
 	if value, present := n.attrs["requiredExtensions"]; present && !requiredExtensionsSupported(value, nil) { return false }
 	if value, present := n.attrs["systemLanguage"]; present && !systemLanguageMatches(value, preferred) { return false }
 	return true
+}
+
+// conditionalProcessingAppliesToDirectRendering follows SVG 1.1 §5.8.1.
+// These attributes affect the listed text/link/foreignObject elements, but
+// have no effect on ordinary shape/container elements or resource containers
+// such as mask, clipPath and pattern. <switch> performs its own tests on each
+// direct child regardless of the child's element name.
+func conditionalProcessingAppliesToDirectRendering(n *svgNode) bool {
+	if n == nil { return false }
+	switch n.name {
+	case "a", "altGlyph", "foreignObject", "textPath", "tref", "tspan":
+		return true
+	default:
+		return false
+	}
 }
 
  // foreignObjectViewportGeometry resolves the element's SVG geometry in the
