@@ -3915,3 +3915,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The test asserts `Render` returns `ErrUnsupportedTransform`, verifying the public SVG path propagates the kernel limitation rather than only checking the internal radius helper.
 - Commit: `cba3c177ef37d75d5195a2f1e26b7e9e22e754ae`. No new test file created.
 - Validation: authored, not executed. CI for the preceding morphology contract/doc commits remains pending or cancelled; this test is not accepted until a current-head run executes.
+
+
+### L1974 — feMorphology explicit-empty radius validation (2026-12-20)
+
+- Extended the existing `TestSVGFilterMorphologyRejectsInvalidParameters` SVG-render regression with explicitly empty and whitespace-only `radius` attributes. Omitted radius remains a distinct valid default; explicit empty values must fail.
+- This closes the attribute-presence distinction at the SVG input boundary without creating another test file.
+- Commit: `7496c247c4a1d79755d93ecd3c03de0126013e72`.
+- Validation: authored, not executed; CI has not provided an executable job for the current commits.
