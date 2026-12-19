@@ -1695,3 +1695,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2028:** test transform-origin keyword and length forms against equivalent percentage coordinates on the same viewBox reference box, then continue ClipPath transform/resource composition.
 
+
+
+## L2028 — viewBox transform-origin keyword and length equivalence
+
+- Added `TestClipPathDefaultViewBoxTransformOriginKeywordAndLengthEquivalence` to the existing `engine_viewport_test.go`.
+- Compares percentage, keyword, and length forms of the same transform origin under a non-zero viewBox, using full-raster equality.
+- **Status:** regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2029:** cover ClipPath transform composition with nested Group transforms, including transform order and non-uniform scaling.
+
