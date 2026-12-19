@@ -7467,7 +7467,11 @@ func resolveSVGOpacityCascade(n *svgNode, key string, parent svgStyle) (string, 
 // resolveSVGColorInterpolationFiltersCascade retains author-layer metadata
 // until var() substitution is complete, including CSS-wide rollback keywords.
 func resolveSVGColorInterpolationFiltersCascade(n *svgNode, parent svgStyle) (string, bool) {
-	if n == nil || !svg11PropertyAppliesTo(n, "color-interpolation-filters") {
+	// The filter resource root is retained as an inheritance host by the
+	// renderer: existing filter-level declarations feed every primitive unless
+	// a primitive overrides them. Keep that host value in the same cascade
+	// resolver even though the property primarily applies to primitives.
+	if n == nil || (n.name != "filter" && !svg11PropertyAppliesTo(n, "color-interpolation-filters")) {
 		return "", false
 	}
 	valid := func(raw string) bool {
@@ -7486,7 +7490,7 @@ func resolveSVGColorInterpolationFiltersCascade(n *svgNode, parent svgStyle) (st
 		}
 	}
 	if hint, exists := n.attrs["color-interpolation-filters"]; exists &&
-		svgPresentationAttributeApplies(n, "color-interpolation-filters") && valid(hint) {
+		(n.name == "filter" || svgPresentationAttributeApplies(n, "color-interpolation-filters")) && valid(hint) {
 		kept = append(kept, cssCascadeCandidate{value: hint, layer: "\x00presentation", layerRank: -1})
 	}
 	winner, ok := resolveCSSCascadeCandidates(kept, func(raw string) (string, bool) {
