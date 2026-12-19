@@ -15856,3 +15856,16 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Reconciled the README filter primitive list with source dispatch/validation and added `feDiffuseLighting`, `feSpecularLighting`, `feDistantLight`, `fePointLight`, and `feSpotLight` to the documented supported inventory.
 - Documentation commit: c3450d5d230795d2588d49801c2342a39c0b4ac0. No implementation or test change; no coverage percentage or acceptance status change.
+
+
+## 2026-12-20 — L2224 URI-1 planning and exact-main CI gate
+
+- **Branch:** `main` only. **Inspected HEAD:** `939912e10d38fb8b2a56eab4520edfe14e68b4e7`.
+- **Protocol priority:** continue SVG 1.1 clause-by-clause coverage first; do not infer 100% from implementation size or the number of tests. Keep SVG 1.1 and SVG 2 profile differences explicit.
+- **Current clause checkpoint:** ConditionalProcessing §§5.8.1–5.8.6 has source/test traceability, but runtime acceptance remains unverified. CoreAttribute/Structure audit has begun; namespace and local-fragment behavior have existing evidence, while XML Base inheritance/resolution, xml:space text semantics, DTD profile, and full use/shadow-tree semantics remain open.
+- **Next bounded implementation stage:** URI-1, following the staged contract in `docs/ENGINE_DESIGN.md`: add optional absolute `Options.BaseURI`, validate it deterministically, compute inherited effective bases from expanded-name `xml:base`, classify/resolve URI references without I/O, preserve empty-BaseURI standalone `#id` compatibility, and decode fragments exactly once. URI-2 consumer migration and URI-3 external loading are separate stages; no implicit network/filesystem access.
+- **URI-1 plan status:** design **100%**; API implementation **0%**; focused regression authoring **0%**; runtime verification **0%**; independent renderer verification **0%**; acceptance **0%**. These are stage-local statuses, not an overall SVG coverage percentage.
+- **Test organization:** add URI tests to existing `reference_test.go` and `xml_test.go`; do not create a new test file. Keep implementation grouped in existing parser/reference modules where practical.
+- **CI gate at this checkpoint:** exact-HEAD Go push run #17763 (ID `50539306546`) is pending and its Jobs endpoint returns an empty list. Earlier recent push runs #17749–#17762 were cancelled without jobs. The workflow still contains `go test ./...` followed by `go vet ./...`; no test/vet step has executed and no failure log exists. This is runner/queue unavailability, not a reproduced source failure and not a pass.
+- **Validation policy:** do not mark authored tests accepted or increase protocol coverage until executable CI/local evidence exists. Recheck the exact current HEAD's Actions run before and after the next bounded change; once a job appears, inspect its failed step/log and fix only demonstrated defects. Do not weaken CI or repeatedly add unexecuted regression batches.
+- **No code change or conformance percentage increase is claimed by this checkpoint.**
