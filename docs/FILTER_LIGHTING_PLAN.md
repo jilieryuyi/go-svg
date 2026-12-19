@@ -987,3 +987,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Reconciled the Lighting parser and tests against two distinct normative profiles. SVG 1.1 §15.14 treats non-positive `kernelUnitLength` as an error; Filter Effects Module Level 1 §9.10 specifies fallback to the default interval.
 - Current parser and grouped `filter_test.go` rejection cases implement the SVG 1.1 baseline. Kept this behavior and corrected the earlier L2190 matrix note; no profile switch is silently inferred from the document.
 - **Status:** source/profile consistency restored; runtime execution and renderer parity remain pending.
+
+
+## L37 — Restore manually triggerable CI verification (2026-12-20)
+
+- Re-audited .github/workflows/go.yml: the workflow already has same-ref concurrency with cancel-in-progress=false, Go test and vet steps, and diagnostic artifact upload. No workflow syntax or test-command defect is evidenced by the available run records.
+- The GitHub Actions API continues to report recent push runs as pending/cancelled with no job records. This is runner/queue availability evidence only; it is not a source test failure. With concurrency enabled, only one run may be pending for a concurrency group; a newer pending run can supersede an older pending run even when cancel-in-progress is false. Avoid producing multiple documentation-only commits while waiting for the runner.
+- Added workflow_dispatch so a maintainer can manually start the same Go test/vet workflow after queue availability recovers. Kept the existing test and vet commands, permissions, and concurrency behavior unchanged; added a 30-minute job timeout.
+- **Status:** manual trigger and timeout guard authored; this commit's Actions run must still be inspected. No Go test/vet pass is claimed. Lighting runtime and independent-renderer acceptance remain open.

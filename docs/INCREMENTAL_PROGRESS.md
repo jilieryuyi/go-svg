@@ -3430,3 +3430,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Recomputed the arithmetic fixture against filterByte: it uses math.Round, so 127.5-80 rounds to 48 and 127.5-100 rounds to 28. Corrected the expected pixel from [47,108,118,27] to [48,108,118,28]. This is a test expectation correction, not a production-code change.
 - Correction commit: cd484ff8189120775c0222deb71703b1cb76b9ca.
 - CI remains pending with no jobs exposed on run #17623; this test correction itself has not yet been executed.
+
+
+## 2026-12-20 — L37 CI recovery checkpoint
+
+- Added a manual `workflow_dispatch` trigger and a 30-minute job timeout to the existing Go workflow. Existing `go test ./...`, `go vet ./...`, permissions, and same-ref concurrency remain unchanged.
+- Recent Actions records have pending/cancelled conclusions with empty job lists. The evidence points to unavailable runner/queue execution, not a reproduced Go failure. The latest pending run is the only useful candidate to await; repeated pushes can supersede an older pending run in the same concurrency group.
+- Runtime execution, vet, race, and independent SVG renderer comparison remain unverified. No coverage acceptance percentage is increased.
