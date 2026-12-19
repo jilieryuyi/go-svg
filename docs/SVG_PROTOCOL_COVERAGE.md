@@ -13290,3 +13290,16 @@ Protocol acceptance remains pending runtime validation.
 - [ ] Review valid percent-encoded local fragments separately.
 
 Protocol acceptance remains pending runtime validation.
+
+
+
+### percent-encoded local <use> fragments (L1879)
+
+- [ ] Verify literal UTF-8 and percent-encoded UTF-8 fragments resolve to the same local ID.
+- [ ] Reject percent-encoded byte sequences that are not valid UTF-8.
+- [ ] Keep external-document URLs and malformed percent escapes rejected.
+- [ ] Consolidate cases in the existing `use_test.go` module.
+- [ ] Execute focused L1879 Go regression.
+- [ ] Compare literal and encoded fragment behavior with an independent SVG browser.
+
+Protocol acceptance remains pending runtime validation.
