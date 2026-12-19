@@ -1912,3 +1912,19 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+
+## L2056 — GaussianBlur primitive subregion hard clipping
+
+- Added `TestGaussianBlurPrimitiveSubregionHardClipWithinFilterRegion` to the existing `engine_viewport_test.go`.
+- Uses a fixed, larger userSpaceOnUse Filter region and independently varies the `feGaussianBlur` primitive's `x/y/width/height` hard-clipping subregion.
+- Verifies that changing `stdDeviation` changes pixels only inside a fixed primitive subregion, widening only the primitive subregion changes the raster, and output never escapes the enclosing Filter region.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2057:** verify primitive subregion defaults and unions for a linear primitive chain, including explicit versus implicit `in/result` references and clipping propagation between consecutive primitives.
+
+
+### L2056 verification update
+
+- Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
