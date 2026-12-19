@@ -15050,3 +15050,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a public-Render integration test in the existing `filter_test.go` combining a parent-transformed nested SVG viewport clip, a legacy `clip:rect()`, and a filter attached to the nested SVG.
 - Assertions cover opaque output inside the intersection and transparent output outside each clip. This fills an integration-coverage gap between existing viewport-only and filtered legacy-clip-only cases.
 - **Evidence state:** source authored and committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance are pending. Not Accepted.
+
+
+## L2120 — Negative fractional Filter regions and negative-origin viewport intersection
+
+- Added two cases to the existing `TestSVGFilterRegionTransformedFractionalEdgesUseOutwardRasterBounds` table.
+- Coverage includes a wholly negative fractional filter rectangle and a negative fractional rectangle clipped by a viewport with negative origin; expected bounds explicitly exercise floor/ceil and rectangle intersection.
+- No new test file.
+- **Evidence state:** test source authored and committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance remain pending. Not Accepted.
