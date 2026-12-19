@@ -18721,3 +18721,9 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Asserted the render returns an error and restores active reference scopes and temporary surface accounting.
 - Kept the test in the existing `marker_test.go` file.
 - Runtime execution remains pending.
+
+
+## SVG protocol progress — Filter reference-scope cleanup and retry (L1884)
+- Strengthened the existing unresolved `feImage` failure/retry regression to check the render-wide active reference-scope counter in addition to Filter/use/clip stacks and temporary pixel accounting.
+- The test repairs the unresolved target and retries with the same render state, confirming the expected post-call baseline in both paths.
+- Kept the test in the existing `filter_test.go` file; runtime execution remains pending.
