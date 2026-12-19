@@ -4318,3 +4318,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: when all primitive subregion components are omitted, the primitive's default subregion is derived from its input subregion(s); built-in inputs such as SourceGraphic use the enclosing Filter region. The resolved region is clipped to the Filter region.
 - Added a regression covering narrowed prior-result input, built-in input, boundary intersection, and empty input. Existing L573-L575 coverage addresses independently omitted components.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2060 — Multi-input primitive default-region unions
+
+- Clause focus: for two-input primitives, omitted `in` resolves to CURRENT and omitted `in2` resolves to SourceGraphic; the default primitive subregion is the union of both input subregions, clipped to the enclosing Filter region. Explicit named inputs contribute their own producer regions, including defined-empty regions.
+- Added a regression for both omitted slots, mixed defaults, disjoint named operands, Filter-boundary clipping, and empty operand combinations.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
