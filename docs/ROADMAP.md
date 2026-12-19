@@ -19635,7 +19635,7 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 - **Plan:** cover `scale(2 1)` and `skewX(30)` on an ancestor of a nested SVG. For each transform, compare visible and hidden overflow at transformed exterior/interior samples.
 - Keep the cases consolidated in `engine_viewport_test.go`; no additional test file. Pixel samples are chosen from output pixel centers and checked against the inverse-mapped viewport geometry.
-- **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+- **Status:** source authored and committed; formatting and dedicated runtime remain unverified. The push workflow was triggered, but its `go test ./...` and `go vet ./...` steps stopped before package tests because `cmd/svg2image/main.go` imports the unresolved module `github.com/jilieryuyi/svg2image`. Per project instruction, this pre-existing CI/module issue is recorded but not treated as a development blocker; independent-renderer comparison and acceptance remain pending.
 
 
 ### L2007 — nested viewport overflow intersected with child clipPath
