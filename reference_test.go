@@ -1089,6 +1089,27 @@ func TestClassifyURIReferenceNormalizesDocumentIdentity(t *testing.T) {
 			want: uriReferenceLocalFragment,
 		},
 		{
+			name: "reserved escape hex digits are case insensitive",
+			raw: "https://example.test/docs/a%2fb.svg#shape",
+			base: "https://example.test/docs/a%2Fb.svg",
+			document: "https://example.test/docs/a%2Fb.svg",
+			want: uriReferenceLocalFragment,
+		},
+		{
+			name: "reserved escaped slash is not a path separator",
+			raw: "https://example.test/docs/a%2Fb.svg#shape",
+			base: "https://example.test/docs/a/b.svg",
+			document: "https://example.test/docs/a/b.svg",
+			want: uriReferenceExternal,
+		},
+		{
+			name: "empty query marker remains significant",
+			raw: "https://example.test/docs/main.svg?#shape",
+			base: "https://example.test/docs/main.svg",
+			document: "https://example.test/docs/main.svg",
+			want: uriReferenceExternal,
+		},
+		{
 			name: "different explicit port remains external",
 			raw: "https://example.test:8443/docs/main.svg#shape",
 			base: "https://example.test/docs/main.svg",
