@@ -5024,3 +5024,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - The expected opaque-red result is authored but unexecuted. No claim is made about runtime correctness or independent SVG renderer interoperability.
 - **Evidence state:** implementation source review and regression authoring only; gofmt, focused/full Go tests, vet/race, and independent-renderer comparison remain pending. No acceptance percentage is increased.
 - **Next:** execute this fixture and the existing arithmetic/ColorMatrix/ComponentTransfer group, then compare output in an independent renderer.
+
+
+## L2238 — CI workflow and execution gate audit (2026-12-20)
+
+- Inspected active `.github/workflows/go.yml`: main push/PR triggers and manual dispatch are declared; job runs on `ubuntu-latest`, with `go test ./...` and `go vet ./...` plus diagnostics artifact upload. Workflow concurrency explicitly sets `cancel-in-progress: false`.
+- L48 code-test push run #17725 was cancelled with zero jobs. The following documentation push run #17728 was still pending with zero jobs at recheck. No Test/Vet logs exist, so there is no source-level failure to fix and no passing evidence.
+- The workflow configuration inspection did not establish a repository-side cause for the runner cancellations. This session has no workflow-dispatch write action; do not imply a manual retry occurred.
+- **Status:** CI execution gate blocked; arithmetic ColorMatrix/ComponentTransfer public Render fixture remains unexecuted; SVG 1.1 clause acceptance and coverage percentage unchanged.
+- **Next:** obtain a real runner/job, review exact logs, and only then fix code or update acceptance. Avoid adding further unexecuted assertions until the current fixture is run.
