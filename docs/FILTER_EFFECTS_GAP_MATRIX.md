@@ -414,3 +414,6 @@ L2226 update (2026-12-20): added `TestMorphologyTwoDimensionalFiniteSurfaceCorne
 
 
 L2227 update (2026-12-20): added `TestTileFilterSurfacePreservesPhaseAcrossNegativeDestinationBounds` to the consolidated `filter_test.go`. Unlike the existing non-origin-source test, the destination now also has negative coordinates; the 2×6 source tile contains distinct colors on both rows and transparent gaps. Every destination pixel is compared against independently calculated positive-modulo source coordinates. This locks phase for negative destination origins and vertical repetition without changing production code. Authored only; execution and independent renderer comparison remain pending.
+
+
+L2228 update (2026-12-20): added `TestTileFilterSurfaceClipsRequestedSourceRegionBeforeTiling` in the existing `filter_test.go`. The requested source rectangle extends beyond all four source bounds; the test independently intersects it with the finite source surface, then checks periodic x/y sampling across a negative-origin destination against that clipped rectangle. Authored/source-reviewed only; no test execution or renderer comparison is claimed.

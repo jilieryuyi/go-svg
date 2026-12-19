@@ -54998,3 +54998,40 @@ func TestTileFilterSurfacePreservesPhaseAcrossNegativeDestinationBounds(t *testi
 		}
 	}
 }
+
+
+// L2228: tile input regions are clipped to the finite source surface before
+// their periodic origin and dimensions are calculated.
+func TestTileFilterSurfaceClipsRequestedSourceRegionBeforeTiling(t *testing.T) {
+	sourceBounds := image.Rect(-3, 2, 3, 6)
+	src := image.NewRGBA(sourceBounds)
+	for y := sourceBounds.Min.Y; y < sourceBounds.Max.Y; y++ {
+		for x := sourceBounds.Min.X; x < sourceBounds.Max.X; x++ {
+			src.SetRGBA(x, y, color.RGBA{
+				R: uint8((x + 4) * 17),
+				G: uint8((y - 1) * 23),
+				B: uint8((x - y + 8) * 11),
+				A: 255,
+			})
+		}
+	}
+
+	requestedRegion := image.Rect(-5, 1, 2, 5)
+	clippedRegion := requestedRegion.Intersect(sourceBounds)
+	if clippedRegion != image.Rect(-3, 2, 2, 5) {
+		t.Fatalf("test clipped region = %v, want (-3,2)-(2,5)", clippedRegion)
+	}
+	destBounds := image.Rect(-8, -4, 7, 4)
+	dst := image.NewRGBA(destBounds)
+	tileFilterSurface(dst, src, requestedRegion)
+
+	for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
+		sy := clippedRegion.Min.Y + ((y-clippedRegion.Min.Y)%clippedRegion.Dy()+clippedRegion.Dy())%clippedRegion.Dy()
+		for x := destBounds.Min.X; x < destBounds.Max.X; x++ {
+			sx := clippedRegion.Min.X + ((x-clippedRegion.Min.X)%clippedRegion.Dx()+clippedRegion.Dx())%clippedRegion.Dx()
+			if got, want := dst.RGBAAt(x, y), src.RGBAAt(sx, sy); got != want {
+				t.Errorf("clipped-source tile pixel (%d,%d) = %#v, want clipped source (%d,%d) %#v", x, y, got, sx, sy, want)
+			}
+		}
+	}
+}

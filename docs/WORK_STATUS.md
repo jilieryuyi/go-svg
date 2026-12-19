@@ -340,3 +340,12 @@ Last updated: 2026-12-20
 - This extends existing source-negative/destination-origin phase coverage. No production change was justified by source inspection.
 - Status: authored/source-reviewed only; gofmt, compile, focused/full tests, vet, race and independent renderer comparison remain unverified. No conformance acceptance or coverage percentage is increased.
 - Next: exercise feTile with morphology-produced finite subregions through public Render; distinguish tile source region from filter/primitive output clipping, then audit infinite built-in inputs and transformed morphology kernels.
+
+
+## 2026-12-20 — L2228 feTile clipped source-region phase
+
+- Added TestTileFilterSurfaceClipsRequestedSourceRegionBeforeTiling to the existing consolidated filter_test.go; no new test file.
+- The requested source region overhangs all four finite source edges. The expected tile period and phase are independently derived from the rectangle intersection, then checked over a negative-origin destination.
+- This isolates source-region clipping from the previously covered full-bounds negative-coordinate case. No production change was made; the existing implementation intersects the requested region before calculating its period.
+- Status: authored/source-reviewed only; gofmt, compile, focused/full tests, vet, race and independent renderer comparison remain unverified. No conformance acceptance or coverage percentage is increased.
+- Next: add a public Render integration fixture where a finite morphology result feeds feTile, asserting both the selected named-result region and repeated output phase; keep the fixture in filter_test.go.
