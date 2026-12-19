@@ -127,3 +127,11 @@ All newly added cases remain regression-authored rather than runtime-verified un
 - Top edge: `TestPatternViewBoxSliceClipsAtTopTileEdge` places child geometry across the top boundary and asserts only the first in-tile row repeats.
 - Bottom edge: `TestPatternViewBoxVerticalSliceClipsAtTileEdge` asserts bottom-aligned slice content does not escape the tile.
 - This closes the authored four-edge fixture inventory. It does not close runtime validation or independent-renderer parity. The new left/top tests and the existing right/bottom tests have not been executed in a local Go environment.
+
+
+## Current validation checkpoint — 2026-12-20 (HEAD bfd84f5)
+
+- The current-main exact-head Actions run is #17747 (ID `50537426829`), pending with zero jobs exposed. Recent documentation push runs #17745 and #17746 were cancelled before any job appeared.
+- The workflow still defines `go test ./...` and `go vet ./...`; no Test/Vet logs exist for these runs. No repository-side cause has been established, and no manual workflow dispatch/retry is claimed.
+- Remove the earlier characterization of runner allocation as a temporary waiver: no waiver or successful validation is in effect. CI is an open execution gate, not an accepted exception.
+- All slice/clipping regressions listed here remain authored but runtime-unverified unless a later entry records concrete execution evidence. Phase 1 remains open pending focused/full tests, vet/race, and independent-renderer comparisons.
