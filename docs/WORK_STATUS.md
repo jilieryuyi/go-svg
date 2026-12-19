@@ -141,3 +141,19 @@ Last updated: 2026-12-20
 
 - Corrected the new public Render test's expected output ranges after recalculating the fixture: the arithmetic red component is 0.5 in linearRGB (not 1.0); duplicate-edge blur should render approximately sRGB 188, while a 0.25px fractional offset attenuates it to approximately sRGB 165 before alpha reveal. Test commit: `9155b9e4579ce9de41392a9d4cdda81499211cd1`.
 - This is an expectation correction only; runtime execution remains pending.
+
+
+## 2026-12-20 — L2211 main-branch execution gate and incremental plan
+
+- Repository/branch checkpoint: `main` only; HEAD at the start of this checkpoint was `7ad673d71a0c037a1a8d7f091669074cbf29d01e`. No development branch or PR is introduced.
+- CI evidence: Go Actions run #17675 (ID `50530888527`) targets that exact HEAD and remains `pending`; its jobs endpoint returns an empty list. The commit status is also `pending` with zero reported checks. Recent preceding runs #17666–#17674 are `cancelled` and expose no jobs. This is runner/queue unavailability evidence, not a source failure and not a pass.
+- Current implementation focus remains Filter Effects arithmetic-intermediate propagation. L2207–L2210 introduced changes/tests for no-composite blending, Gaussian blur, fractional offset, and public Render chains. These changes have not yet been executed; no SVG protocol acceptance percentage is increased.
+- Incremental plan (update this list as evidence changes):
+  1. **P0 — CI execution and diagnosis (0% verified):** monitor the run for current main HEAD; once a job is assigned, inspect Test and Vet steps/logs. If it remains queued with no jobs, record infrastructure blockage and avoid interpreting cancellation as a code failure. Do not weaken workflow gates.
+  2. **P1 — Focused Filter Effects verification (0%):** run the L2207–L2210 grouped tests in `filter_test.go`; fix only reproduced compile/runtime/assertion defects; run gofmt on touched Go files.
+  3. **P2 — Full repository validation (0%):** run `go test ./...` and `go vet ./...`; run race tests when runner capacity permits. Record command, commit SHA, and actual result separately.
+  4. **P3 — Independent conformance oracle (0%):** compare the arithmetic → blend/blur/offset → alpha-reveal fixtures against an independent SVG renderer; document intentional renderer/profile differences rather than adjusting expectations without evidence.
+  5. **P4 — Protocol gap inventory (in progress; no percentage claim):** after the above validation, continue the normative SVG 1.1 clause ledger by module; classify each clause as implemented-and-verified, implemented-unverified, unsupported, out-of-profile, or not applicable. Prioritize actual unsupported normative clauses, not more duplicate test files.
+  6. **P5 — Coverage accounting (0% accepted for this batch):** update `SVG_PROTOCOL_COVERAGE.md` and `SVG_FEATURE_COVERAGE.md` only when implementation, targeted tests, execution, and required oracle evidence satisfy the documented acceptance rule.
+- Test organization: keep related Filter Effects regressions in the existing `filter_test.go`; do not create one-file-per-case tests.
+- Next action: obtain runner-backed execution evidence before adding more arithmetic-intermediate tests or changing expected pixels.
