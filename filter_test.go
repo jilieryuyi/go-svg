@@ -47405,11 +47405,7 @@ func TestSVGFilterPositiveFilterResPatternNestedTransformComposition(t *testing.
 		if err != nil {
 			t.Fatalf("Render nested=%v Pattern transform composition: %v", nested, err)
 		}
-		rgba, ok := img.(*image.RGBA)
-		if !ok {
-			t.Fatalf("Render returned %T, want *image.RGBA", img)
-		}
-		return rgba
+		return img
 	}
 
 	nested := render(true)
