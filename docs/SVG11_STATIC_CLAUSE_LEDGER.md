@@ -3829,3 +3829,9 @@ Evidence state: regression authoring complete; runtime execution 0%; independent
 engine.go shows nodeProperty delegates to styleProperty. styleProperty selects stylesheet, inline, and presentation candidates into one value before later consumers can perform custom-property substitution; its CSS-wide handling is not a general post-substitution cascade resolver. This is a reason to continue tracing, not sufficient evidence by itself to change the renderer.
 
 **Evidence state:** applies-to gates reconfirmed; feFlood/feDropShadow call sites traced; complete flood-color resolver and lighting consumer trace incomplete; regression 0%; production fix 0%; runtime execution 0%; browser comparison 0%; formal acceptance 0%. No production or test change in L1910.
+
+
+### L1911 — Filter color properties after custom-property substitution
+- Confirmed consumers: `computedSVGFilterFloodColor` is shared by `feFlood` and `feDropShadow`; `computedSVGFilterLightingColor` feeds both diffuse and specular lighting.
+- Replaced their premature `styleProperty` winner lookup with a property-specific candidate resolver. It filters invalid raw colors, preserves cascade metadata through `var()`, supports post-substitution `revert` / `revert-layer`, and applies non-inherited initial values for `unset` / invalid computed values.
+- Regression coverage is consolidated in `filter_test.go`. Tests have not been executed in this session. Follow-up: audit and repair `flood-opacity` separately; its parser still receives `nodeProperty` output.
