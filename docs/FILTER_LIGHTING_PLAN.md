@@ -332,15 +332,14 @@ Lighting edge-case update (2026-12-15): added deterministic handling for 1×N an
 - Next: trace the filter pipeline's primitive-region application and add end-to-end x/y/width/height clipping tests, including fractional boundaries and filterUnits/objectBoundingBox cases. Go execution and external renderer comparison remain pending.
 
 
-### L23 Fractional primitive-region device bounds (2026-12-15)
+### L23 — CI queue policy audit (2026-12-20; reconciled)
 
-- Added direct `svgFilterPrimitiveRegion` coverage for fractional device-space edges, negative fractional origins, and right-edge clipping against the filter region.
-- Expected integer allocation bounds are rounded outward (floor minimum / ceil maximum), then intersected with the active filter region and viewport.
-- This verifies conservative raster allocation bounds; pixel-coverage/antialias semantics at fractional clip edges and transformed fractional quadrilaterals remain separate conformance work.
-- Next: add render-level tests for fractional primitive subregions under translation, rotation, and shear, then compare edge pixels against an independent SVG renderer.
+- The current `.github/workflows/go.yml` uses workflow/ref concurrency with `cancel-in-progress: false`. It deliberately preserves queued and running checks instead of cancelling an older run when a newer main commit arrives.
+- This does not solve hosted-runner starvation: current push runs remain pending with no jobs. Do not describe the policy as keeping only the newest run, and do not infer test results from queue state.
+- Lighting coordinate-frame work was subsequently completed in L28. The current outstanding work is runtime verification, vet/race, and independent-renderer parity, not the old pre-integration task.
 
 
-### L24 Sobel edge kernels with offset image origins (2026-12-15)
+## L24 Sobel edge kernels with offset image origins (2026-12-15)
 
 - Added a full nine-position Sobel matrix (four corners, four edges, interior) on an RGBA height field whose bounds are `image.Rect(-3, 5, 2, 10)`.
 - The fixture uses a planar alpha ramp and asserts the same analytically normalized surface normal at every position, verifying edge/corner coefficient tables and PixOffset handling when both origin coordinates are non-zero (including a negative X origin).
@@ -981,3 +980,10 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Re-audited the consolidated `filter_test.go` inventory. It already includes cases for negative raster origins, anisotropic `filterRes`, primitive subregions, transparent-black edge interpolation, singleton dimensions, near-singular/extreme finite transforms, color interpolation, all light-source kinds, and scratch-budget rollback. No additional test was added because the next valuable acceptance step is execution and independent-renderer comparison, not another source-only assertion.
 - **Status:** implementation and regression source are present; runtime, vet, race, and independent-renderer parity remain unverified. SVG protocol coverage is not 100%.
 - **Next:** obtain a runner-backed CI result; inspect test and vet logs; fix reproduced failures. Then compare canonical Diffuse/Specular fixtures against an independent SVG renderer before closing the Lighting protocol slice.
+
+
+## L36 — Lighting kernelUnitLength edition audit (2026-12-20)
+
+- Reconciled the Lighting parser and tests against two distinct normative profiles. SVG 1.1 §15.14 treats non-positive `kernelUnitLength` as an error; Filter Effects Module Level 1 §9.10 specifies fallback to the default interval.
+- Current parser and grouped `filter_test.go` rejection cases implement the SVG 1.1 baseline. Kept this behavior and corrected the earlier L2190 matrix note; no profile switch is silently inferred from the document.
+- **Status:** source/profile consistency restored; runtime execution and renderer parity remain pending.
