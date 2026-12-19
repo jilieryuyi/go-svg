@@ -49018,3 +49018,59 @@ func TestSVGFilterDisplacementMapFractionalSampleKeepsPremultipliedSource(t *tes
 		t.Fatalf("fractional displacement sample = %#v, want premultiplied bilinear result %#v", actual, want)
 	}
 }
+
+
+// L2069: public rendering must preserve fractional partial-alpha map sampling
+// across a cropped viewport, and linearRGB must convert the map input before
+// extracting its displacement channels.
+func TestSVGFilterDisplacementMapPartialAlphaLinearRGBCropMatchesFullRender(t *testing.T) {
+	const fullWidth, fullHeight = 12, 9
+	const cropX, cropY, cropWidth, cropHeight = 5, 1, 5, 7
+	render := func(interpolation string, width, height int, viewBox string) *image.RGBA {
+		t.Helper()
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="` +
+			strconv.Itoa(width) + `" height="` + strconv.Itoa(height) + `" viewBox="` + viewBox + `">
+			<defs><filter id="partial-map" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="9"
+				primitiveUnits="userSpaceOnUse" color-interpolation-filters="` + interpolation + `">
+				<feFlood flood-color="#808080" flood-opacity="0.5" x="6.25" y="2.25" width="2.5" height="3.5" result="map"/>
+				<feDisplacementMap in="SourceGraphic" in2="map" scale="4"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<g filter="url(#partial-map)">
+				<rect width="6" height="9" fill="red"/>
+				<rect x="6" width="6" height="9" fill="blue"/>
+			</g>
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: width, Height: height})
+		if err != nil {
+			t.Fatalf("Render(%s, viewBox=%q): %v", interpolation, viewBox, err)
+		}
+		return img
+	}
+
+	interpolations := []string{"sRGB", "linearRGB"}
+	full := make(map[string]*image.RGBA, len(interpolations))
+	for _, interpolation := range interpolations {
+		full[interpolation] = render(interpolation, fullWidth, fullHeight, "0 0 12 9")
+		crop := render(interpolation, cropWidth, cropHeight, "5 1 5 7")
+		for y := 0; y < cropHeight; y++ {
+			for x := 0; x < cropWidth; x++ {
+				got := crop.RGBAAt(x, y)
+				want := full[interpolation].RGBAAt(cropX+x, cropY+y)
+				if got != want {
+					t.Fatalf("%s crop pixel (%d,%d) = %#v, full-render pixel (%d,%d) = %#v",
+						interpolation, x, y, got, cropX+x, cropY+y, want)
+				}
+			}
+		}
+	}
+
+	// The half-transparent #808080 map value is 128 in sRGB, but is
+	// approximately 55 after conversion to linear-light RGB. At this
+	// source-edge sample, those channel values must yield distinct offsets.
+	srgbPixel := full["sRGB"].RGBAAt(7, 4)
+	linearPixel := full["linearRGB"].RGBAAt(7, 4)
+	if srgbPixel == linearPixel {
+		t.Fatalf("sRGB and linearRGB displacement pixels are identical at map region: %#v", srgbPixel)
+	}
+}
