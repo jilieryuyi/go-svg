@@ -15907,3 +15907,13 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added grouped helper regressions in `reference_test.go` for same-document absolute href/CSS URLs, external URLs, standalone fragments, and fragments under external XML Base.
 - Correction to the preceding checkpoint: CSS URL and Marker/Pattern paths are now partially migrated; remaining work is to audit every resource consumer, especially specialized parsing/discovery paths and any consumer that bypasses these helpers.
 - **Acceptance remains blocked:** the latest Actions run for the current code is pending and has no job records. Do not claim tests or vet pass until a completed run matches the final HEAD.
+
+
+## 2026-12-20 — URI-2 feImage reference audit
+
+- Migrated all three remaining fragment-only `feImage` paths in `filter.go`: primitive preflight validation, primitive execution, and reference-cycle/dependency scanning now use `svgNodeLocalFragmentReference`.
+- Same-document absolute URI references can now be recognized using the configured document BaseURI; fragments under an external `xml:base` and references to another document remain unresolved rather than aliasing a local ID.
+- Added grouped end-to-end cases in `feimage_reference_target_type_test.go` for same-document absolute URI success, external document rejection, and external XML Base rejection.
+- Removed the obsolete fragment-only helper and renamed the shared CSS URL helper to `svgNodeCSSURLReference`, reflecting its use by paint-server and other CSS URL resource paths rather than Gradient alone.
+- External resource fetching remains intentionally out of scope; this change only improves classification of references that can be resolved within the current parsed document.
+- **Verification:** no completed CI result for the final HEAD yet; runtime/test/vet acceptance remains pending.
