@@ -4511,3 +4511,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added a rendered `%3A` identifier case and rejection cases for relative, root-relative, scheme-relative, and absolute external-document references in the existing `filter_test.go`.
 - **Evidence state:** source committed at `cafbdd6`; formatting, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
 - Scope note: external-document rejection is the renderer's declared supported-resource boundary; this test does not claim SVG requires all external resources to be rejected.
+
+
+## L2148 — feImage fragment delimiter parsing
+
+- Clause focus: URI fragment parsing is distinct from query parsing; query delimiters appearing after `#` remain fragment data. Percent-decoding applies to fragment data, while only surrounding attribute whitespace is normalized by the current href accessor.
+- Existing coverage was audited for empty fragments, malformed percent escapes, href/XLink precedence, explicit empty href, and XLink fallback; no redundant tests were added.
+- Added helper-level regressions for literal `?`/`=`, their percent-encoded forms, and interior whitespace preservation.
+- **Evidence state:** source committed at `e98f26c`; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
