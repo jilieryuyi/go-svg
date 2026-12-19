@@ -5870,3 +5870,44 @@ func TestSVGStrokeDashArrayVarComputedValueAndFallback(t *testing.T) {
 		assertSame("invalid var() fallback", got, want)
 	})
 }
+
+// L1898: dependency cycles include var() references in fallback branches,
+// even when the primary reference is currently defined.
+func TestSVGStrokeDashArrayCustomPropertyCyclesAndNestedFallbacks(t *testing.T) {
+	render := func(style string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="44" height="12">
+			<g fill="none" stroke="black" stroke-width="4" stroke-linecap="butt"
+				stroke-dasharray="4 4">
+				<path d="M2 6 H42" style="` + style + `"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 44, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(style=%q): %v", style, err)
+		}
+		return img
+	}
+	assertSame := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		if !bytes.Equal(got.Pix, want.Pix) {
+			t.Fatalf("%s: rendered pixels differ", name)
+		}
+	}
+
+	t.Run("mutual dependency cycle uses outer fallback", func(t *testing.T) {
+		got := render(`--dash-a: var(--dash-b); --dash-b: var(--dash-a); stroke-dasharray: var(--dash-a, 2 2)`)
+		want := render(`stroke-dasharray: 2 2`)
+		assertSame("mutual cycle fallback", got, want)
+	})
+	t.Run("fallback dependency participates in cycle detection", func(t *testing.T) {
+		got := render(`--dash-a: 2 2; --dash-b: var(--dash-a, var(--dash-b)); stroke-dasharray: var(--dash-b, 6 2)`)
+		want := render(`stroke-dasharray: 6 2`)
+		assertSame("fallback self-cycle invalidates custom property", got, want)
+	})
+	t.Run("nested fallback resolves when primary is missing", func(t *testing.T) {
+		got := render(`stroke-dasharray: var(--missing-a, var(--missing-b, 2 2))`)
+		want := render(`stroke-dasharray: 2 2`)
+		assertSame("nested fallback", got, want)
+	})
+}
