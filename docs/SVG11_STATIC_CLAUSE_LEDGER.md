@@ -4395,3 +4395,13 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added low-level coverage for independent R/G/B/A channel selection using a partially transparent map. RGB selectors use unassociated color; Alpha uses coverage.
 - Added public-render assertion that omitted `xChannelSelector` is equivalent to `A`.
 - CI remains blocked before package tests by the CLI import/module-path mismatch (`github.com/jilieryuyi/svg2image` vs `github.com/jilieryuyi/go-svg`). This clause is not Accepted until runtime and independent renderer verification.
+
+
+
+## L2094 — SourceGraphic clipping at Filter region boundary
+
+- Clause focus: the Filter region is a hard clipping rectangle on each filter primitive's input image(s), independently of the final output clip.
+- Added a public-render DisplacementMap regression that samples SourceGraphic just outside the left Filter boundary and verifies that the sample is transparent, while an adjacent in-region sample remains visible.
+- Test is grouped in the existing `filter_test.go`; no new test file.
+- Specification basis: Filter Effects Level 1 §9.4, Filter primitive subregion.
+- **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
