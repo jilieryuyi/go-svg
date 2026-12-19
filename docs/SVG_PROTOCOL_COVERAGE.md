@@ -15869,3 +15869,14 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - **CI gate at this checkpoint:** exact-HEAD Go push run #17763 (ID `50539306546`) is pending and its Jobs endpoint returns an empty list. Earlier recent push runs #17749–#17762 were cancelled without jobs. The workflow still contains `go test ./...` followed by `go vet ./...`; no test/vet step has executed and no failure log exists. This is runner/queue unavailability, not a reproduced source failure and not a pass.
 - **Validation policy:** do not mark authored tests accepted or increase protocol coverage until executable CI/local evidence exists. Recheck the exact current HEAD's Actions run before and after the next bounded change; once a job appears, inspect its failed step/log and fix only demonstrated defects. Do not weaken CI or repeatedly add unexecuted regression batches.
 - **No code change or conformance percentage increase is claimed by this checkpoint.**
+
+
+## 2026-12-20 — URI-1 implementation checkpoint
+
+- **Branch:** `main` only. **Current HEAD:** `e3bf02d29ff48ce122f1f7e5988d2c56782383e8`.
+- **Implemented:** optional `Options.BaseURI`; deterministic rejection of malformed/non-absolute non-empty document base URIs; expanded-name `xml:base` inheritance (including alternate XML namespace prefixes); effective base storage on each parsed node without synthesizing attributes; no-I/O URI-reference classification; current-document versus external-fragment distinction; fragment percent-decoding with literal plus preserved and exactly one decoding pass.
+- **Grouped tests added:** `xml_test.go` covers inherited/nested bases and preservation of authored attributes; `reference_test.go` covers BaseURI validation, standalone compatibility, same-document/external classification, malformed escapes, and single-pass decoding. No new test file.
+- **Explicitly not implemented:** migration of every href/CSS url consumer to the resolver (URI-2); external resource loading (not enabled or implied); independent renderer comparisons.
+- **URI-1 progress:** design 100%; API/base computation and classifier source 75%; focused regression source 75%; runtime verification 0%; independent renderer verification 0%; acceptance 0%. These percentages are work-item estimates, not SVG protocol coverage.
+- **CI:** exact latest push run #17772 (ID `50539946672`) is Pending and has no job records yet. Earlier runs for intermediate commits were cancelled as subsequent commits superseded them. No test/vet result is available; do not treat this as pass or source failure.
+- **Next:** obtain executable test/vet evidence for this exact HEAD; fix any demonstrated build/test/vet failures; then finish URI-1 acceptance. Only after that begin URI-2 consumer migration, grouped in existing reference tests.
