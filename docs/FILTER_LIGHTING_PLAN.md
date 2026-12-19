@@ -697,3 +697,12 @@ This is a source-level defect candidate, not yet a reproduced output failure. Th
 Do not patch table selection by merely swapping top/left labels for 90° rotations; arbitrary affine shear has no such simple permutation. A general fix likely requires evaluating the Sobel operator on the normative implicit kernel grid (including the required resampling and clipped support), then resampling the lighting result to the output grid.
 
 **Status:** source-level mismatch candidate identified; reproducing test 0%; production fix 0%; runtime/renderer verification 0%.
+
+
+## L2218 — Rotated kernel support-mask regression
+
+Added `TestSVGFilterLightingRotatedKernelEdgeSupportUsesKernelAxes` to the existing `filter_test.go`. It uses a constant-alpha height field and a quarter-turn affine transform, then checks the +Z normal at all four corners and the four edge midpoints. A constant field has zero gradient; a non-zero X/Y normal component indicates that the selected edge/corner Sobel table does not match the transformed kernel's available tap support.
+
+The test is source-authored only. It has not been executed locally or by CI. Do not change production code until the focused test result is available and the intermediate-grid/resampling semantics are reconciled with SVG 1.1 §15.14.
+
+**Status:** regression authored 100%; local execution 0%; CI execution 0%; production fix 0%; independent renderer comparison 0%; acceptance 0%.
