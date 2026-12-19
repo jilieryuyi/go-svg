@@ -2820,3 +2820,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Tests remain consolidated in `filter_test.go`: added parser-level table/discrete distinction and removed stale public-render expectations that an omitted table list is invalid.
 - Commits: `5895a71` (parser fix), `ebdffc4` (focused regression), `a15fc6b` (remove contradictory cases).
 - Verification: source/test edits committed on `main`; no test run result is available. Latest SHA has no associated Actions run returned by GitHub; prior #17308 was queued without steps. `go test ./...`, `go vet ./...`, and external renderer comparison remain pending.
+## L2189 — Duplicate transfer-function test correction
+
+- Verified Filter Effects §9.7 rule: for repeated `feFuncR/G/B/A` channel elements, the last occurrence is used. Parser already overwrites each channel in document order, and `TestRenderComponentTransferDefaultsAndLastDuplicateWin` explicitly tests it.
+- Removed the contradictory duplicate-element fixture from `TestSVGFilterComponentTransferRejectsInvalidFunctions`, where it was incorrectly classified as invalid. No source implementation change; tests remain grouped in `filter_test.go`.
+- Commit: `f493d04a910df3310f08979b8c78cb0a09008533`.
+- **Verification:** test expectation aligned with normative behavior; suite not executed. CI execution remains pending.
