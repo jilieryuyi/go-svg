@@ -2143,3 +2143,7 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Follow-up source review caught an incomplete row-loop edit in the new selector fixture. Corrected the fixture so both source and map surfaces cover three rows and the selected Y channel samples equivalent rows; this isolates the horizontal selector calculation. Correction commit: `6da6b28fe83a8f752eb89e89ed250679d83ef8d9`.
 - The prior queued run `50483424738` was triggered before this correction and is not evidence for the corrected source. A fresh workflow is expected from the correction commit.
+
+
+- Additional source-review hardening: the public default-Alpha fixture now declares a user-space filter region covering the rendered viewport, preventing a vacuous equality caused by clipping the source graphic. Commit: `7da4c70987592f8712e08f25e6ec16a1ec97bd43`.
+- Workflow `50483518325` was queued for this latest test-source commit at the time of inspection. Its result is pending; formatting and runtime remain unverified.
