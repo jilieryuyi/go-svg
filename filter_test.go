@@ -39526,8 +39526,8 @@ func TestNestedFeImageFailureAllowsRetryWithSameRenderState(t *testing.T) {
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "retry-filter"); err == nil {
 		t.Fatal("first applySVGFilter() unexpectedly succeeded with an unresolved feImage reference")
 	}
-	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 {
-		t.Fatalf("failed filter left state behind: filter=%v feImage=%v clip=%v usedPixels=%d", budget.filterStack, useStack, clipStack, budget.usedPixels)
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("failed filter left state behind: filter=%v feImage=%v clip=%v usedPixels=%d activeScopes=%d", budget.filterStack, useStack, clipStack, budget.usedPixels, budget.activeReferenceScopes)
 	}
 	if budget.background != background || !bytes.Equal(backdrop.Pix, beforeBackdrop) {
 		t.Fatal("failed filter changed caller background state")
@@ -39537,8 +39537,8 @@ func TestNestedFeImageFailureAllowsRetryWithSameRenderState(t *testing.T) {
 	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget, "retry-filter"); err != nil {
 		t.Fatalf("second applySVGFilter() with the same render state failed: %v", err)
 	}
-	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 {
-		t.Fatalf("successful retry left state behind: filter=%v feImage=%v clip=%v usedPixels=%d", budget.filterStack, useStack, clipStack, budget.usedPixels)
+	if len(budget.filterStack) != 0 || len(useStack) != 0 || len(clipStack) != 0 || budget.usedPixels != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("successful retry left state behind: filter=%v feImage=%v clip=%v usedPixels=%d activeScopes=%d", budget.filterStack, useStack, clipStack, budget.usedPixels, budget.activeReferenceScopes)
 	}
 	if budget.background != background || !bytes.Equal(backdrop.Pix, beforeBackdrop) {
 		t.Fatal("successful retry changed caller background state")
