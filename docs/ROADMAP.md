@@ -20453,3 +20453,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - L2143 follow-up review: corrected the non-uniform-scale pixel samples to lie strictly inside/outside the transformed primitive subregion (rather than sampling its boundary). This is a test-fixture correction only; runtime validation remains pending.
 
 - L2143 geometry recheck: exterior Y sample moved to y=11 so it lies beyond the transformed objectBoundingBox primitive subregion; previous y=10 could be inside after target scaling. This remains source-only until Go execution.
+
+### L2144 — percent-encoded UTF-8 feImage integration
+
+- Added an end-to-end render regression for a UTF-8 element ID referenced by a percent-encoded `feImage` fragment.
+- Exercises fragment decoding through actual ID lookup and rendered filter output, beyond the existing decoder-only unit coverage.
+- Status: source committed; gofmt, compilation, focused/full Go tests, and independent-renderer comparison pending. Not Accepted.
+- Next L2145: execute L2141–L2144 and compare the UTF-8 fragment fixture with an independent SVG renderer.
