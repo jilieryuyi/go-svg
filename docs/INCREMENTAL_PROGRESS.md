@@ -2484,3 +2484,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No new test file created.
 - **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified.
 - **Next L2145:** validate L2141–L2144 in a Go-capable environment, then compare UTF-8 fragment rendering with an independent SVG renderer.
+
+## L2145 — malformed percent-encoded feImage fragment rejection
+
+- Added a table-driven end-to-end `Render` regression in the existing `filter_test.go` for malformed percent escapes and invalid UTF-8 fragment bytes (`#bad%2`, `#bad%GG`, `#bad%C3%28`).
+- Confirms invalid local fragment references fail closed through filter preflight instead of being silently accepted or resolved to a different ID.
+- Kept the cases alongside the existing feImage integration tests; no new test file.
+- **Status:** source committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Runtime-unverified.
+- **Next L2146:** cover valid UTF-8 fragment references containing reserved characters and confirm percent-decoding does not reinterpret literal plus signs or alter ID matching.
