@@ -19785,4 +19785,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added one grouped `engine_viewport_test.go` regression with non-zero viewBox origin and geometry protruding beyond all four viewport edges.
 - Compare hidden overflow with the flattened viewport intersection and visible overflow with flattened un-clipped geometry; require complete raster equality and explicit edge samples.
 - **Status:** authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending. CI package-loading failures remain non-blocking under the current user instruction.
-- Next L2038: audit nested SVG overflow clipping under additional transform-list and clip-resource compositions; add cases only for demonstrated gaps, keeping them in the existing viewport suite.
+
+
+### L2038 — nested SVG overflow with ancestor transform and child ClipPath
+
+- Added `TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath` to the existing `engine_viewport_test.go`.
+- A nested viewport is placed under a translated/rotated ancestor. Oversized child geometry is constrained by a userSpaceOnUse child ClipPath; the expected result is an equivalent flattened rectangle under the same ancestor transform.
+- Full-raster equality checks that the nested viewport clip, resource clip, and ancestor transform compose without coordinate-space widening or double application.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending. This is not yet evidence of implementation correctness.
+- Next L2039: exercise nested SVG viewport clipping when the nested SVG itself is the target of an enclosing ClipPath or Mask; keep each resource-composition case separately diagnosable.

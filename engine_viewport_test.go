@@ -22020,3 +22020,36 @@ func TestClipPathNestedSVGOverflowAllFourEdgesMatchesFlattenedGeometry(t *testin
 		}
 	}
 }
+
+
+// L2038: nested SVG viewport overflow clipping must compose with an ancestor
+// transform and a descendant clipPath without widening or double-transforming
+// either clipping region. The nested and flattened documents describe the same
+// visible rectangle, so full-raster equality checks the composition boundary.
+func TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80">
+			<defs><clipPath id="child-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="0" y="0" width="25" height="20"/>
+			</clipPath></defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 80})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<g transform="translate(11 7) rotate(13)">
+		<svg x="20" y="10" width="30" height="20" overflow="hidden">
+			<rect x="-10" y="-10" width="60" height="40" fill="red" clip-path="url(#child-clip)"/>
+		</svg>
+	</g>`)
+	flattened := render(`<g transform="translate(11 7) rotate(13)">
+		<rect x="20" y="10" width="25" height="20" fill="red"/>
+	</g>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("nested SVG viewport clipping combined with ancestor transform and child clipPath differs from the equivalent flattened rectangle")
+	}
+}
