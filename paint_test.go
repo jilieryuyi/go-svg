@@ -6095,3 +6095,32 @@ func TestSVGStrokeLinecapCSSWideKeywordVarFallbacks(t *testing.T) {
 		})
 	}
 }
+
+
+// L1908: stop properties retain cascade candidates until var() substitution.
+func TestSVGGradientStopCascadeRollback(t *testing.T) {
+	black := [4]float64{0, 0, 0, 1}
+	red := [4]float64{1, 0, 0, 1}
+	blue := [4]float64{0, 0, 1, 1}
+	for _, tc := range []struct {
+		name, style string
+		want [4]float64
+		opacity float64
+	}{
+		{"inline rollback exposes presentation hints", "stop-color: var(--missing, revert-layer); stop-opacity: var(--missing, revert-layer)", red, 0.25},
+		{"author revert reaches initial", "stop-color: revert; stop-opacity: revert", black, 1},
+		{"variable revert reaches initial", "stop-color: var(--missing, revert); stop-opacity: var(--missing, revert)", black, 1},
+		{"invalid substitution does not expose hints", "stop-color: var(--missing); stop-opacity: var(--missing)", black, 1},
+		{"ordinary override", "stop-color: blue; stop-opacity: 0.75", blue, 0.75},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			n := &svgNode{name: "stop", namespaceURI: svgNamespaceURI,
+				attrs: map[string]string{"stop-color": "red", "stop-opacity": "0.25", "style": tc.style}}
+			got, _ := computedGradientStopRGBA(n, black, nil)
+			if got != tc.want { t.Fatalf("stop color = %v, want %v", got, tc.want) }
+			if got := computedGradientStopOpacity(n, nil); got != tc.opacity {
+				t.Fatalf("stop opacity = %v, want %v", got, tc.opacity)
+			}
+		})
+	}
+}
