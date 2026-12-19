@@ -21061,3 +21061,95 @@ func TestClipPathInheritsFromResourceAncestorsNotReferencingElement(t *testing.T
 		}
 	})
 }
+
+
+// L2015: clip-path on a clipPath intersects its aggregate silhouette, while
+// clip-path on an individual child is applied before the child silhouettes
+// are OR-combined. Ancestor clipping paths of the clipPath resource are not
+// inherited into the resource subtree.
+func TestClipPathResourceAndChildClipPathComposition(t *testing.T) {
+	t.Run("clip-path on clipPath intersects aggregate silhouette", func(t *testing.T) {
+		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+			<defs>
+				<clipPath id="restrict" clipPathUnits="userSpaceOnUse">
+					<rect x="1" y="1" width="3" height="4"/>
+				</clipPath>
+				<clipPath id="clip" clipPathUnits="userSpaceOnUse" clip-path="url(#restrict)">
+					<rect x="1" y="1" width="9" height="4"/>
+				</clipPath>
+			</defs>
+			<rect width="12" height="6" fill="blue" clip-path="url(#clip)"/>
+		</svg>\`)
+		img, err := Render(src, Options{Width: 12, Height: 6})
+		if err != nil {
+			t.Fatalf("Render(clipPath-level clip-path): %v", err)
+		}
+		inside := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+		if inside.B < 180 || inside.A < 240 {
+			t.Fatalf("intersection interior = %#v, want opaque blue", inside)
+		}
+		outside := color.NRGBAModel.Convert(img.At(6, 2)).(color.NRGBA)
+		if outside.A != 0 {
+			t.Fatalf("clipPath-level clip-path did not intersect: pixel = %#v, want transparent", outside)
+		}
+	})
+
+	t.Run("child clip-path is applied before sibling OR", func(t *testing.T) {
+		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+			<defs>
+				<clipPath id="childLimit" clipPathUnits="userSpaceOnUse">
+					<rect x="2" y="1" width="2" height="4"/>
+				</clipPath>
+				<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+					<rect x="1" y="1" width="5" height="4" clip-path="url(#childLimit)"/>
+					<rect x="7" y="1" width="3" height="4"/>
+				</clipPath>
+			</defs>
+			<rect width="12" height="6" fill="blue" clip-path="url(#clip)"/>
+		</svg>\`)
+		img, err := Render(src, Options{Width: 12, Height: 6})
+		if err != nil {
+			t.Fatalf("Render(child clip-path before OR): %v", err)
+		}
+		for _, x := range []int{2, 3, 8} {
+			pixel := color.NRGBAModel.Convert(img.At(x, 2)).(color.NRGBA)
+			if pixel.B < 180 || pixel.A < 240 {
+				t.Fatalf("expected child/sibling clip contribution at x=%d, got %#v", x, pixel)
+			}
+		}
+		for _, x := range []int{1, 4, 6, 10} {
+			pixel := color.NRGBAModel.Convert(img.At(x, 2)).(color.NRGBA)
+			if pixel.A != 0 {
+				t.Fatalf("unexpected clip contribution at x=%d: %#v", x, pixel)
+			}
+		}
+	})
+
+	t.Run("clipPath does not inherit ancestor clip-path", func(t *testing.T) {
+		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6">
+			<defs>
+				<clipPath id="ancestorLimit" clipPathUnits="userSpaceOnUse">
+					<rect x="7" y="1" width="3" height="4"/>
+				</clipPath>
+				<g clip-path="url(#ancestorLimit)">
+					<clipPath id="clip" clipPathUnits="userSpaceOnUse">
+						<rect x="1" y="1" width="4" height="4"/>
+					</clipPath>
+				</g>
+			</defs>
+			<rect width="12" height="6" fill="blue" clip-path="url(#clip)"/>
+		</svg>\`)
+		img, err := Render(src, Options{Width: 12, Height: 6})
+		if err != nil {
+			t.Fatalf("Render(clipPath ancestor clip-path isolation): %v", err)
+		}
+		inside := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+		if inside.B < 180 || inside.A < 240 {
+			t.Fatalf("clipPath incorrectly inherited ancestor clipping: %#v", inside)
+		}
+		outside := color.NRGBAModel.Convert(img.At(8, 2)).(color.NRGBA)
+		if outside.A != 0 {
+			t.Fatalf("unexpected ancestor clip contribution: %#v", outside)
+		}
+	})
+}
