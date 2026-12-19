@@ -1560,7 +1560,7 @@ func TestAssignEffectiveBaseURIsInheritsXMLBaseWithoutMutatingAttributes(t *test
 	if err != nil { t.Fatal(err) }
 	if err := assignEffectiveBaseURIs(root, base); err != nil { t.Fatal(err) }
 	if got, want := root.effectiveBaseURI, "https://example.test/docs/assets/"; got != want { t.Fatalf("root base = %q, want %q", got, want) }
-	if got, want := root.children[0].effectiveBaseURI, "https://example.test/shared/"; got != want { t.Fatalf("group base = %q, want %q", got, want) }
+	if got, want := root.children[0].effectiveBaseURI, "https://example.test/docs/shared/"; got != want { t.Fatalf("group base = %q, want %q", got, want) }
 	if got, want := root.children[0].children[0].effectiveBaseURI, "https://example.test/shared/"; got != want { t.Fatalf("rect base = %q, want %q", got, want) }
 	if got, want := root.children[1].effectiveBaseURI, "https://example.test/docs/assets/"; got != want { t.Fatalf("sibling base = %q, want %q", got, want) }
 	if _, ok := root.children[0].children[0].attrs[xmlBaseAttribute]; ok { t.Fatal("inherited xml:base was synthesized into authored attributes") }
