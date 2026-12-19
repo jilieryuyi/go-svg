@@ -2538,3 +2538,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Open item: normative review of SVG/XML ID lexical validity and explicit invalid-ID recovery behavior.
 - **Status:** source audit complete; normative review and cross-consumer duplicate-target audit pending. Not Accepted.
 - **Next L2151:** audit all paint-server and resource consumers for consistency with the final document ID map, especially duplicate IDs and stale definition caches.
+
+
+## L2151 — duplicate-ID consumer audit
+
+- Audited shared document ID map use across clipPath, mask, filter, marker, `use`, and feImage. Gradient and Pattern indexing explicitly require the candidate resource node to be the final node selected by the document map.
+- Existing tests cover Gradient and Pattern duplicate-ID shadowing and nested Pattern dependency paths. No stale earlier-target bug was found in the reviewed consumers.
+- No production change was made. Missing public-render regression cases for clipPath, mask, filter, marker, and feImage are now tracked as a distinct coverage gap.
+- **Status:** source audit complete; integration regression matrix pending; not Accepted.
+- **Next L2152:** add compact grouped integration tests for those remaining consumers in existing module test files.
