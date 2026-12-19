@@ -15679,3 +15679,11 @@ The current implementation maps kernel offsets through the affine transform whil
 - Verified implementation resolves the computed `color-interpolation-filters` value and performs linearRGB conversion around the non-premultiplied transfer operation; explicit sRGB uses the encoded channel values directly.
 - Added a default-linearRGB versus explicit-sRGB pixel regression in the existing `filter_test.go`. Source commit: `4804c1b563193299064b5c43d0e78b79feea35b0`.
 - This closes a test-coverage gap only; the test is not considered passed until CI or a local Go test run executes it.
+
+
+### 2026-12-20 — feColorMatrix number-list conformance
+
+- Added a dedicated finite SVG-number parser for `feColorMatrix values`: arbitrary finite matrix coefficients/hueRotate angles are accepted; SVG list separators and the exact 20-value maximum are enforced.
+- SVG 1.1 `saturate` is constrained to 0..1. This is tracked as an edition-specific rule, distinct from later Filter Effects Level 1 semantics that permit under/oversaturation.
+- Added grouped parser tests for large positive/negative matrix coefficients, large hueRotate, and saturate range boundaries. Commits: `10cb325ddbec3ad2948e88b8d6c4e1033a12dd4c`, `a8ca8826e79062aa433ab74eedab99f4af2bd959`.
+- Runtime execution and independent renderer parity are still pending; do not mark full feColorMatrix acceptance complete yet.
