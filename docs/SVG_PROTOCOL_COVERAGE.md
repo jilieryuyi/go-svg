@@ -14461,3 +14461,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
   - clip-path on a document ancestor of the clipPath is not inherited by the resource or its children.
 - **Implementation review:** existing renderer code contains a synthetic resource-group intersection pass and ordinary per-child rendering; regression execution is needed before deciding whether a source fix is required.
 - **Evidence state:** regression source authored and committed; gofmt, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This is not Accepted.
+
+
+## L2016 — ClipPath resource and child clipping across sibling union
+
+- Added `TestClipPathResourceAndChildClipPathsComposeAcrossSiblingUnion` to the existing `engine_viewport_test.go`.
+- Combines a child-level clipPath, sibling silhouette union, and clip-path on the enclosing clipPath resource. The expected final mask is the intersection of the resource clip and the already-unioned child contributions; a sibling outside the resource clip must not remain visible.
+- **Evidence state:** source audit 100%; regression authoring 100%; formatting/compilation/runtime 0%; independent-renderer comparison 0%; acceptance 0%. This is authored evidence only, not an executed conformance claim.
