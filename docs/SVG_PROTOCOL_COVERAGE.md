@@ -15644,3 +15644,9 @@ The current implementation maps kernel offsets through the affine transform whil
 
 - The existing `TestSVGFilterLightingResamplersPreflightCoordinatesBeforeWriting` already covers both height-map and output resampling overflow preflight and destination preservation.
 - Two duplicate tests added afterward were removed to keep the related cases consolidated. Runtime execution remains unverified pending CI.
+
+
+### 2026-12-20 — Transparent-black lattice-edge interpolation
+
+- Added a focused production output-resampler test for a fractional lattice offset at the source edge. It checks exact transparent-black bilinear interpolation and preserves premultiplied RGBA.
+- Updated workflow concurrency so later pushes do not cancel same-ref CI runs. Runtime verification remains pending.

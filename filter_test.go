@@ -53985,3 +53985,33 @@ func TestSVGFilterLightingLatticeRendererHandlesNegativeRasterOrigin(t *testing.
 }
 
 
+
+
+func TestSVGFilterLightingResultResamplingUsesTransparentBlackAtLatticeEdge(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	source := image.NewRGBA(bounds)
+	// The first source pixel is premultiplied; the second is transparent.
+	source.SetRGBA(0, 0, color.RGBA{R: 100, G: 40, B: 20, A: 100})
+	destination := image.NewRGBA(bounds)
+	lattice := svgFilterLightingSamplingLattice{
+		bounds: bounds,
+		rasterToLattice: matrix{a: 1, d: 1, e: -0.75},
+		latticeToRaster: matrix{a: 1, d: 1, e: 0.75},
+	}
+	if err := resampleSVGFilterLightingResult(destination, source, bounds, lattice); err != nil {
+		t.Fatalf("resample clipped lattice edge: %v", err)
+	}
+	want := [2]color.RGBA{
+		{R: 25, G: 10, B: 5, A: 25},
+		{R: 75, G: 30, B: 15, A: 75},
+	}
+	for x := 0; x < 2; x++ {
+		got := destination.RGBAAt(x, 0)
+		if got != want[x] {
+			t.Fatalf("resampled edge pixel %d = %v, want transparent-black bilinear result %v", x, got, want[x])
+		}
+		if got.R > got.A || got.G > got.A || got.B > got.A {
+			t.Fatalf("resampled edge pixel %d violates premultiplied alpha: %v", x, got)
+		}
+	}
+}

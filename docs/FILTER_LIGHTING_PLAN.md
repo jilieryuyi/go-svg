@@ -963,3 +963,11 @@ A fresh call-chain audit found that the L2230 parser-state change is not yet con
 - Removed two later-added duplicate tests rather than expanding the suite with redundant cases. The original consolidated test remains the single source of coverage for both paths.
 - **Status:** test inventory consolidated; execution still pending CI. No passing claim is made.
 - **Next:** obtain an actual Actions runner execution, then focus new tests on distinct clipping/interpolation behavior rather than repeating preflight coverage.
+
+
+## L34 — Preserve queued CI runs and test transparent lattice-edge interpolation (2026-12-20)
+
+- Changed workflow concurrency to `cancel-in-progress: false`. Pushes to the same ref will no longer cancel an in-progress or queued validation run merely because a later commit arrives.
+- Added a focused resampling edge regression to the existing `filter_test.go`: a quarter-pixel lattice offset samples against transparent black at the left edge and verifies exact premultiplied RGBA interpolation.
+- **Status:** workflow and regression source committed; CI execution pending. This change prevents self-cancellation but cannot guarantee runner availability.
+- **Next:** confirm the new run reaches test steps; then address any actual failures before expanding SVG Filter Effects coverage.
