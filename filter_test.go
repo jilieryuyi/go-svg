@@ -46387,9 +46387,11 @@ func TestSVGFilterPositiveFilterResDropShadowUsesRasterUnits(t *testing.T) {
 func TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults(t *testing.T) {
 	tests := []struct {
 		name, input string
+		sampleX, sampleY int
+		wantPaint string
 	}{
-		{name: "FillPaint", input: "FillPaint"},
-		{name: "StrokePaint", input: "StrokePaint"},
+		{name: "FillPaint", input: "FillPaint", sampleX: 7, sampleY: 7, wantPaint: "red"},
+		{name: "StrokePaint", input: "StrokePaint", sampleX: 3, sampleY: 7, wantPaint: "blue"},
 		{name: "BackgroundImage", input: "BackgroundImage"},
 		{name: "BackgroundAlpha", input: "BackgroundAlpha"},
 	}
@@ -46406,7 +46408,7 @@ func TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults(t *testing.T) {
 						<feOffset in="` + tc.input + `" dx="0" dy="0" result="snapshot"/>
 						<feBlend in="snapshot" in2="` + tc.input + `" mode="normal"/>
 					</filter></defs>
-					<rect x="5" y="5" width="5" height="5" fill="red" stroke="blue" stroke-width="2" filter="url(#f)"/>
+					<rect x="5" y="5" width="5" height="5" fill="red" stroke="blue" stroke-width="4" filter="url(#f)"/>
 				</g>
 			</svg>`)
 			opts := DefaultOptions()
@@ -46418,7 +46420,64 @@ func TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults(t *testing.T) {
 			if img.Bounds() != image.Rect(0, 0, 20, 20) {
 				t.Fatalf("rendered bounds = %v", img.Bounds())
 			}
+			if tc.wantPaint != "" {
+				got := img.RGBAAt(tc.sampleX, tc.sampleY)
+				switch tc.wantPaint {
+				case "red":
+					if got.R < 200 || got.G > 40 || got.B > 40 || got.A < 240 {
+						t.Fatalf("FillPaint sample (%d,%d) = %#v, want opaque red", tc.sampleX, tc.sampleY, got)
+					}
+				case "blue":
+					if got.B < 200 || got.R > 40 || got.G > 40 || got.A < 240 {
+						t.Fatalf("StrokePaint sample (%d,%d) = %#v, want opaque blue", tc.sampleX, tc.sampleY, got)
+					}
+				}
+			}
 		})
+	}
+}
+
+// L1976: paint-only input materialization must roll back both the temporary
+// device surface and invocation-owned raster reservations when filterRes
+// allocation fails after the paint surface has rendered.
+func TestSVGFilterPositiveFilterResPaintInputAllocationFailureRollsBack(t *testing.T) {
+	bounds := image.Rect(0, 0, 20, 20)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "20", "height": "20",
+			"filterRes": "40 30",
+		},
+		children: []*svgNode{{name: "feOffset", attrs: map[string]string{
+			"in": "FillPaint", "dx": "0", "dy": "0",
+		}}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "5", "y": "5", "width": "5", "height": "5",
+		"fill": "red", "stroke": "blue", "stroke-width": "4",
+	}}
+	initialPixels := maxTemporarySurfacePixels - 2000
+	budget := &temporarySurfaceBudget{
+		usedPixels: initialPixels,
+		viewportWidth: 20, viewportHeight: 20,
+		filterStack: make(map[string]bool),
+	}
+	useStack, clipStack := make(map[string]bool), make(map[string]bool)
+	err := applySVGFilter(
+		image.NewRGBA(bounds), target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"f": filter}, useStack, clipStack, budget, "f",
+	)
+	if err == nil || !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("paint input materialization error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != initialPixels {
+		t.Fatalf("temporary pixels after paint-input failure = %d, want original %d", budget.usedPixels, initialPixels)
+	}
+	if len(budget.filterStack) != 0 || len(budget.maskStack) != 0 ||
+		len(useStack) != 0 || len(clipStack) != 0 || budget.activeReferenceScopes != 0 {
+		t.Fatalf("paint-input failure leaked render state: filter=%v mask=%v use=%v clip=%v active=%d",
+			budget.filterStack, budget.maskStack, useStack, clipStack, budget.activeReferenceScopes)
 	}
 }
 
