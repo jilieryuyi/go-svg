@@ -4519,3 +4519,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Existing coverage was audited for empty fragments, malformed percent escapes, href/XLink precedence, explicit empty href, and XLink fallback; no redundant tests were added.
 - Added helper-level regressions for literal `?`/`=`, their percent-encoded forms, and interior whitespace preservation.
 - **Evidence state:** source committed at `e98f26c`; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
+
+
+## L2149 — cross-consumer UTF-8 fragment consistency
+
+- Clause focus: same-document URI fragment decoding must be consistent across SVG local-reference consumers.
+- Added a public rendering regression where both `use` and `feImage` reference the same non-ASCII ID using the percent-encoded UTF-8 fragment `#caf%C3%A9`; each output is checked for the expected opaque green pixels.
+- Source audit confirms feImage preflight, execution, and cycle detection use the shared decoded fragment ID.
+- **Evidence state:** source committed at `59d7be2`; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
