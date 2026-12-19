@@ -14700,3 +14700,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestObjectBoundingBoxMaskFractionalRegionMatchesUserSpaceUnderTransforms` to the existing `engine_viewport_test.go`.
 - Compares fractional objectBoundingBox region/content coordinates with equivalent userSpaceOnUse coordinates under target translation, rotation, and non-uniform scale.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2047 — nested viewBox and transformed objectBoundingBox Mask mapping
+
+- Added `TestNestedSVGObjectBoundingBoxMaskViewBoxAndTransformEquivalence` to the existing `engine_viewport_test.go`.
+- Covers non-zero nested viewBox origin, non-uniform viewBox scaling, objectBoundingBox Mask region/content, and ancestor translation/rotation using full-raster equivalence against flattened geometry.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
