@@ -18823,3 +18823,14 @@ Source audit found a concrete CSS-wide keyword gap: `stroke-linecap`, `stroke-li
 ## L1900 — preserve the other importance tier during revert-layer rollback
 
 Fixed a cascade rollback defect in `resolveCSSCascadeCandidates`: `revert-layer` previously removed same-layer candidates without considering declaration importance. It now removes only candidates from the reverted layer/inline step that have the same importance as the winning declaration. The other importance tier remains eligible, so an important rollback can correctly fall through to normal declarations after remaining important declarations are exhausted. Added focused candidate-stream regressions in the existing `paint_test.go`.
+
+
+## L1901 — custom-property revert-layer importance-tier rollback
+
+- [x] Audited the separate custom-property resolver and found it did not preserve the opposite importance tier when rolling back a layer.
+- [x] Updated `cssCustomPropertyValueWithNode` to remove only candidates matching the winning declaration's importance; candidates from the other tier remain eligible.
+- [x] Added a render-level regression in the existing `paint_test.go`, comparing an important same-layer rollback with the normal declaration baseline.
+- [ ] Execute the focused regression and adjacent custom-property/cascade tests locally.
+- [ ] Compare the computed result with an independent browser.
+- **Progress:** source audit 100%; implementation 100%; regression authoring 100%; runtime execution 0%; independent comparison 0%; formal acceptance 0%.
+- Runtime-unverified; no new test file. Continue directly on `main`.
