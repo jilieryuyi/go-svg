@@ -46421,3 +46421,111 @@ func TestSVGFilterPositiveFilterResBuiltInInputsAndNamedResults(t *testing.T) {
 		})
 	}
 }
+
+
+// L1970: exercise BackgroundAlpha through the production filterRes path when
+// both the device surface and the filter region have non-zero origins.
+func TestSVGFilterPositiveFilterResBackgroundAlphaNonZeroDeviceOrigin(t *testing.T) {
+	bounds := image.Rect(11, 17, 14, 19)
+	backdrop := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			backdrop.SetRGBA(x, y, color.RGBA{R: 90, G: 40, B: 20, A: 128})
+		}
+	}
+	before := append([]byte(nil), backdrop.Pix...)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "11", "y": "17", "width": "3", "height": "2",
+			"filterRes": "6 4",
+		},
+		children: []*svgNode{{
+			name: "feComposite",
+			attrs: map[string]string{
+				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+			},
+		}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "11", "y": "17", "width": "3", "height": "2", "fill": "white",
+	}}
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: backdrop}
+	budget := &temporarySurfaceBudget{
+		background: background,
+		filterStack: make(map[string]bool),
+	}
+	dst := image.NewRGBA(bounds)
+	if err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "filter",
+	); err != nil {
+		t.Fatalf("apply positive-filterRes BackgroundAlpha at non-zero origin: %v", err)
+	}
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			got := dst.RGBAAt(x, y)
+			if got != (color.RGBA{R: 128, G: 128, B: 128, A: 128}) {
+				t.Fatalf("filtered pixel (%d,%d) = %#v; want white with backdrop alpha 128", x, y, got)
+			}
+		}
+	}
+	if !bytes.Equal(backdrop.Pix, before) {
+		t.Fatal("positive-filterRes BackgroundAlpha mutated the caller backdrop")
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("temporary pixels after successful filter = %d, want 0", budget.usedPixels)
+	}
+	if budget.background != background || len(budget.filterStack) != 0 {
+		t.Fatalf("caller filter state changed: background=%p stack=%v", budget.background, budget.filterStack)
+	}
+}
+
+// L1970: a budget failure while constructing the positive-filterRes raster
+// must preserve the caller's pre-existing reservation and background state.
+func TestSVGFilterPositiveFilterResBudgetFailureRollsBack(t *testing.T) {
+	bounds := image.Rect(9, 13, 13, 17)
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse",
+			"x": "9", "y": "13", "width": "4", "height": "4",
+			"filterRes": "8 8",
+		},
+		children: []*svgNode{{name: "feDropShadow", attrs: map[string]string{
+			"dx": "1", "dy": "1", "stdDeviation": "1",
+		}}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "9", "y": "13", "width": "4", "height": "4", "fill": "red",
+	}}
+	background := &backgroundContext{mode: enableBackgroundNew, available: true, surface: image.NewRGBA(bounds)}
+	budget := &temporarySurfaceBudget{
+		usedPixels: maxTemporarySurfacePixels,
+		background: background,
+		filterStack: map[string]bool{"outer-filter": true},
+	}
+	beforePixels := budget.usedPixels
+	beforeStack := make(map[string]bool, len(budget.filterStack))
+	for key, value := range budget.filterStack { beforeStack[key] = value }
+	dst := image.NewRGBA(bounds)
+	err := applySVGFilter(
+		dst, target, svgStyle{}, identity(), nil, nil,
+		map[string]*svgNode{"filter": filter}, make(map[string]bool),
+		make(map[string]bool), budget, "filter",
+	)
+	if err == nil || !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("apply positive-filterRes under exhausted budget error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != beforePixels {
+		t.Fatalf("temporary pixels after failed filter = %d, want original %d", budget.usedPixels, beforePixels)
+	}
+	if budget.background != background {
+		t.Fatal("failed positive-filterRes invocation replaced caller background")
+	}
+	if len(budget.filterStack) != len(beforeStack) || !budget.filterStack["outer-filter"] {
+		t.Fatalf("failed positive-filterRes invocation changed caller filter stack: %v", budget.filterStack)
+	}
+}
