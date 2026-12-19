@@ -45238,3 +45238,49 @@ func TestSVGFilterRasterInvocationCommitIsAtomicAndBounded(t *testing.T) {
 		t.Fatal("lookup after Close should fail")
 	}
 }
+
+
+func TestSVGFilterRasterInvocationAllocatesSourceGraphicInOwnedSpace(t *testing.T) {
+	bounds := image.Rect(3, 5, 9, 11)
+	space := svgFilterRasterSpace{
+		userBounds: bounds, rasterBounds: bounds,
+		userToRaster: identity(), rasterToUser: identity(),
+	}
+	context, err := newSVGFilterSurfaceContext(bounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	budget := &temporarySurfaceBudget{}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := invocation.allocateSource()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if source.Bounds() != bounds {
+		t.Fatalf("SourceGraphic bounds = %v, want %v", source.Bounds(), bounds)
+	}
+	if invocation.current != source {
+		t.Fatal("allocating SourceGraphic did not initialize CURRENT")
+	}
+	if got, want := invocation.currentRegion, bounds; got != want {
+		t.Fatalf("CURRENT region = %v, want %v", got, want)
+	}
+	source.SetRGBA(4, 6, color.RGBA{R: 10, G: 20, B: 30, A: 200})
+	alpha, err := invocation.lookup("SourceAlpha")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := alpha.RGBAAt(4, 6), (color.RGBA{A: 200}); got != want {
+		t.Fatalf("SourceAlpha = %#v, want %#v", got, want)
+	}
+	if budget.usedPixels != 72 {
+		t.Fatalf("reserved pixels = %d, want 72", budget.usedPixels)
+	}
+	invocation.Close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after Close = %d, want 0", budget.usedPixels)
+	}
+}
