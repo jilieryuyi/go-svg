@@ -2613,3 +2613,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - No production change or duplicate test file. Next prerequisite is a parser/model representation for ordered mixed text and child elements plus inherited `xml:space` handling. Preserve foreignObject behavior and test in existing `xml_test.go`.
 - **Progress:** source boundary audit 100%; implementation 0%; runtime verification 0%; SVG text acceptance 0%. Not Accepted.
 - **Next L2158:** specify ordered text-content and XML-space semantics; add grouped parser tests for text/tspan interleaving, CDATA, comments, empty spans, and inherited/default/preserve whitespace behavior.
+
+
+
+## L2158 — SVG text parser baseline and implementation gate
+
+- Rechecked `PATTERN_ACCEPTANCE.md` and the Text Layout Plan entry gate. Pattern regression entries remain authored/unverified; full Go tests, vet, race checks, and independent renderer comparison are not evidenced as complete. Production SVG text pipeline work therefore remains gated.
+- Added `TestParseSVGTextContentBaselineDoesNotRetainOrderedCharacterData` to existing `xml_test.go`. It captures current behavior for interleaved text/tspan/CDATA/comment input: the parser sets `hasText` and preserves child elements, but does not retain ordinary SVG character payload or ordered content. This is a test source addition only; execution is unverified.
+- Confirmed per-element `xml:space` declarations are already retained under their expanded XML namespace key, including alternate-prefix declarations. Effective inherited `default` / `preserve` mode is not yet computed. Existing tests already cover attribute preservation, so no duplicate tests were added.
+- No production parser changes were made because the Pattern acceptance gate is not yet satisfied.
+- **Progress:** baseline test authored 100%; test runtime 0%; ordered text model 0%; inherited XML-space mode 0%; rendering/acceptance 0%. Not Accepted.
+- **Next L2159:** prioritize Pattern acceptance evidence and validation. After gate closure, implement source-ordered text/child content and inherited XML-space processing, while preserving foreignObject content behavior.
