@@ -15128,3 +15128,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a nested-SVG `overflow="visible"` Render regression with fractional primitive bounds (`2.25, 2.25, 4.5 × 3.5`).
 - Confirms the current outward-rounded raster subregion includes its intersecting edge pixels while excluding adjacent pixels beyond the primitive bounds.
 - Evidence state: test source authored and committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+## L2131 — non-positive feImage primitive subregion disables output
+
+- Added `TestFeImageNonPositivePrimitiveSubregionDisablesPrimitive` to the existing `filter_test.go`; no new test file.
+- Table-driven Render cases cover zero and negative width, and zero and negative height. Each case references a visibly painted same-document nested SVG fragment and asserts the complete filtered output remains transparent.
+- This locks down the normative disabled-primitive behavior and prevents outward raster rounding from turning an empty/invalid subregion into painted edge pixels.
+- **Evidence state:** test source committed at `1b7229b`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison remain pending. Not Accepted.
