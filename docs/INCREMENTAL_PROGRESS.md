@@ -2244,3 +2244,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Specification basis: Filter Effects Level 1 §9.4 says the Filter region is a hard clip on filter primitive input images.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2095:** compare SourceAlpha and SourceGraphic clipping at the Filter boundary and check primitive-subregion input clipping separately.
+
+
+## L2095 — SourceAlpha input clipping at the Filter boundary
+
+- Added `TestSVGFilterDisplacementMapClipsSourceAlphaAtFilterRegionBoundary` to the existing `filter_test.go`.
+- The test uses an opaque black displacement map to sample one pixel outside the Filter region and one pixel inside it. The source includes a partially transparent column to verify that SourceAlpha retains coverage while its RGB channels remain zero.
+- Expected outside sample: transparent. Expected in-region sample: black with alpha 128 ±3. Final output outside the Filter region must remain transparent.
+- Specification basis: Filter Effects Level 1 §9.2 (SourceAlpha) and §9.4 (Filter region hard-clips primitive input images).
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2096:** isolate primitive-subregion clipping from Filter-region clipping for DisplacementMap's primary and secondary inputs.
