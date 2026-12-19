@@ -19917,3 +19917,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Holds the objectBoundingBox Mask region fixed while comparing tight and expanded objectBoundingBox Filter regions on a fractional target with Gaussian blur and nested viewport clipping under ancestor transform.
 - Each region configuration is compared against equivalent flattened geometry; the expanded and tight Filter outputs are also required to differ at the clipped edge.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+
+
+
+### L2055 — Mask region expansion independent of Filter region
+
+- Added `TestNestedSVGMaskRegionExpansionKeepsFilterRegionIndependent` to the existing `engine_viewport_test.go`.
+- Holds the objectBoundingBox Filter region fixed while comparing tight and expanded objectBoundingBox Mask regions on fractional target bounds under Gaussian blur, nested viewport clipping, and ancestor translation/rotation.
+- Compares nested and flattened full rasters for both Mask regions, and asserts that expanding only the Mask region has an observable effect.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
