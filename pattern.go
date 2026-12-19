@@ -627,7 +627,7 @@ func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting m
 		}
 	}
 	if href != "" && needsTemplate {
-		if ref := parseSVGLocalFragmentReference(href); ref != "" {
+		if ref := svgNodeLocalFragmentReference(node, href); ref != "" {
 			if target := ids[ref]; target != nil && target.name == "pattern" {
 				inherited, _ = resolvePatternDefinition(target, ids, visiting)
 			}
@@ -1316,7 +1316,7 @@ func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[str
 				if !hasHref {
 					href = n.attrs["xlink:href"]
 				}
-				ref := parseSVGLocalFragmentReference(strings.TrimSpace(href))
+				ref := svgNodeLocalFragmentReference(n, href)
 				if ref != "" && !useStack[ref] {
 					if target := ids[ref]; target != nil {
 						if !canEnterPatternDependencyDepth(dependencyDepth) {
