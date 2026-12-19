@@ -52519,3 +52519,56 @@ func TestSVGFilterSpotLightTransformedTargetCoordinateOverflow(t *testing.T) {
 		})
 	}
 }
+
+
+// L2204: very small but invertible affine scales must preserve finite
+// lighting vectors, including large coordinates whose transformed positions
+// become ordinary-sized values. A translated cancellation case checks that
+// finite products and offsets are combined without rejecting valid results.
+func TestSVGFilterLightingTinyScaleAndCancellation(t *testing.T) {
+	for _, kind := range []string{"fePointLight", "feSpotLight"} {
+		t.Run(kind, func(t *testing.T) {
+			values := map[string]float64{"x": 1e308, "y": 1e308, "z": 1e308}
+			if kind == "feSpotLight" {
+				values["pointsAtX"] = -1e308
+				values["pointsAtY"] = 1e308
+				values["pointsAtZ"] = 0
+				values["specularExponent"] = 2
+			}
+			parameters := svgFilterLightingParameters{
+				surfaceScale: 1, diffuseConstant: 1, specularConstant: 1,
+				specularExponent: 1, kernelUnitX: 1, kernelUnitY: 1,
+				lightingColor: "white",
+				light: svgFilterLightSource{kind: kind, values: values},
+			}
+			src := image.NewRGBA(image.Rect(0, 0, 2, 2))
+			for i := 3; i < len(src.Pix); i += 4 { src.Pix[i] = 255 }
+
+			transforms := []struct {
+				name string
+				value matrix
+			}{
+				{name: "tiny uniform scale", value: matrix{a: 1e-300, d: 1e-300}},
+				{name: "finite product and translation cancellation", value: matrix{a: 1e-308, d: 1, e: -1}},
+			}
+			for _, transformCase := range transforms {
+				t.Run(transformCase.name, func(t *testing.T) {
+					for _, primitive := range []string{"diffuse", "specular"} {
+						t.Run(primitive, func(t *testing.T) {
+							dst := image.NewRGBA(src.Bounds())
+							var err error
+							if primitive == "diffuse" {
+								err = renderSVGFilterDiffuseLighting(dst, src, parameters, transformCase.value, "sRGB")
+							} else {
+								err = renderSVGFilterSpecularLighting(dst, src, parameters, transformCase.value, "sRGB")
+							}
+							if err != nil {
+								t.Fatalf("finite lighting coordinates under %s: %v", transformCase.name, err)
+							}
+						})
+					}
+				})
+			}
+		})
+	}
+}
