@@ -24058,7 +24058,7 @@ func TestSVGFilterLightingFractionalAffineBoundaryUsesWeightedTapSupport(t *test
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			u, v := float64(x-bounds.Min.X), float64(y-bounds.Min.Y)
-			setLightingAlpha(src, x, y, uint8(35+7*u+5*v+2*u*v))
+			setLightingAlpha(src, x, y, uint8(20+4*u+3*v+u*v))
 		}
 	}
 
