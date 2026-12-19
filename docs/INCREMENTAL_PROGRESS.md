@@ -3874,3 +3874,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Includes non-zero-origin images, small and degenerate dimensions, independent X/Y radii, both operators, premultiplied channel samples, and transparent out-of-bounds neighborhoods.
 - Commit: `449b581de95f1491c8fc2fce16bee8f9fbbf379e`. No production code changed and no new test file created.
 - Validation state: authored/unverified; exact-head Actions result required.
+
+### CI failure investigation and compile repair (2026-12-20)
+
+- Retrieved the job log for failed run `50552185971`; both Test and Vet failed at Go parsing, not in morphology assertions.
+- Fixed two malformed CSS quote predicates in `engine.go` and a missing line break between a loop close and assertion in `background_test.go`.
+- Commits: `5fe9835`, `ce7dc1c`, `968e0f8`.
+- Exact-head CI pending; test success is not yet claimed.
