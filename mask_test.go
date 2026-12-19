@@ -2025,7 +2025,7 @@ func TestSVGMaskTypeVarCSSWideKeywordsPreserveCascade(t *testing.T) {
 		return img
 	}
 	// A half-gray mask distinguishes luminance (about 54/255) from alpha (255).
-	assertLuminance := func(t *testing.T, img *image.RGBA, want bool) {
+	assertLuminance := func(t *testing.T, img interface{ RGBAAt(int, int) color.RGBA }, want bool) {
 		t.Helper()
 		got := img.RGBAAt(4, 4).A
 		if want && (got < 50 || got > 60) {
@@ -2044,10 +2044,10 @@ func TestSVGMaskTypeVarCSSWideKeywordsPreserveCascade(t *testing.T) {
 		assertLuminance(t, img, true)
 	})
 	t.Run("var fallback revert-layer exposes base layer", func(t *testing.T) {
-		img := renderMask(t, `<mask id="m" style="mask-type: var(--missing, revert-layer)"><rect width="8" height="8" fill="#808080"/></mask>`,
+		img := renderMask(t, `<mask id="m"><rect width="8" height="8" fill="#808080"/></mask>`,
 			`@layer base, theme;
 			@layer base { mask { mask-type: luminance; } }
-			@layer theme { mask { mask-type: alpha; } }`)
+			@layer theme { mask { mask-type: var(--missing, revert-layer); } }`)
 		assertLuminance(t, img, true)
 	})
 	t.Run("revert-layer with no remaining author declaration uses inherited value", func(t *testing.T) {
