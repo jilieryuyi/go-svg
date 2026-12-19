@@ -15201,3 +15201,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Ran an independent Inkscape 1.4 rasterization of an equivalent external-SVG-fragment fixture (same translated target, 37×29 filterRes, fractional feImage bounds, and explicit SourceGraphic merge). It confirms opaque red interior samples, opaque blue exterior samples, and blended opaque red/blue coverage at fractional edges. Representative edge samples: (5,5)=(38,0,252,255), (6,5)=(222,0,141,255), (11,5)=(224,0,137,255), (9,4)=(187,0,187,255), (9,8)=(223,0,138,255). The fixture uses an external SVG reference because this local Inkscape run did not provide a trustworthy same-document fragment comparison.
 - Updated L2139 assertions to check blended boundary coverage without hard-coding renderer-specific channel ratios, and moved pure-blue exterior samples farther beyond the resampling fringe.
 - **Evidence state:** test corrections committed at `7f551be`; independent Inkscape fixture executed; repository Go tests, gofmt, compilation, and same-document cross-renderer comparison remain pending. Not Accepted.
+### L2141 — feImage primitiveUnits default and objectBoundingBox regression
+
+- Added a consolidated regression in the existing `filter_test.go`.
+- Omitted `primitiveUnits` is compared pixel-for-pixel with explicit `userSpaceOnUse`; a second case verifies percentage-valued feImage primitive bounds in `objectBoundingBox` coordinates against a non-square target bounding box.
+- Evidence status: source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
+- Follow-up: L2142 independent-renderer comparison and additional non-zero-origin/non-uniform objectBoundingBox cases.
