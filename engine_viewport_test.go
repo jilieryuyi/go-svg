@@ -20600,3 +20600,62 @@ func TestNestedSVGViewportOverflowClipsAfterScaleAndSkew(t *testing.T) {
 		})
 	}
 }
+
+
+// L2007: nested SVG viewport overflow and a child clipPath are independent
+// clipping constraints. The clipPath admits a strip that crosses the viewport
+// edge; visible overflow keeps its exterior part, hidden overflow intersects
+// it with the viewport, and both modes still honor the clipPath boundary.
+func TestNestedSVGViewportOverflowIntersectsChildClipPath(t *testing.T) {
+	for _, tc := range []struct {
+		name, units, clipRect string
+	}{
+		{
+			name: "userSpaceOnUse",
+			units: "userSpaceOnUse",
+			clipRect: `<rect x="1" y="0" width="4" height="4"/>`,
+		},
+		{
+			name: "objectBoundingBox",
+			units: "objectBoundingBox",
+			clipRect: `<rect x="0.375" y="0" width="0.5" height="1"/>`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			render := func(overflow string) *image.RGBA {
+				t.Helper()
+				markup := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="10">
+					<defs>
+						<clipPath id="strip" clipPathUnits="` + tc.units + `">` + tc.clipRect + `</clipPath>
+					</defs>
+					<svg x="4" y="2" width="4" height="4" overflow="` + overflow + `">
+						<rect x="-2" y="0" width="8" height="4" fill="red" clip-path="url(#strip)"/>
+					</svg>
+				</svg>`
+				img, err := Render([]byte(markup), Options{Width: 14, Height: 10})
+				if err != nil {
+					t.Fatalf("Render(overflow=%q units=%q): %v", overflow, tc.units, err)
+				}
+				return img
+			}
+			visible, hidden := render("visible"), render("hidden")
+			// At y=3.5 the clipPath admits x in [1,5], while the nested
+			// viewport admits x in [4,8]. Pixel centers 3.5 and 4.5
+			// distinguish the exterior strip from the shared intersection.
+			if got := visible.RGBAAt(3, 3); got != (color.RGBA{R: 255, A: 255}) {
+				t.Errorf("visible overflow lost clipPath paint outside viewport: %#v", got)
+			}
+			if got := hidden.RGBAAt(3, 3); got != (color.RGBA{}) {
+				t.Errorf("hidden overflow leaked clipPath paint outside viewport: %#v", got)
+			}
+			for name, img := range map[string]*image.RGBA{"visible": visible, "hidden": hidden} {
+				if got := img.RGBAAt(4, 3); got != (color.RGBA{R: 255, A: 255}) {
+					t.Errorf("%s overflow lost paint in viewport/clipPath intersection: %#v", name, got)
+				}
+				if got := img.RGBAAt(5, 3); got != (color.RGBA{}) {
+					t.Errorf("%s overflow painted beyond clipPath boundary: %#v", name, got)
+				}
+			}
+		})
+	}
+}
