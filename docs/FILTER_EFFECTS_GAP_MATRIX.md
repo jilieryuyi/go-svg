@@ -383,3 +383,11 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - The cases exercise edge windows, radius-zero behavior, radius-at/above-line-length fast paths, repeated values, and non-monotonic sequences. This is focused algorithmic regression coverage; it does not establish SVG primitive-level conformance or transform semantics.
 - Commit: `1aefc6b84a00b1b1eefcc5894b8b73d7df45941e`.
 - Evidence state: authored; unverified pending Actions. No test pass is claimed.
+
+## L1970 follow-up — full RGBA rectangular morphology oracle (2026-12-20)
+
+- Added `TestMorphologyRGBAWithRectangularWindowOracle` to existing `filter_test.go`. It compares the complete two-pass RGBA implementation with a direct 2D rectangular-neighborhood oracle, independently of the monotonic deque helper.
+- Coverage: non-zero-origin bounds; widths 1–6 and heights 1–5; X/Y radii 0–2; erosion and dilation; premultiplied channel fixtures; transparent samples beyond the finite source bounds.
+- This checks the current rectangular raster-kernel behavior and separable-pass composition. It is not by itself proof of SVG primitive-region/infinite-input semantics or transformed-kernel conformance.
+- Commit: `449b581de95f1491c8fc2fce16bee8f9fbbf379e`.
+- Evidence state: authored; unverified until the exact-head CI completes.
