@@ -2095,3 +2095,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Uses explicitly controlled premultiplied RGBA byte samples to distinguish RGB channel unpremultiplication from alpha-channel selection; also checks that a fully transparent map sample behaves as transparent black.
 - **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
 - **Next L2068:** verify fractional map-coordinate sampling and interpolation around partially transparent map pixels through the public filter pipeline, rather than only the low-level sampler.
+
+
+### L2067 verification update
+
+- Regression source and planning records are committed directly to `main`; the test was corrected to isolate X-channel displacement so alpha-based Y displacement cannot invalidate the pixel expectations.
+- GitHub Actions push run `50482154565` was observed **in_progress** at inspection time; no conclusion is available.
+- Local gofmt, compilation, focused runtime, full-suite runtime, independent renderer comparison, and acceptance remain unverified. Do not count the running workflow as a pass.
