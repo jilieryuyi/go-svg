@@ -44424,3 +44424,47 @@ func TestFilterFeImageNestedMaskFailureUnwindsScopesAndCanRetry(t *testing.T) {
 		t.Fatal("successful Filter -> feImage -> Mask retry produced no visible output")
 	}
 }
+
+
+// L1905: filter color-interpolation-filters must retain author cascade metadata
+// until custom-property substitution has produced any CSS-wide rollback keyword.
+func TestSVGFilterColorInterpolationFiltersVarCSSWideCascade(t *testing.T) {
+	makeNode := func(rules, hint string) *svgNode {
+		root := &svgNode{name: "svg", namespaceURI: svgNamespaceURI}
+		style := &svgNode{name: "style", namespaceURI: svgNamespaceURI, parent: root, text: rules}
+		root.children = []*svgNode{style}
+		attrs := map[string]string{"id": "target"}
+		if hint != "" { attrs["color-interpolation-filters"] = hint }
+		return &svgNode{name: "feGaussianBlur", namespaceURI: svgNamespaceURI, attrs: attrs, parent: root}
+	}
+	parent := svgStyle{colorInterpolationFilters: "srgb"}
+	t.Run("fallback revert-layer exposes preceding stylesheet layer", func(t *testing.T) {
+		node := makeNode(`@layer base, theme;
+			@layer base { #target { color-interpolation-filters: srgb; } }
+			@layer theme { #target { color-interpolation-filters: var(--missing, revert-layer); } }`, "")
+		got := styleFor(node, parent).colorInterpolationFilters
+		if got != "srgb" { t.Fatalf("color-interpolation-filters = %q, want srgb", got) }
+	})
+	t.Run("fallback revert-layer exposes presentation hint after author layers", func(t *testing.T) {
+		node := makeNode(`@layer theme { #target { color-interpolation-filters: var(--missing, revert-layer); } }`, "sRGB")
+		got := styleFor(node, parent).colorInterpolationFilters
+		if got != "srgb" { t.Fatalf("color-interpolation-filters = %q, want presentation hint srgb", got) }
+	})
+	t.Run("direct and substituted revert use initial value", func(t *testing.T) {
+		for name, value := range map[string]string{
+			"direct": "revert",
+			"fallback": "var(--missing, revert)",
+		} {
+			t.Run(name, func(t *testing.T) {
+				node := makeNode(`#target { color-interpolation-filters: `+value+`; }`, "")
+				got := styleFor(node, parent).colorInterpolationFilters
+				if got != "linearRGB" { t.Fatalf("color-interpolation-filters = %q, want linearRGB", got) }
+			})
+		}
+	})
+	t.Run("invalid substitution computes as unset", func(t *testing.T) {
+		node := makeNode(`#target { color-interpolation-filters: var(--missing); }`, "")
+		got := styleFor(node, parent).colorInterpolationFilters
+		if got != "srgb" { t.Fatalf("color-interpolation-filters = %q, want inherited srgb", got) }
+	})
+}
