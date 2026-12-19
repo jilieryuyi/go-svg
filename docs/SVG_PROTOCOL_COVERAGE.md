@@ -15114,3 +15114,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added a complete pixel-buffer comparison between omitted overflow and explicit `overflow="hidden"` for a referenced nested SVG with fractional viewport origin/dimensions and overflowing child geometry.
 - Existing separate coverage checks `overflow="visible"`; this test ensures the default policy is pixel-identical to hidden for the fractional case.
 - Evidence state: source authored and committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+
+## L2129 — feImage overflow-visible primitive-region clipping
+
+- Tightened the existing nested-SVG `overflow="visible"` regression: overflow may escape the nested SVG viewport but must not escape the feImage primitive subregion.
+- Checks painted content inside the primitive region and transparency immediately outside its four edges.
+- Evidence state: test source authored and committed; formatting, compilation, runtime, full suite, and independent renderer comparison pending. Not Accepted.
