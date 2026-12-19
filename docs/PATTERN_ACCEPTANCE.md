@@ -28,7 +28,7 @@ These gates are deliberately separate from the regression-coverage inventory:
 - [ ] Review the implementation against the exact SVG 1.1 / SVG 2 clauses the project intends to support; record intentional unsupported behavior rather than implying full conformance.
 - [ ] Add external reference-renderer comparisons for representative Pattern fixtures, especially mixed coordinate modes, viewBox/preserveAspectRatio, nested viewports, and transformed targets.
 - [ ] Confirm resource limits and cache behavior under repeated renders and large but valid inputs; include race testing if the package's supported usage permits concurrent renders.
-- [ ] Keep the CI release gate active; verify Go run #17234 and resolve any resulting failures.
+- [ ] Keep the CI release gate active; verify Go run #17234 for the CLI import correction and resolve any resulting failures. The run is currently queued, not passing.
 
 ## Known scope boundaries
 
