@@ -3673,3 +3673,25 @@ Added `TestPathLengthCalibrationOnNonUniformlyTransformedVerticalPath` in `strok
 **Progress:** regression authoring 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Direct main update; runtime-unverified.
 
 - **Next:** L1895 — consolidate the pathLength/stroke dash clause matrix, identify any remaining untested SVG 1.1 semantics, and avoid duplicating existing seam, subpath, and transformed-path regressions.
+
+## L1895 — pathLength / stroke-dash clause matrix audit
+
+A source-level audit of `stroke_test.go` was completed to prevent redundant tests. The current evidence map is:
+
+| Clause / behavior | Evidence |
+|---|---|
+| Positive finite `pathLength`; invalid/non-positive author lengths do not calibrate | `TestSVGPathLengthRejectsNonPositiveValues`, `TestSVGPathLengthScaleRejectsInvalidAuthorLengths` |
+| Path-wide total length, multiple subpaths, implicit close edge | `TestSVGPathLengthScaleSumsSubpathsAndClosedGeometry`, L1889–L1890 |
+| Curve/arc measurement and measurement-pass fallback | `TestSVGPathLengthCurveAndArcMeasurementTolerance`, `TestSVGPathLengthMeasurementPathsFallback` |
+| Dash list parsing, odd-list repetition, limits and splitter boundaries | Existing dash parser/splitter tests in `stroke_test.go` |
+| Calibration of dasharray and dashoffset; percentages/CSS math | L1692–L1694, `TestStrokeDashOffsetPathLengthComponents` |
+| Negative and multi-period dash phase | L1891 |
+| Independent subpath phase restart | L1892 |
+| Closed seam run merge versus a true gap | Existing splitter seam/near-gap tests; L1893 render fixture |
+| Non-uniform transform and non-scaling stroke | Existing horizontal transform test; L1894 vertical transform test |
+
+**Audit finding:** most core pathLength/dash branches already have source-level regressions; the current limiting factor is that these tests have not been executed or compared with an independent browser. Do not add duplicate cases merely to increase test count.
+
+**Targeted open questions:** (1) percentage-only versus mixed percentage/absolute dash-list interoperability; (2) exact semantics of all-zero effective dash patterns; (3) ordering of pathLength calibration, non-uniform transforms, and `vector-effect="non-scaling-stroke"`. These are marked as unresolved pending normative and browser comparison, not assumed implementation defects.
+
+**Progress:** source inventory 100%; clause matrix 100%; gap triage 100%; runtime execution 0%; independent browser comparison 0%; formal acceptance 0%. Documentation-only update; no production or test source changed.
