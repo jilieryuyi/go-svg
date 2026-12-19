@@ -14476,3 +14476,11 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Covers a self-referencing clipPath and a two-resource mutual cycle.
 - Checks termination, no cyclic clipped-target contribution, and preservation of unrelated sibling paint.
 - **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer/specification comparison 0%; acceptance 0%. Expected rendering semantics remain provisional until cross-checked with normative SVG text and an independent implementation.
+
+
+## L2018 — ClipPath objectBoundingBox coordinate mapping
+
+- Added `TestClipPathObjectBoundingBoxMapsGeometryToTargetBounds` to `engine_viewport_test.go`.
+- Uses a target rectangle offset from the origin and fractional clip geometry to verify that objectBoundingBox coordinates map through the target's geometric bounds.
+- Checks pixels inside the mapped central half and outside all four sides.
+- **Evidence state:** source audit 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent-renderer/specification comparison 0%; acceptance 0%. Runtime-unverified.
