@@ -4289,3 +4289,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: Filter and Mask region geometry are independent. Expanding an objectBoundingBox Mask region must not implicitly expand, translate, or otherwise alter the fixed objectBoundingBox Filter region; nested viewport clipping remains a separate final constraint.
 - Added nested-versus-flattened full-raster comparisons for tight and expanded Mask regions while keeping Filter geometry and GaussianBlur parameters unchanged, plus an observable-output-difference assertion.
 - **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+
+## L2056 — GaussianBlur primitive subregion hard clipping
+
+- Clause focus: each filter primitive's `x`, `y`, `width`, and `height` define a subregion that restricts calculation and rendering as a hard clip. Intermediate offscreens must remain within the intersection of that primitive subregion and the enclosing Filter region.
+- Added a regression that varies the GaussianBlur primitive subregion and `stdDeviation` independently while holding the enclosing Filter region fixed; verifies no pixels escape either boundary.
+- **Evidence state:** Authored — test source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
