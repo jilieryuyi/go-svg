@@ -867,3 +867,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Reused `filter_test.go`; no production change or new test file was justified.
 
 **Progress:** regression assertions authored 100%; runtime execution pending. Existing Mask/use/Filter/feImage composition coverage remains separate from this error-cleanup invariant.
+
+
+## L1887 — Filter → feImage → Mask cross-kind unwind and retry
+- Audited the reverse direction to L1886: `applySVGFilter` renders same-document `feImage` content through `renderNode`, so a referenced target can enter its own Mask scope while the outer Filter and feImage reference scopes are active.
+- Added `TestFilterFeImageNestedMaskFailureUnwindsScopesAndCanRetry` to the existing `filter_test.go`. An unsupported Mask descendant forces a nested failure; the test checks Filter/Mask/use/clip stacks, aggregate `activeReferenceScopes`, and temporary pixels all return to zero.
+- The test repairs only the Mask descendant and retries using the same resource graph, maps, destination, and budget, then checks successful output and clean state.
+- Existing mixed-depth fixtures already cover Mask/use/Filter/feImage/Marker/ClipPath depth boundaries; this new regression fills the reverse-direction nested cleanup case without duplicating those fixtures.
+
+**Progress:** regression authored; runtime execution pending. No production change was justified by source tracing.
