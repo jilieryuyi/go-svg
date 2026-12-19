@@ -22996,6 +22996,9 @@ func TestParseSVGFilterLightingKernelUnitLengthPreservesAxisValues(t *testing.T)
 			if got.kernelUnitX != test.wantX || got.kernelUnitY != test.wantY {
 				t.Fatalf("kernel units = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, test.wantX, test.wantY)
 			}
+			if !got.kernelUnitXSpecified || !got.kernelUnitYSpecified {
+				t.Fatalf("positive explicit kernel units lost specified state: (%v,%v)", got.kernelUnitXSpecified, got.kernelUnitYSpecified)
+			}
 		})
 	}
 }
@@ -23021,6 +23024,14 @@ func TestParseSVGFilterLightingNonPositiveKernelUnitLengthUsesDefault(t *testing
 				}
 				if got.kernelUnitX != test.wantX || got.kernelUnitY != test.wantY {
 					t.Fatalf("kernel units = (%v,%v), want (%v,%v)", got.kernelUnitX, got.kernelUnitY, test.wantX, test.wantY)
+				}
+				wantXSpecified := test.raw == "0 2" || test.raw == "2 -3"
+				if got.kernelUnitXSpecified != wantXSpecified {
+					t.Fatalf("kernelUnitXSpecified = %v for %q, want %v", got.kernelUnitXSpecified, test.raw, wantXSpecified)
+				}
+				wantYSpecified := test.raw == "0 2" || test.raw == "2 -3"
+				if got.kernelUnitYSpecified != wantYSpecified {
+					t.Fatalf("kernelUnitYSpecified = %v for %q, want %v", got.kernelUnitYSpecified, test.raw, wantYSpecified)
 				}
 			})
 		}
