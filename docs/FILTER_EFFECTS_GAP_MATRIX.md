@@ -200,3 +200,11 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Added grouped parser tests in `filter_test.go` and removed contradictory stale public-render invalid fixtures for the omitted-table identity case.
 - Normative reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-tablevalues
 - Commits: `5895a71`, `ebdffc4`, `a15fc6b`. Runtime tests, vet, and independent renderer parity remain pending because Actions has not produced an execution for the latest SHA.
+
+
+## L2189 — duplicate feComponentTransfer channel test correction (2026-12-20)
+
+- Spec §9.7 says the last occurrence of a repeated channel transfer function is used. `parseComponentTransfer` already applies document-order overwrite, and the dedicated `TestRenderComponentTransferDefaultsAndLastDuplicateWin` verifies it.
+- Removed the conflicting fixture from `TestSVGFilterComponentTransferRejectsInvalidFunctions` that marked two valid `feFuncR` elements as invalid. No production code change; same consolidated test file.
+- Commit: `f493d04a910df3310f08979b8c78cb0a09008533`. Test execution and independent renderer parity remain pending.
+- Reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-type
