@@ -24617,7 +24617,7 @@ func TestSVGFilterLightingNegativeSpotExponentSaturatesWithoutOverflow(t *testin
 			}
 			dst := image.NewRGBA(src.Bounds())
 			parameters := svgFilterLightingParameters{
-				surfaceScale: 1, diffuseConstant: 1, specularConstant: 1,
+				surfaceScale: 1, diffuseConstant: 1, specularConstant: 1e308,
 				specularExponent: 1, kernelUnitX: 1, kernelUnitY: 1,
 				lightingColor: "white",
 				light: svgFilterLightSource{kind: "feSpotLight", values: map[string]float64{
