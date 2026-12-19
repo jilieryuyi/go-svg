@@ -14013,3 +14013,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - This extraction preserves the existing identity/device-space pipeline. It deliberately does not resample raster CURRENT or enable filterRes; a raster-aware compositor still needs an explicit raster-to-device adapter and end-to-end parity validation.
 - Status: final device compositor extraction 100%; focused test source 100%; test execution pending; live filterRes integration 0%.
 - Next L1953: add a raster-aware compositor adapter that samples the raster surface through the raster-space mapping into device pixel centers, preserving the existing clip predicate and opacity semantics. Validate identity mapping parity and non-identity scale/translation before wiring it into `applySVGFilter`.
+
+
+## L1953 — raster-to-device final composition adapter
+
+- Added `compositeSVGFilterRasterSurface`, which validates device/raster bounds, resamples a completed origin-zero filterRes raster into a caller-owned device-space scratch surface, then delegates opacity and clipping to the L1952 device compositor.
+- Scratch ownership remains with the caller so the eventual live path can allocate it through the temporary-pixel budget. The adapter does not allocate unaccounted surfaces and does not alter the live filter entry point.
+- Added grouped tests for identity-resolution parity against the device compositor, non-identity 2x raster mapping over a translated/non-zero filter region, clip predicate preservation, and mismatched scratch bounds.
+- Status: raster output adapter 100% (helper source); focused test source 100%; test execution pending; live filterRes integration 0%. No claim is made that filterRes is enabled.
+- Next L1954: audit the full input-surface ownership/budget path and design a single invocation mode that materializes SourceGraphic, paint inputs, background inputs, and all auxiliary/primitive surfaces in the same raster coordinate space. Do not switch the live entry point until each primitive's coordinate-sensitive parameters and nested render dependencies are migrated.
