@@ -165,3 +165,27 @@ func svgNodeLocalFragmentReference(node *svgNode, raw string) string {
 	}
 	return resolved.fragment
 }
+
+
+// svgNodeGradientReference applies the shared URI identity check to a CSS
+// url() paint-server reference. The CSS tokenizer remains responsible for
+// extracting the URL token; this helper decides whether its fragment belongs
+// to the current SVG document.
+func svgNodeGradientReference(node *svgNode, raw string) string {
+	if node == nil {
+		return ""
+	}
+	target, rest, ok := parseCSSURLFunction(raw)
+	if !ok || strings.TrimSpace(rest) != "" {
+		return ""
+	}
+	root := node
+	for root.parent != nil {
+		root = root.parent
+	}
+	resolved := classifyURIReference(strings.TrimSpace(target), node.effectiveBaseURI, root.documentBaseURI)
+	if resolved.kind != uriReferenceLocalFragment {
+		return ""
+	}
+	return resolved.fragment
+}
