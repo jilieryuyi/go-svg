@@ -4948,3 +4948,12 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Grouped parser regressions were added to filter_test.go; no test file proliferation.
 - Runtime sampling behavior is unchanged; implicit spacing resolution, resampling, Go execution, and independent-renderer acceptance remain open.
 - Normative references: SVG 1.1 Second Edition §§15.13–15.14.
+
+
+## L2231 — Lighting kernelUnitLength rejects zero and negative values
+
+- SVG 1.1 Second Edition §15.14 explicitly defines a negative or zero kernelUnitLength value as an error for Lighting.
+- The previous parser fallback to 1 for non-positive components was non-conforming. Parser now rejects zero/negative x or y values for both diffuse and specular lighting.
+- Omitted attribute remains distinct from supplied values and retains implicit sampling state. Positive explicit values retain independent X/Y specified flags.
+- Existing grouped tests in filter_test.go cover zero/negative scalar and per-axis values for both lighting primitives.
+- Runtime implicit-grid mapping/resampling remains unimplemented.
