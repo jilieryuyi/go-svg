@@ -15850,3 +15850,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Source review corrected the L48 public Render fixture: use opaque red/blue floods so arithmetic k2=1, k3=-1 yields full-strength red RGB with zero alpha before the ColorMatrix replaces alpha.
 - Final corrective commit: ac4515ce05036f9b5640a81ad91f22a503118627; unrelated fixture edits from the immediately preceding commit were restored in this correction (verified by the final commit diff).
 - Still authored/unexecuted. No SVG 1.1 acceptance or coverage percentage increase until CI execution and independent renderer parity are recorded.
+
+
+### L52 — Filter Effects README inventory correction
+
+- Reconciled the README filter primitive list with source dispatch/validation and added `feDiffuseLighting`, `feSpecularLighting`, `feDistantLight`, `fePointLight`, and `feSpotLight` to the documented supported inventory.
+- Documentation commit: c3450d5d230795d2588d49801c2342a39c0b4ac0. No implementation or test change; no coverage percentage or acceptance status change.
