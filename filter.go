@@ -1202,8 +1202,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feColorMatrix":
-			modeRaw,modeSpecified:=primitive.attrs["type"];mode:=strings.TrimSpace(modeRaw);if !modeSpecified{mode="matrix"}else if mode==""{return fmt.Errorf("invalid empty SVG feColorMatrix type")}
-			if _, err := parseColorMatrixValues(mode, primitive.attrs["values"]); err != nil {
+			modeRaw, modeSpecified := primitive.attrs["type"]
+			mode := strings.TrimSpace(modeRaw)
+			if !modeSpecified {
+				mode = "matrix"
+			} else if mode == "" {
+				return fmt.Errorf("invalid empty SVG feColorMatrix type")
+			}
+			valuesRaw, valuesSpecified := primitive.attrs["values"]
+			if _, err := parseColorMatrixValuesWithPresence(mode, valuesRaw, valuesSpecified); err != nil {
 				return err
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
@@ -1714,7 +1721,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feColorMatrix":
 			mode, e := parseColorMatrixType(p.attrs["type"])
 			if e != nil { return e }
-			values, e := parseColorMatrixValues(mode, p.attrs["values"])
+			valuesRaw, valuesSpecified := p.attrs["values"]
+			values, e := parseColorMatrixValuesWithPresence(mode, valuesRaw, valuesSpecified)
 			if e != nil { return e }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
@@ -4201,13 +4209,23 @@ func parseColorMatrixNumberList(raw string) ([]float64, error) {
 	}
 }
 
-// parseColorMatrixValues validates SVG 1.1 feColorMatrix parameters. Matrix
-// coefficients and hue angles are unrestricted finite SVG numbers; saturate
-// is the SVG 1.1 exception and is constrained to the inclusive [0, 1] range.
+// parseColorMatrixValues is retained as a convenience for callers that
+// represent an omitted values attribute with an empty string.
 func parseColorMatrixValues(mode, raw string) ([]float64, error) {
+	return parseColorMatrixValuesWithPresence(mode, raw, raw != "")
+}
+
+// parseColorMatrixValuesWithPresence validates SVG 1.1 feColorMatrix
+// parameters while preserving the distinction between an omitted attribute
+// (which has a type-specific default) and an explicitly empty attribute
+// (which is not a valid number list).
+func parseColorMatrixValuesWithPresence(mode, raw string, specified bool) ([]float64, error) {
 	values, err := parseColorMatrixNumberList(raw)
 	if err != nil {
 		return nil, fmt.Errorf("SVG feColorMatrix values: %w", err)
+	}
+	if specified && len(values) == 0 {
+		return nil, fmt.Errorf("SVG feColorMatrix values must not be empty when specified")
 	}
 	switch mode {
 	case "matrix":
