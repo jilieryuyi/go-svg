@@ -19657,3 +19657,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Plan:** preserve the valid direct-basic-shape use path, reject missing and indirect clipPath child use references (group or another use), and verify recursive clipping through a directly referenced shape fails closed.
 - Keep the cases in `engine_viewport_test.go`; no additional test file.
 - **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+
+### L2010 — clipPath child use geometry kinds and href compatibility
+
+- **Plan:** exercise direct references to all SVG 1.1 permitted geometry kinds (path, text, rect, circle, ellipse, line, polygon, polyline) using both `href` and `xlink:href`.
+- Keep this matrix in `engine_viewport_test.go`; no additional test file.
+- **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
