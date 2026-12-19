@@ -9814,3 +9814,47 @@ func TestUseShadowTreeNestedSwitchKeepsDescendantConditionalProcessing(t *testin
 	outside := color.NRGBAModel.Convert(img.At(2, 6)).(color.NRGBA)
 	if outside.A != 0 { t.Fatalf("outside use instance pixel = %#v, want transparent", outside) }
 }
+
+
+// L1877: SVG2 href takes precedence over the legacy xlink:href attribute;
+// xlink:href is consulted only when href is absent, not when it is unresolved.
+func TestUseHrefPrecedenceOverXLinkHref(t *testing.T) {
+	tests := []struct {
+		name string
+		use  string
+		want color.NRGBA
+	}{
+		{
+			name: "href wins when both are present",
+			use:  `<use href="#red-target" xlink:href="#blue-target"/>`,
+			want: color.NRGBA{R: 255, A: 255},
+		},
+		{
+			name: "unresolved href does not fall back to xlink",
+			use:  `<use href="#missing-target" xlink:href="#blue-target"/>`,
+			want: color.NRGBA{},
+		},
+		{
+			name: "xlink is used when href is absent",
+			use:  `<use xlink:href="#blue-target"/>`,
+			want: color.NRGBA{B: 255, A: 255},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="16" height="12">
+				<defs>
+					<rect id="red-target" width="8" height="12" fill="red"/>
+					<rect id="blue-target" width="8" height="12" fill="blue"/>
+				</defs>` + tt.use + `</svg>`)
+			img, err := Render(src, Options{Width: 16, Height: 12})
+			if err != nil {
+				t.Fatalf("Render(): %v", err)
+			}
+			got := color.NRGBAModel.Convert(img.At(4, 6)).(color.NRGBA)
+			if got != tt.want {
+				t.Fatalf("referenced pixel = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
