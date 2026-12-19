@@ -15279,3 +15279,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - No ID lexical validation is performed by this collector. URI fragment decoding remains a separate reference-resolution step.
 - Existing `xml_test.go` coverage already checks whitespace preservation and namespaced/unqualified ID separation. No redundant test was added.
 - **Conformance status:** implementation behavior audited; SVG ID lexical-validity policy and normative acceptance remain open. No production change; not Accepted.
+
+
+## L2151 — duplicate-ID resolution across resource consumers
+
+- The root renderer builds one document-wide ID map and passes it through the reviewed clipPath, mask, filter, marker, `use`, and feImage reference paths.
+- Gradient indexing filters out nodes that are not the final node for their ID and removes earlier Gradient entries when a later non-Gradient node owns the ID. Pattern indexing similarly requires the candidate node to equal the final ID-map entry.
+- Existing integration tests cover Gradient and Pattern duplicate-ID shadowing, including nested Pattern dependencies and a Pattern-contained `use` dependency. No concrete stale-ID bug was found in this audit.
+- Public-render regression coverage remains incomplete for duplicate-ID shadowing in clipPath, mask, filter, marker, and feImage. Source plumbing alone does not close those coverage gaps.
+- **Status:** source audit complete; cross-consumer tests pending; not Accepted.
