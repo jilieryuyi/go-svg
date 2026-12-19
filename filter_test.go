@@ -45567,3 +45567,65 @@ func TestSVGFilterRasterInvocationRunsNonIdentityAdapterPipeline(t *testing.T) {
 		t.Fatalf("device output at filter-region far edge = %#v, want transparent", got)
 	}
 }
+
+
+// L1951: central execution-context construction clips the device filter
+// region before deriving the explicit origin-zero filterRes raster mapping.
+func TestNewSVGFilterRasterExecutionContext(t *testing.T) {
+	tests := []struct {
+		name       string
+		device     image.Rectangle
+		region     image.Rectangle
+		width      int
+		height     int
+		wantRegion image.Rectangle
+		wantRaster image.Rectangle
+		wantErr    bool
+	}{
+		{
+			name: "clips filter region to device before scaling",
+			device: image.Rect(10, 20, 30, 40),
+			region: image.Rect(5, 15, 25, 35),
+			width: 30, height: 10,
+			wantRegion: image.Rect(10, 20, 25, 35),
+			wantRaster: image.Rect(0, 0, 30, 10),
+		},
+		{
+			name: "rejects region outside device",
+			device: image.Rect(0, 0, 10, 10),
+			region: image.Rect(20, 20, 30, 30),
+			width: 8, height: 8,
+			wantErr: true,
+		},
+		{
+			name: "rejects zero filterRes dimension",
+			device: image.Rect(0, 0, 10, 10),
+			region: image.Rect(1, 1, 9, 9),
+			width: 0, height: 8,
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			context, err := newSVGFilterRasterExecutionContext(tt.device, tt.region, tt.width, tt.height)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("constructor error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if err != nil {
+				return
+			}
+			if got := context.deviceBounds; got != tt.device {
+				t.Fatalf("device bounds = %v, want %v", got, tt.device)
+			}
+			if got := context.rasterSpace.userBounds; got != tt.wantRegion {
+				t.Fatalf("clipped filter region = %v, want %v", got, tt.wantRegion)
+			}
+			if got := context.rasterBounds(); got != tt.wantRaster {
+				t.Fatalf("raster bounds = %v, want %v", got, tt.wantRaster)
+			}
+			if got := context.deviceRectToRaster(tt.wantRegion); got != tt.wantRaster {
+				t.Fatalf("filter region mapped to raster = %v, want %v", got, tt.wantRaster)
+			}
+		})
+	}
+}
