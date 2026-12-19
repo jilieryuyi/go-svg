@@ -19974,3 +19974,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added `TestSVGFilterMultiInputPartialDependencyUsesBothProducerSubregions` to `filter_test.go`.
 - Verifies reverse dependency propagation from a partial `feComposite` output to both named-result producers, clipping each required input to its producer's resolved primitive region.
 - Complements existing end-to-end SVG render regressions; execution remains pending.
+
+
+### L2062 — End-to-end multi-input named-result union
+
+- Added an actual `Render` regression in `filter_test.go`: two disjoint `feFlood` results feed `feBlend`, then a downstream `feOffset` consumes the named union.
+- Verifies both input regions, transparent gap, and Filter exterior clipping. Execution remains pending.
