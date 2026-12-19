@@ -126,3 +126,12 @@ L2087: added TestSVGFilterDisplacementMapZeroAlphaMapSelectorsAgree to the exist
 2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
 3. L2088: test displacement-map sampling at primitive subregion boundaries, including fractional source coordinates and transparent source edges.
 4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
+
+L2088: added TestDisplacementMapBilinearSamplingAcrossTransparentSourceEdges to the existing filter_test.go. It uses non-zero image bounds and checks both left/right half-pixel source samples: the in-bounds edge pixel contributes at half weight while the out-of-bounds footprint is transparent black. Source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+## Updated next queue
+
+1. L2074: execute focused root-package tests for L2069, L2072, L2075, L2077, L2080, and L2083-L2088 when a Go-capable checkout is available; isolate the known CLI module-path failure.
+2. L2081: compare Filter blend interpolation defaults/overrides and translucent output against an independent SVG renderer.
+3. L2089: exercise DisplacementMap fractional coordinates through public Render with a partially transparent SourceGraphic edge, and verify premultiplied interpolation.
+4. Continue SVG static-rendering clause audit; do not publish an unmeasured global coverage percentage.
