@@ -47206,3 +47206,46 @@ func TestSVGFilterPositiveFilterResStrokePaintServerFallbackAndInvalidUnits(t *t
 		}
 	}
 }
+
+// L1984: paint-server coordinates must follow the final target transform when
+// FillPaint is materialized at a positive filterRes.
+func TestSVGFilterPositiveFilterResPaintServersFollowTargetTransformMatrices(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="28">
+		<defs>
+			<linearGradient id="g" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/>
+			</linearGradient>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox"
+				x="0" y="0" width="0.5" height="0.5">
+				<rect width="1" height="1" fill="lime"/>
+			</pattern>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="48" height="28" filterRes="96 56">
+				<feOffset in="FillPaint" dx="0" dy="0"/>
+			</filter>
+		</defs>
+		<g filter="url(#f)" stroke="none">
+			<rect x="0" y="0" width="8" height="4" transform="translate(8 6) rotate(30)" fill="url(#g)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(20 6) skewX(20)" fill="url(#g)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(34 6) scale(1.5 0.75)" fill="url(#g)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(8 18) rotate(30)" fill="url(#p)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(20 18) skewX(20)" fill="url(#p)"/>
+			<rect x="0" y="0" width="8" height="4" transform="translate(34 18) scale(1.5 0.75)" fill="url(#p)"/>
+		</g>
+	</svg>`
+	img, err := Render([]byte(svg), Options{Width: 48, Height: 28})
+	if err != nil {
+		t.Fatalf("Render transformed filterRes paint servers: %v", err)
+	}
+	// Local rectangle centers transformed by rotate, skewX, and nonuniform
+	// scale respectively. The lower row repeats the matrix cases for Pattern.
+	for _, point := range []image.Point{{10, 12}, {25, 8}, {40, 8}} {
+		if got := img.RGBAAt(point.X, point.Y); got.R < 240 || got.A < 240 {
+			t.Fatalf("transformed Gradient FillPaint missing at %v: %#v", point, got)
+		}
+	}
+	for _, point := range []image.Point{{10, 24}, {25, 20}, {40, 20}} {
+		if got := img.RGBAAt(point.X, point.Y); got.G < 240 || got.A < 240 {
+			t.Fatalf("transformed Pattern FillPaint missing at %v: %#v", point, got)
+		}
+	}
+}
