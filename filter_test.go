@@ -6894,6 +6894,23 @@ func TestSVGFeBlendAllModesColorSpacesAndAlphaCombinations(t *testing.T) {
 }
 
 
+func TestBlendFilterSurfacesNoCompositeBlendsZeroAlphaArithmeticRGB(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	backdrop := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	got := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	// Arithmetic intermediates may carry unassociated RGB at zero alpha.
+	copy(source.Pix, []byte{128, 64, 32, 0})
+	copy(backdrop.Pix, []byte{0, 0, 255, 255})
+
+	blendFilterSurfacesNoComposite(got, source, backdrop, "multiply")
+	want := [4]uint8{0, 0, 32, 0}
+	for channel, expected := range want {
+		if got.Pix[channel] != expected {
+			t.Errorf("zero-alpha multiply channel %d = %d, want %d (pixel %v)", channel, got.Pix[channel], expected, got.Pix)
+		}
+	}
+}
+
 func TestBlendFilterSurfacesNoCompositeMixingFormula(t *testing.T) {
 	source := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	backdrop := image.NewRGBA(image.Rect(0, 0, 1, 1))
