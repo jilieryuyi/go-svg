@@ -22996,6 +22996,48 @@ func TestParseSVGFilterLightingOmittedKernelUnitLengthKeepsImplicitState(t *test
 	}
 }
 
+
+func TestSVGFilterLightingResolvesImplicitKernelUnitsFromTransform(t *testing.T) {
+	tests := []struct {
+		name      string
+		transform matrix
+		wantX     float64
+		wantY     float64
+	}{
+		{name: "identity", transform: identity(), wantX: 1, wantY: 1},
+		{name: "nonuniform scale", transform: matrix{a: 2, d: 4}, wantX: 0.5, wantY: 0.25},
+		{name: "rotated and scaled basis", transform: matrix{a: 0, b: 3, c: -2, d: 0}, wantX: 1.0 / 3, wantY: 0.5},
+		{name: "sheared basis", transform: matrix{a: 1, b: 2, c: 3, d: 4}, wantX: 1 / math.Sqrt(5), wantY: 0.2},
+		{name: "reflected basis", transform: matrix{a: -2, d: 4}, wantX: 0.5, wantY: 0.25},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			parameters := svgFilterLightingParameters{kernelUnitX: 1, kernelUnitY: 1}
+			gotX, gotY, err := svgFilterLightingKernelUnits(parameters, test.transform)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if math.Abs(gotX-test.wantX) > 1e-12 || math.Abs(gotY-test.wantY) > 1e-12 {
+				t.Fatalf("implicit kernel units = (%v,%v), want (%v,%v)", gotX, gotY, test.wantX, test.wantY)
+			}
+		})
+	}
+}
+
+func TestSVGFilterLightingExplicitKernelUnitsRemainInPrimitiveUnits(t *testing.T) {
+	parameters := svgFilterLightingParameters{
+		kernelUnitX: 0.5, kernelUnitY: 2.25,
+		kernelUnitXSpecified: true, kernelUnitYSpecified: true,
+	}
+	gotX, gotY, err := svgFilterLightingKernelUnits(parameters, matrix{a: 4, b: 3, c: -8, d: 6})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotX != 0.5 || gotY != 2.25 {
+		t.Fatalf("explicit kernel units were transformed: got (%v,%v), want (0.5,2.25)", gotX, gotY)
+	}
+}
+
 func TestParseSVGFilterLightingKernelUnitLengthPreservesAxisValues(t *testing.T) {
 	tests := []struct {
 		name, raw string
