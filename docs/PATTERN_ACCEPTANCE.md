@@ -28,13 +28,13 @@ These gates are deliberately separate from the regression-coverage inventory:
 - [ ] Review the implementation against the exact SVG 1.1 / SVG 2 clauses the project intends to support; record intentional unsupported behavior rather than implying full conformance.
 - [ ] Add external reference-renderer comparisons for representative Pattern fixtures, especially mixed coordinate modes, viewBox/preserveAspectRatio, nested viewports, and transformed targets.
 - [ ] Confirm resource limits and cache behavior under repeated renders and large but valid inputs; include race testing if the package's supported usage permits concurrent renders.
-- [ ] Re-enable the CI release gate when runner allocation is available or the user asks to resume CI repair.
+- [ ] Keep the CI release gate active; verify Go run #17234 and resolve any resulting failures.
 
 ## Known scope boundaries
 
 - The matrix records tested behavior, not universal SVG conformance.
 - Unsupported or partially implemented SVG features must continue to fail safely and must not be silently represented as supported.
-- GitHub Actions runner allocation is currently waived by the user; this waiver is not a passing test result.
+- GitHub Actions is an active validation gate. Go run #17234 is queued after the CLI module-path correction; queued status is not a passing result.
 - Local Go test and vet execution have not been performed as part of the remote-only GitHub editing workflow.
 
 ## Phase exit decision
@@ -52,11 +52,11 @@ The regression inventory is broad enough that adding more similar href or pixel 
 2. Perform a clause-by-clause review of the implemented Pattern subset against SVG 2 paint-server and paint-server inheritance requirements. Record each supported rule, intentional deviation, and corresponding test path here; do not infer conformance from test names.
 3. Create a small deterministic fixture corpus for mixed coordinate modes, nested viewport percentages, viewBox/preserveAspectRatio, href templating, and Filter/Mask/ClipPath composition. Render the exact same fixtures with an independent reference renderer and record pixel/geometry differences, renderer/version, and any justified tolerance.
 4. Exercise repeated renders and cache/resource cleanup; add race coverage only after confirming the package's concurrency contract.
-5. Fix only concrete defects revealed by these checks. Keep GitHub Actions runner allocation waived as requested; do not weaken workflow definitions or report skipped checks as passing.
+5. Fix only concrete defects revealed by these checks. Keep GitHub Actions enabled and monitor the queued run; do not weaken workflow definitions or report queued/skipped checks as passing.
 
 ### Exit decision
 
-Phase 1 remains **open**. Regression coverage is present for the listed areas, but test execution, specification review, and external-renderer comparison are still evidence gaps. Phase 2 text production work remains gated; the existing Text Layout plan is the next feature design, not permission to bypass Pattern acceptance.
+Phase 1 remains **open**. Regression coverage is present for the listed areas, but test execution, specification review, and external-renderer comparison are still evidence gaps. The earlier CLI package-loading defect is corrected in `cmd/svg2image/main.go`; the associated GitHub Actions run #17234 is queued and still requires verification. Phase 2 text production work remains gated; the existing Text Layout plan is the next feature design, not permission to bypass Pattern acceptance.
 
 
 ## SVG 2 specification review — first pass (2026-12-14)
