@@ -46481,6 +46481,54 @@ func TestSVGFilterPositiveFilterResPaintInputAllocationFailureRollsBack(t *testi
 	}
 }
 
+// L1977: paint-only rendering must preserve inherited computed color and CSS
+// selector results when FillPaint or StrokePaint is materialized.
+func TestSVGFilterPositiveFilterResPaintInputsPreserveInheritedCurrentColor(t *testing.T) {
+	tests := []struct {
+		name, input, inheritedColor, style string
+		sampleX, sampleY int
+		want color.RGBA
+	}{
+		{
+			name: "FillPaint inherits currentColor through CSS",
+			input: "FillPaint", inheritedColor: "lime",
+			style: "fill:currentColor;stroke:none",
+			sampleX: 7, sampleY: 7, want: color.RGBA{G: 255, A: 255},
+		},
+		{
+			name: "StrokePaint inherits currentColor through CSS",
+			input: "StrokePaint", inheritedColor: "cyan",
+			style: "fill:none;stroke:currentColor;stroke-width:4",
+			sampleX: 3, sampleY: 7, want: color.RGBA{G: 255, B: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+				<style>rect.paint { ` + tc.style + ` }</style>
+				<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="20" height="20" filterRes="40 30">
+					<feOffset in="` + tc.input + `" dx="0" dy="0" result="paint"/>
+					<feBlend in="paint" in2="` + tc.input + `" mode="normal"/>
+				</filter></defs>
+				<g color="` + tc.inheritedColor + `">
+					<rect class="paint" x="5" y="5" width="5" height="5" filter="url(#f)"/>
+				</g>
+			</svg>`)
+			opts := DefaultOptions()
+			opts.Width, opts.Height = 20, 20
+			img, err := Render(src, opts)
+			if err != nil {
+				t.Fatalf("Render inherited %s: %v", tc.input, err)
+			}
+			got := img.RGBAAt(tc.sampleX, tc.sampleY)
+			if got.R != tc.want.R || got.G != tc.want.G || got.B != tc.want.B || got.A < 240 {
+				t.Fatalf("%s sample (%d,%d) = %#v, want inherited CSS color %#v",
+					tc.input, tc.sampleX, tc.sampleY, got, tc.want)
+			}
+		})
+	}
+}
+
 
 // L1970: exercise BackgroundAlpha through the production filterRes path when
 // both the device surface and the filter region have non-zero origins.
