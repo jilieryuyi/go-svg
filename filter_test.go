@@ -50787,3 +50787,27 @@ func TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha(t *testing.T
 		})
 	}
 }
+
+
+// L2124: SVG2 href takes precedence over the deprecated XLink href when both
+// attributes are present on feImage; the two targets intentionally differ.
+func TestSVGFilterFeImageHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8">
+		<defs>
+			<rect id="svg2Target" width="8" height="8" fill="red"/>
+			<rect id="xlinkTarget" width="8" height="8" fill="blue"/>
+			<filter id="f"><feImage href="#svg2Target" xlink:href="#xlinkTarget"/></filter>
+		</defs>
+		<rect width="8" height="8" filter="url(#f)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	got := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
+	if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
+		t.Fatalf("feImage pixel = %#v, want opaque red from href target (not blue xlink target)", got)
+	}
+}
