@@ -14841,3 +14841,8 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added TestDisplacementMapBilinearSamplingTwoDimensionalPremultipliedCorners in filter_test.go. A half-pixel X/Y sample combines four distinct premultiplied source corners, including a fully transparent corner; expected RGBA is (64,32,32,128).
 - Corrected L2089's fixture comment to match the green map's actual horizontal half-pixel offset and near-zero vertical offset.
 - Evidence: regression test authored and committed; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
+
+## L2091 — public two-axis fractional DisplacementMap
+
+- Added TestSVGFilterDisplacementMapTwoAxisFractionalTransparentCorners in filter_test.go. Public Render checks simultaneous -0.5 X/Y displacement with source-corner alpha values 255/128/128/0; expected center alpha is approximately 128.
+- Evidence: regression test authored and committed; formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified.
