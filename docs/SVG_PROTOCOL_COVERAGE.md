@@ -13455,11 +13455,10 @@ Protocol acceptance remains pending runtime validation.
 
 ### Rendered dash continuity across a closed-path seam (L1893)
 
-- [x] Exercise a closed path with a dash pattern intended to cross its close-path boundary.
+- [x] Exercise a closed 16-by-16 rectangle (64-unit perimeter) with an 80-unit on interval, ensuring the dash remains on across the close-path boundary.
 - [x] Compare the rendered dashed result with a solid closed stroke to detect seam caps or join differences.
 - [x] Keep the public-render regression in the existing `stroke_test.go`.
-- [ ] Confirm the fixture's dash phase actually spans the seam and execute the focused test.
+- [ ] Execute the focused L1893 test and related closed-seam dash tests.
 - [ ] Compare seam rendering with an independent SVG browser.
-- [ ] Add a complementary seam-gap assertion if the public-render result does not already distinguish it.
 
 Protocol acceptance remains pending runtime validation.
