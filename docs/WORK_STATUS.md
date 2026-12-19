@@ -157,3 +157,13 @@ Last updated: 2026-12-20
   6. **P5 — Coverage accounting (0% accepted for this batch):** update `SVG_PROTOCOL_COVERAGE.md` and `SVG_FEATURE_COVERAGE.md` only when implementation, targeted tests, execution, and required oracle evidence satisfy the documented acceptance rule.
 - Test organization: keep related Filter Effects regressions in the existing `filter_test.go`; do not create one-file-per-case tests.
 - Next action: obtain runner-backed execution evidence before adding more arithmetic-intermediate tests or changing expected pixels.
+
+
+## 2026-12-20 — L2212 CI queue follow-up and local execution blocker
+
+- Rechecked latest main HEAD: `b7849d1f69318210d5a5492205c199fc4f58a8de`; branch inventory still contains only `main`.
+- Latest push workflow run #17676 (ID `50531256320`) targets this HEAD, but remains `pending`; its jobs endpoint reports `total_count: 0`. Commit status also remains `pending` with zero checks. The previous run #17675 was later marked `cancelled`, also without any jobs. No Test/Vet step has started, so there are no job logs to diagnose and no evidence of a repository test failure or pass.
+- Inspected `.github/workflows/go.yml`: it runs `go test ./...`, then `go vet ./...` even when tests fail, and uploads both logs. The workflow already has a 30-minute job timeout and does not skip either validation step. No workflow weakening or speculative configuration change is justified by a run that has never created a job.
+- Attempted a local shallow clone to execute the required checks, but the environment could not resolve `github.com` (`Could not resolve host: github.com`). The repository source therefore was not available locally; no Go test, vet, or race command was executed. This is an environment/network blocker, not a source-code diagnosis.
+- **P0 status:** blocked by GitHub Actions runner/job scheduling and local network resolution. **P1–P3 status:** not started; do not mark tests or conformance accepted. **P4:** retain the existing arithmetic-intermediate work as authored/unverified.
+- Next action: resume immediately when a runner-backed job appears or repository checkout is available. Then run focused Filter Effects tests, full `go test ./...`, `go vet ./...`, and reference-renderer comparisons; inspect and fix only reproducible failures.
