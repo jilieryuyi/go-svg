@@ -22131,3 +22131,43 @@ func TestNestedSVGViewportOverflowIntersectsMaskOnNestedSVG(t *testing.T) {
 		}
 	}
 }
+
+
+// L2041: mask region and mask content on a nested SVG are expressed in the
+// nested element's user space, then composed with its ancestor transform.
+// The flattened equivalent expresses the same region in the containing user
+// space; both results must remain identical after rotation and translation.
+func TestNestedSVGMaskCoordinatesComposeWithAncestorTransform(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="80" viewBox="0 0 100 80">
+			<defs>
+				<mask id="nested-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+					x="5" y="0" width="10" height="20" mask-type="alpha">
+					<rect x="5" y="0" width="10" height="20" fill="white"/>
+				</mask>
+				<mask id="flat-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+					x="25" y="10" width="10" height="20" mask-type="alpha">
+					<rect x="25" y="10" width="10" height="20" fill="white"/>
+				</mask>
+			</defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 100, Height: 80})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<g transform="translate(11 7) rotate(13)">
+		<svg x="20" y="10" width="30" height="20" overflow="hidden" mask="url(#nested-mask)">
+			<rect x="-10" y="-10" width="60" height="40" fill="red"/>
+		</svg>
+	</g>`)
+	flattened := render(`<g transform="translate(11 7) rotate(13)">
+		<rect x="20" y="10" width="30" height="20" fill="red" mask="url(#flat-mask)"/>
+	</g>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("nested SVG mask region/content coordinates did not compose with the ancestor transform like the equivalent flattened target")
+	}
+}

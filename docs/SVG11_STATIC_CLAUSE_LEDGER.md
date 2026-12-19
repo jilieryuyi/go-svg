@@ -4183,3 +4183,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: a Mask applied to a nested SVG element must composite with the nested viewport's overflow clip; the Mask region and content remain in their specified user-space coordinate systems.
 - Added a full-raster equivalence regression comparing the masked nested SVG against its flattened viewport-sized target, with explicit mask-region edge samples.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2041 — Nested SVG Mask coordinate composition with ancestor transform
+
+- Clause focus: userSpaceOnUse Mask region and content coordinates on a nested SVG target must follow the nested element's coordinate transform and compose with ancestor transforms without being transformed twice or omitted.
+- Added a full-raster equivalence regression against a flattened target with corresponding containing-user-space Mask coordinates.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.

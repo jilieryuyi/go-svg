@@ -14659,3 +14659,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGViewportOverflowIntersectsMaskOnNestedSVG` to `engine_viewport_test.go`.
 - Applies a userSpaceOnUse alpha Mask directly to a nested SVG with overflowing child geometry. Compares full raster output against the equivalent flattened viewport-sized rectangle and samples the mask-region boundaries.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2041 — Mask coordinates under nested SVG ancestor transform
+
+- Added `TestNestedSVGMaskCoordinatesComposeWithAncestorTransform` to `engine_viewport_test.go`.
+- Compares a nested SVG masked in its own user space under an ancestor translation/rotation with a flattened equivalent whose Mask region/content are expressed in the containing user space.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
