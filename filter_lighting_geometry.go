@@ -216,7 +216,7 @@ func svgFilterSpotLightFactor(light, target, surface svgFilterVector3, focusExpo
 		return 0, nil
 	}
 	cosine := axis.dot(toSurface)
-	if cosine <= 0 {
+	if cosine < 0 {
 		return 0, nil
 	}
 	if limitingConeAngle != nil {
