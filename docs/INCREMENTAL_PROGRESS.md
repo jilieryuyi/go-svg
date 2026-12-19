@@ -16,12 +16,12 @@ Last updated: 2026-12-20
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
 | SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2231 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
-| Filter Effects | Active; lighting implicit-grid semantics are the next implementation blocker | L2230–L2231 preserve explicit/implicit kernelUnitLength state and reject non-positive explicit values; L8 resample → Sobel → resample-back remains unimplemented. Filter arithmetic L2204 has source/regression changes awaiting execution. |
+| Filter Effects | Active; affine Lighting kernel-lattice path is integrated but not accepted | L2230–L2231 preserve explicit/implicit kernelUnitLength state and reject non-positive explicit values. L8 resample → Sobel → resample-back is present in production Diffuse/Specular dispatch; omitted-unit grid semantics, edge behavior, runtime tests, and independent-renderer comparison remain open. Filter arithmetic L2204 awaits execution. See `FILTER_LIGHTING_PLAN.md` L38. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Runner availability blocked / unverified | Latest observed run #177xx (`50532265487`) for prior main HEAD `d5ee119d278ccb577b31688c804277b322406153` is now cancelled with zero jobs; the documentation checkpoint commit has no run returned yet. No Test/Vet step has started. |
+| GitHub Actions | Runner availability blocked / unverified | Run #17709 (`50532375779`) for main HEAD `3018ef858e7ca5ace052fa5023f664ac033ff60e` is pending with zero jobs exposed. No Test/Vet step has started; inspect the next main run and its job logs before treating any code as verified. |
 
 ## Latest increments
 
@@ -3502,3 +3502,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The current Filter Effects work has unexecuted source/regression changes through L2204. Lighting L2230–L2231 establishes parser-side explicit/implicit kernelUnitLength state and positive-value validation; the normative L8 implicit-grid resampling pipeline is still open.
 - Local Go validation was not possible in this remote GitHub-only editing session because no working repository checkout is mounted. Do not mark formatting, compilation, tests, vet, race, or renderer acceptance as complete.
 - Next gate: obtain a real Go execution result for current main before further production edits; meanwhile continue specification-led clause reconciliation without inflating the coverage percentage.
+
+
+### L38 — Reconcile affine Lighting lattice implementation status
+
+- Corrected the Filter Effects plan after inspecting current production dispatch: both Diffuse and Specular use the affine kernel lattice and shared resample → Sobel → resample-back renderer. Earlier statements that the production switch was still open were stale.
+- Re-audited the existing grouped `filter_test.go` inventory; it already covers affine mappings, anisotropic kernel spacing, negative raster origins, filterRes, primitive subregions, transparent-edge interpolation, failure atomicity, SpotLight cone sampling, and temporary-budget rollback. No redundant tests or files were added.
+- The next blocker is evidence: omitted-kernel-unit grid semantics and affine edge/corner behavior need independent-renderer comparison, and all authored regressions need actual execution.
+- Actions run #17709 (`50532375779`) for main HEAD `3018ef858e7ca5ace052fa5023f664ac033ff60e` remains pending with zero jobs. No Test/Vet result or failure log exists.
+- **Status:** production lattice integration present; regression source present; formatting/compile/full Go tests/vet/race/renderer parity/acceptance unverified. No SVG coverage percentage is increased.
