@@ -886,3 +886,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - No production defect was demonstrated by source tracing; no new test file was added.
 
 **Progress:** regression authored; runtime execution pending.
+
+## L1889 — pathLength calibration across multiple subpaths
+
+- Added a public-render pixel-equivalence regression to the existing `stroke_test.go`.
+- The fixture has two open subpaths with a combined geometric length of 20 user units and declares `pathLength="10"`.
+- Compared calibrated `stroke-dasharray="2 2"` / `stroke-dashoffset="1"` against the uncalibrated equivalent `4 4` / `2`. The comparison exercises the path-wide calibration at the renderer boundary rather than only the length helper.
+- No production code changed; source-level behavior is now guarded by an end-to-end regression. No new test file was created.
+
+**Progress:** source audit 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
