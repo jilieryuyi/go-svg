@@ -541,19 +541,14 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 		if !inside[template] { fallbacks[id] = template }
 		visitGradient(template)
 	}
-	var addExternalReference func(string)
-	addExternalReference = func(raw string) {
+	var addExternalReference func(*svgNode, string)
+	addExternalReference = func(node *svgNode, raw string) {
 		// SVG2 paint-server values may append a fallback paint after url(),
-		// e.g. url(#paint) blue. Resource discovery must retain the URL
-		// target even though parseGradientReference intentionally accepts
-		// only the URL-only form.
-		targetText, _, ok := parseCSSURLFunction(raw)
-		if !ok { return }
-		targetText = strings.TrimSpace(targetText)
-		if !strings.HasPrefix(targetText, "#") { return }
-		id, valid := decodeSVGFragmentIdentifier(targetText[1:])
-		if !valid || id == "" { return }
+		// e.g. url(#paint) blue. Keep the URL target for dependency discovery,
+		// but classify it using the referring node's XML Base and document URI.
 		if _, _, validPaint := parseSVGPaintReference(raw, color.Black); !validPaint { return }
+		id := svgNodeCSSURLPaintReference(node, raw)
+		if id == "" { return }
 		target := ids[id]
 		if target == nil || (target.name != "linearGradient" && target.name != "radialGradient") || inside[target] { return }
 		fallbacks[id] = target
@@ -564,7 +559,7 @@ func svgStyleForUseInstanceNode(n, styleRoot *svgNode, inheritedStyle svgStyle) 
 		if n == nil { return }
 		if n.name == "linearGradient" || n.name == "radialGradient" { visitGradient(n) }
 		for _, property := range []string{"fill", "stroke"} {
-			if value, ok := styleProperty(n, property); ok { addExternalReference(value) }
+			if value, ok := styleProperty(n, property); ok { addExternalReference(n, value) }
 		}
 		for _, child := range n.children { walk(child) }
 	}
