@@ -979,3 +979,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This is a focused regression for a normative edge, not an assertion that all percentage/transform combinations are accepted.
 
 **Progress:** normative source review 100%; regression authoring 100%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%.
+
+## L1896 — all-zero dasharray overrides inherited dash pattern
+
+- Confirmed the failure path in `engine.go`: `resolveSVGStrokeCascade` validates `stroke-dasharray` using `parseDashArrayWithViewport`; the viewport-aware parser previously returned nil when the sum was zero.
+- That made a valid all-zero declaration disappear from the cascade, leaving the parent's nonzero dash pattern active. This contradicted the SVG rule that an all-zero list is equivalent to `none`.
+- Changed `parseDashArrayWithViewportPathLength` to retain valid zero entries (including odd-list repetition) rather than treating a zero sum as parse failure. The existing `splitDashRuns` zero-total branch renders the path solid.
+- Added `TestSVGStrokeAllZeroDashArrayOverridesInheritedPattern` to `paint_test.go`. It compares single-zero, even-zero, odd-zero, and CSS style-attribute declarations against an explicit `none` child while the parent supplies `stroke-dasharray="4 4"`.
+- No new test file was created.
+
+**Progress:** source defect isolated 100%; production fix authored 100%; Render regression authored 100%; runtime execution 0%; independent-browser comparison 0%; formal acceptance 0%.
