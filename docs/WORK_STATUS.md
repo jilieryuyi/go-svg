@@ -91,3 +91,11 @@ L2083: added `TestSVGFilterBlendPrimitiveColorInterpolationOverridesFilter` in t
 ## Scope and reporting
 
 The goal remains 100% coverage of the explicitly defined SVG static-rendering protocol profile. No global percentage is published until the normative requirement denominator and exclusions are fixed. Parser acceptance, authored tests, executed tests, independent renderer parity, and formal acceptance remain separate evidence states.
+
+L2084: added the converse precedence regression TestSVGFilterBlendPrimitiveSRGBOverridesFilterLinearRGB to the existing filter_chain_region_test.go. The Filter sets color-interpolation-filters=linearRGB while the feBlend primitive explicitly selects sRGB; two overlapping opaque mid-gray inputs use screen mode. The expected encoded channel is approximately 192, distinguishing primitive sRGB from inherited linearRGB (approximately 167). This complements L2083, which tests the opposite override direction. Source authored and committed; gofmt, compilation, focused/full runtime, independent-renderer comparison, and acceptance remain 0% / unverified. No conformance pass is claimed.
+
+## Updated next queue
+
+1. L2074: run focused root-package tests for L2069, L2072, L2075, L2077, L2080, L2083, and L2084 when a Go-capable checkout is available; keep the known CLI module-path failure separate.
+2. L2081: compare opaque/translucent linearRGB and both directions of primitive/filter interpolation override against an independent SVG renderer; record renderer/version and observed pixels.
+3. Continue SVG clause-gap audit and implementation in existing module test files; do not add per-case test files.
