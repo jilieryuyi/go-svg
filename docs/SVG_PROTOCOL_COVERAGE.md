@@ -13802,3 +13802,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Audited diffuse/specular lighting, distant/point/spot light parsing and transforms, alpha-derived height fields, Sobel edge/corner kernels, singleton axes, inverse-transpose normal mapping, spotlight attenuation, and output alpha/color generation.
 - Confirmed parser/content validation and existing consolidated tests cover light-source cardinality, parameters, transforms, edge cases, and degenerate extents. No demonstrated source defect found; no extra test files added.
 - Status: source-audited only; execution and independent renderer comparison pending. Next L1929: color-space transitions, lighting/flood output styling, opacity, and CSS inheritance/cascade.
+
+
+## L1929 — Filter color-space transitions, primitive styling, and flood
+
+- Audited inherited `color-interpolation-filters`, sRGB/linearRGB conversion of premultiplied surfaces, zero-alpha arithmetic RGB preservation, flood/lighting color defaults, `currentColor`, custom-property/cascade rollback, flood-opacity number/percentage handling, DropShadow validation, and feImage opacity application.
+- Confirmed geometric `feOffset` is not gamma-converted and displacement-map color-space handling is scoped to its map input. Existing consolidated tests cover the principal cascade, color, and opacity cases; no confirmed source defect or need for duplicate tests found.
+- Status: source-audited; execution and independent renderer comparison pending. Next L1930: filter inheritance, subregion geometry, coordinate units, and filterRes.
