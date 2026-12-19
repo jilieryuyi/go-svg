@@ -14216,3 +14216,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Inherited paint style:** added `TestSVGFilterPositiveFilterResPaintInputsPreserveInheritedCurrentColor` to the existing `filter_test.go`. It exercises both FillPaint and StrokePaint through positive anisotropic `filterRes`, CSS class selectors, and inherited `color`; pixel assertions require lime FillPaint and cyan StrokePaint at paint-only samples.
 - **Behavioral boundary:** this checks computed `currentColor` and stylesheet application in the paint-only clone path. It does not yet cover gradient/pattern paint servers, transformed targets, clipping interactions, or all cascade priority combinations.
 - **Assessment:** source-level regression only; gofmt, compilation, focused/full test execution, and independent renderer comparison remain outstanding.
+
+## Incremental conformance evidence — L1978
+
+- **Gradient paint inputs:** added public-Render positive-filterRes cases for FillPaint and StrokePaint using userSpaceOnUse linear gradients. Pixel samples assert the expected red-to-blue progression survives paint-only materialization.
+- **Pattern paint inputs:** added FillPaint and StrokePaint cases using a repeating userSpaceOnUse Pattern with transparent tile gaps. Pixel samples assert both opaque pattern marks and transparent gaps, preventing a solid-color or bounding-box-only false positive.
+- **Evidence:** `TestSVGFilterPositiveFilterResPaintInputsPreserveGradientAndPattern` in the existing `filter_test.go`; paint input materialization continues through the common `renderNode` path with the invocation's gradient/pattern registries.
+- **Assessment:** source-level regressions committed. gofmt, compilation, focused/full test execution, transformed paint-server variants, and independent renderer comparison remain outstanding. No Gradient/Pattern positive-filterRes conformance acceptance is claimed yet.
