@@ -6753,8 +6753,17 @@ func resolveCSSCascadeCandidates(candidates []cssCascadeCandidate, substitute fu
 		case "revert-layer":
 			kept := remaining[:0]
 			for _, candidate := range remaining {
-				// The style attribute occupies the element-attached cascade
-				// step, not the stylesheet's unlayered cascade layer.
+				// Roll back only declarations with the same importance in
+				// the reverted layer. Declarations from the other importance
+				// tier remain eligible after the important/normal cascade tier
+				// has been exhausted.
+				if candidate.important != winner.important {
+					kept = append(kept, candidate)
+					continue
+				}
+				// The style attribute is an element-attached cascade step,
+				// separate from stylesheet layers. Reverting it exposes
+				// stylesheet declarations of the same importance.
 				if winner.inline {
 					if !candidate.inline { kept = append(kept, candidate) }
 				} else if candidate.inline || candidate.layer != winner.layer {
