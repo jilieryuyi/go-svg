@@ -14451,3 +14451,13 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
   - resource-ancestor `visibility:hidden` must not be overridden by the referencing target's `visibility:visible`.
 - L2012's use-instance test remains the separate evidence for inheritance inside the referenced use shadow tree.
 - **Evidence state:** regression source authored and committed; gofmt, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This is not Accepted.
+
+
+## L2015 — ClipPath resource/child clip-path composition
+
+- Added \`TestClipPathResourceAndChildClipPathComposition\`:
+  - clip-path on the clipPath resource intersects the complete child silhouette;
+  - clip-path on one child clips that child before its silhouette is OR-combined with a sibling;
+  - clip-path on a document ancestor of the clipPath is not inherited by the resource or its children.
+- **Implementation review:** existing renderer code contains a synthetic resource-group intersection pass and ordinary per-child rendering; regression execution is needed before deciding whether a source fix is required.
+- **Evidence state:** regression source authored and committed; gofmt, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This is not Accepted.
