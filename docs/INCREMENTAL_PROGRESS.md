@@ -3658,3 +3658,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Workflow audit: `.github/workflows/go.yml` still runs `go test ./...` and `go vet ./...`, has `workflow_dispatch`, and sets `cancel-in-progress: false`. No repository-side cause for the empty/cancelled jobs was established. This session has no workflow-dispatch action; no retry is claimed.
 - **Status:** local Go execution unavailable; latest CI pending with no job; all authored regressions remain unexecuted unless explicitly recorded otherwise. No protocol coverage percentage or acceptance upgrade.
 - **Next:** monitor the exact-head run for job allocation; inspect and repair actual Test/Vet failures as soon as logs exist. Until execution is available, prioritize source/spec reconciliation and do not add more unexecuted tests.
+
+
+### L56 — Pattern Phase 1 evidence and stale CI reference reconciliation (2026-12-20)
+
+- Re-read `docs/PATTERN_ACCEPTANCE.md` and `docs/PATTERN_SLICE_CLIPPING.md`. The Pattern regression inventory is extensive, but its own acceptance matrix still correctly leaves Go execution, vet, specification review, resource/race validation, and independent-renderer comparison open.
+- Corrected the current acceptance checkpoint to the actual main HEAD `bfd84f5e37e46c32ae32bfb0953647b638c98a8b` and exact-head Actions run #17747 (ID `50537426829`), which is pending with zero jobs. Earlier run #17234 references are historical, not the current CI gate.
+- Clarified that runner allocation is not waived: cancelled/pending runs with no jobs provide neither passing evidence nor a source failure log. The workflow remains enabled with Test and Vet steps.
+- Reviewed the Pattern implementation entry points and existing grouped `pattern_test.go`; no new test file or speculative production change was added. Keep Pattern Phase 1 open and do not start SVG Text production work before its entry gate is met.
+- **Status:** documentation/evidence reconciliation complete; no Go tests, vet, race, or independent renderer was executed in this session. No protocol coverage percentage or acceptance status is increased.
+- **Next:** monitor for a real CI job. Once available, inspect exact Test/Vet logs, repair only reproduced defects, then run the Pattern fixture corpus against a named/versioned independent renderer and record pixel tolerances.
