@@ -19714,3 +19714,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 
 - L2027 extends the default viewBox transform reference test to a non-zero viewBox origin. Next, compare keyword/length transform-origin forms against percentage equivalents before broadening resource composition coverage.
+
+
+### L2028 — transform-origin syntax equivalence
+
+- Add/maintain one grouped viewport regression for percentage, keyword, and length forms against a non-zero viewBox reference box.
+- After runtime validation, proceed to nested Group transform composition (L2029); do not count authored-only equivalence as conformance acceptance.
