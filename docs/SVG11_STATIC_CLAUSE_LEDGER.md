@@ -4253,3 +4253,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: objectBoundingBox Filter region and Mask region/content remain associated with the same fractional target geometry through nested viewport mapping and ancestor transforms; filter output is constrained by the nested viewport before final raster output.
 - Added a full-raster nested-versus-flattened equivalence regression using Gaussian blur and explicit viewport clipping.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2051 — Filter, ClipPath, and Mask composition
+
+- Clause focus: filter output, geometric clipping, and masking must compose on a common target without losing their independent coordinate systems; nested viewport clipping must constrain the final visible result, including blur overflow at clip boundaries.
+- Added a full-raster nested-versus-flattened regression with fractional target bounds, Gaussian blur, child ClipPath, objectBoundingBox Mask, and ancestor transform.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
