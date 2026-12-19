@@ -23547,6 +23547,7 @@ func TestParseSVGFilterLightingAcceptsFiniteDistantElevationsOutsideNinetyDegree
 		{raw: "120", want: 120},
 		{raw: "-120", want: -120},
 		{raw: "450", want: 450},
+		{raw: "1e308", want: 1e308},
 	} {
 		t.Run(tc.raw, func(t *testing.T) {
 			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil,
@@ -23585,6 +23586,19 @@ func TestSVGFilterDistantLightAcceptsFiniteElevationsOutsideNinetyDegrees(t *tes
 			math.Abs(got.z-want.z) > 1e-12 {
 			t.Fatalf("elevation %v direction = %+v, want periodic equivalent %+v", tc.elevation, got, want)
 		}
+	}
+}
+
+func TestSVGFilterDistantLightReducesHugeFiniteAnglesBeforeRadiansConversion(t *testing.T) {
+	got, err := svgFilterDistantLightDirection(1e308, -1e308)
+	if err != nil {
+		t.Fatalf("large finite angles should produce a direction: %v", err)
+	}
+	if !finiteMatrixValue(got.x) || !finiteMatrixValue(got.y) || !finiteMatrixValue(got.z) {
+		t.Fatalf("large finite angles produced a non-finite direction: %+v", got)
+	}
+	if math.Abs(got.length()-1) > 1e-12 {
+		t.Fatalf("large finite angle direction length = %.17g, want 1", got.length())
 	}
 }
 
