@@ -13943,3 +13943,12 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Limitation: the active filter context remains identity/device-space; region propagation, input/scratch surface coordinates, and final composition have not been migrated. Positive filterRes remains unsupported.
 - Status: displacement conversion/sampling seam 100%; non-identity region propagation 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
 - Next L1945: align feOffset region propagation with the same raster-space mapping and add an end-to-end non-identity test.
+
+
+## L1945 — primitive region uses invocation raster context
+
+- `applySVGFilter` now calls `svgFilterRasterPrimitiveRegion` rather than directly evaluating primitive regions in device space. The helper maps the default region through the invocation context and evaluates the primitive using the composed raster transform and raster bounds.
+- Added an end-to-end identity-context `feOffset` render test asserting translated output and transparency at the original location.
+- Limitation: active context is still identity/device-space. CURRENT/named-result region derivation and full non-identity execution/auxiliary surfaces/final composition remain device-space assumptions; positive filterRes is unsupported.
+- Status: region routing seam 100%; non-identity region and sampling integration 0%; filterRes end-to-end 0%; local verification and formal acceptance pending.
+- Next L1946: convert CURRENT and named-result regions explicitly between raster and device/user spaces and test clipping/non-zero origins.
