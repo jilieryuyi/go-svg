@@ -706,3 +706,12 @@ Added `TestSVGFilterLightingRotatedKernelEdgeSupportUsesKernelAxes` to the exist
 The test is source-authored only. It has not been executed locally or by CI. Do not change production code until the focused test result is available and the intermediate-grid/resampling semantics are reconciled with SVG 1.1 §15.14.
 
 **Status:** regression authored 100%; local execution 0%; CI execution 0%; production fix 0%; independent renderer comparison 0%; acceptance 0%.
+
+
+### L2218 follow-up — quarter-turn support arithmetic
+
+A source-level hand calculation now makes the regression's expected signal concrete (still not a runtime test result). For the matrix `{a:0,b:1,c:-1,d:0}` at the device top-left pixel, the tap coordinates are `(cx-(row-1), cy+(col-1))`. With a rectangular source, only rows 0–1 and columns 1–2 are in bounds. The existing device-`top-left` table instead places its nonzero coefficients in rows 1–2 and columns 1–2. On a constant nonzero alpha field, the selected `ky` coefficients therefore accumulate `-3h`; the corner factor `2/3` leaves `dv=-2h`, rather than zero. The inverse-transpose step turns that into a nonzero X component of the normal (approximately `-0.708` for alpha 128/255 and unit surface scale).
+
+This is a deterministic derivation from the current coefficient table and sampling-coordinate expressions, not an executed test. It strongly predicts that L2218 will fail at the top-left subtest before any production fix. For this exact quarter-turn, the support pattern corresponds to the kernel-grid bottom-left class, not device top-left. Do not generalize this simple class remapping to arbitrary rotations/shears: fractional bilinear footprints and the normative implicit-grid resampling still need a separate model.
+
+**Updated evidence status:** source-level mismatch derivation 100%; runtime reproduction 0%; general affine solution 0%; production fix 0%; CI 0%.
