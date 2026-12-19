@@ -5592,9 +5592,9 @@ func TestFilterPrimitiveInputRegionDualInputFamilies(t *testing.T) {
 		"second": second,
 	}
 	tests := []struct {
-		name string
+		name  string
 		attrs map[string]string
-		want image.Rectangle
+		want  image.Rectangle
 	}{
 		{name: "both explicit", attrs: map[string]string{"in": "first", "in2": "second"}, want: first.Union(second)},
 		{name: "first omitted", attrs: map[string]string{"in2": "second"}, want: currentRegion.Union(second)},
