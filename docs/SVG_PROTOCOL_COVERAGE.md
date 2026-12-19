@@ -14181,3 +14181,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - **Nested feImage / BackgroundAlpha isolation:** added `TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot`. The outer filter uses positive filterRes, renders a same-document feImage fragment containing an `enable-background="new"` group and nested BackgroundImage-reading filter, then consumes its own BackgroundAlpha snapshot.
 - **Lifetime assertions:** checks alpha from the caller's original backdrop, immutable caller backdrop bytes, zero temporary pixel reservations, and restored filter/mask/use/clip/reference-scope state.
 - **Assessment:** source-level regression added; no successful local or Actions execution is recorded yet. BackgroundImage color preservation and nested failure paths remain open.
+
+
+## Incremental conformance evidence — L1973
+
+- **BackgroundImage pixel fidelity across nested feImage:** strengthened `TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot` to make the outer positive-filterRes filter consume BackgroundImage and compare every output pixel with the exact original premultiplied caller snapshot.
+- The fixture executes a nested same-document feImage subtree with its own enable-background scope and nested BackgroundImage-reading filter. It also checks caller backdrop immutability and restoration of temporary-pixel, filter/mask/use/clip, and active-reference-scope state.
+- **Assessment:** source-level evidence only. The current Actions run fails during package compilation on the pre-existing `github.com/jilieryuyi/svg2image` import, before tests execute. This does not prove the regression passes.
