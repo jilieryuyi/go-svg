@@ -4599,12 +4599,13 @@ func copyFilterSurface(dst, src *image.RGBA) {
 }
 
 func writeBlurPixel(pix []uint8, pixel int, sums [4]float64) {
-	alpha := filterByte(sums[3])
-	pix[pixel+3] = alpha
-	for channel := 0; channel < 3; channel++ {
-		value := filterByte(sums[channel])
-		if value > alpha { value = alpha }
-		pix[pixel+channel] = value
+	// Filter primitives operate on each premultiplied RGBA component. In
+	// particular, feComposite arithmetic can intentionally produce RGB
+	// components greater than alpha (including non-zero RGB at alpha zero).
+	// Clamping RGB to alpha here would destroy those intermediate values
+	// before a later primitive has a chance to consume them.
+	for channel := 0; channel < 4; channel++ {
+		pix[pixel+channel] = filterByte(sums[channel])
 	}
 }
 
@@ -4773,7 +4774,9 @@ func offsetRGBAFloat(dst, src *image.RGBA, dx, dy float64) {
 			}
 			di := dst.PixOffset(x, y)
 			for ch := 0; ch < 4; ch++ { dst.Pix[di+ch] = filterByte(sums[ch]) }
-			for ch := 0; ch < 3; ch++ { if dst.Pix[di+ch] > dst.Pix[di+3] { dst.Pix[di+ch] = dst.Pix[di+3] } }
+			// Interpolate all four filter components independently. Arithmetic
+			// composite intermediates may have RGB greater than alpha; do not
+			// force them back into the ordinary premultiplied pixel invariant.
 		}
 	}
 }
