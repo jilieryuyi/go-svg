@@ -13809,3 +13809,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Audited inherited `color-interpolation-filters`, sRGB/linearRGB conversion of premultiplied surfaces, zero-alpha arithmetic RGB preservation, flood/lighting color defaults, `currentColor`, custom-property/cascade rollback, flood-opacity number/percentage handling, DropShadow validation, and feImage opacity application.
 - Confirmed geometric `feOffset` is not gamma-converted and displacement-map color-space handling is scoped to its map input. Existing consolidated tests cover the principal cascade, color, and opacity cases; no confirmed source defect or need for duplicate tests found.
 - Status: source-audited; execution and independent renderer comparison pending. Next L1930: filter inheritance, subregion geometry, coordinate units, and filterRes.
+
+
+## L1930 — Filter inheritance, primitive regions, and filterRes gap
+
+- Audited href-chain attribute precedence, whole-list primitive inheritance, cycle/depth validation, inherited `primitiveUnits`, explicit overrides, primitive subregion defaults, inverse coordinate mapping, objectBoundingBox transforms, and viewport clipping.
+- **Gap confirmed:** `filterRes` has no implementation or validation path. SVG 1.1 §15.5 requires one/two intermediate-image pixel dimensions; negative is an error, zero disables the referencing element, and fractional values truncate toward zero. It must be integrated into raster dimensions, primitive coordinate/sampling transforms, and final compositing—not merely accepted as an attribute. The attribute is legacy/removed from Filter Effects Level 1 but remains in this repository's SVG 1.1 target.
+- Status: inheritance/geometry source-audited; filterRes not implemented. Execution remains pending. Next L1931: implement bounded filterRes raster mapping and consolidated pixel regressions.
