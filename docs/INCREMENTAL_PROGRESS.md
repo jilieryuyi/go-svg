@@ -3722,3 +3722,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Push run #17761 / ID `50539229919` is pending; jobs endpoint returned zero jobs. Test/Vet has not started; there are no logs to diagnose.
 - No workflow dispatch operation or local Go execution is available in this pass. Do not report CI as passing and do not invent a source fix.
 - URI-1 implementation remains queued behind executable validation capacity. No new unexecuted tests were added. Resume the existing-file implementation plan when a runner/job or working Go environment is available.
+
+
+### L62 — URI-2 Pattern dependency completion and exact-main CI checkpoint (2026-12-20)
+
+- **Branch inventory:** `main` only. **Exact HEAD:** `8516e054df2990a88c28dd9afa831560fc0829b8`.
+- **Latest implementation slice:** nested Pattern paint dependency discovery now uses the paint-aware CSS URL classifier, so `url(#inner) blue` dependencies are retained while preserving same-document/XML Base identity rules. A grouped render regression is in the existing `pattern_test.go`; no new test file was created.
+- **URI-2 status:** migrated consumers include `use`, Gradient/Pattern/Filter href inheritance and discovery, CSS paint servers, Marker, Mask, ClipPath, and `feImage` paths covered by the preceding checkpoints. The nested Pattern fallback discovery gap is now addressed. **Remaining audit:** Gradient shadow-tree dependency discovery for CSS custom properties inherited from a `use` host, plus a final repository-wide scan for any resource consumer bypassing the shared node-aware resolver. External resource loading remains deliberately disabled.
+- **Execution gate:** exact-head Go Actions run #17819 (ID `50541681687`) is `pending`; its Jobs endpoint is empty. Combined commit status is `pending` with zero checks. Earlier runs #17815–#17818 were cancelled before exposing jobs. There are no Test/Vet logs and therefore no demonstrated CI code failure to patch.
+- **Workflow audit:** `.github/workflows/go.yml` still runs `go test ./...` and `go vet ./...`; `cancel-in-progress: false`. Do not weaken CI, infer a pass from an empty job list, or claim a source failure without logs.
+- **Plan status:** URI-1/URI-2 design and source integration are progressing; latest Pattern dependency fix is committed. Runtime tests, vet, race, and independent browser/reference-renderer comparison remain unverified for this exact code line. No SVG protocol coverage percentage or acceptance status is increased.
+- **Next actions:** (1) complete the Gradient shadow-tree/`use` custom-property dependency audit; (2) wait for an exact-head runner and inspect Test/Vet logs; (3) fix only reproduced failures; (4) execute grouped Pattern and URI/reference tests, then full tests/vet/race; (5) record independent-renderer results and only then update clause acceptance/coverage. Keep related tests in existing module test files.
