@@ -20422,3 +20422,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Boundary antialiasing is intentionally not assigned an exact value until renderer comparison is available.
 - Status: source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
 - **Next L2140:** inspect edge behavior against an independent SVG renderer and add only verified boundary-alpha expectations; if no renderer is available in the development environment, keep boundary pixels explicitly pending rather than guessing.
+
+### L2140 — independent edge-pixel comparison and test-semantic correction
+
+- Corrected L2139: explicitly set `primitiveUnits="userSpaceOnUse"` and merge `SourceGraphic` with the feImage result so backdrop-preservation expectations are semantically valid.
+- Made primitive coordinate units explicit in L2135, L2137, and L2138 tests.
+- Compared an equivalent translated fractional-edge fixture with Inkscape 1.4. It showed opaque interior/exterior samples and renderer-antialiased red/blue mixtures at boundary pixels; exact channel ratios are deliberately not asserted. The comparison used an external SVG reference, so same-document fragment equivalence remains to be checked.
+- Status: test corrections committed; independent renderer fixture executed; gofmt, compilation, focused Go runtime, full suite, and same-document renderer comparison pending. Not Accepted.
+- **Next L2141:** inspect the SVG filter primitive coordinate-unit handling and existing test expectations across feImage cases; add focused coverage for default `primitiveUnits="objectBoundingBox"` versus explicit `userSpaceOnUse`, keeping tests consolidated in `filter_test.go`.
