@@ -4060,7 +4060,7 @@ func parseSVGFilterRes(raw string) (int, int, bool, error) {
 		}
 		truncated := math.Trunc(value)
 		maxInt := float64(int(^uint(0) >> 1))
-		if truncated > maxInt {
+		if truncated >= maxInt {
 			return 0, offset, fmt.Errorf("SVG filterRes %q exceeds integer range", raw)
 		}
 		return int(truncated), next, nil
