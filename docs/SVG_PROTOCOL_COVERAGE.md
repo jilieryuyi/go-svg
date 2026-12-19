@@ -15179,3 +15179,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - End-to-end `Render` input uses a root `viewBox="10 20 13 9"`, referenced fragment `viewBox="100 200 4 4"`, and anisotropic non-integer filterRes ratios (`19×13` over a `13×9` user-space region).
 - The feImage primitive subregion has fractional origin and dimensions. The test checks opaque interior samples and transparent samples beyond all four sides after filterRes raster resampling.
 - **Evidence state:** source committed at `529f45f`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+
+## L2138 — asymmetric fractional feImage edges preserve backdrop
+
+- Added `TestSVGFilterPositiveFilterResFeImageAsymmetricFractionalEdgesPreserveBackdrop` to existing `filter_test.go`.
+- Exercises a `16×12` target with non-integer `filterRes="37 29"` and asymmetric fractional feImage region `x=4.25, y=3.5, width=5.5, height=4.25`.
+- The referenced fragment paints beyond its own viewBox. A merge combines the blue SourceGraphic backdrop with the red feImage result, verifying red interior samples and preserved blue samples beyond the left, right, top, and bottom edges, plus distant neighboring pixels.
+- **Evidence state:** source committed at `687dcbc`; gofmt, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
