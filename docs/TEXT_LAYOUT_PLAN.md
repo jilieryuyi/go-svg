@@ -12,7 +12,7 @@ Do not begin production text rendering until the Phase 1 gates in [PATTERN_ACCEP
 - Compare representative Pattern fixtures against at least one independent SVG renderer.
 - Exercise repeated renders and resource limits; run race tests where supported.
 
-The user's temporary GitHub Actions runner waiver remains in effect. It is not a substitute for local validation and must not be described as a passing CI result.
+GitHub Actions is an active validation gate; no runner-allocation waiver is in effect. A queued or unavailable run is not a passing result. Pattern Phase 1 remains closed to production text-rendering work until all acceptance gates are evidenced.
 
 ## Goals
 
