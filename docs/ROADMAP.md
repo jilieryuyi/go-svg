@@ -20100,3 +20100,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Checks the transparent-black exterior of the producer subregion as a control; the source ramp makes the expected fractional samples observable.
 - **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; no conformance claim.
 - **Next L2101:** compare the partial-alpha fractional map samples against an independent SVG renderer and extend coverage to map-channel interpolation at producer-subregion boundaries.
+
+
+### L2101 — DisplacementMap primitive color-interpolation-filters cascade
+
+- Added `TestSVGFilterDisplacementMapPrimitiveColorInterpolationOverridesFilter` to the existing `filter_test.go`.
+- Tests both precedence directions: primitive sRGB over filter linearRGB, and primitive linearRGB over filter sRGB.
+- Each mixed-cascade raster is compared pixel-for-pixel with a uniform-space reference raster, avoiding provisional hard-coded color expectations.
+- **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Runtime-unverified; no conformance claim.
+- **Next L2102:** exercise interpolation-space cascade with partial-alpha displacement-map inputs and compare producer-subregion edge samples.
