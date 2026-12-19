@@ -15,13 +15,13 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2235 (Lighting implicit-grid wording refined in L41; arithmetic coefficient range in L42; arithmetic primitive result in L43; pipeline ambiguity in L44) | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2242; the latest current-main CI evidence is recorded in L56 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
 | Filter Effects | Active; affine Lighting kernel-lattice path integrated, acceptance pending | Production Diffuse/Specular dispatch uses the affine lattice, input/output resampling, lattice Sobel normals, and transformed light evaluation. Omitted-unit spacing resolves to one active raster-pixel step per transformed primitive axis; verify SVG 1.1 pixel-center/origin and affine edge semantics against an independent renderer. Filter arithmetic L2204 and all Go runtime evidence remain pending. See `FILTER_LIGHTING_PLAN.md` L38–L40 and ledger L2232–L2233. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
 | Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Runner availability blocked / unverified | Run #17715 (`50532776200`) for main HEAD `fda903b9418bdbb1fa990db2625e0520c2b09241` remains pending with zero jobs exposed; earlier runs #17713–#17714 were cancelled without jobs. No Test/Vet step or failure log exists. The workflow includes `workflow_dispatch`, but this session has no dispatch action. |
+| GitHub Actions | Runner availability blocked / unverified | Exact-head run #17750 (`50537560197`) for HEAD `8b4b9b734c5bee85670469930175dbd9d791a612` remains pending with zero jobs exposed. Recent runs #17747–#17749 were cancelled before any job appeared. No Test/Vet step or failure log exists. The workflow includes `workflow_dispatch`, but no dispatch write action is available in this session. |
 
 ## Latest increments
 
@@ -3668,3 +3668,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Reviewed the Pattern implementation entry points and existing grouped `pattern_test.go`; no new test file or speculative production change was added. Keep Pattern Phase 1 open and do not start SVG Text production work before its entry gate is met.
 - **Status:** documentation/evidence reconciliation complete; no Go tests, vet, race, or independent renderer was executed in this session. No protocol coverage percentage or acceptance status is increased.
 - **Next:** monitor for a real CI job. Once available, inspect exact Test/Vet logs, repair only reproduced defects, then run the Pattern fixture corpus against a named/versioned independent renderer and record pixel tolerances.
+
+
+### L57 — Main-head source audit and execution gate recheck (2026-12-20)
+
+- Rechecked branch inventory and exact-head Actions state: `main` is the only branch; HEAD remains `8b4b9b734c5bee85670469930175dbd9d791a612`; push run #17750 (ID `50537560197`) is pending with zero jobs. Runs #17747–#17749 were cancelled without Test/Vet jobs.
+- Re-read the roadmap, SVG 1.1 clause ledger, README, Pattern implementation, Filter Effects implementation, and Text Layout plan. The source inventory and regression declarations do not provide executable conformance evidence. Pattern acceptance is open; SVG Text remains intentionally fail-closed pending that gate.
+- The roadmap and clause ledger contain older historical CI checkpoints; the incremental progress summary is now corrected to the current exact-head run. Historical checkpoints are not current status.
+- No manual dispatch, local Go execution, test/vet/race run, or independent renderer comparison was possible in this session. No source-level failure log exists, so no speculative production patch was made.
+- **Status:** source/document audit only; implementation and authored-test counts unchanged; executed tests and accepted SVG 1.1 clauses unchanged. Keep the 100% coverage goal unclaimed until the normative denominator and all execution/comparison evidence are established.
+- **Next:** obtain an actual Actions job or a working Go checkout, execute focused Pattern and Filter Effects groups, then full tests/vet/race and renderer comparisons. Fix only defects reproduced by those results.
