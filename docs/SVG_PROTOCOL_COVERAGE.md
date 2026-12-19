@@ -13689,3 +13689,9 @@ Evidence: engine.go, svg11PropertyAppliesTo, styleProperty, and nodeProperty; fi
 - `flood-opacity` now resolves through the declaration-candidate cascade before alpha parsing in both `feFlood` and `feDropShadow`, including var() fallback, post-substitution `revert` / `revert-layer`, explicit inheritance, and initial/unset handling.
 - Regression coverage: layered custom-property fallback (25% versus lower-layer 90%) through actual SVG rendering.
 - Status: implementation and regression committed; tests have not been executed in this session.
+
+
+### L1913 — Lighting-color end-to-end cascade tests
+- Added render-level output comparisons for both lighting primitives, covering custom-property substitution and var()-generated `revert-layer` rollback to a lower stylesheet layer.
+- These tests complement the L1911 flood-color/flood-opacity render-level coverage and prior helper-level lighting-color checks.
+- Execution remains unverified: no Go test, CI, or browser run in this session.
