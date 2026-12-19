@@ -22053,3 +22053,42 @@ func TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath(t *t
 		t.Fatal("nested SVG viewport clipping combined with ancestor transform and child clipPath differs from the equivalent flattened rectangle")
 	}
 }
+
+
+// L2039: an enclosing clipPath on the nested SVG element must intersect its
+// own viewport overflow clip. The flattened equivalent applies the same
+// resource to the viewport-sized rectangle, isolating clip composition from
+// nested SVG coordinate mapping.
+func TestNestedSVGViewportOverflowIntersectsClipPathOnNestedSVG(t *testing.T) {
+	render := func(markup string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60" viewBox="0 0 80 60">
+			<defs><clipPath id="outer-clip" clipPathUnits="userSpaceOnUse">
+				<rect x="25" y="10" width="10" height="20"/>
+			</clipPath></defs>` + markup + `
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 60})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+
+	nested := render(`<svg x="20" y="10" width="30" height="20" overflow="hidden" clip-path="url(#outer-clip)">
+		<rect x="-10" y="-10" width="60" height="40" fill="red"/>
+	</svg>`)
+	flattened := render(`<rect x="20" y="10" width="30" height="20" fill="red" clip-path="url(#outer-clip)"/>`)
+	if !bytes.Equal(nested.Pix, flattened.Pix) {
+		t.Fatal("clipPath on nested SVG did not intersect its physical viewport overflow clip like the flattened equivalent")
+	}
+	for _, point := range []image.Point{image.Pt(25, 10), image.Pt(34, 29)} {
+		if got := nested.RGBAAt(point.X, point.Y).A; got == 0 {
+			t.Fatalf("expected paint inside intersected viewport/resource clip at %v", point)
+		}
+	}
+	for _, point := range []image.Point{image.Pt(24, 20), image.Pt(35, 20), image.Pt(30, 9), image.Pt(30, 30)} {
+		if got := nested.RGBAAt(point.X, point.Y).A; got != 0 {
+			t.Fatalf("paint escaped intersected viewport/resource clip at %v: alpha=%d", point, got)
+		}
+	}
+}

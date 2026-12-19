@@ -14645,3 +14645,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestNestedSVGOverflowClipComposesWithAncestorTransformAndChildClipPath` to the existing `engine_viewport_test.go`.
 - Exercises a nested SVG viewport under `translate(11 7) rotate(13)`, with oversized child geometry constrained by a userSpaceOnUse ClipPath. Compares the complete raster against the equivalent flattened rectangle under the same transform.
 - **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+
+
+## L2039 — ClipPath on nested SVG viewport target
+
+- Added `TestNestedSVGViewportOverflowIntersectsClipPathOnNestedSVG` to `engine_viewport_test.go`.
+- Exercises a userSpaceOnUse ClipPath applied directly to a nested SVG element while its child geometry exceeds the physical viewport. Compares full raster output with the equivalent flattened viewport-sized rectangle and samples all four intersection boundaries.
+- **Evidence state:** regression authoring 100% (committed); formatting/compilation/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.

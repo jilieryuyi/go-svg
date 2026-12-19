@@ -19793,4 +19793,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - A nested viewport is placed under a translated/rotated ancestor. Oversized child geometry is constrained by a userSpaceOnUse child ClipPath; the expected result is an equivalent flattened rectangle under the same ancestor transform.
 - Full-raster equality checks that the nested viewport clip, resource clip, and ancestor transform compose without coordinate-space widening or double application.
 - **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending. This is not yet evidence of implementation correctness.
-- Next L2039: exercise nested SVG viewport clipping when the nested SVG itself is the target of an enclosing ClipPath or Mask; keep each resource-composition case separately diagnosable.
+
+### L2039 — ClipPath on nested SVG viewport target
+
+- Added `TestNestedSVGViewportOverflowIntersectsClipPathOnNestedSVG` to the existing `engine_viewport_test.go`.
+- Applies an enclosing userSpaceOnUse ClipPath directly to a nested SVG whose child overflows all viewport edges. Compares the result against the equivalent viewport-sized flattened rectangle with the same ClipPath and checks intersection boundaries.
+- **Status:** regression authored and committed; gofmt, compilation, runtime, independent renderer comparison, and acceptance remain pending.
+- Next L2040: exercise a mask applied directly to a nested SVG viewport with overflowing child content; keep mask alpha and viewport clipping assertions distinct.

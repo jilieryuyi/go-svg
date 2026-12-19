@@ -4169,3 +4169,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: nested SVG viewport clipping must remain in the nested viewport coordinate system while ancestor transforms and descendant clip resources are composed.
 - Added a full-raster equivalence regression comparing transformed nested SVG content plus a child userSpaceOnUse ClipPath with the equivalent flattened rectangle.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2039 — ClipPath applied to nested SVG viewport target
+
+- Clause focus: clipping paths applied to a nested SVG element intersect with that element's viewport overflow clipping rather than replacing or widening the viewport clip.
+- Added a full-raster equivalence regression comparing a nested SVG with an element-level userSpaceOnUse ClipPath against its flattened viewport-sized rectangle, with explicit intersection-edge samples.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
