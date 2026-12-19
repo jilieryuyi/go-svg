@@ -20,8 +20,8 @@ Last updated: 2026-12-20
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
 | SVG protocol coverage goal | Ongoing; 100% is a target, not a measured current result | No global percentage until a complete clause denominator and exclusions are fixed. |
-| Local Go validation | Not verified in this remote editing pass | Run focused tests, `go test ./...`, and `go vet ./...` in a working Go checkout. |
-| GitHub Actions | Exact-head job queued; execution not started | Push run #17835 (`50547293830`) targets current HEAD `a01b832224c31c824b7bb259d8500794469b93ba`; its single `test` job is queued. No Test/Vet step or failure log is available yet. Workflow retains `go test ./...` and `go vet ./...`; do not infer pass/failure from queue state. |
+| Local Go validation | URI normalization regressions authored; execution unverified | Run gofmt, focused URI/reference tests, `go test ./...`, `go vet ./...`, and race/resource checks when a runner is available. |
+| GitHub Actions | Exact-head run pending; job not yet exposed | Push run #17839 (`50549328661`) targets HEAD `da9fd837d2994f057d363ff14c95564acf60663b`; Jobs endpoint returned zero jobs. Earlier #17838 was cancelled before jobs appeared; #17835 remains queued. No Test/Vet logs exist. Do not infer pass/failure from queue state. |
 
 ## Latest increments
 
@@ -3785,3 +3785,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Next implementation slice:** after exact-head CI runs, add the URI document-identity normalization matrix to the existing `reference_test.go`: RFC 3986 dot-segment resolution, scheme/host case normalization, percent-encoded unreserved path characters, query preservation, and explicit-port distinction. Change `uri.go` only where a failing normative case demonstrates the resolver's current comparison is wrong. Keep external resources classified as external and preserve no-I/O behavior.
 - **Validation gates:** focused URI/reference/XML/Gradient/Pattern/Filter tests; `gofmt`; `go test ./...`; `go vet ./...`; race/resource-budget checks; independent browser/WPT or named renderer comparisons. All remain unverified for this exact HEAD until job logs or a working Go environment provide evidence.
 - **Protocol status:** Pattern acceptance and Filter Effects acceptance remain open; SVG Text remains a separate planned workstream; SVG 1.1 clause acceptance and global protocol percentage are unchanged. No test is counted as passing merely because its source exists.
+
+
+### L68 — RFC 3986 URI document-identity normalization (2026-12-20)
+
+- **Branch / HEAD:** direct development on the only branch, `main`. Source/test HEAD after this increment: `da9fd837d2994f057d363ff14c95564acf60663b`.
+- **Implementation:** `uri.go` now compares fragment-free resource identities using normalized scheme/host case and percent-encoding normalization. Unreserved escaped octets are decoded; remaining escapes are canonicalized to uppercase hex. Query strings and explicit port values remain identity-significant. URI resolution still performs no I/O and does not enable external resource loading.
+- **Grouped regressions:** extended the existing `reference_test.go` with one table-driven matrix covering scheme/host case, relative dot-segment resolution, escaped unreserved path octets, query distinction, equivalent query escape spelling, and a different explicit port. No new test file was created.
+- **Progress separation:** implementation source = authored; regression source = authored; gofmt/compiler/runtime tests = unverified; independent browser/WPT comparison = unverified; normative acceptance = pending. No SVG protocol coverage percentage is increased.
+- **CI:** exact-head push run #17839 (ID `50549328661`) is `pending`; Jobs endpoint returned zero jobs. Run #17838 for the preceding source commit was cancelled before exposing a job; older #17835 remains queued. No Test/Vet log exists, so there is no concrete CI failure to patch and no pass to report.
+- **Next:** execute the URI/reference table and existing URI/XML/Gradient/Pattern/Filter groups; inspect Test and Vet logs; correct only reproduced failures. Add a reserved-escape boundary case if the first execution indicates a gap. Then run full tests, vet, race/resource-budget checks, and compare URI/resource fixtures with a named independent renderer. Keep related cases in `reference_test.go`.
