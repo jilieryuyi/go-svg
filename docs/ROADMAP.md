@@ -4,7 +4,7 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest source checkpoint, main HEAD was `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; push run #17940 (`50556274487`) is pending and its Jobs endpoint currently exposes zero jobs. This is unverified, not passing and not a reproduced source failure. After the documentation-only reconciliation commits, no newer push run is currently associated with the docs HEAD; run #17940 remains the latest observed source-validation run. Inspect any subsequent run before claiming a result. Do not weaken or bypass workflows.
+GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest documentation HEAD, `1fb88465c547adf9668ba1a78853a84e93d25ce8`, push run #17945 (`50556419971`) has one `test` job in `queued` state, but no runner has been assigned and no steps or logs are available. The earlier source-head run #17940 (`50556274487`) remains pending without jobs. This is unverified, not passing and not a reproduced source failure. Inspect the exact-head run and its Test/Vet steps before claiming any result. Do not weaken or bypass workflows.
 
 Current execution policy:
 - Continue implementation directly on `main`; do not create branches or pull requests.
@@ -18,7 +18,7 @@ Current execution policy:
 ## Current-main validation checkpoint (2026-12-20)
 
 - The branch inventory contains only `main`; development and documentation updates are committed directly to it.
-- Source checkpoint: HEAD `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; exact-head push Actions run #17940 (`50556274487`) is pending and currently exposes zero jobs. Combined commit status also exposes no checks. This is unverified, not passing and not a reproduced code failure.
+- Source checkpoint: HEAD `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; exact-source-head push Actions run #17940 (`50556274487`) remains pending without jobs. The latest documentation HEAD `1fb88465c547adf9668ba1a78853a84e93d25ce8` has push run #17945 (`50556419971`) with one `test` job queued but no assigned runner or steps. Neither run provides Test/Vet evidence. This is unverified, not passing and not a reproduced code failure.
 - Recent grouped Filter Effects additions in `filter_test.go` cover 2D morphology finite-surface corners and non-origin bounds, periodic `feTile` phase for negative destination bounds and clipped source regions, morphology named-result tiling, non-square tile periods, output-subregion phase, and partial alpha through `SourceAlpha`. No separate test files were added.
 - Morphology's rotated/sheared rectangular-kernel behavior remains explicitly fail-closed (`ErrUnsupportedTransform`); this is a bounded implementation limitation, not full primitive conformance. Infinite constant/tile inputs and broader primitive-region interactions remain open.
 - Lighting Diffuse/Specular production dispatch uses the affine sampling-lattice path. Runtime Go tests, vet/race, and independent renderer comparisons remain outstanding.
