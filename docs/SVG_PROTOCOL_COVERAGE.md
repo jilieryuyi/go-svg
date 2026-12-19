@@ -15326,3 +15326,13 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Added `TestUseSymbolUsesFinalDuplicateIDTarget` in existing `use_test.go`.
 - Commit: `926b8edb8753a562bf1128d6edc6ef55a9636c67`.
 - **Evidence state:** source committed; formatting, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+
+
+
+## L2156 — SVG image href and data-URI compatibility audit
+
+- Reviewed the existing image source-selection and embedded-resource implementation/test inventory in `image_element_test.go` and its `engine.go` integration points.
+- Existing regressions cover SVG 2 `href` precedence over legacy XLink, present-empty and whitespace-only `href` behavior, alternate-prefix XLink recognition, and explicit failure for external image URLs.
+- Existing embedded-resource tests cover PNG/JPEG/GIF and SVG data URIs; Base64 and percent-encoded payloads; MIME parameters/case handling; malformed escapes; media-type/decoder mismatch; strict Base64/padding; decoded-size boundaries; and temporary pixel/embedded-byte budget release and rollback.
+- No new test was added because the focused cases already exist in the same image-element test module. This audit does not establish that those tests pass or that the entire SVG image protocol is conformant.
+- **Evidence state:** source/test inventory audited; runtime execution pending; independent-renderer comparison pending; not Accepted.
