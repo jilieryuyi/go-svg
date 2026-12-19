@@ -55075,30 +55075,30 @@ func TestSVGFilterMorphologyNamedResultFeedsTileWithFiniteRegion(t *testing.T) {
 
 
 func TestSVGFilterMorphologyNonSquareNamedResultFeedsTile(t *testing.T) {
-	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="6">
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="7">
 		<defs>
 			<filter id="non-square-morphology-tile" filterUnits="userSpaceOnUse"
-				x="0" y="0" width="9" height="6" primitiveUnits="userSpaceOnUse"
+				x="0" y="0" width="9" height="7" primitiveUnits="userSpaceOnUse"
 				color-interpolation-filters="sRGB">
-				<feFlood flood-color="blue" x="1" y="1" width="4" height="2" result="finite-source"/>
-				<feMorphology in="finite-source" operator="erode" radius="1 0"
-					x="1" y="1" width="4" height="2" result="eroded-pattern"/>
+				<feFlood flood-color="blue" x="1" y="1" width="4" height="3" result="finite-source"/>
+				<feMorphology in="finite-source" operator="erode" radius="1 1"
+					x="1" y="1" width="4" height="3" result="eroded-pattern"/>
 				<feTile in="eroded-pattern"/>
 			</filter>
 		</defs>
-		<rect width="9" height="6" fill="white" filter="url(#non-square-morphology-tile)"/>
+		<rect width="9" height="7" fill="white" filter="url(#non-square-morphology-tile)"/>
 	</svg>`)
-	img, err := Render(source, Options{Width: 9, Height: 6})
+	img, err := Render(source, Options{Width: 9, Height: 7})
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
 
-	for y := 0; y < 6; y++ {
+	for y := 0; y < 7; y++ {
 		for x := 0; x < 9; x++ {
 			localX := ((x-1)%4 + 4) % 4
-			localY := ((y-1)%2 + 2) % 2
+			localY := ((y-1)%3 + 3) % 3
 			got := img.RGBAAt(x, y)
-			if localX == 1 || localX == 2 {
+			if (localX == 1 || localX == 2) && localY == 1 {
 				if got.B < 240 || got.R > 12 || got.G > 12 || got.A < 240 {
 					t.Errorf("non-square tiled morphology pixel (%d,%d) = %#v, want opaque blue", x, y, got)
 				}

@@ -426,3 +426,6 @@ L2230 update (2026-12-20): added `TestSVGFilterMorphologyNonSquareNamedResultFee
 
 
 CI blocker audit (2026-12-20): Actions run 50555544176 reported parser failures before tests could execute: a duplicate package clause in filter_test.go and three malformed statement boundaries in filter.go. These are source-format/syntax blockers, not morphology/tile assertion failures. Fixed in L2231; revalidation is required before treating any tests as passing.
+
+
+L2230 fixture correction (2026-12-20): source review found that the implementation deliberately treats a zero morphology radius on either axis as disabling the primitive and producing transparent black. The original non-square fixture used `radius="1 0"` but expected a horizontal erosion pattern, so its oracle contradicted the implementation's documented SVG 1.1 behavior. Corrected the fixture to a 4×3 region with `radius="1 1"`; the expected period now has two opaque middle columns only on the center row. This correction is authored/source-reviewed; runner validation remains pending.

@@ -376,3 +376,11 @@ Last updated: 2026-12-20
 - Removed the duplicate package clause and split the affected filter.go statements into valid Go statement boundaries.
 - These fixes address observed parser errors; they do not establish that subsequent compiler, test or vet stages pass.
 - Status: committed; latest Actions run must validate. Existing morphology/tile fixtures remain authored but unverified until runner completion.
+
+
+## 2026-12-20 — L2232 correct non-square morphology test oracle
+
+- Corrected L2230: zero radius on either axis disables feMorphology and produces transparent black; therefore radius="1 0" cannot expect horizontal-only erosion.
+- Fixture now uses a finite 4×3 named result and radius="1 1". Its 4×3 repeated pattern has two opaque middle columns on the center row, with all other samples transparent.
+- This is a test-oracle correction based on the implementation's explicit zero-radius contract, not a production behavior change.
+- Status: committed; Actions validation pending.
