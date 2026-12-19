@@ -241,3 +241,12 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Filter Effects Module Level 1 §9.10 instead specifies fallback to the default sampling interval for non-positive values. This is a real edition/profile difference, not a universal parser correction.
 - Preserved SVG 1.1 behavior. Any Level 1 fallback support must be introduced only alongside an explicit specification-profile contract and its own tests; do not mix the two editions in one conformance claim.
 - Source audit only. Go tests, vet, race, and independent-renderer checks remain unexecuted because Actions has no runner-backed job.
+
+
+## L2194 — feComponentTransfer numeric domains (2026-12-20)
+
+- Normative §9.7 defines `tableValues`, `slope`, `intercept`, `amplitude`, `exponent`, and `offset` as SVG `<number>` values and specifies the transfer equations without a [-16, 16] bound or a non-negative restriction on gamma exponent.
+- Removed the arbitrary magnitude rejection from component-transfer parameters and allowed finite negative gamma exponents. Replaced the generic bounded number-list parser for `tableValues` with a dedicated finite SVG-number parser retaining a 256-entry resource cap and SVG comma-wsp/adjacent-signed-number handling.
+- Updated the consolidated invalid-input matrix and added grouped parser regressions for negative exponent and values above 16. Existing module tests remain in `filter_test.go`.
+- Source/test commits: `31d4ead122ae0208c89e563c20f7c7c05795f825`, `5979fb009ea84aca1cf6cb3ed6f60ebde08059f1`. Runtime execution, vet, and independent-renderer comparison remain pending.
+- Reference: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-exponent
