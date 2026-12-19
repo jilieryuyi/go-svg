@@ -1313,3 +1313,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100%; implementation path already present; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** source/test evidence only. Do not mark FillPaint/StrokePaint accepted until runtime and independent-renderer checks run. GitHub Actions package-loading failures remain waived as requested and are not passing evidence.
 - **Next L1977:** audit paint-only rendering under inherited styles, CSS cascade, currentColor, gradients/patterns, target transforms, and clipping; add only the smallest missing end-to-end pixel cases and preserve the same invocation-level cache/rollback guarantees.
+
+## L1977 — positive-filterRes paint input style inheritance
+
+- Added grouped FillPaint and StrokePaint public-Render regressions in `filter_test.go`.
+- The target receives `color` from an ancestor group; a parsed CSS class rule sets the selected paint to `currentColor`. Pixel assertions require lime FillPaint and cyan StrokePaint, exercising inherited computed style through paint-only materialization and repeated named/direct input consumption.
+- **Status:** source audit 100% for the focused inheritance path; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Boundary:** this is source-level coverage only. Gradient/pattern paint servers, transformed target/clipping composition, and cascade-priority edge cases remain open.
+- **Next L1978:** cover gradient and Pattern paint-server inputs through the same positive-filterRes materialization path, including target transforms and clipping only where existing fixtures reveal a genuine gap.
