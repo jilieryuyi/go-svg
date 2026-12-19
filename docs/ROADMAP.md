@@ -20081,3 +20081,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Checks the opposite displacement outcomes on either side of the map subregion: selected channel zero samples one pixel left; selected channel one samples one pixel right. Repeated source rows neutralize the matching vertical shift.
 - **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
 - **Next L2099:** add fractional scale/interpolation cases at map-subregion boundaries and verify transparent-edge behavior against an independent renderer.
+
+
+### L2099 — Fractional DisplacementMap sampling at map-subregion edge
+
+- Added `TestSVGFilterDisplacementMapFractionalScaleAtMapSubregionEdge` to the existing `filter_test.go`.
+- A named red Flood is clipped to `[3,5)×[0,3)`; R selects a fractional horizontal offset while A selects a half-pixel vertical offset. Repeated source rows isolate horizontal interpolation.
+- With `scale=1`, the transparent-black map outside the producer subregion yields x=1.5 at destination x=2 (gray 36); the in-region red value 191/255 yields x=3.25 at destination x=3 (gray 78). Both expectations exercise bilinear interpolation of the primary image.
+- **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
+- **Next L2100:** verify alpha/premultiplication behavior for partially transparent displacement-map pixels and independently compare fractional edge samples.
