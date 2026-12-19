@@ -938,6 +938,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	var inheritErr error
 	filter, inheritErr = resolveSVGFilterInheritance(filter, ids)
 	if inheritErr != nil { return inheritErr }
+	filterResX, filterResY, hasFilterRes, filterResErr := parseSVGFilterRes(filter.attrs["filterRes"])
+	if filterResErr != nil {
+		return filterResErr
+	}
+	// SVG 1.1 defines zero filterRes dimensions as disabling the referencing
+	// element. Non-zero explicit resolutions require a dedicated intermediate
+	// raster-space pipeline; fail explicitly rather than silently ignoring them.
+	if hasFilterRes && (filterResX == 0 || filterResY == 0) {
+		return nil
+	}
+	if hasFilterRes {
+		return fmt.Errorf("%w: non-zero SVG 1.1 filterRes (%d %d) requires intermediate raster scaling", ErrUnsupportedElement, filterResX, filterResY)
+	}
 	// A Filter is a referenced resource root, so its own conditional-processing
 	// attributes do not disable the referencing graphics element. Filter
 	// primitives are independently conditional; build a shallow filtered view
@@ -4028,6 +4041,56 @@ func parseCompositeCoefficient(raw string) (float64, error) {
 		return 0, fmt.Errorf("invalid SVG feComposite coefficient %q", raw)
 	}
 	return value, nil
+}
+
+// parseSVGFilterRes parses SVG 1.1's number-optional-number filterRes.
+// Values are truncated toward zero after checking the non-negative constraint.
+func parseSVGFilterRes(raw string) (int, int, bool, error) {
+	i := skipSVGWhitespace(raw, 0)
+	if i == len(raw) {
+		return 0, 0, false, nil
+	}
+	parse := func(offset int) (int, int, error) {
+		value, next, err := parseSVGNumberAt(raw, offset)
+		if err != nil {
+			return 0, offset, fmt.Errorf("invalid SVG filterRes %q", raw)
+		}
+		if value < 0 {
+			return 0, offset, fmt.Errorf("negative SVG filterRes %q", raw)
+		}
+		truncated := math.Trunc(value)
+		maxInt := float64(int(^uint(0) >> 1))
+		if truncated > maxInt {
+			return 0, offset, fmt.Errorf("SVG filterRes %q exceeds integer range", raw)
+		}
+		return int(truncated), next, nil
+	}
+	x, next, err := parse(i)
+	if err != nil {
+		return 0, 0, false, err
+	}
+	i = next
+	whitespaceStart := i
+	i = skipSVGWhitespace(raw, i)
+	hasWhitespace := i > whitespaceStart
+	if i == len(raw) {
+		return x, x, true, nil
+	}
+	if raw[i] == ',' {
+		i++
+		i = skipSVGWhitespace(raw, i)
+	} else if !hasWhitespace {
+		return 0, 0, false, fmt.Errorf("invalid SVG filterRes %q", raw)
+	}
+	y, next, err := parse(i)
+	if err != nil {
+		return 0, 0, false, err
+	}
+	i = skipSVGWhitespace(raw, next)
+	if i != len(raw) {
+		return 0, 0, false, fmt.Errorf("invalid SVG filterRes %q", raw)
+	}
+	return x, y, true, nil
 }
 
 func parseFilterNumber(raw string,fallback float64)(float64,error){
