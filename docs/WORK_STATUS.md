@@ -219,3 +219,20 @@ Last updated: 2026-12-20
 - Commits in this checkpoint: `11b720e8fce9e6be588f22ce032652b724180cf6` (feature matrix) and `44bd19d99e49270267a0729f0c69292ec69a5b29` (count correction). Both on `main`.
 - CI at audit start: #17682 was pending; preceding runs were cancelled. No local Go tests, vet, race or independent renderer comparison executed.
 - Next: expand ConditionalProcessing/Core/Structure clauses; inspect current parser behavior before any XML source change. Preserve test consolidation and do not add a new test file unless a distinct module truly requires it.
+
+
+## 2026-12-20 — L2217 ConditionalProcessing test coverage and applicability gap
+
+- Inspected actual implementation paths: `renderNodeContent` chooses the first eligible direct child of `switch`; `renderNode` applies conditional checks before rendering; `Options.Languages` supplies deterministic preferred BCP 47 tags.
+- Added four consolidated public-render/helper regression tests to existing `svg2image_test.go` (no new test file):
+  - `TestSVG11ConditionalProcessingSwitchUsesFirstEligibleChild`
+  - `TestSVG11ConditionalProcessingSwitchSkipsUnsupportedRequirements`
+  - `TestSVG11ConditionalProcessingHonorsLanguageOnIndividualElement`
+  - `TestSVG11SystemLanguageUsesHyphenDelimitedPrefixOnly`
+- Tests cover document-order first match, no-condition fallback, language prefix direction, per-element gating, empty requiredFeatures/requiredExtensions, and conservative rejection of unregistered feature/extension requirements.
+- Added a clause-to-source-to-test trace in `docs/SVG11_CONFORMANCE_LEDGER.md`. Important unresolved finding: current `renderNode` conditional gate is broad, while SVG 1.1 §5.8.1 specifies element applicability and explicitly excludes or neutralizes several resource/non-render-tree elements. This must be reconciled before ConditionalProcessing can be accepted.
+- API contract: `Options.Languages` is explicit and deterministic; an empty slice does not query the host OS and causes language-gated elements to fail. This behavior is now documented in the ledger.
+- Normative reference: SVG 1.1 §5.8 https://www.w3.org/TR/SVG11/struct.html; the switch selects the first eligible direct child and requiredFeatures empty string is false. <Cite refs={["turn722652search5","turn722652search8"]}/>
+- Commits: `511268a0780e80cd3f76a6b2c011e3d64ce32ff9` (consolidated tests), `4bc33854b9ae7d59c4871fedef906a688ba9cd03` (normative trace), both on `main`.
+- No local test execution is claimed. CI was already stuck pending on previous HEAD; next check must confirm whether GitHub assigned jobs to the new commit. If not, continue recording the CI execution blocker without marking tests passed.
+- Next: fix the conditional-attribute applicability discrepancy with reference/resource rendering cases; then continue CoreAttribute/Structure clause mapping.
