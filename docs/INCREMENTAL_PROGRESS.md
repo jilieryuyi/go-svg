@@ -2274,3 +2274,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This increment isolates secondary-input clipping from primary-input clipping.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2098:** expand map channel and alpha semantics at producer-subregion boundaries and add fractional/edge sampling cases.
+
+
+## L2098 — DisplacementMap channel selectors at map-subregion edges
+
+- Added `TestSVGFilterDisplacementMapChannelSelectorsRespectMapSubregion` to the existing `filter_test.go`.
+- Table-driven subtests cover `xChannelSelector` and `yChannelSelector` values R, G, B, and A. The selected channel is 1 inside the narrow map result and 0 outside; A uses opaque black so alpha is 1 while RGB remain 0.
+- For each selector, x=2 outside the map subregion must sample SourceGraphic x=1 (gray 24), while x=3 inside samples x=4 (gray 96). Repeated source rows isolate horizontal expectations despite matching y displacement.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2099:** cover fractional displacement/interpolation at the map-subregion edge and compare the result with an independent renderer.
