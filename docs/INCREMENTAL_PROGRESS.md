@@ -2932,3 +2932,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Plan status:** implementation 100%; regression authoring 100%; standalone Go math smoke-check 100%; gofmt/whole-package compile 0%; focused/full tests 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
 - **CI:** previous latest observed run #17385 (`50513128963`) remained queued; L2198 pushes trigger newer runs. Queued does not mean pass.
 - **Next:** validate L2193–L2198 together; continue the clause-by-clause Filter Effects audit.
+
+
+## 2026-12-20 — L2199 unrestricted finite diffuse/specular constants
+
+- **Finding:** SVG 1.1 defines `diffuseConstant` and `specularConstant` as non-negative numbers without the implementation's 1e6 upper bound. The shared lighting parser had incorrectly treated them as spatial coordinates.
+- **Implementation:** commit `5092bb9` exempts only `feDiffuseLighting.diffuseConstant` and `feSpecularLighting.specularConstant` from the coordinate cap. Existing non-negative and finite-value checks remain active.
+- **Numerical output:** the specular renderer now treats a positive-infinite highlight intermediate from a huge finite coefficient as saturated light, not as an invalid transparent sample. NaN and non-positive values remain skipped; existing color-channel clamping saturates the positive infinity.
+- **Regression:** grouped parser cases verify both coefficients accept `1e308`; tests remain in `filter_test.go`, with no new file.
+- **Plan status:** implementation 100%; parser regression authoring 100%; render saturation regression pending; gofmt/compile 0%; focused/full tests 0%; vet 0%; independent renderer comparison 0%; acceptance 0%.
+- **CI:** the pre-L2199 runs #17386–#17388 were still queued; check the new push run separately. Queued does not mean pass.
+- **Next:** add a pixel-level saturation regression for extreme specularConstant, validate L2193–L2199 together, and continue the Filter Effects clause audit.

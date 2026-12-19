@@ -4862,3 +4862,13 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Existing files only: `filter_lighting_parse.go` and `filter_test.go`; no new test file.
 - Normative reference: https://www.w3.org/TR/SVG11/single-page.html (section 15.8.4).
 - **Evidence state:** implementation commit `483e362`; grouped regression commit `42610e4`. Standalone Go 1.23.2 math smoke-check confirms `math.Pow(0.707..., -1e308)` overflows to +Inf and is clamped to the finite safety factor. Full package formatting, compilation, focused/full tests, vet, and independent renderer comparison remain pending; Not Accepted.
+
+
+## L2199 — Unrestricted finite diffuse/specular lighting constants
+
+- SVG 1.1 defines `diffuseConstant` and `specularConstant` as non-negative numbers without a 1e6 upper bound. The generic lighting-number parser incorrectly applied the spatial light-coordinate cap to both.
+- Exempt only `feDiffuseLighting.diffuseConstant` and `feSpecularLighting.specularConstant` from that coordinate cap. Existing non-negative validation and finite-number parsing remain in force.
+- The specular renderer previously discarded any non-finite highlight intermediate. A large finite coefficient can legitimately overflow the intermediate to positive infinity, which should saturate the output rather than turn it transparent. Keep NaN and non-positive values invalid, but allow positive infinity to flow through the existing `min(1, ...)` color saturation.
+- Added grouped parser regressions for both constants at `1e308` in existing `filter_test.go`. Runtime rendering regression, gofmt, compile, focused/full tests, vet, and independent renderer comparison remain pending.
+- Normative references: https://www.w3.org/TR/SVG11/filters.html#FilterPrimitiveAttributes and https://www.w3.org/TR/SVG11/filters.html#feSpecularLightingElement.
+- **Evidence state:** implementation and parser regression commit `5092bb9`; Not Accepted pending runtime validation.
