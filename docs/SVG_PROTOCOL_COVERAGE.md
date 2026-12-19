@@ -14370,3 +14370,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Covers six nested viewport boundaries, a negative-origin innermost viewBox, mixed positive nonzero viewBox origins, independent X/Y mapping, ancestor transform-list composition, positive-filterRes Pattern FillPaint, and objectBoundingBox Pattern content.
 - The audited flattened target is (20,21), size 72x32. The regression checks full pixel equality, visible lime-dominant Pattern paint, and transparent exterior samples.
 - **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
+
+
+## L2004 — nested SVG viewport overflow and CSS cascade
+
+- Added `TestNestedSVGViewportOverflowClipsDescendantPaint` to the existing `engine_viewport_test.go` viewport suite.
+- Covers explicit `overflow=visible|hidden`, CSS `overflow:visible|hidden`, and CSS declaration precedence over the presentation attribute. It checks paint outside the nested viewport, retained interior paint, and hidden right-edge leakage.
+- **Coverage status:** source authoring 100% (committed); gofmt/compile/runtime 0%; independent renderer 0%; acceptance 0%. No executed conformance claim.
