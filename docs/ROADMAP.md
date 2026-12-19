@@ -20556,3 +20556,13 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Commit: `201efa9`.
 - **Status:** source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. GitHub Actions Go workflow for latest commit was queued at inspection time, not completed.
 - **Next L2155:** continue auditing textPath and remaining URL-bearing SVG consumers; avoid declaring broad duplicate-ID compliance until each consumer's lookup and final target type rules are covered.
+
+
+### L2155 — textPath and remaining fragment-reference audit
+
+- Confirmed `textPath` has no href-based rendering/geometry consumer in the current implementation. The main renderer explicitly returns `ErrUnsupportedElement` for `text`; therefore textPath is not currently implemented and must remain an explicit SVG 1.1 coverage gap, not be counted as covered by generic ID-map lookup.
+- Audited remaining href handling in `engine.go`: `use` uses the shared final ID map; embedded SVG image href is handled as an image/document source rather than a same-document fragment; filter/clip/mask/marker and feImage references have their own consumers.
+- Added `TestUseSymbolUsesFinalDuplicateIDTarget` to existing `use_test.go`, complementing the generic graphics-element use duplicate-ID test.
+- Commit: `926b8edb8753a562bf1128d6edc6ef55a9636c67`.
+- **Status:** source committed; gofmt, compile, focused tests, full suite, and independent renderer comparison pending. Not Accepted.
+- **Next L2156:** audit image href/data URI and external-document behavior, then enumerate unsupported SVG text features (text, tspan, tref, textPath) as explicit protocol coverage gaps and prioritize implementation planning.
