@@ -15404,3 +15404,9 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 ## L2165 — derived Pattern opacity variable failure/fallback
 
 - Extended href-derived Pattern opacity tests for invalid custom-property computed values and valid `var()` fallback substitution. Runtime verification remains pending.
+
+
+
+## L2166 — href-derived Pattern CSS-wide rollback
+
+- Extended href-derived Pattern opacity coverage for `revert-layer` fallback to the derived presentation attribute and `revert` to initial opacity. Tests remain unexecuted; Pattern acceptance remains open.
