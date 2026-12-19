@@ -58,9 +58,9 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	return value, nil
 }
 
- // parseSVGFilterLightingKernelUnitLength follows the lighting-specific rule:
- // zero and negative components fall back to the implementation's default
- // sampling interval instead of invalidating the primitive.
+// parseSVGFilterLightingKernelUnitLength parses the Lighting sampling
+// distances. SVG 1.1 requires positive values; zero and negative components
+// are errors rather than requests to use the implicit sampling interval.
 func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, bool, bool, error) {
 	i := skipSVGWhitespace(raw, 0)
 	if i == len(raw) {
@@ -93,19 +93,14 @@ func parseSVGFilterLightingKernelUnitLength(raw string) (float64, float64, bool,
 			return 0, 0, false, false, fmt.Errorf("unexpected kernelUnitLength content")
 		}
 	}
-	xSpecified := x > 0
-	ySpecified := y > 0
-	if x <= 0 {
-		x = 1
-	}
-	if y <= 0 {
-		y = 1
-	}
 	if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
 		x > maxSVGFilterLightCoordinate || y > maxSVGFilterLightCoordinate {
 		return 0, 0, false, false, fmt.Errorf("kernelUnitLength exceeds supported range")
 	}
-	return x, y, xSpecified, ySpecified, nil
+	if x <= 0 || y <= 0 {
+		return 0, 0, false, false, fmt.Errorf("kernelUnitLength values must be positive")
+	}
+	return x, y, true, true, nil
 }
 
 // parseSVGFilterLighting validates the lighting primitive content model and
