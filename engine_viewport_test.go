@@ -21541,3 +21541,33 @@ func TestClipPathDefaultTransformBoxUsesNonzeroViewBoxOrigin(t *testing.T) {
 		t.Fatal("nonzero viewBox origin was not included exactly once in the default transform reference box")
 	}
 }
+
+
+// L2028: transform-origin keyword and length coordinates resolve against the
+// same default viewBox reference box as percentage coordinates.
+func TestClipPathDefaultViewBoxTransformOriginKeywordAndLengthEquivalence(t *testing.T) {
+	render := func(origin string) *image.RGBA {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" viewBox="-10 5 80 40">
+			<defs>
+				<clipPath id="clip" style="transform: rotate(90deg); transform-origin: ` + origin + `">
+					<rect x="0" y="10" width="20" height="10"/>
+				</clipPath>
+			</defs>
+			<rect x="-10" y="5" width="80" height="40" fill="red" clip-path="url(#clip)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 80, Height: 40})
+		if err != nil {
+			t.Fatalf("Render(transform-origin %q): %v", origin, err)
+		}
+		return img
+	}
+
+	percentage := render("50% 50%")
+	for _, equivalent := range []string{"center center", "40px 20px"} {
+		got := render(equivalent)
+		if !bytes.Equal(percentage.Pix, got.Pix) {
+			t.Errorf("transform-origin %q differs from equivalent 50%% 50%% on the nonzero viewBox", equivalent)
+		}
+	}
+}
