@@ -51008,3 +51008,45 @@ func TestFeImageReferencedNestedSVGFractionalViewportDefaultOverflowMatchesHidde
 		t.Fatal("default overflow and explicit hidden differ")
 	}
 }
+
+// L2131: a non-positive feImage primitive subregion disables the primitive.
+// SVG Filter Effects requires zero or negative width/height to produce a
+// transparent-black result, rather than rounding the empty geometry outward.
+func TestFeImageNonPositivePrimitiveSubregionDisablesPrimitive(t *testing.T) {
+	tests := []struct {
+		name   string
+		width  string
+		height string
+	}{
+		{name: "zero width", width: "0", height: "4"},
+		{name: "negative width", width: "-1", height: "4"},
+		{name: "zero height", width: "4", height: "0"},
+		{name: "negative height", width: "4", height: "-1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs>
+					<svg id="fragment" viewBox="0 0 2 2">
+						<rect width="2" height="2" fill="#ff0000"/>
+					</svg>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+						<feImage href="#fragment" x="2" y="2" width="` + tt.width + `" height="` + tt.height + `" preserveAspectRatio="none"/>
+					</filter>
+				</defs>
+				<rect width="8" height="8" fill="none" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 8; y++ {
+				for x := 0; x < 8; x++ {
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Fatalf("pixel (%d,%d) = %#v, want transparent black for disabled feImage", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
