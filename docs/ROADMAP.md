@@ -19395,3 +19395,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Status:** regression source committed. Runtime test and formatting verification remain pending; the test deliberately validates deferred invocation cleanup after prior allocations rather than only first-allocation rejection.
 - **Remaining gap:** nested feImage/filter backdrop snapshots and non-zero-origin BackgroundImage/FillPaint/StrokePaint production coverage; successful retry after a failure occurring inside paint materialization; independent comparison of Raster output against device-space reference rendering.
 - **Next L1972:** exercise nested filter and feImage input lifetimes with shared backdrop snapshots, then test paint-input failures after their initial device-space allocation.
+
+
+### L1972 — Nested feImage backdrop snapshot isolation
+
+- Added `TestSVGFilterPositiveFilterResFeImagePreservesCallerBackdropSnapshot`: the outer positive-filterRes invocation consumes BackgroundAlpha after an feImage renders a same-document group that establishes `enable-background="new"` and executes a nested filter reading BackgroundImage.
+- The regression checks the outer output still uses the original caller backdrop alpha, the original backdrop bytes remain unchanged, and filter/mask/use/clip/reference-scope and temporary-pixel accounting are restored after completion.
+- **Status:** regression source committed; runtime execution remains unverified. This is a focused lifetime/isolation case, not a complete nested-filter conformance claim.
+- **Next L1973:** extend the same nested feImage scenario to BackgroundImage pixel values and failure unwinding, then exercise FillPaint/StrokePaint materialization failures after device-space allocation.
