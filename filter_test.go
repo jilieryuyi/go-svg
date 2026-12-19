@@ -51531,3 +51531,29 @@ func TestSVGFilterFeImageFragmentPreservesQueryAndInteriorWhitespace(t *testing.
 		})
 	}
 }
+
+
+// L2149: SVG use and feImage must resolve URI-decoded fragment identifiers
+// against the same document ID, including non-ASCII UTF-8 identifiers.
+func TestSVGUseAndFeImageResolvePercentEncodedUTF8Fragment(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+		<defs>
+			<rect id="café" width="3" height="3" fill="#00ff00"/>
+			<filter id="image" filterUnits="userSpaceOnUse" x="6" y="0" width="6" height="6">
+				<feImage href="#caf%C3%A9" x="6" y="0" width="6" height="6" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<use href="#caf%C3%A9" x="0" y="0"/>
+		<rect x="6" y="0" width="6" height="6" fill="#0000ff" filter="url(#image)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 12, Height: 6})
+	if err != nil {
+		t.Fatalf("Render() with percent-encoded UTF-8 use/feImage references: %v", err)
+	}
+	for _, point := range []image.Point{image.Pt(1, 1), image.Pt(8, 1)} {
+		got := color.RGBAModel.Convert(img.At(point.X, point.Y)).(color.RGBA)
+		if got.G < 240 || got.R > 15 || got.B > 15 || got.A < 240 {
+			t.Errorf("pixel at %v = %#v, want opaque green from decoded ID", point, got)
+		}
+	}
+}
