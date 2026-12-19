@@ -40,12 +40,16 @@ func parseSVGFilterLightingNumber(node *svgNode, key string, fallback float64) (
 	}
 	// Distant-light angles are periodic trigonometric inputs, and the
 	// feSpotLight focus exponent is a power parameter rather than a spatial
-	// coordinate. Their finite magnitude does not use the coordinate safety cap.
+	// coordinate. Point/spot source positions are also unrestricted SVG numbers;
+	// their vector math normalizes before subtraction to avoid overflow.
 	unboundedNumber := (node.name == "feDistantLight" && (key == "azimuth" || key == "elevation")) ||
 		(node.name == "feSpotLight" && key == "specularExponent") ||
 		(node.name == "feDiffuseLighting" && key == "diffuseConstant") ||
 		(node.name == "feSpecularLighting" && key == "specularConstant") ||
-		(node.name == "feDiffuseLighting" || node.name == "feSpecularLighting") && key == "surfaceScale"
+		(node.name == "feDiffuseLighting" || node.name == "feSpecularLighting") && key == "surfaceScale" ||
+		(node.name == "fePointLight" || node.name == "feSpotLight") &&
+			(key == "x" || key == "y" || key == "z" ||
+				key == "pointsAtX" || key == "pointsAtY" || key == "pointsAtZ")
 	if !unboundedNumber && math.Abs(value) > maxSVGFilterLightCoordinate {
 		return 0, fmt.Errorf("SVG %s %s exceeds supported range", node.name, key)
 	}
