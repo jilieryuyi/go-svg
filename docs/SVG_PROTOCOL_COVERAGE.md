@@ -13788,3 +13788,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Audited Gaussian Blur and Convolve Matrix edge sampling, mirror index mapping, non-zero/negative origins, bilinear interpolation, and empty/one-pixel extents. Existing tests cover `none`/`duplicate`/`wrap`/`mirror`, one-pixel axes, repeated reflections, and cross-primitive mapping.
 - `sampleFilterBilinear` intentionally uses transparent extension for displacement-style sampling; Convolve Matrix independently maps bilinear neighbor indices according to its edge mode. No confirmed source/test mismatch was found; no code or duplicate test files added.
 - Status: source-audited, execution unverified. Formatting, compile, `go test ./...`, `go vet ./...`, and independent renderer comparison remain pending. Next L1927: color-space, alpha, compositing, blend and rounding audit.
+
+
+## L1927 — Filter color, alpha, blend, and compositing audit
+
+- Audited premultiplied/unassociated blend math, separable and non-separable modes, source-over composition, no-composite blending, Porter-Duff and arithmetic `feComposite`, `preserveAlpha`, color-space conversion, and byte clamping/rounding.
+- Confirmed arithmetic compositing keeps its component-wise RGBA semantics (including RGB values not bounded by alpha), while Porter-Duff/blend outputs maintain premultiplied RGB<=alpha. Existing consolidated tests cover the main operator and color-space paths; no new defect was confirmed and no extra files/tests were added.
+- Status: source-audited, not executed. Next L1928: lighting primitive geometry, normal estimation, coordinate transforms, and output composition.
