@@ -376,3 +376,10 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - No production behavior changed: rotated/sheared morphology remains explicitly unsupported rather than silently approximated. Axis-aligned transforms and 90-degree axis swaps remain covered by the existing table.
 - Test commit: `8aeed3ccc5d65cbfee8b1a732ae9017c653ac56a`.
 - Evidence state: authored; unverified pending exact-head Actions Test/Vet. This does not close SVG 1.1 morphology acceptance or implement transformed kernels.
+
+## L1970 follow-up — morphology deque window-oracle coverage (2026-12-20)
+
+- Added `TestMorphologyLineWithDequeMatchesWindowOracle` to the existing `filter_test.go`. It compares the monotonic-deque implementation with a straightforward per-window oracle for both erosion and dilation, scanline lengths 1–19, and radii from zero through two beyond the scanline length.
+- The cases exercise edge windows, radius-zero behavior, radius-at/above-line-length fast paths, repeated values, and non-monotonic sequences. This is focused algorithmic regression coverage; it does not establish SVG primitive-level conformance or transform semantics.
+- Commit: `1aefc6b84a00b1b1eefcc5894b8b73d7df45941e`.
+- Evidence state: authored; unverified pending Actions. No test pass is claimed.
