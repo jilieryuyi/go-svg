@@ -251,3 +251,16 @@ Last updated: 2026-12-20
 - Commits on `main`: `2bec0f7083e7083df1d1d2a70bc524280203ff92` (implementation), `6a4f78609859e0e3f51c88819c410e61cd73e05e` (tests), `04bf456acbe63f11e8a1d6edd2b87f2c286db6c6` (ledger).
 - Validation: source-level review only. No local Go test execution; CI status must be checked on the latest commit. Do not mark tests passed until a runner executes them.
 - Next: inspect use reference stack identity/clone edge cases and add regression coverage for referenced containers with multiple descendants; continue resource-element applicability, then CoreAttribute/Structure.
+
+
+## 2026-12-20 — L2219 Scope conditional-processing checks to SVG 1.1 applicable elements
+
+- Re-audited SVG 1.1 Second Edition §5.8.1 and found the previous general render gate incorrectly applied conditional tests to ordinary shapes/containers.
+- Added `conditionalProcessingAppliesToDirectRendering` in `engine.go`: direct-rendering tests now apply to `a`, `altGlyph`, `foreignObject`, `textPath`, `tref`, and `tspan`. The switch selection path still evaluates tests on all direct children.
+- Retained the prior `use`-reference exception: a conditionally gated target remains referenceable; applicable descendants continue to be tested.
+- Corrected the earlier invalid rect-level direct-language test to use `a`; added `TestSVG11ConditionalProcessingHasNoEffectOnOrdinaryShapeOutsideSwitch`; revised use target and shadow-tree fixtures to use conditionally gated `a` elements.
+- Updated the conformance ledger with normative applicability, code/test trace, and static-renderer animation limitation. SVG 1.1 §5.8.1 also says no effect for mask/clipPath/pattern and no applicability to defs/cursor; these are now explicit audit items.
+- Normative reference: https://www.w3.org/TR/SVG11/struct.html. <Cite refs={["turn924546search25","turn924546search0"]}/>
+- Commits: `8658242f58dbfa94c9131ad3edbf927324efc926` (implementation), `a55f307b18448bcb9f73ab02b8707173f2dc3dfd` (tests), ledger commit follows.
+- Validation remains source review only; no Go test run. CI status must be rechecked against the final documentation commit.
+- Next: inspect switch/display interaction (display and visibility must not affect candidate eligibility), verify resource child conditional behavior, then continue CoreAttribute/Structure.
