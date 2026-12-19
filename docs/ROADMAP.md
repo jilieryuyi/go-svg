@@ -20296,3 +20296,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Confirmed a concrete support boundary in feImage: preflight accepts same-document fragment references and validated supported image data URIs, while other external URI forms are rejected. Do not describe this as full SVG 1.1 feImage IRI support.
 - Status: source audit recorded; no production behavior changed; no conformance item promoted to Accepted.
 - Next L2124: build a focused feImage conformance matrix for same-document fragment targets (including nested SVG/viewBox and preserveAspectRatio), data-URI decoding, clipping/subregions, and invalid/unsupported URI behavior. Keep tests in the existing filter test module and distinguish deliberate external-resource restrictions from missing protocol behavior.
+
+
+### L2124 — feImage href precedence integration regression
+
+- Added a public Render regression to the existing filter_test.go. The feImage carries both SVG2 href and legacy xlink:href, each pointing to a different solid-color target.
+- Asserts that SVG2 href wins and the referenced output is red rather than the legacy XLink target's blue.
+- This complements the existing explicit-empty-href rejection and XLink-only compatibility tests, verifying precedence at rendered-output level.
+- Status: test source committed; gofmt, compilation, focused runtime, full suite, and independent renderer comparison pending. Not Accepted.
+- Next L2125: extend the feImage rendering matrix to fragment targets with nested SVG viewBox and preserveAspectRatio combinations, then compare output against an independent SVG renderer.
