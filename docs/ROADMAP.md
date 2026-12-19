@@ -19664,3 +19664,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - **Plan:** exercise direct references to all SVG 1.1 permitted geometry kinds (path, text, rect, circle, ellipse, line, polygon, polyline) using both `href` and `xlink:href`.
 - Keep this matrix in `engine_viewport_test.go`; no additional test file.
 - **Status:** source authored and committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
+
+
+### L2011 — ClipPath child use placement and transform composition
+
+- **Plan:** compare a direct \`use\` child with an equivalent flattened geometry after composing the \`use\` element's \`x\`/\`y\`, its \`transform\`, and the referenced geometry's own transform.
+- The fixture uses non-commuting scale/translation components so an incorrect composition order changes the resulting silhouette.
+- Keep the regression in \`engine_viewport_test.go\`, alongside L2010; no new test file.
+- **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified (0%).
