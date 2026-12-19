@@ -831,3 +831,12 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Reused `temporary_surface_budget_test.go`; no new test file and no production-code change was justified by this inspection.
 
 **Progress:** regression authored 100%; runtime execution pending; this is an internal accounting invariant rather than a browser-rendering case.
+
+
+## L1883 — Marker reference-scope cleanup on viewport error
+- Reviewed `renderMarkers`: Marker reference scopes are released on validation/error exits and the release closure is idempotent, with a deferred fallback for every loop iteration.
+- Added a regression that enters a Marker scope and then fails viewport validation using a negative `markerWidth`.
+- The test checks error propagation and restoration of the render-wide scope counter, temporary pixel budget, mask stack, and filter stack.
+- Reused `marker_test.go`; no production-code change or new test file was warranted.
+
+**Progress:** regression authored 100%; runtime execution pending; this internal error-path invariant does not require browser comparison.
