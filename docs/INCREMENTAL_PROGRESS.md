@@ -3221,3 +3221,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Updated the Lighting plan with L8. Production algorithm unchanged pending the grid mapping, allocation-budget design, and a defensible test oracle.
 - **Status:** normative requirement audit 100%; diagnostic reproduction 100%; production implementation 0%; Go execution 0%; independent renderer comparison 0%; conformance acceptance 0%.
 - **Next:** design the bounded resampling surface and coordinate mapping; then implement it in the existing Lighting geometry path and keep tests consolidated in `filter_test.go`.
+
+
+## 2026-12-20 — L2228 Lighting L8 coordinate contract
+
+- Audited the active filterRes path: lighting dispatch obtains `primitiveUnitsTransform`, then composes it with `svgFilterRasterMatrix` to obtain primitive-unit-to-active-raster mapping. This is the correct bridge for a future explicit implicit-kernel-grid sampler.
+- Recorded the required separation: `kernelUnitLength` defines lattice spacing in primitive units; `filterRes` defines the active intermediate raster density. The implicit grid must have its own origin, pixel-center convention, finite extent, edge classification, and resampling path.
+- Proposed pipeline: active filter raster alpha → resample onto primitive-unit kernel lattice → normative Sobel on lattice (edge tables classified in lattice space) → resample lighting field back to active filter raster → existing primitive clipping/composition.
+- Identified open spec questions that must not be guessed: lattice origin and pixel-center alignment for fractional filter-region origins; finite support for affine-mapped parallelogram regions; which boundary defines Sobel edge tables; interpolation choice and tolerances.
+- No production code changed. This avoids hard-coding an unverified grid origin or treating the transformed direct-tap sampler as normative.
+- **Status:** transform plumbing audited 100%; coordinate contract drafted 100%; unresolved grid-origin/boundary semantics 0%; production implementation 0%; runtime tests 0%; independent renderer acceptance 0%.
