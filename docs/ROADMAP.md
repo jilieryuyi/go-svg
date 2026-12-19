@@ -20862,3 +20862,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - No new source change was justified by this inspection; avoid duplicating existing regressions. Existing `filter_test.go` already groups empty/invalid parameter coverage for these primitives.
 - CI run #17308 (`50508536821`) targets the current documentation head `30418fe9`, but its `test` job remains `queued` with no steps. This run includes the L2186 source test commit in its ancestry; no test result is available.
 - **Status:** audit completed at source-inspection level; runtime/vet and independent renderer verification remain pending. No conformance acceptance.
+### L2188 — Component transfer empty-table semantics
+
+- Corrected `feComponentTransfer`: an omitted/empty `tableValues` list for `type="table"` is an identity function, as specified by Filter Effects; an omitted/empty list for `type="discrete"` is rejected because a discrete step function requires at least one entry.
+- Added the missing parser guard and grouped tests in `filter_test.go`. Removed stale public-render invalid cases that treated `type="table"` with omitted `tableValues` as invalid. Added parser regressions for omitted, empty, and whitespace-only discrete tables and the valid empty table identity case.
+- Normative reference: W3C Filter Effects Module Level 1, transfer-function definitions: https://www.w3.org/TR/filter-effects/#element-attrdef-fecomponenttransfer-tablevalues
+- **Status:** implementation and regression cases committed; execution and independent renderer comparison pending. CI has not produced a run for the latest source/test commits, and earlier run #17308 remained queued.
