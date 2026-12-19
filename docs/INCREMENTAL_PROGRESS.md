@@ -3190,3 +3190,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Validation status:** no local Go execution available; latest Actions run #17457 has a queued job with no runner/logs. Focused tests, full suite, vet/race, and independent renderer comparison remain unverified.
 - **Plan status:** C1-C4 source-path audit 100%; C5 executed regression acceptance 0%; full SVG 1.1 clause audit remains ongoing.
 - **Next:** prioritize obtaining an executable Go test run. Once available, run Background/Filter focused tests first, then `go test ./...`, `go vet ./...`, race checks, and independent renderer fixtures. Do not add more near-duplicate tests until these authored regressions have runtime feedback.
+
+
+## 2026-12-20 — L2225 protocol inventory reconciliation
+
+- Updated the Filter Background Inputs row in `docs/SVG_PROTOCOL_COVERAGE.md`: source-level C1-C4 paths are present, while C5 execution and independent-renderer acceptance remain open.
+- Updated the immediate priority so the roadmap no longer describes all of Phase C as unimplemented. The next work is validation of C3 final-compositing boundaries and C4 input semantics, not duplicating already-present resolver/materialization code.
+- The inventory still intentionally publishes no overall percentage: the SVG edition/profile denominator and per-clause executed evidence are not yet closed.
+- **CI checkpoint:** latest three main runs remain `queued` with no conclusion; no runner logs or test output exist. This is neither a pass nor a failure.
+- **Plan status:** Filter Background source/inventory reconciliation 100%; executable C3/C4 acceptance 0%; complete SVG 1.1 denominator and clause closure 0%; full Go/vet/race and renderer acceptance 0%.
+- **Next:** use the first available runner to execute the existing Background, Filter, Pattern, and Lighting test groups; triage actual output before authoring more overlapping regressions.
