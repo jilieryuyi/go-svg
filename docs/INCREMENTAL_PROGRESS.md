@@ -2415,3 +2415,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commit: `fdacbedcd6cf19d58acc8df9901751d8ff58b067`.
 - **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
 - **Next L2137:** end-to-end Render coverage with fractional filterRes ratios and a nonzero SVG viewBox origin.
+
+## L2137 — fractional filterRes with nonzero viewBox origins
+
+- Added `TestSVGFilterPositiveFilterResFeImageFractionalViewBoxOriginDoesNotLeak` to existing `filter_test.go`; no new test file.
+- Test renders a 13×9 viewport with root viewBox origin (10,20), referenced fragment viewBox origin (100,200), and filterRes 19×13. The feImage subregion uses fractional coordinates and dimensions.
+- Checks three interior opaque-red samples and four exterior transparent samples after the raster pipeline.
+- Commit: `529f45f2c50d0636e6b62e56215f7be4b4a4d573`.
+- **Status:** source committed; gofmt pending; compilation pending; focused runtime pending; full suite pending; independent-renderer comparison pending; acceptance pending.
+- **Next L2138:** asymmetric fractional clipping on all four edges, including preservation of neighboring content/backdrop under positive filterRes.
