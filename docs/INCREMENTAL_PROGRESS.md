@@ -1663,3 +1663,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Tests and planning records are committed remotely. Runtime validation remains pending; no pass is claimed.
 - GitHub Actions package-loading failures remain non-blocking per project instruction and are not counted as feature-test results.
+
+
+## L2015 — ClipPath resource/child clip-path composition
+
+- Added \`TestClipPathResourceAndChildClipPathComposition\` with resource-level intersection, child-level pre-OR clipping, and ancestor clipping isolation cases.
+- **Status:** regression authoring 100%; implementation change 0% (pending runtime evidence); gofmt 0%; compilation 0%; focused test 0%; full test suite 0%; independent-renderer comparison 0%; acceptance 0%.
+- **Next L2016:** test nested clipPath references, self-reference and indirect cycles, and ensure cycle handling is fail-closed without suppressing unrelated sibling geometry.
+
+### L2015 verification update
+
+- Regression source and planning records are committed remotely. Runtime validation remains pending; no pass is claimed.
+- GitHub Actions package-loading failures remain non-blocking per project instruction and are not counted as feature-test results.
