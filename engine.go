@@ -9603,16 +9603,8 @@ func markerChildClipPathBoundsRecursive(child *svgNode, childBounds floatBounds,
 	if raw == "" || strings.EqualFold(raw, "none") || strings.EqualFold(raw, "initial") || strings.EqualFold(raw, "unset") {
 		return childBounds, true, nil
 	}
-	if !strings.HasPrefix(strings.ToLower(raw), "url(") || !strings.HasSuffix(raw, ")") {
-		return floatBounds{}, false, nil
-	}
-	ref := strings.TrimSpace(raw[4:len(raw)-1])
-	ref = strings.Trim(ref, "'\"")
-	if !strings.HasPrefix(ref, "#") || len(ref) < 2 {
-		return floatBounds{}, false, nil
-	}
-	id := strings.TrimSpace(ref[1:])
-	if id == "" || strings.ContainsAny(id, " \t\r\n") {
+	id := svgNodeCSSURLReference(child, raw)
+	if id == "" {
 		return floatBounds{}, false, nil
 	}
 	clip := ids[id]
@@ -12769,7 +12761,7 @@ func containerHasDescendantBackgroundFilter(n *svgNode, ids map[string]*svgNode)
 				if !hasHref {
 					href = node.attrs["xlink:href"]
 				}
-				id := svgNodeLocalFragmentReference(n, href)
+				id := svgNodeLocalFragmentReference(node, href)
 				if id != "" && !useStack[id] {
 					if target := ids[id]; target != nil {
 						// This predicate cannot return an error to its caller. At
