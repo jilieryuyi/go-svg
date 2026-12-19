@@ -1675,3 +1675,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Regression source and planning records are committed remotely. Runtime validation remains pending; no pass is claimed.
 - GitHub Actions package-loading failures remain non-blocking per project instruction and are not counted as feature-test results.
+
+
+## L2026 — ClipPath default transform-box viewBox reference
+
+- Added `TestClipPathDefaultTransformBoxUsesViewportViewBox` in the existing `engine_viewport_test.go`.
+- Confirms that the default SVG transform reference box for this ClipPath is the active viewport viewBox: a 90-degree rotation around `transform-origin: 50% 50%` is compared pixel-for-pixel with the equivalent explicit matrix around the 80×40 viewport center.
+- This complements L2025's explicit `transform-box: fill-box` child-geometry reference test; both tests remain grouped in the same viewport test file.
+- **Status:** source audit 100%; regression authoring 100%; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2027:** cover non-zero viewBox origin with default `transform-box: view-box`, ensuring percentage transform-origin resolves from the active viewBox dimensions and its origin translation is applied exactly once.
+
