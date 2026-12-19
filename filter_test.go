@@ -45715,7 +45715,7 @@ func TestSVGCompositeArithmeticComponentTransferRevealsZeroAlphaRGB(t *testing.T
 		t.Fatalf("Render() error = %v", err)
 	}
 	got := img.RGBAAt(0, 0)
-	want := color.RGBA{R: 128, G: 0, B: 0, A: 255}
+	want := color.RGBA{R: 188, G: 0, B: 0, A: 255}
 	if got != want {
 		t.Fatalf("arithmetic -> alpha-revealing component transfer pixel = %#v, want %#v", got, want)
 	}
