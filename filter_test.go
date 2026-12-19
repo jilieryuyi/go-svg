@@ -22666,6 +22666,18 @@ func TestSVGFilterSpotLightFocusExponentAndConeBoundary(t *testing.T) {
 	if !(factor < wideConeFactor) {
 		t.Fatal("outside-cone sample should receive less light than an unbounded-cone sample")
 	}
+
+	// cos(90 degrees) is a small positive float rather than exact zero.
+	// A mathematically perpendicular sample is on the inclusive cone edge.
+	ninetyDegrees := 90.0
+	perpendicular := svgFilterVector3{x: 10, y: 0, z: 10}
+	factor, err = svgFilterSpotLightFactor(light, target, perpendicular, 0, &ninetyDegrees)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if factor != 1 {
+		t.Fatalf("spot factor at exact 90-degree cone boundary = %v, want 1", factor)
+	}
 }
 
 func TestSVGFilterSpotLightRejectsInvalidFocusAndTarget(t *testing.T) {
