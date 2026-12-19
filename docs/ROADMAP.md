@@ -18714,3 +18714,10 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Added negative coverage for absolute external URLs, relative external-document URLs, bare identifiers, malformed percent escapes, and empty fragments.
 - Each fixture deliberately defines a same-named local target, ensuring non-local or malformed values cannot accidentally resolve by fragment suffix.
 - Test remains in the existing `use_test.go`; runtime and browser validation remain pending.
+
+
+## SVG protocol progress — Marker reference-scope cleanup after viewport errors (L1883)
+- Added a focused failure-path regression for an invalid negative Marker viewport dimension after its reference scope is entered.
+- Asserted the render returns an error and restores active reference scopes and temporary surface accounting.
+- Kept the test in the existing `marker_test.go` file.
+- Runtime execution remains pending.
