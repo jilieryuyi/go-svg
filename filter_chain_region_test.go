@@ -281,8 +281,14 @@ func TestSVGFilterPositiveFilterResFractionalPrimitiveSubregionClipping(t *testi
 					if got.A != 0 {
 						visible = true
 					}
-					if tc.wantVisible && (x >= 3 || y < 1 || y >= 4) && got.A != 0 {
-						t.Errorf("pixel outside clipped fractional subregion at (%d,%d) = %#v, want transparent", x, y, got)
+					if tc.wantVisible {
+						inside := x >= 0 && x < 3 && y >= 1 && y < 4
+						if inside && (got.A == 0 || got.B < 240 || got.R > 15 || got.G > 15) {
+							t.Errorf("pixel inside clipped fractional subregion at (%d,%d) = %#v, want visible blue", x, y, got)
+						}
+						if !inside && got.A != 0 {
+							t.Errorf("pixel outside clipped fractional subregion at (%d,%d) = %#v, want transparent", x, y, got)
+						}
 					}
 					if !tc.wantVisible && got.A != 0 {
 						t.Errorf("pixel in empty mapped subregion case at (%d,%d) = %#v, want transparent", x, y, got)
