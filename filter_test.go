@@ -49412,3 +49412,37 @@ func TestDisplacementMapBilinearSamplingTwoDimensionalPremultipliedCorners(t *te
 		t.Fatalf("two-dimensional premultiplied corner sample = %#v, want %#v", got, want)
 	}
 }
+
+// L2091: exercise a two-axis fractional displacement through public Render.
+// The source footprint contains two half-transparent corners and one fully
+// transparent corner; the resulting alpha must be the bilinear average.
+func TestSVGFilterDisplacementMapTwoAxisFractionalTransparentCorners(t *testing.T) {
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="two-axis-transparent-corners" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="8" height="8" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="#000000" result="map"/>
+			<feDisplacementMap in="SourceGraphic" in2="map" scale="1"
+				xChannelSelector="R" yChannelSelector="G"/>
+		</filter></defs>
+		<g filter="url(#two-axis-transparent-corners)">
+			<rect x="3" y="3" width="1" height="1" fill="#ff0000"/>
+			<rect x="4" y="3" width="1" height="1" fill="#00ff00" fill-opacity="0.5"/>
+			<rect x="3" y="4" width="1" height="1" fill="#0000ff" fill-opacity="0.5"/>
+			<rect x="4" y="4" width="1" height="1" fill="#ffffff" fill-opacity="0"/>
+		</g>
+	</svg>`
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 8, 8
+	img, err := Render([]byte(svg), opts)
+	if err != nil {
+		t.Fatalf("Render two-axis fractional displacement: %v", err)
+	}
+
+	// The black map selects (-0.5,-0.5), so destination (4,4) samples
+	// the center of source pixels (3,3), (4,3), (3,4), and (4,4).
+	// Their alpha values are 255,128,128,0: the bilinear average is 127.75.
+	got := img.RGBAAt(4, 4)
+	if delta := int(got.A) - 128; delta < -3 || delta > 3 {
+		t.Errorf("two-axis transparent-corner alpha = %d, want 128 ±3 (pixel %#v)", got.A, got)
+	}
+}
