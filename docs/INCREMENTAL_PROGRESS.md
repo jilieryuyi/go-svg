@@ -695,3 +695,13 @@ The Marker computed-value resolver already existed in `marker.go`; L1821 does no
 - Updated the roadmap and protocol coverage ledger.
 
 **Progress:** source audit 100%; regression authoring 100%; implementation change 0%; runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Runtime-unverified.
+
+
+## L1869 — custom-property inheritance into SVG <use> instances
+
+- Added end-to-end pixel-equivalence coverage for a custom property declared on the `<use>` host and consumed by a referenced rectangle's `rx`/`ry` declarations.
+- Added a sibling-instance isolation case: two instances of the same referenced geometry receive different custom-property values and must match equivalent expanded geometry independently.
+- Tests are grouped in the existing `svg2image_test.go`; no new test file or production change was made.
+- This increment audits only custom-property propagation through the `<use>` instance tree; it does not claim complete shadow-tree styling conformance.
+
+**Progress:** source audit 100% for the targeted inheritance path; regression authoring 100%; implementation change 0% (no defect established); runtime execution 0%; independent-browser comparison 0%; acceptance 0%. Status: committed directly to `main`; runtime-unverified.
