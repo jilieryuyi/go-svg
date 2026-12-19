@@ -4127,3 +4127,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: SVG 1.1 §14.3.5 permits a `use` child that directly references a basic shape; the referenced geometry must contribute its silhouette in the instance's transformed coordinate system.
 - Added a pixel-equivalence regression for `use` x/y placement, a non-uniform `use` transform, and the referenced geometry's transform, compared against the equivalent flattened rectangle.
 - **Evidence state:** Authored — source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2012 — ClipPath use instance inheritance and display applicability
+
+- Clause focus: SVG 1.1 §14.3.5 states that \`display\` does not apply to \`clipPath\`; a clipPath remains referenceable even if it or an ancestor has \`display:none\`. SVG 1.1 §5.6 defines use instances as cloned subtrees whose property inheritance is rooted at the use element, not the referenced element's original ancestors.
+- Removed the renderer's early bypass for display:none clipPath resources. Added regression coverage for display applicability and inherited \`clip-rule\` through a direct use child.
+- **Evidence state:** Authored — implementation and test sources committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
