@@ -48663,3 +48663,46 @@ func TestSVGFilterMultiInputPrimitiveDefaultRegionUsesClippedOperandUnion(t *tes
 		})
 	}
 }
+
+
+// L2061: partial-output dependency propagation must request both producer
+// subregions for a two-input primitive, then intersect each request with the
+// corresponding producer's committed region.
+func TestSVGFilterMultiInputPartialDependencyUsesBothProducerSubregions(t *testing.T) {
+	filterRegion := image.Rect(0, 0, 12, 10)
+	firstRegion := image.Rect(1, 1, 5, 6)
+	secondRegion := image.Rect(6, 2, 10, 7)
+	filter := &svgNode{name: "filter", children: []*svgNode{
+		{name: "feFlood", attrs: map[string]string{"result": "first"}},
+		{name: "feFlood", attrs: map[string]string{"result": "second"}},
+		{name: "feComposite", attrs: map[string]string{"in": "first", "in2": "second", "operator": "over"}},
+	}}
+	requested := image.Rect(3, 3, 9, 8)
+	got, ok, err := svgFilterRequiredPrimitiveInputRegionsWithSubregions(
+		filter, 2, requested, identity(), filterRegion,
+		map[int]image.Rectangle{
+			0: firstRegion,
+			1: secondRegion,
+			2: filterRegion,
+		},
+	)
+	if err != nil {
+		t.Fatalf("svgFilterRequiredPrimitiveInputRegionsWithSubregions() error = %v", err)
+	}
+	if !ok {
+		t.Fatal("multi-input partial dependency analysis unexpectedly requested fallback")
+	}
+	want := map[int]image.Rectangle{
+		0: requested.Intersect(firstRegion),
+		1: requested.Intersect(secondRegion),
+		2: requested.Intersect(filterRegion),
+	}
+	for index, expected := range want {
+		if actual, exists := got[index]; !exists || actual != expected {
+			t.Fatalf("required region for primitive %d = %v (exists=%v), want %v", index, actual, exists, expected)
+		}
+	}
+	if len(got) != len(want) {
+		t.Fatalf("required primitive map has %d entries, want exactly %d: %#v", len(got), len(want), got)
+	}
+}
