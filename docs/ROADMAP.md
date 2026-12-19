@@ -19711,3 +19711,6 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Next: exercise non-zero viewBox origins, then continue transformed ClipPath/resource composition and validate against an independent SVG renderer.
 - Progress accounting remains evidence-based: authored tests are not runtime-verified or accepted until local execution and independent comparison are recorded. GitHub CI package-loading errors remain non-blocking per the user's instruction.
 
+
+
+- L2027 extends the default viewBox transform reference test to a non-zero viewBox origin. Next, compare keyword/length transform-origin forms against percentage equivalents before broadening resource composition coverage.
