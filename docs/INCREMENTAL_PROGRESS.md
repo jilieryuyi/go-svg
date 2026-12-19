@@ -1928,3 +1928,18 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
 - GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
+
+
+## L2057 — Filter primitive result references and implicit chain input
+
+- Added `TestSVGFilterImplicitAndExplicitPrimitiveResultChainEquivalence` to the existing `filter_test.go`, keeping related Filter primitive tests together.
+- Builds a three-step `feOffset` chain: the first primitive names its output with `result="shifted"`; the second omits `in` or explicitly consumes `in="shifted"`; the third explicitly consumes the second named result.
+- Requires pixel-identical full rasters for implicit and explicit input forms, checks the final ordered offset location, and checks that the replaced SourceGraphic/intermediate positions do not leak into final output.
+- **Status:** regression source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no pass claimed.
+- **Next L2058:** exercise named results across primitive subregion clipping: verify a downstream primitive receives the clipped intermediate surface, not unclipped pre-subregion pixels, and distinguish this from the enclosing Filter region.
+
+
+### L2057 verification update
+
+- Test source and planning records are committed to `main`. Formatting, compilation, and execution have not been run in this session; no pass is claimed.
+- GitHub Actions failures remain temporarily waived per project instruction and are not counted as feature-test results.
