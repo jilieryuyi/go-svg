@@ -369,3 +369,10 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 - Source test commits: `41f107c6654517216ac7948599e87e847abe825e` (initial dilation case), `3c2bf1bb29ff554431c4371af055f7b8485b43d2` (adds erosion coverage), `b83c3abf342bebaaf6e8259a46f385569b95764c` (uses a nonzero neighborhood fixture so the erosion output remains observable).
 - Evidence state: Authored; unverified. Await exact-head Actions Test/Vet results; no local execution or independent-renderer comparison is claimed.
 - Next: model morphology's rectangular structuring element under general affine transforms without reducing a rotated/sheared parallelogram to an inaccurate axis-aligned radius. Keep explicit rejection until the exact sampling semantics and dependency bounds can be implemented and compared. Then audit infinite input and primitive-region behavior.
+
+## L1970 follow-up — transformed morphology kernel rejection contract (2026-12-20)
+
+- Extended the existing `TestFilterPrimitiveDeviceRadiiCoordinateTransforms` table in `filter_test.go` with explicit isotropic-rotation and anisotropic-rotation cases for morphology (`allowRotation=false`). Both must return `ErrUnsupportedTransform`; the isotropic rotated blur case remains accepted, preserving the intentional distinction between circular blur and an axis-aligned rectangular morphology structuring element.
+- No production behavior changed: rotated/sheared morphology remains explicitly unsupported rather than silently approximated. Axis-aligned transforms and 90-degree axis swaps remain covered by the existing table.
+- Test commit: `8aeed3ccc5d65cbfee8b1a732ae9017c653ac56a`.
+- Evidence state: authored; unverified pending exact-head Actions Test/Vet. This does not close SVG 1.1 morphology acceptance or implement transformed kernels.
