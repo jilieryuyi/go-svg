@@ -3151,3 +3151,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **CI checkpoint:** the latest Actions listing still shows the newest main runs queued with no executable job logs. This is runner availability/queueing, not an observed test failure. Local Go execution remains unavailable in this pass.
 - **Plan status:** bilinear sampler audit 100%; weighted support reference model 0%; focused test execution 0%; production correction 0%; `go test ./...` 0%; `go vet ./...` 0%; CI confirmation 0%; independent renderer comparison 0%; acceptance 0%.
 - **Next:** implement a small test-only weighted-footprint oracle alongside the existing Lighting tests in `filter_test.go`; use it to distinguish aligned integer-grid controls from fractional/rotated/sheared cases. Then wait for Actions to start and execute the focused tests before any production algorithm change.
+
+
+## 2026-12-20 — L2221 existing bilinear boundary-test reuse audit
+
+- Before adding another helper or test file, searched the existing grouped `filter_test.go` coverage.
+- Existing `TestSVGFilterAlphaHeightAtFractionalSamplesAcrossAllBoundaries` already provides an independent set of expected values for fractional samples at all four edges and corners, including transparent out-of-bounds contributions and a non-zero source origin.
+- Existing `lightingTestBilinearAlpha` independently evaluates bilinear interpolation for in-bounds fractional samples used by the non-planar anisotropic Lighting reference. It deliberately does not cover out-of-bounds taps, so it must not be reused as the boundary oracle without extending its bounds behavior.
+- Decision: reuse and extend the existing grouped Lighting reference tests rather than introduce a separate test file or duplicate the lower-level interpolation cases. The missing test should compare the 3×3 transformed kernel's boundary samples against an independent transparent-outside weighted sampler, then verify the derivative/normal expectation.
+- **Plan status:** existing-test inventory 100%; duplicate-test avoidance 100%; affine boundary weighted oracle 0%; focused/full test execution 0%; CI confirmation 0%; production correction 0%; acceptance 0%.
+- **Next:** extend the existing independent Lighting reference helper with transparent-outside support (or add a narrowly scoped companion helper next to it), then author one grouped regression for fractional quarter-turn and shear boundary sampling. Do not alter production code until executable results and the normative intermediate-grid model agree.
