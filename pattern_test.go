@@ -18314,3 +18314,31 @@ func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
 		})
 	}
 }
+
+
+func TestNestedPatternPaintFallbackDiscoversPatternDependency(t *testing.T) {
+	render := func(t *testing.T, childFill string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+			<defs>
+				<pattern id="inner" patternUnits="userSpaceOnUse" width="2" height="2">
+					<rect width="1" height="2" fill="red"/>
+				</pattern>
+				<pattern id="outer" patternUnits="userSpaceOnUse" width="4" height="4">
+					<rect width="4" height="4" fill="` + childFill + `"/>
+				</pattern>
+			</defs>
+			<rect width="8" height="4" fill="url(#outer)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 8, Height: 4})
+		if err != nil {
+			t.Fatalf("Render nested Pattern paint %q: %v", childFill, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	withFallback := render(t, "url(#inner) blue")
+	withoutFallback := render(t, "url(#inner)")
+	if !bytes.Equal(withFallback, withoutFallback) {
+		t.Fatal("resolved nested Pattern must be discovered and override the explicit fallback paint")
+	}
+}
