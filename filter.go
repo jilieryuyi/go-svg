@@ -3524,8 +3524,7 @@ func parseConvolveMatrixNumberAttribute(node *svgNode, key string, fallback floa
 	return parseConvolveMatrixNumber(raw, fallback)
 }
 
-/*
-	func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
+func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
 	parseOrder := func() (int, int, error) {
 		raw, specified := node.attrs["order"]
 		if !specified { return 3, 3, nil }

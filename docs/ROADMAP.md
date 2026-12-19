@@ -20797,3 +20797,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added seven malformed-attribute integration regressions to the existing filter_test.go; no new test file created.
 - **Progress:** parser correction and regression cases committed; execution pending; CI pending; normative acceptance pending.
 - **Next:** audit feTurbulence and displacement-map numeric/enum attributes for the same omitted-versus-empty distinction.
+
+
+### L2181 follow-up — restore parser source after commit assembly
+
+- Post-commit source inspection caught an accidental comment opener before parseConvolveMatrix. Removed it immediately in a follow-up commit; the prior commit must be treated as a transient broken revision, not accepted.
+- CI for the transient revision is queued and cannot validate the corrected head; validate the follow-up head instead.
