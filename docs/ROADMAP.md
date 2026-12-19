@@ -20072,3 +20072,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The test distinguishes the map's in-region white channels (one-pixel right/down displacement) from the transparent-black pixels outside its producer subregion (one-pixel left/up displacement), checking source-gradient samples at both sides and inside the map region.
 - **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
 - **Next L2098:** test map channel selection and alpha/transparent-black behavior across producer-subregion boundaries, then verify fractional/edge sampling.
+
+
+### L2098 — DisplacementMap channel selectors at map-subregion edges
+
+- Added `TestSVGFilterDisplacementMapChannelSelectorsRespectMapSubregion` to the existing `filter_test.go`.
+- Runs focused public-render subtests for R, G, B, and A selectors. Each map uses a pure selected channel inside `[3,5)×[0,3)` (opaque black for A) and transparent black outside the named Flood result's primitive subregion.
+- Checks the opposite displacement outcomes on either side of the map subregion: selected channel zero samples one pixel left; selected channel one samples one pixel right. Repeated source rows neutralize the matching vertical shift.
+- **Status:** regression source authored and committed; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending.
+- **Next L2099:** add fractional scale/interpolation cases at map-subregion boundaries and verify transparent-edge behavior against an independent renderer.
