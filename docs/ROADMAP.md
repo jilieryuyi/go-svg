@@ -20467,3 +20467,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Exercises validation through the actual filter pipeline, complementing the existing decoder-only unit cases.
 - Status: source committed; gofmt, compilation, focused/full Go tests, and independent-renderer comparison pending. Not Accepted.
 - Next L2146: test valid encoded IDs containing reserved characters and preserve literal plus-sign semantics.
+
+### L2146 — percent-encoded plus in feImage fragment
+
+- Added a rendered integration case for `href="#icon%2Bname"` resolving the literal document ID `icon+name`.
+- Complements existing raw-plus and UTF-8 fragment cases.
+- Status: source committed; gofmt, compilation, focused/full Go tests, and independent-renderer comparison pending. Not Accepted.
+- Next L2147: audit encoded reserved delimiters and external-document rejection at the fragment parsing boundary.
