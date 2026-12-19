@@ -49341,7 +49341,7 @@ func TestDisplacementMapBilinearSamplingAcrossTransparentSourceEdges(t *testing.
 				mapping.SetRGBA(x, bounds.Min.Y, color.RGBA{R: tc.mapRed, G: 128, A: 255})
 			}
 			dst := image.NewRGBA(bounds)
-			displacementMapRGBA(dst, source, mapping, 1, 0, 3)
+			displacementMapRGBA(dst, source, mapping, 1, 0, 1)
 
 			got := dst.RGBAAt(tc.x, bounds.Min.Y)
 			if got != tc.want {
