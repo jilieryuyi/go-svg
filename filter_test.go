@@ -51293,3 +51293,41 @@ func TestSVGFilterPositiveFilterResFeImageAsymmetricFractionalEdgesPreserveBackd
 		}
 	}
 }
+
+// L2139: translated targets keep fractional feImage clipping in device space;
+// samples immediately adjacent to each edge distinguish clipping from leakage.
+func TestSVGFilterPositiveFilterResFeImageFractionalEdgesUnderTargetTranslation(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<svg id="fragment" viewBox="0 0 4 4">
+				<rect x="-4" y="-4" width="12" height="12" fill="#ff0000"/>
+			</svg>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="12" filterRes="37 29">
+				<feImage href="#fragment" x="4.25" y="3.5" width="5.5" height="4.25" preserveAspectRatio="none"/>
+			</filter>
+		</defs>
+		<g transform="translate(2 1)">
+			<rect width="16" height="12" fill="#0000ff" filter="url(#f)"/>
+		</g>
+	</svg>`)
+	img, err := Render(src, Options{Width: 20, Height: 16})
+	if err != nil {
+		t.Fatalf("Render() with translated target and fractional feImage region: %v", err)
+	}
+	red := color.NRGBA{R: 255, A: 255}
+	for _, point := range [][2]int{{7, 5}, {9, 6}, {11, 7}} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != red {
+			t.Errorf("translated feImage interior at %v = %#v, want %#v", point, got, red)
+		}
+	}
+	blue := color.NRGBA{B: 255, A: 255}
+	for _, point := range [][2]int{
+		{6, 5}, {12, 5}, // immediately outside left and right edges
+		{9, 4}, {9, 9},  // immediately outside top and bottom edges
+		{3, 3}, {18, 13},
+	} {
+		if got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA); got != blue {
+			t.Errorf("translated target backdrop at/outside feImage edge %v = %#v, want %#v", point, got, blue)
+		}
+	}
+}
