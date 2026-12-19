@@ -20997,3 +20997,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Evidence status: source review 100%; formatting normalization committed but gofmt -l not executed; focused test 0%; full go test ./... 0%; go vet ./... 0%; race test 0%; independent renderer comparison 0%. No acceptance percentage is increased.
 - Latest observed Go Actions run #17625 (ID 50528672971) for the helper-formatting commit is pending; the previous runs are cancelled with zero jobs. No Test/Vet steps or diagnostic logs have started. This is runner/queue unavailability, not a reproduced code failure or a pass.
 - Next: validate the full arithmetic-intermediate chain across feComposite, feColorMatrix, and feComponentTransfer with a public-Render regression in filter_test.go; first obtain executable Go/CI evidence for the committed helper before making further production changes. Then compare the same fixture against an independent SVG renderer. Keep all related tests grouped in the existing file.
+
+
+## 2026-12-20 — L2202 regression oracle correction
+
+- A second numeric audit found the new linearRGB extended-input regression's expected red byte was incorrect: the input represents unassociated sRGB red 2; sRGB-to-linear gives approximately 4.95385, the 0.2 matrix coefficient gives 0.99077, re-encoding gives approximately 0.99593, and premultiplying by alpha 64/255 rounds to 64. Corrected expected pixel from {R:43,A:64} to {R:64,A:64} in the existing filter_test.go.
+- Correction commit: 567dc2502b16ee7dcfe419db3622364ee43cc789. This is an oracle correction based on the implemented transfer equations, not runtime test evidence. Focused/full tests, gofmt, vet/race, and independent renderer comparison remain pending.
+- CI for the previous source/doc commits is cancelled with no jobs; inspect the run for this correction separately. Do not mark the regression as passing until executed.
