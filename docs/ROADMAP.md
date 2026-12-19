@@ -18697,3 +18697,13 @@ Added a Marker cascade regression where important revert-layer declarations succ
 - Instantiate the group twice and compare pixels with direct equivalent rectangles.
 - Confirms a missing target is ignored without suppressing later siblings or contaminating subsequent instances.
 - No production behavior changed; runtime and independent browser validation remain pending.
+
+
+## SVG protocol progress — <use> href precedence (L1877)
+
+- Added focused coverage for SVG2 `href` precedence over legacy `xlink:href`.
+- When both attributes are present, `href` wins.
+- An unresolved `href` does not fall back to `xlink:href`; fallback occurs only when `href` is absent.
+- Added a separate xlink-only case to verify legacy compatibility.
+- Test is grouped in the existing `use_test.go`; no additional test file created.
+- Runtime execution and browser comparison remain pending.
