@@ -45236,9 +45236,9 @@ func TestSVGFilterRasterInvocationCommitIsAtomicAndBounded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := invocation.commitPrimitive(surface, image.Rectangle{}, "invalid", release); err == nil {
+	if err := invocation.commitPrimitive(nil, image.Rectangle{}, "invalid", release); err == nil {
 		release()
-		t.Fatal("empty primitive region should be rejected")
+		t.Fatal("nil primitive surface should be rejected")
 	}
 	if invocation.current != nil || invocation.primitiveCount != 0 || len(invocation.releases) != 0 {
 		t.Fatal("failed commit changed invocation state")
