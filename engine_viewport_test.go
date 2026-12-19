@@ -571,7 +571,7 @@ func TestDecodeCSSPropertyNameConsumesCRLFTerminatorAsOneWhitespace(t *testing.T
 }
 
 func TestDecodeCSSPropertyNameRejectsEscapedNewline(t *testing.T) {
-	for _, raw := range []string{`f\` + "\n" + "ill", `f\` + "\r" + "ill", `f\` + "\f" + "ill"} {
+	for _, raw := range []string{`f` + "\n" + "ill", `f` + "\r" + "ill", `f` + "\f" + "ill"} {
 		if got, ok := decodeCSSPropertyName(raw); ok {
 			t.Errorf("decodeCSSPropertyName(%q) = %q, true; want rejection", raw, got)
 		}
@@ -20820,12 +20820,12 @@ func TestClipPathUseDirectGeometryKindsAndHrefSpellings(t *testing.T) {
 func TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry(t *testing.T) {
 	render := func(definitions, clipChild string) *image.RGBA {
 		t.Helper()
-		src := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
-			<defs>\` + definitions + \`
-				<clipPath id="clip" clipPathUnits="userSpaceOnUse">\` + clipChild + \`</clipPath>
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="12">
+			<defs>` + definitions + `
+				<clipPath id="clip" clipPathUnits="userSpaceOnUse">` + clipChild + `</clipPath>
 			</defs>
 			<rect width="20" height="12" fill="green" clip-path="url(#clip)"/>
-		</svg>\`)
+		</svg>`)
 		img, err := Render(src, Options{Width: 20, Height: 12})
 		if err != nil {
 			t.Fatalf("Render(ClipPath use transform composition): %v", err)
@@ -20834,10 +20834,10 @@ func TestClipPathUsePlacementAndTransformCompositionMatchesFlattenedGeometry(t *
 	}
 
 	got := render(
-		\`<rect id="shape" x="1" y="1" width="2" height="3" transform="translate(2 1)"/>\`,
-		\`<use href="#shape" x="3" y="2" transform="scale(2 1)"/>\`,
+		`<rect id="shape" x="1" y="1" width="2" height="3" transform="translate(2 1)"/>`,
+		`<use href="#shape" x="3" y="2" transform="scale(2 1)"/>`,
 	)
-	want := render("", \`<rect x="12" y="4" width="4" height="3"/>\`)
+	want := render("", `<rect x="12" y="4" width="4" height="3"/>`)
 	if !bytes.Equal(got.Pix, want.Pix) {
 		t.Fatal("ClipPath use x/y, use transform, and referenced geometry transform did not compose to the flattened silhouette")
 	}
