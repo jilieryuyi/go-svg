@@ -12553,3 +12553,10 @@ Added a grouped pixel-level regression that distinguishes unpremultiplied RGB ch
 Added a grouped low-level pixel regression where a partially transparent map sample creates a fractional displacement and the source interpolation crosses a partially transparent pixel into transparent black. The expected output is checked in premultiplied RGBA.
 
 **Progress:** regression authoring 100%; formatting/compilation/runtime 0%; independent browser comparison 0%; acceptance 0%. Committed directly to `main`; runtime-unverified.
+
+
+## L2069 — Public partial-alpha displacement, color space, and crop parity
+
+Added a public-render regression for a half-opacity fractional map producer. It compares full and cropped viewport output pixel-by-pixel under both sRGB and linearRGB and checks that the color-space conversion changes the selected displacement channel.
+
+**Verification note:** GitHub Actions currently stops before running package tests because the CLI imports `github.com/jilieryuyi/svg2image` while the module path is `github.com/jilieryuyi/go-svg`. This known CI blocker is not treated as protocol coverage evidence. Formatting, compilation, focused runtime, independent browser comparison, and acceptance remain pending.
