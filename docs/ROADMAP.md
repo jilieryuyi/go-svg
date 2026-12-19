@@ -19672,3 +19672,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - The fixture uses non-commuting scale/translation components so an incorrect composition order changes the resulting silhouette.
 - Keep the regression in `engine_viewport_test.go`, alongside L2010; no new test file.
 - **Status:** regression source authored and committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain unverified (0%).
+
+
+### L2012 — ClipPath use instance inheritance and display applicability
+
+- **Plan:** enforce SVG 1.1 §14.3.5's rule that \`display\` does not apply to \`clipPath\`, including when an ancestor has \`display:none\`; verify use-instance children inherit presentation properties from the clipPath/use instance context rather than the referenced node's original ancestors.
+- **Implementation:** remove the incorrect early bypass that treated a \`display:none\` clipPath as unavailable.
+- **Tests:** add two display applicability cases and a \`clip-rule:evenodd\` inheritance case to \`engine_viewport_test.go\`; no new test file.
+- **Status:** implementation and regression source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain unverified (0%).
