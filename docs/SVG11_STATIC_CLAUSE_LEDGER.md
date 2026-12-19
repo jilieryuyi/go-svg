@@ -4996,3 +4996,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Removed the false-negative test case that treated `k1="17"` as invalid and extended the grouped coefficient parser grammar test to assert that a finite value of 17 is accepted.
 - Kept rejection for malformed and non-finite SVG numbers. No production code limit was added.
 - **Evidence state:** source/spec and test expectation reconciled; test execution and renderer comparison remain pending.
+
+
+## L2235 — SVG 1.1 feComposite arithmetic does not clamp RGB to alpha
+
+- SVG 1.1 Second Edition §15.12 defines arithmetic as a component-wise operation and clamps the result to [0,1]. It does not apply the Porter–Duff premultiplied-color invariant as an additional clamp.
+- Corrected a contradictory grouped regression that explicitly described RGB values above alpha but then required them to be clamped to alpha. The new expectation checks independent channel results `{191,255,255,127}` for the chosen fixture.
+- This aligns with the production branch, which already preserves component-wise arithmetic output, and with the existing color-space conversion path that carries extended arithmetic intermediates between primitives.
+- **Evidence state:** contradictory test expectation corrected; Go execution and independent-renderer comparison remain pending.

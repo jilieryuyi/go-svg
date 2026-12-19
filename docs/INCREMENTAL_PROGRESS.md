@@ -15,7 +15,7 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2234 (Lighting implicit-grid wording refined in L41; arithmetic coefficient range audited in L42) | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2235 (Lighting implicit-grid wording refined in L41; arithmetic coefficient range in L42; arithmetic alpha behavior in L43) | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
 | Filter Effects | Active; affine Lighting kernel-lattice path integrated, acceptance pending | Production Diffuse/Specular dispatch uses the affine lattice, input/output resampling, lattice Sobel normals, and transformed light evaluation. Omitted-unit spacing resolves to one active raster-pixel step per transformed primitive axis; verify SVG 1.1 pixel-center/origin and affine edge semantics against an independent renderer. Filter arithmetic L2204 and all Go runtime evidence remain pending. See `FILTER_LIGHTING_PLAN.md` L38–L40 and ledger L2232–L2233. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
@@ -3548,3 +3548,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Removed the erroneous `k1="17"` rejection case from the invalid-primitive table and added an explicit parser regression accepting the finite coefficient 17. Kept malformed/non-finite number rejection.
 - No production code change was needed: the parser already accepted the normative value. This increment corrects the test contract so future work does not add an unsupported limit.
 - **Status:** source/spec and regression expectation reconciled; Go execution and independent-renderer verification pending.
+
+
+### L43 — Correct feComposite arithmetic alpha invariant regression (2026-12-20)
+
+- Found a contradictory test, `TestSVGFilterCompositeArithmeticPreservesPremultipliedAlpha`: its fixture/comment deliberately generated RGB above alpha, while its assertions incorrectly demanded RGB be clamped to alpha.
+- SVG 1.1 §15.12 requires component-wise arithmetic with per-channel [0,1] clamping; it does not impose the Porter–Duff RGB≤alpha invariant on arithmetic results. Renamed and rewrote the regression to expect `{191,255,255,127}`.
+- Production `compositeFilterSurfaces` already applies the per-channel clamp and deliberately avoids the Porter–Duff normalization for arithmetic; no production change made.
+- **Status:** specification, implementation, and regression expectation now agree by source inspection. Runtime execution and cross-renderer verification remain pending.
