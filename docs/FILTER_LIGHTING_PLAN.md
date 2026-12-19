@@ -756,3 +756,10 @@ Important coordinate distinction: `kernelUnitLength` spacing is in primitive uni
 - Add an explicit `kernelUnitLengthSpecified` bit (or equivalent optional representation) to preserve whether the author supplied the attribute. At lighting dispatch, resolve the omitted case against the current offscreen raster pixel grid; do not overload `1,1` to mean both “one primitive unit” and “one raster pixel”.
 - Under rotated/sheared/non-uniform mappings, a raster-pixel-aligned default grid cannot generally be represented by merely changing two scalar kernel spacings while retaining the primitive-unit transform. The sampling grid and normal-coordinate transform must be modeled separately.
 - **Status:** discrepancy identified; production correction 0%; tests and runtime verification 0%.
+
+
+#### L8 correction — distinguish Lighting from ConvolveMatrix defaults (2026-12-20)
+
+A specification wording correction is required: the exact “default is one pixel in the offscreen bitmap” wording belongs to SVG 1.1 §15.13 feConvolveMatrix. It must not be transferred verbatim to §15.14 feDiffuseLighting / feSpecularLighting. Lighting says omitted dx/dy deltas should be very small relative to the sample position and notes that some implementations may use one pixel in the intermediate offscreen bitmap. This is an implementation possibility, not a universal normative mandate to set primitive-unit spacing to exactly 1 or to always allocate a one-pixel lattice.
+
+The implementation change in this phase is deliberately narrower: preserve whether each axis has a positive explicit kernelUnitLength value. Invocation-time implicit spacing remains unresolved and must be chosen from the Lighting §15.14 model plus the active filter raster, not inferred from the ConvolveMatrix default sentence.
