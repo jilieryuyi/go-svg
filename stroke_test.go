@@ -1190,3 +1190,34 @@ func TestStrokeDashPatternRestartsAtEachSubpath(t *testing.T) {
 		}
 	}
 }
+
+// L1893: a dash that remains on across the closed-path boundary must retain
+// the closed join at the seam, matching an otherwise identical solid stroke.
+func TestRenderedClosedDashSpanningSeamMatchesSolidStroke(t *testing.T) {
+	render := func(dashAttributes string) *image.RGBA {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+			<path d="M4 4 H20 V20 H4 Z" fill="none" stroke="black" stroke-width="4"
+				stroke-linecap="butt" stroke-linejoin="miter" ` + dashAttributes + `/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 24, Height: 24})
+		if err != nil {
+			t.Fatalf("Render(%q): %v", dashAttributes, err)
+		}
+		return img
+	}
+	solid := render("")
+	// The 40-unit dash is longer than the 32-unit perimeter, so the on-run
+	// wraps across the close-path seam and must be joined, not capped.
+	seamSpanning := render(`stroke-dasharray="40 10"`)
+	if !bytes.Equal(seamSpanning.Pix, solid.Pix) {
+		for y := 0; y < solid.Bounds().Dy(); y++ {
+			for x := 0; x < solid.Bounds().Dx(); x++ {
+				if seamSpanning.RGBAAt(x, y) != solid.RGBAAt(x, y) {
+					t.Fatalf("seam-spanning dash differs from solid closed stroke at (%d,%d): got %#v, want %#v",
+						x, y, seamSpanning.RGBAAt(x, y), solid.RGBAAt(x, y))
+				}
+			}
+		}
+	}
+}
