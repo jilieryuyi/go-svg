@@ -4439,3 +4439,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added public-render subtests for all four selectors using a pure selected channel inside a narrow named Flood result and transparent black outside.
 - Test is grouped in the existing `filter_test.go`; no new test file.
 - **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2099 — Fractional DisplacementMap sampling at map-subregion edge
+
+- Clause focus: displacement offsets may be fractional, and the primary input is sampled with interpolation; a map result is transparent black beyond its producer primitive subregion.
+- Added a public-render regression using a fractional red channel value inside the named map result and transparent black outside, with expected bilinear source-ramp samples on both sides of the producer boundary.
+- Test is grouped in the existing `filter_test.go`; no new test file.
+- **Evidence state:** Authored — source committed; formatting, compilation, runtime, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
