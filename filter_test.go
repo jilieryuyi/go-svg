@@ -52783,7 +52783,7 @@ func TestSVGFilterLightingSingletonDimensionRespectsTransformedKernelAxes(t *tes
 	if err != nil {
 		t.Fatalf("identity singleton normal: %v", err)
 	}
-	if identityNormal.x >= -0.1 || math.Abs(identityNormal.y) > 1e-12 {
-		t.Fatalf("identity singleton normal = %#v, want a non-flat -X-facing normal", identityNormal)
+	if math.Abs(identityNormal.x) > 1e-12 || identityNormal.y >= -0.1 {
+		t.Fatalf("identity singleton normal = %#v, want a non-flat -Y-facing normal", identityNormal)
 	}
 }
