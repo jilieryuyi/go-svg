@@ -4113,3 +4113,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Clause focus: SVG 1.1 §14.3.5 restriction that a `use` child of `clipPath` directly reference path, text, or a basic shape; indirect references through groups or another use are invalid.
 - Added negative reference cases and a recursive direct-reference rendering case to verify fail-closed cycle handling.
 - **Evidence state:** Authored — test source committed; formatting, compilation, execution, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2010 — ClipPath child use geometry kinds and href compatibility
+
+- Clause focus: SVG 1.1 §14.3.5 direct `use` references from a clipPath child to path, text, and basic shape elements; legacy `xlink:href` compatibility is included.
+- Added table-driven acceptance cases for all eight direct geometry kinds and both href spellings.
+- **Evidence state:** Authored — test source committed; formatting, compilation, execution, pixel equivalence, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
