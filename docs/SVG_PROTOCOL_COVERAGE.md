@@ -16000,3 +16000,12 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Existing grouped regressions cover BaseURI validation, nested XML Base, URI identity, external-reference isolation, fragment decoding, and legacy standalone #id behavior. Existing resource consumers route through node-aware helpers in engine.go, gradient.go, pattern.go, filter.go, and marker.go; Gradient/use-host custom-property and nested Pattern fallback dependency fixes are present.
 - Status is source-implemented/source-reviewed, not conformance-accepted. Formatting, compilation, Go tests, vet, race/budget checks, independent renderer/WPT comparisons, and clause-by-clause acceptance remain unverified because exact-head Actions run #17827 was pending with zero jobs and zero checks.
 - Do not count external resource loading as implemented; it remains deliberately disabled and requires a separate opt-in/security/budget scope. No overall SVG 1.1 or SVG 2 coverage percentage is claimed.
+
+
+## 2026-12-20 — Main-branch CI and protocol-acceptance reconciliation
+
+- Exact inspected `main` HEAD: `3d9c2be06220ecd996c9ca9ab8f706399f5bc3c3`.
+- Current Actions run #17924 is pending with zero jobs assigned. Previous recent runs are cancelled before producing test logs. No source-level CI failure can currently be diagnosed from those runs.
+- The historical CLI import mismatch recorded in older conformance notes is no longer present at this HEAD: `go.mod` and `cmd/svg2image/main.go` use `github.com/jilieryuyi/go-svg`; repository search found no old `github.com/jilieryuyi/svg2image` import.
+- **Acceptance unchanged:** no SVG protocol feature is promoted to runtime-verified or conformance-accepted by this reconciliation. The URI/BaseURI and CSS URL consumer work above remains source-reviewed/test-authored until exact-head tests, vet, race/budget checks, and independent renderer/WPT comparisons are completed.
+- **Next:** resolve the exact-head Actions runner wait; execute grouped URI/Gradient/Pattern and recent filter geometry regressions; then resume remaining resource-consumer and normative-clause audits. Keep tests grouped in existing module test files.
