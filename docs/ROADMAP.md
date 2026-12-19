@@ -20577,3 +20577,15 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - This is a source/test-inventory audit only: the tests are present but have not been executed in this session; no claim of runtime or normative acceptance is made.
 - **Progress:** source/test inventory audit 100%; new test authoring not required (existing matrix found); focused/full runtime execution pending; independent-renderer comparison pending; acceptance pending.
 - **Next L2157:** return to the SVG 1.1 clause ledger and prioritize explicit unsupported text-family requirements (text, tspan, tref, textPath) against the existing Text/foreignObject plans; do not enable rendering ahead of the Pattern acceptance gate.
+
+
+
+### L2157 — SVG text-family support boundary and parser data-flow audit (2026-12-19)
+
+- Inspected the main renderer dispatch: SVG `text` is explicitly rejected with `ErrUnsupportedElement`; descendants such as `tspan` and `textPath` cannot become visible text through the normal SVG path. Treat all four requested text-family elements (`text`, `tspan`, `tref`, `textPath`) as unsupported until separately implemented and validated.
+- Inspected `svgNode` and `parseSVG`: the generic node has `text`/`hasText` fields, but ordinary SVG character data is not appended to those fields or to ordered `content`. Character data is retained for `style` and for the bounded mixed-content path used by foreignObject. Thus merely enabling the `text` dispatch would lose text content and is not a safe implementation shortcut.
+- The parser already retains child nodes and attributes, but that is insufficient for SVG text: ordered mixed character/element content, expanded-name `xml:space`, nested span inheritance, and source-character positioning context need a dedicated model.
+- Cross-checked `docs/TEXT_LAYOUT_PLAN.md`: it already specifies a pre-formatted initial subset, deterministic explicitly registered fonts, bounded parsing/layout/rasterization, and excludes shaping/bidi/ligatures/textPath/vertical text from the first release. The font adapter and glyph painter remain internal primitives; they do not establish reachable SVG text rendering.
+- No production code or redundant test file was added. The next implementation must begin with ordered text-content capture and xml:space inheritance in the parser/model, then add parser tests in existing `xml_test.go`; do not enable rendering before layout, font, transactional paint, and Pattern entry-gate acceptance.
+- **Progress:** renderer/parser boundary audit 100%; text compatibility inventory refinement 100%; parser implementation 0%; SVG text pixel behavior 0%; conformance acceptance 0%. Not Accepted.
+- **Next L2158:** define the ordered text-content representation and XML-space inheritance rules, then add grouped parser tests for interleaved text/tspan content, CDATA, comments, empty spans, and default/preserve inheritance. Preserve existing foreignObject mixed-content semantics.
