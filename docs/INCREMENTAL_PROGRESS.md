@@ -2155,3 +2155,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Complements L2083 so both directions of primitive-over-filter precedence have authored regression coverage without creating another test file.
 - **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next:** execute L2083/L2084 together with L2077/L2080 and compare both override directions against an independent renderer.
+
+## L2085 — Public DisplacementMap channel selectors with partial alpha
+
+- Added TestSVGFilterDisplacementMapPublicSelectorsUsePartialAlphaChannels to the existing filter_test.go.
+- Exercises public Render with a 50%-opacity #ff8040 feFlood map producer and each R/G/B/A xChannelSelector.
+- RGB expectations use the unassociated #ff8040 channels; Alpha uses the map coverage value. An opaque horizontal grayscale ramp makes the fractional source sample observable.
+- Keeps all DisplacementMap regression cases grouped in filter_test.go; no new test file.
+- **Status:** source authored and committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2086:** public-render coverage for transparent map exterior and zero-alpha RGB selection, followed by reference-renderer comparison.
