@@ -18930,3 +18930,10 @@ This pass identifies a source-level risk in the flood-opacity route, not yet a d
 - CSS-wide keywords produced by `var()` now participate in `revert` / `revert-layer` rollback; invalid computed colors resolve to the non-inherited property's initial value.
 - Added filter tests for a var() fallback winning across cascade layers, custom-property values, and `currentColor`.
 - Verification: source and test edits committed on `main`; Go tests, CI, and browser tests were not run in this session. Flood-opacity remains a separate follow-up because its alpha parser still consumes `nodeProperty`.
+
+
+### L1912 — Filter flood-opacity post-var() cascade
+- Added a computed `flood-opacity` resolver using the existing opacity candidate cascade, preserving layer metadata through custom-property substitution and handling CSS-wide rollback keywords.
+- Replaced the old `nodeProperty` reads in feFlood / feDropShadow preflight and execution, so all consumers use the same computed alpha value.
+- Added a render-level regression for layered `var(--missing, 25%)` fallback over a lower-priority 90% declaration.
+- Verification: committed on `main`; Go tests, CI, and browser tests were not run in this session.
