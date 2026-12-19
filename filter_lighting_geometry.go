@@ -157,6 +157,51 @@ func svgFilterLightingLatticeSurfaceNormal(src *image.RGBA, x, y int, surfaceSca
 	return normal, nil
 }
 
+// resampleSVGFilterLightingResult maps premultiplied lattice output pixels
+// back onto the requested raster bounds. Samples outside the lattice use
+// transparent black, matching filter-surface sampling semantics.
+func resampleSVGFilterLightingResult(dst, src *image.RGBA, rasterBounds image.Rectangle, lattice svgFilterLightingSamplingLattice) error {
+	if dst == nil || src == nil {
+		return fmt.Errorf("SVG Lighting output resampling requires input and output surfaces")
+	}
+	if rasterBounds.Empty() || dst.Bounds() != rasterBounds || src.Bounds() != lattice.bounds ||
+		lattice.bounds.Empty() || !lattice.rasterToLattice.finite() {
+		return fmt.Errorf("invalid SVG Lighting output resampling geometry")
+	}
+	sample := func(x, y float64, channel int) float64 {
+		px, py := x-0.5, y-0.5
+		bounds := src.Bounds()
+		if px < float64(bounds.Min.X)-1 || px > float64(bounds.Max.X) ||
+			py < float64(bounds.Min.Y)-1 || py > float64(bounds.Max.Y) {
+			return 0
+		}
+		x0, y0 := int(math.Floor(px)), int(math.Floor(py))
+		fx, fy := px-float64(x0), py-float64(y0)
+		at := func(ix, iy int) float64 {
+			if !image.Pt(ix, iy).In(bounds) {
+				return 0
+			}
+			return float64(src.Pix[src.PixOffset(ix, iy)+channel])
+		}
+		top := at(x0, y0)*(1-fx) + at(x0+1, y0)*fx
+		bottom := at(x0, y0+1)*(1-fx) + at(x0+1, y0+1)*fx
+		return top*(1-fy) + bottom*fy
+	}
+	for y := rasterBounds.Min.Y; y < rasterBounds.Max.Y; y++ {
+		for x := rasterBounds.Min.X; x < rasterBounds.Max.X; x++ {
+			latticeX, latticeY := lattice.rasterToLattice.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(latticeX) || !finiteMatrixValue(latticeY) {
+				return fmt.Errorf("non-finite SVG Lighting output sample coordinate")
+			}
+			offset := dst.PixOffset(x, y)
+			for channel := 0; channel < 4; channel++ {
+				dst.Pix[offset+channel] = filterByte(sample(latticeX, latticeY, channel))
+			}
+		}
+	}
+	return nil
+}
+
 // cloneSVGFilterLightingSource snapshots the source pixels before rendering.
 // SVG lighting repeatedly samples neighboring alpha values; dst may alias src
 // (including through overlapping subimages), so writes must not affect later
