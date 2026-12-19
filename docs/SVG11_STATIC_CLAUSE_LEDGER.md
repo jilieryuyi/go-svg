@@ -3998,3 +3998,10 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Planned regression: compare nested viewport output with an explicitly flattened target using the mathematically equivalent signed-origin translation and independent scale factors; assert complete pixel equality and transparent exterior samples in the existing `filter_test.go`.
 - **Evidence state:** Planned — no implementation or runtime evidence yet. Do not promote this clause to Executed or Accepted.
 - Next: add the consolidated regression, then continue with nested viewport transform composition.
+
+
+### L1997 evidence update
+
+- Added `TestSVGFilterPositiveFilterResPatternNestedViewportNegativeViewBoxOriginNone` to the consolidated `filter_test.go` suite.
+- The paired nested/flattened fixture exercises signed negative viewBox origin translation and independent X/Y scaling (`preserveAspectRatio="none"`), then verifies Pattern objectBoundingBox content through positive `filterRes` FillPaint. It checks complete pixel equality, at least one visible lime-dominant pixel, and transparent exterior samples.
+- **Evidence state:** Authored — unverified. Formatting, compilation, execution, and independent renderer comparison remain outstanding; this clause is not Accepted.
