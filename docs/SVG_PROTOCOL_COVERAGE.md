@@ -15043,3 +15043,10 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - Filter-region clipping uses the outward-rounded integer rectangle returned by `svgFilterRegion` and the filter-surface clipping path. Restored expected alpha rectangles: scale `[5,10)×[4,7)`; reflection `[5,11)×[4,7)`; 90° rotation `[4,7)×[2,6)`.
 - The prior CI run failed before tests due to the unrelated missing import `github.com/jilieryuyi/svg2image` in `cmd/svg2image/main.go`; deliberately not addressed under the current scope.
 - **Evidence state:** source audit and corrected test source committed; runtime and independent renderer comparison pending; not Accepted.
+
+
+## L2119 — Filtered nested viewport and legacy clip intersection
+
+- Added a public-Render integration test in the existing `filter_test.go` combining a parent-transformed nested SVG viewport clip, a legacy `clip:rect()`, and a filter attached to the nested SVG.
+- Assertions cover opaque output inside the intersection and transparent output outside each clip. This fills an integration-coverage gap between existing viewport-only and filtered legacy-clip-only cases.
+- **Evidence state:** source authored and committed; gofmt, compilation, focused runtime, full suite, independent renderer comparison, and acceptance are pending. Not Accepted.
