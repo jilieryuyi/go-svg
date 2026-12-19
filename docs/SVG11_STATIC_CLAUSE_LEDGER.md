@@ -4929,3 +4929,13 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - The lattice origin and pixel-center alignment for fractional filter-region origins, affine parallelogram support, and the exact boundary used for Sobel edge classification remain open questions. These require targeted fixtures and independent renderer observations; do not guess.
 - **Evidence state:** transform plumbing audited; coordinate contract documented; no production implementation or runtime acceptance claimed.
 - Normative reference: SVG 1.1 Second Edition §15.14, which specifies implicit pixel grid, temporary input resampling, Sobel execution on the resampled image, and resampling back.
+
+
+## L2229 — Lighting omitted kernelUnitLength and filterRes interaction
+
+- The current lighting parser defaults omitted `kernelUnitLength` to scalar values `1,1` and does not preserve whether the attribute was supplied.
+- SVG 1.1 §15.13 states that omitted `kernelUnitLength` defaults to one pixel in the offscreen bitmap (pixel-based coordinate system). §15.14 describes Lighting's implicit pixel grid and Sobel deltas as determined by explicit or implicit `kernelUnitLength`.
+- When explicit `filterRes` changes the offscreen pixel density, one offscreen pixel is not necessarily one primitive unit. Resolve the omitted default at filter invocation time from the active raster mapping.
+- General affine transforms require separate modeling of the raster-aligned default sampling lattice and the coordinate transform used for surface normals; two scalar spacings alone are insufficient.
+- **Evidence state:** source discrepancy identified; correction and runtime acceptance remain open. Preserve the explicit/implicit attribute distinction in the next implementation step.
+- Normative reference: https://www.w3.org/TR/SVG11/filters.html#feDiffuseLighting and https://www.w3.org/TR/SVG11/filters.html#feConvolveMatrix
