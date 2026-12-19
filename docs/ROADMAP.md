@@ -4,7 +4,7 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest pre-reconciliation checkpoint, HEAD `5d751629e09e5db1fc5d877f85babce02f09baeb` had push run #17581 (`50524788480`) pending with no jobs assigned. The subsequent documentation commits also trigger push validation; check the latest run attached to the final main HEAD before claiming any result. Do not weaken or bypass workflows.
+GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest source checkpoint, main HEAD was `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; push run #17940 (`50556274487`) is pending and its Jobs endpoint currently exposes zero jobs. This is unverified, not passing and not a reproduced source failure. Documentation reconciliation commits will trigger a newer run; inspect the run attached to the final main HEAD before claiming any result. Do not weaken or bypass workflows.
 
 Current execution policy:
 - Continue implementation directly on `main`; do not create branches or pull requests.
@@ -18,10 +18,12 @@ Current execution policy:
 ## Current-main validation checkpoint (2026-12-20)
 
 - The branch inventory contains only `main`; development and documentation updates are committed directly to it.
-- Current validation checkpoint before the latest documentation reconciliation: HEAD `5d751629e09e5db1fc5d877f85babce02f09baeb`, push Actions run #17581 (`50524788480`) pending with no jobs and no Test/Vet steps. This is unverified, not passing and not a reproduced code failure.
+- Source checkpoint: HEAD `2e23bbdb529e0e1c2f77f6171ec21da162b8e721`; exact-head push Actions run #17940 (`50556274487`) is pending and currently exposes zero jobs. Combined commit status also exposes no checks. This is unverified, not passing and not a reproduced code failure.
+- Recent grouped Filter Effects additions in `filter_test.go` cover 2D morphology finite-surface corners and non-origin bounds, periodic `feTile` phase for negative destination bounds and clipped source regions, morphology named-result tiling, non-square tile periods, output-subregion phase, and partial alpha through `SourceAlpha`. No separate test files were added.
+- Morphology's rotated/sheared rectangular-kernel behavior remains explicitly fail-closed (`ErrUnsupportedTransform`); this is a bounded implementation limitation, not full primitive conformance. Infinite constant/tile inputs and broader primitive-region interactions remain open.
 - Lighting Diffuse/Specular production dispatch uses the affine sampling-lattice path. Runtime Go tests, vet/race, and independent renderer comparisons remain outstanding.
-- The Lighting `kernelUnitLength` audit found an edition conflict: SVG 1.1 §15.14 treats non-positive values as errors, while Filter Effects Module Level 1 §9.10 specifies default fallback. Current code and consolidated tests retain SVG 1.1 behavior; Level 1 fallback requires an explicit profile contract.
-- Immediate action: obtain runner-backed Test/Vet results for the latest main HEAD, inspect logs, and fix reproduced defects. Keep same-module tests consolidated; do not add duplicate source-only tests while execution remains unavailable.
+- The Lighting `kernelUnitLength` edition conflict remains as recorded below; no profile expansion is assumed.
+- Immediate action: obtain runner-backed Test/Vet results for the latest main HEAD, inspect logs, and fix reproduced defects. Do not add another batch of source-only regressions while no runner executes; keep same-module tests consolidated.
 
 ## Phase 1 — Complete Pattern paint servers
 
