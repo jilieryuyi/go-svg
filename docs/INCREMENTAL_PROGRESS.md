@@ -1417,3 +1417,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source audit 100% for the selected transform path; regression authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; runtime transform assertions 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** the matrix set is representative, not exhaustive. Nested transforms, transform-origin, percentage geometry, objectBoundingBox edge cases, StrokePaint transform parity, and transformed cache reuse remain open.
 - **Next L1985:** add StrokePaint transform parity and mixed-target cache-isolation cases; inspect transform composition order and invalid/singular matrix behavior before expanding assertions.
+
+### L1984 verification update
+
+- GitHub Actions push run [50464923975](https://github.com/jilieryuyi/go-svg/actions/runs/50464923975) completed with failure in both Test and Vet before package loading.
+- Both steps stop at `cmd/svg2image/main.go:10:2: no required module provides package github.com/jilieryuyi/svg2image`. The new transformed Gradient/Pattern pixel assertions did not execute.
+- This is the known module/import blocker, not evidence that the new assertions passed or failed. Per the user's instruction, the blocker remains documented while protocol work continues.
