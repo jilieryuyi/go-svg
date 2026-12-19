@@ -4527,3 +4527,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added a public rendering regression where both `use` and `feImage` reference the same non-ASCII ID using the percent-encoded UTF-8 fragment `#caf%C3%A9`; each output is checked for the expected opaque green pixels.
 - Source audit confirms feImage preflight, execution, and cycle detection use the shared decoded fragment ID.
 - **Evidence state:** source committed at `59d7be2`; gofmt, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance pending. Not Accepted.
+
+
+## L2150 — XML ID attribute and final document index
+
+- Source audit: unqualified `id` attribute values are preserved by `parseSVG`; namespaced `id` attributes remain distinct. The root ID collector skips empty values and resolves duplicate values by last document-order occurrence.
+- The index does not trim or percent-decode IDs and does not validate their lexical form. URI fragment percent-decoding occurs separately when resolving references.
+- Existing XML parser tests cover preservation of whitespace in attribute values and namespaced/unqualified `id` separation. No duplicate test was added.
+- **Open normative question:** establish the precise SVG 1.1/XML ID lexical constraints and the renderer's intended error/recovery behavior before introducing rejection. Audit is not equivalent to conformance acceptance.
