@@ -24577,6 +24577,54 @@ func TestSVGFilterLightingSurfaceNormalHandlesExtremeFiniteSurfaceScale(t *testi
 	}
 }
 
+func TestParseSVGFilterLightingAcceptsUnrestrictedFinitePointAndSpotCoordinates(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		light *svgNode
+		keys []string
+	}{
+		{
+			name: "point light",
+			light: lightingNode("fePointLight", map[string]string{"x":"1e308", "y":"-1e308", "z":"1e308"}),
+			keys: []string{"x", "y", "z"},
+		},
+		{
+			name: "spot light",
+			light: lightingNode("feSpotLight", map[string]string{
+				"x":"1e308", "y":"-1e308", "z":"1e308",
+				"pointsAtX":"-1e308", "pointsAtY":"1e308", "pointsAtZ":"-1e308",
+			}),
+			keys: []string{"x", "y", "z", "pointsAtX", "pointsAtY", "pointsAtZ"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGFilterLighting(lightingNode("feDiffuseLighting", nil, tc.light))
+			if err != nil { t.Fatalf("parse unrestricted coordinates: %v", err) }
+			for _, key := range tc.keys {
+				if math.Abs(got.light.values[key]) != 1e308 {
+					t.Errorf("%s = %g, want magnitude 1e308", key, got.light.values[key])
+				}
+			}
+		})
+	}
+}
+
+func TestSVGFilterPointAndSpotDirectionsHandleExtremeFiniteCoordinates(t *testing.T) {
+	light := svgFilterVector3{x: 1e308, y: -1e308, z: 1e308}
+	surface := svgFilterVector3{x: -1e308, y: 1e308, z: -1e308}
+	direction, distance, ok := svgFilterPointLightDirection(light, surface)
+	if !ok || !finiteMatrixValue(direction.x) || !finiteMatrixValue(direction.y) || !finiteMatrixValue(direction.z) {
+		t.Fatalf("extreme point-light direction invalid: %+v", direction)
+	}
+	if !math.IsInf(distance, 1) {
+		t.Fatalf("extreme point-light distance = %g, want +Inf beyond float64 range", distance)
+	}
+	factor, err := svgFilterSpotLightFactor(light, surface, svgFilterVector3{}, 1, nil)
+	if err != nil || !finiteMatrixValue(factor) || factor < 0 {
+		t.Fatalf("extreme spot-light factor = %g, err %v", factor, err)
+	}
+}
+
 func TestParseSVGFilterLightingAcceptsUnrestrictedFiniteLightingConstants(t *testing.T) {
 	for _, tc := range []struct {
 		name string
