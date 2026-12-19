@@ -1472,7 +1472,19 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	defer invocation.Close()
 	var source *image.RGBA
 	if needsSource {
-		source, err = invocation.allocateSource()
+		// renderNode still operates in device coordinates. Render SourceGraphic
+		// into a bounded device-space scratch surface, then materialize it once
+		// into the invocation raster. SourceAlpha is derived later from this
+		// rasterized source by invocation.lookup.
+		sourceDevice, releaseSourceDevice, allocErr := budget.allocate(surfaceContext.deviceBounds)
+		if allocErr != nil { return allocErr }
+		if renderErr := renderNode(sourceDevice, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+			releaseSourceDevice()
+			return renderErr
+		}
+		clipFilterSurface(sourceDevice, region)
+		source, err = invocation.setSourceDeviceInput(sourceDevice)
+		releaseSourceDevice()
 		if err != nil { return err }
 	}
 	// Element/group opacity is composited after the filter, not baked into
@@ -1492,13 +1504,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	} else if n.name=="svg" {
 		clone.attrs["style"]="clip:none;overflow:visible"
 	}
-	if needsSource {
-		if err := renderNode(source, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); err != nil {
-			return err
-		}
-		clipFilterSurface(source, region)
-	}
-
 	// The invocation now owns all persistent filter-result surfaces. Auxiliary
 	// backdrop/paint surfaces are also registered here for one cleanup path.
 	paintInputs := make(map[string]*image.RGBA, 2)
@@ -5619,6 +5624,26 @@ func (invocation *svgFilterRasterInvocation) materializeDeviceInput(source *imag
 		return nil, err
 	}
 	return surface, nil
+}
+
+// setSourceDeviceInput converts the rendered SourceGraphic into the
+// invocation raster and publishes it as both SourceGraphic and CURRENT.
+// SourceAlpha is intentionally derived lazily from this raster surface.
+func (invocation *svgFilterRasterInvocation) setSourceDeviceInput(sourceDevice *image.RGBA) (*image.RGBA, error) {
+	if invocation == nil || invocation.closed {
+		return nil, fmt.Errorf("SVG filter raster invocation is closed")
+	}
+	if invocation.source != nil {
+		return nil, fmt.Errorf("SVG filter SourceGraphic is already allocated")
+	}
+	source, err := invocation.materializeDeviceInput(sourceDevice)
+	if err != nil {
+		return nil, err
+	}
+	invocation.source = source
+	invocation.current = source
+	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
+	return source, nil
 }
 
 func (invocation *svgFilterRasterInvocation) allocateSource() (*image.RGBA, error) {
