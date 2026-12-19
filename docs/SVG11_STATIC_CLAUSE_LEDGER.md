@@ -4487,3 +4487,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added grouped public-Render regressions in the existing `filter_test.go` for R, G, B, and A selectors using a 50%-opaque colored map and explicit output sample expectations.
 - Specification basis: Filter Effects Level 1, DisplacementMap channel selection and `color-interpolation-filters`.
 - **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. Pixel expectations are provisional; this entry is not Accepted.
+
+
+## L2105 — Zero-alpha DisplacementMap input is transparent black
+
+- Clause focus: fully transparent filter pixels are transparent black; authored source RGB under zero alpha must not leak into DisplacementMap channel selection.
+- Added grouped public-Render coverage in the existing `filter_test.go` for R/G/B/A selectors using a zero-opacity colored flood input. Selector outputs are expected to agree because all four channels are zero.
+- Specification basis: Filter Effects Level 1, filter intermediate image representation and DisplacementMap channel selection.
+- **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
