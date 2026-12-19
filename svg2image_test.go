@@ -2612,3 +2612,39 @@ func TestUseReferenceDepthLimitForAcyclicChains(t *testing.T) {
 		t.Fatalf("chain beyond maxSVGReferenceDepth=%d: got %v, want ErrDocumentTooComplex", maxSVGReferenceDepth, err)
 	}
 }
+
+
+// L1875: separate instances of one acyclic reference chain must release
+// their active-reference scopes and paint independently at each placement.
+func TestSiblingUseInstancesReuseAcyclicReferenceChain(t *testing.T) {
+	render := func(source string) image.Image {
+		t.Helper()
+		img, err := Render([]byte(source), Options{Width: 48, Height: 20})
+		if err != nil {
+			t.Fatalf("Render(): %v", err)
+		}
+		return img
+	}
+	got := render(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="48" height="20">
+		<defs>
+			<g id="chain-a"><use href="#chain-b"/></g>
+			<g id="chain-b"><rect x="1" y="2" width="12" height="14" fill="red"/></g>
+		</defs>
+		<use href="#chain-a" x="2"/>
+		<use xlink:href="#chain-a" x="28"/>
+	</svg>`)
+	want := render(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="20">
+		<rect x="3" y="2" width="12" height="14" fill="red"/>
+		<rect x="29" y="2" width="12" height="14" fill="red"/>
+	</svg>`)
+	for y := 0; y < 20; y++ {
+		for x := 0; x < 48; x++ {
+			gr, gg, gb, ga := got.At(x, y).RGBA()
+			wr, wg, wb, wa := want.At(x, y).RGBA()
+			if gr != wr || gg != wg || gb != wb || ga != wa {
+				t.Fatalf("sibling use instance differs at (%d,%d): got %#v want %#v",
+					x, y, got.At(x, y), want.At(x, y))
+			}
+		}
+	}
+}
