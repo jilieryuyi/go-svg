@@ -1330,3 +1330,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** implementation-path audit 100%; regression source authoring 100%; gofmt 0%; compilation 0%; focused tests 0%; full Go tests 0%; transformed target/paint-server cases 0%; independent-renderer comparison 0%; acceptance 0%.
 - **Boundary:** source-level test evidence only. Gradient inheritance/href, radial gradients, objectBoundingBox mapping, Pattern content transforms, nested patterns, clipping interactions, and runtime execution remain to be audited. Do not count these four fixtures as complete paint-server conformance.
 - **Next L1979:** audit Gradient/Pattern inheritance and coordinate systems through the positive-filterRes paint-input path; add targeted transformed/objectBoundingBox and inherited href cases only where not already covered by existing general paint tests.
+
+### L1978 verification update
+
+- GitHub Actions push run for the L1978 test commit completed with failure in both `go test ./...` and `go vet ./...`.
+- The reported blocker is package loading for `cmd/svg2image/main.go`: the module does not provide `github.com/jilieryuyi/svg2image`. The workflow did not reach the Go test assertions, so L1978 runtime test status remains **unverified**, not failed-at-test and not passed.
+- Per the active development instruction, this known CI/import issue is recorded but does not block further SVG protocol work.
