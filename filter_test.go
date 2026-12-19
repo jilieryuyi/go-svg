@@ -48987,3 +48987,34 @@ func TestSVGFilterDisplacementMapUnpremultipliesRGBButNotAlpha(t *testing.T) {
 		})
 	}
 }
+
+
+// L2068: fractional displacement samples interpolate premultiplied source
+// channels, while the map's partially transparent RGB is unpremultiplied
+// before its selected channel is converted to a displacement.
+func TestSVGFilterDisplacementMapFractionalSampleKeepsPremultipliedSource(t *testing.T) {
+	bounds := image.Rect(0, 0, 4, 1)
+	source := image.NewRGBA(bounds)
+	// A half-transparent red sample adjacent to transparent black. Sampling
+	// halfway between them must produce premultiplied (64,0,0,64), not a
+	// bright unassociated red fringe.
+	source.Pix = []uint8{
+		0, 0, 0, 0,
+		128, 0, 0, 128,
+		0, 0, 0, 0,
+		0, 0, 0, 0,
+	}
+	mapImage := image.NewRGBA(bounds)
+	// At x=1, unpremultiplied R is 191.25, yielding +0.5px at scale=2.
+	// The G channel is immaterial because the transform suppresses Y.
+	mapImage.Pix[mapImage.PixOffset(1, 0)] = 96
+	mapImage.Pix[mapImage.PixOffset(1, 0)+1] = 64
+	mapImage.Pix[mapImage.PixOffset(1, 0)+3] = 128
+
+	got := image.NewRGBA(bounds)
+	displacementMapRGBAWithTransform(got, source, mapImage, 2, matrix{a: 1}, 0, 1)
+	want := color.RGBA{R: 64, G: 0, B: 0, A: 64}
+	if actual := got.RGBAAt(1, 0); actual != want {
+		t.Fatalf("fractional displacement sample = %#v, want premultiplied bilinear result %#v", actual, want)
+	}
+}
