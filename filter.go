@@ -2633,7 +2633,16 @@ func validateFilterImageReferenceCycles(filter *svgNode, ids map[string]*svgNode
 		return nil
 	}
 	scan = func(node *svgNode) error {
-		if node == nil || strings.EqualFold(strings.TrimSpace(nodeProperty(node, "display")), "none") { return nil }
+		if node == nil {
+			return nil
+		}
+		// Referenced nodes keep their original DOM ancestry. Resolve display
+		// against that ancestry so inherited custom properties and var()
+		// substitutions are honored while deciding whether the subtree paints.
+		parentStyle := svgComputedStyleForNode(node.parent)
+		if svgNodeDisplayNone(node, parentStyle) {
+			return nil
+		}
 		switch node.name {
 		case "defs", "metadata", "title", "desc":
 			return nil
