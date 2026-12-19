@@ -20946,3 +20946,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Removed arbitrary [-16,16] coefficient/angle rejection; added a dedicated 20-value SVG-number parser and SVG 1.1 saturate [0,1] validation.
 - Added grouped tests in `filter_test.go`. Commits: `10cb325ddbec3ad2948e88b8d6c4e1033a12dd4c`, `a8ca8826e79062aa433ab74eedab99f4af2bd959`.
 - Runtime and renderer verification pending.
+
+
+### feColorMatrix output clamping regression — 2026-12-20
+
+- Verified existing clamp/premultiplication order and added a grouped pixel test for negative and oversized matrix outputs. Commit: `87bda2a91a9afbcc858379505ca306f247cf07f5`.
+- Runtime verification pending.
