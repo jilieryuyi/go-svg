@@ -4503,3 +4503,11 @@ L1914 follow-up: `filter` is handled as a renderer inheritance host for the filt
 - Added grouped public-Render cases for R and A selectors over a merged transparent/half-opacity map, asserting distinct samples on the partially transparent side and matching zero-channel behavior on the transparent side.
 - Specification basis: Filter Effects Level 1, DisplacementMap channel selection and intermediate image alpha representation.
 - **Evidence state:** Authored — test source committed; formatting, compilation, focused runtime, full suite, independent-renderer comparison, and acceptance remain pending. This entry is not Accepted.
+
+
+## L2147 — feImage fragment URL reserved-character handling
+
+- Clause focus: fragment-only URI references must decode percent-encoded fragment data before matching the document's element identifier; an external-document URL must not be mistaken for a same-document fragment.
+- Added a rendered `%3A` identifier case and rejection cases for relative, root-relative, scheme-relative, and absolute external-document references in the existing `filter_test.go`.
+- **Evidence state:** source committed at `cafbdd6`; formatting, compilation, focused runtime, full suite, and independent-renderer comparison pending. Not Accepted.
+- Scope note: external-document rejection is the renderer's declared supported-resource boundary; this test does not claim SVG requires all external resources to be rejected.
