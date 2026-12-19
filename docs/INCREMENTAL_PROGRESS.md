@@ -2309,3 +2309,15 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Explicit transformed bounds `[4.65,6.85)×[2.70,5.80)` must rasterize to `[4,7)×[2,6)`; the test checks opaque interior and transparent exterior pixels.
 - **Status:** source committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
 - **Next L2117:** execute L2115–L2116 and compare edge pixels with an independent SVG renderer.
+
+
+## L2117 — Correct rendered-alpha expectations to pixel-center clipping
+
+- Code review identified an expectation error in L2115/L2116: outward-rounded geometric bounds are not equivalent to the set of pixels whose centers pass the filter clip. The compositor evaluates clip predicates at `(x+0.5,y+0.5)`.
+- Corrected expected opaque pixel rectangles in the grouped `filter_test.go` test:
+  - translated nonuniform scale: `[5,10)×[4,7)`;
+  - horizontal reflection: `[6,10)×[4,7)`;
+  - quarter-turn rotation: `[5,7)×[3,6)`.
+- Kept L2114's geometric outward-rounding checks conceptually separate from rendered pixel-center alpha checks.
+- **Status:** correction committed; gofmt 0%; compilation 0%; focused runtime 0%; full suite 0%; independent-renderer comparison 0%; acceptance 0%. Runtime-unverified; no conformance claim.
+- **Next L2118:** execute the corrected test and compare edge pixels against an independent SVG renderer.
