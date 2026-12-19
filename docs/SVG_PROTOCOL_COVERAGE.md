@@ -14003,3 +14003,13 @@ L1914 follow-up: the computed-style chain explicitly retains `filter` as the ren
 - This is a production helper seam only; it is not yet called by `applySVGFilter`. The live path still uses its identity context and rejects positive filterRes. SourceGraphic rendering, paint/background inputs, auxiliary surfaces, primitive operations, and final composition remain device-space assumptions.
 - Status: shared context constructor 100%; focused test source 100%; test execution pending; live filterRes integration 0%.
 - Next L1952: extract the final device-space compositing loop behind a helper that explicitly receives the device region and device-space CURRENT surface, then add identity-context parity tests. Only after a separate raster-aware compositor and all input surfaces are coordinated should the live entry point switch contexts.
+
+
+## L1952 — extracted device-space final compositor
+
+- Extracted the final filter-result composition into `compositeSVGFilterDeviceSurface`. The helper explicitly accepts a device-space CURRENT surface, destination, device region, opacity, and an optional device-pixel-center clip predicate. It intersects all participating bounds and retains the existing premultiplied-channel to NRGBA blend behavior.
+- `applySVGFilter` now builds the nested-viewport and legacy-clip predicate once, then delegates the final loop to the helper. Both inverse transforms remain precomputed outside the pixel loop; clipping remains evaluated in device coordinates.
+- Added grouped tests for non-zero image origins, region clipping, clip-predicate clipping, half opacity, transparent pixels outside the accepted region, and nil/zero-opacity no-op inputs.
+- This extraction preserves the existing identity/device-space pipeline. It deliberately does not resample raster CURRENT or enable filterRes; a raster-aware compositor still needs an explicit raster-to-device adapter and end-to-end parity validation.
+- Status: final device compositor extraction 100%; focused test source 100%; test execution pending; live filterRes integration 0%.
+- Next L1953: add a raster-aware compositor adapter that samples the raster surface through the raster-space mapping into device pixel centers, preserving the existing clip predicate and opacity semantics. Validate identity mapping parity and non-identity scale/translation before wiring it into `applySVGFilter`.
