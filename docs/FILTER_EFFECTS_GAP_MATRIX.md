@@ -13,7 +13,7 @@ This inventory is a work queue, not a conformance percentage. The project has no
 | Primitive / feature | Known authored coverage in current work | Remaining contract gaps / next checks | Status |
 |---|---|---|---|
 | feBlend | Defaults, all 16 modes, separable/non-separable equations, premultiplied bounds, region/input matrices, public-Render mode acceptance | Execute new all-16-mode public-Render expected-pixel matrix; complete mode × color-space/alpha matrix, malformed values, chained inputs, and independent renderer | Authored; unverified |
-| feColorMatrix | Existing matrix/type coverage | Full values grammar, saturation, alpha handling, color-space and region matrix | Open |
+| feColorMatrix | SVG number-list grammar, malformed separators/counts, unrestricted matrix coefficients, saturate domain, hueRotate, all four operation types, omitted-value defaults, sRGB/linearRGB, alpha premultiplication, and public-Render primitive-subregion chaining | Execute current suite; complete the color-space × alpha × region cross-product and independent renderer comparison | Authored; unverified |
 | feComponentTransfer | Function types, table grammar, repeated channel function behavior | Full per-type boundary matrix, empty/short tables, color-space and alpha cases | Open |
 | feComposite | Operator/default matrix, arithmetic channels, named results, region and color-space chaining; public-Render operator matrix authored | Execute all-operator pixel oracle; extend arithmetic coefficient and translucent/disjoint cross-product; independent renderer comparison | Authored; unverified |
 | feConvolveMatrix | Kernel grammar, edge modes, target, preserveAlpha, kernelUnitLength, region and chaining | Full order/kernel/divisor/bias cross-product and reference-render comparison | Partial audit; unverified |
@@ -331,3 +331,12 @@ L208 update (2026-12-16): added `filter_turbulence_named_result_reference_render
 
 - Corrected the new public Render test's expected output ranges after recalculating the fixture: the arithmetic red component is 0.5 in linearRGB (not 1.0); duplicate-edge blur should render approximately sRGB 188, while a 0.25px fractional offset attenuates it to approximately sRGB 165 before alpha reveal. Test commit: `9155b9e4579ce9de41392a9d4cdda81499211cd1`.
 - This is an expectation correction only; runtime execution remains pending.
+
+
+### L2211 — feColorMatrix explicit-empty values distinction (2026-12-20)
+
+- SVG 1.1 Second Edition §15.10 defines type-specific defaults when the `values` attribute is not specified: identity matrix for `matrix`, 1 for `saturate`, and 0 for `hueRotate`. It does not make an explicitly present empty list equivalent to an omitted attribute.
+- Fixed `filter.go` so preflight and execution pass attribute-presence information to `parseColorMatrixValuesWithPresence`. Omitted values still use the documented defaults; a present-but-empty value list is rejected for each operation type, including the not-applicable `luminanceToAlpha` case.
+- Grouped regressions in existing `filter_test.go`: helper-level omission/empty distinction and public-Render cases for default type/default values plus explicit empty values on all four types.
+- Existing test inventory was re-audited: it already includes number-list grammar, malformed separators/counts, numeric domains, all four public pixel oracles, interpolation space, alpha premultiplication, and primitive subregion chaining. The feColorMatrix row is therefore changed from Open to Authored; unverified, not accepted.
+- Exact-head Actions run #17848 (ID `50549754851`) is queued with zero jobs exposed. #17847 remains pending. No repository Test/Vet log exists; source compile and test execution remain unverified. No global protocol percentage or clause acceptance changes.
