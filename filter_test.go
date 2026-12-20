@@ -56392,3 +56392,38 @@ func TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits(t *testing.T)
 		}
 	}
 }
+
+
+// L2308: CSS transform cascade on a Pattern must also affect its spatial
+// FillPaint field when sampled by a filter primitive.
+func TestSVGFilterSpatialPatternCSSCascadeTransform(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<style>pattern { transform: translate(2px, 0px) }</style>
+		<defs>
+			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse"
+				width="4" height="4" patternTransform="translate(0 0)">
+				<rect width="2" height="4" fill="red"/>
+				<rect x="2" width="2" height="4" fill="blue"/>
+			</pattern>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"
+				primitiveUnits="userSpaceOnUse"><feOffset in="FillPaint" dx="0" dy="0"/></filter>
+		</defs>
+		<rect x="5" y="5" width="2" height="2" fill="url(#p)" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, tc := range []struct {
+		x int
+		wantRed bool
+	}{{x: 1, wantRed: false}, {x: 3, wantRed: true}, {x: 5, wantRed: false}, {x: 7, wantRed: true}, {x: 9, wantRed: false}} {
+		got := img.RGBAAt(tc.x, 6)
+		if got.A == 0 {
+			t.Fatalf("CSS-transformed Pattern FillPaint at (%d,6) = %#v, want tile coverage", tc.x, got)
+		}
+		if tc.wantRed && got.R <= got.B || !tc.wantRed && got.B <= got.R {
+			t.Fatalf("CSS pattern transform tile phase at x=%d = %#v, want %s", tc.x, got, map[bool]string{true: "red", false: "blue"}[tc.wantRed])
+		}
+	}
+}
