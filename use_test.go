@@ -3683,7 +3683,7 @@ func TestUseSymbolFiniteViewportOverrideRejectsDerivedMatrixOverflow(t *testing.
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	ids := map[string]*svgNode{"tiny-viewbox": root.children[0].children[0]}
 	use := root.children[1]
-	if _, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 20, 20, 16, 16); !errors.Is(err, ErrUnsupportedTransform) {
+	if _, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 20, 20, 16, 16, nil); !errors.Is(err, ErrUnsupportedTransform) {
 		t.Fatalf("geometry bounds error = %v, want ErrUnsupportedTransform", err)
 	}
 	if _, err := Render(src, Options{Width: 20, Height: 20}); !errors.Is(err, ErrUnsupportedTransform) {
