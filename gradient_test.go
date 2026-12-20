@@ -6065,3 +6065,41 @@ func TestUserSpaceGradientLengthsUseSVGWhitespaceAndNumericGrammar(t *testing.T)
 		})
 	}
 }
+
+func TestRenderRadialGradientFocalRadiusDiffersBySVGVersion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">
+		<defs><radialGradient id="g" gradientUnits="userSpaceOnUse"
+			cx="12" cy="12" fx="12" fy="12" r="10" fr="5">
+			<stop offset="0" stop-color="red"/>
+			<stop offset="1" stop-color="blue"/>
+		</radialGradient></defs>
+		<rect width="24" height="24" fill="url(#g)"/>
+	</svg>`)
+	opts := DefaultOptions()
+	opts.Width, opts.Height = 24, 24
+
+	svg2, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() SVG 2 gradient: %v", err)
+	}
+	opts.SVGVersion = SVGVersion11
+	svg11, err := Render(src, opts)
+	if err != nil {
+		t.Fatalf("Render() SVG 1.1 gradient: %v", err)
+	}
+
+	// Pixel centers near the gradient center lie inside the SVG 2 focal
+	// circle (fr=5), so SVG 2 must use the first stop. SVG 1.1 has no focal
+	// circle radius attribute and therefore samples from a zero-radius focus.
+	svg2Pixel := color.NRGBAModel.Convert(svg2.At(12, 12)).(color.NRGBA)
+	svg11Pixel := color.NRGBAModel.Convert(svg11.At(12, 12)).(color.NRGBA)
+	if svg2Pixel.R < 245 || svg2Pixel.B > 10 || svg2Pixel.A < 245 {
+		t.Fatalf("SVG 2 sample inside focal circle = %#v, want opaque red", svg2Pixel)
+	}
+	if svg11Pixel == svg2Pixel {
+		t.Fatalf("SVG 1.1 sample unexpectedly retained SVG 2 focal radius: SVG 1.1=%#v SVG 2=%#v", svg11Pixel, svg2Pixel)
+	}
+	if svg11Pixel.A < 245 || svg11Pixel.B <= svg11Pixel.R {
+		t.Fatalf("SVG 1.1 sample = %#v, want opaque interpolation beyond zero-radius focus", svg11Pixel)
+	}
+}
