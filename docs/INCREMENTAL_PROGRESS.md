@@ -4371,3 +4371,9 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added `TestSVGFilterSpatialRadialGradientPaintField` and `TestSVGFilterSpatialGradientTransformAndReflectSpread` to existing `filter_test.go`; no new test file created. The former checks radial objectBoundingBox paint at the center and beyond target geometry. The latter checks userSpaceOnUse `gradientTransform` with reflect spread.
 - Latest test commit: `9b19a6ab2fd87795401a459555fcb1cc93ce937c`. Previous Actions run #18133 (ID `50588766272`) ended cancelled before steps; no push run was returned for this test commit. Workflow config declares `push: branches: [main]`, but no exact-head run is available to inspect. No gofmt, compilation, tests, Vet, race/resource or renderer parity is claimed.
 - Remaining validation: obtain exact-head CI; Pattern transforms/units; contextual paint; opacity; independent renderer comparison. Paint-server acceptance remains open.
+
+## L2306 — Pattern transform phase test and CI status (2026-12-20)
+
+- Added `TestSVGFilterSpatialPatternTransformShiftsTilePhase` to existing `filter_test.go`; verifies a translated two-color userSpaceOnUse Pattern repeats with the expected phase across the filter region beyond the target geometry. No new test file.
+- Test commit: `00ef80990c27c427dea89aa22ca9931b3fd83a95`. The push workflow lookup returned no run. Prior known Actions runs were cancelled before steps. The GitHub connector does not expose local Go execution or a workflow-dispatch action in the available tools; no gofmt, compile, test, Vet, race/resource or renderer parity pass is claimed.
+- Remaining: Pattern objectBoundingBox/mixed content units and CSS transform cascade; contextual paint; alpha; exact-head CI; independent renderer comparison.
