@@ -16167,3 +16167,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added UTF-16 BE/LE byte-signature recognition for a document beginning with an SVG root tag and no XML declaration, complementing existing BOM and declaration-signature tests.
 - Added paired endian regressions in the existing `xml_test.go`. Runtime execution and broader XML conformance acceptance remain pending.
+
+
+## 2026-12-21 — Filter NBSP test observability refinement
+
+- Updated regression operations so the selected secondary result's color is observable: white-source multiply for feBlend and arithmetic `k3=1` for feComposite. Displacement comparisons now use whole-image buffers to avoid false failures on shared transparent pixels.
+- Actions comparison against earlier baseline run #18582 shows the large general suite failure pattern substantially predates this patch (3,569 vs 3,566 failed entries; 3,560 common test names). Exact-head execution remains pending; no conformance acceptance implied.

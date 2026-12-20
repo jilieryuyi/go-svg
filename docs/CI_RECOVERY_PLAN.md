@@ -237,3 +237,9 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Fixed parser autodetection for UTF-16 big-/little-endian documents beginning directly with `<svg`, without an XML declaration or BOM.
 - Added paired BE/LE tests with non-ASCII and supplementary-plane attribute content in `xml_test.go`.
 - Exact-head CI pending; do not mark XML protocol acceptance complete until Test/Vet and broader XML conformance checks pass.
+
+
+## 2026-12-21 — Filter NBSP test-oracle correction and CI baseline comparison
+
+- Corrected test design: blend uses white SourceGraphic so multiply exposes the secondary color; composite uses arithmetic `k3=1` so output exposes the second input; displacement compares complete buffers rather than requiring every pixel to differ.
+- Compared failing Actions logs: baseline run #18582 on earlier SHA `d11e203...` reported 3,569 failing test/subtest entries; #18611 on `fac3d10...` reported 3,566, with 3,560 common failure names. Thus the broad suite failure is largely pre-existing, while the new NBSP tests had oracle defects that are now corrected. Do not mark the suite green; exact-head run is still required.

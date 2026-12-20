@@ -1382,3 +1382,10 @@
 
 - Added UTF-16 BE/LE signature detection for SVG documents whose first markup is the root element rather than an XML declaration.
 - Regression cases are grouped in `xml_test.go`. Await exact-head Test/Vet before treating this as verified.
+
+
+## L2479 — Correct Filter NBSP test observability
+
+- CI showed the previous blend/composite operations did not make secondary input color observable, and per-pixel displacement comparisons rejected pixels that were identically transparent across references.
+- Blend now uses white SourceGraphic with multiply; composite uses arithmetic `k3=1`; displacement compares full pixel buffers. These make the named-result oracle meaningful.
+- Full-suite failures substantially predate this slice: #18582 had 3,569 failures and #18611 had 3,566, with 3,560 common test names. Exact-head CI and focused tests remain required.
