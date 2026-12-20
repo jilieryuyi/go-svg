@@ -1194,3 +1194,12 @@
 - Existing grouped tests already cover nearest-device-pixel execution, explicit primitive subregion clipping, and required-input bounds. No duplicate test or new file was added.
 - Exact-main CI Run #18640 (50694703224) still has a queued Test job (156429728924) with no runner and no steps. The prior run's test/vet status is therefore unknown for current source. Local checkout remains blocked by GitHub DNS resolution.
 - No protocol coverage percentage or acceptance status advances. Next: obtain runner-backed validation, then continue the independent BackgroundAlpha, budget, nested resource, and filter-region failure investigations.
+
+
+## L2495 — Exact-main CI refresh and Filter failure isolation checkpoint (2026-12-21)
+
+- Reconfirmed that the only branch is `main`; the source HEAD inspected for this checkpoint was `78f849d6ae6eed867fb2de5a8ba3ee362a9a8d6f` (`docs: clarify morphology dependency bounds`). The roadmap refresh itself is a documentation-only commit `d7a617ef0debd39ba853cf9afff025bc91845de8`.
+- Exact-HEAD push workflow Run #18641 (`50694933362`) for the source HEAD has one Test job (`156430474778`) still `queued`; no steps have started. Test and Vet results are unknown, not passing or failing. The workflow's ref-level concurrency configuration is present, but has not resolved runner scheduling. The docs-only roadmap refresh has no separately listed push run at this check.
+- Reviewed the grouped BackgroundAlpha regression suite in `background_test.go`, including independent post-filter mask intersection, repeated BackgroundAlpha materialization, snapshot release/retry, and composed nested-SVG region mapping. The prior false-positive premultiplied-pixel expectation has been corrected; independent alpha-zero and temporary-surface budget failure clusters remain unproven at the inspected source HEAD.
+- No source change was made from static inspection alone: the remaining failures require an executable exact-HEAD run and runtime observation of input surface bounds/alpha bytes and reservation/release lifetimes. Do not weaken assertions, infer a root cause from historical runs, or advance protocol coverage.
+- **Next:** continue tracing BackgroundAlpha input publication and temporary-surface reservations against the first runnable CI diagnostics; fix the smallest demonstrated defect, keep tests in `background_test.go` / `filter_test.go`, and then run focused tests, `go test ./...`, `go vet ./...`, and exact-SHA Actions. CI queueing must not stop independent code-level investigation.
