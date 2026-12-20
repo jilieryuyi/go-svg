@@ -416,3 +416,12 @@ Last updated: 2026-12-20
 - Fixed additional errors identified by intermediate CI run #17962: Mask raster-bound variable shadowing, the out-of-scope `containerStyle` reference in `renderNode`, and invalid context references in the lightweight reverse-filter dependency helper.
 - The helper now computes only local bounds it can prove and requests conservative fallback for `feTile`/wrapped blur when full producer regions are unavailable. Existing tests stay in `filter_test.go`; no new file.
 - Latest source head `92988f6` has Actions run #17968 queued with one `test` job and no runner assigned yet. No test/vet success is reported.
+
+
+## 2026-12-20 — L2272 exact-main CI compile repair and validation gate
+
+- Exact inspected branch/head: `main` / `ab38c24910de9d997273e684bb62100a9c7a40fb`. No feature branch or PR was created.
+- CI run #18019 (commit `6a88e6a`) failed both Test and Vet. The logs showed an invalid escaped raw-string delimiter in `filter_test.go`, an out-of-scope `target/ids/budget` reference in reverse filter-region analysis, outdated nested-SVG viewport helper arguments, a duplicate `feDropShadow` switch case, a reused local declaration, a removed `parseColorMatrixType` call, and an incorrect `primitive` identifier in the feImage execution path.
+- Patched the concrete source issues in `filter.go` and corrected malformed escaped raw-string delimiters in the existing `filter_test.go`; all Filter regressions remain grouped in that file. No new test file was added. Commits: `1d543a0408ae113d59d761f0946527ef57f541e2` and `ab38c24910de9d997273e684bb62100a9c7a40fb`.
+- **Validation status:** the repairs are committed and source-reviewed only. Exact-head Actions run #18021 (ID `50576300205`) is pending with zero jobs assigned; run #18020 is queued. No post-fix compiler, gofmt, focused test, full test, vet, race, or independent-renderer result is available. Do not mark the repair as verified or increase SVG protocol acceptance/coverage.
+- **Next execution gate:** wait for a runner on exact HEAD and inspect Test/Vet logs. If the runner exposes new diagnostics, fix only those reproduced issues. Once compile succeeds, run the focused Filter Effects tests, `go test ./...`, `go vet ./...`, and race tests; only then resume the planned `feConvolveMatrix` `kernelUnitLength` grammar/sampling audit (L2273). Keep the test additions in `filter_test.go`.
