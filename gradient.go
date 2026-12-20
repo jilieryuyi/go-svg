@@ -180,18 +180,21 @@ func parseGradientLength(raw string, fallback float64, units string, fontSize, x
 	}
 	if units == "userSpaceOnUse" {
 		unit := 0.0
+		fontRelative := false
 		switch {
 		case strings.HasSuffix(value, "em"):
+			fontRelative = true
 			unit = fontSize
 			value = strings.TrimSuffix(value, "em")
 		case strings.HasSuffix(value, "ex"):
+			fontRelative = true
 			unit = xHeight
 			if !finiteMatrixValue(unit) || unit <= 0 || unit > fontSize {
 				unit = fontSize * 0.5
 			}
 			value = strings.TrimSuffix(value, "ex")
 		}
-		if unit != 0 {
+		if fontRelative {
 			n, end, err := parseSVGNumberAt(value, 0)
 			if err != nil || end != len(value) || !finiteMatrixValue(n*unit) {
 				return fallback
