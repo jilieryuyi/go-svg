@@ -55450,21 +55450,21 @@ func TestSVGCompositeOmittedOperatorDefaultsToOver(t *testing.T) {
 func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *testing.T) {
 	tests := []struct {
 		name      string
-		source    string
+		target    string
 		primitive string
 		point     image.Point
 		want      color.RGBA
 	}{
 		{
 			name:      "blend multiply uses original SourceGraphic",
-			source:    `<rect x="0" y="0" width="8" height="4" fill="lime"/>`,
+			target:    `<rect x="0" y="0" width="8" height="4" fill="lime" filter="url(#f)"/>`,
 			primitive: `<feBlend mode="multiply"/>`,
 			point:     image.Pt(4, 2),
 			want:      color.RGBA{A: 255},
 		},
 		{
 			name:      "composite out uses transparent SourceGraphic outside source",
-			source:    `<rect x="0" y="0" width="4" height="4" fill="lime"/>`,
+			target:    `<rect x="0" y="0" width="4" height="4" fill="lime" filter="url(#f)"/>`,
 			primitive: `<feComposite operator="out"/>`,
 			point:     image.Pt(6, 2),
 			want:      color.RGBA{R: 255, A: 255},
@@ -55476,11 +55476,11 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 				<defs>
 					<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
 						x="0" y="0" width="8" height="4">
-						<feFlood flood-color="red"/>
+						<feFlood x="0" y="0" width="8" height="4" flood-color="red"/>
 						` + tc.primitive + `
 					</filter>
 				</defs>
-				` + tc.source + `<rect x="0" y="0" width="8" height="4" fill="none" filter="url(#f)"/>
+				` + tc.target + `
 			</svg>`)
 			img, err := Render(svg, Options{Width: 8, Height: 4})
 			if err != nil {
