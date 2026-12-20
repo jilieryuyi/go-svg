@@ -799,3 +799,12 @@
 - 沿用 `engine_viewport_test.go` 中的共享深度边界、Mask 栈回滚、交替 use/ClipPath/Mask/Filter/Pattern 引用链和逐层失败回滚测试，没有新建测试文件。
 - 代码提交：`18137d8`（`fix: scope mask references across resource processing`）。
 - **状态：作用域统一修复已提交，待精确 HEAD Test/Vet 验证。** 上一轮精确 HEAD `8b554d30e318f0e04dc2a70c6a2f40e629fc9f2e` 的 Run #18404（ID `50621640807`）仍为 pending 且 Jobs 为空；本轮代码提交后的 CI 尚待查询。SVG 协议覆盖率仍不得标记为 100%。
+
+
+## L2404 — 恢复 Main 分支 CI 调度（2026-12-20）
+
+- 检查当前 .github/workflows/go.yml 发现 workflow 级 concurrency.cancel-in-progress 实际仍为 false，与此前 L2291 记录的“已改为 true”不一致。该设置可能让旧的同组 main 验证运行长期占住并发槽，导致新提交仅显示 pending 且 Jobs 为空。
+- 已将其修正为 true。保留 main push / PR / 手动触发、同一 concurrency group、go test ./...、go vet ./... 和诊断 artifact；不改动测试命令、不屏蔽失败、不降低质量门槛。此 workflow 仅做验证，没有部署/发布步骤。
+- 代码/CI 配置提交：7fcf4e3（ci: let newer main validation supersede stale runs）。
+- 验证状态：需要检查新 HEAD 的 Actions 是否获得 runner，以及旧队列是否被新运行替代。设置修改本身不代表 CI 已恢复或测试通过。
+- 协议验收：不增加任何 SVG 1.1/2 覆盖率或条款验收状态。先恢复精确 HEAD 的 Test/Vet 证据，再继续修复已观察到的功能失败。
