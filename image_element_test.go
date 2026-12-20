@@ -932,7 +932,7 @@ func TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio(t *testing.T) {
 	markup := func(preserve string) string {
 		return `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 10 10" preserveAspectRatio="` + preserve + `"><rect width="10" height="10" fill="#00ff00"/></svg>`
 	}
-	var baseline []byte
+	var baseline []color.NRGBA
 	for _, value := range []string{"none", "xMidYMid meet", "xMaxYMax slice"} {
 		t.Run(value, func(t *testing.T) {
 			uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup(value)))
@@ -945,9 +945,20 @@ func TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio(t *testing.T) {
 			if got := color.NRGBAModel.Convert(img.At(16, 256)).(color.NRGBA); got.G < 240 || got.A < 240 {
 				t.Fatalf("right-side pixel = %#v, want opaque green (document preserveAspectRatio must not letterbox)", got)
 			}
-			if baseline == nil { baseline = append([]byte(nil), img.(*image.RGBA).Pix...); return }
-			if !bytes.Equal(img.(*image.RGBA).Pix, baseline) {
-				t.Fatal("document-level preserveAspectRatio changed embedded image raster")
+			pixels := make([]color.NRGBA, 0, img.Bounds().Dx()*img.Bounds().Dy())
+			for y := img.Bounds().Min.Y; y < img.Bounds().Max.Y; y++ {
+				for x := img.Bounds().Min.X; x < img.Bounds().Max.X; x++ {
+					pixels = append(pixels, color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA))
+				}
+			}
+			if baseline == nil { baseline = pixels; return }
+			if len(pixels) != len(baseline) {
+				t.Fatalf("embedded raster pixel count = %d, want %d", len(pixels), len(baseline))
+			}
+			for i := range pixels {
+				if pixels[i] != baseline[i] {
+					t.Fatalf("document-level preserveAspectRatio changed embedded raster at pixel index %d: got %#v, want %#v", i, pixels[i], baseline[i])
+				}
 			}
 		})
 	}
