@@ -15,7 +15,7 @@ Last updated: 2026-12-20
 | Workstream | Status | Progress / acceptance |
 |---|---|---|
 | Pattern paint servers | Implementation and regression inventory substantially complete | Formal acceptance pending local tests, specification review, and independent-renderer comparison; see `PATTERN_ACCEPTANCE.md`. |
-| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2257 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
+| SVG 1.1 static clause audit | Ongoing; `SVG11_STATIC_CLAUSE_LEDGER.md` reconciled through L2258 | Keep SVG 1.1 static-rendering clauses distinct from SVG 2 / Filter Effects Level 1 additions; implementation, authored, executed, compared, and accepted evidence remain separate. |
 | Filter Effects | Active; affine Lighting kernel-lattice path integrated, acceptance pending | Production Diffuse/Specular dispatch uses the affine lattice, input/output resampling, lattice Sobel normals, and transformed light evaluation. Omitted-unit spacing resolves to one active raster-pixel step per transformed primitive axis; verify SVG 1.1 pixel-center/origin and affine edge semantics against an independent renderer. Filter arithmetic L2204 and all Go runtime evidence remain pending. See `FILTER_LIGHTING_PLAN.md` L38–L40 and ledger L2232–L2233. |
 | foreignObject bounded XHTML | Partial implementation | Not browser-equivalent HTML/CSS; preserve explicit bounded semantics and fail-closed unsupported cases. |
 | Text layout and font abstraction | Planned major workstream | See `TEXT_LAYOUT_PLAN.md`; do not claim complete SVG text support. |
@@ -4007,3 +4007,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Classification: implemented-unverified. Exact pre-change HEAD `f47387c1e056ac3eb2c28e0b9aecaab07490679c` Actions #17949 remained pending with zero jobs. No tests, Vet, race checks, or independent renderer comparison have executed.
 - HTTP Content-Encoding negotiation remains out-of-profile; this library accepts byte/reader inputs and is not an HTTP client.
 - Next: obtain actual CI Test/Vet evidence; then close the G.8 image-rendering algorithm matrix and continue the XML 1.0/DTD secure-profile audit.
+
+
+## 2026-12-20 — G.8 image-rendering sampling hint (L2258)
+
+- `<image>` previously always used bilinear interpolation even though `image-rendering` was recognized as a property. Added inherited property resolution and nearest-neighbor sampling for `optimizeSpeed`; `auto` and `optimizeQuality` retain bilinear sampling.
+- Added grouped rendered-output tests to existing `image_element_test.go`: presentation attribute, inline style, inherited group value, auto/quality behavior, non-zero source bounds, and extreme-coordinate clamping.
+- Status: partially implemented-unverified. Tests have not executed; no independent renderer or one-device-pixel visual acceptance is claimed. `optimizeQuality` remains bounded by the current bilinear implementation.
+- Next: run actual CI Test/Vet jobs when a runner is assigned, then continue XML 1.0/DTD secure-profile and G.8 image-format context audits.

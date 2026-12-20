@@ -513,8 +513,32 @@ func validatePreserveAspectRatio(n *svgNode) error {
 	return nil
 }
 
+// svgImageRenderingOptimizeSpeed resolves the inherited SVG 1.1
+// image-rendering hint. optimizeSpeed selects nearest-neighbor sampling;
+// auto and optimizeQuality retain the renderer's higher-quality bilinear path.
+func svgImageRenderingOptimizeSpeed(n *svgNode) bool {
+	if n == nil { return false }
+	value, ok := styleProperty(n, "image-rendering")
+	if !ok { return svgImageRenderingOptimizeSpeed(n.parent) }
+	resolved, err := resolveCSSVariables(n, value)
+	if err != nil { return svgImageRenderingOptimizeSpeed(n.parent) }
+	switch strings.ToLower(strings.TrimSpace(resolved)) {
+	case "optimizespeed":
+		return true
+	case "auto", "optimizequality", "initial":
+		return false
+	case "inherit", "unset":
+		return svgImageRenderingOptimizeSpeed(n.parent)
+	default:
+		// Invalid-at-computed-value values behave as unset for this
+		// inherited property.
+		return svgImageRenderingOptimizeSpeed(n.parent)
+	}
+}
+
 // drawSVGImage paints an SVG image element in local user coordinates. Sampling
-// is bilinear and the element transform is handled by inverse mapping.
+// follows the inherited image-rendering hint; the element transform is handled
+// by inverse mapping.
 func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget *temporarySurfaceBudget, fontSizes ...float64) error {
 	viewportWidth, viewportHeight := 0.0, 0.0
 	if budget != nil {
@@ -628,6 +652,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	// paint beyond the positioning rectangle while remaining inside the
 	// transformed image-rendering rectangle.
 	clipToPositioningRect := svgImageOverflowClips(n)
+	useNearestNeighbor := svgImageRenderingOptimizeSpeed(n)
 	clipValue, clipSpecified := styleProperty(n, "clip")
 	if !clipSpecified {
 		clipValue = "auto"
@@ -657,7 +682,12 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		u:=(lx-ax)/aw*float64(sw)-0.5
 		v:=(ly-ay)/ah*float64(sh)-0.5
 		u,v=svgImageSampleCoordinates(sourceViewport,u,v)
-		c:=bilinearImageColor(src,u,v)
+		var c color.Color
+		if useNearestNeighbor {
+			c = nearestNeighborImageColor(src, u, v)
+		} else {
+			c = bilinearImageColor(src, u, v)
+		}
 		if c == nil { continue }
 		nrgba:=color.NRGBAModel.Convert(c).(color.NRGBA)
 		nrgba.A=uint8(float64(nrgba.A)*opacity+0.5)
@@ -703,6 +733,18 @@ func svgImageRasterViewportRect(sourceBounds, viewportBounds image.Rectangle, x,
 // intrinsic viewport continues to control replaced-element sizing.
 func svgImageSampleCoordinates(bounds image.Rectangle, u, v float64) (float64, float64) {
 	return u + float64(bounds.Min.X), v + float64(bounds.Min.Y)
+}
+
+// nearestNeighborImageColor samples the closest source pixel center. Coordinates
+// use the same absolute pixel-space convention as bilinearImageColor.
+func nearestNeighborImageColor(src image.Image, x, y float64) color.Color {
+	b := src.Bounds()
+	if b.Empty() || math.IsNaN(x) || math.IsNaN(y) { return color.RGBA{} }
+	minX, minY := float64(b.Min.X), float64(b.Min.Y)
+	maxX, maxY := float64(b.Max.X-1), float64(b.Max.Y-1)
+	if x < minX { x = minX } else if x > maxX { x = maxX }
+	if y < minY { y = minY } else if y > maxY { y = maxY }
+	return src.At(int(math.Floor(x+0.5)), int(math.Floor(y+0.5)))
 }
 
 func bilinearImageColor(src image.Image, x, y float64) color.Color {

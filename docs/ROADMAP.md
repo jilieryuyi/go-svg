@@ -21147,3 +21147,11 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Status: implementation and regression authoring complete; formatting/compiler, focused/full tests, vet, race/resource checks, and independent renderer comparison remain unverified.
 - Exact pre-change HEAD `f47387c1e056ac3eb2c28e0b9aecaab07490679c` had Actions run #17949 pending with zero jobs. Keep CI as a release gate; do not claim pass or conformance acceptance.
 - Next: obtain runner-backed tests; then address the remaining G.8 image-rendering resampling matrix and XML 1.0/DTD profile boundary.
+
+
+## 2026-12-20 — G.8 image-rendering hint implementation
+
+- Closed the concrete no-op gap: `<image>` now resolves inherited `image-rendering`; `optimizeSpeed` uses nearest-neighbor sampling while `auto` / `optimizeQuality` use the existing bilinear path.
+- Added grouped tests in `image_element_test.go` for presentation attribute, inline style, group inheritance, auto/quality interpolation, absolute source bounds, and coordinate clamping. No new test file.
+- Status: implementation and regression authoring complete; gofmt/compiler, focused/full Go tests, Vet, and independent viewer comparison remain unverified. Do not promote G.8 or global visual-accuracy acceptance.
+- Next: runner-backed validation, then continue XML 1.0 secure-profile and G.8 JPEG/PNG context audit.

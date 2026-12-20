@@ -9959,3 +9959,67 @@ func TestSVGImageHrefPrecedenceOverXLinkHref(t *testing.T) {
 		})
 	}
 }
+
+
+// TestSVGImageRenderingOptimizeSpeedUsesNearestNeighbor verifies that the SVG
+// 1.1 optimizeSpeed hint selects nearest-neighbor rather than bilinear sampling.
+func TestSVGImageRenderingOptimizeSpeedUsesNearestNeighbor(t *testing.T) {
+	source := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	source.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	source.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+	source.SetRGBA(0, 1, color.RGBA{G: 255, A: 255})
+	source.SetRGBA(1, 1, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, source); err != nil { t.Fatal(err) }
+	uri := "data:image/png;base64," + base64.StdEncoding.EncodeToString(encoded.Bytes())
+	render := func(t *testing.T, imageAttrs, wrapper string) *image.RGBA {
+		t.Helper()
+		markup := "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\">" +
+			wrapper + "<image x=\"0\" y=\"0\" width=\"4\" height=\"4\" preserveAspectRatio=\"none\" " +
+			imageAttrs + " href=\"" + uri + "\"/>"
+		if wrapper != "" { markup += "</g>" }
+		markup += "</svg>"
+		img, err := Render([]byte(markup), Options{Width: 4, Height: 4})
+		if err != nil { t.Fatalf("Render() error = %v", err) }
+		return img
+	}
+	want := color.NRGBA{R: 255, A: 255}
+	cases := []struct { name, imageAttrs, wrapper string }{
+		{name: "presentation attribute", imageAttrs: "image-rendering=\"optimizeSpeed\""},
+		{name: "inline style", imageAttrs: "style=\"image-rendering: optimizeSpeed\""},
+		{name: "inherited from group", wrapper: "<g image-rendering=\"optimizeSpeed\">"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			img := render(t, tc.imageAttrs, tc.wrapper)
+			got := color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
+			if got != want { t.Fatalf("optimizeSpeed pixel = %#v, want nearest source pixel %#v", got, want) }
+		})
+	}
+	quality := render(t, "image-rendering=\"optimizeQuality\"", "")
+	auto := render(t, "", "")
+	for name, img := range map[string]*image.RGBA{"optimizeQuality": quality, "auto": auto} {
+		got := color.NRGBAModel.Convert(img.At(1, 0)).(color.NRGBA)
+		if got.R == 255 && got.B == 0 { t.Fatalf("%s unexpectedly used nearest-neighbor sampling: %#v", name, got) }
+		if got.R == 0 || got.B == 0 { t.Fatalf("%s did not use bilinear interpolation: %#v", name, got) }
+	}
+}
+
+// TestNearestNeighborImageColorUsesAbsoluteBoundsAndClampsCoordinates keeps
+// nearest-neighbor sampling aligned with expanded SVG raster origins.
+func TestNearestNeighborImageColorUsesAbsoluteBoundsAndClampsCoordinates(t *testing.T) {
+	src := image.NewRGBA(image.Rect(-2, 3, 0, 5))
+	src.SetRGBA(-2, 3, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(-1, 3, color.RGBA{B: 255, A: 255})
+	src.SetRGBA(-2, 4, color.RGBA{G: 255, A: 255})
+	src.SetRGBA(-1, 4, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	cases := []struct { x, y float64; want color.RGBA }{
+		{x: -1.6, y: 3.2, want: color.RGBA{R: 255, A: 255}},
+		{x: -0.6, y: 3.2, want: color.RGBA{B: 255, A: 255}},
+		{x: -100, y: 100, want: color.RGBA{R: 255, G: 255, B: 255, A: 255}},
+	}
+	for _, tc := range cases {
+		got := color.RGBAModel.Convert(nearestNeighborImageColor(src, tc.x, tc.y)).(color.RGBA)
+		if got != tc.want { t.Errorf("nearestNeighborImageColor(%v,%v) = %#v, want %#v", tc.x, tc.y, got, tc.want) }
+	}
+}
