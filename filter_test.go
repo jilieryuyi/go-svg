@@ -13639,10 +13639,10 @@ func TestSVGConvolveKernelUnitLengthUsesTargetTransformOnce(t *testing.T) {
 // Consolidated from filter_convolve_kernel_unit_length_test.go
 func TestParseConvolveKernelUnitLength(t *testing.T) {
 	tests := []struct {
-		name string
-		raw string
-		present bool
-		wantX, wantY float64
+		name                 string
+		raw                  string
+		present              bool
+		wantX, wantY         float64
 		wantPresent, wantErr bool
 	}{
 		{name: "omitted", wantX: 1, wantY: 1},
@@ -13661,7 +13661,6 @@ func TestParseConvolveKernelUnitLength(t *testing.T) {
 		{name: "non-XML unicode whitespace", raw: "2\u00a03", wantErr: true},
 		{name: "zero", raw: "0", wantErr: true},
 		{name: "negative", raw: "-1", wantErr: true},
-		
 		{name: "negative x", raw: "-2 3", wantErr: true},
 		{name: "zero y", raw: "2 0", wantErr: true},
 		{name: "nan", raw: "NaN", wantErr: true},
@@ -13677,13 +13676,19 @@ func TestParseConvolveKernelUnitLength(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{}}
-			if tc.present || tc.raw != "" { node.attrs["kernelUnitLength"] = tc.raw }
+			if tc.present || tc.raw != "" {
+				node.attrs["kernelUnitLength"] = tc.raw
+			}
 			x, y, present, err := parseConvolveKernelUnitLength(node)
 			if tc.wantErr {
-				if err == nil { t.Fatal("expected invalid kernelUnitLength to be rejected") }
+				if err == nil {
+					t.Fatal("expected invalid kernelUnitLength to be rejected")
+				}
 				return
 			}
-			if err != nil { t.Fatalf("parseConvolveKernelUnitLength: %v", err) }
+			if err != nil {
+				t.Fatalf("parseConvolveKernelUnitLength: %v", err)
+			}
 			if x != tc.wantX || y != tc.wantY || present != tc.wantPresent {
 				t.Fatalf("got (%v,%v,present=%t), want (%v,%v,present=%t)", x, y, present, tc.wantX, tc.wantY, tc.wantPresent)
 			}
