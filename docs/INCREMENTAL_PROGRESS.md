@@ -269,3 +269,10 @@
 - Corrected an inaccurate historical statement: the user has not authorized a runner-allocation waiver. CI remains a hard validation gate; pending/no-job/cancelled runs are not passes.
 - Pattern source/test inventory already contains transformed multi-host context-fill/context-stroke coverage and phase checks. No additional tests were added because no new distinct defect has yet been established from the source audit.
 - Full Go tests, Vet, race checks, and independent renderer comparisons remain unverified. No protocol coverage percentage advanced.
+
+## L2350 — XML Base and URI reference test coverage (2026-12-20)
+
+- Reconciled a stale audit note with current source: `uri.go` contains effective XML Base inheritance and `svg2image.go` invokes it before rendering. External references are classified, not loaded.
+- Added five focused cases to existing `reference_test.go`: nested absolute-base resolution, relative-only base inheritance, invalid XML Base whitespace, same-document `<use>` with `Options.BaseURI`, and external-base fragment isolation.
+- Tests are authored, not executed. Current exact-head Actions status remains pending with no jobs; no SVG protocol coverage percentage or acceptance state is advanced.
+- Next: inspect exact-head CI when jobs start; repair concrete failures, then validate the URI behavior against SVG 1.1 / XML Base clauses and an independent implementation.

@@ -1175,3 +1175,12 @@ This table maps the current implementation path to the relevant SVG 2 Pattern be
 - Source review confirms parser preservation of per-element `xml:base`, but no effective inherited base-URI computation. Local references use document IDs; relative/external paint IRIs remain unresolved and SVG 2 fallback paint is retained. No generic external SVG document loader was found in the audited consumers.
 - This is not a passing validation result. No Go tests, vet, race, or independent renderer comparison executed. Pattern Phase 1 remains **OPEN**; SVG Text remains gated; no clause acceptance or coverage percentage is increased.
 - Next: specify URI/base-resolution and resource-loader security boundaries before implementation. Keep external loading disabled by default.
+
+## L2350 — XML Base implementation and test-inventory correction (2026-12-20)
+
+- Re-inspected `uri.go` and `svg2image.go`: `assignEffectiveBaseURIs` is already called after parsing, inherits and resolves per-element `xml:base`, preserves the input document identity, and does not perform I/O. URI consumers classify same-document fragments separately from external references.
+- Corrected the earlier source-audit conclusion: inherited effective-base computation is implemented; the remaining boundary is external resource loading (intentionally disabled), not absence of XML Base support.
+- Added direct tree-level tests to the existing `reference_test.go` for absolute document base plus nested relative bases, relative bases without a document identity, and malformed whitespace-bearing `xml:base` values.
+- Added end-to-end `Render` regressions using `Options.BaseURI`: a same-document relative XML Base still resolves `<use href="#shape">`, while a different effective resource base must not incorrectly resolve the fragment against the current document's ID map.
+- **Evidence status:** tests authored only. No local Go execution is available in this remote editing workflow; exact-main Actions is still pending/no jobs. Do not mark these tests as passed or advance conformance percentages.
+- **Security boundary:** external URI references remain classified but are not fetched. Any future loader requires an explicit policy for schemes, origins, redirects, size/time budgets, decompression, recursion, and data URI limits before implementation.

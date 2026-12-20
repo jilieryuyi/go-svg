@@ -356,3 +356,10 @@
 - Corrected the validation record: the user has not authorized a CI waiver. Runner allocation / queued status is not a passing result and is not waived; keep the CI release gate active.
 - Pattern acceptance remains open. Source-level regression inventory is extensive, including transformed multi-host Marker context-paint cases, but the required executed test, Vet, and independent-renderer evidence is still absent.
 - Do not create repeated documentation-only commits merely to force workflow restarts; monitor the existing exact-SHA run and proceed with code changes only when there is a concrete implementation gap or reproducible failure.
+
+## L2350 — XML Base and URI reference coverage increment (2026-12-20)
+
+- Source review verified `assignEffectiveBaseURIs` is wired into `Render` after XML parsing. It computes inherited relative/absolute `xml:base` values and retains `documentBaseURI`; URI consumers avoid treating a fragment as local when its effective resource identity differs from the current document.
+- Added tree-level and public-Render tests in the existing `reference_test.go` for nested relative base resolution, standalone relative bases, invalid whitespace, same-document `<use>` resolution, and fail-closed behavior when `xml:base` points to another resource.
+- This increment adds regression source only; no local execution, CI pass, or independent-renderer result is claimed. The exact-main CI gate remains open.
+- External resource fetching remains deliberately unsupported. Do not implement a loader until its scheme/origin/redirect policy, recursion limits, byte and decompression budgets, and failure semantics are specified.

@@ -1148,3 +1148,49 @@ func TestSVGReferenceWhitespaceContexts(t *testing.T) {
 		t.Fatalf("quoted CSS URL fragment was altered: %q", got)
 	}
 }
+
+// XML Base is computed for the complete element tree before URI consumers run.
+// Keep these checks beside the existing URI identity/reference tests.
+func TestAssignEffectiveBaseURIsResolvesAndInheritsRelativeValues(t *testing.T) {
+	source := "<svg xmlns=\"http://www.w3.org/2000/svg\" xml:base=\"../assets/\"><g xml:base=\"../shared/\"><rect id=\"target\"/></g></svg>"
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
+	documentBase, err := parseDocumentBaseURI("https://example.test/docs/main.svg")
+	if err != nil { t.Fatal(err) }
+	if err := assignEffectiveBaseURIs(root, documentBase); err != nil { t.Fatalf("assignEffectiveBaseURIs() error = %v", err) }
+	if got, want := root.effectiveBaseURI, "https://example.test/assets/"; got != want { t.Fatalf("root effective base = %q, want %q", got, want) }
+	group := root.children[0]
+	if got, want := group.effectiveBaseURI, "https://example.test/shared/"; got != want { t.Fatalf("group effective base = %q, want %q", got, want) }
+	if got, want := group.children[0].effectiveBaseURI, group.effectiveBaseURI; got != want { t.Fatalf("inherited child base = %q, want %q", got, want) }
+	if got, want := root.documentBaseURI, "https://example.test/docs/main.svg"; got != want { t.Fatalf("document identity = %q, want %q", got, want) }
+}
+
+func TestAssignEffectiveBaseURIsKeepsRelativeBaseWithoutDocumentIdentity(t *testing.T) {
+	root, err := parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\" xml:base=\"assets/\"><g xml:base=\"../shared/\"/></svg>"))
+	if err != nil { t.Fatal(err) }
+	if err := assignEffectiveBaseURIs(root, nil); err != nil { t.Fatalf("assignEffectiveBaseURIs() error = %v", err) }
+	if got, want := root.effectiveBaseURI, "assets/"; got != want { t.Fatalf("root effective base = %q, want %q", got, want) }
+	if got, want := root.children[0].effectiveBaseURI, "shared/"; got != want { t.Fatalf("child effective base = %q, want %q", got, want) }
+	if root.documentBaseURI != "" { t.Fatalf("document identity without BaseURI = %q, want empty", root.documentBaseURI) }
+}
+
+func TestAssignEffectiveBaseURIsRejectsWhitespaceInXMLBase(t *testing.T) {
+	root, err := parseSVG(strings.NewReader("<svg xmlns=\"http://www.w3.org/2000/svg\" xml:base=\"assets/ bad/\"/>"))
+	if err != nil { t.Fatal(err) }
+	if err := assignEffectiveBaseURIs(root, nil); err == nil { t.Fatal("assignEffectiveBaseURIs() accepted XML Base containing whitespace") }
+}
+
+func TestRenderUsesBaseURIAndXMLBaseForSameDocumentReferences(t *testing.T) {
+	source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\" xml:base=\"main.svg\"><defs><rect id=\"shape\" width=\"4\" height=\"4\" fill=\"red\"/></defs><use href=\"#shape\"/></svg>")
+	img, err := Render(source, Options{Width: 4, Height: 4, BaseURI: "https://example.test/docs/main.svg"})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+	if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 { t.Fatalf("same-document use pixel = %#v, want opaque red", got) }
+}
+
+func TestRenderDoesNotTreatXMLBaseRelativeFragmentAsLocalDocument(t *testing.T) {
+	source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\" xml:base=\"assets/\"><defs><rect id=\"shape\" width=\"4\" height=\"4\" fill=\"red\"/></defs><use href=\"#shape\"/></svg>")
+	img, err := Render(source, Options{Width: 4, Height: 4, BaseURI: "https://example.test/docs/main.svg"})
+	if err != nil { t.Fatalf("Render() error = %v", err) }
+	if got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA); got.A != 0 { t.Fatalf("reference under a different XML Base document painted locally: %#v", got) }
+}
