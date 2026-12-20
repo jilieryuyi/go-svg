@@ -750,3 +750,13 @@
 - Fixed `computedPreserveAspectRatio`: SVG 2 §8.7 defines this as an XML attribute, not a CSS presentation property. It now reads the actual attribute, validates it, and falls back to the initial value when absent/invalid. Added grouped regression cases in `viewbox_parser_test.go` proving that CSS declarations with the same spelling do not override it. Commits `f79d757`, `5dbde8d`.
 - Run #18504 for pre-fix HEAD `3296276` was still running Test at latest poll. Exact current HEAD `5dbde8d` Run #18509 is pending with no assigned jobs; #18508 was cancelled while pending after the subsequent test push. No local Go execution is available here; formatting, compile, full test/vet, race/budget, and independent-renderer acceptance remain unverified.
 - Next: inspect the exact current HEAD CI, quantify the impact of the attribute fix, then continue one reproducible failure root at a time. Keep related cases in the existing module test files.
+
+
+## 2026-12-20 — SVG 2 preserveAspectRatio conformance test correction
+
+- Run #18510 for `129beb5`: Test FAIL, Vet PASS, 3,881 failure headings. The log confirms several old tests asserted that `preserveAspectRatio` is CSS-cascaded/inherited; that is incompatible with SVG 2 §8.7's XML-attribute definition.
+- Replaced the contradictory CSS cascade/inheritance test block in the existing `engine_viewport_test.go` with focused root/nested attribute behavior, CSS-declaration isolation, invalid-attribute initial fallback, and SVG 2 parser-boundary tests. Kept the separate nested viewport default/sibling-isolation and overflow tests. Added no new test files.
+- Updated helper comment in `engine.go` to state that `preserveAspectRatio` is not a CSS property.
+- Commits: `eddfece` (test correction), `a864d33` (comment). Run #18511 was queued for `eddfece` at inspection; exact latest commit verification remains pending because the comment/docs commits are newer.
+- W3C SVG 2 §8.7 confirms the attribute grammar and scope. SVG 2 clipping paths use paths, text, and basic shapes; nested `svg` children in ClipPath tests require spec reconciliation, not a casual broadening of the accepted child list.
+- P0 remains open; do not report coverage as 100%. Next: poll exact-head CI, isolate remaining Background/Filter, Marker, ClipPath, and Viewport failure clusters, then fix one root cause at a time.
