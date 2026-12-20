@@ -55476,7 +55476,7 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesPreviousPrimitive(t 
 				<defs>
 					<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
 						x="0" y="0" width="8" height="4">
-						<feFlood x="0" y="0" width="8" height="4" flood-color="red"/>
+						<feFlood x="0" y="0" width="8" height="4" flood-color="blue"/>
 						` + tc.primitive + `
 					</filter>
 				</defs>
