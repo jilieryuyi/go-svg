@@ -153,3 +153,12 @@
 - Commit: `74713d821c63597695f1b045f358947ec574c5ff`. No new test file.
 - **Status:** regression authored; exact-HEAD CI is not verified. Run #18182 for the prior HEAD was cancelled and returned no jobs; the new HEAD's run must be checked independently.
 - **Next:** investigate the repeated Actions cancellation/runner availability; once executable, run Test and Vet on this exact HEAD. Then compare percentage behavior with an independent renderer and continue radial zero-radius/focal-circle edition-specific cases.
+
+
+## L2327 — Exercise parsed zero-radius radial-gradient boundaries (2026-12-20)
+
+- Added `TestParsedZeroRadiusRadialGradientBoundary` to the existing `gradient_test.go`, exercising real SVG parsing for `r="0" fr="0"` and `r="0" fr=".1"`.
+- The regression checks that a zero-radius/zero-focal-radius gradient paints the final stop (including its alpha), while a positive focal circle larger than the zero end radius produces no paint.
+- Commit: `6499811a62c17ba96a3d74a532e1b8160060e5c3`. No new test file.
+- **Status:** test authored; execution remains unverified pending an available CI runner. Run #18184 for the preceding main HEAD was pending with no jobs reported.
+- **Next:** verify this exact HEAD with Go Test/Vet; then inspect radial-gradient negative/zero behavior and SVG 1.1 versus SVG 2 wording against normative sources. Do not infer conformance from tests alone.
