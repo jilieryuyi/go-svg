@@ -16173,3 +16173,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Updated regression operations so the selected secondary result's color is observable: white-source multiply for feBlend and arithmetic `k3=1` for feComposite. Displacement comparisons now use whole-image buffers to avoid false failures on shared transparent pixels.
 - Actions comparison against earlier baseline run #18582 shows the large general suite failure pattern substantially predates this patch (3,569 vs 3,566 failed entries; 3,560 common test names). Exact-head execution remains pending; no conformance acceptance implied.
+
+
+## 2026-12-21 — Displacement test compile repair
+
+- Restored the `differsFromPrevious` variable used by the omitted-input SourceGraphic-vs-previous assertion after changing NBSP comparisons to full-image buffer equality.
+- The intermediate exact-head build failed; this repair requires fresh CI before runtime claims.

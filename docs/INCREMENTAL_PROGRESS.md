@@ -1046,3 +1046,9 @@
 - CI #18611 exposed two weaknesses in the just-added NBSP assertions: the blend fixture used red SourceGraphic with multiply, making blue/lime/red secondary inputs collapse to the same output; the composite fixture used `operator=out`, which observes alpha rather than secondary RGB. The displacement assertion also compared each pixel independently, so shared transparent pixels caused false failures.
 - Updated the blend target to white and the composite primitive to arithmetic with `k3=1`, so the selected secondary result's color is observable. Displacement now compares complete pixel buffers against independent expected/first/previous renders.
 - This is a test-oracle correction, not proof of parser correctness. The full suite has a large pre-existing failure baseline: run #18582 (before these Filter identifier edits) reported 3,569 failed test/subtest entries; #18611 reported 3,566, with 3,560 common names. Exact-head validation remains pending.
+
+
+## L2480 — Restore displacement fixture state after oracle rewrite (2026-12-21)
+
+- Exact run #18615 caught a compile error: the displacement test still used `differsFromPrevious` in its omitted-input comparison after the earlier rewrite removed its declaration. Restored the boolean immediately before that comparison.
+- This was a test-only compile regression, now fixed in `filter_test.go`. Re-run exact-head CI; prior broad failure comparison remains documented in L2479.

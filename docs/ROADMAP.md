@@ -1389,3 +1389,9 @@
 - CI showed the previous blend/composite operations did not make secondary input color observable, and per-pixel displacement comparisons rejected pixels that were identically transparent across references.
 - Blend now uses white SourceGraphic with multiply; composite uses arithmetic `k3=1`; displacement compares full pixel buffers. These make the named-result oracle meaningful.
 - Full-suite failures substantially predate this slice: #18582 had 3,569 failures and #18611 had 3,566, with 3,560 common test names. Exact-head CI and focused tests remain required.
+
+
+## L2480 — Displacement regression compile fix
+
+- Restored the `differsFromPrevious` accumulator still required by the omitted-`in2` SourceGraphic assertion after the NBSP comparison was rewritten to compare full buffers.
+- The prior exact-head run #18615 failed at compile time; the corrected commit needs a fresh Test/Vet run.

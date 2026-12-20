@@ -243,3 +243,9 @@ cause. Diagnose each against the exact source and failing assertion before editi
 
 - Corrected test design: blend uses white SourceGraphic so multiply exposes the secondary color; composite uses arithmetic `k3=1` so output exposes the second input; displacement compares complete buffers rather than requiring every pixel to differ.
 - Compared failing Actions logs: baseline run #18582 on earlier SHA `d11e203...` reported 3,569 failing test/subtest entries; #18611 on `fac3d10...` reported 3,566, with 3,560 common failure names. Thus the broad suite failure is largely pre-existing, while the new NBSP tests had oracle defects that are now corrected. Do not mark the suite green; exact-head run is still required.
+
+
+## 2026-12-21 — Fix test compile error from displacement oracle rewrite
+
+- Run #18615 stopped at compile time because the rewritten displacement test retained a later `differsFromPrevious` assertion but lost its variable declaration. Restored the declaration.
+- This was introduced by the test-oracle edit, not a production-code failure. Await exact-head CI to continue diagnosing test behavior.
