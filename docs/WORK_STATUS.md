@@ -673,3 +673,10 @@ Last updated: 2026-12-20
 - Run #18547's first failure reported alpha at device pixel (3,1), but inverse mapping places that pixel center on the nested SVG target rectangle's local x=0 boundary. It was not a valid interior-target/outside-region sample, so antialiasing made the zero-alpha expectation ambiguous.
 - Updated the existing background_test.go sample to (2,3), which is inside the target geometry and outside the explicit transformed Background region; retained (4,3) as another outside-region sample.
 - Commit 48a88c3d38a368eefa2f01468d28c461ea53ce92. Test execution remains unverified; this does not establish a renderer fix or increase SVG protocol coverage.
+
+
+## 2026-12-21 — Marker reference coordinate point-unit conversion
+
+- Run #18548 failed the existing marker unit regression: 72pt resolved to 72 instead of 96 CSS px. Source inspection found integer constant division in the scale table (`96/72`), so the scale became 1 before conversion to float64.
+- Changed the expression to `96.0/72.0` in marker.go. Existing marker_test.go already asserts 72pt → 96; no new test file.
+- Commit 011d560ab355747196900845a1a0302c60b4dcca. Test execution and exact-head CI are pending. Other Background/Filter/Pattern/Marker/Viewport/Use failures remain separate work; this one-line correction does not resolve or explain the entire 3,602-entry failure set.
