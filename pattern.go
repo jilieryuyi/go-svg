@@ -842,8 +842,6 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	// Pattern transforms operate in the current user coordinate system at
 	// reference time. For objectBoundingBox patternUnits, map normalized tile
 	// coordinates into that user space only after applying patternTransform.
-	// The Pattern has no own geometry box, so transform-origin percentages use
-	// the referencing graphics element's bounds.
 	// patternTransform is post-multiplied to the implicit coordinate
 	// conversion (SVG 2, Paint Servers). With column-vector affine matrices,
 	// this is objectBox * patternTransform, not the reverse.
@@ -854,10 +852,23 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	}
 	local, originErr := multiplyFiniteMatrices(local, p.transform)
 	if originErr != nil { return fail() }
-	// CSS Transforms defines the Pattern reference box through patternUnits;
-	// in the current paint pipeline the referencing element's bounds are the
-	// concrete user-space box used to resolve relative transform-origin.
-	originX, originY, originErr := parseTransformOrigin(p.transformOrigin, bounds,
+	// CSS Transforms §6 makes the Pattern reference box depend on
+	// patternUnits. For objectBoundingBox it is the referencing object's
+	// bounds; for userSpaceOnUse it is the active SVG viewport (the same
+	// coordinate space used for percentage Pattern coordinates). The Pattern
+	// itself has no geometry box.
+	originReference := bounds
+	if p.units == "userSpaceOnUse" && p.budget != nil &&
+		finiteMatrixValue(p.budget.viewportWidth) && p.budget.viewportWidth > 0 &&
+		finiteMatrixValue(p.budget.viewportHeight) && p.budget.viewportHeight > 0 &&
+		finiteMatrixValue(p.budget.viewportOriginX) && finiteMatrixValue(p.budget.viewportOriginY) {
+		originReference = floatBounds{
+			minX: p.budget.viewportOriginX, minY: p.budget.viewportOriginY,
+			maxX: p.budget.viewportOriginX + p.budget.viewportWidth,
+			maxY: p.budget.viewportOriginY + p.budget.viewportHeight, valid: true,
+		}
+	}
+	originX, originY, originErr := parseTransformOrigin(p.transformOrigin, originReference,
 		p.contentStyle.fontSize, p.contentStyle.rootFontSize)
 	if originErr != nil {
 		originX, originY = bounds.minX, bounds.minY
