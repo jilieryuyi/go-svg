@@ -9,6 +9,19 @@ import (
 
 const maxSVGTransformFunctions = 4096
 
+// parseSVGTransformOrCSS accepts the SVG transform-list grammar as well as the
+// two-dimensional CSS transform subset used by SVG 2 presentation properties.
+// CSS syntax is attempted first so angle and length units such as deg and px
+// are not incorrectly sent to the unitless SVG number parser. The SVG parser
+// remains the compatibility path for legacy attribute forms such as
+// translate(10 20) and rotate(45).
+func parseSVGTransformOrCSS(src string) (matrix, error) {
+	if css, err := parseCSSPatternTransform(src); err == nil {
+		return css, nil
+	}
+	return parseTransformList(src)
+}
+
 func parseTransformList(src string) (matrix, error) {
 	result := identity()
 	i := 0
@@ -442,7 +455,7 @@ func resolveSVGTransform(rawTransform, rawOrigin, rawBox string, ctx svgTransfor
 	transform := identity()
 	var err error
 	if strings.TrimSpace(rawTransform) != "" {
-		transform, err = parseTransformList(rawTransform)
+		transform, err = parseSVGTransformOrCSS(rawTransform)
 		if err != nil { return matrix{}, err }
 	}
 	kind, err := parseSVGTransformBox(rawBox)
