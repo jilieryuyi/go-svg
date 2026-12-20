@@ -470,3 +470,14 @@ Last updated: 2026-12-20
 - **Validation:** regression authored and committed; gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. No coverage acceptance is increased.
 - **CI:** the new commit has not yet returned an associated push run in the latest query. The prior exact-head run #18038 remains pending with zero jobs exposed. Treat this as an execution/scheduling gap, not a test pass or failure.
 - **Next:** obtain a runner-backed exact-head result. Then continue the SVG 1.1 Filter Effects audit, prioritizing feDisplacementMap scale/channel sampling, affine transform and region clipping boundaries. Keep related cases in filter_test.go.
+
+
+## 2026-12-20 — L2278 correction: in2 inherits the common in default rule
+
+- Normative re-check of Filter Effects Module Level 1 §9.2 confirmed that in2 is explicitly defined by reference to the common in attribute. Therefore an omitted in2 uses SourceGraphic only on the first active primitive; on subsequent primitives it uses the preceding primitive result. It is not unconditionally SourceGraphic.
+- Corrected the earlier L2276/L2277 assumption. feBlend, feComposite, and feDisplacementMap now initialize omitted in2 from invocation.current; the dependency planner now marks the in2 edge as defaultPrevious, matching execution and region analysis.
+- Corrected the grouped public-Render tests in filter_test.go: blend/composite now assert the preceding-result default, and displacement map compares omitted in2 with the explicitly named preceding result while proving the fixture differs from SourceGraphic. The first-primitive omitted-in2 regression remains valid.
+- Commits: source 621a51240ddb7b71e2d96befe14581a2915568c8; test correction 0ee3bf66eb3a8b9e75acc30694e3d8e872ce9d51; blend-oracle correction 3359e13118e36cffbcb01680dd496630239743b8.
+- **Validation:** source/test changes are committed; gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. No conformance acceptance or verified coverage percentage is claimed.
+- **CI:** earlier exact-head runs #18038–#18042 were cancelled before jobs started; check the newest head's run #18043/#18044 and require actual job logs before marking validation complete.
+- **Next:** obtain a runner-backed exact-head result; then continue the clause-by-clause Filter Effects audit with the same distinction between first and subsequent primitive defaults.
