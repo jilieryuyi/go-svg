@@ -4343,3 +4343,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 - L2301 follow-up: extended the same grouped `TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs` matrix with a half-opacity FillPaint case (expected alpha 128); no additional test file. Source-level expected opacity comes from computed `fill-opacity` and is retained when painting the infinite input.
 - CI reconciliation: prior Actions run #18113 (ID `50588085412`) has now completed as **cancelled**; its only test job was cancelled before steps/logs were exposed. A new run has not been returned for the current test commit `385f3c66`. This is not a test failure or a pass. Exact-head execution remains a blocking gate.
+
+## L2302 — Spatial Paint field audit and CI checkpoint (2026-12-20)
+
+- Confirmed that the remaining non-solid FillPaint/StrokePaint fallback still renders only target geometry. Gradient and Pattern paints therefore remain incorrect as infinite filter inputs even though their paint-server coordinate context is already available to normal shape rendering.
+- Recorded the required implementation inputs: computed fill/stroke style, target local geometry bounds, node transform resolved in the active viewport/font/use-instance context, caller transform, and the actual `svgPaint.colorAt` sampler. Sample over filter input pixels with real bounds and transform; do not replace spatial paint with a flat representative color.
+- Pattern's `patternSVGPaint.colorAt` delegates to `sampleWithBounds`, confirming that object bounds and transform are semantically required. Gradient and Pattern test matrix remains open; keep cases grouped in `filter_test.go`.
+- Actions run #18120 (ID `50588287134`) on HEAD `9d06c10b` is pending; the single test job is queued without a runner/steps. No tests, Vet, race checks, or renderer comparison are claimed. No clause acceptance/global coverage increase.
+- Next: implement shared spatial paint-field materialization with exact bounds/transform context; cover objectBoundingBox and userSpaceOnUse Gradient/Pattern, fill/stroke, opacity and transforms; then continue finite/infinite metadata and morphology-to-feTile periodic sampling.
