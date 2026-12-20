@@ -18342,3 +18342,76 @@ func TestNestedPatternPaintFallbackDiscoversPatternDependency(t *testing.T) {
 		t.Fatal("resolved nested Pattern must be discovered and override the explicit fallback paint")
 	}
 }
+
+
+// L2309: Pattern transform uses the CSS cascade, including CSS-wide keywords
+// and custom-property substitution, while patternTransform remains its
+// presentation-attribute fallback.
+func TestPatternTransformUsesComputedCSSCascade(t *testing.T) {
+	tests := []struct {
+		name, stylesheet, inlineStyle, patternTransform string
+		wantTranslated bool
+	}{
+		{
+			name: "stylesheet overrides presentation attribute",
+			stylesheet: `pattern { transform: translate(2px, 0px); }`,
+			patternTransform: "translate(0 0)",
+			wantTranslated: true,
+		},
+		{
+			name: "important stylesheet overrides normal inline style",
+			stylesheet: `pattern { transform: translate(2px, 0px) !important; }`,
+			inlineStyle: "transform: translate(0px, 0px)",
+			patternTransform: "translate(0 0)",
+			wantTranslated: true,
+		},
+		{
+			name: "inline style overrides normal stylesheet",
+			stylesheet: `pattern { transform: translate(0px, 0px); }`,
+			inlineStyle: "transform: translate(2px, 0px)",
+			patternTransform: "translate(0 0)",
+			wantTranslated: true,
+		},
+		{
+			name: "initial resets presentation attribute",
+			stylesheet: `pattern { transform: initial; }`,
+			patternTransform: "translate(2 0)",
+		},
+		{
+			name: "invalid custom property computes to none",
+			stylesheet: `:root { --pattern-shift: not-a-transform; } pattern { transform: var(--pattern-shift); }`,
+			patternTransform: "translate(2 0)",
+		},
+		{
+			name: "custom property supplies CSS transform",
+			stylesheet: `:root { --pattern-shift: translate(2px, 0px); } pattern { transform: var(--pattern-shift); }`,
+			patternTransform: "translate(0 0)",
+			wantTranslated: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">`
+			if tt.stylesheet != "" {
+				source += `<style>` + tt.stylesheet + `</style>`
+			}
+			source += `<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="` +
+				tt.patternTransform + `" style="` + tt.inlineStyle + `"><rect width="2" height="4" fill="red"/></pattern></defs>` +
+				`<rect width="8" height="4" fill="url(#p)"/></svg>`
+			img, err := Render([]byte(source), Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatalf("Render(Pattern CSS transform cascade): %v", err)
+			}
+			first, shifted := img.RGBAAt(0, 2), img.RGBAAt(2, 2)
+			if tt.wantTranslated {
+				if first.A != 0 || shifted.R < 240 || shifted.A < 240 {
+					t.Fatalf("translated Pattern pixels: first=%#v shifted=%#v, want transparent then opaque red", first, shifted)
+				}
+				return
+			}
+			if first.R < 240 || first.A < 240 || shifted.A != 0 {
+				t.Fatalf("untransformed Pattern pixels: first=%#v shifted=%#v, want opaque red then transparent", first, shifted)
+			}
+		})
+	}
+}

@@ -9,3 +9,12 @@
 
 - Added `TestSVGFilterSpatialPatternCSSCascadeTransform` to the existing `filter_test.go`; stylesheet `transform` takes precedence over the neutral `patternTransform` attribute and shifts the repeating red/blue FillPaint field.
 - Commit `9de4a19af36415fea0e57511b067ac47d9380cfa`; exact-head push lookup returned no run. No local Go execution or successful CI evidence is available; gofmt, compile, test, vet, race/resource checks and renderer parity remain unverified.
+
+
+## L2309 — Pattern computed CSS transform cascade matrix (2026-12-20)
+
+- Extended the existing `pattern_test.go` with `TestPatternTransformUsesComputedCSSCascade`.
+- Six grouped cases cover stylesheet vs presentation attribute, important stylesheet vs inline style, inline vs normal stylesheet, CSS `initial`, invalid custom-property substitution, and valid custom-property substitution.
+- Public rendering assertions verify both the unshifted tile origin and the translated tile location. No new test file.
+- Runtime execution, gofmt, full `go test ./...`, `go vet ./...`, race/resource checks and independent-renderer parity remain unverified until the exact HEAD receives a runner-backed CI result.
+- **Status:** test authored; no conformance percentage advanced.

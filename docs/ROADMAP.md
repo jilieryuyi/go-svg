@@ -9,3 +9,12 @@
 
 - Added a spatial FillPaint regression where stylesheet CSS `transform` overrides the Pattern's `patternTransform` presentation hint, and verifies the translated repeating tile phase outside target geometry.
 - Test commit `9de4a19af36415fea0e57511b067ac47d9380cfa` returned no push Actions run. Test execution remains unverified. Next: contextual paint/opacity, mixed-unit transform combinations and exact-head CI.
+
+
+## L2309 — Pattern computed CSS transform cascade matrix (2026-12-20)
+
+- Added one grouped regression to existing `pattern_test.go` covering stylesheet-over-presentation precedence, important stylesheet-over-inline precedence, inline-over-normal-stylesheet precedence, CSS `initial`, invalid custom-property substitution, and valid custom-property transforms.
+- The assertions sample the tile origin and translated position, so the test exercises the public `Render` path rather than only the transform resolver.
+- No new test file. This commit is intentionally a single checkpoint across test and progress documents to avoid producing several competing Actions runs.
+- **Status:** authored and committed; exact-HEAD execution is pending. No SVG protocol acceptance percentage is advanced.
+- **Next:** obtain exact-HEAD Go Test/Vet results; then cover explicit `inherit` and href-derived Pattern transform behavior, followed by transform-origin/transform-box applicability and mixed-unit filter paint combinations.
