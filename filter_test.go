@@ -56268,3 +56268,59 @@ func TestSVGFilterSpatialPatternPaintRepeatsAcrossFilterRegion(t *testing.T) {
 		}
 	}
 }
+
+
+// L2305: radial objectBoundingBox gradients remain spatial when materialized
+// as FillPaint outside the filtered element's geometric coverage.
+func TestSVGFilterSpatialRadialGradientPaintField(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<defs>
+			<radialGradient id="g" cx="50%" cy="50%" r="50%">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</radialGradient>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"
+				primitiveUnits="userSpaceOnUse"><feOffset in="FillPaint" dx="0" dy="0"/></filter>
+		</defs>
+		<rect x="5" y="5" width="2" height="2" fill="url(#g)" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	center, outside := img.RGBAAt(6, 6), img.RGBAAt(1, 6)
+	if center.A == 0 || outside.A == 0 {
+		t.Fatalf("radial FillPaint missing across filter region: center=%#v outside=%#v", center, outside)
+	}
+	if center.R <= center.B || outside.B <= outside.R {
+		t.Fatalf("radial FillPaint lost objectBoundingBox sampling: center=%#v outside=%#v, want red center and blue exterior", center, outside)
+	}
+}
+
+// L2305: gradientTransform and reflect spread are applied before the spatial
+// paint field is exposed to filter primitives.
+func TestSVGFilterSpatialGradientTransformAndReflectSpread(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
+		<defs>
+			<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="4" y2="0"
+				gradientTransform="translate(2 0)" spreadMethod="reflect">
+				<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</linearGradient>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="8"
+				primitiveUnits="userSpaceOnUse"><feOffset in="FillPaint" dx="0" dy="0"/></filter>
+		</defs>
+		<rect x="7" y="3" width="2" height="2" fill="url(#g)" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 16, Height: 8})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	start, reflected, nextCycle := img.RGBAAt(3, 4), img.RGBAAt(7, 4), img.RGBAAt(11, 4)
+	for x, got := range map[int]color.RGBA{3: start, 7: reflected, 11: nextCycle} {
+		if got.A == 0 {
+			t.Fatalf("gradient FillPaint at x=%d = %#v, want paint across filter region", x, got)
+		}
+	}
+	if start.R <= start.B || reflected.B <= reflected.R || nextCycle.R <= nextCycle.B {
+		t.Fatalf("gradientTransform/reflect sampling mismatch: start=%#v reflected=%#v nextCycle=%#v", start, reflected, nextCycle)
+	}
+}
