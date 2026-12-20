@@ -124,7 +124,7 @@ func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) c
 // trimGradientSVGWhitespace applies the XML/SVG whitespace set to gradient
 // attribute tokens. Unicode whitespace such as NBSP is not SVG comma-wsp.
 func trimGradientSVGWhitespace(value string) string {
-	return strings.Trim(value, " \\t\\r\\n")
+	return strings.Trim(value, " \t\r\n")
 }
 
 func parseGradientPercentageValue(raw string) (float64, bool) {
