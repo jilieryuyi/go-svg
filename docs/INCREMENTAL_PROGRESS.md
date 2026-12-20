@@ -824,3 +824,9 @@
 
 - Fixed nil-ID-index handling in nodeGeometryBoundsWithViewport: standalone geometry queries now index IDs from the supplied subtree, allowing nested <use> references to resolve; recursive queries reuse the same index and explicit caller-provided maps are unchanged.
 - Existing regression cases in engine_viewport_test.go cover use target transforms, viewport mappings, preserveAspectRatio and overflow. Commit e8692264bb3e066be430b9bf0f39037afe74085f on main. Exact-head CI pending; other rendering clusters remain open.
+
+
+## L2445 — SVG 2 group content in clipPath (2026-12-21)
+
+- Added SVG 2 <g> as supported clipPath subtree content. This unlocks inherited clip-rule, local descendant overrides, and nested clip-path composition through normal group rendering. Kept direct <use> reference validation unchanged.
+- Existing grouped tests in clip_test.go exercise the three behaviors. Commit 8a4e91aed39254e2015901310b1180e6bdf84bb9 on main. CI pending.
