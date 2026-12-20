@@ -1025,3 +1025,10 @@
 - Follow-up audit found two remaining input-name consumers after L2475: invocation `lookup()` and `feMergeNode` runtime/dependency handling. Replaced Unicode-wide trimming there and in Filter tile input-region resolution. Filter `result` names now use the same XML whitespace boundary when building and publishing named-result mappings.
 - Strengthened grouped public-render regressions: the fixture creates an NBSP-named result distinct from a later `previous` result. `in2=NBSP` must resolve the NBSP-named result, not CURRENT; ordinary XML whitespace still selects SourceGraphic. Cases remain in `filter_test.go` for blend/composite/displacement.
 - **Status:** source and regression committed on `main`; exact-head Test/Vet remain pending. This is not a completed SVG Filter clause.
+
+
+## L2477 — Make NBSP Filter identifier regression discriminating (2026-12-21)
+
+- Review found the prior NBSP fixture's ` ` and `first` results both painted blue, so matching `first` did not independently prove which named result was selected.
+- Changed the fixture so NBSP and `expected` paint blue, `first` paints red, and `previous` paints lime. Assertions now require NBSP lookup to match the independent `expected` result and differ from both `first` and `previous` for blend/composite and displacement-map paths.
+- Tests remain grouped in `filter_test.go`. Exact-head Test/Vet pending; no protocol acceptance claimed.

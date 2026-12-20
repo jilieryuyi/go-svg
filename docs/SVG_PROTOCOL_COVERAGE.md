@@ -16154,3 +16154,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Extended XML/SVG whitespace handling through Filter invocation lookup, `feMergeNode`, tile input-region selection, and named-result registration/publication.
 - Added a discriminating public-render regression: NBSP is an actual earlier result name, distinct from the later `previous`/CURRENT result. Correct lookup must retrieve that named result.
 - Exact-head Go Test/Vet and independent conformance evidence remain pending; this sub-rule is not yet accepted.
+
+
+## 2026-12-21 — NBSP Filter regression oracle refinement
+
+- The NBSP-named result and the former `first` result previously had identical output, weakening the ability to prove the exact named-result lookup.
+- Updated fixtures to use distinct output colors and a separate `expected` alias. The NBSP input must match `expected`, while differing from `first` and `previous`.
+- Exact-head CI and independent renderer validation remain pending.

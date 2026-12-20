@@ -223,3 +223,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Follow-up review of L2475 found the runtime invocation lookup still used `strings.TrimSpace`; `feMergeNode` and tile-region input handling also retained Unicode-wide trimming. Updated those input consumers and Filter result-name registration/publication to use `trimSVGWhitespace` consistently.
 - Regression fixtures now make the NBSP-named result different from CURRENT/`previous`, proving that runtime lookup preserves the NBSP token rather than merely producing the same fallback pixels.
 - Changes are committed on `main`; exact final-head Test/Vet remain pending. No SVG protocol coverage increase is claimed.
+
+
+## 2026-12-21 — NBSP regression fixture oracle tightened
+
+- Review found the NBSP-named result and `first` fixture result used identical blue output. Although the test excluded fallback to lime CURRENT, it did not distinguish the two named results.
+- Updated blend/composite and displacement fixtures: NBSP and `expected` are blue, `first` is red, and `previous` is lime. Assertions compare against `expected` and reject both `first` and CURRENT.
+- Exact-head Test/Vet pending. This is test-oracle strengthening, not a coverage acceptance.

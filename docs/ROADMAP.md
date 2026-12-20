@@ -1370,3 +1370,9 @@
 - Applied the XML/SVG whitespace trimmer to invocation lookup, `feMergeNode` input handling, tile input-region resolution, and named-result registration/publication. This closes the runtime lookup gap left by L2475.
 - Strengthened tests so NBSP names a distinct earlier result while `previous` names the later CURRENT result; assertions distinguish correct named lookup from accidental trimming.
 - Exact-head Test/Vet pending; no Filter acceptance or overall protocol percentage is advanced.
+
+
+## L2477 — Strengthen Filter NBSP lookup oracle (2026-12-21)
+
+- Made NBSP-named result, `first`, `expected`, and `previous` visually distinguishable. NBSP input must match a separately named expected result and must differ from both the distinct first result and CURRENT/previous.
+- This removes a fixture ambiguity in the prior regression. Exact-head CI pending.
