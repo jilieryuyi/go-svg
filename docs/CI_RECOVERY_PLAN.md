@@ -201,3 +201,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - `filter.go` now routes all three branches through one shared `lookupSecondaryInput`: omitted or whitespace `in2` resolves to SourceGraphic; explicit `in2` still uses the existing invocation-aware lookup. This also keeps BackgroundAlpha/BackgroundImage handling centralized.
 - Commit is on `main`. The previously running #18589 targets an older SHA and cannot validate the fix. Await the exact-commit workflow; do not relax the now-corrected regression assertions.
 - Next: verify exact-head Test and Vet, then return to BackgroundAlpha allocation failure/retry and separately tracked nested scope and geometry defects.
+
+
+## 2026-12-21 — Whitespace-only Filter secondary-input coverage
+
+- Extended the grouped public-render tests so whitespace-only `in2` is compared with explicit `SourceGraphic` for `feBlend`, `feComposite` and `feDisplacementMap`.
+- The displacement fixture uses literal XML whitespace (not a backslash escape); the blend/composite cases compare the rendered pixel buffers. All remain in `filter_test.go`.
+- No production change or expected-pixel relaxation. Exact final HEAD Actions verification is pending. #18593 targets the earlier `fa10c048` SHA and does not include the new whitespace regressions.
