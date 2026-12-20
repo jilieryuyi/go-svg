@@ -11,3 +11,11 @@
 - Added `TestSVGFilterSpatialPatternCSSCascadeTransform` to `filter_test.go`. The Pattern has a neutral `patternTransform` presentation hint while a stylesheet `pattern { transform: translate(2px, 0px) }` supplies the winning CSS transform; the test checks the translated two-color tile phase across the filter's spatial FillPaint field.
 - This records authored coverage only. The exact test commit `9de4a19af36415fea0e57511b067ac47d9380cfa` has no push workflow run returned. No test, compile, vet or renderer-parity success is claimed.
 - Remaining: mixed-unit plus transform combinations, contextual paint, opacity/alpha, actual CI execution and independent renderer comparison.
+
+
+## L2361 — feConvolveMatrix kernelUnitLength XML whitespace boundary (2026-12-20)
+
+- Audited parseConvolveKernelUnitLength: the actual numeric parser already uses SVG whitespace/token parsing, but its empty-value guard used Go's Unicode-aware strings.TrimSpace, unlike adjacent feConvolveMatrix attributes.
+- Aligned the empty-value guard with trimConvolveSVGWhitespace and added grouped parser tests to the existing filter_test.go for NBSP prefix/suffix, inter-value and post-comma NBSP, NBSP-only input, and valid XML whitespace.
+- This locks down rejection behavior; it does not claim a previously accepted non-empty NBSP numeric token (the strict number parser already rejected those).
+- Source/test authored on main; gofmt, go test, go vet and exact-HEAD Actions execution remain unverified. No SVG coverage percentage advanced.

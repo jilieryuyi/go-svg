@@ -440,3 +440,11 @@
 - The two progress-record commits advanced `main` to `1e26560e0904a8ce6de9a737009dcd3017f0f843`. Its Run #18280 (ID `50602696573`) is `pending` with no jobs.
 - Runs #18279, #18278, and #18277 are cancelled; older Run #18274 remains queued with its test job queued. No current-head test/vet logs exist.
 - This entry only reconciles the exact HEAD and CI evidence; protocol implementation and coverage status are unchanged.
+
+
+## L2361 — Filter convolve kernelUnitLength token boundary (2026-12-20)
+
+- Continued P3 Filter Effects audit in the existing filter.go / filter_test.go module files.
+- Standardized the kernelUnitLength empty-token check on SVG/XML whitespace and added grouped positive/negative parser regressions, including NBSP around numbers and valid XML whitespace.
+- The number parser already rejected non-XML whitespace inside non-empty values; this change makes the guard consistent and documents that behavior rather than claiming a newly fixed accepted-token bug.
+- Status: authored, not executed. Exact-head CI remains blocked; no clause acceptance or global coverage percentage is advanced.

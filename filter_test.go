@@ -56427,3 +56427,40 @@ func TestSVGFilterSpatialPatternCSSCascadeTransform(t *testing.T) {
 		}
 	}
 }
+
+
+// TestConvolveKernelUnitLengthUsesSVGWhitespace keeps kernelUnitLength on the
+// SVG number/comma-wsp grammar rather than Go's broader Unicode whitespace set.
+func TestConvolveKernelUnitLengthUsesSVGWhitespace(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		raw  string
+	}{
+		{name: "leading-nbsp", raw: "\u00a01"},
+		{name: "trailing-nbsp", raw: "1\u00a0"},
+		{name: "between-values-nbsp", raw: "1\u00a02"},
+		{name: "after-comma-nbsp", raw: "1,\u00a02"},
+		{name: "only-nbsp", raw: "\u00a0"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, _, specified, err := parseConvolveKernelUnitLength(&svgNode{attrs: map[string]string{"kernelUnitLength": tc.raw}}); err == nil || !specified {
+				t.Fatalf("parseConvolveKernelUnitLength(%q) = specified %v, err %v; want specified invalid value", tc.raw, specified, err)
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name string
+		raw  string
+		wantX, wantY float64
+	}{
+		{name: "xml-whitespace-single-value", raw: " \t1\r\n", wantX: 1, wantY: 1},
+		{name: "xml-whitespace-pair", raw: "\t1,\r2\n", wantX: 1, wantY: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			x, y, specified, err := parseConvolveKernelUnitLength(&svgNode{attrs: map[string]string{"kernelUnitLength": tc.raw}})
+			if err != nil || !specified || x != tc.wantX || y != tc.wantY {
+				t.Fatalf("parseConvolveKernelUnitLength(%q) = (%v, %v, %v, %v), want (%v, %v, true, nil)", tc.raw, x, y, specified, err, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}

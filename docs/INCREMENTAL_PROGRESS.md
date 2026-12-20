@@ -342,3 +342,11 @@
 - Progress-document commits moved main to `1e26560e0904a8ce6de9a737009dcd3017f0f843`; its Run #18280 remains pending with no jobs.
 - Runs #18279/#18278/#18277 were cancelled; older Run #18274 is still queued with its test job queued. No current-head Go Test/Vet execution is established.
 - No feature coverage percentage advanced. The next useful step remains obtaining executable CI logs, not adding unverified implementation.
+
+
+## L2361 — feConvolveMatrix kernelUnitLength whitespace audit (2026-12-20)
+
+- Continued P3 Filter Effects in existing filter.go and filter_test.go; no new test file.
+- Replaced the Unicode-aware empty-token guard with the SVG/XML whitespace helper and added grouped parser tests for NBSP prefix/suffix, between values, after comma, NBSP-only input, and valid XML whitespace.
+- Confirmed by source inspection that parseFilterDeviation already rejects NBSP in non-empty numeric tokens; this is a consistency hardening and regression lock, not a claim that such tokens previously passed.
+- Validation limitation: no gofmt/test/vet or current-head Actions job has executed. Coverage percentages and clause acceptance remain unchanged.

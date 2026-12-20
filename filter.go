@@ -3761,7 +3761,7 @@ func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error
 	if !specified {
 		return 1, 1, false, nil
 	}
-	if strings.TrimSpace(raw) == "" {
+	if trimConvolveSVGWhitespace(raw) == "" {
 		return 0, 0, true, fmt.Errorf("invalid SVG feConvolveMatrix kernelUnitLength")
 	}
 	x, y, err := parseFilterDeviation(raw)
