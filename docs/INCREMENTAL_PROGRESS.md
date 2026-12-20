@@ -116,3 +116,14 @@
 - Run #18167 on `cb773d46` reached Test and Vet, both failing on the same compile error: `stroke_test.go:1024:40: middle index required in 3-index slice`.
 - Fixed the invalid attempted stride slice `baseline.Pix[3::4]` using an explicit `i += 4` loop over RGBA alpha offsets.
 - **Status:** fix committed on `main`; exact-HEAD CI pending.
+
+
+## L2331 — Repair duplicate test declarations and stale BackgroundAlpha fixture (2026-12-20)
+
+- Inspected failed Actions run #18194 (commit `5b22e49c`). Both `go test ./...` and `go vet ./...` stopped at compile time; diagnostics included duplicate test/helper declarations across `engine_viewport_test.go`, `filter_test.go`, `feimage_reference_target_type_test.go`, `marker_test.go`, `nested_test.go`, `paint_test.go`, `stroke_test.go`, `svg2image_test.go`, and `viewbox_parser_test.go`, plus a stale `makeBackgroundAlphaSurface` call passing `*backgroundContext` where the current API requires `*image.RGBA`.
+- Corrected the test inventory on `main`: gave distinct scenarios unique names, removed redundant duplicate declarations (including the duplicate path fuzz target and duplicate CSS math test), renamed the colliding `alphaAt` helper, and passed the actual backdrop surface to the BackgroundAlpha helper. Existing module test files were reused; no new test files or production behavior changes were introduced.
+- Repair commits: `6262fd0b`, `5b2e81df`, `99863c53`, `a1a02173`, `d249eab7`, `7f824389`, `8e355a1e`, `f8e6a22e`, `b66c4620`.
+- Source-level verification after the edits confirms the known within-file duplicate declarations are gone and the stale BackgroundAlpha call is corrected. This is not a Go compile/test pass.
+- Exact latest repair HEAD `b66c46206eb285d483bf67f9af45498629eae24d` has Actions run #18214 (`50593497521`) pending with no jobs assigned at the time of inspection. The preceding run #18194 failed on compile errors; runs #18205–#18213 were cancelled while successive main commits superseded pending validations.
+- **Status:** source repair committed; gofmt, compilation, focused/full tests, vet, race checks, and independent-renderer comparison remain pending. No protocol coverage percentage is advanced.
+- **Next:** allow the exact-HEAD Actions run to acquire a runner; inspect Test and Vet logs. Fix only reproduced diagnostics before resuming the SVG 1.1 clause-by-clause implementation queue.

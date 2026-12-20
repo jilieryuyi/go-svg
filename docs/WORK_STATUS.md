@@ -2,6 +2,17 @@
 
 Last updated: 2026-12-20
 
+## Current main checkpoint — L2331
+
+- Active branch: `main` only. Code/test repair HEAD before this status-document commit: `b66c46206eb285d483bf67f9af45498629eae24d`.
+- Run #18194 exposed real compile blockers: duplicate test declarations/helpers and a stale BackgroundAlpha test call. L2331 records the exact diagnostics and repairs. The nine repair commits are on `main`; existing module test files were reused, and no production behavior was changed.
+- Source reinspection confirms the known duplicate declarations in the affected files were removed/renamed and `background_test.go` now passes the `*image.RGBA` backdrop expected by `makeBackgroundAlphaSurface`.
+- Exact repair HEAD Actions run #18214 (`50593497521`) is pending with no jobs. Runs #18205–#18213 were cancelled while rapid sequential commits superseded queued validations. Run #18194 is a compile failure on an older SHA; its diagnostics are repaired in source but the repair has not yet been executed.
+- gofmt, compilation, focused/full `go test ./...`, `go vet ./...`, race/resource checks, and independent renderer parity are **pending**. No SVG protocol acceptance percentage is increased.
+- Next: wait for #18214 to start; inspect Test and Vet logs and patch only reproduced failures. Keep the validation-first gate before resuming protocol feature work.
+
+## Historical checkpoint notes
+
 ## Current verified checkpoint
 
 - Active branch: `main`; branch inventory currently contains only `main`.
@@ -20,7 +31,7 @@ Last updated: 2026-12-20
 - GitHub Actions failures are temporarily non-blocking at the user's direction. Do not weaken workflows or count skipped/failed CI as passing validation.
 - Never claim runtime, full-suite, or reference-renderer success unless it was actually executed.
 
-## Active priority
+## Historical active-priority checkpoint
 
 **Validation-first gate:** L2193 fixes negative-exponent overflow and L2194 fixes the exact perpendicular boundary. The full L2186–L2198 batch is committed on `main`; L2195 uses exact 90° normalization, and L2196 separately protects the zero-degree axis against a few ULPs of normalization error while preserving strict rejection outside the cone. L2196's grouped regression was reviewed for declaration and threshold consistency; full Go validation is still pending. Actions is queued rather than failed, so no CI error log exists to patch. Re-check the queue and validate the committed batch before adding speculative or duplicate cases.
 

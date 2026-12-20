@@ -14,25 +14,25 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的测试语法错误已修复；Run #18183 已 cancelled，Run #18184 仍 queued（无 jobs）；Run #18185 对测试提交 `6499811a` 为 pending（无 jobs）；当前 main HEAD `8b67bc08` 尚无精确 HEAD 的 Test/Vet 结果 |
-| P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已提交；补充 userSpaceOnUse viewport 与 objectBoundingBox 引用框差异；精确 HEAD CI 待验证 |
-| P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；userSpaceOnUse 的线性/径向坐标单位、viewport 百分比基准、径向零半径解析回归已补充（L2324–L2327）；新 HEAD 的 CI 与独立渲染对照待验证 |
-| P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
-| P4 | Text | text/tspan/textPath、字体度量、基线、锚定、空白、双向/垂直文字、引用与布局边界 | 待全面条款审计 |
-| P5 | Geometry / Transform / Viewport | 基本图形、path 全命令与弧线、嵌套 viewport、viewBox、preserveAspectRatio、百分比/单位、矩阵与数值边界 | 待全面条款审计 |
-| P6 | Paint / Clip / Mask / Marker | fill/stroke、dash/cap/join、clipPath、mask、marker、opacity、混合与引用 | 待全面条款审计 |
-| P7 | DOM / CSS / Resource / Error | XML 解析、CSS 级联/选择器/变量、use、IRI、数据 URI、外部资源策略、错误恢复与安全限制 | 待全面条款审计 |
-| P8 | 规范收口与互操作 | SVG 1.1/2 条款矩阵清零；独立浏览器/渲染器对照；跨平台 CI；公开限制清单 | 未开始 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 待 CI**：Run #18194 的编译错误已按 L2331 修复；修复 HEAD `b66c4620` 的 Run #18214（ID `50593497521`）仍 pending 且暂无 jobs。不能视为通过。 |
+| P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
+| P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
+| P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
+| P4 | Text | text/tspan/textPath、字体度量、基线、锚定、空白、双向/垂直文字、引用与布局边界 | 待全面条款审计；当前明确记录不支持项，不以占位实现计入覆盖。 |
+| P5 | Geometry / Transform / Viewport | 基本图形、path 全命令与弧线、嵌套 viewport、viewBox、preserveAspectRatio、百分比/单位、矩阵与数值边界 | 待全面条款审计；L2331 修复了相关测试文件中的重复声明，但尚未获得编译验证。 |
+| P6 | Paint / Clip / Mask / Marker | fill/stroke、dash/cap/join、clipPath、mask、marker、opacity、混合与引用 | 待全面条款审计；保留模块化测试归档，避免重复声明及单例文件膨胀。 |
+| P7 | DOM / CSS / Resource / Error | XML 解析、CSS 级联/选择器/变量、use、IRI、数据 URI、外部资源策略、错误恢复与安全限制 | 待全面条款审计；明确外部资源与动态运行时限制。 |
+| P8 | 规范收口与互操作 | SVG 1.1/2 条款矩阵清零；独立浏览器/渲染器对照；跨平台 CI；公开限制清单 | 未开始。 |
 
 ## 本轮执行顺序
 
-1. 等待最新 HEAD `b4907e1cd66da693e9f4a217b80ab88b0fbe4205` 的 Run #18172；Run #18168 仍 queued，且最新 run 尚无 jobs，不能将其记为通过。
-2. 若 Test/Vet 失败，按日志先修复源码或测试编译问题；若成功，补齐 Pattern transform-origin / transform-box 适用性与 href 派生场景审计。
-3. 验证 P2 新增的 userSpaceOnUse 坐标 em/ex 解析；随后继续 Filter Effects 条款级审计。
-4. 独立渲染对照与规范条款矩阵未闭环前，不宣布 SVG 协议覆盖 100%。
+1. 以当前代码修复 HEAD `b66c46206eb285d483bf67f9af45498629eae24d` 为验证基线；Run #18214 pending/no jobs，先等待可执行 runner。
+2. Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证，不叠加新功能提交。
+3. 编译与全套测试通过后，继续 P2 径向渐变 SVG 1.1/SVG 2 零半径与 focal-circle edition 边界，并与独立 SVG 渲染器比较。
+4. 随后按规范条款推进 P1 Pattern 与 P3 Filter Effects；同一模块测试继续放入既有测试文件。
+5. 只有实现、正反向/边界测试、CI、规范对照及互操作证据全部闭环，才更新条款状态和覆盖率；不得把 pending/cancelled 当作通过。
 
 ---
-
 
 
 ## L2307 — Mixed Pattern coordinate-system regression (2026-12-20)
@@ -204,3 +204,14 @@
 - Added grouped regressions in the existing `gradient_test.go`: focal-point inside/on/outside projection, invalid option validation, profile metadata, and a public Render comparison.
 - README now documents the limited scope of the selector. It must not be described as a complete SVG edition switch: edition-specific differences elsewhere in the renderer remain outside this increment.
 - **Status:** API and first radial focal-point behavior implemented; tests authored; formatting/compile/runtime execution 0%; full SVG 1.1 radial boundary acceptance 0%; independent-renderer comparison 0%. In particular, zero-radius edition semantics remain a separate open item and are not claimed complete.
+
+
+## L2331 — Repair duplicate test declarations and stale BackgroundAlpha fixture (2026-12-20)
+
+- Inspected failed Actions run #18194 (commit `5b22e49c`). Both `go test ./...` and `go vet ./...` stopped at compile time; diagnostics included duplicate test/helper declarations across `engine_viewport_test.go`, `filter_test.go`, `feimage_reference_target_type_test.go`, `marker_test.go`, `nested_test.go`, `paint_test.go`, `stroke_test.go`, `svg2image_test.go`, and `viewbox_parser_test.go`, plus a stale `makeBackgroundAlphaSurface` call passing `*backgroundContext` where the current API requires `*image.RGBA`.
+- Corrected the test inventory on `main`: gave distinct scenarios unique names, removed redundant duplicate declarations (including the duplicate path fuzz target and duplicate CSS math test), renamed the colliding `alphaAt` helper, and passed the actual backdrop surface to the BackgroundAlpha helper. Existing module test files were reused; no new test files or production behavior changes were introduced.
+- Repair commits: `6262fd0b`, `5b2e81df`, `99863c53`, `a1a02173`, `d249eab7`, `7f824389`, `8e355a1e`, `f8e6a22e`, `b66c4620`.
+- Source-level verification after the edits confirms the known within-file duplicate declarations are gone and the stale BackgroundAlpha call is corrected. This is not a Go compile/test pass.
+- Exact latest repair HEAD `b66c46206eb285d483bf67f9af45498629eae24d` has Actions run #18214 (`50593497521`) pending with no jobs assigned at the time of inspection. The preceding run #18194 failed on compile errors; runs #18205–#18213 were cancelled while successive main commits superseded pending validations.
+- **Status:** source repair committed; gofmt, compilation, focused/full tests, vet, race checks, and independent-renderer comparison remain pending. No protocol coverage percentage is advanced.
+- **Next:** allow the exact-HEAD Actions run to acquire a runner; inspect Test and Vet logs. Fix only reproduced diagnostics before resuming the SVG 1.1 clause-by-clause implementation queue.
