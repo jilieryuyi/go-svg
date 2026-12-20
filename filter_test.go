@@ -55457,10 +55457,10 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesPreviousPrimitive(t 
 	}{
 		{
 			name:      "blend omitted in2 uses preceding flood result",
-			target:    `<rect x="0" y="0" width="8" height="4" fill="lime" filter="url(#f)"/>`,
+			target:    `<rect x="0" y="0" width="8" height="4" fill="red" filter="url(#f)"/>`,
 			primitive: `<feBlend in="SourceGraphic" mode="multiply"/>`,
 			point:     image.Pt(4, 2),
-			want:      color.RGBA{R: 255, A: 255},
+			want:      color.RGBA{A: 255},
 		},
 		{
 			name:      "composite omitted in2 uses preceding flood result",
