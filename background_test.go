@@ -1575,7 +1575,11 @@ func TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure(t *tes
 			{name: "feComposite", attrs: map[string]string{
 				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in", "result": "masked",
 			}},
-			{name: "feGaussianBlur", attrs: map[string]string{"in": "masked", "stdDeviation": "1"}},
+			{name: "feDiffuseLighting", attrs: map[string]string{
+				"in": "masked", "surfaceScale": "1", "diffuseConstant": "1", "lighting-color": "white",
+			}, children: []*svgNode{
+				{name: "feDistantLight", attrs: map[string]string{"azimuth": "0", "elevation": "45"}},
+			}},
 		},
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{
