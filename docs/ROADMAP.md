@@ -14,9 +14,9 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的测试语法错误已修复；Run #18179–#18182 均已 cancelled（包括 HEAD `4bf0f50` 的 Run #18182）；当前新增测试提交 `74713d82` 的精确 HEAD 尚无可用 Test/Vet 结果，Actions 持续取消且无可用 jobs |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的测试语法错误已修复；Run #18183 已 cancelled，Run #18184 仍 queued（无 jobs）；Run #18185 对测试提交 `6499811a` 为 pending（无 jobs）；当前 main HEAD `8b67bc08` 尚无精确 HEAD 的 Test/Vet 结果 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已提交；补充 userSpaceOnUse viewport 与 objectBoundingBox 引用框差异；精确 HEAD CI 待验证 |
-| P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；userSpaceOnUse 的线性/径向全部坐标统一解析 em/ex，补充 grouped 回归；新 HEAD 的 CI 与独立渲染对照待验证 |
+| P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；userSpaceOnUse 的线性/径向坐标单位、viewport 百分比基准、径向零半径解析回归已补充（L2324–L2327）；新 HEAD 的 CI 与独立渲染对照待验证 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
 | P4 | Text | text/tspan/textPath、字体度量、基线、锚定、空白、双向/垂直文字、引用与布局边界 | 待全面条款审计 |
 | P5 | Geometry / Transform / Viewport | 基本图形、path 全命令与弧线、嵌套 viewport、viewBox、preserveAspectRatio、百分比/单位、矩阵与数值边界 | 待全面条款审计 |
