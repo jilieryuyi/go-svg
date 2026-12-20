@@ -1673,8 +1673,8 @@ func TestCSSLineContinuationFormsAndSVGPresentationCascade(t *testing.T) {
 			if !ok || strings.TrimSpace(property) != "font-family" || !strings.Contains(value, tc.escape) {
 				t.Fatalf("splitCSSPropertyValue(%q) = (%q, %q, %v)", declaration, property, value, ok)
 			}
-			if got, next, ok := consumeCSSStringEscape("x"+tc.escape+"y", 1); !ok || next != 1+len(tc.escape) {
-				t.Fatalf("consumeCSSStringEscape(%q) = (%d, %v), want end %d", tc.escape, got, ok, 1+len(tc.escape))
+			if next, ok := consumeCSSStringEscape("x"+tc.escape+"y", 1); !ok || next != 1+len(tc.escape) {
+				t.Fatalf("consumeCSSStringEscape(%q) = (%d, %v), want end %d", tc.escape, next, ok, 1+len(tc.escape))
 			}
 		})
 	}
@@ -2136,17 +2136,17 @@ func TestSVG11ColorAndFilterPropertyApplicability(t *testing.T) {
 		property string
 		wantOK bool
 	}{
-		{"color-interpolation on graphics element", &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, true},
-		{"color-interpolation on container", &svgNode{name: "g", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, true},
-		{"color-interpolation on animateColor", &svgNode{name: "animateColor", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, true},
-		{"color-interpolation not on gradient stop", &svgNode{name: "stop", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, false},
-		{"filter on graphics element", &svgNode{name: "rect", namespaceURI: svgNS, attrs: map[string]string{"filter": "url(#f)"}}, true},
-		{"filter on container", &svgNode{name: "g", namespaceURI: svgNS, attrs: map[string]string{"filter": "url(#f)"}}, true},
-		{"filter not on gradient stop", &svgNode{name: "stop", namespaceURI: svgNS, attrs: map[string]string{"filter": "url(#f)"}}, false},
-		{"lighting-color on diffuse lighting", &svgNode{name: "feDiffuseLighting", namespaceURI: svgNS, attrs: map[string]string{"lighting-color": "white"}}, true},
-		{"lighting-color not on blur", &svgNode{name: "feGaussianBlur", namespaceURI: svgNS, attrs: map[string]string{"lighting-color": "white"}}, false},
-		{"color-profile on image", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"color-profile": "sRGB"}}, true},
-		{"color-profile not on path", &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"color-profile": "sRGB"}}, false},
+		{"color-interpolation on graphics element", &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, "color-interpolation", true},
+		{"color-interpolation on container", &svgNode{name: "g", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, "color-interpolation", true},
+		{"color-interpolation on animateColor", &svgNode{name: "animateColor", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, "color-interpolation", true},
+		{"color-interpolation not on gradient stop", &svgNode{name: "stop", namespaceURI: svgNS, attrs: map[string]string{"color-interpolation": "linearRGB"}}, "color-interpolation", false},
+		{"filter on graphics element", &svgNode{name: "rect", namespaceURI: svgNS, attrs: map[string]string{"filter": "url(#f)"}}, "filter", true},
+		{"filter on container", &svgNode{name: "g", namespaceURI: svgNS, attrs: map[string]string{"filter": "url(#f)"}}, "filter", true},
+		{"filter not on gradient stop", &svgNode{name: "stop", namespaceURI: svgNS, attrs: map[string]string{"filter": "url(#f)"}}, "filter", false},
+		{"lighting-color on diffuse lighting", &svgNode{name: "feDiffuseLighting", namespaceURI: svgNS, attrs: map[string]string{"lighting-color": "white"}}, "lighting-color", true},
+		{"lighting-color not on blur", &svgNode{name: "feGaussianBlur", namespaceURI: svgNS, attrs: map[string]string{"lighting-color": "white"}}, "lighting-color", false},
+		{"color-profile on image", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"color-profile": "sRGB"}}, "color-profile", true},
+		{"color-profile not on path", &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"color-profile": "sRGB"}}, "color-profile", false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
