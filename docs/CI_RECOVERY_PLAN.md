@@ -185,3 +185,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Latest source commit `d11e203` changes the dependency graph's omitted `in2` handling to SourceGraphic for `feBlend`, `feComposite` and `feDisplacementMap`. Run #18582 tests that exact SHA and remains red, so this source change is not validated.
 - **Updated gate:** CI-0 complete; CI-1 remains in progress/blocked (no green full-suite baseline); CI-3 Background/Filter and other module clusters remain open. Continue development on `main`; do not wait for CI to become green before investigating the next isolated defect, but do require focused and exact-head evidence before marking a fix accepted.
 - **Next:** trace `TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure` from the dependency/liveness graph through `applySVGFilter` input lookup and invocation-owned surface allocation. Keep regressions in `background_test.go`; preserve pixel assertions and budget semantics. After a demonstrated fix, run focused tests, full `go test ./...`, and `go vet ./...`, then refresh this evidence snapshot.
+
+
+## 2026-12-21 — Omitted Filter in2 regression-oracle correction
+
+- Run #18582 exposed the need to reconcile the latest omitted-secondary-input implementation with the existing public-render tests. Inspection found that the comments already described omitted `in2` as `SourceGraphic`, but the assertions and names still required the previous primitive result.
+- Updated the existing grouped `filter_test.go` cases for `feBlend`, `feComposite` and `feDisplacementMap`: omitted `in2` must match explicit `SourceGraphic` and differ from explicit `previous` for the deliberately distinguishing fixtures.
+- This is a test-oracle correction only. Focused execution and exact-head Actions are pending; the BackgroundAlpha/Filter allocation and snapshot failures from #18582 remain separate open defects.
+- Next: inspect the Actions result for the test correction commit, then continue the isolated BackgroundAlpha failure trace in `background_test.go`.
