@@ -1,3 +1,38 @@
+# SVG 协议覆盖开发计划
+
+> 主线：直接在 `main` 开发；以可追溯的规范条款矩阵、可重复的回归测试和独立渲染对照作为完成依据。不得用测试数量、代码行数或未经验证的实现声明 100% 覆盖。
+
+## 验收口径
+
+- 基线：SVG 1.1 Full 与 SVG 2 中适用于静态 SVG 文档的规范条款；逐项记录条款、实现入口、测试位置、状态及证据。
+- 状态定义：`未开始`、`进行中`、`待 CI`、`已验证`、`不适用/明确不支持`。只有实现、正反向测试、边界/错误处理、CI 和规范对照均通过才可标记“已验证”。
+- 100% 目标必须同时报告“规范条款覆盖率”和“已验证覆盖率”；不把动画、脚本、外部资源安全策略等未实现能力伪装成已覆盖。
+- 同一模块的测试优先合并到现有 `*_test.go` 文件；只有测试域或依赖明显独立时才新增文件。
+- 每个里程碑记录提交 SHA、精确 HEAD 的 CI 状态及失败修复；CI 未完成时保持“待 CI”。
+
+## 开发阶段与当前状态
+
+| 阶段 | 范围 | 完成标准 | 状态 |
+|---|---|---|---|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：HEAD `23806d7d` 的 Run #18156 排队中 |
+| P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2315 已提交，精确 HEAD 尚未验证；transform-box 适用性待规范核实 |
+| P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 待全面条款审计 |
+| P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
+| P4 | Text | text/tspan/textPath、字体度量、基线、锚定、空白、双向/垂直文字、引用与布局边界 | 待全面条款审计 |
+| P5 | Geometry / Transform / Viewport | 基本图形、path 全命令与弧线、嵌套 viewport、viewBox、preserveAspectRatio、百分比/单位、矩阵与数值边界 | 待全面条款审计 |
+| P6 | Paint / Clip / Mask / Marker | fill/stroke、dash/cap/join、clipPath、mask、marker、opacity、混合与引用 | 待全面条款审计 |
+| P7 | DOM / CSS / Resource / Error | XML 解析、CSS 级联/选择器/变量、use、IRI、数据 URI、外部资源策略、错误恢复与安全限制 | 待全面条款审计 |
+| P8 | 规范收口与互操作 | SVG 1.1/2 条款矩阵清零；独立浏览器/渲染器对照；跨平台 CI；公开限制清单 | 未开始 |
+
+## 本轮执行顺序
+
+1. 先等待并检查 HEAD `23806d7d` 对应 Actions Run #18156；查看 job 日志，不以 queued/pending 当作通过。
+2. 若 CI 失败，优先修复失败；若成功，再补齐 Pattern transform-origin / transform-box 的规范适用性矩阵和 href 派生场景。
+3. Pattern 稳定后按 P2–P7 顺序进行条款级审计；每次只推进一个可验证的模块切片，避免无依据扩展。
+4. 独立渲染对照与规范条款矩阵未闭环前，不宣布 SVG 协议覆盖 100%。
+
+---
+
 
 
 ## L2307 — Mixed Pattern coordinate-system regression (2026-12-20)
