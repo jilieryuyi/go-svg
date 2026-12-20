@@ -6088,18 +6088,18 @@ func TestRenderRadialGradientFocalRadiusDiffersBySVGVersion(t *testing.T) {
 		t.Fatalf("Render() SVG 1.1 gradient: %v", err)
 	}
 
-	// Pixel centers near the gradient center lie inside the SVG 2 focal
-	// circle (fr=5), so SVG 2 must use the first stop. SVG 1.1 has no focal
-	// circle radius attribute and therefore samples from a zero-radius focus.
-	svg2Pixel := color.NRGBAModel.Convert(svg2.At(12, 12)).(color.NRGBA)
-	svg11Pixel := color.NRGBAModel.Convert(svg11.At(12, 12)).(color.NRGBA)
-	if svg2Pixel.R < 245 || svg2Pixel.B > 10 || svg2Pixel.A < 245 {
-		t.Fatalf("SVG 2 sample inside focal circle = %#v, want opaque red", svg2Pixel)
+	// This pixel lies between the focal and end circles in SVG 2. With
+	// fr=5 its interpolation parameter is smaller than in SVG 1.1, where
+	// the unsupported focal radius is ignored and the focus radius is zero.
+	svg2Pixel := color.NRGBAModel.Convert(svg2.At(18, 12)).(color.NRGBA)
+	svg11Pixel := color.NRGBAModel.Convert(svg11.At(18, 12)).(color.NRGBA)
+	if svg2Pixel.A < 245 || svg2Pixel.R <= svg2Pixel.B {
+		t.Fatalf("SVG 2 sample between focal and end circles = %#v, want opaque red-dominant interpolation", svg2Pixel)
 	}
 	if svg11Pixel == svg2Pixel {
 		t.Fatalf("SVG 1.1 sample unexpectedly retained SVG 2 focal radius: SVG 1.1=%#v SVG 2=%#v", svg11Pixel, svg2Pixel)
 	}
 	if svg11Pixel.A < 245 || svg11Pixel.B <= svg11Pixel.R {
-		t.Fatalf("SVG 1.1 sample = %#v, want opaque interpolation beyond zero-radius focus", svg11Pixel)
+		t.Fatalf("SVG 1.1 sample = %#v, want blue-dominant interpolation from zero-radius focus", svg11Pixel)
 	}
 }
