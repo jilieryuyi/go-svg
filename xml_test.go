@@ -1433,6 +1433,17 @@ func TestParseSVGPreservesXMLAttributesOnForeignNamespaceElements(t *testing.T) 
 	}
 }
 
+func TestRenderIgnoresUnqualifiedSubtreeAfterDefaultNamespaceReset(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><g xmlns=""><rect width="2" height="2" fill="red"/></g><rect width="2" height="2" fill="blue"/></svg>`
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	if _, _, err := renderDocument(strings.NewReader(source), dst); err != nil {
+		t.Fatalf("renderDocument() rejected unqualified subtree: %v", err)
+	}
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("pixel after unqualified subtree = %#v, want SVG sibling blue", got)
+	}
+}
+
 func TestParseSVGResetsDefaultNamespaceWithoutResettingXMLAttributeNamespace(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg"><foreign xmlns=""><item xml:lang="en"/></foreign></svg>`
 	root, err := parseSVG(strings.NewReader(source))
