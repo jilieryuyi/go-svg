@@ -1335,3 +1335,10 @@
 - First-order diagnostics continue to include BackgroundAlpha/Filter allocation, snapshot and retry failures; additional independent groups include nested feImage/Pattern backdrop ownership, transformed background regions, ClipPath, Marker, geometry and Use/viewport behavior.
 - The latest source commit changes only the dependency plan for omitted secondary filter inputs. It must not be considered verified because the exact-head suite still fails. No protocol clause or coverage percentage is accepted by this run.
 - Next work: trace the first BackgroundAlpha allocation failure from dependency planning through filter invocation lookup and surface ownership; add/adjust regressions only in existing `background_test.go`. Keep unrelated module failures separately tracked and preserve strict pixel/resource assertions.
+
+
+## L2472 — Omitted Filter secondary-input regression oracle correction (2026-12-21)
+
+- The latest Filter implementation commit defines omitted `in2` for `feBlend`, `feComposite` and `feDisplacementMap` as `SourceGraphic`. Existing public-render tests in `filter_test.go` had comments describing that rule but assertions comparing against the preceding primitive result.
+- Corrected the grouped tests to compare omitted input with explicit `SourceGraphic` and ensure the fixture differs from explicit preceding-result input. No new test file and no production-code change.
+- Exact-head validation is pending; no Filter clause acceptance or protocol coverage percentage is advanced by the authored test correction.
