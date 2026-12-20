@@ -4324,3 +4324,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Fix commit: d209189d4da00b36f227bacc51de5e285bc9a821 (`fix: repair gradient custom property test syntax`).
 - **Status:** syntax repair committed to `main`; new exact-head CI validation is required. The failed run does not indicate a filter behavior regression; it never reached test execution because package parsing failed. No conformance percentage change.
 - **Next:** inspect the new run's Test and Vet steps and diagnostics. If parsing succeeds, continue with the KUL affine edge/order/kernel/divisor/bias matrix and keep related tests in `filter_test.go`.
+
+## L2300 — Exact-main morphology infinite-input checkpoint (2026-12-20)
+
+- Reconciled the latest main source head `07c34f1edf176c75bc619f29675738786accc354` with the implementation roadmap. The latest concrete Filter Effects gap is documented in `docs/FILTER_EFFECTS_GAP_MATRIX.md` L2235: conceptually infinite `FillPaint`/`StrokePaint` inputs are currently rasterized through target geometry, and morphology uses finite-surface boundaries before `feTile` wrapping.
+- The required follow-up is not another finite-window test: implement explicit input-extent/constantness metadata, preserve paint-server coordinate context while materializing the paint over the filter input region, preserve constant infinite paint through morphology, and use periodic sampling only for infinite morphology results consumed by `feTile`. Keep finite named-result behavior unchanged.
+- Updated `docs/ROADMAP.md` with the ordered implementation and acceptance gates. No new test file was added; related tests remain consolidated in `filter_test.go`.
+- Exact-head Actions run #18111 (ID `50587832796`) remains queued with one queued `test` job and no runner/logs. No formatting, compilation, Go tests, Vet, race, or independent-renderer result is claimed. No clause acceptance or global coverage percentage changes.
+- Next: inspect the queued Test/Vet job when assigned; then implement the input metadata/materialization slice and add only focused public-Render regressions in the existing filter test file. Preserve the CI gate and report runtime evidence separately from authored tests.
