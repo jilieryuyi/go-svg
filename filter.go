@@ -1935,37 +1935,56 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseInput != nil { releaseInput() }
 				return unitErr
 			}
-			if hasUnitLength || hasFilterRes {
-				stepX := matrix{a: 1}
-				stepY := matrix{d: 1}
-				if hasUnitLength {
-					// An explicit kernelUnitLength is measured in primitiveUnits,
-					// then mapped into the active filter raster.
-					unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids, budget)
-					if matrixErr != nil {
-						release()
-						if releaseInput != nil { releaseInput() }
-						return matrixErr
-					}
-					rasterUnitMatrix, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, unitMatrix)
-					if rasterErr != nil {
-						release()
-						if releaseInput != nil { releaseInput() }
-						return rasterErr
-					}
-					stepX = matrix{a: rasterUnitMatrix.a * unitX, b: rasterUnitMatrix.b * unitX}
-					stepY = matrix{a: rasterUnitMatrix.c * unitY, b: rasterUnitMatrix.d * unitY}
-				}
-				// With filterRes but no explicit kernelUnitLength, the SVG 1.1
-				// default grid is one pixel in the offscreen bitmap, not one
-				// user-space unit. The identity raster steps above preserve that.
-				if !stepX.finite() || !stepY.finite() {
+			if hasUnitLength {
+				// An explicit kernelUnitLength defines an independent affine
+				// sampling lattice in primitiveUnits. Resample the input onto
+				// that lattice, convolve there, then restore the original
+				// filterRes raster as required by SVG 1.1 §15.13.
+				unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids, budget)
+				if matrixErr != nil {
 					release()
 					if releaseInput != nil { releaseInput() }
-					return fmt.Errorf("non-finite SVG feConvolveMatrix kernelUnitLength transform")
+					return matrixErr
 				}
-				convolveMatrixRGBAWithUnitLength(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, stepX, stepY)
+				rasterUnitMatrix, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, unitMatrix)
+				if rasterErr != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return rasterErr
+				}
+				lattice, latticeErr := newSVGFilterLightingSamplingLattice(convolveInput.Bounds(), rasterUnitMatrix, unitX, unitY)
+				if latticeErr != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return latticeErr
+				}
+				latticeInput, _, allocErr := allocateFilterPrimitiveAuxiliarySurface(budget, lattice.bounds, &auxiliaryReleases)
+				if allocErr != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return allocErr
+				}
+				latticeOutput, _, allocErr := allocateFilterPrimitiveAuxiliarySurface(budget, lattice.bounds, &auxiliaryReleases)
+				if allocErr != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return allocErr
+				}
+				if err := resampleSVGFilterConvolveInput(latticeInput, convolveInput, lattice); err != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return err
+				}
+				convolveMatrixRGBA(latticeOutput, latticeInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
+				if err := resampleSVGFilterConvolveOutput(out, latticeOutput, lattice); err != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return err
+				}
 			} else {
+				// Without an explicit kernelUnitLength, the implicit grid is
+				// exactly one pixel in the offscreen bitmap, including when
+				// filterRes is specified.
 				convolveMatrixRGBA(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
 			}
 			if releaseInput != nil {
@@ -3763,6 +3782,58 @@ func writeConvolvePixel(dst, src *image.RGBA, x, y int, sums [4]float64, divisor
 			dst.Pix[destinationOffset+channel] = dst.Pix[destinationOffset+3]
 		}
 	}
+}
+
+// resampleSVGFilterConvolveInput maps the current filter raster onto the
+// independent kernelUnitLength lattice. The affine lattice owns its sampling
+// phase; source coordinates are converted from edge coordinates to the
+// integer-centered convention used by sampleFilterBilinear.
+func resampleSVGFilterConvolveInput(dst, src *image.RGBA, lattice svgFilterLightingSamplingLattice) error {
+	if dst == nil || src == nil || dst.Bounds().Empty() || dst.Bounds() != lattice.bounds ||
+		!lattice.latticeToRaster.finite() {
+		return fmt.Errorf("invalid SVG feConvolveMatrix lattice input")
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			rasterX, rasterY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(rasterX) || !finiteMatrixValue(rasterY) {
+				return fmt.Errorf("non-finite SVG feConvolveMatrix lattice input coordinate")
+			}
+		}
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			rasterX, rasterY := lattice.latticeToRaster.point(float64(x)+0.5, float64(y)+0.5)
+			sampleFilterBilinear(dst, x, y, src, rasterX-0.5, rasterY-0.5)
+		}
+	}
+	return nil
+}
+
+// resampleSVGFilterConvolveOutput restores the convolved KUL lattice to the
+// original filter raster. It preflights every inverse mapping before writing
+// so malformed/extreme transforms cannot leave a partially restored surface.
+func resampleSVGFilterConvolveOutput(dst, src *image.RGBA, lattice svgFilterLightingSamplingLattice) error {
+	if dst == nil || src == nil || dst.Bounds().Empty() || src.Bounds() != lattice.bounds ||
+		!lattice.rasterToLattice.finite() {
+		return fmt.Errorf("invalid SVG feConvolveMatrix lattice output")
+	}
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			latticeX, latticeY := lattice.rasterToLattice.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(latticeX) || !finiteMatrixValue(latticeY) {
+				return fmt.Errorf("non-finite SVG feConvolveMatrix lattice output coordinate")
+			}
+		}
+	}
+	clear(dst.Pix)
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			latticeX, latticeY := lattice.rasterToLattice.point(float64(x)+0.5, float64(y)+0.5)
+			sampleFilterBilinear(dst, x, y, src, latticeX-0.5, latticeY-0.5)
+		}
+	}
+	return nil
 }
 
 func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, columns, rows int,
