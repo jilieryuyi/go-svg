@@ -10706,6 +10706,7 @@ type temporarySurfaceBudget struct {
 	// recursively creating independent Render operations.
 	usedEmbeddedSVGBytes int64
 	preferredLanguages []string
+	svgVersion SVGVersion
 	embeddedSVGStack map[string]bool
 	embeddedSVGDepth int
 	background *backgroundContext
@@ -12735,6 +12736,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 			if shadowGradients := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
 				target, gradientViewportWidth, gradientViewportHeight, gradientTemplateFallbackNodes(target, ids, useContext.customPropertyFallback), ids, target, useContext,
 			); len(shadowGradients) > 0 {
+				applyGradientSVGVersion(shadowGradients, budget.svgVersion)
 				instanceGradients = make(map[string]*svgGradient, len(gradients)+len(shadowGradients))
 				for gradientID, gradient := range gradients { instanceGradients[gradientID] = gradient }
 				for gradientID, gradient := range shadowGradients { instanceGradients[gradientID] = gradient }
@@ -12816,6 +12818,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if nested := parseGradientsWithViewportAndFallbackAndIDsAndStyle(
 			n, budget.viewportWidth, budget.viewportHeight, gradientTemplateFallbackNodes(n, ids, s.customPropertyFallback), ids, n, s,
 		); len(nested) > 0 {
+			applyGradientSVGVersion(nested, budget.svgVersion)
 			scoped := make(map[string]*svgGradient, len(gradients)+len(nested))
 			for id, gradient := range gradients { scoped[id] = gradient }
 			for id, gradient := range nested { scoped[id] = gradient }
@@ -13072,6 +13075,19 @@ func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
 	return align, mode, nil
 }
 
+
+// applyGradientSVGVersion marks parsed radial gradients with the selected
+// edition's focal-point rule. SVG 1.1 has no focal-circle radius attribute.
+func applyGradientSVGVersion(gradients map[string]*svgGradient, version SVGVersion) {
+	if version != SVGVersion11 { return }
+	for _, gradient := range gradients {
+		if gradient != nil && gradient.kind == "radialGradient" {
+			gradient.svg11FocalPointRelocation = true
+			gradient.fr = 0
+		}
+	}
+}
+
 func renderTree(root *svgNode, dst *image.RGBA) (float64, float64, error) {
 	return renderTreeWithBudget(root, dst, nil)
 }
@@ -13125,7 +13141,13 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 	var collectIDs func(*svgNode)
 	collectIDs=func(n *svgNode) { if id:=n.attrs["id"];id!="" {ids[id]=n};for _,child:=range n.children {collectIDs(child)} }
 	collectIDs(root)
+	budget := sharedBudget
+	ownsBudget := budget == nil
+	if ownsBudget {
+		budget = &temporarySurfaceBudget{}
+	}
 	gradients:=parseGradientsWithViewportAndIDs(root, vw, vh, ids)
+	applyGradientSVGVersion(gradients, budget.svgVersion)
 	// A duplicate ID is resolved by the document's final ID map entry. Do not
 	// retain an earlier Gradient when a later element shadows it with a
 	// different element type; Pattern indexing applies the same identity rule.
@@ -13134,11 +13156,6 @@ func renderTreeWithBudget(root *svgNode, dst *image.RGBA, sharedBudget *temporar
 		if target == nil || (target.name != "linearGradient" && target.name != "radialGradient") {
 			delete(gradients, id)
 		}
-	}
-	budget := sharedBudget
-	ownsBudget := budget == nil
-	if ownsBudget {
-		budget = &temporarySurfaceBudget{}
 	}
 	if !conditionalProcessingMatches(root, budget.preferredLanguages) { return vw, vh, nil }
 	previousViewportWidth, previousViewportHeight := budget.viewportWidth, budget.viewportHeight
