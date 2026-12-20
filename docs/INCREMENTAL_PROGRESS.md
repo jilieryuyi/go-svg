@@ -4220,3 +4220,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** implementation and regression source committed; execution remains unverified. This is not a claim of full feConvolveMatrix conformance. Follow-up must validate lattice edge semantics at non-rectangular affine bounds, primitive subregion interactions, preserveAlpha and LinearRGB on the new lattice, and temporary-budget rollback on each allocation failure.
 - **CI:** earlier exact-head runs were cancelled before jobs started. The latest run for HEAD cddd2f5e49dd74c867100bc51c168d439eb31ccf was pending at the time of this entry. Check exact-head jobs/logs before claiming any test or vet result; race and independent-renderer comparisons remain unverified.
 - Next: add allocation rollback coverage for the two new lattice surfaces, run focused and full tests plus vet/race on a functioning runner, then review edgeMode behavior for affine lattice bounds and compare with an independent renderer.
+
+## L2289 — feConvolveMatrix KUL lattice edgeMode regression (2026-12-20)
+
+- Added TestConvolveMatrixKernelUnitLengthLatticeEdgeModes to the existing filter_test.go; no new test file.
+- The test resamples a non-zero-origin source onto the explicit KUL lattice, convolves at the final lattice column, restores the output raster, and checks the edge extension outcomes: none yields transparent black, duplicate repeats the final sample, and wrap reads the first sample.
+- Commit: cdde2a4e1962423e878cef1f2990f8f251687085.
+- **Status:** regression source committed; execution, gofmt, full tests, vet, race, and independent-renderer comparison remain unverified. No conformance percentage or accepted-clause count is increased.
+- **CI:** exact-head Actions run for this commit has not yet appeared in the latest run listing. Run #18084 (ID 50584149044) for the prior syntax-fix commit remains queued with its single test job queued and no runner assigned; the subsequent documentation-only run #18085 was cancelled. Treat runner scheduling as blocked, not as a code pass or a new source failure.
+- Next: obtain an exact-head Test/Vet run; then add primitive-subregion and LinearRGB KUL interaction checks and compare edge behavior with an independent SVG renderer. Keep all related tests in filter_test.go.
