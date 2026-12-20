@@ -844,22 +844,26 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 	// coordinates into that user space only after applying patternTransform.
 	// The Pattern has no own geometry box, so transform-origin percentages use
 	// the referencing graphics element's bounds.
+	// patternTransform is post-multiplied to the implicit coordinate
+	// conversion (SVG 2, Paint Servers). With column-vector affine matrices,
+	// this is objectBox * patternTransform, not the reverse.
+	local := identity()
+	if p.units == "objectBoundingBox" {
+		if !bounds.usable() { return fail() }
+		local = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+	}
+	local, originErr := multiplyFiniteMatrices(local, p.transform)
+	if originErr != nil { return fail() }
+	// CSS Transforms defines the Pattern reference box through patternUnits;
+	// in the current paint pipeline the referencing element's bounds are the
+	// concrete user-space box used to resolve relative transform-origin.
 	originX, originY, originErr := parseTransformOrigin(p.transformOrigin, bounds,
 		p.contentStyle.fontSize, p.contentStyle.rootFontSize)
 	if originErr != nil {
-		// The SVG Pattern default origin is the referencing coordinate origin.
 		originX, originY = bounds.minX, bounds.minY
 	}
-	transformed, originErr := composeTransformOrigin(p.transform, originX, originY)
+	local, originErr = composeTransformOrigin(local, originX, originY)
 	if originErr != nil { return fail() }
-	local := transformed
-	if p.units == "objectBoundingBox" {
-		if !bounds.usable() { return fail() }
-		objectBox := matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
-		var err error
-		local, err = multiplyFiniteMatrices(transformed, objectBox)
-		if err != nil { return fail() }
-	}
 	base, originErr := multiplyFiniteMatrices(m, local)
 	if originErr != nil || !base.finite() { return fail() }
 	inv, ok := base.inverse()

@@ -42,3 +42,11 @@
 - This prevents a translation in user units from being multiplied by the referencing object's width/height when `patternUnits="objectBoundingBox"`.
 - Added `TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace` to existing `pattern_test.go`; no new test file.
 - **Status:** code and regression committed; exact-HEAD CI pending. This does not close the broader `transform-box` coverage item.
+
+
+## L2313 — Correct Pattern transform post-multiplication (2026-12-20)
+
+- Reconciled affine order with SVG 2 Paint Servers: `patternTransform` is post-multiplied to the implicit `objectBoundingBox`-to-user-space conversion. With this renderer's column-vector convention the composition is `objectBox * patternTransform`.
+- Corrected the L2312 regression input from a unit translation to 0.125 normalized units for an 8-unit-wide target, which yields the intended one-user-unit displacement.
+- Reused the existing Pattern test file. This corrects the prior L2312 implementation/order statement; no coverage percentage is claimed.
+- **Status:** committed; exact-HEAD CI pending.

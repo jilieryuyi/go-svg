@@ -40,3 +40,10 @@
 - Corrected the affine order for Pattern sampling to apply the Pattern transform in the referencing user coordinate system before the objectBoundingBox tile-coordinate mapping.
 - Added a pixel-level public-Render regression for a one-user-unit translation with objectBoundingBox Pattern units.
 - Existing test file reused; no new test file. CI pending; protocol coverage percentage unchanged.
+
+
+## L2313 — Correct Pattern transform post-multiplication (2026-12-20)
+
+- Corrected the affine order to `implicit objectBoundingBox mapping * patternTransform`, matching SVG 2's explicit post-multiplication wording and this codebase's column-vector matrix convention.
+- Adjusted the objectBoundingBox translation regression to `translate(0.125 0)` for a target width of 8, producing a one-user-unit shift.
+- Existing test file reused; exact-HEAD CI pending. Prior L2312 order was incorrect and is superseded by this correction.

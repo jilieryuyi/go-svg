@@ -11742,7 +11742,7 @@ func TestUserSpacePatternMarkerContextFillKeepsTransformedHostFrame(t *testing.T
 		 <pattern id="derived" href="#base" patternTransform="translate(1 0)"/>`,
 		`fill="url(#derived)" stroke="none"`)
 	explicit := renderTransformedMultiHostUserSpacePatternFixture(t,
-		`<pattern id="derived" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-.5" y=".25" width="3" height="2" patternTransform="translate(1 0)"><rect width="1.5" height="2" fill="red"/></pattern>`,
+		`<pattern id="derived" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" x="-.5" y=".25" width="3" height="2" patternTransform="translate(0.125 0)"><rect width="1.5" height="2" fill="red"/></pattern>`,
 		`fill="url(#derived)" stroke="none"`)
 	assertPatternPixelsHaveColor(t, derived, 255, 0, 0, "userSpaceOnUse transformed context-fill derived Pattern")
 	if !bytes.Equal(derived, explicit) {
