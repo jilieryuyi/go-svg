@@ -242,7 +242,7 @@ func svgNodeLocalFragmentReference(node *svgNode, raw string) string {
 }
 
 func trimXMLURIWhitespace(raw string) string {
-	return strings.Trim(raw, " \\t\\r\\n")
+	return strings.Trim(raw, " \t\r\n")
 }
 
 // svgNodeLocalFragmentReferenceExact resolves a URI without changing the
@@ -282,7 +282,7 @@ func svgNodeCSSURLPaintReference(node *svgNode, raw string) string {
 // svgNodeCSSURLReference accepts a URL-only CSS value. Callers that support
 // SVG2 paint fallbacks use svgNodeCSSURLPaintReference instead.
 func svgNodeCSSURLReference(node *svgNode, raw string) string {
-	if _, rest, ok := parseCSSURLFunction(raw); !ok || strings.Trim(rest, " \\t\\n\\r\\f") != "" {
+	if _, rest, ok := parseCSSURLFunction(raw); !ok || strings.Trim(rest, " \t\n\r\f") != "" {
 		return ""
 	}
 	return svgNodeCSSURLPaintReference(node, raw)

@@ -1138,10 +1138,10 @@ func TestSVGReferenceWhitespaceContexts(t *testing.T) {
 	if got := gradients["nbsp"]; got == nil || len(got.stops) != 1 || got.stops[0].col.B < 240 {
 		t.Fatalf("NBSP-prefixed href unexpectedly resolved a template: %#v", got)
 	}
-	if got := svgNodeLocalFragmentReference(root.children[0].children[0], "\\u00a0#base"); got != "" {
+	if got := svgNodeLocalFragmentReference(root.children[0].children[0], "\u00a0#base"); got != "" {
 		t.Fatalf("NBSP-prefixed XML URI reference = %q, want invalid", got)
 	}
-	if got := svgNodeLocalFragmentReference(root.children[0].children[0], " \\t#base\\r\\n"); got != "base" {
+	if got := svgNodeLocalFragmentReference(root.children[0].children[0], " \t#base\r\n"); got != "base" {
 		t.Fatalf("XML-whitespace-wrapped URI reference = %q, want base", got)
 	}
 	if got := svgNodeCSSURLPaintReference(root, `url("#base ")`); got != "base " {
