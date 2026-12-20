@@ -55789,6 +55789,7 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testi
 	first := render(`in2="first"`)
 	expected := render(`in2="expected"`)
 	explicitSource := render(`in2="SourceGraphic"`)
+	differsFromPrevious := false
 	if !bytes.Equal(nonXMLWhitespace.Pix, expected.Pix) {
 		t.Fatal("NBSP in2 does not match the independent expected named result")
 	}
