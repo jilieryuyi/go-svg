@@ -483,3 +483,10 @@
 - `go vet ./...` is blocked by the same root test-package compile error (`background_test.go:12196`), so it is not an independent vet finding.
 - **P0 status: BLOCKED / repair required.** Fix all compile diagnostics in existing module test files, rerun exact-head Actions, then resume P3 Filter Effects verification. Do not mark any authored-but-unexecuted regression as complete and do not advance protocol coverage percentages.
 - No speculative workflow/runner changes: the job ran normally; the failure is reproducible source compilation.
+
+## P0 — First compile-repair pass submitted (2026-12-20)
+
+- On `main`, repaired the first ten diagnostics reported by Actions #18286: converted `cache.pixels` to int64 for the pixel-budget assertion; split the sibling-scope fixture into distinct `left` and `right` group literals; removed the unused `ownerPixels` local; changed the SVG 1.1 clip test expectation to the actual `svg11ClipRect{values: ...}` result shape; updated malformed CSS specificity validation to consume all four return values; routed CSS compound matching tests through the existing `matchCSSCompoundWithin(..., nil)` helper; and supplied font/root-font sizes to nested SVG viewport helpers.
+- Four code commits, all directly on `main`; latest exact HEAD `6e576d723192c14bd5e43736852387b81286fcf6`.
+- Actions Run #18293 (ID `50606086287`) was created for that exact HEAD and is currently `pending`; no test or vet result is available yet.
+- **P0 status: IN PROGRESS / CI pending.** These edits address the ten known compiler diagnostics from Run #18286; they are not yet verified, and further compiler diagnostics may appear after the initial batch is cleared. Do not resume Filter coverage or claim CI green until the run completes and any newly exposed errors are repaired.
