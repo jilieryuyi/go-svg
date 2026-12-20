@@ -20,7 +20,7 @@ the conformance denominator or mark any feature accepted.
   `TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts`.
 - Commits `b5b060bfef9724f2c5b19f7b1c58aa18aacd8091` (skip rendering `style`)
   and `7907e90e642ce5db867c2b076fc63c97e1c9b20b` (initialize test fixture map)
-  are on `main`. Run #18374 is still in progress; #18375 is queued for the latest HEAD.
+  are on `main`. Run #18375 completed with `go test ./...` failure; its log contained 877 `--- FAIL` records (including nested subtests). The nil-map fixture panic was no longer present. A new `foreignObject` failure showed XHTML local names were treated as Clark-notation namespace strings, so `div` was classified as inline and produced no child block boxes; the next whitespace test then indexed an empty child slice. Commits `f31330c5fb6bf8b079c267a4045058eb53f79de7` and `e79b02c5f24181cdff130e3d7d8884fac4436123` correct local-name extraction and make the regression assertion fail safely. Both are awaiting CI.
 - No exact-head successful full test run, race run, or independent-renderer
   acceptance is available. Protocol coverage remains unaccepted; no percentage
   is advanced.
@@ -46,11 +46,13 @@ the conformance denominator or mark any feature accepted.
 3. Viewport and geometry: nested SVG failure rollback, geometry bounds, transformed
    stroke bounds and unsupported paint handling.
 4. Stylesheet geometry rendering: `style` nodes must be parsed for CSS but must
-   not be sent through drawable-element dispatch. A first dispatch fix is on
-   `main`, awaiting CI confirmation.
+   not be sent through drawable-element dispatch. Run #18374 showed this fix
+   removed all `unsupported SVG element: style` failures.
 5. Embedded SVG resources: data-URI format rejection and oversized-input error
    precedence.
 6. Context paint: expected alpha/compositing behavior.
+7. ForeignObject XHTML local-name extraction and block/inline classification;
+   latest fix is committed but not yet CI-verified.
 
 These are observed failure clusters, not a claim that each cluster has one root
 cause. Diagnose each against the exact source and failing assertion before editing.
