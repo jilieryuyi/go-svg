@@ -6103,3 +6103,21 @@ func TestRenderRadialGradientFocalRadiusDiffersBySVGVersion(t *testing.T) {
 		t.Fatalf("SVG 1.1 sample = %#v, want blue-dominant interpolation from zero-radius focus", svg11Pixel)
 	}
 }
+
+// Numeric suffixes must be adjacent to the SVG number token.
+func TestGradientNumericSuffixMustBeAdjacent(t *testing.T) {
+	for _, tc := range []struct { raw string; want float64 }{
+		{"50%", 0.5}, {" 50% ", 0.5}, {"50 %", -7}, {"50\t%", -7},
+		{"2em", 32}, {"2ex", 16}, {"2 em", -7}, {"2\tex", -7}, {"0x1p2em", -7},
+	} {
+		t.Run(tc.raw, func(t *testing.T) {
+			if got := parseGradientLength(tc.raw, -7, "userSpaceOnUse", 16, 8); math.Abs(got-tc.want) > 1e-12 {
+				t.Fatalf("parseGradientLength(%q) = %g, want %g", tc.raw, got, tc.want)
+			}
+		})
+	}
+	for _, raw := range []string{"50 %", "50\t%"} {
+		if _, ok := parseGradientPercentageValue(raw); ok { t.Errorf("accepted separated percentage %q", raw) }
+		if got := parseGradientNumber(raw, -7); got != -7 { t.Errorf("parseGradientNumber(%q) = %g, want fallback", raw, got) }
+	}
+}
