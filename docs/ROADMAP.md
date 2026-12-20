@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 当前 HEAD 尚未验证**：当前 `main` HEAD 为 `158cc397227810c37af205ad127d07ce29ee0a6c`，Run #18640（`50694703224`）的唯一 Test Job（`156429728924`）仍 queued/pending、无 runner、无步骤启动，当前 SHA 的 Test/Vet 均未知。ref 级 concurrency 已取消后续 superseded runs，但最新任务仍未获 runner。旧 SHA 的取消结果不能当作当前提交的验证结果。协议覆盖率保持冻结。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 当前 HEAD 尚未验证**：当前 `main` HEAD 为 `78f849d6ae6eed867fb2de5a8ba3ee362a9a8d6f`，Run #18641（`50694933362`）的唯一 Test Job（`156430474778`）仍 queued，尚无步骤启动；当前 SHA 的 Test/Vet 均未知。工作流已按 ref 合并并发组，但最新任务仍未获 runner。Run #18640 及更早 SHA 的排队/取消结果均不能替代当前提交验证。协议覆盖率保持冻结。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；L2482/L2484 已补充 BackgroundAlpha-only filterRes 映射及回滚检查；L2493 复核 identity/filterRes 输入路径、快照所有权和 feComposite 预乘 Alpha 规则，静态检查未证明剩余 alpha=0/预算失败根因。当前 SHA CI 未执行，旧失败簇仍待 exact-HEAD 验证，协议覆盖率不提前计入。 |
@@ -1421,3 +1421,12 @@
 - These assertions narrow the next investigation to two separate contracts: (1) whether the active BackgroundNew frame is still selected and its captured surface is sampled in the filter invocation's coordinate space, and whether the alpha input participates in budget/region composition; (2) whether the Use shadow-tree viewport and overflow clip are computed from the referenced SVG viewport rather than only the painted child geometry. Do not combine these into a single patch.
 - No implementation change is claimed in this entry. Static source inspection alone cannot establish the root cause; add a minimal reproducer and trace the relevant state transition before changing production code. Preserve all current assertions.
 - Latest main at this checkpoint is `ca6cde595430760a4f35a773c9ad4a50a1ad4b7a`; Run #18628 is queued for that exact SHA. Run #18625 is also queued. No Test/Vet result exists for the current HEAD.
+
+
+## L2495 — Exact-main CI refresh and Filter failure isolation checkpoint (2026-12-21)
+
+- Reconfirmed that the only branch is `main`; latest observed HEAD is `78f849d6ae6eed867fb2de5a8ba3ee362a9a8d6f` (`docs: clarify morphology dependency bounds`).
+- Exact-HEAD push workflow Run #18641 (`50694933362`) has one Test job (`156430474778`) still `queued`; no steps have started. Test and Vet results are unknown, not passing or failing. The workflow's ref-level concurrency configuration is present, but has not resolved runner scheduling.
+- Reviewed the grouped BackgroundAlpha regression suite in `background_test.go`, including independent post-filter mask intersection, repeated BackgroundAlpha materialization, snapshot release/retry, and composed nested-SVG region mapping. The prior false-positive premultiplied-pixel expectation has been corrected; independent alpha-zero and temporary-surface budget failure clusters remain unproven at this HEAD.
+- No source change was made from static inspection alone: the remaining failures require an executable exact-HEAD run and runtime observation of input surface bounds/alpha bytes and reservation/release lifetimes. Do not weaken assertions, infer a root cause from historical runs, or advance protocol coverage.
+- **Next:** continue tracing BackgroundAlpha input publication and temporary-surface reservations against the first runnable CI diagnostics; fix the smallest demonstrated defect, keep tests in `background_test.go` / `filter_test.go`, and then run focused tests, `go test ./...`, `go vet ./...`, and exact-SHA Actions. CI queueing must not stop independent code-level investigation.
