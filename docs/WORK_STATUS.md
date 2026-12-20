@@ -459,3 +459,14 @@ Last updated: 2026-12-20
 - Commits: d2229d3 (implementation), ce2f381 and c9ba3ec (test authoring/correction).
 - **Validation:** source and test edits are committed, but formatting, compile, focused/full tests, vet, race and reference-renderer comparison are not verified. The last exact-head workflow was pending without jobs; prior queued workflows did not execute. Do not count this work as passing or as protocol acceptance.
 - **Next:** wait for a runner-backed exact-head CI job, inspect its first failure, and repair before adding further convolve transform cases.
+
+
+
+## 2026-12-20 — L2277 feDisplacementMap omitted in2 default regression
+
+- Source audit confirmed that execution resolves omitted feDisplacementMap in2 through lookup("SourceGraphic"), and the dependency planner records the same built-in input. Existing public-render coverage exercised explicit in2 values but did not discriminate the omitted default from an incorrect reuse of the preceding primitive result.
+- Added TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic to the existing filter_test.go. The fixture places a blue feFlood result immediately before feDisplacementMap, then compares omitted in2 against explicit in2="SourceGraphic" through public Render. No new test file.
+- Test commit: 7dee55852ac94efbaa52a06cd3ba5c66011869f6.
+- **Validation:** regression authored and committed; gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. No coverage acceptance is increased.
+- **CI:** the new commit has not yet returned an associated push run in the latest query. The prior exact-head run #18038 remains pending with zero jobs exposed. Treat this as an execution/scheduling gap, not a test pass or failure.
+- **Next:** obtain a runner-backed exact-head result. Then continue the SVG 1.1 Filter Effects audit, prioritizing feDisplacementMap scale/channel sampling, affine transform and region clipping boundaries. Keep related cases in filter_test.go.
