@@ -1493,6 +1493,40 @@ func TestSVGFilterConvolveMatrixPreserveAlpha(t *testing.T) {
 	got:=img.RGBAAt(4,4);if got.A<250{t.Fatalf("preserveAlpha result = %#v, want opaque alpha",got)}
 }
 
+// TestConvolveMatrixNumberListsUseSVGWhitespace verifies that numeric
+// attributes accept SVG whitespace but do not inherit Go's broader Unicode
+// whitespace trimming behavior.
+func TestConvolveMatrixNumberListsUseSVGWhitespace(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		attrs map[string]string
+	}{
+		{name: "order-nbsp", attrs: map[string]string{"order": "\u00a01", "kernelMatrix": "1"}},
+		{name: "kernel-leading-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "\u00a01"}},
+		{name: "kernel-trailing-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1\u00a0"}},
+		{name: "divisor-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "divisor": "\u00a01"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err == nil {
+				t.Fatal("non-SVG Unicode whitespace must be rejected")
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name string
+		attrs map[string]string
+	}{
+		{name: "order-xml-whitespace", attrs: map[string]string{"order": "\t1\r", "kernelMatrix": "1"}},
+		{name: "kernel-xml-whitespace", attrs: map[string]string{"order": "1", "kernelMatrix": "\n1\t"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err != nil {
+				t.Fatalf("SVG whitespace should be accepted: %v", err)
+			}
+		})
+	}
+}
+
 // TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne distinguishes an
 // omitted divisor from an explicitly invalid zero divisor under SVG 1.1.
 func TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne(t *testing.T) {
