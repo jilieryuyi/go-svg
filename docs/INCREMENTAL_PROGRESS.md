@@ -69,3 +69,18 @@
 - Recorded P0 CI baseline and P1 Pattern / Paint Server as in progress; HEAD `23806d7d` Run #18156 was still queued when inspected. No test or vet success is claimed.
 - Continued to keep tests grouped by module; this checkpoint changes planning documentation only and adds no test files.
 - **Next:** inspect exact-HEAD CI for `23806d7d`; fix failures before further Pattern implementation. Then resolve Pattern transform-box applicability from CSS Transforms / SVG 2 and add focused tests in existing `pattern_test.go`.
+
+
+## L2317 — Pattern transform-origin reference box by patternUnits (2026-12-20)
+
+- Corrected Pattern transform-origin percentage resolution to follow CSS Transforms §6 and SVG 2 Pattern coordinate semantics: `objectBoundingBox` uses the referencing graphics element's bounds; `userSpaceOnUse` uses the active SVG viewport.
+- Added a focused public-render regression comparing `50% 50%` with the equivalent explicit viewport center (`4px 2px`) for an 8×4 viewport and an offset 4×2 target.
+- The new test is in `pattern_transform_origin_test.go`; the existing `pattern_test.go` is retained intact. This is one focused test file for a very large existing test source; avoid further test-file proliferation.
+- **Status:** implementation and regression committed in `88cd1704`; exact-HEAD CI pending.
+
+## L2318 — Repair CI compile error and preserve Pattern test suite (2026-12-20)
+
+- Inspected failed Run #18159 diagnostics artifact. Both `go test ./...` and `go vet ./...` were blocked by invalid Go slice syntax at `paint_test.go:5702:40` (`baseline.Pix[3::4]`).
+- Replaced the invalid slice expression with explicit four-byte stepping over the RGBA pixel buffer.
+- Restored the full original `pattern_test.go` blob after detecting that an oversized Contents API update had truncated the file; the viewport-origin regression is kept in the small dedicated Pattern test file.
+- **Status:** source repair committed in `88cd1704`; Run #18164 is queued. Do not mark P0/P1 verified until a non-cancelled exact-HEAD run completes.
