@@ -26,7 +26,7 @@
 
 ## 本轮执行顺序
 
-1. 以当前代码修复 HEAD `6b77420869174a72dbc31199b418cc97c4c8cf7b` 为验证基线；先取得该精确 HEAD 的 Actions Test/Vet 结果。
+1. 以当前精确 main HEAD `78b98b8dda966ae6c82bc2f6d22ec6dac90a9f2d`（Run #18261）为验证基线；先取得该精确 HEAD 的 Actions Test/Vet 结果。
 2. Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证，不叠加新功能提交。
 3. 编译与全套测试通过后，继续 P2 径向渐变 SVG 1.1/SVG 2 零半径与 focal-circle edition 边界，并与独立 SVG 渲染器比较。
 4. 随后按规范条款推进 P1 Pattern 与 P3 Filter Effects；同一模块测试继续放入既有测试文件。
@@ -328,3 +328,11 @@
 - Rejects hexadecimal floats, malformed exponents, repeated/trailing separators, extra tokens, and non-finite/overflowing values.
 - Added valid and invalid cases to the existing `pattern_test.go`; no new test file.
 - Formatting, focused/full tests, Vet, and exact-HEAD CI are pending; protocol coverage percentage remains unverified.
+
+## L2346 — Exact-main-head CI queue checkpoint (2026-12-20)
+
+- Re-read the repository branch and confirmed the current main HEAD is `78b98b8dda966ae6c82bc2f6d22ec6dac90a9f2d` (commit: `docs: track Pattern viewBox numeric grammar`).
+- The push workflow is Run #18261 (ID `50598316680`) for that exact SHA. Its state is `pending`, conclusion is null, and the Jobs endpoint currently returns an empty list; this is a queue/allocation wait, not a Test/Vet pass or failure.
+- The workflow retains `cancel-in-progress: false`; Test and Vet are configured to run, with Vet using `if: always()`. No CI configuration was weakened and no feature coverage percentage was changed.
+- **Status:** P0 remains in progress / waiting for exact-HEAD CI. Local Go execution and independent-renderer comparisons are not established by this remote GitHub check.
+- **Next:** poll Run #18261; once jobs are assigned, inspect both Test and Vet results and fetch full logs for any failure. Fix the first reproduced failure before adding another feature increment.
