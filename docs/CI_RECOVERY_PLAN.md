@@ -216,3 +216,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Reused `trimSVGWhitespace` for Filter dependency planning, runtime input lookup, primary/secondary omitted-input detection, and primitive input-region inference.
 - Added grouped NBSP regressions to existing `filter_test.go` for `feBlend`, `feComposite`, and `feDisplacementMap`; NBSP must resolve as a name (the fixture's preceding result fallback), while XML whitespace-only input defaults to SourceGraphic.
 - Implementation commit `f9c0c81`; regression commit `43525b4`; follow-up coverage across the full Filter input path `21ef5c4`. Exact final-head CI is pending; no runtime pass is claimed.
+
+
+## 2026-12-21 — End-to-end Filter input/result whitespace semantics
+
+- Follow-up review of L2475 found the runtime invocation lookup still used `strings.TrimSpace`; `feMergeNode` and tile-region input handling also retained Unicode-wide trimming. Updated those input consumers and Filter result-name registration/publication to use `trimSVGWhitespace` consistently.
+- Regression fixtures now make the NBSP-named result different from CURRENT/`previous`, proving that runtime lookup preserves the NBSP token rather than merely producing the same fallback pixels.
+- Changes are committed on `main`; exact final-head Test/Vet remain pending. No SVG protocol coverage increase is claimed.

@@ -1363,3 +1363,10 @@
 - Replaced Unicode-wide trimming with the existing XML/SVG whitespace trimmer for Filter input names and omitted-input checks across dependency planning, runtime lookup, and inferred primitive input regions.
 - NBSP remains part of an input name rather than being misclassified as omitted. Grouped public-render regressions cover `feBlend`, `feComposite`, and `feDisplacementMap`; ordinary XML whitespace still triggers the `SourceGraphic` default.
 - Exact-head CI is pending. Do not mark Filter input grammar complete until focused/full tests and independent conformance evidence pass.
+
+
+## L2476 — Finish Filter XML-whitespace semantics end-to-end (2026-12-21)
+
+- Applied the XML/SVG whitespace trimmer to invocation lookup, `feMergeNode` input handling, tile input-region resolution, and named-result registration/publication. This closes the runtime lookup gap left by L2475.
+- Strengthened tests so NBSP names a distinct earlier result while `previous` names the later CURRENT result; assertions distinguish correct named lookup from accidental trimming.
+- Exact-head Test/Vet pending; no Filter acceptance or overall protocol percentage is advanced.

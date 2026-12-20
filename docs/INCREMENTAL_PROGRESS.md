@@ -1018,3 +1018,10 @@
 - No new test file and no relaxed pixel expectations.
 - **Status:** implementation and regression committed on `main`; exact-head focused/full Test and Vet remain pending. No Filter clause is accepted until runtime verification.
 - **Next:** verify this exact HEAD; then continue the independent BackgroundAlpha allocation/retry and nested-scope failures without conflating them with this lexical correction.
+
+
+## L2476 — Complete XML-whitespace handling through Filter runtime lookup (2026-12-21)
+
+- Follow-up audit found two remaining input-name consumers after L2475: invocation `lookup()` and `feMergeNode` runtime/dependency handling. Replaced Unicode-wide trimming there and in Filter tile input-region resolution. Filter `result` names now use the same XML whitespace boundary when building and publishing named-result mappings.
+- Strengthened grouped public-render regressions: the fixture creates an NBSP-named result distinct from a later `previous` result. `in2=NBSP` must resolve the NBSP-named result, not CURRENT; ordinary XML whitespace still selects SourceGraphic. Cases remain in `filter_test.go` for blend/composite/displacement.
+- **Status:** source and regression committed on `main`; exact-head Test/Vet remain pending. This is not a completed SVG Filter clause.

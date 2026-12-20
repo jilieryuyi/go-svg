@@ -16147,3 +16147,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Dependency planning, runtime lookup, default-input detection and primitive input-region inference share the same whitespace rule.
 - Grouped public-render regressions are in `filter_test.go` for `feBlend`, `feComposite`, and `feDisplacementMap`, distinguishing XML whitespace from NBSP.
 - **Evidence state:** implementation and tests authored; exact-head Go Test/Vet and independent renderer checks pending. This lexical sub-rule is not yet accepted and does not advance global SVG coverage.
+
+
+## 2026-12-21 — Filter name-token whitespace closure (pending validation)
+
+- Extended XML/SVG whitespace handling through Filter invocation lookup, `feMergeNode`, tile input-region selection, and named-result registration/publication.
+- Added a discriminating public-render regression: NBSP is an actual earlier result name, distinct from the later `previous`/CURRENT result. Correct lookup must retrieve that named result.
+- Exact-head Go Test/Vet and independent conformance evidence remain pending; this sub-rule is not yet accepted.
