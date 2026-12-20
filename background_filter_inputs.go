@@ -61,7 +61,7 @@ func (b *temporarySurfaceBudget) seedCurrentBackgroundScope(dst *image.RGBA) err
 		return nil
 	}
 	frame := b.background
-	if frame.mode != enableBackgroundNew || !frame.available || frame.surface != nil {
+	if frame.mode != enableBackgroundNew || frame.surface != nil {
 		return nil
 	}
 	surface, release, err := b.allocate(dst.Bounds())
