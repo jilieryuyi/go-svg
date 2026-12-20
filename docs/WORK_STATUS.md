@@ -553,3 +553,10 @@ Last updated: 2026-12-20
 - Fixed stale test helper signatures and added grouped fractional edge-mode and preserveAlpha regressions in `filter_test.go`; no new test file created.
 - Actions run #18078 (ID `50580088385`) is pending. No Test/Vet logs are available yet; earlier run #18077 was superseded before execution. Runtime status is unverified.
 - No protocol clause is promoted to accepted and no coverage percentage changes. Next: wait for runner-backed CI, then proceed with render-level edge-mode/alpha fixtures, primitive-subregion clipping, and auxiliary allocation rollback tests.
+
+
+## 2026-12-20 — L2285 KUL preserveAlpha public-render fixture
+
+- Added a compact public-render regression for explicit `kernelUnitLength` plus `preserveAlpha` in the existing `filter_test.go`.
+- Expected behavior: the shifted opaque-white tap retains the destination pixel half-transparent alpha only when `preserveAlpha=true`.
+- Runtime remains unverified because exact-head Actions run #18079 is pending with no jobs exposed. Keep the CI gate unchanged; do not claim Test/Vet success.

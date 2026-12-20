@@ -16050,3 +16050,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added grouped fractional boundary expectations for `edgeMode=none|duplicate|wrap|mirror` on non-zero image bounds, and a grouped helper test for preserveAlpha's straight-color convolution with retained center alpha and premultiplied RGBA output.
 - Exact-head Actions run #18078 (ID `50580088385`) is pending with no job result available at documentation time. Do not treat source edits as test success.
 - Protocol acceptance and coverage percentage remain unchanged. Still outstanding: full render-level affine KUL cases, primitive subregion, auxiliary surface allocation rollback, race/budget checks, and independent renderer comparison.
+
+
+## 2026-12-20 — feConvolveMatrix KUL public-render preserveAlpha
+
+- Added `TestSVGConvolveKernelUnitLengthRenderPreserveAlpha` to `filter_test.go`. The test exercises explicit KUL via `Render` and distinguishes center-alpha retention from ordinary convolution alpha.
+- This is additional test source, not a verified pass. Current exact-head Actions run remains pending with zero jobs; no coverage percentage or clause acceptance changes.

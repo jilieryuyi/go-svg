@@ -55731,6 +55731,38 @@ func TestConvolveMatrixKernelUnitLengthOutputResamplingPreservesSubimageNeighbor
 	}
 }
 
+// L2285: preserveAlpha retains the center sample alpha after
+// the public renderer resamples the source onto an explicit KUL lattice.
+func TestSVGConvolveKernelUnitLengthRenderPreserveAlpha(t *testing.T) {
+	render := func(preserve string) *image.RGBA {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="2" height="1"
+				primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feConvolveMatrix order="2 1" kernelMatrix="0 1" targetX="0" targetY="0"
+					edgeMode="none" kernelUnitLength="1" preserveAlpha="` + preserve + `"/>
+			</filter></defs>
+			<g filter="url(#f)">
+				<rect x="0" y="0" width="1" height="1" fill="black" fill-opacity="0.5"/>
+				<rect x="1" y="0" width="1" height="1" fill="white"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 2, Height: 1})
+		if err != nil {
+			t.Fatalf("Render(preserveAlpha=%q): %v", preserve, err)
+		}
+		return img
+	}
+
+	preserved, ordinary := render("true"), render("false")
+	// At x=0 the non-zero kernel tap reads opaque white from x=1, while
+	// preserveAlpha must retain x=0 half-transparent center alpha.
+	if got := preserved.RGBAAt(0, 0); got.A != 128 || got.R != 128 {
+		t.Fatalf("KUL preserveAlpha pixel = %#v, want premultiplied white at alpha 128", got)
+	}
+	if got := ordinary.RGBAAt(0, 0); got.A != 255 || got.R != 255 {
+		t.Fatalf("KUL ordinary pixel = %#v, want opaque white", got)
+	}
+}
 func TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes(t *testing.T) {
 	render := func(filtered bool) *image.RGBA {
 		var body strings.Builder

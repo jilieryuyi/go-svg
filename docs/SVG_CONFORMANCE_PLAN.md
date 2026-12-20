@@ -12704,3 +12704,11 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - **Status:** test source updated; runtime remains unverified. Exact-head Actions run #18078 (ID `50580088385`) is pending at this checkpoint; runner jobs/logs have not yet been exposed. Earlier run #18077 was superseded while edits were still being committed.
 - **Next:** wait for the exact-head Test/Vet results; patch only reproducible diagnostics. Then add full render-level KUL edgeMode/preserveAlpha fixtures and validate primitive subregion clipping and both auxiliary-surface allocation rollback paths. Keep tests in `filter_test.go`.
 - **Acceptance:** no clause acceptance or protocol coverage percentage increase. L2282/L2283/L2284 are source/test-authored, not runtime-verified or independently renderer-accepted.
+
+
+## L2285 — feConvolveMatrix KUL public-render preserveAlpha regression (2026-12-20)
+
+- Added a focused public-`Render` regression to `filter_test.go` for explicit `kernelUnitLength` and `preserveAlpha`.
+- The fixture shifts an opaque white source sample into a half-transparent destination pixel. It distinguishes retained center alpha from ordinary convolution alpha while exercising the independent KUL lattice through the public renderer.
+- **Status:** test authored only; exact-head Actions has not exposed jobs, so compile/runtime status remains unverified. No SVG clause acceptance or coverage percentage is advanced.
+- **Next:** execute exact-head Test/Vet jobs when Actions schedules a runner; then add grouped allocation-failure rollback coverage for both KUL lattice surfaces.
