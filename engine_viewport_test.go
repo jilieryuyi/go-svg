@@ -17944,8 +17944,8 @@ func TestNestedSVGViewportPreserveAspectRatioAllNineAlignments(t *testing.T) {
  alignments:=[]string{"xMinYMin","xMidYMin","xMaxYMin","xMinYMid","xMidYMid","xMaxYMid","xMinYMax","xMidYMax","xMaxYMax"}
  modes:=[]string{"meet","slice"}
  scenarios:=[]struct{name,viewBox,rect string; width,height int; axis string}{
-  {name:"horizontal spare space",viewBox:"0 0 10 8",rect:`<rect x="0" y="0" width="2" height="2" fill="red"/>`,width:24,height:20,axis:"x"},
-  {name:"vertical spare space",viewBox:"0 0 8 10",rect:`<rect x="0" y="0" width="2" height="2" fill="red"/>`,width:20,height:24,axis:"y"},
+  {name:"horizontal spare space",viewBox:"0 0 10 8",rect:`<rect x="0" y="0" width="2" height="2" fill="red"/>`,width:29,height:20,axis:"x"},
+  {name:"vertical spare space",viewBox:"0 0 8 10",rect:`<rect x="0" y="0" width="2" height="2" fill="red"/>`,width:20,height:29,axis:"y"},
  }
  for _,scenario:=range scenarios {
   for _,mode:=range modes {

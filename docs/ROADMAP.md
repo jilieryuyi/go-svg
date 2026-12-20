@@ -1243,3 +1243,9 @@
 ## 2026-12-21 — BackgroundAlpha transformed-region assertion correction
 
 - Re-read the exact failing assertion in `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`. The nested SVG explicitly sets `overflow="visible"`, and the unfiltered half-opacity green rectangle covers the sampled points after the affine transform. Therefore total destination alpha outside the BackgroundAlpha capture region is 128, not 0; only the filtered red contribution must be absent. Updated the existing test to assert the surviving green contribution. This corrects a test expectation, not renderer behavior, and does not close the BackgroundAlpha protocol area.
+
+
+## 2026-12-21 — Nested SVG preserveAspectRatio meet alignment fixture
+
+- Corrected the two existing `TestNestedSVGViewportPreserveAspectRatioAllNineAlignments` scenarios so they actually contain spare space on the axis under test. The prior 24×20 viewport with a 10×8 viewBox has spare vertical space (not horizontal); the prior 20×24 viewport with an 8×10 viewBox has spare horizontal space (not vertical). The corrected 29×20 and 20×29 viewports produce exactly four CSS pixels of spare space on the intended axis, making the xMid/xMax and yMid/yMax expectations mathematically valid.
+- This is a test-fixture correction based on the meet scale formula; renderer behavior is unchanged. Slice cases continue to assert bounded non-empty output, and this does not close Nested SVG protocol coverage.
