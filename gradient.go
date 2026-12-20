@@ -132,7 +132,7 @@ func parseGradientPercentageValue(raw string) (float64, bool) {
 	if !strings.HasSuffix(raw, "%") {
 		return 0, false
 	}
-	numberText := trimGradientSVGWhitespace(strings.TrimSuffix(raw, "%"))
+	numberText := strings.TrimSuffix(raw, "%")
 	value, end, err := parseSVGNumberAt(numberText, 0)
 	if err != nil || end != len(numberText) {
 		return 0, false
@@ -145,7 +145,7 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 	isPercentage := strings.HasSuffix(raw, "%")
 	numberText := raw
 	if isPercentage {
-		numberText = trimGradientSVGWhitespace(strings.TrimSuffix(raw, "%"))
+		numberText = strings.TrimSuffix(raw, "%")
 	}
 	value, end, err := parseSVGNumberAt(numberText, 0)
 	if err != nil || end != len(numberText) || !finiteMatrixValue(value) {
@@ -183,17 +183,17 @@ func parseGradientLength(raw string, fallback float64, units string, fontSize, x
 		switch {
 		case strings.HasSuffix(value, "em"):
 			unit = fontSize
-			value = trimGradientSVGWhitespace(strings.TrimSuffix(value, "em"))
+			value = strings.TrimSuffix(value, "em")
 		case strings.HasSuffix(value, "ex"):
 			unit = xHeight
 			if !finiteMatrixValue(unit) || unit <= 0 || unit > fontSize {
 				unit = fontSize * 0.5
 			}
-			value = trimGradientSVGWhitespace(strings.TrimSuffix(value, "ex"))
+			value = strings.TrimSuffix(value, "ex")
 		}
 		if unit != 0 {
-			n, err := strconv.ParseFloat(value, 64)
-			if err != nil || !finiteMatrixValue(n*unit) {
+			n, end, err := parseSVGNumberAt(value, 0)
+			if err != nil || end != len(value) || !finiteMatrixValue(n*unit) {
 				return fallback
 			}
 			return n * unit
