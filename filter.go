@@ -1623,14 +1623,54 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if backgroundSurface == nil {
 				return transparentBackground()
 			}
-			if backgroundRasterInput == nil || backgroundAlphaInput == nil {
-				backgroundRasterInput, backgroundAlphaInput, err = invocation.materializeBackgroundInputs(backgroundSurface)
-				if err != nil {
-					return nil, err
-				}
-			}
 			if name == "BackgroundImage" {
+				if backgroundRasterInput == nil {
+					backgroundRasterInput, err = invocation.materializeDeviceInput(backgroundSurface)
+					if err != nil {
+						return nil, err
+					}
+				}
+				if backgroundAlphaInput == nil {
+					var release func()
+					backgroundAlphaInput, release, err = makeBackgroundAlphaSurface(
+						invocation.budget, invocation.context.rasterBounds(), backgroundRasterInput,
+					)
+					if err != nil {
+						return nil, err
+					}
+					if err = invocation.ownSurface(backgroundAlphaInput, release); err != nil {
+						release()
+						return nil, err
+					}
+				}
 				return backgroundRasterInput, nil
+			}
+			if backgroundAlphaInput == nil {
+				if backgroundRasterInput != nil {
+					var release func()
+					backgroundAlphaInput, release, err = makeBackgroundAlphaSurface(
+						invocation.budget, invocation.context.rasterBounds(), backgroundRasterInput,
+					)
+					if err != nil {
+						return nil, err
+					}
+					if err = invocation.ownSurface(backgroundAlphaInput, release); err != nil {
+						release()
+						return nil, err
+					}
+				} else {
+					// BackgroundAlpha is independently addressable. Do not also
+					// allocate BackgroundImage unless a later primitive requests it.
+					backgroundAlphaInput, err = invocation.materializeDeviceInput(backgroundSurface)
+					if err != nil {
+						return nil, err
+					}
+					for i := 0; i < len(backgroundAlphaInput.Pix); i += 4 {
+						backgroundAlphaInput.Pix[i] = 0
+						backgroundAlphaInput.Pix[i+1] = 0
+						backgroundAlphaInput.Pix[i+2] = 0
+					}
+				}
 			}
 			return backgroundAlphaInput, nil
 		}
