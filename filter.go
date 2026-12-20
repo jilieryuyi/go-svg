@@ -1936,20 +1936,29 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return unitErr
 			}
 			if hasUnitLength || hasFilterRes {
-				unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids, budget)
-				if matrixErr != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return matrixErr
+				stepX := matrix{a: 1}
+				stepY := matrix{d: 1}
+				if hasUnitLength {
+					// An explicit kernelUnitLength is measured in primitiveUnits,
+					// then mapped into the active filter raster.
+					unitMatrix, matrixErr := convolvePrimitiveUnitMatrix(n, filter, m, ids, budget)
+					if matrixErr != nil {
+						release()
+						if releaseInput != nil { releaseInput() }
+						return matrixErr
+					}
+					rasterUnitMatrix, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, unitMatrix)
+					if rasterErr != nil {
+						release()
+						if releaseInput != nil { releaseInput() }
+						return rasterErr
+					}
+					stepX = matrix{a: rasterUnitMatrix.a * unitX, b: rasterUnitMatrix.b * unitX}
+					stepY = matrix{a: rasterUnitMatrix.c * unitY, b: rasterUnitMatrix.d * unitY}
 				}
-				rasterUnitMatrix, rasterErr := svgFilterRasterMatrix(invocation.context.rasterSpace, unitMatrix)
-				if rasterErr != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return rasterErr
-				}
-				stepX := matrix{a: rasterUnitMatrix.a * unitX, b: rasterUnitMatrix.b * unitX}
-				stepY := matrix{a: rasterUnitMatrix.c * unitY, b: rasterUnitMatrix.d * unitY}
+				// With filterRes but no explicit kernelUnitLength, the SVG 1.1
+				// default grid is one pixel in the offscreen bitmap, not one
+				// user-space unit. The identity raster steps above preserve that.
 				if !stepX.finite() || !stepY.finite() {
 					release()
 					if releaseInput != nil { releaseInput() }
