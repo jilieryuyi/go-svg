@@ -52732,7 +52732,7 @@ func TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha(t *testing.T
 
 // L2124: SVG2 href takes precedence over the deprecated XLink href when both
 // attributes are present on feImage; the two targets intentionally differ.
-func TestSVGFilterFeImageHrefTakesPrecedenceOverXLinkHref(t *testing.T) {
+func TestSVGFilterFeImageHrefTakesPrecedenceOverXLinkHrefRectTargets(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="8" height="8">
 		<defs>
 			<rect id="svg2Target" width="8" height="8" fill="red"/>
