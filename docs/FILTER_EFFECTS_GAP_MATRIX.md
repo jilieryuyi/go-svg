@@ -50,3 +50,9 @@
 - `parseConvolveMatrix` now accepts mirror in the SVG 2 profile and rejects it in the SVG 1.1 profile; the existing implementation's edge-inclusive reflection behavior is retained.
 - Reworked the grouped parser regression to assert both edition outcomes and corrected the implementation comment to distinguish published Recommendation text from the live draft.
 - This is a profile-aware implementation choice, not a claim that mirror is part of SVG 1.1. Tests and vet remain unexecuted; no coverage percentage advanced.
+
+## P0 — Global test-package compilation blocks Filter Effects verification (2026-12-20)
+
+- Actions Run #18286 at exact HEAD `0e2deeaf732f803909bde83734d61f65443c2ac5` executed on a provisioned runner and failed before test execution because the root package test files do not compile. The same compile error blocks `go vet ./...`.
+- Initial diagnostics span Background, Clip, CSS selector, and nested SVG viewport tests; see `docs/ROADMAP.md` P0 inventory and `docs/INCREMENTAL_PROGRESS.md` for exact file/line details.
+- Filter Effects entries L2361-L2365 remain source-authored only. No filter clause is accepted and no coverage percentage advances until global test compilation, `go test ./...`, `go vet ./...`, and normative review succeed.
