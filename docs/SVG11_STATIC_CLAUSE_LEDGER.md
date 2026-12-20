@@ -5272,3 +5272,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Latest visible Actions run #17985 (ID 50572637293; head 3ca24ca) is pending and the Jobs endpoint for #17984 returned no jobs. Test and Vet remain unexecuted on the latest main head.
 - **Status:** primitive-name inventory complete at source level; per-primitive clause acceptance remains open. Coverage percentage unchanged.
 - **Next:** establish executable CI, then take each of the 16 primitives through its normative attribute/value/processing model and compare representative outputs with an independent renderer. Prioritize `feConvolveMatrix`, lighting, `feDisplacementMap`, and `feTurbulence` edge semantics rather than treating handler presence as 100% coverage.
+## L2266 — feConvolveMatrix kernel orientation correction (2026-12-20)
+
+- Normative review against W3C Filter Effects feConvolveMatrix formula found that the kernel is applied rotated 180 degrees relative to the source/destination image. The renderer previously passed parsed row-major kernel values directly to the sampling loops, so asymmetric kernels could sample in the opposite direction. Symmetric kernels did not expose this defect.
+- Corrected the execution path to reverse the parsed kernel for sampling, preserving the parser's source-attribute order. The correction is shared by ordinary and kernelUnitLength sampling paths.
+- Added a grouped public-render regression using an asymmetric 2×1 kernel and distinct red/green/blue source pixels. Updated existing public-render expectations and kernel-unit-length fixtures to reflect normative orientation.
+- Source commit: de5f40f7492ac5215d4e2a68acf8c7c2e83673bf; regression commit: 74188ae495a79784278a67ff5b0fde0105aa0b7a; expectation-alignment commit: ca8a528326d563928d05e9795cade247c3d2f64d.
+- Latest observed Actions run #17990 (ID 50572882146; head ca8a528) was pending; no Go test or Vet logs were available. The new and adjusted tests are authored but not executed in this environment.
+- **Status:** source-level normative discrepancy corrected; runtime verification pending. No coverage percentage claim.
+- **Next:** verify the exact main head with CI, then continue the remaining feConvolveMatrix semantics: alpha unpremultiplication/re-premultiplication under preserveAlpha, bias application to alpha, kernelUnitLength interpolation and edge behavior against a second renderer.
