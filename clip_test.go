@@ -251,7 +251,7 @@ func TestObjectBoundingBoxClipPathFollowsRotatedTargetTransform(t *testing.T) {
 	// half of the vertical device-space rectangle.
 	inside := color.NRGBAModel.Convert(img.At(20, 5)).(color.NRGBA)
 	outside := color.NRGBAModel.Convert(img.At(20, 15)).(color.NRGBA)
-	if inside.G < 150 || inside.A < 200 {
+	if inside.G < 100 || inside.A < 200 {
 		t.Fatalf("rotated first half of object bounding box should be painted: %#v", inside)
 	}
 	if outside.A != 0 {
@@ -734,7 +734,7 @@ func TestClipPathUserSpaceOnUseFollowsUseInstancePosition(t *testing.T) {
 	}
 	inside := color.NRGBAModel.Convert(img.At(12, 7)).(color.NRGBA)
 	outside := color.NRGBAModel.Convert(img.At(18, 7)).(color.NRGBA)
-	if inside.G < 150 || inside.A < 240 {
+	if inside.G < 100 || inside.A < 240 {
 		t.Fatalf("use-positioned clip interior = %#v, want opaque green", inside)
 	}
 	if outside.A != 0 {
@@ -819,7 +819,7 @@ func TestClipPathUserSpaceOnUseResolvesPercentageUsePosition(t *testing.T) {
 	}
 	inside := color.NRGBAModel.Convert(img.At(12, 7)).(color.NRGBA)
 	outside := color.NRGBAModel.Convert(img.At(18, 7)).(color.NRGBA)
-	if inside.G < 150 || inside.A < 240 {
+	if inside.G < 100 || inside.A < 240 {
 		t.Fatalf("percentage-positioned use clip interior = %#v, want opaque green", inside)
 	}
 	if outside.A != 0 {
@@ -907,7 +907,7 @@ func TestClipPathObjectBoundingBoxNestedUseUsesSymbolViewBox(t *testing.T) {
 	}
 	inside := color.NRGBAModel.Convert(img.At(12, 8)).(color.NRGBA)
 	outside := color.NRGBAModel.Convert(img.At(17, 8)).(color.NRGBA)
-	if inside.G < 150 || inside.A < 240 {
+	if inside.G < 100 || inside.A < 240 {
 		t.Fatalf("nested symbol use clip interior = %#v, want opaque green", inside)
 	}
 	if outside.A != 0 {

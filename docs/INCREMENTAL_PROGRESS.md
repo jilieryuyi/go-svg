@@ -849,3 +849,9 @@
 - Added SVG namespace declarations to affected synthetic AST fixtures in existing engine_viewport_test.go and clip_test.go. Production namespace validation remains strict.
 - Moved a ClipPath test transform from an invalid direct <g> child onto the direct <rect> child, preserving the same objectBoundingBox transform case while conforming to CSS Masking §6.1.
 - CI verification pending; no coverage percentage claim.
+
+
+## L2449 — Use the CSS named-color value in ClipPath assertions (2026-12-21)
+
+- Corrected four existing ClipPath/use assertions that treated CSS named color `green` as full-intensity lime. CSS `green` is #008000, so the tests now accept its specified channel value while retaining opacity checks.
+- CI verification pending; no SVG coverage percentage claimed.

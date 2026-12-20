@@ -1141,3 +1141,10 @@
 - CI #18534/#18535 showed that several direct-AST tests in engine_viewport_test.go and clip_test.go constructed SVG nodes without namespaceURI. Production applicability checks correctly ignore attributes/children outside the SVG namespace; the fixtures therefore exercised no geometry or clip content. Added SVG namespace declarations to the affected synthetic node trees without weakening runtime namespace checks.
 - The ClipPath objectBoundingBox transform test also used a direct <g> child, which CSS Masking §6.1 does not permit. Moved the same transform onto its direct <rect> child, preserving the normalized transform assertion while making the fixture conformant.
 - Existing test files only; no new test files. These are test-fixture/spec-conformance corrections. Exact-head CI verification remains required; no coverage percentage claimed.
+
+
+## L2449 — Use the CSS named-color value in ClipPath assertions (2026-12-21)
+
+- CI #18536 reported several ClipPath/use assertions receiving opaque CSS green as RGB (0,128,0), while tests incorrectly required the green channel to be at least 150. The SVG/CSS named color `green` is #008000 (128), not `lime` (#00ff00).
+- Lowered only the four affected green-channel lower bounds in the existing clip_test.go from 150 to 100; opacity assertions remain unchanged. No renderer color mapping was changed.
+- This corrects test expectations to CSS Color named-color semantics. CI verification pending.
