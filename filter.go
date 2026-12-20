@@ -769,14 +769,14 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 				// Each feMergeNode has its own default input. Any omitted or
 				// unresolved node input on the first primitive uses SourceGraphic.
 				for _, raw := range inputs {
-					input := strings.TrimSpace(raw)
+					input := trimSVGWhitespace(raw)
 					if input == "" || input == "SourceGraphic" || input == "SourceAlpha" ||
 						(input != "BackgroundImage" && input != "BackgroundAlpha" && input != "FillPaint" && input != "StrokePaint") {
 						return true
 					}
 				}
 			} else if len(inputs) > 0 {
-				input := strings.TrimSpace(inputs[0])
+				input := trimSVGWhitespace(inputs[0])
 				if input == "" || input == "SourceGraphic" || input == "SourceAlpha" ||
 					(input != "BackgroundImage" && input != "BackgroundAlpha" && input != "FillPaint" && input != "StrokePaint") {
 					return true
@@ -784,7 +784,7 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 			}
 		}
 		for _, raw := range inputs {
-			input := strings.TrimSpace(raw)
+			input := trimSVGWhitespace(raw)
 			if input == "SourceGraphic" || input == "SourceAlpha" {
 				return true
 			}
@@ -1708,7 +1708,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if invocation.primitiveCount>=32{return ErrDocumentTooComplex}
 			var in1 *image.RGBA
 		if filterPrimitiveUsesPrimaryInput(p) {
-			if strings.TrimSpace(p.attrs["in"]) == "" {
+			if trimSVGWhitespace(p.attrs["in"]) == "" {
 				in1 = invocation.current
 			} else {
 				in1, err = lookup(p.attrs["in"])
@@ -2490,7 +2490,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 	}
 	inputs := make([]string, 0, 3)
 	addInput := func(raw string) {
-		name := strings.TrimSpace(raw)
+		name := trimSVGWhitespace(raw)
 		if name == "" {
 			return
 		}
