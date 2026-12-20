@@ -1356,3 +1356,10 @@
 - Added whitespace-only `in2` cases alongside omitted and explicit `SourceGraphic`/previous-result cases for `feBlend`, `feComposite` and `feDisplacementMap` in the existing `filter_test.go`.
 - This locks down whitespace normalization for the SVG Filter secondary-input default without adding files or changing production code.
 - Exact final HEAD CI is pending; do not mark the Filter input-default clause complete until focused and full-suite validation pass.
+
+
+## L2475 — Filter input token whitespace correction (2026-12-21)
+
+- Replaced Unicode-wide trimming with the existing XML/SVG whitespace trimmer for Filter input names and omitted-input checks across dependency planning, runtime lookup, and inferred primitive input regions.
+- NBSP remains part of an input name rather than being misclassified as omitted. Grouped public-render regressions cover `feBlend`, `feComposite`, and `feDisplacementMap`; ordinary XML whitespace still triggers the `SourceGraphic` default.
+- Exact-head CI is pending. Do not mark Filter input grammar complete until focused/full tests and independent conformance evidence pass.
