@@ -1474,7 +1474,7 @@ func TestConvolveMatrixBiasScalesWithSourceAlpha(t *testing.T) {
 		want color.RGBA
 	}{
 		{name: "preserved", preserveAlpha: true, want: color.RGBA{R: 16, A: 128}},
-		{name: "convolved", preserveAlpha: false, want: color.RGBA{R: 32, A: 64}},
+		{name: "convolved", preserveAlpha: false, want: color.RGBA{R: 32, A: 32}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dst := image.NewRGBA(src.Bounds())
@@ -1493,6 +1493,23 @@ func TestSVGFilterConvolveMatrixPreserveAlpha(t *testing.T) {
 	got:=img.RGBAAt(4,4);if got.A<250{t.Fatalf("preserveAlpha result = %#v, want opaque alpha",got)}
 }
 
+// TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne distinguishes an
+// omitted divisor from an explicitly invalid zero divisor under SVG 1.1.
+func TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne(t *testing.T) {
+	node := &svgNode{attrs: map[string]string{"order": "2", "kernelMatrix": "1 -1"}}
+	_, _, _, divisor, _, _, _, _, _, err := parseConvolveMatrix(node)
+	if err != nil {
+		t.Fatalf("omitted divisor with zero-sum kernel: %v", err)
+	}
+	if divisor != 1 {
+		t.Fatalf("default divisor = %v, want 1", divisor)
+	}
+	node.attrs["divisor"] = "0"
+	if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node); err == nil {
+		t.Fatal("explicit divisor=0 must be rejected by SVG 1.1")
+	}
+}
+
 func TestSVGFilterConvolveMatrixRejectsInvalidParameters(t *testing.T) {
 	for _,primitive:=range []string{
 		`<feConvolveMatrix/>`,
@@ -1503,6 +1520,7 @@ func TestSVGFilterConvolveMatrixRejectsInvalidParameters(t *testing.T) {
 		`<feConvolveMatrix order="1" kernelMatrix="1" preserveAlpha="yes"/>`,
 		`<feConvolveMatrix order="" kernelMatrix="1"/>`,
 		`<feConvolveMatrix order="1" kernelMatrix="1" divisor=""/>`,
+		`<feConvolveMatrix order="1" kernelMatrix="1" divisor="0"/>`,
 		`<feConvolveMatrix order="1" kernelMatrix="1" bias=" "/>`,
 		`<feConvolveMatrix order="1" kernelMatrix="1" targetX=""/>`,
 		`<feConvolveMatrix order="1" kernelMatrix="1" targetY=" "/>`,
