@@ -56790,3 +56790,46 @@ func TestConvolveMatrixDivisorZeroUsesRenderSVGVersion(t *testing.T) {
 		t.Fatal("SVG 1.1 render with explicit zero divisor must fail")
 	}
 }
+
+
+// L2482: BackgroundAlpha-only lookup resamples into filterRes without
+// allocating or retaining a full-color BackgroundImage intermediate.
+func TestMakeBackgroundAlphaRasterSurfaceResamplesOnlyAlpha(t *testing.T) {
+	userBounds := image.Rect(10, 20, 14, 22)
+	space, err := newSVGFilterRasterSpace(userBounds, 8, 6)
+	if err != nil { t.Fatal(err) }
+	context, err := newSVGFilterSurfaceContext(image.Rect(0, 0, 40, 40), space)
+	if err != nil { t.Fatal(err) }
+	backdrop := image.NewRGBA(context.deviceBounds)
+	for y := userBounds.Min.Y; y < userBounds.Max.Y; y++ {
+		for x := userBounds.Min.X; x < userBounds.Max.X; x++ {
+			backdrop.SetRGBA(x, y, color.RGBA{R: 255, G: 80, B: 40, A: uint8(20 + (x-userBounds.Min.X)*40)})
+		}
+	}
+	budget := &temporarySurfaceBudget{}
+	got, release, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop)
+	if err != nil { t.Fatal(err) }
+	if got.Bounds() != space.rasterBounds { t.Fatalf("bounds = %v, want %v", got.Bounds(), space.rasterBounds) }
+	if budget.usedPixels != int64(space.rasterBounds.Dx()*space.rasterBounds.Dy()) {
+		t.Fatalf("reserved pixels = %d, want exactly one raster allocation", budget.usedPixels)
+	}
+	want := image.NewRGBA(space.rasterBounds)
+	for y := want.Bounds().Min.Y; y < want.Bounds().Max.Y; y++ {
+		for x := want.Bounds().Min.X; x < want.Bounds().Max.X; x++ {
+			ux, uy := space.rasterToUser.point(float64(x)+0.5, float64(y)+0.5)
+			sampleFilterBilinear(want, x, y, backdrop, ux-0.5, uy-0.5)
+		}
+	}
+	for y := got.Bounds().Min.Y; y < got.Bounds().Max.Y; y++ {
+		for x := got.Bounds().Min.X; x < got.Bounds().Max.X; x++ {
+			if g, w := got.RGBAAt(x,y).A, want.RGBAAt(x,y).A; g != w {
+				t.Fatalf("alpha at (%d,%d) = %d, want bilinear alpha %d",x,y,g,w)
+			}
+			if p := got.RGBAAt(x,y); p.R != 0 || p.G != 0 || p.B != 0 {
+				t.Fatalf("alpha-only surface has nonzero color channels at (%d,%d): %#v",x,y,p)
+			}
+		}
+	}
+	release()
+	if budget.usedPixels != 0 { t.Fatalf("reserved pixels after release = %d, want 0",budget.usedPixels) }
+}

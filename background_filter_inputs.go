@@ -3,6 +3,7 @@ package svg2image
 import (
 	"errors"
 	"image"
+	"math"
 )
 
 // nearestBackgroundNewFrame finds the nearest new scope without applying
@@ -128,4 +129,52 @@ func (invocation *svgFilterRasterInvocation) materializeBackgroundInputs(backdro
 		return nil, nil, err
 	}
 	return backgroundImage, backgroundAlpha, nil
+}
+
+// makeBackgroundAlphaRasterSurface resamples only the backdrop alpha channel
+// into the active filterRes raster. It intentionally uses one budgeted
+// allocation, so requesting BackgroundAlpha does not materialize the full
+// BackgroundImage surface as a side effect.
+func makeBackgroundAlphaRasterSurface(context svgFilterSurfaceContext, budget *temporarySurfaceBudget, backdrop *image.RGBA) (*image.RGBA, func(), error) {
+	if budget == nil || backdrop == nil || backdrop.Bounds() != context.deviceBounds {
+		return nil, nil, errors.New("SVG background alpha source does not match filter device bounds")
+	}
+	dst, release, err := allocateSVGFilterRasterSurface(context, budget)
+	if err != nil {
+		return nil, nil, err
+	}
+	space := context.rasterSpace
+	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
+			ux, uy := space.rasterToUser.point(float64(x)+0.5, float64(y)+0.5)
+			if !finiteMatrixValue(ux) || !finiteMatrixValue(uy) {
+				release()
+				return nil, nil, errors.New("non-finite SVG background alpha raster sample")
+			}
+			sx, sy := ux-0.5, uy-0.5
+			bounds := backdrop.Bounds()
+			if math.IsNaN(sx) || math.IsNaN(sy) || math.IsInf(sx, 0) || math.IsInf(sy, 0) ||
+				sx < float64(bounds.Min.X)-1 || sx >= float64(bounds.Max.X) ||
+				sy < float64(bounds.Min.Y)-1 || sy >= float64(bounds.Max.Y) {
+				continue
+			}
+			x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
+			fx, fy := sx-float64(x0), sy-float64(y0)
+			alpha := 0.0
+			for oy := 0; oy <= 1; oy++ {
+				for ox := 0; ox <= 1; ox++ {
+					px, py := x0+ox, y0+oy
+					if !image.Pt(px, py).In(bounds) {
+						continue
+					}
+					weight := 1.0
+					if ox == 0 { weight *= 1-fx } else { weight *= fx }
+					if oy == 0 { weight *= 1-fy } else { weight *= fy }
+					alpha += float64(backdrop.Pix[backdrop.PixOffset(px, py)+3]) * weight
+				}
+			}
+			dst.Pix[dst.PixOffset(x, y)+3] = filterByte(alpha)
+		}
+	}
+	return dst, release, nil
 }
