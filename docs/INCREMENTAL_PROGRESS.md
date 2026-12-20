@@ -60,3 +60,12 @@
 - Scoped the fixture correction to `TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace`; the intended translation is now `translate(0.125 0)`.
 - The previous L2314 edit had changed a different matching fixture and did not update this named test. This entry records the correction transparently.
 - CI pending; no test execution is claimed.
+
+
+## L2316 — Establish specification-level coverage roadmap (2026-12-20)
+
+- Added an explicit staged SVG 1.1 Full / SVG 2 static-document coverage plan and acceptance criteria to `docs/ROADMAP.md`.
+- The plan distinguishes specification-clause coverage from verified coverage, defines evidence required for “verified”, and keeps unsupported / inapplicable capabilities visible rather than inflating the percentage.
+- Recorded P0 CI baseline and P1 Pattern / Paint Server as in progress; HEAD `23806d7d` Run #18156 was still queued when inspected. No test or vet success is claimed.
+- Continued to keep tests grouped by module; this checkpoint changes planning documentation only and adds no test files.
+- **Next:** inspect exact-HEAD CI for `23806d7d`; fix failures before further Pattern implementation. Then resolve Pattern transform-box applicability from CSS Transforms / SVG 2 and add focused tests in existing `pattern_test.go`.
