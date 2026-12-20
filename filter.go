@@ -5569,8 +5569,8 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 			return output, true, nil
 		}
 		if rx > 32 || ry > 32 { return image.Rectangle{}, false, fmt.Errorf("SVG filter morphology radius exceeds limit") }
-		// The implementation rounds fractional radii upward before applying
-		// its rectangular neighborhood, so ceil is the safe support radius.
+		// Execution rounds fractional radii to the nearest device pixel.
+		// Dependency bounds use ceil independently as a conservative footprint.
 		rx, ry = math.Ceil(rx), math.Ceil(ry)
 		return expand(math.Abs(transform.a)*rx+math.Abs(transform.c)*ry,
 			math.Abs(transform.b)*rx+math.Abs(transform.d)*ry)

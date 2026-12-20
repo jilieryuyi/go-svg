@@ -1185,3 +1185,12 @@
 - No production patch was made: the remaining alpha-zero and budget-boundary failures cannot be attributed to a specific current code defect from the available source/log evidence. The local checkout attempt remains unavailable because the environment cannot resolve github.com; do not claim local tests ran.
 - **Next:** obtain an executable exact-HEAD test run. If the focused BackgroundAlpha tests still fail, capture the actual frame surface bounds/alpha bytes and invocation raster bounds at lookup, then compare the input surfaces immediately before feComposite. For budget failures, record each live reservation and release callback at the exact failing allocation. Keep related tests in `background_test.go` / `filter_test.go`; do not loosen assertions or count the cluster complete without exact-SHA verification.
 
+
+
+## L2494 — Correct morphology dependency-bound documentation (2026-12-21)
+
+- Reconciled the feMorphology implementation with its dependency-region comment. Runtime execution quantizes positive fractional device radii using math.Round; the backward dependency analysis deliberately uses math.Ceil as a conservative input footprint. The previous comment incorrectly described execution as rounding upward.
+- Corrected the comment in filter.go only; no runtime behavior or SVG semantics changed.
+- Existing grouped tests already cover nearest-device-pixel execution, explicit primitive subregion clipping, and required-input bounds. No duplicate test or new file was added.
+- Exact-main CI Run #18640 (50694703224) still has a queued Test job (156429728924) with no runner and no steps. The prior run's test/vet status is therefore unknown for current source. Local checkout remains blocked by GitHub DNS resolution.
+- No protocol coverage percentage or acceptance status advances. Next: obtain runner-backed validation, then continue the independent BackgroundAlpha, budget, nested resource, and filter-region failure investigations.
