@@ -1349,3 +1349,10 @@
 - Root cause confirmed in `filter.go`: dependency planning and inferred primitive subregions already defaulted omitted `in2` to `SourceGraphic`, but execution still used `invocation.current` for `feBlend`, `feComposite` and `feDisplacementMap`.
 - Added shared secondary-input lookup and applied it to all three primitive branches. Empty/whitespace `in2` now resolves to invocation SourceGraphic; explicit inputs retain the existing lookup semantics.
 - Exact-head CI is pending. The #18589 run targets the pre-fix SHA and is not evidence for this change. No Filter clause is accepted until exact-head tests pass.
+
+
+## L2474 — Whitespace-only Filter secondary-input regression coverage (2026-12-21)
+
+- Added whitespace-only `in2` cases alongside omitted and explicit `SourceGraphic`/previous-result cases for `feBlend`, `feComposite` and `feDisplacementMap` in the existing `filter_test.go`.
+- This locks down whitespace normalization for the SVG Filter secondary-input default without adding files or changing production code.
+- Exact final HEAD CI is pending; do not mark the Filter input-default clause complete until focused and full-suite validation pass.
