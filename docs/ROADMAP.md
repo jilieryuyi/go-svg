@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新修复待 CI**：Run #18342（ID `50613603564`，精确 HEAD `04e6b90de00a284c8d961a0dc84ee6527bc55548`）Test 正在执行、Vet pending。Run #18339–#18341 先后暴露 Image fixture 动态字符串常量、Marker 测试过期的 Render 类型断言、marker 属性拼接变量及 `Color.RGBA()` 四返回值使用错误；已在 `5e16dd0`、`9f36e0e`、`04e6b90` 修复。不得将此前失败或当前 in_progress 视为通过。
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 等待最新 HEAD CI**：Run #18342（ID `50613603564`，HEAD `04e6b90de00a284c8d961a0dc84ee6527bc55548`）已失败。artifact 又暴露 Marker 测试局部变量误名、Marker Render 类型断言、Mask 测试缺少 image import、Nested SVG viewport helper 缺少 font context。已分别在 `9e393a3`、`932614a`、`80540e6` 修复；这些后续提交尚未取得精确 HEAD 的 Actions Test/Vet 结果。
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -677,3 +677,11 @@
 - Run #18340（ID `50613494868`）进一步确认 Marker 测试剩余错误；Run #18341（ID `50613502158`）对应 Marker 属性修复前的提交，诊断仍显示 `Color.RGBA()` 用法错误。已改为通过 `color.RGBAModel.Convert(...).(color.RGBA)` 读取 alpha。
 - 提交：`5e16dd0b18e009f653f5296b8a7405900cdc0fb9`、`9f36e0e50962eebb8f54c8807b6539797875cf26`、`04e6b90de00a284c8d961a0dc84ee6527bc55548`。
 - 最新精确 HEAD 的 Run #18342（ID `50613603564`）已启动；本记录时 Test in_progress、Vet pending。**P0 仍未通过，不得推进已验证覆盖率。** 下一步以 Run #18342 的完整诊断为准继续处理。
+
+
+## L2391 — 修复 Run #18342 暴露的 Marker / Mask / Nested SVG 测试编译错误（2026-12-20）
+
+- Run #18342（ID `50613603564`，HEAD `04e6b90de00a284c8d961a0dc84ee6527bc55548`）诊断 artifact 显示：`marker_test.go` 一处测试把局部参数 `markerAttribute` 错写成 `markerProperty`；另一处仍对具体 `*image.RGBA` 做类型断言；`mask_test.go` 使用 `image.NewRGBA/image.Rect` 却未导入 `image`；`nested_test.go` 调用 `nestedSVGViewportMatrix` 时缺少 `fontSize/rootFontSize` 参数。
+- 已在既有测试文件中修复：Marker 使用正确的属性片段参数并直接读取 Render 返回的 RGBA；Mask 补齐标准库 image import；Nested SVG 测试补入显式 font context（16,16）。
+- 提交：`9e393a3a9957929f1c7609f6729b10cd379bb249`、`932614a0bbd99fd7ba885c2829d6f34849867c64`、`80540e6ba950690eeafe79c71ba5f2aef0f9f4bb`。
+- 最新提交目前未发现对应 push Actions run/status；不能把修复提交视为编译通过。**P0 继续阻塞，等待最新 main HEAD 的 CI 结果后再处理下一批诊断。**
