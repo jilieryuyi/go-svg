@@ -4268,3 +4268,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** source/docs authored; gofmt, compile, focused/full tests, vet, race, and browser/reference-renderer comparison remain unverified. No verified conformance percentage change.
 - **CI:** previous latest-head run #18092 remained pending with no jobs exposed; check the exact new-head run before further changes.
 - Next: obtain runner-backed results, then test KUL affine edge rounding and the normative three edge modes against a browser/reference renderer.
+
+
+## L2294 — Restore draft-profile feConvolveMatrix mirror support (2026-12-20)
+
+- Corrected the previous checkpoint after checking both specification tracks: the published Filter Effects Level 1 Recommendation defines `edgeMode` as `duplicate | wrap | none`, while the current CSSWG Filter Effects editor's draft defines `duplicate | wrap | mirror | none`.
+- Restored the `mirror` parser and sampling branches, plus parser, public Render, fractional sampling, non-zero bounds, and KUL edge regressions from the pre-correction implementation. `mirror` is therefore treated as an editor's-draft profile extension, not as a value in the published Level 1 baseline.
+- The gap matrix now records both profiles explicitly; no unsupported claim of a single universal value set is made.
+- Sources: https://www.w3.org/TR/filter-effects-1/#element-attrdef-feconvolvematrix-edgemode and https://drafts.csswg.org/filter-effects-1/#element-attrdef-feconvolvematrix-edgemode.
+- **Status:** source/tests/docs restored and authored; gofmt, compile, focused/full tests, vet, race, and independent renderer comparisons remain unverified. No conformance percentage change.
+- **CI:** run #18093 for the intermediate strict-baseline commit remains pending without jobs; this correction creates a new validation head. Inspect its runner jobs before claiming results.
