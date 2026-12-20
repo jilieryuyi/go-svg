@@ -48,7 +48,7 @@ Do not publish a single coverage percentage until the supported specification ed
 
 ## Validation status
 
-Remote GitHub source edits do not establish that Go tests passed. The recent regression additions are source-level coverage only until `go test ./...`, `go vet ./...`, and applicable race/fuzz checks execute in a working Go environment. GitHub Actions runner-allocation failures remain temporarily waived at the user's direction and are not passing test evidence.
+Remote GitHub source edits do not establish that Go tests passed. The recent regression additions are source-level coverage only until `go test ./...`, `go vet ./...`, and applicable race/fuzz checks execute in a working Go environment. GitHub Actions runner-allocation failures are not waived by the user and are not passing test evidence. Pending runs with no jobs, cancelled runs, and missing check results must keep the acceptance gate open.
 
 
 ## Lighting implementation note (2026-12-15)

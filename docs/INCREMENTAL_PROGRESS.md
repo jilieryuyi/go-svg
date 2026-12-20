@@ -262,3 +262,10 @@
 - Runs #18261 and #18262 have since become `cancelled`. These are not successful Test/Vet results. The workflow file still has `cancel-in-progress: false`; the observed cancellation cause is unknown.
 - No current-head Go test or Vet execution is established. No feature coverage percentage is advanced.
 - **Next:** poll Run #18263; once jobs are assigned, inspect logs and repair any concrete failure before feature work resumes.
+
+## L2349 — Correct CI waiver record and Pattern phase status (2026-12-20)
+
+- Verified main HEAD `a018ec36ff1a06b4fc027685d6319715d52f33a8` and Run #18265 (`50598483504`): pending, with no jobs assigned.
+- Corrected an inaccurate historical statement: the user has not authorized a runner-allocation waiver. CI remains a hard validation gate; pending/no-job/cancelled runs are not passes.
+- Pattern source/test inventory already contains transformed multi-host context-fill/context-stroke coverage and phase checks. No additional tests were added because no new distinct defect has yet been established from the source audit.
+- Full Go tests, Vet, race checks, and independent renderer comparisons remain unverified. No protocol coverage percentage advanced.

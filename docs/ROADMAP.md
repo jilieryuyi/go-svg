@@ -349,3 +349,10 @@
 - Main advanced to `e05576f9d5a3b6b4433202477ebd3958419ba7b7` through a compare-and-swap Git ref update after the two tracking documents were synchronized. No Actions run for this exact SHA was returned by the run-list endpoint; the preceding #18263 for `ebf9d221` is now cancelled.
 - The current SHA therefore has no Test/Vet evidence. This checkpoint updates the plan through the normal contents API to create a fresh push-triggered validation opportunity; it does not claim a passing build.
 - **Next:** inspect the newly triggered exact-SHA run, wait for job assignment, and address concrete failures before implementation resumes.
+
+## L2349 — Correct CI waiver record and Pattern phase status (2026-12-20)
+
+- Rechecked exact main HEAD `a018ec36ff1a06b4fc027685d6319715d52f33a8` and push Run #18265 (`50598483504`): `pending`, no jobs assigned, no conclusion.
+- Corrected the validation record: the user has not authorized a CI waiver. Runner allocation / queued status is not a passing result and is not waived; keep the CI release gate active.
+- Pattern acceptance remains open. Source-level regression inventory is extensive, including transformed multi-host Marker context-paint cases, but the required executed test, Vet, and independent-renderer evidence is still absent.
+- Do not create repeated documentation-only commits merely to force workflow restarts; monitor the existing exact-SHA run and proceed with code changes only when there is a concrete implementation gap or reproducible failure.

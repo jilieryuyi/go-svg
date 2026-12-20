@@ -34,7 +34,7 @@ These gates are deliberately separate from the regression-coverage inventory:
 
 - The matrix records tested behavior, not universal SVG conformance.
 - Unsupported or partially implemented SVG features must continue to fail safely and must not be silently represented as supported.
-- GitHub Actions is an active validation gate. the exact-main-head run is tracked in the latest acceptance checkpoint; queued or no-job status is not a passing result.
+- GitHub Actions is an active validation gate. the exact-main-head run #18265 for `a018ec36ff1a06b4fc027685d6319715d52f33a8` is pending with no jobs assigned; queued or no-job status is not a passing result.
 - Local Go test and vet execution have not been performed as part of the remote-only GitHub editing workflow.
 
 ## Phase exit decision
@@ -99,7 +99,7 @@ Before starting Text Layout, prioritize the missing explicit regression for `vie
 
 - A Go 1.23.2 toolchain is present in the available shell.
 - Attempted a shallow checkout of `main` to run the suite, but Git could not resolve `github.com` (`Could not resolve host: github.com`). The repository source was therefore unavailable in that shell; `go test ./...` and `go vet ./...` were **not run**.
-- This is a checkout/network limitation, not a test result. The GitHub Actions runner-allocation waiver remains unchanged.
+- This is a checkout/network limitation, not a test result. No runner-allocation waiver has been authorized by the user. GitHub Actions pending/no-job/cancelled states remain unverified and do not satisfy the acceptance gate.
 
 
 ### CSS transform property precedence follow-up (2026-12-14)
