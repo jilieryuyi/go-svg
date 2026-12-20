@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新 CI 排队**：Run #18350（ID `50614019285`，HEAD `6b49da875e782cb0a8c3d21a8d7472b31c0013fa`）失败，进一步暴露 `paint_test.go` 中 CSS string escape helper 返回值及 SVG 1.1 属性适用性表格字段漂移；已在 `f25f7aa6dde1f76a88a5ff83919ba5dbca02abb7` 修复。Run #18352（ID `50614192510`）对应该修复提交，当前 queued，尚无 Test/Vet 结果。
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新 CI 排队**：Run #18352（ID `50614192510`，HEAD `f25f7aa6dde1f76a88a5ff83919ba5dbca02abb7`）继续暴露 `TestSVG11ViewportPropertyApplicability` 的测试表缺少 property 字段；已在 `d502d56` 为 overflow、clip、color-profile 各用例补齐属性名。Run #18354（ID `50614305963`）对应该修复提交，当前 queued，尚无 Test/Vet 结果。
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -702,3 +702,11 @@
 - 已修正 helper 返回值接收；逐项补齐 `color-interpolation`、`filter`、`lighting-color`、`color-profile` 对应属性名，保留正反向适用性断言。
 - 提交：`f25f7aa6dde1f76a88a5ff83919ba5dbca02abb7`。
 - Run #18352（ID `50614192510`）已为该提交排队。**P0 仍未通过；等待 Test/Vet 和后续完整诊断，不将编译修复计为规范覆盖验收。**
+
+
+## L2394 — 补齐 SVG 1.1 viewport 属性适用性矩阵的测试输入（2026-12-20）
+
+- Run #18352（ID `50614192510`，HEAD `f25f7aa6dde1f76a88a5ff83919ba5dbca02abb7`）诊断显示 `TestSVG11ViewportPropertyApplicability` 的表格仍遗漏 `property` 字段，导致 overflow、clip、color-profile 用例的 bool 被赋给 string 字段。
+- 已逐项补齐属性名：SVG、Pattern、Marker、Symbol、Image、foreignObject 与普通 Rect 的 `overflow` 适用性；Symbol/Image/foreignObject/Pattern/Marker/Mask/Path 的 `clip` 适用性；Image 的 `color-profile`。
+- 提交：`d502d5617b4b273b3ecd8c7bc8f135b58666aa25`。Run #18354（ID `50614305963`）已排队，等待 Test/Vet。
+- **P0 仍未通过。** 继续以 CI 编译诊断驱动修复，不把测试矩阵补齐误报为规范条款验收完成。
