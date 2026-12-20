@@ -335,3 +335,10 @@
 - Older Run #18274 remains `queued`; its `test` job is queued and has not produced logs. Run #18277 is cancelled. No current-head Go test/Vet execution is established.
 - Read `.github/workflows/go.yml`: `push` on main runs `go test ./...` and `go vet ./...`; `cancel-in-progress: false`. Runner allocation cause is unknown; no speculative workflow/concurrency edits made.
 - Protocol coverage and clause acceptance unchanged. Next: obtain an actual job/log, fix concrete failures, then resume implementation.
+
+
+## L2360 — Exact HEAD after progress-record commits (2026-12-20)
+
+- Progress-document commits moved main to `1e26560e0904a8ce6de9a737009dcd3017f0f843`; its Run #18280 remains pending with no jobs.
+- Runs #18279/#18278/#18277 were cancelled; older Run #18274 is still queued with its test job queued. No current-head Go Test/Vet execution is established.
+- No feature coverage percentage advanced. The next useful step remains obtaining executable CI logs, not adding unverified implementation.
