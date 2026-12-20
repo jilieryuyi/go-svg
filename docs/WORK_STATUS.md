@@ -481,3 +481,13 @@ Last updated: 2026-12-20
 - **Validation:** source/test changes are committed; gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. No conformance acceptance or verified coverage percentage is claimed.
 - **CI:** earlier exact-head runs #18038–#18042 were cancelled before jobs started; check the newest head's run #18043/#18044 and require actual job logs before marking validation complete.
 - **Next:** obtain a runner-backed exact-head result; then continue the clause-by-clause Filter Effects audit with the same distinction between first and subsequent primitive defaults.
+
+
+## L2279 — feDisplacementMap clause audit (2026-12-20)
+
+- Audited the execution path, parser defaults, transform composition, color-space handling, input-region propagation, and existing grouped tests for SVG 1.1 Second Edition §15.15 / corresponding Filter Effects displacement-map requirements.
+- Source behavior: scale is expressed in primitiveUnits; x/y selectors default to alpha; map channels are unpremultiplied before displacement calculation; the source image remains in its existing color space; color-interpolation-filters is applied only to in2; displacement vectors are transformed without applying affine translation; output sampling uses premultiplied source pixels with bilinear interpolation.
+- Existing filter_test.go coverage includes selector validation, alpha and RGB selectors, transparent map pixels, partial-alpha map unpremultiplication, fractional source sampling, affine scale/shear/rotation/reflection, target transform composition, map/source subregion boundaries, viewport crop equivalence, LinearRGB map-only conversion, and allocation rollback.
+- No new production defect was confirmed in this source-level pass. Status: implemented with broad authored regression coverage, but **unverified** because focused/full Go tests, vet/race, and independent renderer comparison have not run successfully. Do not count as accepted or increase verified coverage.
+- CI run #18049 (ID 50578016211) remains pending with zero jobs; previous runs #18043–#18048 were cancelled before execution. This is runner scheduling blockage, not a code failure or pass.
+- Next workstream: clause-audit feConvolveMatrix, especially kernelUnitLength under affine transforms, edgeMode sampling, preserveAlpha, bias/divisor ordering, and combined filterRes behavior. Keep related cases in filter_test.go.
