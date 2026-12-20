@@ -1424,7 +1424,7 @@ func TestConvolveMatrixEdgeModesAtNonZeroBounds(t *testing.T) {
 			dst := image.NewRGBA(bounds)
 			// The first kernel coefficient maps to the final source tap, two
 			// pixels right of the output and beyond the right image edge.
-			convolveMatrixRGBA(dst, src, []float64{0, 0, 1}, 3, 1, 1, 0, 0, 0, tc.mode, false)
+			convolveMatrixRGBA(dst, src, []float64{1, 0, 0}, 3, 1, 1, 0, 0, 0, tc.mode, false)
 			got := dst.RGBAAt(bounds.Max.X-1, bounds.Min.Y)
 			if got.R != tc.want || got.A != tc.want {
 				t.Fatalf("edgeMode %q result = %#v, want channel %d", tc.mode, got, tc.want)
@@ -4517,7 +4517,7 @@ func TestConvolveMatrixNoneLeavesOutOfBoundsTapsTransparentIn2D(t *testing.T) {
 	dst := image.NewRGBA(bounds)
 	// The bottom-right kernel coefficient samples (x-1,y-1). With edgeMode=none,
 	// samples outside either axis contribute transparent black.
-	convolveMatrixRGBA(dst, src, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 1, 1, "none", false)
+	convolveMatrixRGBA(dst, src, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 1, 1, "none", false)
 
 	want := [][]color.RGBA{
 		{{}, {}, {}},
@@ -4626,7 +4626,7 @@ func TestConvolveMatrixWrapsBothAxesWithNonZeroBounds(t *testing.T) {
 	dst := image.NewRGBA(bounds)
 	// The bottom-right kernel coefficient with target (1,1) samples the
 	// upper-left diagonal neighbor. Wrap applies independently to X and Y.
-	convolveMatrixRGBA(dst, src, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 1, 1, "wrap", false)
+	convolveMatrixRGBA(dst, src, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 1, 1, "wrap", false)
 
 	want := [][]uint8{
 		{60, 40, 50},
@@ -4692,7 +4692,7 @@ func TestConvolveMatrixDuplicateClampsBothAxesWithNonZeroBounds(t *testing.T) {
 	dst := image.NewRGBA(bounds)
 	// The top-left kernel coefficient samples (x+1,y+1); duplicate clamps each
 	// coordinate independently at the right and bottom image edges.
-	convolveMatrixRGBA(dst, src, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "duplicate", false)
+	convolveMatrixRGBA(dst, src, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 0, 0, "duplicate", false)
 
 	want := [][]uint8{
 		{50, 60, 60},
@@ -4803,7 +4803,7 @@ func TestConvolveMatrixPreserveAlphaStillConvolvesColorChannels(t *testing.T) {
 	src.SetRGBA(1, 0, color.RGBA{R: 64, G: 32, B: 16, A: 128})
 	src.SetRGBA(2, 0, color.RGBA{R: 96, G: 48, B: 24, A: 192})
 
-	kernel := []float64{0.5, 0.5, 0}
+	kernel := []float64{0, 0.5, 0.5}
 	preserved := image.NewRGBA(bounds)
 	convolveMatrixRGBA(preserved, src, kernel, 3, 1, 1, 0, 1, 0, "duplicate", true)
 
@@ -4872,7 +4872,7 @@ func TestConvolveKernelUnitLengthFractionalSpacingAcrossEdgeModes(t *testing.T) 
 		t.Run(tc.mode, func(t *testing.T) {
 			dst := image.NewRGBA(bounds)
 			convolveMatrixRGBAWithUnitLength(
-				dst, src, []float64{0, 1}, 2, 1, 1, 0, 0, 0, tc.mode, false,
+				dst, src, []float64{1, 0}, 2, 1, 1, 0, 0, 0, tc.mode, false,
 				matrix{a: 1.5, d: 1}, matrix{},
 			)
 			got := dst.RGBAAt(-2, 2)
@@ -13268,7 +13268,7 @@ func TestConvolveMatrixHonorsLinearRGB(t *testing.T) {
 	src.SetRGBA(1, 0, color.RGBA{R: 255, G: 255, B: 255, A: 255})
 	src.SetRGBA(2, 0, color.RGBA{A: 255})
 
-	kernel := []float64{0, 0.5, 0.5}
+	kernel := []float64{0.5, 0.5, 0}
 	srgb := image.NewRGBA(bounds)
 	convolveMatrixRGBA(srgb, src, kernel, 3, 1, 1, 0, 1, 0, "duplicate", false)
 
@@ -13456,7 +13456,7 @@ func TestConvolveMatrixEdgeModesWithNonZeroBounds(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dst := image.NewRGBA(bounds)
-			convolveMatrixRGBA(dst, src, []float64{1, 0, 0}, 3, 1, 1, 0, 1, 0, tc.name, false)
+			convolveMatrixRGBA(dst, src, []float64{0, 0, 1}, 3, 1, 1, 0, 1, 0, tc.name, false)
 
 			for x, want := range tc.want {
 				point := image.Pt(bounds.Min.X+x, bounds.Min.Y)
@@ -13523,7 +13523,7 @@ func TestSVGConvolveMatrixKernelUnitLengthChangesRenderedSampling(t *testing.T) 
 		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
 			<defs><filter id="f">
-				<feConvolveMatrix order="2 1" kernelMatrix="1 0" targetX="0" targetY="0" edgeMode="none"` + unit + `/>
+				<feConvolveMatrix order="2 1" kernelMatrix="0 1" targetX="0" targetY="0" edgeMode="none"` + unit + `/>
 			</filter></defs>
 			<g filter="url(#f)">
 				<rect x="0" width="1" height="1" fill="#101010"/>
@@ -13559,7 +13559,7 @@ func TestSVGConvolveKernelUnitLengthUsesNonUniformTargetScale(t *testing.T) {
 		filter := ""
 		if filtered {
 			filter = `<defs><filter id="f" primitiveUnits="userSpaceOnUse">
-				<feConvolveMatrix order="2 2" kernelMatrix="0 0 0 1" targetX="0" targetY="0"
+				<feConvolveMatrix order="2 2" kernelMatrix="1 0 0 0" targetX="0" targetY="0"
 					edgeMode="none" kernelUnitLength="1 2"/>
 			</filter></defs>`
 		}
@@ -13597,7 +13597,7 @@ func TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample(t *testing.T) {
 	// The two primitive-space axes sum to (1.5, 1.5), so bilinear sampling averages the
 	// four surrounding source pixels at (1,1), (2,1), (1,2), and (2,2).
 	convolveMatrixRGBAWithUnitLength(
-		dst, src, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "none", false,
+		dst, src, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 0, 0, "none", false,
 		matrix{a: 1, b: 0.5}, matrix{a: 0.5, d: 1},
 	)
 	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 60, G: 60, B: 60, A: 255}); got != want {
@@ -13976,7 +13976,7 @@ func TestConvolveMatrixNonSquareKernelExplicitTargetAndDivisor(t *testing.T) {
 	src.SetRGBA(1, 5, color.RGBA{R: 80, G: 80, B: 80, A: 255})
 
 	dst := image.NewRGBA(bounds)
-	convolveMatrixRGBA(dst, src, []float64{0, 0, 0, 0, 1, 0}, 3, 2, 1.5, 0, 1, 0, "duplicate", false)
+	convolveMatrixRGBA(dst, src, []float64{0, 1, 0, 0, 0, 0}, 3, 2, 1.5, 0, 1, 0, "duplicate", false)
 	if got, want := dst.RGBAAt(0, 4), (color.RGBA{R: 40, G: 40, B: 40, A: 170}); got != want {
 		t.Fatalf("non-square convolution output = %#v, want %#v", got, want)
 	}
@@ -13985,7 +13985,7 @@ func TestConvolveMatrixNonSquareKernelExplicitTargetAndDivisor(t *testing.T) {
 func TestSVGConvolveMatrixNonSquareKernelTargetAndDivisor(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
 		<defs><filter id="f">
-			<feConvolveMatrix order="3 2" kernelMatrix="0 0 0 0 1 0"
+			<feConvolveMatrix order="3 2" kernelMatrix="0 1 0 0 0 0"
 				targetX="1" targetY="0" divisor="1.5" edgeMode="duplicate"/>
 		</filter></defs>
 		<g filter="url(#f)">
@@ -14106,7 +14106,7 @@ func TestConvolveMatrixPreserveAlphaWithNonSquareKernelTargetAndDivisor(t *testi
 	src.SetRGBA(-2, 3, color.RGBA{R: 20, G: 10, B: 5, A: 64})
 	src.SetRGBA(-2, 4, color.RGBA{R: 80, G: 40, B: 20, A: 128})
 	dst := image.NewRGBA(bounds)
-	convolveMatrixRGBA(dst, src, []float64{0, 0, 0, 0, 1, 0}, 3, 2, 2, 0, 1, 0, "duplicate", true)
+	convolveMatrixRGBA(dst, src, []float64{0, 1, 0, 0, 0, 0}, 3, 2, 2, 0, 1, 0, "duplicate", true)
 	if got, want := dst.RGBAAt(-2, 3), (color.RGBA{R: 40, G: 20, B: 10, A: 64}); got != want {
 		t.Fatalf("preserveAlpha non-square convolution = %#v, want %#v", got, want)
 	}
@@ -38881,12 +38881,12 @@ func TestConvolveMatrixMirrorEdgeModeAtNonZeroBounds(t *testing.T) {
 	}
 	dst := image.NewRGBA(bounds)
 	// At the right edge, x+2 reflects to the middle pixel (-2).
-	convolveMatrixRGBA(dst, src, []float64{0, 0, 1}, 3, 1, 1, 0, 0, 0, "mirror", false)
+	convolveMatrixRGBA(dst, src, []float64{1, 0, 0}, 3, 1, 1, 0, 0, 0, "mirror", false)
 	if got := dst.RGBAAt(bounds.Max.X-1, bounds.Min.Y); got.R != 20 || got.A != 255 {
 		t.Fatalf("right-edge mirror sample = %#v, want opaque channel 20", got)
 	}
 	// At the left edge, x-2 reflects to the middle pixel (-2).
-	convolveMatrixRGBA(dst, src, []float64{1, 0, 0}, 3, 1, 1, 0, 2, 0, "mirror", false)
+	convolveMatrixRGBA(dst, src, []float64{0, 0, 1}, 3, 1, 1, 0, 2, 0, "mirror", false)
 	if got := dst.RGBAAt(bounds.Min.X, bounds.Min.Y); got.R != 20 || got.A != 255 {
 		t.Fatalf("left-edge mirror sample = %#v, want opaque channel 20", got)
 	}
@@ -38914,7 +38914,7 @@ func TestConvolveSampleRGBAMirrorFractionalAndOnePixelBounds(t *testing.T) {
 func TestSVGFilterConvolveMatrixMirrorEdgeModeRenders(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
 		<defs><filter id="mirror" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="1" color-interpolation-filters="sRGB">
-			<feConvolveMatrix order="3 1" kernelMatrix="0 0 1" targetX="0" targetY="0" edgeMode="mirror"/>
+			<feConvolveMatrix order="3 1" kernelMatrix="1 0 0" targetX="0" targetY="0" edgeMode="mirror"/>
 		</filter></defs>
 		<g filter="url(#mirror)">
 			<rect x="0" y="0" width="1" height="1" fill="#0a0a0a"/>
@@ -38940,7 +38940,7 @@ func TestConvolveMatrixWithUnitLengthMirrorFractionalBoundary(t *testing.T) {
 	}
 	dst := image.NewRGBA(bounds)
 	convolveMatrixRGBAWithUnitLength(
-		dst, src, []float64{0, 1}, 2, 1, 1, 0, 0, 0, "mirror", false,
+		dst, src, []float64{1, 0}, 2, 1, 1, 0, 0, 0, "mirror", false,
 		matrix{a: 1.5}, matrix{d: 1},
 	)
 	if got := dst.RGBAAt(bounds.Max.X-1, bounds.Min.Y); got.R != 25 || got.A != 255 {
@@ -55766,7 +55766,7 @@ func TestConvolveMatrixKernelUnitLengthUsesIndependentAffineLattice(t *testing.T
 	direct := image.NewRGBA(bounds)
 	stepX := matrix{a: transform.a * 0.75, b: transform.b * 0.75}
 	stepY := matrix{a: transform.c * 1.3, b: transform.d * 1.3}
-	convolveMatrixRGBAWithUnitLength(direct, source, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "none", false, stepX, stepY)
+	convolveMatrixRGBAWithUnitLength(direct, source, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 0, 0, "none", false, stepX, stepY)
 	if got, old := restored.RGBAAt(x, y).R, direct.RGBAAt(x, y).R; got == old {
 		t.Fatalf("affine KUL output %d unexpectedly matches direct-tap result %d; fixture does not distinguish the two-stage resampling path", got, old)
 	}
@@ -55875,7 +55875,7 @@ func TestSVGConvolveKernelUnitLengthRenderReleasesPartialLatticeOnAllocationFail
 			"primitiveUnits": "userSpaceOnUse",
 		},
 		children: []*svgNode{{name: "feConvolveMatrix", attrs: map[string]string{
-			"order": "2 1", "kernelMatrix": "0 1", "targetX": "0", "targetY": "0",
+			"order": "2 1", "kernelMatrix": "1 0", "targetX": "0", "targetY": "0",
 			"edgeMode": "none", "kernelUnitLength": "1",
 		}}},
 	}
@@ -55947,7 +55947,7 @@ func TestSVGConvolveKernelUnitLengthRenderPreserveAlpha(t *testing.T) {
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
 			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="2" height="1"
 				primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-				<feConvolveMatrix order="2 1" kernelMatrix="0 1" targetX="0" targetY="0"
+				<feConvolveMatrix order="2 1" kernelMatrix="1 0" targetX="0" targetY="0"
 					edgeMode="none" kernelUnitLength="1" preserveAlpha="` + preserve + `"/>
 			</filter></defs>
 			<g filter="url(#f)">
@@ -55984,7 +55984,7 @@ func TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes(t *testing.T) {
 		defs, groupFilter := "", ""
 		if filtered {
 			defs = `<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="6" primitiveUnits="userSpaceOnUse" filterRes="20 54">
-				<feConvolveMatrix order="2 2" kernelMatrix="0 0 0 1" targetX="0" targetY="0"
+				<feConvolveMatrix order="2 2" kernelMatrix="1 0 0 0" targetX="0" targetY="0"
 					edgeMode="none" kernelUnitLength="1 2"/>
 			</filter></defs>`
 			groupFilter = ` filter="url(#f)"`
@@ -56036,7 +56036,7 @@ func TestConvolveMatrixKernelUnitLengthLatticeEdgeModes(t *testing.T) {
 			latticeOutput := image.NewRGBA(lattice.bounds)
 			// The second tap reads one lattice pixel to the right. At the
 			// final column this exercises the selected edge extension rule.
-			convolveMatrixRGBA(latticeOutput, latticeInput, []float64{0, 1},
+			convolveMatrixRGBA(latticeOutput, latticeInput, []float64{1, 0},
 				2, 1, 1, 0, 0, 0, tc.mode, false)
 			restored := image.NewRGBA(bounds)
 			if err := resampleSVGFilterConvolveOutput(restored, latticeOutput, lattice); err != nil {

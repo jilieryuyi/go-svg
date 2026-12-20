@@ -547,3 +547,10 @@
 - [x] Migrate legacy edge-mode and affine sampling fixtures to coefficient placement consistent with the normative 180-degree rotation.
 - [x] Retain an explicit asymmetric 2D test for both execution paths.
 - [ ] Validate all migrated expected pixels with exact-head CI and independent renderer output.
+
+
+### feConvolveMatrix legacy regression alignment
+
+- [x] Update legacy fixtures whose asymmetric kernels encoded forward correlation.
+- [x] Preserve the intended edge, alpha, affine, and public-render sample locations after coefficient reversal.
+- [ ] Confirm the migrated expectations with exact-head CI and independent renderer comparisons.

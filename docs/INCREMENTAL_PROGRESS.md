@@ -454,3 +454,10 @@
 - Updated existing grouped edge-mode, non-zero-origin, 2D, preserveAlpha, color-interpolation, transformed-kernel, and public-render fixtures so their coefficient arrays continue to exercise the intended source taps under the normative 180-degree kernel rotation.
 - Kept the asymmetric orientation regression distinct: its top-left coefficient must sample the lower-right source cell in both ordinary and `kernelUnitLength` execution.
 - **Status:** fixture updates committed as source-level tests only. Exact-head Go test/vet and independent renderer results remain pending.
+
+
+## L2371 — feConvolveMatrix regression fixture migration (2026-12-20)
+
+- Migrated existing grouped edge-mode, non-zero-origin, 2D, preserveAlpha, color-interpolation, transformed-kernel, and public-render fixtures to mirrored coefficient arrays so each continues to exercise its intended source taps after the normative 180-degree rotation.
+- Retained the explicit asymmetric 2D orientation regression as a separate positive proof for both ordinary and `kernelUnitLength` execution.
+- **Status:** test-source migration committed; exact-head Go test/vet and independent renderer results remain pending.
