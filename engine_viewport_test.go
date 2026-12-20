@@ -12369,10 +12369,10 @@ func TestClipPathReferenceRejectsDepthConsumedByOtherReferenceKinds(t *testing.T
 		viewportWidth: 20, viewportHeight: 16,
 		maskStack: map[string]bool{"active-mask": true},
 	}
-	clip := &svgNode{name: "clipPath", attrs: map[string]string{
+	clip := &svgNode{name: "clipPath", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 		"id": "clip", "clipPathUnits": "userSpaceOnUse",
 	}}
-	target := &svgNode{name: "rect", attrs: map[string]string{
+	target := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 		"width": "5", "height": "5", "fill": "red", "clip-path": "url(#clip)",
 	}}
 	dst := image.NewRGBA(image.Rect(0, 0, 20, 16))
@@ -12418,10 +12418,10 @@ func TestMaskReferenceRejectsDepthAtSharedBoundary(t *testing.T) {
 	budget := &temporarySurfaceBudget{
 		viewportWidth: 20, viewportHeight: 16, maskStack: maskStack,
 	}
-	target := &svgNode{name: "rect", attrs: map[string]string{
+	target := &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 		"width": "5", "height": "5", "fill": "red", "mask": "url(#mask)",
 	}}
-	mask := &svgNode{name: "mask", attrs: map[string]string{
+	mask := &svgNode{name: "mask", namespaceURI: svgNamespaceURI, attrs: map[string]string{
 		"id": "mask", "maskUnits": "userSpaceOnUse",
 	}}
 	dst := image.NewRGBA(image.Rect(0, 0, 20, 16))
