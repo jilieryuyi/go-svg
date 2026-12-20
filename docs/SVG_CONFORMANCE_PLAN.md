@@ -12775,3 +12775,13 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - Kept tests in the existing filter test file; no new files. No production implementation changed because both paths converge on the same corrected pixel writer.
 - **Status:** regression matrix authored and committed; execution remains blocked by GitHub Actions queue (the prior exact-head run had a queued job and no runner logs). No protocol acceptance percentage is advanced.
 - **Next:** obtain a runner-backed execution for the complete matrix, then compare KUL sampling and alpha output against an independent renderer and proceed with remaining SVG 1.1/2 filter clauses.
+
+
+## L2294 — correct edgeMode mirror conformance classification (2026-12-20)
+
+- Normative audit found that the earlier comments/plan incorrectly called `edgeMode="mirror"` an SVG 2 behavior. SVG 1.1 Second Edition and Filter Effects Module Level 1 define only `duplicate | wrap | none`; the current W3C Filter Effects text also lists only those three values.
+- Corrected the source comment to classify edge-inclusive mirror as a library extension, not a protocol feature. Existing extension behavior and tests remain intact; this avoids breaking users while preventing it from being counted as SVG conformance.
+- The same distinction applies to the implementation's optional mirror mode in the Gaussian blur helper: it is not a normative `feGaussianBlur` edgeMode attribute in Filter Effects Level 1. It must be tracked as an extension separately from SVG conformance.
+- Updated the conformance plan/ledger to distinguish normative SVG 1.1/Filter Effects Level 1 values from optional implementation extensions.
+- **Status:** source comments and audit documentation committed. No runtime behavior changed, no new tests/files. CI remains queued; this documentation correction does not count as a test pass or protocol coverage increase.
+- **Next:** review all accepted enum values against normative grammar; retain extensions only when clearly documented and ensure invalid normative values follow the specified error/default processing. Then resume the remaining Filter Effects audit after runner validation is available.

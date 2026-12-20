@@ -386,3 +386,11 @@ Validation status: source inspection and test-authoring evidence only. The L2224
 
 
 - XML Appendix F autodetection follow-up (2026-12-20): UTF-16BE/LE are now also detected from the initial byte signatures without a BOM (`00 3C 00 3F` / `3C 00 3F 00`). Existing grouped XML tests cover both BOM and no-BOM forms. Status remains implemented-unverified pending CI execution.
+
+
+## Filter Effects extension classification note (2026-12-20)
+
+- Normative `feConvolveMatrix edgeMode` values: `duplicate`, `wrap`, `none` (SVG 1.1 Second Edition §15.13; Filter Effects Module Level 1 §9.9).
+- `mirror` is currently accepted by go-svg as an implementation extension. It is **not** part of the normative value set and must not be counted toward SVG 1.1 / Filter Effects Level 1 conformance.
+- The optional mirror branch in the Gaussian blur helper is also an implementation extension, not a normative `feGaussianBlur edgeMode` attribute.
+- Preserve extension behavior for compatibility, but keep it separate from the protocol coverage denominator and add invalid-value/default-processing cases to the normative audit.

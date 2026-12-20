@@ -3674,8 +3674,9 @@ func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error
 	return x, y, true, nil
 }
 
-// mirrorConvolveIndex extends an axis using the SVG 2 edge-inclusive
-// mirror rule: -1 maps to 0, -2 maps to 1, and extent maps to extent-1.
+// mirrorConvolveIndex implements this library's optional edge-inclusive
+// mirror extension: -1 maps to 0, -2 maps to 1, and extent maps to extent-1.
+// SVG 1.1 and Filter Effects Level 1 define only duplicate, wrap, and none.
 func mirrorConvolveIndex(value, minValue, maxValue int) int {
 	extent := maxValue - minValue
 	if extent <= 1 {
