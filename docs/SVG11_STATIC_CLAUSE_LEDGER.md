@@ -5401,3 +5401,10 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Parsing now requires the full SVG number token and an explicit supported unit suffix; percentage parsing follows the same full-token rule. Finite checks are applied after unit conversion.
 - Grouped regression cases were added to `gradient_test.go` for NBSP prefix/suffix, NBSP before a unit, inter-token whitespace, valid XML whitespace, percentages, and absolute units.
 - **Evidence state:** implementation and tests authored; execution, Vet, exact-HEAD CI, normative clause review, and independent renderer comparison remain outstanding. GRA-009 is not accepted and no coverage percentage is advanced.
+
+
+## XML character-reference lexical addendum (2026-12-21; L2460)
+
+- XML 1.0 Fifth Edition §4.1 production [66] permits the hexadecimal prefix `&#x` with lowercase literal x; the hexadecimal digits themselves remain case-insensitive.
+- The streaming XML pre-validator now rejects `&#X...` rather than accepting an extension outside the XML grammar. Grouped regression coverage is in the existing `xml_test.go`.
+- Evidence state: **Authored — unverified** until exact-HEAD CI executes; this single lexical sub-rule does not close DOC-001/DOC-005 or advance global SVG coverage.

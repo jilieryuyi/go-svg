@@ -900,3 +900,11 @@
 
 - Replaced zero-value parent styles in four direct-AST ClipPath retry tests with the renderer's initial SVG style. This keeps the fixtures equivalent to parsed SVG defaults and makes opacity behavior meaningful.
 - CI verification pending; no coverage percentage claimed.
+
+
+## L2460 — Enforce lowercase hexadecimal XML character-reference prefix (2026-12-21)
+
+- XML 1.0 Fifth Edition production [66] defines hexadecimal character references with the exact literal prefix `&#x`; uppercase `&#X` is not in the grammar. The streaming validator previously accepted both forms.
+- Restricted the pre-decoder validator to lowercase `x`, preserving case-insensitive hexadecimal digits. Added uppercase-prefix rejection cases to the existing grouped `xml_test.go` invalid-character-reference matrix; no new test file.
+- **Status:** source and regression committed on `main`; exact-HEAD CI, formatting, focused/full tests, Vet and independent parser comparison are pending. No SVG protocol coverage percentage is advanced.
+- **Next:** inspect the exact-HEAD Actions result, fix any reproduced diagnostics without weakening assertions, then continue the XML 1.0 namespace/encoding/DTD boundary audit and broader SVG clause work.

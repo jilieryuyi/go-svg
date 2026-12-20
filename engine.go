@@ -2781,7 +2781,7 @@ func (r *xmlNumericReferenceReader) readReference() error {
 	prefix := "&#"
 	b, err := r.reader.ReadByte()
 	if err != nil { return fmt.Errorf("unterminated XML numeric character reference") }
-	if b == 'x' || b == 'X' {
+	if b == 'x' {
 		base, prefix = 16, "&#x"
 		b, err = r.reader.ReadByte()
 		if err != nil { return fmt.Errorf("unterminated XML numeric character reference") }

@@ -1704,6 +1704,8 @@ func TestParseSVGRejectsInvalidXMLNumericCharacterReferences(t *testing.T) {
 		`<svg id="&#x110000;"/>`,
 		`<svg id="&#xFFFE;"/>`,
 		`<svg>&#xFFFF;</svg>`,
+		`<svg id="&#X41;"/>`,
+		`<svg id="&#X1F600;"/>`,
 	} {
 		t.Run(source, func(t *testing.T) {
 			if _, err := parseSVG(strings.NewReader(source)); err == nil {
