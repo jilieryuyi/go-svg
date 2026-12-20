@@ -220,7 +220,7 @@ func TestDrawSVGImagePreserveAspectRatioVerticalAlignment(t *testing.T) {
 
 func TestDrawSVGImagePreserveAspectRatioSliceCropsSourceCenter(t *testing.T) {
 	src := image.NewNRGBA(image.Rect(0, 0, 2, 2))
-	src.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 255})
+	src.Set(0, 0, color.NRGBA{R: 255, A: 255})
 	src.SetNRGBA(1, 0, color.NRGBA{G: 255, A: 255})
 	src.SetNRGBA(0, 1, color.NRGBA{B: 255, A: 255})
 	src.SetNRGBA(1, 1, color.NRGBA{R: 255, G: 255, A: 255})
