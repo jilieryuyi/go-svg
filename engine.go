@@ -9096,15 +9096,21 @@ func localBounds(pts []pathPoint) image.Rectangle {
 	return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY)))
 }
 
-func fillShape(dst *image.RGBA,paths [][]pathPoint,s svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,bounds floatBounds) {
-	if !bounds.usable() { return }
-	mapped:=make([][]pathPoint,len(paths))
-	for i,p:=range paths { mapped[i]=transformFloatPoints(p,m) }
-	paint:=resolveSVGPaint(s,gradients,patterns)
-	if paint==nil { return }
-	opacity:=s.opacity*s.fillOpacity
-	rasterizeFloatPaint(dst,mapped,s.fillRule,func(x,y float64) color.Color {
-		return withOpacity(paint.colorAt(x,y,bounds,m),opacity)
+func fillShape(dst *image.RGBA, paths [][]pathPoint, s svgStyle, m matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, bounds floatBounds, budget *temporarySurfaceBudget) error {
+	if !bounds.usable() { return nil }
+	mapped := make([][]pathPoint, len(paths))
+	for i, path := range paths { mapped[i] = transformFloatPoints(path, m) }
+	paint := resolveSVGPaint(s, gradients, patterns)
+	if paint == nil { return nil }
+	opacity := s.opacity * s.fillOpacity
+	var failureGeneration uint64
+	if budget != nil { failureGeneration = budget.patternContextFailureGeneration }
+	return rasterizeFloatPaintWithError(dst, mapped, s.fillRule, func(x, y float64) (color.Color, error) {
+		c := paint.colorAt(x, y, bounds, m)
+		if budget != nil && budget.patternContextFailureGeneration != failureGeneration && budget.patternContextFailureErr != nil {
+			return nil, budget.patternContextFailureErr
+		}
+		return withOpacity(c, opacity), nil
 	})
 }
 
@@ -10718,6 +10724,7 @@ type temporarySurfaceBudget struct {
 	viewportWidth, viewportHeight, viewportOriginX, viewportOriginY float64
 	patternContexts *patternContextCache
 	patternContextFailureGeneration uint64
+	patternContextFailureErr error
 }
 
 // reserveEmbeddedSVGBytes accounts source bytes cumulatively for embedded SVG
@@ -12563,7 +12570,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		pathTolerance := svgGeometrySamplingTolerance(n, s) / matrixMaxScale(m)
 		local, pathErr := roundedRectPath(x,y,w,h,radiusX,radiusY,pathTolerance)
 		if pathErr != nil { return fmt.Errorf("rounded rectangle path: %w", pathErr) }
-		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:x,minY:y,maxX:x+w,maxY:y+h,valid:true})
+		if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, floatBounds{minX:x, minY:y, maxX:x+w, maxY:y+h, valid:true}, budget); err != nil { return err }
 		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
 		renderStrokePaint(dst, local, true, strokeStyle, m, gradients, patterns)
 		// Marker placement follows the rectangle's semantic path vertices,
@@ -12591,7 +12598,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 		if rx == 0 || ry == 0 { break }
 		ellipseSegments := adaptiveEllipseSegmentsWithTolerance(rx, ry, m, svgGeometrySamplingTolerance(n, s))
 		local:=ellipseFloatPolygon(cx,cy,rx,ry,identity(),ellipseSegments)
-		fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,floatBounds{minX:cx-rx,minY:cy-ry,maxX:cx+rx,maxY:cy+ry,valid:true})
+		if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, floatBounds{minX:cx-rx, minY:cy-ry, maxX:cx+rx, maxY:cy+ry, valid:true}, budget); err != nil { return err }
 		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: true}}, m)
 		renderStrokePaint(dst, local, true, strokeStyle, m, gradients, patterns)
 		// SVG 2 defines circle and ellipse through four quarter-arc
@@ -12613,7 +12620,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	case "polygon","polyline":
 		if !drawVisible { break }
 		local:=parseFloatPoints(n.attrs["points"])
-		if n.name=="polygon" { if bounds, ok := geometryFloatBounds([][]pathPoint{local}); ok { fillShape(dst,[][]pathPoint{local},s,m,gradients,patterns,bounds) } }
+		if n.name == "polygon" { if bounds, ok := geometryFloatBounds([][]pathPoint{local}); ok { if err := fillShape(dst, [][]pathPoint{local}, s, m, gradients, patterns, bounds, budget); err != nil { return err } } }
 		strokeStyle := svgStrokeStyleWithPathLength(n, s, []pathSubpath{{points: local, closed: n.name == "polygon"}}, m)
 		renderStrokePaint(dst, local, n.name == "polygon", strokeStyle, m, gradients, patterns)
 		markerPoints:=local

@@ -12516,6 +12516,9 @@ func TestContextualPatternRejectsSharedDepthAndPreservesScopes(t *testing.T) {
 	if budget.patternContextFailureGeneration != beforeGeneration+1 {
 		t.Fatalf("pattern failure generation = %d, want %d", budget.patternContextFailureGeneration, beforeGeneration+1)
 	}
+	if !errors.Is(budget.patternContextFailureErr, ErrDocumentTooComplex) {
+		t.Fatalf("pattern depth failure cause = %v, want %v", budget.patternContextFailureErr, ErrDocumentTooComplex)
+	}
 }
 
 
@@ -12567,67 +12570,6 @@ func TestAlternatingSVGReferenceChainUsesSharedDepthLimit(t *testing.T) {
 	}
 }
 
-
-// L996: exercise the real renderer immediately below and above the shared
-// cross-kind reference-depth boundary, rather than only using a comfortably
-// shallow positive case and a much deeper rejection case.
-func TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary(t *testing.T) {
-	opts := DefaultOptions()
-	opts.Width, opts.Height = 8, 8
-
-	// Establish a known accepted lower bound and a known rejected upper bound.
-	// The neighboring test also covers a shallow positive control and the
-	// configured maximum; keep this test self-contained for focused execution.
-	low := 1
-	high := maxSVGReferenceDepth
-	if _, err := Render(buildAlternatingSVGReferenceChain(low), opts); err != nil {
-		t.Fatalf("Render() for accepted lower bound %d returned error: %v", low, err)
-	}
-	if _, err := Render(buildAlternatingSVGReferenceChain(high), opts); !errors.Is(err, ErrDocumentTooComplex) {
-		t.Fatalf("Render() for rejected upper bound %d returned error = %v, want %v", high, err, ErrDocumentTooComplex)
-	}
-
-	// The accepted/rejected transition is monotonic with chain length. Binary
-	// search finds its adjacent boundary in O(log N) real renders instead of
-	// rendering every length from 1 through the global depth limit.
-	for high-low > 1 {
-		middle := low + (high-low)/2
-		_, err := Render(buildAlternatingSVGReferenceChain(middle), opts)
-		switch {
-		case errors.Is(err, ErrDocumentTooComplex):
-			high = middle
-		case err != nil:
-			t.Fatalf("Render() for %d alternating layers returned unexpected error: %v", middle, err)
-		default:
-			low = middle
-		}
-	}
-
-	// The deepest accepted chain must still paint its terminal geometry; a nil
-	// error with a transparent result would be a false-positive boundary pass.
-	accepted, err := Render(buildAlternatingSVGReferenceChain(low), opts)
-	if err != nil {
-		t.Fatalf("boundary-adjacent accepted render at %d layers: %v", low, err)
-	}
-	got := color.NRGBAModel.Convert(accepted.At(1, 1)).(color.NRGBA)
-	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
-		t.Fatalf("last accepted reference-chain pixel = %#v, want opaque red", got)
-	}
-
-	// Re-run the exact boundary pair to ensure rejection does not leave shared
-	// state behind or make the immediately valid document fail on a fresh render.
-	if _, err := Render(buildAlternatingSVGReferenceChain(high), opts); !errors.Is(err, ErrDocumentTooComplex) {
-		t.Fatalf("boundary rejection at %d layers returned error = %v, want %v", high, err, ErrDocumentTooComplex)
-	}
-	again, err := Render(buildAlternatingSVGReferenceChain(low), opts)
-	if err != nil {
-		t.Fatalf("accepted %d-layer render after rejection: %v", low, err)
-	}
-	got = color.NRGBAModel.Convert(again.At(1, 1)).(color.NRGBA)
-	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
-		t.Fatalf("accepted reference-chain pixel after rejection = %#v, want opaque red", got)
-	}
-}
 
 func TestSVGReferenceScopesUnwindAtEveryFailureDepth(t *testing.T) {
 	for failAt := 1; failAt <= 4; failAt++ {

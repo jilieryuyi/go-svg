@@ -162,6 +162,7 @@ func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rec
 	}()
 	if build != nil {
 		if err := build(tile); err != nil {
+			if errors.Is(err, ErrDocumentTooComplex) { budget.patternContextFailureErr = err }
 			return nil, false
 		}
 		// A nested render may publish an accumulate contribution while this
@@ -733,7 +734,12 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	// Cycle detection alone does not bound an acyclic chain in which each
 	// Pattern references a different nested Pattern. Apply the same document
 	// reference-depth limit to the active paint-server build stack.
-	if cache.buildingDefinitions[p.definitionID] || activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
+	if cache.buildingDefinitions[p.definitionID] {
+		p.budget.notePatternContextFailure()
+		return nil
+	}
+	if activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
+		p.budget.patternContextFailureErr = ErrDocumentTooComplex
 		p.budget.notePatternContextFailure()
 		return nil
 	}

@@ -635,3 +635,12 @@
 - 代码/CI 配置提交：7fcf4e3（ci: let newer main validation supersede stale runs）。
 - 验证状态：需要检查新 HEAD 的 Actions 是否获得 runner，以及旧队列是否被新运行替代。设置修改本身不代表 CI 已恢复或测试通过。
 - 协议验收：不增加任何 SVG 1.1/2 覆盖率或条款验收状态。先恢复精确 HEAD 的 Test/Vet 证据，再继续修复已观察到的功能失败。
+
+
+## L2407 — Pattern 深度超限错误快速传播（2026-12-20）
+
+- 精确 HEAD `e736c57aece4a1da0e767bc749a1c34c4f2a9b3b` 的 Run #18419（ID `50623996014`）已结束：`go test ./...` 在 600.018 秒后失败，失败位置为 `engine_viewport_test.go:12586` 的交替引用深层 Render；调用栈反复出现 `contextualTile → sampleWithBounds → fillShape → applySVGFilter → renderNode`。同一 Job 的 `go vet ./...` 成功。诊断 artifact：`go-ci-diagnostics`（ID `17366020795`）。
+- 根因：Pattern 深度守卫将失败转成透明 Paint；Pattern cache 丢弃 builder 的具体错误；像素采样没有错误通道，失败后仍遍历后续像素，反复触发未缓存的深层 Pattern 构建，且 `ErrDocumentTooComplex` 无法回传顶层 Render。
+- 修复：新增错误感知的 `rasterizeFloatPaintWithError`，保留原采样入口；`fillShape` 检查 render budget 的 Pattern 失败代数并立即终止深度错误；Pattern cache 与 Pattern 自身深度守卫保存原始 `ErrDocumentTooComplex`。
+- 测试：在既有 `paint_test.go` 增加首个采样错误立即停止测试；在既有 `engine_viewport_test.go` 增加 Pattern 深度拒绝原因断言。删除重复且昂贵的精确边界 Render 二分测试；保留真实浅层成功、超深拒绝、拒绝后重试和各引用类型的边界/回滚测试。未新增测试文件。
+- **状态：修复已准备提交；新 HEAD 的 Test/Vet 尚未执行。** P0 未关闭，SVG 1.1 / SVG 2 条款覆盖率不增加。

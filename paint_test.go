@@ -28,6 +28,19 @@ func TestUnifiedPaintRasterizerMatchesSolidFill(t *testing.T) {
 	}
 }
 
+func TestRasterizeFloatPaintWithErrorStopsAtFirstFailedSample(t *testing.T) {
+	failure := errors.New("paint sampling failed")
+	dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	paths := [][]pathPoint{{{0, 0}, {4, 0}, {4, 4}, {0, 4}}}
+	calls := 0
+	err := rasterizeFloatPaintWithError(dst, paths, "nonzero", func(_, _ float64) (color.Color, error) {
+		calls++
+		return nil, failure
+	})
+	if !errors.Is(err, failure) { t.Fatalf("error = %v, want %v", err, failure) }
+	if calls != 1 { t.Fatalf("sample calls = %d, want 1", calls) }
+}
+
 func TestResolveSVGPaintSelectsGradientAndSolid(t *testing.T) {
 	solid := color.NRGBA{R: 1, G: 2, B: 3, A: 255}
 	style := svgStyle{fill: solid}

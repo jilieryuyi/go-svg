@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：截至 2026-12-20，main HEAD `5d4d2681fb7e7e021279f297e8dbb3bb530c451c` 对应 Run #18388（ID `50617992777`）仍为 pending 且 Jobs 为空；不得视为通过。Run #18376（ID `50616998461`，HEAD `198ed6537de9b0f23ec8213599430f9678355578`）已执行但 `go test ./...` 失败、`go vet ./...` 成功，暴露 viewport/use 几何边界、CSS transform `rotate(...deg)` 解析、clip:auto 像素预期，以及 foreignObject 有序内容/XHTML 布局与空节点 panic 等回归。其后 `f31330c` 修正 XHTML local-name 处理，Run #18377（HEAD `f31330c5fb6bf8b079c267a4045058eb53f79de7`）最近检查仍在 Test 阶段运行；Run #18378–#18386 多个中间 push run 被取消，不能计为通过。必须先取得 #18377 结果，再验证当前精确 HEAD #18388；若失败，按日志修复，不扩展新协议范围。
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：精确 HEAD `e736c57aece4a1da0e767bc749a1c34c4f2a9b3b` 的 Run #18419（ID `50623996014`）已结束为 failure；`go test ./...` 在 600.018 秒后因 Pattern 交替引用链测试超时，`go vet ./...` 通过。已定位 Pattern 深度错误在像素采样中被透明化并重复尝试的问题；修复提交后必须重新验证完整 CI。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |

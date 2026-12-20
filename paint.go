@@ -76,8 +76,13 @@ func resolveSVGPaint(style svgStyle, gradients map[string]*svgGradient, patterns
 // gradients, and future paint servers. Sampling is performed once per output
 // pixel after the 4x4 geometry coverage estimate.
 func rasterizeFloatPaint(dst *image.RGBA, paths [][]pathPoint, rule string, sample func(x, y float64) color.Color) {
+	if sample == nil { return }
+	_ = rasterizeFloatPaintWithError(dst, paths, rule, func(x, y float64) (color.Color, error) { return sample(x, y), nil })
+}
+
+func rasterizeFloatPaintWithError(dst *image.RGBA, paths [][]pathPoint, rule string, sample func(x, y float64) (color.Color, error)) error {
 	if dst == nil || sample == nil || len(paths) == 0 {
-		return
+		return nil
 	}
 	minX, minY := float64(dst.Bounds().Max.X), float64(dst.Bounds().Max.Y)
 	maxX, maxY := float64(dst.Bounds().Min.X), float64(dst.Bounds().Min.Y)
@@ -95,12 +100,12 @@ func rasterizeFloatPaint(dst *image.RGBA, paths [][]pathPoint, rule string, samp
 	bounds := dst.Bounds()
 	if math.IsNaN(minX) || math.IsNaN(minY) || math.IsNaN(maxX) || math.IsNaN(maxY) ||
 		math.IsInf(minX, 0) || math.IsInf(minY, 0) || math.IsInf(maxX, 0) || math.IsInf(maxY, 0) {
-		return
+		return nil
 	}
 	minXF, minYF := math.Max(minX, float64(bounds.Min.X)), math.Max(minY, float64(bounds.Min.Y))
 	maxXF, maxYF := math.Min(maxX, float64(bounds.Max.X-1)), math.Min(maxY, float64(bounds.Max.Y-1))
 	if minXF > maxXF || minYF > maxYF {
-		return
+		return nil
 	}
 	x0 := int(math.Floor(minXF))
 	x1 := int(math.Ceil(maxXF))
@@ -151,13 +156,13 @@ func rasterizeFloatPaint(dst *image.RGBA, paths [][]pathPoint, rule string, samp
 			if hits == 0 {
 				continue
 			}
-			if c := sample(float64(x)+0.5, float64(y)+0.5); c != nil {
-				blendCoverage(dst, x, y, c, float64(hits)/total)
-			}
+			c, err := sample(float64(x)+0.5, float64(y)+0.5)
+			if err != nil { return err }
+			if c != nil { blendCoverage(dst, x, y, c, float64(hits)/total) }
 		}
 	}
+	return nil
 }
-
 func renderStrokePaint(dst *image.RGBA, points []pathPoint, closed bool, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern) {
 	paint := resolveStrokeSVGPaint(style, gradients, patterns)
 	if paint == nil || len(points) == 0 || (len(points) < 2 && !closed) {
