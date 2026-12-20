@@ -741,3 +741,12 @@
 - Run #18500 (`1e88b35`) failed Test and Vet due the prior incorrect base-URI field types. Run #18501 (`9e6609b`) was still running its Test step at the latest poll. Run #18504 targets the current exact HEAD (`3296276`) but is pending with no jobs assigned.
 - A pending run is not a pass. No local Go toolchain is available through the current GitHub action path, so no local test/vet result is claimed. SVG protocol acceptance and verified coverage percentages remain unchanged.
 - Next: inspect exact-head #18504 and predecessor #18501; repair any newly demonstrated CI failure and continue the next independently reproducible conformance gap. Keep ClipPath regressions consolidated in `clip_test.go`.
+
+
+## 2026-12-20 — Namespace test alignment and preserveAspectRatio attribute fix
+
+- Run #18501 (`9e6609b`) completed Test FAIL / Vet PASS with 3,895 failure headings across Background/Filter, ClipPath, Use, viewport, Marker, Pattern/Gradient, and XML. These remain distinct failure clusters; no coverage percentage is advanced.
+- Corrected the existing `xml_test.go` namespace tests to match the parser's explicit model: local element name + `namespaceURI` + `foreignNamespace`. Foreign/no-namespace subtrees are retained but skipped by SVG rendering. Commit `ee36b52`.
+- Fixed `computedPreserveAspectRatio`: SVG 2 §8.7 defines this as an XML attribute, not a CSS presentation property. It now reads the actual attribute, validates it, and falls back to the initial value when absent/invalid. Added grouped regression cases in `viewbox_parser_test.go` proving that CSS declarations with the same spelling do not override it. Commits `f79d757`, `5dbde8d`.
+- Run #18504 for pre-fix HEAD `3296276` was still running Test at latest poll. Exact current HEAD `5dbde8d` Run #18509 is pending with no assigned jobs; #18508 was cancelled while pending after the subsequent test push. No local Go execution is available here; formatting, compile, full test/vet, race/budget, and independent-renderer acceptance remain unverified.
+- Next: inspect the exact current HEAD CI, quantify the impact of the attribute fix, then continue one reproducible failure root at a time. Keep related cases in the existing module test files.

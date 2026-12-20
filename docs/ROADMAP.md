@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：当前 HEAD `3296276f0f96554da7b09b6d01ebc5f8c49e205d`；精确 HEAD Run #18504（ID `50643027112`）pending 且尚无 jobs，不能视为通过。前一代码 HEAD `9e6609b` 的 Run #18501（ID `50642697088`）Test 仍在运行，尚无结论；更早 `1e88b35` 的 Run #18500 Test/Vet 均失败，后续修复已提交但未获精确 HEAD 验证。当前新增 ClipPath 克隆上下文回归已在 `3296276`，等待 #18504。协议覆盖率与条款验收保持冻结。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：当前 HEAD `5dbde8dba80e1045f4f4026971125a30677265e1`。Run #18501（`9e6609b`）Test FAIL（3,895 条失败标题）/ Vet PASS；失败涉及 Background/Filter、ClipPath、Use、Viewport、Marker、Pattern/Gradient、XML 等多组，不可视为单一根因。Run #18504（`3296276`）仍在 Test 阶段运行；Run #18509（当前代码 HEAD）pending 且无 jobs。已修正 XML namespace 测试与 `preserveAspectRatio` 属性读取，均待精确 HEAD CI 验证。协议覆盖率保持冻结。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -1019,3 +1019,12 @@
 - No local Go toolchain execution is available in this GitHub connector workflow. Do not claim gofmt, compile, `go test ./...`, `go vet ./...`, race/resource checks, or independent-renderer acceptance until exact evidence exists.
 - **Status:** ClipPath clone source/test correction committed; exact-head CI pending. P0 remains open; no SVG 1.1/SVG 2 clause is promoted to verified and no coverage percentage changes.
 - **Next:** inspect #18501 and #18504 job/log outcomes. If #18504 fails, classify compile errors separately from test assertions, repair the demonstrated root cause, keep ClipPath tests in `clip_test.go`, and continue development without treating the failed run as a reason to stop.
+
+
+## L2434 — Correct preserveAspectRatio attribute semantics and align namespace tests (2026-12-20)
+
+- Run #18501 exact HEAD `9e6609b` completed Test FAIL / Vet PASS with 3,895 failure headings. The log contains several independent clusters (Background/Filter scope and allocation, ClipPath/Use/viewport transforms, Marker/Pattern/Gradient, and XML). Do not compress these into a single defect or infer that a broad module is accepted.
+- Three XML namespace tests still expected the old expanded-name string representation for no-namespace elements and expected foreign/no-namespace subtrees to raise `ErrUnsupportedElement`. The current parser deliberately keeps local element names separate from `namespaceURI` and `foreignNamespace`, while `renderNode` ignores foreign namespace subtrees. Updated the existing `xml_test.go` tests to assert namespace identity and ignored rendering, including restoration of the SVG default namespace after a nested `xmlns=""`. Commit: `ee36b52`.
+- A separate viewport matrix failure exposed that `computedPreserveAspectRatio` read through `styleProperty`, causing the XML attribute to fall back to `xMidYMid meet` for every alignment. SVG 2 §8.7 defines `preserveAspectRatio` as an attribute, not a presentation attribute/CSS property. The helper now reads `n.attrs["preserveAspectRatio"]`, validates the attribute, and uses the initial value for absent/invalid values. Added grouped tests proving CSS declarations with the same spelling are ignored. Commits: `f79d757` and `5dbde8d`.
+- Run #18504 (HEAD `3296276`, before the namespace and preserveAspectRatio fixes) was still in Test at latest poll. Run #18509 targets current code HEAD `5dbde8d` and is pending with no jobs assigned; #18508 was superseded/cancelled before execution. Exact-head acceptance is pending.
+- **Status:** XML test semantics and preserveAspectRatio attribute handling corrected in source/tests; no test/vet pass claimed. P0 remains open, SVG 1.1/SVG 2 verified coverage percentages unchanged. Next: obtain exact-head CI, assess whether the preserveAspectRatio correction collapses the viewport/Use/ClipPath failure cluster, then isolate the remaining first failing Background/Filter and Marker cases independently.
