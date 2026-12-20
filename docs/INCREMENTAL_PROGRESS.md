@@ -618,3 +618,11 @@
 - 两者都依赖 `activeSVGReferenceDepth` 汇总各类型引用层数。Mask 之前未登记活动作用域，会使跨类型组合深度少算；因此先验证 `7ce4e4e` 的 Mask 修复，再决定是否需要 ClipPath/Filter 后续改动。
 - 精确 HEAD `41f0a30f34eddd676a4b82e8cb8d2c8d247af92a` 的 Run #18403（ID `50621391242`）仍为 pending，Jobs 为空；没有可用 Test/Vet 结果。当前环境无法通过 DNS 克隆仓库，未完成本地测试。
 - **状态：审计完成，验证阻塞；P0 未关闭，SVG 协议覆盖率不得标记为 100%。**
+
+
+## L2403 — Mask 引用统一作用域前移（2026-12-20）
+
+- 发现 Mask ref 在分支入口手动写入 `maskStack`，后续实际渲染又调用统一引用栈 helper 对同一 ref 登记一次。现已将 `enterSVGReferenceStackWithBudget` 提前到分支入口，并删除后续重复登记，使 bounds、transform 和所有嵌套渲染共享同一个引用作用域及 defer 清理。
+- 修改文件：`engine.go`；继续复用 `engine_viewport_test.go` 已有的深度边界、回滚及交替引用链测试，无新增测试文件。
+- 代码提交：`18137d8`。待精确 HEAD CI 验证，当前不能宣称测试通过。
+- **状态：源码修复已提交，验证待执行；P0 未关闭，协议覆盖率未达 100% 验收。**
