@@ -4095,3 +4095,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Recorded the clause-level correction in ledger L2266. CI run #17990 was pending with no logs; no test or Vet execution is claimed.
 - **Progress:** one concrete normative defect corrected at source level; tests authored/adjusted but runtime-unverified. No percentage change.
 - **Next:** wait for executable CI and validate preserveAlpha's unpremultiply/re-premultiply steps, alpha bias, and fractional kernelUnitLength sampling against an independent SVG renderer.
+## 2026-12-20 — feConvolveMatrix preserveAlpha and bias
+
+- Fixed preserveAlpha=true to unpremultiply sampled RGB values before convolution and re-premultiply the result using the original center alpha. Applied to both ordinary pixel-grid and kernelUnitLength sampling, including bilinear samples.
+- Fixed bias formulas: RGB bias is scaled by center source alpha; alpha bias is applied independently only when alpha is convolved.
+- Added grouped regressions for differing neighbor alpha, both sampling paths, and bias with translucent input.
+- Clause-level details recorded in ledger L2267. No Go test/Vet pass is claimed because Actions jobs have not supplied execution logs.
+- **Progress:** one additional normative feConvolveMatrix semantic gap corrected at source level; test verification pending.
+- **Next:** validate fractional edgeMode=none behavior and parser handling of order, kernelMatrix, and divisor edge cases.
