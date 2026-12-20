@@ -408,7 +408,9 @@ func TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter(t *testi
 			if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
 				t.Fatalf("render %d completed BackgroundAlpha stages: %v", stages, err)
 			}
-			if got := dst.RGBAAt(0, 0).A; got < want-2 || got > want+2 {
+			got := int(dst.RGBAAt(0, 0).A)
+			target := int(want)
+			if got < target-2 || got > target+2 {
 				t.Fatalf("alpha after %d completed stages = %d, want approximately %d", stages, got, want)
 			}
 		})

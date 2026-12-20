@@ -732,3 +732,10 @@ Last updated: 2026-12-20
 - The fixtures include non-ASCII BMP and supplementary-plane attribute data, proving the signature-selected decoder preserves Unicode scalar values.
 - Tests are grouped in the existing `xml_test.go`; no new file and no runtime behavior change.
 - **Status:** regression authored and committed on `main`; focused/full tests, Vet and exact-HEAD CI pending. This closes only the tested signature path after execution; no global SVG coverage percentage is advanced.
+
+
+## L2462 — Fix uint8 overflow in BackgroundAlpha test tolerance (2026-12-21)
+
+- Run #18563 logs exposed a false failure in `TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter`: `want+2` overflowed uint8 when `want == 255`, so a valid alpha of 254 was rejected.
+- Converted only the assertion operands to `int`; the original ±2 tolerance and expected alpha sequence remain unchanged. No renderer behavior changed and no test was weakened.
+- **Status:** regression-test correction committed on `main`; focused test, full suite and exact-HEAD CI pending. Other BackgroundAlpha/Filter failures remain independently open.
