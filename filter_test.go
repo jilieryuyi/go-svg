@@ -56111,3 +56111,47 @@ func TestSVGFilterConvolveMatrixAlphaBiasIndependentOfSourceAlpha(t *testing.T) 
 		})
 	}
 }
+
+
+// L2301: solid FillPaint and StrokePaint are infinite constant inputs, not
+// finite masks of the filtered target geometry. Morphology must therefore
+// preserve the constant paint over the primitive/filter region.
+func TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs(t *testing.T) {
+	for _, tc := range []struct {
+		name, paint, fill, stroke, want string
+	}{
+		{name: "fill", paint: "FillPaint", fill: "red", want: "red"},
+		{name: "stroke", paint: "StrokePaint", fill: "none", stroke: "blue", want: "blue"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<defs><filter id="infinite-paint" filterUnits="userSpaceOnUse"
+					x="0" y="0" width="12" height="12" primitiveUnits="userSpaceOnUse"
+					color-interpolation-filters="sRGB">
+					<feMorphology in="` + tc.paint + `" operator="erode" radius="1"/>
+				</filter></defs>
+				<rect x="4" y="4" width="2" height="2" fill="` + tc.fill + `" stroke="` + tc.stroke + `"
+					stroke-width="1" filter="url(#infinite-paint)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			for y := 0; y < 12; y++ {
+				for x := 0; x < 12; x++ {
+					got := img.RGBAAt(x, y)
+					if got.A == 0 {
+						t.Errorf("infinite %s pixel (%d,%d) = %#v, want %s paint across filter region", tc.paint, x, y, got, tc.want)
+						continue
+					}
+					if tc.want == "red" && (got.R < 240 || got.G > 12 || got.B > 12) {
+						t.Errorf("infinite FillPaint pixel (%d,%d) = %#v, want red", x, y, got)
+					}
+					if tc.want == "blue" && (got.B < 240 || got.R > 12 || got.G > 12) {
+						t.Errorf("infinite StrokePaint pixel (%d,%d) = %#v, want blue", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
