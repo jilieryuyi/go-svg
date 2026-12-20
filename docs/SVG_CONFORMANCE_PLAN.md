@@ -12694,3 +12694,13 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - **Status:** regression source committed; no runtime result is available. Exact-head Actions run #18074 (ID `50579592071`) is pending and currently exposes zero jobs. Do not infer a pass, failure, or source diagnosis from an empty Jobs endpoint. Formatting, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified.
 - **Next implementation/coverage slice:** audit the independent KUL lattice's edgeMode semantics (`none`, `duplicate`, `wrap`, and SVG 2 `mirror`) at rotated/sheared bounds; add grouped `preserveAlpha` and non-central-target cases; verify primitive-subregion clipping is applied at the correct stage; exercise both auxiliary-surface allocation failures and rollback. Keep all cases in `filter_test.go`.
 - **Acceptance:** no clause acceptance or protocol coverage percentage increase. The L2282 implementation remains source-implemented/test-authored, not runtime-verified. Exact-head CI and independent renderer evidence are still required.
+
+
+## L2284 — feConvolveMatrix KUL edgeMode and preserveAlpha grouped regressions (2026-12-20)
+
+- Fixed three stale `convolveSampleRGBA` test calls in the existing `filter_test.go` to pass the new explicit `preserveAlpha=false` argument. This is a test compile-compatibility repair; no production behavior or CI gate was changed.
+- Added grouped helper regressions for fractional sampling at non-zero bounds across `none`, `duplicate`, `wrap`, and SVG 2 `mirror`; added a straight-color/premultiplied-storage assertion proving `preserveAlpha` retains the center pixel's alpha.
+- Commits: `57d4a65` (stale call repair), `50fac70` (new grouped cases), `2601a07` (correct edge-mode alpha expectations).
+- **Status:** test source updated; runtime remains unverified. Exact-head Actions run #18078 (ID `50580088385`) is pending at this checkpoint; runner jobs/logs have not yet been exposed. Earlier run #18077 was superseded while edits were still being committed.
+- **Next:** wait for the exact-head Test/Vet results; patch only reproducible diagnostics. Then add full render-level KUL edgeMode/preserveAlpha fixtures and validate primitive subregion clipping and both auxiliary-surface allocation rollback paths. Keep tests in `filter_test.go`.
+- **Acceptance:** no clause acceptance or protocol coverage percentage increase. L2282/L2283/L2284 are source/test-authored, not runtime-verified or independently renderer-accepted.

@@ -545,3 +545,11 @@ Last updated: 2026-12-20
 - Exact-head Actions run #18074 (ID `50579592071`) is pending with no jobs assigned. The workflow still runs `go test ./...` and `go vet ./...`; no workflow weakening or speculative failure patch is warranted.
 - Runtime validation, race/budget checks, and independent renderer comparison remain outstanding. The protocol coverage percentage and accepted-clause count are unchanged.
 - Next: inspect runner-backed Test/Vet diagnostics; then add grouped affine-lattice edgeMode, preserveAlpha, primitive-subregion, and allocation-rollback coverage in `filter_test.go`.
+
+
+## 2026-12-20 — Filter KUL grouped-test repair checkpoint
+
+- Latest source HEAD: `2601a0744c52ac923435b18a0bac3ec9601fa619`.
+- Fixed stale test helper signatures and added grouped fractional edge-mode and preserveAlpha regressions in `filter_test.go`; no new test file created.
+- Actions run #18078 (ID `50580088385`) is pending. No Test/Vet logs are available yet; earlier run #18077 was superseded before execution. Runtime status is unverified.
+- No protocol clause is promoted to accepted and no coverage percentage changes. Next: wait for runner-backed CI, then proceed with render-level edge-mode/alpha fixtures, primitive-subregion clipping, and auxiliary allocation rollback tests.

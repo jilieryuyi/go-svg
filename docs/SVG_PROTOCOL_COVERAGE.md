@@ -16042,3 +16042,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - This is regression authoring only; no Go test/vet/race or independent-renderer success is claimed. Exact-head Actions run #18074 (ID `50579592071`) is pending with zero jobs assigned at inspection.
 - Continue the feConvolveMatrix L2282 follow-up: edgeMode behavior on the independent lattice, preserveAlpha, non-central kernel targets, primitive-subregion clipping, and allocation rollback. Keep tests grouped in `filter_test.go`; do not create a separate test file.
 - No protocol coverage percentage or clause acceptance is advanced until exact-head runtime and independent-reference evidence is recorded.
+
+
+## 2026-12-20 — feConvolveMatrix affine KUL test repair and grouped coverage
+
+- Updated all three legacy `convolveSampleRGBA` calls in `filter_test.go` to pass the explicit preserveAlpha mode, matching the current helper signature.
+- Added grouped fractional boundary expectations for `edgeMode=none|duplicate|wrap|mirror` on non-zero image bounds, and a grouped helper test for preserveAlpha's straight-color convolution with retained center alpha and premultiplied RGBA output.
+- Exact-head Actions run #18078 (ID `50580088385`) is pending with no job result available at documentation time. Do not treat source edits as test success.
+- Protocol acceptance and coverage percentage remain unchanged. Still outstanding: full render-level affine KUL cases, primitive subregion, auxiliary surface allocation rollback, race/budget checks, and independent renderer comparison.
