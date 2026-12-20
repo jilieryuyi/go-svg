@@ -722,3 +722,13 @@
 - Fixture correction commit: `aebdc3f97222a6253423a572bc8f255eb1ce87da`. Exact-HEAD Run #18447 (ID `50630225119`) is queued; no Test/Vet result exists yet.
 - **Status:** the test panic is corrected in source but not yet verified; P0 remains Test FAIL / Vet PASS on the preceding HEAD. The other failure groups remain open. SVG 1.1/SVG 2 verified coverage and acceptance percentages do not increase.
 - **Next:** inspect Run #18447 after it completes; first confirm the fixture no longer panics, then choose one reproducible module-level failure from the full log and fix only its confirmed cause. Keep module tests grouped in existing files and avoid changing workflow concurrency while this run is active.
+
+
+## L2417 — 修复 font-relative Use 测试夹具节点索引（2026-12-20）
+
+- Exact main HEAD `aebdc3f97222a6253423a572bc8f255eb1ce87da` 的 Actions Run #18447（ID `50630225119`）已完成：`go test ./...` **FAIL**（176.877s），`go vet ./...` **PASS**。诊断 artifact ID：`17367677213`。
+- 此前 L2416 修复的百分比 Use 测试不再触发原来的根节点索引 panic；但测试随后在 `TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds` 暴露同类夹具错误：该 SVG 根节点同样只有 `defs`、`use` 两个子节点，测试却读取 `root.children[1].children[0]` 和 `root.children[2]`，导致索引越界。
+- 已在既有 `use_test.go` 中加入显式文档结构断言，改为从 `root.children[0].children[0]` 读取 defs 内的 SVG，从 `root.children[1]` 读取 use。未新增测试文件，未修改生产逻辑。
+- 修复提交：`9c7b86c205eebd3cf9d9fdcd9bde9c5ea73f4b7e`。等待该精确 HEAD 的 CI 验证。
+- Run #18447 还记录了广泛的独立失败簇，包括 Background/ClipPath/Filter/Gradient、CSS custom properties/transform、geometry、SVG conditional processing、gzip/zlib 输入及 Use/Pattern/viewport 互操作。除上述确定的 panic 夹具外，本轮不推测共同根因、不把失败断言改成宽松通过。
+- **状态：** 第二处测试夹具 panic 已修复，待新 HEAD Test/Vet；P0 仍未关闭。SVG 1.1 / SVG 2 验证覆盖率不增加。
