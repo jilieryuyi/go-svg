@@ -38224,27 +38224,34 @@ func TestStitchedTurbulenceFrequencyUsesIntegerTilePeriods(t *testing.T) {
 
 func TestTurbulenceNoiseRepeatsAtStitchedTilePeriod(t *testing.T) {
 	const periodX, periodY = 13, 9
-	permutation := turbulencePermutation(37)
-	points := []struct{ x, y float64 }{
-		{0.125, 0.75},
-		{2.5, 4.25},
-		{-3.75, -1.5},
-		{12.875, 8.625},
+	table := newTurbulenceNoiseTable(37)
+	stitch := &turbulenceStitchInfo{
+		width: periodX, height: periodY,
+		wrapX: turbulencePerlinN + periodX,
+		wrapY: turbulencePerlinN + periodY,
 	}
-	for _, point := range points {
-		want := turbulenceNoise(point.x, point.y, &permutation, periodX, periodY)
-		for _, offset := range [][2]float64{
-			{periodX, 0},
-			{-periodX, 0},
-			{0, periodY},
-			{0, -periodY},
-			{periodX, periodY},
-			{-periodX, -periodY},
-		} {
-			got := turbulenceNoise(point.x+offset[0], point.y+offset[1], &permutation, periodX, periodY)
-			if math.Abs(got-want) > 1e-12 {
-				t.Fatalf("noise at (%v,%v) changed after tile offset (%v,%v): got %.15g, want %.15g",
-					point.x, point.y, offset[0], offset[1], got, want)
+	// Keep both the original and negative-offset coordinates in the
+	// non-negative lattice domain; SVG stitch wrapping is defined at the
+	// positive tile boundary, not by applying modulo to arbitrary negatives.
+	points := []struct{ x, y float64 }{
+		{13.125, 9.75},
+		{15.5, 13.25},
+		{22.75, 18.5},
+		{25.875, 17.625},
+	}
+	for channel := 0; channel < 4; channel++ {
+		for _, point := range points {
+			want := turbulenceNoise(point.x, point.y, &table, channel, stitch)
+			for _, offset := range [][2]float64{
+				{periodX, 0}, {-periodX, 0},
+				{0, periodY}, {0, -periodY},
+				{periodX, periodY}, {-periodX, -periodY},
+			} {
+				got := turbulenceNoise(point.x+offset[0], point.y+offset[1], &table, channel, stitch)
+				if math.Abs(got-want) > 1e-12 {
+					t.Fatalf("channel %d noise at (%v,%v) changed after tile offset (%v,%v): got %.15g, want %.15g",
+						channel, point.x, point.y, offset[0], offset[1], got, want)
+				}
 			}
 		}
 	}
@@ -38253,16 +38260,21 @@ func TestTurbulenceNoiseRepeatsAtStitchedTilePeriod(t *testing.T) {
 func TestStitchedTurbulenceFrequencyKeepsEveryOctavePeriodic(t *testing.T) {
 	const extent = 37
 	base := stitchedTurbulenceFrequency(0.117, extent)
-	permutation := turbulencePermutation(91)
+	table := newTurbulenceNoiseTable(91)
 	frequency := base
 	for octave := 0; octave < 6; octave++ {
 		period := int(math.Round(frequency * extent))
 		if period < 1 {
 			t.Fatalf("octave %d has invalid period %d", octave, period)
 		}
+		stitch := &turbulenceStitchInfo{
+			width: period, height: period,
+			wrapX: turbulencePerlinN + period,
+			wrapY: turbulencePerlinN + period,
+		}
 		x, y := 3.375*frequency, -2.125*frequency
-		want := turbulenceNoise(x, y, &permutation, period, period)
-		got := turbulenceNoise(x+float64(extent)*frequency, y, &permutation, period, period)
+		want := turbulenceNoise(x, y, &table, 0, stitch)
+		got := turbulenceNoise(x+float64(extent)*frequency, y, &table, 0, stitch)
 		if math.Abs(got-want) > 1e-12 {
 			t.Fatalf("octave %d is not periodic: got %.15g, want %.15g (period %d)",
 				octave, got, want, period)
@@ -47145,7 +47157,7 @@ func TestAllocateSVGFilterRasterSurfaceUsesTemporaryBudget(t *testing.T) {
 	context, err := newSVGFilterSurfaceContext(image.Rect(-10, 0, 30, 40), space)
 	if err != nil { t.Fatal(err) }
 	budget := &temporarySurfaceBudget{}
-	surface, release, err := allocateSVGFilterRasterSurface(context, budget)
+	_, release, err := allocateSVGFilterRasterSurface(context, budget)
 	if err != nil { t.Fatal(err) }
 	if got, want := surface.Bounds(), image.Rect(0, 0, 12, 9); got != want {
 		t.Fatalf("allocated bounds = %v, want %v", got, want)
@@ -47497,7 +47509,7 @@ func TestSVGFilterRasterInvocationAllocatesPrimitiveOutputThroughRasterSpace(t *
 		release()
 		t.Fatalf("primitive output bounds = %v, want raster bounds %v", got, want)
 	}
-	if got, want := budget.usedPixels, rasterBounds.Dx()*rasterBounds.Dy(); got != want {
+	if got, want := budget.usedPixels, int64(rasterBounds.Dx()*rasterBounds.Dy()); got != want {
 		release()
 		t.Fatalf("reserved pixels = %d, want %d", got, want)
 	}
@@ -51007,8 +51019,6 @@ func TestSVGFilterCompositeAndDisplacementMapNamedInputUnionsRender(t *testing.T
 		{
 			name: "composite over retains disjoint operands",
 			primitive: `<feComposite in="left" in2="right" operator="over"/>`,
-			left: color.RGBA{R:255, A:255},
-			right: color.RGBA{B:255, A:255},
 		},
 		{
 			name: "zero-scale displacement retains primary and respects map subregion",
