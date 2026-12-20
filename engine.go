@@ -11487,7 +11487,7 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 					}
 				}
 				v, ok := p.expression()
-				return v, ok, false
+				return v, true, ok
 			}
 			lower, hasLower, ok := readBound()
 			if !ok || !p.consume(',') { return svgCSSMathValue{}, false }
