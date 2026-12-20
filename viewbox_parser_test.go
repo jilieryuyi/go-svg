@@ -97,7 +97,7 @@ func TestNestedSVGViewportMatrixPreserveAspectRatioMeetAlignment(t *testing.T) {
 				"width": "200", "height": "100", "viewBox": "0 0 100 100",
 				"preserveAspectRatio": tc.align + " meet",
 			}}
-			got, visible, err := nestedSVGViewportMatrix(n, identity(), 200, 100, 300, 200)
+			got, visible, err := nestedSVGViewportMatrix(n, identity(), 0, 0, 200, 100, 300, 200)
 			if err != nil || !visible {
 				t.Fatalf("nestedSVGViewportMatrix() visible=%v err=%v", visible, err)
 			}
@@ -132,7 +132,7 @@ func TestNestedSVGViewportMatrixPreserveAspectRatioSliceAlignment(t *testing.T) 
 				"width": "200", "height": "100", "viewBox": "0 0 100 100",
 				"preserveAspectRatio": tc.align + " slice",
 			}}
-			got, visible, err := nestedSVGViewportMatrix(n, identity(), 200, 100, 300, 200)
+			got, visible, err := nestedSVGViewportMatrix(n, identity(), 0, 0, 200, 100, 300, 200)
 			if err != nil || !visible {
 				t.Fatalf("nestedSVGViewportMatrix() visible=%v err=%v", visible, err)
 			}
@@ -150,7 +150,7 @@ func TestNestedSVGViewportMatrixPreserveAspectRatioNoneIgnoresMeetOrSlice(t *tes
 				"width": "200", "height": "100", "viewBox": "10 20 100 100",
 				"preserveAspectRatio": value,
 			}}
-			got, visible, err := nestedSVGViewportMatrix(n, identity(), 200, 100, 300, 200)
+			got, visible, err := nestedSVGViewportMatrix(n, identity(), 0, 0, 200, 100, 300, 200)
 			if err != nil || !visible {
 				t.Fatalf("nestedSVGViewportMatrix() visible=%v err=%v", visible, err)
 			}
