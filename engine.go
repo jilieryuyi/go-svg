@@ -9910,6 +9910,20 @@ func nodeTransformContextForNode(n *svgNode, ids map[string]*svgNode, useStack m
 }
 
 func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStack map[string]bool, viewportWidth, viewportHeight, fontSize, rootFontSize float64, budget *temporarySurfaceBudget, options ...svgBoundsOptions) (floatBounds, error) {
+	// Geometry queries are also used independently of the full renderer. When
+	// callers omit the document ID index, build one from the supplied subtree
+	// so <use> references resolve consistently with renderSVG. Recursive calls
+	// receive this same index and do not rebuild it.
+	if ids == nil {
+		ids = make(map[string]*svgNode)
+		var collectIDs func(*svgNode)
+		collectIDs = func(node *svgNode) {
+			if node == nil { return }
+			if id := node.attrs["id"]; id != "" { ids[id] = node }
+			for _, child := range node.children { collectIDs(child) }
+		}
+		collectIDs(n)
+	}
 	if useStack == nil {
 		useStack = make(map[string]bool)
 	}
