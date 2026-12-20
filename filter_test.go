@@ -31443,7 +31443,9 @@ func TestFeMergeRepeatedDualBackgroundSnapshotReleasedAfterLaterFailure(t *testi
 	target := &svgNode{name: "rect", attrs: map[string]string{
 		"width": "2", "height": "2", "fill": "blue",
 	}}
-	// SourceGraphic, the merge output, and one shared BackgroundAlpha snapshot\n\t// consume twelve pixels. The following feBlend output must fail.\n\tbaseline := maxTemporarySurfacePixels - 12
+	// SourceGraphic, the merge output, and one shared BackgroundAlpha snapshot
+	// consume twelve pixels. The following feBlend output must fail.
+	baseline := maxTemporarySurfacePixels - 12
 	budget := &temporarySurfaceBudget{
 		background: frame,
 		usedPixels: baseline,
@@ -33116,7 +33118,7 @@ func TestSVGFilterPrimitiveRegionRejectsTransformCompositionOverflow(t *testing.
 	}
 	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
 	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
-	_, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100),
+	_, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100),
 		target, filter, primitive, matrix{a: math.MaxFloat64, d: 1}, nil, 100, 100)
 	if err == nil {
 		t.Fatal("svgFilterPrimitiveRegion accepted an overflowing transform composition")
@@ -37062,10 +37064,10 @@ func TestTurbulenceNoiseStitchWrapsBothTileAxes(t *testing.T) {
 	const width, height = 64, 48
 	const frequencyX, frequencyY = 0.125, 0.25
 	stitch := &turbulenceStitchInfo{
-		width:  int(frequencyX*width + 0.5),
-		height: int(frequencyY*height + 0.5),
-		wrapX:  turbulencePerlinN + int(frequencyX*width+0.5),
-		wrapY:  turbulencePerlinN + int(frequencyY*height+0.5),
+		width:  int(math.Floor(frequencyX*width + 0.5)),
+		height: int(math.Floor(frequencyY*height + 0.5)),
+		wrapX:  turbulencePerlinN + int(math.Floor(frequencyX*width+0.5)),
+		wrapY:  turbulencePerlinN + int(math.Floor(frequencyY*height+0.5)),
 	}
 	for channel := 0; channel < 4; channel++ {
 		for _, y := range []float64{0, 3.25, 17.5, 47.75} {
@@ -37109,10 +37111,10 @@ func TestTurbulenceNoiseStitchWrapIncludesTileOrigin(t *testing.T) {
 	const width, height = 64, 48
 	const frequencyX, frequencyY = 0.125, 0.25
 	stitch := &turbulenceStitchInfo{
-		width:  int(frequencyX*width + 0.5),
-		height: int(frequencyY*height + 0.5),
-		wrapX:  int(float64(tileX)*frequencyX + turbulencePerlinN + float64(int(frequencyX*width+0.5))),
-		wrapY:  int(float64(tileY)*frequencyY + turbulencePerlinN + float64(int(frequencyY*height+0.5))),
+		width:  int(math.Floor(frequencyX*width + 0.5)),
+		height: int(math.Floor(frequencyY*height + 0.5)),
+		wrapX:  int(float64(tileX)*frequencyX + turbulencePerlinN + float64(int(math.Floor(frequencyX*width+0.5)))),
+		wrapY:  int(float64(tileY)*frequencyY + turbulencePerlinN + float64(int(math.Floor(frequencyY*height+0.5)))),
 	}
 	for channel := 0; channel < 4; channel++ {
 		for _, y := range []float64{float64(tileY), 12.5, 31.75, float64(tileY + height - 1)} {
