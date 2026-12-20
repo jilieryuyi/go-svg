@@ -410,3 +410,7 @@
 - Actions Run #18298 / ID `50606292940` is `pending`; the Jobs endpoint currently returns no jobs, so no `go test ./...` or `go vet ./...` logs exist yet.
 - Rechecked all previously reported call signatures and test result shapes against `engine.go`; they align with the current declarations. This does not establish that the full package compiles.
 - Status remains P0 in progress / queued. Do not mark compile repair done or advance SVG protocol coverage until the exact-head CI run actually executes and passes.
+
+## CI cancellation follow-up (2026-12-20)
+
+- Follow-up: Run #18298 / ID `50606292940` is now `completed/cancelled`, with an empty Jobs list. A retry was attempted and GitHub returned HTTP 403 (`This workflow run cannot be retried`). There are still no test/vet logs. The available GitHub integration does not expose workflow dispatch. P0 stays unverified; no SVG coverage progress is claimed.
