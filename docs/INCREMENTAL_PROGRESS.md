@@ -4118,3 +4118,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Source/test commits: 926eba5, be80876, a17e5ae, 828bddf.
 - CI runs #18003–#18005 cancelled with no job logs; no test or vet pass is claimed.
 - **Progress:** one more lexical conformance gap closed; verification pending.
+
+
+## 2026-12-20 — feConvolveMatrix enum whitespace follow-up
+
+- Extended `trimConvolveSVGWhitespace` to `edgeMode` and `preserveAlpha`; their token parsing no longer treats NBSP or other non-SVG Unicode whitespace as ignorable.
+- Added NBSP rejection and XML-whitespace acceptance cases to the existing grouped parser test in `filter_test.go`; no new test file created.
+- Commits: source `61f4a9f`, tests `f642209`.
+- Latest known Actions run #18008 is pending with no jobs assigned. No gofmt, compile, test, Vet, or renderer-comparison success is claimed.
+- **Progress:** one additional lexical conformance gap corrected at source level; runtime verification and clause acceptance pending.
+- **Next:** audit `order` number-optional-number boundaries and `kernelMatrix` comma-wsp/sign-delimited token boundaries, then inspect `kernelUnitLength` whitespace/invalid values.
