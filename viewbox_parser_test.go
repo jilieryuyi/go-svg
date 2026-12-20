@@ -75,6 +75,44 @@ func TestViewboxParserRejectsMalformedPreserveAspectRatioValues(t *testing.T) {
  
 // L408: exercise every SVG preserveAspectRatio alignment against a
 // non-square viewport so horizontal and vertical meet offsets are observable.
+func TestPreserveAspectRatioIsAnAttributeNotACSSProperty(t *testing.T) {
+	tests := []struct {
+		name  string
+		attrs map[string]string
+		want  string
+	}{
+		{
+			name: "attribute wins and CSS declaration is ignored",
+			attrs: map[string]string{
+				"preserveAspectRatio": "xMinYMin meet",
+				"style":               "preserveAspectRatio: xMaxYMax slice",
+			},
+			want: "xMinYMin meet",
+		},
+		{
+			name:  "CSS declaration alone does not override initial value",
+			attrs: map[string]string{"style": "preserveAspectRatio: none"},
+			want:  "xMidYMid meet",
+		},
+		{
+			name: "invalid attribute falls back to initial instead of CSS",
+			attrs: map[string]string{
+				"preserveAspectRatio": "xmidYMid",
+				"style":               "preserveAspectRatio: none",
+			},
+			want: "xMidYMid meet",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := computedPreserveAspectRatio(&svgNode{name: "svg", attrs: tt.attrs})
+			if err != nil || got != tt.want {
+				t.Fatalf("computedPreserveAspectRatio() = (%q, %v), want (%q, nil)", got, err, tt.want)
+			}
+		})
+	}
+}
+
 func TestNestedSVGViewportMatrixPreserveAspectRatioMeetAlignment(t *testing.T) {
 	cases := []struct {
 		align string
