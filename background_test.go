@@ -4775,6 +4775,7 @@ func TestContainerBackgroundFilterTraversalHonorsUseHrefPresencePrecedence(t *te
 	target := &svgNode{name: "g", children: []*svgNode{{name: "rect", attrs: map[string]string{"filter": "url(#backdrop-filter)"}}}}
 	ids := map[string]*svgNode{"target": target, "backdrop-filter": filter}
 	root := &svgNode{name: "g", children: []*svgNode{{name: "use", attrs: map[string]string{"href": "", "xlink:href": "#target"}}}}
+	for _, node := range []*svgNode{filter, target, root} { markBackgroundTestSVGNamespaces(node) }
 	if containerHasDescendantBackgroundFilter(root, ids) {
 		t.Fatal("present empty href must suppress xlink:href fallback during background dependency traversal")
 	}
