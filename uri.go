@@ -3,6 +3,7 @@ package svg2image
 import (
 	"fmt"
 	"net/url"
+	"path"
 	"strings"
 	"unicode/utf8"
 )
