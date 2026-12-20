@@ -2502,6 +2502,8 @@ func TestSVGLocalFragmentReferenceGrammar(t *testing.T) {
 		want string
 	}{
 		{name: "trim surrounding XML whitespace", raw: " \t#target\n", want: "target"},
+        {name: "reject NBSP before local fragment", raw: "\u00a0#target", want: ""},
+        {name: "reject NBSP after local fragment", raw: "#target\u00a0", want: ""},
 		{name: "decode percent-encoded plus", raw: "#target%2Bname", want: "target+name"},
 		{name: "preserve literal plus", raw: "#target+name", want: "target+name"},
 		{name: "decode UTF-8 fragment", raw: "#%E4%B8%AD%E6%96%87", want: "中文"},
@@ -2554,9 +2556,9 @@ func TestSVGURLFragmentReferenceGrammar(t *testing.T) {
 	}{
 		{name: "percent-encoded UTF-8", raw: "url(#target%C3%A9)", want: "targeté"},
 		{name: "quoted local fragment", raw: `url("#target")`, want: "target"},
-		{name: "trim CSS whitespace around function", raw: " \\turl(#target)\\n", want: "target"},
-		{name: "reject NBSP before function", raw: "\\u00a0url(#target)", want: ""},
-		{name: "reject NBSP after function", raw: "url(#target)\\u00a0", want: ""},
+		{name: "trim CSS whitespace around function", raw: " \turl(#target)\n", want: "target"},
+		{name: "reject NBSP before function", raw: "\u00a0url(#target)", want: ""},
+		{name: "reject NBSP after function", raw: "url(#target)\u00a0", want: ""},
 		{name: "preserve quoted fragment NBSP", raw: `url("#target ")`, want: "target "},
 		{name: "literal plus is preserved", raw: "url(#target+name)", want: "target+name"},
 		{name: "reject external document", raw: "url(other.svg#target)", want: ""},
