@@ -955,3 +955,12 @@
 - No production parser change was necessary: `validateXMLAttributes` already enforces this reserved namespace rule.
 - **Status:** fixture correction committed; exact-head CI pending. No coverage percentage change.
 - **Next:** inspect the running Image sampler workflow and the current HEAD workflow, then continue XML Base URI-reference edge cases and Use/Background/Filter failure clusters.
+
+
+## L2427 — XML Base URI-reference regression coverage (2026-12-20)
+
+- Added `TestAssignEffectiveBaseURIsResolvesAbsoluteAndQueryReferences` to the existing `xml_test.go`.
+- The grouped cases cover an absolute root base with query/fragment, a parent-relative directory reference, query-only and fragment-only descendant references, and an empty reference inheriting the parent base.
+- No production URI resolver change was made: the current implementation delegates URI-reference resolution to Go's `net/url` `ResolveReference`; this test records the expected behavior before considering any production adjustment.
+- **Status:** regression coverage committed as `b77e8de`; exact-head CI pending. Protocol acceptance and coverage percentages remain unchanged.
+- **Next:** await exact-head CI, then use actual failing XML Base and namespace cases to guide production fixes; continue Background/Filter and Use failure triage.
