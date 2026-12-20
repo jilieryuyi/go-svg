@@ -496,3 +496,10 @@
 - The workflow run for code HEAD `6e576d723192c14bd5e43736852387b81286fcf6` (`50606086287`, Run #18293) later reached `completed/cancelled`; the jobs endpoint returned an empty job list. There are no test/vet logs for this run, so it provides no evidence that the compile repairs pass or fail.
 - The workflow definition `.github/workflows/go.yml` runs on pushes to `main`, pull requests to `main`, and manual dispatch. The GitHub integration exposed no workflow-dispatch action; retrying the cancelled run was rejected by GitHub because it was not retryable.
 - Current documentation commits are later than the tested code HEAD; no run was returned for the latest docs-only HEAD. **P0 remains unverified.** Do not mark compile repair complete. Obtain a fresh push-triggered CI run on the final code HEAD before Filter Effects work resumes.
+
+## P0 — CI queue follow-up (2026-12-20)
+
+- Latest code HEAD remains `15eef38e754148b9d132fb66646a04deee663438` (the only subsequent code change was a test diagnostic wording correction; no protocol behavior or coverage claim changed).
+- Push-triggered Go workflow Run #18298 / ID `50606292940` is still reported as `pending`; the Jobs endpoint returns an empty list. There are no test or vet logs to inspect yet. This is not a pass or a failure result.
+- The previous ten compile-error fixes have been rechecked against the current source signatures: `cssSpecificity` returns four values; `matchCSSCompoundWithin` accepts the boundary argument; nested viewport helpers require parent dimensions plus font/root-font sizes; the SVG 1.1 clip parser returns `svg11ClipRect`. Source-level signature review is not a substitute for compilation.
+- **P0 remains IN PROGRESS / CI QUEUED.** Continue to monitor the exact-head run; when a job starts, inspect its complete compiler diagnostics and iterate. No SVG protocol coverage percentage advances until tests execute.
