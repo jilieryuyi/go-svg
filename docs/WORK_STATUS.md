@@ -450,3 +450,12 @@ Last updated: 2026-12-20
 - Commit: `8699faccdde1f243431ea5916d41f89a92deb2ca`.
 - **Validation:** test source authored and reviewed; gofmt, compile, focused/full tests, vet, race and independent SVG renderer comparison remain unverified. Latest CI state must be checked against the exact current main SHA; previous runs were queued/cancelled before jobs executed.
 - **Next:** run the exact-head CI suite. Then add public-render rotated/sheared coverage only after validating transform composition and raster-space mapping; separately audit objectBoundingBox `primitiveUnits` with non-zero target origins.
+
+
+## 2026-12-20 — L2276 default secondary filter input
+
+- Corrected the remaining feBlend and feComposite execution defaults: omitted in2 now resolves through lookup("SourceGraphic") rather than the stale undefined source identifier.
+- Added public Render regression coverage to the existing filter_test.go: feBlend multiply distinguishes CURRENT from SourceGraphic; feComposite operator="out" verifies SourceGraphic transparency outside the original target geometry. No new test file.
+- Commits: d2229d3 (implementation), ce2f381 and c9ba3ec (test authoring/correction).
+- **Validation:** source and test edits are committed, but formatting, compile, focused/full tests, vet, race and reference-renderer comparison are not verified. The last exact-head workflow was pending without jobs; prior queued workflows did not execute. Do not count this work as passing or as protocol acceptance.
+- **Next:** wait for a runner-backed exact-head CI job, inspect its first failure, and repair before adding further convolve transform cases.

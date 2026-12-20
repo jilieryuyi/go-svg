@@ -12619,3 +12619,14 @@ Added `TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample` to the exist
 **Progress:** regression design/source authoring/commit 100%; gofmt/compile/runtime 0%; full tests/vet/race 0%; public-renderer transform coverage 0%; independent reference-renderer comparison 0%; protocol acceptance 0%. Commit: `8699fac`. This is a focused raster-helper regression, not proof of end-to-end SVG transform conformance.
 
 **Next:** obtain a green exact-head CI run. Then add public-render rotated/sheared coverage only after auditing the SVG transform and raster-space composition. Independently test objectBoundingBox `primitiveUnits` for non-zero target origins and non-uniform dimensions.
+
+
+## L2276 — Two-input filter default secondary input
+
+A source audit found that the feBlend and feComposite execution paths still initialized omitted in2 from an undefined source identifier, despite the required default being SourceGraphic. Both paths now resolve the default through the filter invocation's input lookup, matching the explicit in2="SourceGraphic" path.
+
+Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to the existing filter_test.go. The public-render cases distinguish the current primitive result from the original source: multiply blending a red feFlood with a lime SourceGraphic must produce opaque black; operator="out" must preserve the red flood outside a smaller SourceGraphic. No new test file.
+
+**Progress:** source audit and fix authoring 100%; regression authoring 100%; gofmt/compile/runtime 0%; focused/full tests/vet/race 0%; reference-renderer comparison 0%; protocol acceptance 0%. Fix commit: d2229d3; test commits: ce2f381, c9ba3ec. These are not validated until an exact-head CI job runs.
+
+**Next:** obtain a runner-backed exact-head CI result. Fix the first reproducible failure before further expanding the convolve transform matrix. Keep all related filter tests in filter_test.go.
