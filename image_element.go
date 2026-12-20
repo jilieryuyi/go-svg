@@ -737,16 +737,16 @@ func svgImageSampleCoordinates(bounds image.Rectangle, u, v float64) (float64, f
 	return u + float64(bounds.Min.X), v + float64(bounds.Min.Y)
 }
 
-// nearestNeighborImageColor samples the closest source pixel center. Coordinates
-// use the same absolute pixel-space convention as bilinearImageColor.
+// nearestNeighborImageColor samples the closest source pixel center. Sampling
+// coordinates are relative to the source image; Bounds.Min is applied only
+// when addressing the underlying image.Image.
 func nearestNeighborImageColor(src image.Image, x, y float64) color.Color {
 	b := src.Bounds()
 	if b.Empty() || math.IsNaN(x) || math.IsNaN(y) { return color.RGBA{} }
-	minX, minY := float64(b.Min.X), float64(b.Min.Y)
-	maxX, maxY := float64(b.Max.X-1), float64(b.Max.Y-1)
-	if x < minX { x = minX } else if x > maxX { x = maxX }
-	if y < minY { y = minY } else if y > maxY { y = maxY }
-	return src.At(int(math.Floor(x+0.5)), int(math.Floor(y+0.5)))
+	maxX, maxY := float64(b.Dx()-1), float64(b.Dy()-1)
+	if x < 0 { x = 0 } else if x > maxX { x = maxX }
+	if y < 0 { y = 0 } else if y > maxY { y = maxY }
+	return src.At(b.Min.X+int(math.Floor(x+0.5)), b.Min.Y+int(math.Floor(y+0.5)))
 }
 
 func bilinearImageColor(src image.Image, x, y float64) color.Color {
@@ -754,19 +754,17 @@ func bilinearImageColor(src image.Image, x, y float64) color.Color {
 	if b.Empty() || math.IsNaN(x) || math.IsNaN(y) {
 		return color.RGBA64{}
 	}
-	// Coordinates are expressed in the source image's absolute pixel space.
-	// Clamp before integer conversion so finite but extreme SVG coordinates
-	// cannot overflow machine integers.
-	minX, minY := float64(b.Min.X), float64(b.Min.Y)
-	maxX, maxY := float64(b.Max.X-1), float64(b.Max.Y-1)
-	if x < minX { x = minX } else if x > maxX { x = maxX }
-	if y < minY { y = minY } else if y > maxY { y = maxY }
+	// Coordinates are relative to the source image's top-left pixel. Clamp
+	// before integer conversion, then add Bounds.Min only for image addressing.
+	maxX, maxY := float64(b.Dx()-1), float64(b.Dy()-1)
+	if x < 0 { x = 0 } else if x > maxX { x = maxX }
+	if y < 0 { y = 0 } else if y > maxY { y = maxY }
 	x0, y0 := int(math.Floor(x)), int(math.Floor(y))
 	fx, fy := x-float64(x0), y-float64(y0)
 	sample := func(px, py int) [4]float64 {
-		if px < b.Min.X { px = b.Min.X }; if px >= b.Max.X { px = b.Max.X-1 }
-		if py < b.Min.Y { py = b.Min.Y }; if py >= b.Max.Y { py = b.Max.Y-1 }
-		r, g, bl, a := src.At(px, py).RGBA()
+		if px < 0 { px = 0 }; if px >= b.Dx() { px = b.Dx()-1 }
+		if py < 0 { py = 0 }; if py >= b.Dy() { py = b.Dy()-1 }
+		r, g, bl, a := src.At(b.Min.X+px, b.Min.Y+py).RGBA()
 		return [4]float64{float64(r), float64(g), float64(bl), float64(a)}
 	}
 	c00, c10 := sample(x0, y0), sample(x0+1, y0)
