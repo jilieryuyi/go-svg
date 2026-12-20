@@ -6157,3 +6157,16 @@ func TestGradientZeroFontRelativeLength(t *testing.T) {
 		})
 	}
 }
+
+func TestCSSURLWhitespaceBeforeEscape(t *testing.T) {
+	for _, raw := range []string{`url(#a \62)`, `url(#a \))`} {
+		if _, _, ok := parseCSSURLFunction(raw); ok {
+			t.Errorf("accepted invalid URL token %q", raw)
+		}
+	}
+	for _, raw := range []string{`url(#a\62 )`, `url("#a b")`} {
+		if _, _, ok := parseCSSURLFunction(raw); !ok {
+			t.Errorf("rejected valid URL token %q", raw)
+		}
+	}
+}
