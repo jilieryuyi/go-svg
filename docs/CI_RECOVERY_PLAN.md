@@ -208,3 +208,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Extended the grouped public-render tests so whitespace-only `in2` is compared with explicit `SourceGraphic` for `feBlend`, `feComposite` and `feDisplacementMap`.
 - The displacement fixture uses literal XML whitespace (not a backslash escape); the blend/composite cases compare the rendered pixel buffers. All remain in `filter_test.go`.
 - No production change or expected-pixel relaxation. Exact final HEAD Actions verification is pending. #18593 targets the earlier `fa10c048` SHA and does not include the new whitespace regressions.
+
+
+## 2026-12-21 — Filter input XML-whitespace boundary
+
+- Source audit found `strings.TrimSpace` in Filter input resolution. That accepts Unicode whitespace such as NBSP as if it were XML whitespace and can incorrectly turn a non-empty `in2` name into the omitted-input `SourceGraphic` default.
+- Reused `trimSVGWhitespace` for Filter dependency planning, runtime input lookup, primary/secondary omitted-input detection, and primitive input-region inference.
+- Added grouped NBSP regressions to existing `filter_test.go` for `feBlend`, `feComposite`, and `feDisplacementMap`; NBSP must resolve as a name (the fixture's preceding result fallback), while XML whitespace-only input defaults to SourceGraphic.
+- Implementation commit `f9c0c81`; regression commit `43525b4`; follow-up coverage across the full Filter input path `21ef5c4`. Exact final-head CI is pending; no runtime pass is claimed.
