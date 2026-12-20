@@ -162,3 +162,13 @@
 - Commit: `6499811a62c17ba96a3d74a532e1b8160060e5c3`. No new test file.
 - **Status:** test authored; execution remains unverified pending an available CI runner. Run #18184 for the preceding main HEAD was pending with no jobs reported.
 - **Next:** verify this exact HEAD with Go Test/Vet; then inspect radial-gradient negative/zero behavior and SVG 1.1 versus SVG 2 wording against normative sources. Do not infer conformance from tests alone.
+
+
+## L2328 — Cover parsed radial radius sign and equal-circle containment (2026-12-20)
+
+- Extended the existing `TestParsedZeroRadiusRadialGradientBoundary` fixture in `gradient_test.go` with three SVG-parsed cases: coincident focal/end circles of equal positive radius; negative outer radius; and negative focal radius.
+- Assertions check that coincident equal circles and negative radius inputs do not produce paint. The implementation's existing negative-radius rejection and focal-circle containment branch are exercised without adding another test file.
+- Commit: `9aebc32220b42eda7ddb5e48ad6f6fd02e8a8a88`.
+- Normative distinction recorded for follow-up: SVG 1.1 Second Edition §13.2.3 defines `r` and treats a negative value as an error; SVG 2 adds `fr` and also defines negative `fr` as an error. Keep SVG 2's focal-circle behavior outside the SVG 1.1 coverage denominator.
+- **Status:** regression authored; CI has no executable jobs yet (Run #18187 was pending/no jobs at last check). Do not mark as passed.
+- **Next:** verify this test on an executable runner, then audit how invalid negative attributes affect fallback/inheritance and confirm the SVG 1.1 focal-point adjustment versus SVG 2 focal-cone behavior with independent renderers.
