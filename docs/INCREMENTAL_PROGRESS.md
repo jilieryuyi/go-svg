@@ -4229,3 +4229,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression source committed; execution, gofmt, full tests, vet, race, and independent-renderer comparison remain unverified. No conformance percentage or accepted-clause count is increased.
 - **CI:** exact-head Actions run for this commit has not yet appeared in the latest run listing. Run #18084 (ID 50584149044) for the prior syntax-fix commit remains queued with its single test job queued and no runner assigned; the subsequent documentation-only run #18085 was cancelled. Treat runner scheduling as blocked, not as a code pass or a new source failure.
 - Next: obtain an exact-head Test/Vet run; then add primitive-subregion and LinearRGB KUL interaction checks and compare edge behavior with an independent SVG renderer. Keep all related tests in filter_test.go.
+
+## L2290 — feConvolveMatrix KUL color-interpolation regression (2026-12-20)
+
+- Added TestConvolveMatrixKernelUnitLengthPreservesColorInterpolation to the existing filter_test.go; no new test file.
+- The public-render fixture compares implicit one-raster-pixel convolution with explicit kernelUnitLength=1 under both linearRGB and sRGB, and verifies that the two interpolation spaces remain observably distinct.
+- Commit: 773f7e450ae09d941b262c3b15e5e78d922daf11.
+- **Status:** test source committed; execution and formatting remain unverified. No accepted clause or verified protocol coverage increase is claimed.
+- **CI:** runner scheduling remains blocked: run #18084 is queued without a runner, while later runs were cancelled or pending without jobs. Check the exact-head run before reporting any Test/Vet result.
+- Next: inspect exact-head CI diagnostics; then cover KUL interaction with primitive subregion clipping and compare the affine lattice behavior with an independent renderer. Keep related cases grouped in filter_test.go.
