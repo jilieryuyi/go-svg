@@ -59,7 +59,7 @@ func assignEffectiveBaseURIs(root *svgNode, documentBase *url.URL) error {
 			if current == nil {
 				current = parsed
 			} else {
-				current = current.ResolveReference(parsed)
+				current = resolveXMLBaseReference(current, parsed)
 			}
 		}
 		node.effectiveBaseURI = ""
@@ -75,6 +75,54 @@ func assignEffectiveBaseURIs(root *svgNode, documentBase *url.URL) error {
 	}
 	if documentBase != nil { root.documentBaseURI = documentBase.String() } else { root.documentBaseURI = "" }
 	return walk(root, documentBase)
+}
+
+
+// resolveXMLBaseReference follows RFC 3986 reference resolution while
+// preserving a relative path when the document has no absolute base URI.
+// net/url.ResolveReference treats a relative base path as rooted after dot
+// segment removal; XML Base inheritance must keep it relative instead.
+func resolveXMLBaseReference(base, ref *url.URL) *url.URL {
+	if base == nil {
+		return cloneURL(ref)
+	}
+	if base.Scheme != "" || base.Host != "" || strings.HasPrefix(base.Path, "/") ||
+		ref.Scheme != "" || ref.Host != "" || strings.HasPrefix(ref.Path, "/") {
+		return base.ResolveReference(ref)
+	}
+	if ref.Path == "" {
+		resolved := cloneURL(base)
+		if ref.RawQuery != "" || ref.ForceQuery {
+			resolved.RawQuery = ref.RawQuery
+			resolved.ForceQuery = ref.ForceQuery
+		}
+		resolved.Fragment = ref.Fragment
+		resolved.RawFragment = ref.RawFragment
+		return resolved
+	}
+	basePath := base.EscapedPath()
+	dir := basePath
+	if !strings.HasSuffix(dir, "/") {
+		dir = path.Dir(dir)
+		if dir == "." {
+			dir = ""
+		}
+	}
+	merged := path.Clean(path.Join(dir, ref.EscapedPath()))
+	if strings.HasSuffix(ref.EscapedPath(), "/") && !strings.HasSuffix(merged, "/") {
+		merged += "/"
+	}
+	resolved := cloneURL(ref)
+	decoded, err := url.PathUnescape(merged)
+	if err != nil {
+		return base.ResolveReference(ref)
+	}
+	resolved.Path = decoded
+	resolved.RawPath = ""
+	if strings.Contains(merged, "%") {
+		resolved.RawPath = merged
+	}
+	return resolved
 }
 
 func cloneURL(u *url.URL) *url.URL {
