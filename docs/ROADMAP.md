@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 当前 HEAD 尚未验证**：当前 `main` HEAD 为 `78f849d6ae6eed867fb2de5a8ba3ee362a9a8d6f`，Run #18641（`50694933362`）的唯一 Test Job（`156430474778`）仍 queued，尚无步骤启动；当前 SHA 的 Test/Vet 均未知。工作流已按 ref 合并并发组，但最新任务仍未获 runner。Run #18640 及更早 SHA 的排队/取消结果均不能替代当前提交验证。协议覆盖率保持冻结。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 当前 HEAD 尚未验证**：当前 `main` HEAD 为 `b9c6e924f7dd9421ef2ace21ee579f0ab41a3673`，Run #18643（`50695265942`）的唯一 Test Job（`156431479162`）仍 queued，尚无步骤启动；当前 SHA 的 Test/Vet 均未知。Run #18641/#18642 等旧 SHA 的排队状态不能替代当前提交验证。协议覆盖率保持冻结。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；L2482/L2484 已补充 BackgroundAlpha-only filterRes 映射及回滚检查；L2493 复核 identity/filterRes 输入路径、快照所有权和 feComposite 预乘 Alpha 规则，静态检查未证明剩余 alpha=0/预算失败根因。当前 SHA CI 未执行，旧失败簇仍待 exact-HEAD 验证，协议覆盖率不提前计入。 |
@@ -1430,3 +1430,12 @@
 - Reviewed the grouped BackgroundAlpha regression suite in `background_test.go`, including independent post-filter mask intersection, repeated BackgroundAlpha materialization, snapshot release/retry, and composed nested-SVG region mapping. The prior false-positive premultiplied-pixel expectation has been corrected; independent alpha-zero and temporary-surface budget failure clusters remain unproven at this HEAD.
 - No source change was made from static inspection alone: the remaining failures require an executable exact-HEAD run and runtime observation of input surface bounds/alpha bytes and reservation/release lifetimes. Do not weaken assertions, infer a root cause from historical runs, or advance protocol coverage.
 - **Next:** continue tracing BackgroundAlpha input publication and temporary-surface reservations against the first runnable CI diagnostics; fix the smallest demonstrated defect, keep tests in `background_test.go` / `filter_test.go`, and then run focused tests, `go test ./...`, `go vet ./...`, and exact-SHA Actions. CI queueing must not stop independent code-level investigation.
+
+
+## L2496 — Refresh exact-main CI and preserve Filter investigation boundaries (2026-12-21)
+
+- Latest main HEAD confirmed as `b9c6e924f7dd9421ef2ace21ee579f0ab41a3673` (documentation-only Filter investigation checkpoint). The repository still has only the `main` branch.
+- Exact-HEAD push Run #18643 (`50695265942`) is `pending`; its only Test job (`156431479162`) is `queued` with no steps. No current-HEAD Go test or vet result is available. Keep P0 open and protocol coverage frozen.
+- Rechecked `filter.go`'s filter component math: `compositeFilterSurfaces` distinguishes component-wise arithmetic from premultiplied Porter-Duff operators; `writeBlurPixel` intentionally preserves arithmetic intermediates whose RGB may exceed alpha. This rules out treating every RGB>alpha intermediate as a defect. It does not identify the independent BackgroundAlpha alpha-zero or temporary-surface budget failures.
+- The grouped `background_test.go` suite already exercises pinned BackgroundImage/BackgroundAlpha materialization, mismatched/closed invocation rejection, transformed Use publication, unavailable nested Background scopes, Pattern cache rollback/retry, and nested feImage backdrop isolation. No duplicate test file is warranted.
+- No production edit is justified without a runnable reproducer or runtime diagnostics. Preserve all assertions. Next, inspect the actual background frame lifecycle and allocation/release callsites once the owning source files are located; then add the smallest targeted instrumentation/test in the existing grouped suites, fix only a demonstrated defect, and run focused tests, `go test ./...`, `go vet ./...`, and exact-SHA Actions.
