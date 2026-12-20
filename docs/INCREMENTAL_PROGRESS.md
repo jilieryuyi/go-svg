@@ -4247,3 +4247,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** regression source committed; test execution, gofmt, full suite, vet, race, and independent-renderer comparison remain unverified. This does not increase the verified SVG conformance count.
 - **CI:** latest exact-head run before this commit remained pending without a job/runner; earlier runs were cancelled by the workflow concurrency behavior. Recheck the new exact-head run and avoid treating pending/cancelled as pass.
 - Next: validate temporary-surface allocation rollback for the KUL input/output lattice and test fractional affine bounds at primitive-region edges. Keep all related tests grouped in filter_test.go.
+
+
+## L2292 — feConvolveMatrix KUL parser and edge-mode coverage reconciliation (2026-12-20)
+
+- Reviewed existing parser tests and found the table helper previously conflated an omitted attribute with an explicitly empty attribute. Added an explicit presence flag and regression cases for empty, XML-whitespace-only, and non-XML Unicode-whitespace-only `kernelUnitLength` values.
+- Extended the grouped KUL lattice edge-mode regression to include the SVG 2 edge-inclusive `mirror` extension; SVG 1.1 baseline conformance and SVG 2 extension coverage remain separately classified.
+- Reconciled the feConvolveMatrix row in `docs/FILTER_EFFECTS_GAP_MATRIX.md` to include the now-authored affine lattice, interpolation, clipping, and rollback coverage without treating source tests as executed evidence.
+- **Status:** test and inventory updates authored; gofmt, compile, focused/full tests, vet, race, and independent-renderer comparison remain unverified. No conformance percentage or accepted-clause count changes.
+- **CI:** previous exact-head run #18091 remains pending with no jobs exposed. This grouped update is intended to be the next single validation head; inspect its Test/Vet jobs before further commits.
+- Next: obtain runner-backed results, then compare fractional affine edge behavior with an independent renderer and complete the remaining order/kernel/divisor/bias cross-product.

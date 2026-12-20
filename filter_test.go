@@ -13641,6 +13641,7 @@ func TestParseConvolveKernelUnitLength(t *testing.T) {
 	tests := []struct {
 		name string
 		raw string
+		present bool
 		wantX, wantY float64
 		wantPresent, wantErr bool
 	}{
@@ -13666,11 +13667,14 @@ func TestParseConvolveKernelUnitLength(t *testing.T) {
 		{name: "unit suffix", raw: "2px", wantErr: true},
 		{name: "too many values", raw: "1 2 3", wantErr: true},
 		{name: "large finite spacing", raw: "4097", wantX: 4097, wantY: 4097, wantPresent: true},
+		{name: "explicit empty", present: true, wantErr: true},
+		{name: "XML whitespace only", raw: " \t\r\n", present: true, wantErr: true},
+		{name: "Unicode whitespace only", raw: "\u00a0", present: true, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{}}
-			if tc.raw != "" { node.attrs["kernelUnitLength"] = tc.raw }
+			if tc.present || tc.raw != "" { node.attrs["kernelUnitLength"] = tc.raw }
 			x, y, present, err := parseConvolveKernelUnitLength(node)
 			if tc.wantErr {
 				if err == nil { t.Fatal("expected invalid kernelUnitLength to be rejected") }
@@ -55901,6 +55905,7 @@ func TestConvolveMatrixKernelUnitLengthLatticeEdgeModes(t *testing.T) {
 		{mode: "none", want: 0},
 		{mode: "duplicate", want: 30},
 		{mode: "wrap", want: 10},
+		{mode: "mirror", want: 30},
 	} {
 		t.Run(tc.mode, func(t *testing.T) {
 			latticeOutput := image.NewRGBA(lattice.bounds)
