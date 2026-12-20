@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 待 CI**：Run #18258 曾实际执行并因 `pattern_test.go` 重复测试名及 `background_test.go` 的 `accumulate` 作用域/未使用变量问题而失败；已在提交 `18ce565f` 修复。当前精确 HEAD `18ce565fa1cdcf9393d0e1dd2bb99e0136201aa0` 对应 Run #18277（ID `50602375996`），状态 `pending`、尚无 jobs；不能视为通过。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / CI 排队阻塞**：Run #18258 暴露的 Pattern 重复测试名及 Background `accumulate` 作用域/未使用变量问题已在 `18ce565f` 修复。当前精确 HEAD 为 `69218f8ee8f10d938d07251392ac4928643759db`，对应 Run #18278（ID `50602558712`）：`pending` 且尚无 jobs。更早的 Run #18274（ID `50599716581`）仍为 `queued`，其 `test` job 也处于 `queued`；尚无 runner 执行证据。Run #18277 已取消。不得把排队、pending 或 cancelled 视为通过。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -26,8 +26,8 @@
 
 ## 本轮执行顺序
 
-1. 当前验证基线为精确 main HEAD `18ce565fa1cdcf9393d0e1dd2bb99e0136201aa0`（Run #18277）：先等待 Test/Vet job 分配并取得完整结果。
-2. Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证，不叠加新功能提交。Run #18258 暴露的 Pattern 重复测试名及 Background `accumulate` 作用域问题已在 `18ce565f` 修复，尚待新 HEAD 证明。
+1. 当前验证基线为精确 main HEAD `69218f8ee8f10d938d07251392ac4928643759db`（Run #18278）：等待其 Test/Vet job 分配并取得完整结果；同时追踪较早的 Run #18274，其 test job 长时间 queued。
+2. 当前 workflow 的 concurrency 为 `cancel-in-progress: false`，但现有证据不足以确定排队原因，不擅自修改并发策略或取消运行。Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证，不叠加新功能提交。Run #18258 暴露的 Pattern 重复测试名及 Background `accumulate` 作用域问题已在 `18ce565f` 修复，尚待新 HEAD 证明。
 3. 编译与全套测试通过后，继续 P2 径向渐变 SVG 1.1/SVG 2 零半径与 focal-circle edition 边界，并与独立 SVG 渲染器比较。
 4. 随后按规范条款推进 P1 Pattern 与 P3 Filter Effects；同一模块测试继续放入既有测试文件。
 5. 只有实现、正反向/边界测试、CI、规范对照及互操作证据全部闭环，才更新条款状态和覆盖率；不得把 pending/cancelled 当作通过。
@@ -425,3 +425,11 @@
 - Reconciled the plan's P0 status with the current repository state. Run #18258 exposed a duplicate Pattern test function name and Background `accumulate` scope/unused-variable compile errors; the targeted test fixes are present in commit `18ce565fa1cdcf9393d0e1dd2bb99e0136201aa0`.
 - The exact current main HEAD is `18ce565fa1cdcf9393d0e1dd2bb99e0136201aa0`; its push workflow is Run #18277 (ID `50602375996`). Latest poll: `pending`, no jobs assigned. This is not a passing Test/Vet result.
 - No SVG protocol coverage percentage is advanced. Hold new feature work until this exact HEAD has executable Test/Vet evidence; then fix any first reproduced failure before resuming the Pattern/Gradient/Filter clause sequence.
+
+
+## L2359 — CI queue recheck and exact-head correction (2026-12-20)
+
+- Re-polled Actions after the previous checkpoint. The current exact `main` HEAD is `69218f8ee8f10d938d07251392ac4928643759db`; Run #18278 (ID `50602558712`) remains `pending` with no jobs assigned.
+- The older Run #18274 (ID `50599716581`, source commit `7a03ea3`) remains `queued`; its `test` job is also `queued`. Run #18277 was cancelled. No test or vet process has been observed for the current HEAD.
+- Inspected `.github/workflows/go.yml`: push to `main` triggers one `test` job; the job runs `go test ./...`, then `go vet ./...` with `if: always()`. Workflow concurrency uses `cancel-in-progress: false`. Available evidence does not identify why runner allocation is delayed; do not guess or change concurrency policy without evidence.
+- Corrected the P0 checkpoint to the actual current HEAD. Protocol implementation and coverage percentages remain unchanged while executable validation is unavailable.
