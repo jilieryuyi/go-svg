@@ -890,6 +890,17 @@ func TestParseSVGRetainsLegacyNoNamespaceDocumentCompatibility(t *testing.T) {
 	if got := root.children[0].children[0].name; got != "rect" {
 		t.Fatalf("legacy rect name = %q, want rect", got)
 	}
+	if root.namespaceURI != svgNamespaceURI || root.children[0].namespaceURI != svgNamespaceURI ||
+		root.children[0].children[0].namespaceURI != svgNamespaceURI {
+		t.Fatal("legacy no-namespace SVG shorthand was not normalized to the SVG namespace")
+	}
+	img, err := Render([]byte(`<svg width="2" height="2"><rect width="2" height="2" fill="red"/></svg>`), Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() legacy no-namespace SVG: %v", err)
+	}
+	if got := color.NRGBAModel.Convert(img.At(0, 0)).(color.NRGBA); got.R < 200 || got.A < 200 {
+		t.Fatalf("legacy no-namespace SVG pixel = %#v, want opaque red", got)
+	}
 }
 
 func TestParseSVGRejectsNonWhitespaceOutsideRoot(t *testing.T) {
