@@ -55443,3 +55443,52 @@ func TestSVGCompositeOmittedOperatorDefaultsToOver(t *testing.T) {
 		t.Fatal("omitted feComposite operator differs from explicit operator=\"over\"")
 	}
 }
+
+// L2276: omitted in2 on two-input filter primitives resolves to SourceGraphic,
+// not the current primitive result. Distinct source/current pixels make both
+// default-input paths observable through the public renderer.
+func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *testing.T) {
+	tests := []struct {
+		name      string
+		source    string
+		primitive string
+		point     image.Point
+		want      color.RGBA
+	}{
+		{
+			name:      "blend multiply uses original SourceGraphic",
+			source:    `<rect x="0" y="0" width="8" height="4" fill="lime"/>`,
+			primitive: `<feBlend mode="multiply"/>`,
+			point:     image.Pt(4, 2),
+			want:      color.RGBA{A: 255},
+		},
+		{
+			name:      "composite out uses transparent SourceGraphic outside source",
+			source:    `<rect x="0" y="0" width="4" height="4" fill="lime"/>`,
+			primitive: `<feComposite operator="out"/>`,
+			point:     image.Pt(6, 2),
+			want:      color.RGBA{R: 255, A: 255},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+				<defs>
+					<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+						x="0" y="0" width="8" height="4">
+						<feFlood flood-color="red"/>
+						` + tc.primitive + `
+					</filter>
+				</defs>
+				` + tc.source + `<rect x="0" y="0" width="8" height="4" fill="none" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(svg, Options{Width: 8, Height: 4})
+			if err != nil {
+				t.Fatalf("Render filter with omitted in2: %v", err)
+			}
+			if got := img.RGBAAt(tc.point.X, tc.point.Y); got != tc.want {
+				t.Fatalf("pixel at %v = %#v, want %#v", tc.point, got, tc.want)
+			}
+		})
+	}
+}
