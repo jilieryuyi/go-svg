@@ -98,3 +98,10 @@ Recognize the two names in validation only after the renderer context and resolv
 ## Verification gate
 
 Run focused tests and go test ./... from a complete Go checkout after each increment. Run go vet ./... after the renderer refactor. The GitHub Actions runner failures are outside this work and remain untouched.
+
+
+## Invocation-scoped lazy materialization addendum (2026-12-21)
+
+BackgroundImage and BackgroundAlpha are independently materialized on first use. A BackgroundImage-only filter must not pay for an unused alpha raster; an Alpha-only filter must not pay for an unused full-color image raster. If both are requested, the later input is derived/materialized from the same pinned device-space backdrop snapshot. Both allocations are owned by the filter invocation and released on success or failure.
+
+The grouped regressions in `background_test.go` cover Alpha reuse, Image-only budget use, snapshot stability, allocation failure, and retry behavior. These tests remain unaccepted until the exact commit's CI executes successfully and the normative SVG clause audit is complete.

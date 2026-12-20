@@ -1289,3 +1289,13 @@
 - The comparison table had these two reference indices reversed. Corrected only the pairing: BackgroundAlpha now compares with fixture 3; BackgroundImage compares with fixture 2. Pixel equality assertions remain byte-for-byte strict.
 - This is a test-oracle correction, not a renderer change. Exact-head runtime validation is pending; no Background/Filter acceptance or SVG coverage percentage is advanced.
 - **Next:** inspect the active #18567 result, then continue triaging remaining independent failures from the runner log.
+
+
+## L2465 — Materialize BackgroundImage and BackgroundAlpha independently (2026-12-21)
+
+- Follow-up review of L2464 found the first lazy-materialization change still eagerly derived BackgroundAlpha when a primitive requested only BackgroundImage. That left half of the intended temporary-pixel saving unrealized.
+- BackgroundImage now materializes only its own invocation-owned raster. BackgroundAlpha is derived from that pinned raster only if requested later; if Alpha is requested first, its own raster is materialized without also allocating BackgroundImage. Both inputs continue to resolve against the same pinned background frame for the invocation lifetime.
+- Added `TestFilterGraphDoesNotAllocateUnusedBackgroundAlpha` alongside the existing grouped Background/Filter tests. It checks that an Image-only graph fits the budget without the extra Alpha surface and that all temporary pixels are released after evaluation.
+- No existing pixel assertion was weakened and no test file was added. The existing grouped test file remains the home for these regressions.
+- **Status:** implementation and regression committed on `main`; exact-HEAD Test/Vet and full CI are pending. This is a resource-lifecycle improvement, not a new SVG clause acceptance; no protocol coverage percentage is advanced.
+- **Next:** inspect exact-HEAD CI logs for `1eb38c9`, correct any genuine test/runtime failures, then continue the Background/Filter clause audit and broader SVG 1.1 coverage work.
