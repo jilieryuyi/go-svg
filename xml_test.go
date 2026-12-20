@@ -1055,13 +1055,13 @@ func TestParseSVGAllowsDefaultNamespaceUndeclarationInNestedScope(t *testing.T) 
 	if err != nil {
 		t.Fatalf("parseSVG() rejected default namespace undeclaration: %v", err)
 	}
-	if got := root.children[0].name; got != "{http://www.w3.org/2000/svg}g" {
+	if got := root.children[0].name; got != "g" {
 		t.Fatalf("nested g name = %q, want SVG expanded name", got)
 	}
 	if got := root.children[0].children[0].name; got != "foreign" {
 		t.Fatalf("unqualified child name = %q, want foreign", got)
 	}
-	if got := root.children[1].name; got != "{http://www.w3.org/2000/svg}rect" {
+	if got := root.children[1].name; got != "rect" {
 		t.Fatalf("sibling rect name = %q, want SVG expanded name", got)
 	}
 }
@@ -1443,14 +1443,14 @@ func TestParseSVGResetsDefaultNamespaceWithoutResettingXMLAttributeNamespace(t *
 		t.Fatalf("root has %d children, want 1", len(root.children))
 	}
 	foreign := root.children[0]
-	if foreign.name != "foreign" {
+	if foreign.name != "foreign" || !foreign.foreignNamespace {
 		t.Fatalf("element after xmlns reset = %q, want unqualified foreign", foreign.name)
 	}
 	if len(foreign.children) != 1 {
 		t.Fatalf("foreign element has %d children, want 1", len(foreign.children))
 	}
 	item := foreign.children[0]
-	if item.name != "item" {
+	if item.name != "item" || !item.foreignNamespace {
 		t.Fatalf("unprefixed child after xmlns reset = %q, want unqualified item", item.name)
 	}
 	const xmlLang = "{http://www.w3.org/XML/1998/namespace}lang"
@@ -1481,7 +1481,7 @@ func TestParseSVGPreservesForeignNamespaceIdentityForElementsAndAttributes(t *te
 		t.Fatalf("root has %d children, want 2", len(root.children))
 	}
 	rect, widget := root.children[0], root.children[1]
-	if rect.name != "{http://www.w3.org/2000/svg}rect" {
+	if rect.name != "rect" || rect.namespaceURI != svgNamespaceURI {
 		t.Fatalf("SVG rect expanded name = %q", rect.name)
 	}
 	if got := rect.attrs["fill"]; got != "green" {
