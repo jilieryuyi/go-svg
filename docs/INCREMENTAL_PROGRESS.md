@@ -305,3 +305,9 @@
 - Extended Paint Server URI-context coverage from fill to stroke when the URL is supplied through a CSS custom property.
 - Same-document absolute URI must resolve locally; an external XML Base must isolate the local fragment and preserve the paint fallback.
 - Tests remain unexecuted locally; protocol coverage percentages and acceptance remain unchanged.
+
+## L2356 — Nested SVG XML Base reference inheritance (2026-12-20)
+
+- Added nested-SVG viewport <use> coverage for same-document and external-resource XML Base identities in reference_test.go.
+- This checks inherited effective-base behavior through the nested viewport's actual reference consumer, beyond generic URI classification.
+- Test has not been executed locally; protocol coverage percentage and acceptance remain unchanged pending CI and independent checks.

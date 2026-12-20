@@ -395,3 +395,9 @@
 - Added a companion public-Render regression to the existing paint_test.go for stroke: var(--paint) with a same-document absolute Gradient URI and an external XML Base.
 - The test compares rendered output against direct local-fragment and missing-resource fallback references, keeping the fill/stroke Paint Server matrix together without adding a file.
 - Test source is authored only; no local execution or exact-head CI success is claimed.
+
+## L2356 — Nested SVG XML Base reference inheritance (2026-12-20)
+
+- Added a public-Render regression table to existing reference_test.go for a nested SVG viewport containing a local <use> reference.
+- Covers nested xml:base resolving back to the document URI and resolving to a different resource; the former must render the referenced target and the latter must not resolve against the local document.
+- No new test file. Source is authored only; local execution and exact-head CI success remain outstanding.

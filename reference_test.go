@@ -1194,3 +1194,34 @@ func TestRenderDoesNotTreatXMLBaseRelativeFragmentAsLocalDocument(t *testing.T) 
 	if err != nil { t.Fatalf("Render() error = %v", err) }
 	if got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA); got.A != 0 { t.Fatalf("reference under a different XML Base document painted locally: %#v", got) }
 }
+
+
+func TestNestedSVGUseReferenceInheritsEffectiveXMLBaseDocumentIdentity(t *testing.T) {
+	tests := []struct {
+		name, xmlBase string
+		wantLocal bool
+	}{
+		{name: "nested base resolves to current document", xmlBase: "main.svg", wantLocal: true},
+		{name: "nested base resolves to another document", xmlBase: "assets/", wantLocal: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+				<defs><rect id="shape" width="4" height="4" fill="red"/></defs>
+				<svg x="0" y="0" width="4" height="4" xml:base="` + tc.xmlBase + `">
+					<use href="#shape"/>
+				</svg>
+			</svg>`)
+			img, err := Render(source, Options{Width: 8, Height: 4, BaseURI: "https://example.test/docs/main.svg"})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+			if tc.wantLocal {
+				if got.R < 240 || got.G > 10 || got.B > 10 || got.A < 240 {
+					t.Fatalf("nested SVG same-document use pixel = %#v, want opaque red", got)
+				}
+			} else if got.A != 0 {
+				t.Fatalf("nested SVG use under external XML Base painted local target: %#v, want transparent", got)
+			}
+		})
+	}
+}
