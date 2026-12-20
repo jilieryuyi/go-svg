@@ -5376,3 +5376,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Coverage status: **SVG 1.1 focal relocation remains open**. Do not mark complete based on SVG 2 behavior or by changing default behavior without an explicit compatibility policy.
 - Planned acceptance: add a backward-compatible edition selector (current default preserved), route the selected profile through radial paint sampling, and assert paired SVG 1.1/SVG 2 output using public Render tests in `gradient_test.go`. See ROADMAP L2330.
 - Normative references: https://www.w3.org/TR/SVG11/painting.html#RadialGradients and https://www.w3.org/TR/SVG2/pservers.html#RadialGradients.
+
+
+## GRA-006 implementation checkpoint — selectable SVG 1.1 focal-point relocation (2026-12-20)
+
+- Added `Options.SVGVersion`: zero/default `SVGVersion2` preserves existing behavior; `SVGVersion11` enables the SVG 1.1 focal-point relocation rule.
+- SVG 1.1 sampling projects an authored focal point outside the end circle onto the center-to-focus ray's circle intersection. The SVG 2-only `fr` attribute is ignored in this profile.
+- Version selection is propagated to document-root, nested SVG, `<use>` shadow-tree, and embedded-document gradient maps through the render-scoped budget.
+- Grouped tests were added to `gradient_test.go`, including a public Render comparison. Tests have not been executed in this environment.
+- **Status: Implemented — unverified (partial clause only).** The focal-point relocation sub-rule has source implementation and regression coverage authored. Do not close GRA-006: SVG 1.1 zero-radius behavior, repeat edge conditions, independent-renderer comparison, and runtime CI evidence remain open.
