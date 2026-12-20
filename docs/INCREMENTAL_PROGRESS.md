@@ -33,3 +33,10 @@
 - The origin pivot is composed around the Pattern-units mapping and Pattern transform; invalid computed origin falls back to the SVG initial origin (0, 0).
 - Added `TestPatternTransformOriginUsesReferencingElementBounds` to existing `pattern_test.go`; no new test file.
 - Exact-HEAD Go Test/Vet and CI are pending. `transform-box` reference-box variants remain open; no protocol coverage percentage is advanced.
+
+
+## L2312 — Pattern transform coordinate-space ordering (2026-12-20)
+
+- Corrected the affine order for Pattern sampling to apply the Pattern transform in the referencing user coordinate system before the objectBoundingBox tile-coordinate mapping.
+- Added a pixel-level public-Render regression for a one-user-unit translation with objectBoundingBox Pattern units.
+- Existing test file reused; no new test file. CI pending; protocol coverage percentage unchanged.

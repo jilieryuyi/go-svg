@@ -836,34 +836,32 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 		return fail()
 	}
 	p = active
-	base := m
-	if p.units == "objectBoundingBox" {
-		if !bounds.usable() { return fail() }
-		base = m.mul(matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY})
-	} else if p.units != "userSpaceOnUse" {
+	if p.units != "userSpaceOnUse" && p.units != "objectBoundingBox" {
 		return fail()
 	}
-	if !base.finite() { return fail() }
-	// CSS Transforms defines a special reference-box rule for SVG Pattern:
-	// the Pattern has no own geometry box, so transform-origin percentages
-	// resolve against the painted element's bounds supplied to this sampler.
-	// Apply the pivot around the complete implicit-units + pattern transform.
-	local := identity()
-	if p.units == "objectBoundingBox" {
-		local = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
-	}
-	local = local.mul(p.transform)
+	// Pattern transforms operate in the current user coordinate system at
+	// reference time. For objectBoundingBox patternUnits, map normalized tile
+	// coordinates into that user space only after applying patternTransform.
+	// The Pattern has no own geometry box, so transform-origin percentages use
+	// the referencing graphics element's bounds.
 	originX, originY, originErr := parseTransformOrigin(p.transformOrigin, bounds,
 		p.contentStyle.fontSize, p.contentStyle.rootFontSize)
 	if originErr != nil {
-		// Invalid-at-computed-value transform-origin uses the SVG initial
-		// origin (0, 0), rather than invalidating the paint server.
-		originX, originY = 0, 0
+		// The SVG Pattern default origin is the referencing coordinate origin.
+		originX, originY = bounds.minX, bounds.minY
 	}
-	local, originErr = composeTransformOrigin(local, originX, originY)
+	transformed, originErr := composeTransformOrigin(p.transform, originX, originY)
 	if originErr != nil { return fail() }
-	base = m.mul(local)
-	if !base.finite() { return fail() }
+	local := transformed
+	if p.units == "objectBoundingBox" {
+		if !bounds.usable() { return fail() }
+		objectBox := matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+		var err error
+		local, err = multiplyFiniteMatrices(transformed, objectBox)
+		if err != nil { return fail() }
+	}
+	base, originErr := multiplyFiniteMatrices(m, local)
+	if originErr != nil || !base.finite() { return fail() }
 	inv, ok := base.inverse()
 	if !ok {
 		return fail()

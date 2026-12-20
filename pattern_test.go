@@ -18493,3 +18493,27 @@ func TestPatternTransformOriginUsesReferencingElementBounds(t *testing.T) {
 		t.Fatal("Pattern transform-origin: 50% 50% had no effect relative to 0 0; expected pivot at the referencing rect bounds center")
 	}
 }
+
+
+// L2312: patternTransform is expressed in the referencing user coordinate
+// system even when patternUnits uses normalized objectBoundingBox coordinates.
+func TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+		<defs><pattern id="p" patternUnits="objectBoundingBox" width="0.5" height="1"
+			patternTransform="translate(1 0)">
+			<rect width="0.25" height="1" fill="red"/>
+		</pattern></defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil { t.Fatalf("Render(objectBoundingBox Pattern transform): %v", err) }
+	if got := img.RGBAAt(0, 2); got.A != 0 {
+		t.Fatalf("Pattern transform should shift the first stripe by one user unit; pixel (0,2) = %#v", got)
+	}
+	if got := img.RGBAAt(1, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("translated stripe should begin at x=1 user unit; pixel (1,2) = %#v", got)
+	}
+	if got := img.RGBAAt(5, 2); got.R < 240 || got.A < 240 {
+		t.Fatalf("translated Pattern should repeat every four user units; pixel (5,2) = %#v", got)
+	}
+}

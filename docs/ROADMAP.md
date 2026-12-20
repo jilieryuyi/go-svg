@@ -34,3 +34,11 @@
 - Updated Pattern sampling to resolve the origin against the target bounds already passed through the shared paint pipeline, then compose the pivot around the implicit Pattern-units conversion and Pattern transform.
 - Added a public-render regression to existing `pattern_test.go` comparing `0 0` with `50% 50%` on a rotated Pattern; no new test file.
 - **Status:** implementation and regression committed; exact-HEAD CI pending. `transform-box` keyword-specific reference-box selection remains a separate follow-up and is not claimed complete.
+
+
+## L2312 — Pattern transform coordinate-space ordering (2026-12-20)
+
+- Corrected Pattern sampling composition: `patternTransform` is applied in the referencing user coordinate system; the `objectBoundingBox` tile-coordinate mapping is composed afterward.
+- This prevents a translation in user units from being multiplied by the referencing object's width/height when `patternUnits="objectBoundingBox"`.
+- Added `TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace` to existing `pattern_test.go`; no new test file.
+- **Status:** code and regression committed; exact-HEAD CI pending. This does not close the broader `transform-box` coverage item.
