@@ -33139,8 +33139,8 @@ func TestSVGFilterPrimitiveRegionRejectsOverflowedCornerCoordinates(t *testing.T
 	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
 		"x": "1e308", "y": "0", "width": "1e308", "height": "1",
 	}}
-	if _, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100),
-		target, filter, primitive, identity(), nil); err == nil {
+	if _, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100),
+		target, filter, primitive, identity(), nil, 100, 100); err == nil {
 		t.Fatal("svgFilterPrimitiveRegion accepted overflowing x + width")
 	}
 }
@@ -33155,8 +33155,8 @@ func TestSVGFilterPrimitiveRegionTreatsWhitespaceAttributesAsUnspecified(t *test
 		"x": " ", "y": "\t", "width": "\n", "height": " ",
 	}}
 	filterRegion := image.Rect(20, 30, 40, 50)
-	got, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), filterRegion,
-		target, filter, primitive, identity(), nil)
+	got, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), filterRegion, filterRegion,
+		target, filter, primitive, identity(), nil, 100, 100)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33216,7 +33216,7 @@ func TestSVGFilterPrimitiveRegionRejectsNilNodes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := svgFilterPrimitiveRegion(viewport, viewport, tt.target, tt.filter, tt.primitive, identity(), nil); err == nil {
+			if _, err := svgFilterPrimitiveRegion(viewport, viewport, viewport, tt.target, tt.filter, tt.primitive, identity(), nil, float64(viewport.Dx()), float64(viewport.Dy())); err == nil {
 				t.Fatalf("nil %s node was accepted", tt.name)
 			}
 		})
