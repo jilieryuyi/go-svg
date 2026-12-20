@@ -370,3 +370,10 @@
 - Added a relative `xml:base="drawing.svg"` case that must resolve `#target` to the current document, and a relative `xml:base="assets/"` case that must reject the same fragment as belonging to another resource.
 - This closes an end-to-end consumer gap beyond the generic URI helper and the prior absolute-XML-Base case. Tests are authored only; no local execution or CI pass is claimed.
 - Exact-main CI is still required before acceptance. External resource fetching remains disabled.
+
+## L2352 — Gradient and Pattern XML Base href consumer regressions (2026-12-20)
+
+- Added public-Render cases to the existing gradient_test.go and pattern_test.go; no new test files.
+- Each module now covers a relative XML Base that normalizes back to the current SVG document (drawing.svg) and a relative XML Base that changes resource identity (assets/). Gradient checks template stop inheritance versus its own fallback stops; Pattern checks inherited content versus fail-closed transparency.
+- These cases exercise the module-specific href consumers, not just the shared URI classifier. Tests are authored only; no local Go execution or CI pass is claimed.
+- Keep exact-head CI as a hard gate; do not advance protocol coverage percentages until execution and normative/independent comparison evidence exist.

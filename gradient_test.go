@@ -6012,3 +6012,28 @@ func TestGradientAttributesUseSVGWhitespaceOnly(t *testing.T) {
 		t.Fatalf("NBSP-suffixed spreadMethod = %q, want initial value pad", got)
 	}
 }
+
+func TestGradientHrefUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
+	tests := []struct { name, xmlBase string; wantBlue bool }{
+		{name: "relative base remains current document", xmlBase: "drawing.svg", wantBlue: true},
+		{name: "relative base points to another resource", xmlBase: "assets/", wantBlue: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			derivedStops := ""
+			if !tc.wantBlue { derivedStops = "<stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"red\"/>" }
+			src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\" xml:base=\"" + tc.xmlBase + "\">" +
+				"<defs><linearGradient id=\"base\"><stop offset=\"0\" stop-color=\"blue\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient>" +
+				"<linearGradient id=\"derived\" href=\"#base\">" + derivedStops + "</linearGradient></defs>" +
+				"<rect width=\"4\" height=\"4\" fill=\"url(#derived)\"/></svg>")
+			img, err := Render(src, Options{Width: 4, Height: 4, BaseURI: "https://example.test/drawing.svg"})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+			if tc.wantBlue {
+				if got.B < 240 || got.R > 10 || got.A < 240 { t.Fatalf("same-document Gradient href pixel = %#v, want opaque blue", got) }
+			} else if got.R < 240 || got.B > 10 || got.A < 240 {
+				t.Fatalf("external-resource Gradient href must not inherit local stops: %#v, want opaque red", got)
+			}
+		})
+	}
+}

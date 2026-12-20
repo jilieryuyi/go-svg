@@ -282,3 +282,9 @@
 - Added two cases to the existing feImage document-identity table: relative XML Base resolving to the current document, and relative XML Base changing resource identity.
 - Kept tests grouped in `feimage_reference_target_type_test.go`; no extra file.
 - Test source is not yet executed. Do not advance SVG protocol coverage or acceptance percentages until exact-head CI and independent checks are available.
+
+## L2352 — Gradient and Pattern XML Base href regressions (2026-12-20)
+
+- Added two-case public-Render tables to existing Gradient and Pattern test files for same-document and changed-document relative XML Base identities.
+- Verified by source inspection that both modules route href lookup through svgNodeLocalFragmentReference; the tests now exercise those consumers end-to-end.
+- No local Go test execution is available; CI and independent-renderer evidence remain outstanding. Coverage percentages and clause acceptance are unchanged.

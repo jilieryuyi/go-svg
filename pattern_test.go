@@ -18713,3 +18713,25 @@ func TestPatternNonePreserveAspectRatioIgnoresValidMeetOrSlice(t *testing.T) {
 		})
 	}
 }
+
+func TestPatternHrefUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
+	tests := []struct { name, xmlBase string; wantPaint bool }{
+		{name: "relative base remains current document", xmlBase: "drawing.svg", wantPaint: true},
+		{name: "relative base points to another resource", xmlBase: "assets/", wantPaint: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\" xml:base=\"" + tc.xmlBase + "\">" +
+				"<defs><pattern id=\"base\" patternUnits=\"userSpaceOnUse\" width=\"4\" height=\"4\"><rect width=\"4\" height=\"4\" fill=\"blue\"/></pattern>" +
+				"<pattern id=\"derived\" href=\"#base\"/></defs><rect width=\"4\" height=\"4\" fill=\"url(#derived)\"/></svg>")
+			img, err := Render(src, Options{Width: 4, Height: 4, BaseURI: "https://example.test/drawing.svg"})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := color.NRGBAModel.Convert(img.At(2, 2)).(color.NRGBA)
+			if tc.wantPaint {
+				if got.B < 240 || got.R > 10 || got.A < 240 { t.Fatalf("same-document Pattern href pixel = %#v, want opaque blue", got) }
+			} else if got.A != 0 {
+				t.Fatalf("external-resource Pattern href must not inherit local content: %#v, want transparent", got)
+			}
+		})
+	}
+}
