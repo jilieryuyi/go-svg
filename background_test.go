@@ -12193,7 +12193,7 @@ func TestNestedViewportFilterAllocationFailureInvalidatesInnerPatternsAndPreserv
 	}
 	releasePressure()
 	ancestorPixels := int64(bounds.Dx() * bounds.Dy())
-	wantRetainedPixels := patternBasePixels + cache.pixels + ancestorPixels
+	wantRetainedPixels := patternBasePixels + int64(cache.pixels) + ancestorPixels
 	if budget.usedPixels != wantRetainedPixels {
 		t.Fatalf("budget after pressure release = %d, want static Pattern, ancestor surface, and cache reservations %d", budget.usedPixels, wantRetainedPixels)
 	}
@@ -14249,11 +14249,12 @@ func TestSharedFilterRefreshesBackgroundAlphaBetweenSiblingEvaluations(t *testin
 func TestSharedFilterReevaluatesBackgroundAlphaForEachSiblingScope(t *testing.T) {
 	render := func(t *testing.T, reverse bool) *image.RGBA {
 		t.Helper()
-		left, right := `
+		left := `
 			<g enable-background="new">
 				<rect x="0" y="0" width="2" height="2" fill="red" opacity="0.25"/>
 				<rect x="0" y="0" width="2" height="2" fill="blue" filter="url(#shared-filter)"/>
-			</g>
+			</g>`
+		right := `
 			<g enable-background="new">
 				<rect x="2" y="0" width="2" height="2" fill="red" opacity="0.75"/>
 				<rect x="2" y="0" width="2" height="2" fill="blue" filter="url(#shared-filter)"/>
@@ -14901,7 +14902,6 @@ func TestSnapshotDualBackgroundInputsFailureRetryPreservesPatternOwnerCache(t *t
 		lastContextBackgroundGeneration: owner.generation,
 	}
 	cache.fastPatterns = map[*svgPattern]struct{}{pattern: {}}
-	ownerPixels := append([]byte(nil), owner.surface.Pix...)
 	ownerReservations := budget.usedPixels
 
 	restoreSnapshot, err := budget.pushBackgroundSnapshot(bounds)
