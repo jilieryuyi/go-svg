@@ -1754,3 +1754,15 @@ func TestXMLNumericReferenceReaderRejectsSurrogateAcrossChunkBoundaries(t *testi
 		}
 	}
 }
+
+
+func TestParseSVGAcceptsLongLeadingZeroXMLNumericReferences(t *testing.T) {
+	for _, source := range []string{
+		`<svg id="&#000000000000000000000000000000000000000000065;"/>`,
+		`<svg id="&#x000000000000000000000000000000000000041;"/>`,
+	} {
+		root, err := parseSVG(strings.NewReader(source))
+		if err != nil { t.Fatalf("parseSVG(%q) error = %v", source, err) }
+		if got := root.attrs["id"]; got != "A" { t.Errorf("id = %q, want A", got) }
+	}
+}

@@ -2777,29 +2777,44 @@ func (r *xmlNumericReferenceReader) readReference() error {
 		r.pending = append(r.pending, '&', first)
 		return nil
 	}
-	ref := []byte{'&', '#'}
-	for len(ref) <= 20 {
-		b, readErr := r.reader.ReadByte()
-		if readErr != nil {
-			if readErr == io.EOF { r.pending = append(r.pending, ref...); return nil }
-			return readErr
-		}
-		ref = append(ref, b)
-		if b != ';' { continue }
-		body := string(ref[2:len(ref)-1])
-		base := 10
-		if len(body) > 0 && (body[0] == 'x' || body[0] == 'X') { base, body = 16, body[1:] }
-		if body != "" {
-			if value, parseErr := strconv.ParseUint(body, base, 32); parseErr == nil {
-				if value > 0x10FFFF || !isValidXML10String(string(rune(value))) {
-					return fmt.Errorf("invalid XML character reference %q", string(ref))
-				}
-			}
-		}
-		r.pending = append(r.pending, ref...)
-		return nil
+	base := uint64(10)
+	prefix := "&#"
+	b, err := r.reader.ReadByte()
+	if err != nil { return fmt.Errorf("unterminated XML numeric character reference") }
+	if b == 'x' || b == 'X' {
+		base, prefix = 16, "&#x"
+		b, err = r.reader.ReadByte()
+		if err != nil { return fmt.Errorf("unterminated XML numeric character reference") }
 	}
-	return fmt.Errorf("XML numeric character reference exceeds supported length")
+	var value uint64
+	digits := 0
+	for {
+		if b == ';' {
+			if digits == 0 { return fmt.Errorf("empty XML numeric character reference") }
+			break
+		}
+		var digit uint64
+		switch {
+		case b >= '0' && b <= '9': digit = uint64(b-'0')
+		case base == 16 && b >= 'a' && b <= 'f': digit = uint64(b-'a'+10)
+		case base == 16 && b >= 'A' && b <= 'F': digit = uint64(b-'A'+10)
+		default: return fmt.Errorf("malformed XML numeric character reference")
+		}
+		if digit >= base || value > (0x10FFFF-digit)/base {
+			return fmt.Errorf("XML numeric character reference is out of range")
+		}
+		value = value*base + digit
+		digits++
+		b, err = r.reader.ReadByte()
+		if err != nil { return fmt.Errorf("unterminated XML numeric character reference") }
+	}
+	if value > 0x10FFFF || !isValidXML10String(string(rune(value))) {
+		return fmt.Errorf("invalid XML character reference")
+	}
+	r.pending = append(r.pending, prefix...)
+	r.pending = append(r.pending, strconv.FormatUint(value, int(base))...)
+	r.pending = append(r.pending, ';')
+	return nil
 }
 
 func (r *xmlNumericReferenceReader) Read(p []byte) (int, error) {
