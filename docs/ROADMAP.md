@@ -1126,3 +1126,11 @@
 - The same run exposed an incorrect regression expectation: the bounded validator canonicalizes numeric references (including hex case and leading zeroes), so the chunk-boundary test now compares against the canonical equivalent rather than requiring byte-for-byte lexical preservation.
 - Existing `xml_test.go` remains the single location for these grouped tests. Code commit: d9b9937cd6eb5b515e4a78b6fcd44db80b04f1c3 on main. Run #18532 is testing an earlier HEAD; exact-head CI for this fix is pending.
 - Run #18528 Test failed and Vet passed. Other rendering failures, especially BackgroundAlpha/Filter, remain open. No coverage percentage increase claimed.
+
+
+## L2447 — Correct ClipPath content model against CSS Masking (2026-12-21)
+
+- Re-audited the prior L2445 assumption against the current W3C SVG 2 Candidate Recommendation and CSS Masking Level 1 §6.1. The normative ClipPath content model lists descriptive/animation elements, shape elements, text, use, and script; it does not permit a direct <g> container child. SVG 2's rendering overview likewise describes clipping paths as combinations of path, text, and basic shapes. The earlier statement that SVG 2 permits group containers in clipPath was incorrect.
+- Reverted direct <g> acceptance in svgClipPathChildIsGeometry. Preserved the valid nested clipping feature by moving the nested clip-path property onto the direct <rect> child, as explicitly allowed by CSS Masking §6.1. Direct <use> reference restrictions remain unchanged.
+- Updated the existing clip_test.go regression in place; no new test file. This is a specification-conformance correction, not a coverage-completion claim. W3C references: https://www.w3.org/TR/css-masking-1/#ClipPathElement and https://www.w3.org/TR/2026/CR-SVG2-20261006/single-page.html.
+- The exact-head CI for the preceding XML fix was still running when this correction was prepared; the new commit will require its own CI run.

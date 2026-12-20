@@ -836,3 +836,9 @@
 
 - Fixed XML 1.0 scalar validation to reject U+D800–U+DFFF before Go rune/string conversion (which would otherwise replace surrogates with U+FFFD). Corrected chunk-boundary test to expect the validator's canonical numeric-reference representation.
 - Grouped tests remain in xml_test.go. Commit d9b9937cd6eb5b515e4a78b6fcd44db80b04f1c3 on main. Run #18528: Test failed, Vet passed; it exposed this bug and independent BackgroundAlpha/Filter regressions. Exact-head CI pending.
+
+
+## L2447 — Correct ClipPath content model against CSS Masking (2026-12-21)
+
+- Corrected the previous L2445 assumption: CSS Masking Level 1 §6.1 does not include <g> in the clipPath child content model. Reverted direct group acceptance and retained nested clip-path coverage on a valid direct shape child.
+- Updated the existing clip_test.go case in place. No new test file. Specification conformance correction; no coverage percentage claim.

@@ -8199,16 +8199,14 @@ func TestClipPathDescendantClipRuleOverrideIsIsolatedFromSibling(t *testing.T) {
 }
 
 
-// L1274: a nested clip-path on a container inside a ClipPath resource
-// intersects the outer resource geometry before it clips the referencing target.
-func TestNestedGroupClipPathIntersectsOuterClipPathSubtree(t *testing.T) {
+// L1274: a direct shape child may itself carry clip-path; the nested
+// clipping region intersects the outer clipPath silhouette before use.
+func TestNestedClipPathOnClipPathShapeIntersectsOuterGeometry(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"
 		viewBox="0 0 32 20">
 		<defs>
 			<clipPath id="outer">
-				<g clip-path="url(#inner)">
-					<rect x="2" y="2" width="26" height="16"/>
-				</g>
+				<rect x="2" y="2" width="26" height="16" clip-path="url(#inner)"/>
 			</clipPath>
 			<clipPath id="inner">
 				<rect x="10" y="0" width="10" height="20"/>
@@ -8218,7 +8216,7 @@ func TestNestedGroupClipPathIntersectsOuterClipPathSubtree(t *testing.T) {
 	</svg>`)
 	img, err := Render(src, Options{Width: 32, Height: 20})
 	if err != nil {
-		t.Fatalf("Render(nested group clip inside ClipPath): %v", err)
+		t.Fatalf("Render(nested clip-path on direct ClipPath shape): %v", err)
 	}
 	inside := color.NRGBAModel.Convert(img.At(15, 10)).(color.NRGBA)
 	if inside.G < 100 || inside.A == 0 {
