@@ -1846,7 +1846,7 @@ func TestViewportPercentageLengthsForCircleEllipseAndLine(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseSVG() error = %v", err)
 	}
-	bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
 	}
@@ -1951,7 +1951,7 @@ func TestEllipseAutoRadiiUseSVG2GeometryProperties(t *testing.T) {
 	</svg>`)
 	root, err := parseSVG(strings.NewReader(string(src)))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 	if !bounds.valid || bounds.minX != 30 || bounds.maxX != 70 || bounds.minY != 10 || bounds.maxY != 50 {
 		t.Fatalf("ellipse bounds = %#v, want [30,10]-[70,50]", bounds)
@@ -1974,7 +1974,7 @@ func TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal(t *testing.T
 	root, err := parseSVG(strings.NewReader(string(src)))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	circle := root.children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(circle, nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(circle, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 	radius := math.Hypot(100,60)/math.Sqrt2*0.25
 	if !bounds.valid || math.Abs(bounds.minX-(25-radius))>1e-9 || math.Abs(bounds.maxX-(25+radius))>1e-9 ||
@@ -1991,7 +1991,7 @@ func TestCircleGeometryPropertiesUseCSSCascadeAndNormalizedDiagonal(t *testing.T
 		badSrc:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">`+invalid+`</svg>`)
 		badRoot,parseErr:=parseSVG(strings.NewReader(string(badSrc)))
 		if parseErr!=nil { t.Fatalf("parse invalid-radius SVG: %v",parseErr) }
-		badBounds,boundsErr:=nodeGeometryBoundsWithViewport(badRoot.children[0],nil,make(map[string]bool),100,60,16,16)
+		badBounds,boundsErr:=nodeGeometryBoundsWithViewport(badRoot.children[0],nil,make(map[string]bool),100,60,16,16, nil)
 		if boundsErr!=nil { t.Fatalf("negative circle radius must not error: %v",boundsErr) }
 		if badBounds.valid { t.Fatalf("negative circle radius bounds = %#v, want empty",badBounds) }
 		badImg,renderErr:=Render(badSrc,Options{Width:100,Height:60})
@@ -2172,7 +2172,7 @@ func TestLineGeometryResolvesCSSCustomProperties(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(string(src)))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	line := root.children[0].children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(line, nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(line, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 	if !bounds.valid || bounds.minX != 10 || bounds.minY != 12 || bounds.maxX != 80 || bounds.maxY != 48 {
 		t.Fatalf("line custom-property bounds = %#v, want [10,12]-[80,48]", bounds)
@@ -2208,7 +2208,7 @@ func TestLineGeometryInvalidCustomPropertiesUseInitialValues(t *testing.T) {
 			</svg>`)
 			root, err := parseSVG(strings.NewReader(string(src)))
 			if err != nil { t.Fatalf("parseSVG() error = %v", err) }
-			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+			bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16, nil)
 			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 			if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 80 || bounds.maxY != 48 {
 				t.Fatalf("invalid custom-property line bounds = %#v, want [0,0]-[80,48]", bounds)
@@ -2268,7 +2268,7 @@ func TestLineGeometryCSSWideKeywords(t *testing.T) {
 			}
 			find(root)
 			if line == nil { t.Fatal("line element not found") }
-			bounds, err := nodeGeometryBoundsWithViewport(line, nil, make(map[string]bool), 100, 60, 16, 16)
+			bounds, err := nodeGeometryBoundsWithViewport(line, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 			if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 			if !bounds.valid { t.Fatal("line bounds are invalid") }
 			got := image.Rect(int(bounds.minX), int(bounds.minY), int(bounds.maxX)+1, int(bounds.maxY)+1)
@@ -3491,7 +3491,7 @@ func TestSVGNegativeDimensionsResolveAsHostSpecificAuto(t *testing.T) {
 		{"negative height image dimension", "10px", "-1px", 10, 5},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			w, h, err := svgImageConcreteSize(tc.width, tc.height, 100, 100, 16, 16, 20, 10)
+			w, h, err := svgImageConcreteSize(tc.width, tc.height, 100, 100, 16, 16, 20, 10, true, true, true)
 			if err != nil { t.Fatalf("svgImageConcreteSize() error = %v", err) }
 			if math.Abs(w-tc.wantWidth) > 1e-9 || math.Abs(h-tc.wantHeight) > 1e-9 {
 				t.Errorf("image size = (%g,%g), want (%g,%g)", w, h, tc.wantWidth, tc.wantHeight)
@@ -3510,7 +3510,7 @@ func TestSVGNegativeDimensionsResolveAsHostSpecificAuto(t *testing.T) {
 	var rect *svgNode
 	for _, child := range root.children { if child.attrs["id"] == "negative" { rect = child; break } }
 	if rect == nil { t.Fatal("negative rect not found") }
-	bounds, err := nodeGeometryBoundsWithViewport(rect, nil, nil, 100, 100, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(rect, nil, nil, 100, 100, 16, 16, nil)
 	if err != nil { t.Fatalf("negative rect bounds must not abort geometry measurement: %v", err) }
 	if bounds.valid { t.Errorf("negative rect bounds = %#v, want empty bounds", bounds) }
 
@@ -3812,7 +3812,7 @@ func TestSVGStylesheetGeometryBoundsMatchRenderedPixels(t *testing.T) {
 	} {
 		node := findByID(tc.id)
 		if node == nil { t.Fatalf("missing %s node", tc.id) }
-		got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 80, 16, 16)
+		got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 80, 16, 16, nil)
 		if err != nil { t.Fatalf("%s bounds error = %v", tc.id, err) }
 		if !got.valid || math.Abs(got.minX-tc.want.minX) > 1e-9 ||
 			math.Abs(got.minY-tc.want.minY) > 1e-9 ||
@@ -3862,7 +3862,7 @@ func TestSVGGeometryMinMaxSizingConstraints(t *testing.T) {
 	if got := svgConstrainGeometrySize(box, "height", 30, 80, 16, 16); got != 25 {
 		t.Errorf("constrained height = %g, want min-height 25 to win over max-height 20", got)
 	}
-	bounds, err := nodeGeometryBoundsWithViewport(box, nil, nil, 120, 80, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(box, nil, nil, 120, 80, 16, 16, nil)
 	if err != nil { t.Fatalf("bounds error = %v", err) }
 	if !bounds.valid || bounds.minX != 10 || bounds.minY != 10 || bounds.maxX != 80 || bounds.maxY != 35 {
 		t.Fatalf("constrained rect bounds = %#v, want (10,10)-(80,35)", bounds)
@@ -3919,7 +3919,7 @@ func TestForeignObjectGeometryBoundsApplyCSSMinMaxWithoutHTMLLayout(t *testing.T
 	root, err := parseSVG(strings.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	foreignObject := root.children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(foreignObject, nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(foreignObject, nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("foreignObject geometry bounds error = %v", err) }
 	if !bounds.valid || bounds.minX != 10 || bounds.minY != 5 || bounds.maxX != 40 || bounds.maxY != 13 {
 		t.Fatalf("foreignObject geometry bounds = %#v, want [10,5]-[40,13]", bounds)
@@ -3979,7 +3979,7 @@ func TestImageGeometryBoundsRemainPositioningRectangleForVisibleSlice(t *testing
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	if len(root.children) != 1 || root.children[0].name != "image" { t.Fatalf("parsed root children = %#v, want one image child", root.children) }
 	imageNode := root.children[0]
-	bounds, err := nodeGeometryBoundsWithViewport(imageNode, nil, make(map[string]bool), 10, 4, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(imageNode, nil, make(map[string]bool), 10, 4, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err) }
 	if !bounds.valid || bounds.minX != 1 || bounds.minY != 0 || bounds.maxX != 5 || bounds.maxY != 4 {
 		t.Fatalf("image geometry bounds = %#v, want positioning rectangle [1,0]-[5,4]", bounds)
@@ -6936,7 +6936,7 @@ func TestImageCustomPropertyPercentagesApplyAxisSpecificMinMax(t *testing.T) {
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG(): %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16, nil)
 	if err != nil { t.Fatalf("image bounds: %v", err) }
 	want := floatBounds{minX:20, minY:20, maxX:140, maxY:40, valid:true}
 	if bounds != want {
@@ -6956,7 +6956,7 @@ func TestForeignObjectCustomPropertyPercentagesApplyAxisSpecificMinMax(t *testin
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG(): %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 200, 100, 16, 16, nil)
 	if err != nil { t.Fatalf("foreignObject bounds: %v", err) }
 	want := floatBounds{minX:20, minY:20, maxX:140, maxY:30, valid:true}
 	if bounds != want {
@@ -6975,7 +6975,7 @@ func TestForeignObjectZeroDimensionsRemainEmptyWithZeroMinimums(t *testing.T) {
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG(): %v", err) }
-	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root.children[0], nil, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("foreignObject zero-size bounds: %v", err) }
 	if bounds.valid {
 		t.Fatalf("zero-sized foreignObject bounds = %#v, want empty bounds", bounds)

@@ -107,3 +107,8 @@
 - Bounds analysis intentionally retains `ceil` as a conservative dependency footprint, not as the applied morphology radius.
 - Grouped erode/dilate tests cover 0.49, 0.5, 1.49 and 1.5 against equivalent integer radii.
 - Cross-renderer parity and exact-head CI pending.
+
+
+## L2382 — Test harness status
+
+- Exact HEAD Run #18321 failed at compile time in `engine_viewport_test.go` due to stale helper call signatures. The call sites are updated in L2382; rerun required before any protocol coverage claims.

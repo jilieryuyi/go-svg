@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / runner 队列阻塞，未验收**：当前 HEAD 为 `d0887de2d6398012b6e161ad5f7c7e2cc68c0510`；Run #18320（ID `50609896475`）pending 且 Jobs 为空。无当前 HEAD 的 Go Test/Vet 执行证据。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 编译失败**：当前 HEAD 为 `088eeb4b75ed819c9cb2eed61160aeff3471072d`；Run #18321（ID `50610155436`）已完成但 Test/Vet 失败。错误集中在 `engine_viewport_test.go` 多处旧测试调用未传入新增参数；本提交修复后等待新 CI 复验。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -611,3 +611,9 @@
 
 - Applied nearest-device-pixel rounding for fractional `feMorphology` radii; kept bounds expansion conservative with ceil. Grouped regressions cover values around half-pixel boundaries.
 - Current Actions runner remains pending; Go test/vet not independently verified.
+
+
+## L2382 — Restore viewport test compilation (2026-12-20)
+
+- Run #18321 exposed stale test call sites after production helper signatures gained viewport/budget/intrinsic-size arguments. Updated `engine_viewport_test.go` test calls to pass explicit default viewport context, nil geometry budget, and intrinsic image metadata flags.
+- This is test-harness maintenance only; no SVG runtime behavior or protocol coverage percentage is claimed. Awaiting exact-HEAD Actions Test/Vet results.

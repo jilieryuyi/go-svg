@@ -531,3 +531,10 @@
 - Changed execution quantization to `math.Round` after mapping radii into raster/device coordinates. Kept input-dependency bounds rounded upward as a conservative support estimate, independent of kernel quantization.
 - Added grouped erode/dilate regressions: 0.49→0, 0.5→1, 1.49→1, 1.5→2.
 - Current-head Actions still queued without jobs; local Go test/vet unavailable. No protocol coverage percentage advanced.
+
+
+## L2382 — CI compile repair (2026-12-20)
+
+- Run #18321 revealed compile-time argument-count mismatches in `engine_viewport_test.go` for `validUseViewportDimensionOverride`, `nodeGeometryBoundsWithViewport`, and `svgImageConcreteSize`.
+- Updated legacy test call sites with explicit viewport dimensions, nil temporary-surface budget, and intrinsic-image metadata flags. No runtime feature coverage is claimed.
+- CI is still required to expose any subsequent compile/runtime failures; no local test/vet result is available.
