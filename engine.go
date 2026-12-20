@@ -13040,36 +13040,22 @@ func parseViewBox(raw string) (x, y, width, height float64, present bool, err er
 // inherit keyword requests the parent's computed value.
 func computedPreserveAspectRatio(n *svgNode) (string, error) {
 	const initial = "xMidYMid meet"
-	value, ok := styleProperty(n, "preserveAspectRatio")
-	if !ok { return initial, nil }
-	// preserveAspectRatio is a presentation property, so CSS custom properties
-	// are substituted at computed-value time just like other CSS declarations.
-	// An unresolved or cyclic var() makes this non-inherited property invalid at
-	// computed-value time; its unset behavior is therefore the initial value.
-	resolved, resolveErr := resolveCSSVariables(n, value)
-	if resolveErr != nil { return initial, nil }
-	value = resolved
-	keyword := strings.TrimSpace(value)
-	// CSS-wide keywords are identifier tokens too; decode escapes before matching.
-	if decoded, valid := decodeCSSPropertyName(keyword); valid {
-		keyword = decoded
-	}
-	keyword = lowerASCII(keyword)
-	switch keyword {
-	case "", "initial", "unset", "revert", "revert-layer":
+	if n == nil {
 		return initial, nil
-	case "inherit":
-		if n.parent == nil { return initial, nil }
-		return computedPreserveAspectRatio(n.parent)
-	default:
-		// Invalid values are discarded at computed-value time. In particular,
-		// do not let a malformed winning declaration turn viewport mapping into
-		// a render error or expose a lower-priority presentation attribute.
-		if _, _, parseErr := parsePreserveAspectRatio(value); parseErr != nil {
-			return initial, nil
-		}
-		return value, nil
 	}
+	// SVG 2 §8.7 defines preserveAspectRatio as an XML attribute, not a
+	// presentation attribute or CSS property. It therefore does not take
+	// part in the CSS cascade and must be read from the element's attribute
+	// map directly; a CSS declaration with the same spelling is ignored.
+	value := strings.TrimSpace(n.attrs["preserveAspectRatio"])
+	if value == "" {
+		return initial, nil
+	}
+	if _, _, err := parsePreserveAspectRatio(value); err != nil {
+		// Invalid attribute values use the attribute's initial value.
+		return initial, nil
+	}
+	return value, nil
 }
 
 func parsePreserveAspectRatio(raw string) (align, mode string, err error) {
