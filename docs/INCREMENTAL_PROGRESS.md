@@ -193,3 +193,11 @@
 - Commits: `53a9e2f0` (implementation), `cd5bf00f` (regression).
 - **Status:** source and tests committed on `main`; formatting, compilation, focused/full test execution, Vet, and exact-HEAD CI are not yet verified. Coverage percentage unchanged.
 - **Next:** validate test compilation and exact-HEAD Actions; then audit href template copying and invalid-value precedence.
+
+
+## L2339 — href-derived Pattern invalid-unit precedence (2026-12-20)
+
+- Confirmed template resolution copies inherited Pattern template attributes first and overlays the derived node's own attributes afterward.
+- Added a grouped regression proving explicit invalid `patternUnits` / `patternContentUnits` on an href-derived Pattern resolve to their SVG initial values rather than inherited template values; includes both-invalid case.
+- Commit: `dc7a7b38`.
+- **Status:** authored and committed on `main`; tests and CI not yet verified. Coverage percentage unchanged.
