@@ -12054,8 +12054,8 @@ func TestMarkerSVG11ClipRectEdgeCases(t *testing.T) {
 			</svg>`)
 			img, err := Render(src, Options{Width: 16, Height: 8})
 			if err != nil { t.Fatalf("Render(Marker clip=%q): %v", tc.clip, err) }
-			outside := img.At(9, 3).RGBA()
-			inside := img.At(5, 3).RGBA()
+			outside := color.RGBAModel.Convert(img.At(9, 3)).(color.RGBA)
+			inside := color.RGBAModel.Convert(img.At(5, 3)).(color.RGBA)
 			if got := outside.A != 0; got != tc.wantOutside {
 				t.Errorf("outside pixel alpha nonzero = %v, want %v (pixel %#v)", got, tc.wantOutside, outside)
 			}
@@ -12131,7 +12131,7 @@ func TestMarkerClipCascadeAndCustomPropertySubstitution(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Render(Marker clip cascade): %v", err)
 			}
-			got := img.At(9, 3).RGBA().A != 0
+			got := color.RGBAModel.Convert(img.At(9, 3)).(color.RGBA).A != 0
 			if got != tc.wantOutside {
 				t.Errorf("outside viewport pixel painted = %v, want %v", got, tc.wantOutside)
 			}
