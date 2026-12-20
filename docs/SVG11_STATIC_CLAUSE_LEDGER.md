@@ -5281,3 +5281,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Latest observed Actions run #17990 (ID 50572882146; head ca8a528) was pending; no Go test or Vet logs were available. The new and adjusted tests are authored but not executed in this environment.
 - **Status:** source-level normative discrepancy corrected; runtime verification pending. No coverage percentage claim.
 - **Next:** verify the exact main head with CI, then continue the remaining feConvolveMatrix semantics: alpha unpremultiplication/re-premultiplication under preserveAlpha, bias application to alpha, kernelUnitLength interpolation and edge behavior against a second renderer.
+## L2267 — feConvolveMatrix preserveAlpha and bias channel formulas (2026-12-20)
+
+- W3C Filter Effects defines preserveAlpha=true as temporarily unpremultiplying color components, applying the convolution to those components, and re-premultiplying with the original center-pixel alpha. The renderer previously retained the alpha byte but convolved premultiplied RGB, which was not equivalent for samples with differing alpha.
+- Corrected both pixel-grid and kernelUnitLength sampling paths to unpremultiply each sampled color before accumulation when preserveAlpha is true; bilinear samples are unpremultiplied before interpolation. The result is re-premultiplied with the center pixel's unchanged alpha.
+- Corrected bias handling: RGB bias is scaled by the center source alpha; when preserveAlpha is false, alpha output receives its own bias term. This replaces the prior unconditional bias*255 applied to every channel.
+- Added grouped low-level regressions for mixed-alpha samples in both sampling paths and for color/alpha bias behavior. Existing public render coverage remains in filter_test.go.
+- Source commits: 9fd24627243e8a8726e4ce595d4b74771b24efb6 and 6811c9ac49b31f4eac293e76d82a654cd567b5c0; tests: 534ec8752e4974d05f320c0b2783509519843f96 and 518ba70e6708d456286630de7217b464341d51ae.
+- Latest observed Actions executions for earlier commits were cancelled or pending without job logs; the current main head must still be verified by CI. Tests are authored, not claimed executed.
+- **Status:** source-level preserveAlpha and bias corrections committed; runtime verification pending.
+- **Next:** inspect edgeMode=none fractional sampling and the SVG 1.1 order/kernelMatrix/divisor invalid-value rules, then continue remaining feConvolveMatrix clauses.
