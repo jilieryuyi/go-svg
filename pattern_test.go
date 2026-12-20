@@ -18568,3 +18568,43 @@ func TestPatternInvalidCoordinateUnitsUseInitialValues(t *testing.T) {
 		})
 	}
 }
+
+
+// L2339: an explicitly invalid unit keyword on an href-derived Pattern
+// overrides the template attribute, then falls back to the SVG initial value.
+func TestHrefDerivedPatternInvalidCoordinateUnitsOverrideTemplate(t *testing.T) {
+	render := func(t *testing.T, derivedAttrs string) []byte {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs>
+				<pattern id="base" patternUnits="userSpaceOnUse"
+					patternContentUnits="objectBoundingBox" width="4" height="4">
+					<rect x="0" y="0" width="0.5" height="1" fill="red"/>
+				</pattern>
+				<pattern id="derived" href="#base" ` + derivedAttrs + `/>
+			</defs>
+			<rect width="8" height="8" fill="url(#derived)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 8, Height: 8})
+		if err != nil {
+			t.Fatalf("Render(href-derived Pattern attrs %q): %v", derivedAttrs, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	initialValues := render(t, `patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse"`)
+	cases := []struct {
+		name, attrs string
+	}{
+		{name: "invalid patternUnits overrides inherited userSpaceOnUse", attrs: `patternUnits="invalid"`},
+		{name: "invalid patternContentUnits overrides inherited objectBoundingBox", attrs: `patternContentUnits="invalid"`},
+		{name: "both invalid override inherited values", attrs: `patternUnits="invalid" patternContentUnits="invalid"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := render(t, tc.attrs); !bytes.Equal(got, initialValues) {
+				t.Fatal("invalid explicit unit keywords must use initial values rather than inherited template values")
+			}
+		})
+	}
+}
