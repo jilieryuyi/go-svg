@@ -1163,3 +1163,10 @@
 - CSS Masking Level 1 §6.1 includes script among permitted clipPath children. The static renderer must not execute scripts, and script elements do not define clip geometry.
 - Added script to the existing non-geometry ClipPath child skip list and extended the existing descriptive/animation equivalence test with a script child. The test asserts script has no effect on the generated silhouette and is never executed.
 - No new test file. CI verification pending.
+
+
+## L2452 — Align userSpaceOnUse ClipPath test geometry with target coordinates (2026-12-21)
+
+- CI #18537 showed TestClipPathSupportsTransformAndCSSProperty had a target rect beginning at local x=10 but a userSpaceOnUse clip rect spanning x=0..5. Those regions do not intersect in the target's local user coordinate system, so the test's expected painted pixel was invalid.
+- Moved the clip rect to x=10..15 while preserving the target transform and CSS clip-path declaration. The test now checks that the clip and transformed target overlap as specified; renderer behavior is unchanged.
+- Existing clip_test.go retained. CI verification pending.

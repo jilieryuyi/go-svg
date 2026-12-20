@@ -868,3 +868,9 @@
 
 - Added permitted script children to the ClipPath non-geometry skip list; static rendering does not execute script content.
 - Extended the existing ClipPath descriptive/animation child regression test to cover script inertness. CI verification pending.
+
+
+## L2452 — Align userSpaceOnUse ClipPath test geometry with target coordinates (2026-12-21)
+
+- Corrected a transform/CSS ClipPath test whose userSpaceOnUse clip rectangle did not intersect the target's local geometry. The test now overlaps the target at x=10..15 before the target transform.
+- CI verification pending; no coverage percentage claimed.

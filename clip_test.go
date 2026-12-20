@@ -56,8 +56,10 @@ func TestClipPathCircleClipsRectangle(t *testing.T) {
 }
 
 func TestClipPathSupportsTransformAndCSSProperty(t *testing.T) {
-	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20" viewBox="0 0 30 20">
-	<defs><clipPath id="box"><rect x="0" y="0" width="5" height="10"/></clipPath></defs>
+	// userSpaceOnUse clip geometry shares the target's local user coordinate
+// system; the target rect begins at x=10, so the clip must overlap that range.
+src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20" viewBox="0 0 30 20">
+	<defs><clipPath id="box"><rect x="10" y="0" width="5" height="10"/></clipPath></defs>
 	<rect x="10" y="0" width="20" height="20" fill="blue" style="clip-path:url(#box)" transform="translate(5 0)"/>
 	</svg>`)
 	opts:=DefaultOptions();opts.Width=30;opts.Height=20
