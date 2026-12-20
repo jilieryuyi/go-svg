@@ -4043,3 +4043,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Existing grouped tests are retained; no additional test file was created. Latest complete source commit `92988f6` has Actions run #17968 queued with one `test` job and no runner assigned yet.
 - No successful build/test/vet result is available; protocol acceptance and coverage percentage remain unchanged.
 - **Next:** inspect exact-head CI diagnostics, then run focused Mask/Filter/CSS and full repository checks before adding more source-only tests.
+
+
+## 2026-12-20 — L2261 current-main CI and protocol audit checkpoint
+
+- Current inspected main HEAD: 7d8cfdbf5396ef8c8e1259fbd7c50417a73dd02e; repository branch inventory is still restricted to main.
+- Exact-head push Actions run #17967 (ID 50572194283) is pending; the Jobs endpoint currently returns zero jobs. The preceding runs for intermediate commits are cancelled or have no executable job. No Test/Vet pass or actionable failure log is available.
+- The preceding increments restored SVG 2 image href presence semantics during intrinsic sizing and added the empty-href transparency regression, plus repaired tile-surface test helper call signatures. These commits remain source-authored evidence only until CI executes.
+- Re-audited the XML 1.0 secure-profile boundary in engine.go: UTF-8/UTF-16 decoding, XML 1.0 character validation, expanded namespace identity, reserved namespace bindings, duplicate expanded attributes, and unconditional DTD/directive rejection are explicit. This is not full XML conformance; external encodings, DTDs, entities, and external resource resolution remain excluded.
+- No source/test changes are made while exact-head compilation and runtime validation are blocked. Avoid increasing the already large unexecuted test inventory.
+- Evidence: current-head CI pending with zero jobs; gofmt, compilation, focused/full tests, vet, race/resource checks, and independent-renderer comparison remain unverified. No SVG clause is promoted to accepted and no global coverage percentage is claimed.
+- Next execution order: (1) inspect #17967 again for a runner and fetch Test/Vet logs immediately if jobs appear; (2) repair only reproducible CI defects; (3) run grouped image/XML/Filter tests, then go test ./..., go vet ./..., and applicable race/resource checks; (4) compare representative image-rendering and XML fixtures with a named independent renderer; (5) resume the clause ledger at L2262 only after the validation gate yields evidence.
