@@ -974,3 +974,14 @@
 - Added XML Base query/fragment/empty-reference regression coverage in `xml_test.go` (`b77e8de`). Its workflow `50641163096` was still running when inspected. The latest documentation HEAD workflow `50641188915` was pending without jobs.
 - **Status:** no new protocol clause accepted and no coverage percentage advanced. Vet passed on the older run; package tests failed.
 - **Next:** obtain exact-head CI for `75afe4f`; then isolate the first BackgroundAlpha region/publication failure using the smallest failing fixture before touching scope ownership, and separately track ClipPath/Use geometry. Avoid broad refactors until one reproducible root cause is established.
+
+
+## L2429 — XML Base relative resolution and namespace reset corrections (2026-12-20)
+
+- CI `50641163096` for `b77e8de` completed **Test FAIL / Vet PASS**. The newly added XML Base query/fragment cases did not fail; existing failures showed (a) the relative-base test expectation for an inherited child was one directory too high, and (b) relative-only XML Base resolution incorrectly acquired a leading slash when resolving `assets/` + `../shared/`.
+- Updated the inherited-child expectation to `https://example.test/docs/shared/`; added relative-path-aware resolution in `resolveXMLBaseReference` while retaining `net/url` resolution for absolute bases and absolute references.
+- Corrected XML namespace representation: SVG elements retain their local `name` for renderer dispatch and their namespace URI in `namespaceURI`; unqualified descendants after an SVG default-namespace reset are now explicitly marked `foreignNamespace` and skipped by rendering rather than being renamed to a synthetic `{}` expanded name.
+- Added a render regression ensuring a no-namespace subtree cannot paint as SVG after `xmlns=""`.
+- Commits: `9d48690` (relative XML Base resolution), `c3a9c9a` (correct inherited-base expectation), `00e44c0` (namespace reset rendering guard), `d0f500a` (namespace identity test alignment), plus the default-namespace render regression.
+- **Status:** source/test changes committed; exact-head CI pending. No protocol coverage percentage advanced.
+- **Next:** verify these XML fixes at one exact HEAD, then isolate BackgroundAlpha publication/region failures and ClipPath's first failing geometry case.
