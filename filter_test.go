@@ -55717,6 +55717,7 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 						<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
 							x="0" y="0" width="8" height="4">
 							<feFlood x="0" y="0" width="8" height="4" flood-color="blue" result=" "/>
+							<feFlood x="0" y="0" width="8" height="4" flood-color="blue" result="first"/>
 							<feFlood x="0" y="0" width="8" height="4" flood-color="lime" result="previous"/>
 							` + primitive + `
 						</filter>
@@ -55733,6 +55734,7 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 			whitespace := render(" \t ")
 			nonXMLWhitespace := render("\u00a0")
 			explicitSource := render("SourceGraphic")
+			explicitFirst := render("first")
 			explicitPrevious := render("previous")
 			if !bytes.Equal(omitted, explicitSource) {
 				t.Fatal("omitted in2 differs from explicit in2=SourceGraphic")
@@ -55740,8 +55742,11 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 			if !bytes.Equal(whitespace, explicitSource) {
 				t.Fatal("whitespace-only in2 differs from explicit in2=SourceGraphic")
 			}
-			if !bytes.Equal(nonXMLWhitespace, explicitPrevious) {
-				t.Fatal("NBSP in2 should remain an input name, not be trimmed as omitted")
+			if !bytes.Equal(nonXMLWhitespace, explicitFirst) {
+				t.Fatal("NBSP in2 should resolve the NBSP-named result")
+			}
+			if bytes.Equal(nonXMLWhitespace, explicitPrevious) {
+				t.Fatal("NBSP in2 was incorrectly resolved as CURRENT/previous")
 			}
 			if bytes.Equal(omitted, explicitPrevious) {
 				t.Fatal("fixture does not distinguish SourceGraphic from the preceding result")
@@ -55757,6 +55762,7 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testi
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
 				<feFlood flood-color="blue" result=" "/>
+				<feFlood flood-color="blue" result="first"/>
 				<feFlood flood-color="lime" result="previous"/>
 				<feDisplacementMap in="SourceGraphic" ` + in2 + ` scale="4"
 					xChannelSelector="R" yChannelSelector="G"/>
@@ -55774,12 +55780,16 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testi
 	whitespace := render(`in2="   "`)
 	nonXMLWhitespace := render("in2=\"\u00a0\"")
 	previous := render(`in2="previous"`)
+	first := render(`in2="first"`)
 	explicitSource := render(`in2="SourceGraphic"`)
 	differsFromPrevious := false
 	for y := 0; y < 8; y++ {
 		for x := 0; x < 8; x++ {
-			if got, want := nonXMLWhitespace.RGBAAt(x, y), previous.RGBAAt(x, y); got != want {
-				t.Fatalf("pixel (%d,%d) with NBSP in2 = %#v, explicit previous = %#v", x, y, got, want)
+			if got, want := nonXMLWhitespace.RGBAAt(x, y), first.RGBAAt(x, y); got != want {
+				t.Fatalf("pixel (%d,%d) with NBSP in2 = %#v, explicit first = %#v", x, y, got, want)
+			}
+			if got, want := nonXMLWhitespace.RGBAAt(x, y), previous.RGBAAt(x, y); got == want {
+				t.Fatalf("pixel (%d,%d) with NBSP in2 unexpectedly resolved to CURRENT/previous: %#v", x, y, got)
 			}
 		}
 	}
