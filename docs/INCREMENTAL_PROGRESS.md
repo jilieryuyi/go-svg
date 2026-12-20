@@ -626,3 +626,12 @@
 - 修改文件：`engine.go`；继续复用 `engine_viewport_test.go` 已有的深度边界、回滚及交替引用链测试，无新增测试文件。
 - 代码提交：`18137d8`。待精确 HEAD CI 验证，当前不能宣称测试通过。
 - **状态：源码修复已提交，验证待执行；P0 未关闭，协议覆盖率未达 100% 验收。**
+
+
+## L2404 — 恢复 Main 分支 CI 调度（2026-12-20）
+
+- 检查当前 .github/workflows/go.yml 发现 workflow 级 concurrency.cancel-in-progress 实际仍为 false，与此前 L2291 记录的“已改为 true”不一致。该设置可能让旧的同组 main 验证运行长期占住并发槽，导致新提交仅显示 pending 且 Jobs 为空。
+- 已将其修正为 true。保留 main push / PR / 手动触发、同一 concurrency group、go test ./...、go vet ./... 和诊断 artifact；不改动测试命令、不屏蔽失败、不降低质量门槛。此 workflow 仅做验证，没有部署/发布步骤。
+- 代码/CI 配置提交：7fcf4e3（ci: let newer main validation supersede stale runs）。
+- 验证状态：需要检查新 HEAD 的 Actions 是否获得 runner，以及旧队列是否被新运行替代。设置修改本身不代表 CI 已恢复或测试通过。
+- 协议验收：不增加任何 SVG 1.1/2 覆盖率或条款验收状态。先恢复精确 HEAD 的 Test/Vet 证据，再继续修复已观察到的功能失败。
