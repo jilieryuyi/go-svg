@@ -1222,3 +1222,11 @@
 - Checked the alpha resampling coordinate path against `svgFilterRasterSpace`: it samples raster pixel centers through `rasterToUser`, subtracts the half-pixel offset, bilinearly interpolates only source alpha, and leaves out-of-bounds samples transparent. This matches the existing color-input resampling convention. No concrete defect was established by static inspection.
 - Reviewed the existing consolidated regression inventory: it already covers alpha-only budget use, independent BackgroundImage reads, offset/padded/disjoint bounds, allocation exhaustion, invocation cleanup/retry, nested feImage/mask/clip/pattern scopes, sibling snapshot refresh, and transformed/rotated/sheared regions. Keep these cases in `background_test.go`; do not create another test file.
 - No production edit or speculative test expectation change was made. The next useful step is to obtain an executable exact-HEAD CI diagnostic (current job has not started), then use the first reproducible failure to add a minimal regression to the existing grouped suite and fix the proven implementation path. P0 and Filter protocol acceptance remain open; do not advance coverage based on static review alone.
+
+
+## L2498 — Correct aggregate pixel-budget test boundary (2026-12-21)
+
+- Historical exact-HEAD CI Run #18623 (`50692197943`) exposed a deterministic test-contract contradiction in `temporary_surface_budget_test.go`: `TestTemporarySurfaceBudgetRejectsAggregateOverflow` allocated 4096×2048 pixels twice, which equals (does not exceed) the 16 Mi-pixel limit, yet expected rejection. The same file's `TestPixelReservationReleaseIsIdempotent` explicitly reserves exactly the limit and expects success.
+- Corrected only the aggregate-overflow test's second allocation from 4096×2048 to 4097×2048, so the case now truly exceeds the limit. The implementation's exact-limit acceptance behavior is unchanged; no assertion was weakened.
+- This resolves one internally contradictory boundary case only. It does not explain the wider historical set of ErrTemporaryPixelLimit mismatches or the separate BackgroundAlpha alpha-output failures; those remain independent investigations.
+- Commit: `7bf00b687b05bfe18ff14f25e79618f6cc68a473`. Exact-head Test/Vet evidence is pending; do not count the test as passing until Actions runs.
