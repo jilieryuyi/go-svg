@@ -5244,4 +5244,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - `.github/workflows/go.yml` defines one `ubuntu-latest` job named `test`; it runs `go test ./...` and then `go vet ./...`. There are no job IDs or logs to inspect, and no failed job eligible for a targeted rerun. This is an Actions scheduling/queue blocker, not evidence of a code failure or success.
 - Current test inventory already groups related coverage in feature-level files such as `image_element_test.go`, `xml_test.go`, and `filter_test.go`; do not proliferate test files while execution is unavailable.
 - Status remains: source audits and authored tests exist, but compilation, test execution, Vet, race/resource checks, independent-renderer comparison, and clause acceptance are unverified. Coverage percentage unchanged.
-- Next: wait for the existing run to receive its test job; inspect Test/Vet output; repair only reproduced defects; then establish a green full-suite baseline before continuing Filter Effects and image-rendering clause acceptance.
+- Next: wait for the existing run to receive its test job; inspect Test/Vet output; repair only reproduced defects; then establish a green full-suite baseline before continuing Filter Effects and image-rendering clause acceptance. 
+
+## L2263 — feComposite default operator regression (2026-12-20)
+
+- Added one regression to the existing grouped `filter_test.go`: render the same translucent SourceGraphic/backdrop composition with the `operator` attribute omitted and explicitly set to `over`, then compare every output pixel.
+- The code audit found both preflight and execution default an absent operator to `over`; an explicitly empty operator remains invalid. Existing tests already cover arithmetic coefficients omitted as zero, first-primitive omitted `in2`, and malformed arithmetic coefficients being ignored for non-arithmetic operators.
+- This is a focused regression addition, not a claim that all feComposite semantics are accepted. Runtime, full-suite, Vet, and independent-renderer evidence are still pending.
+- Latest known exact-main Actions run #17980 remains pending with no job IDs; inspect it before attempting any CI repair.
+- **Status:** authored — unverified. Coverage percentage unchanged.
+- **Next:** verify this test on CI; then audit all Porter–Duff operators, arithmetic channel/alpha semantics, input ordering, color interpolation, and primitive subregions.
