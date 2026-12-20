@@ -5358,3 +5358,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - SVG 2 §14.2.3 adds `fr` as the focal-circle radius; negative `r` and negative `fr` are errors. SVG 2's focal-circle containment/cone rules are tracked under `EXT-GRA-001`, not counted as SVG 1.1 coverage.
 - Grouped regression: `gradient_test.go::TestParsedZeroRadiusRadialGradientBoundary` now exercises parsed `r=0/fr=0`, `r=0/fr>0`, equal positive concentric radii, negative `r`, and negative `fr`.
 - Evidence: SVG 1.1 Second Edition §13.2.3 and SVG 2 §14.2.3; implementation/test commit `9aebc322`. Execution remains unverified until CI jobs run.
+
+
+## Open implementation gap — radial focal-point edition dispatch (2026-12-20)
+
+- `GRA-006` is not complete for SVG 1.1: the current shared radial sampler solves the SVG 2 focal-circle geometry without applying the SVG 1.1 rule that relocates an out-of-circle focal point to the end-circle perimeter.
+- SVG 2 §14.2.3.2 instead permits the focal circle/cone and leaves regions outside it untouched. SVG 2 also says fully overlapping start/end circles produce no gradient; SVG 1.1 §13.2.3 says a zero-radius radial gradient paints the last stop.
+- This is an edition-dispatch gap, not a missing isolated test. Do not count the shared implementation as full coverage for both editions until an explicit compatibility profile is defined and paired tests are added.
+- Status: **open / authored implementation not yet verified**. See ROADMAP L2329.
