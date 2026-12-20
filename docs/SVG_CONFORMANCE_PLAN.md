@@ -12610,3 +12610,12 @@ Added one public `Render` regression to the existing `filter_test.go`: `TestSVGC
 **Progress:** regression design/source authoring/commit 100%; gofmt/compile/runtime 0%; full tests/vet/race 0%; reference-renderer comparison 0%; protocol acceptance 0%. Commit: `991e040`. No new test file. Current Actions runs have been cancelled before job execution, so no test result is inferred.
 
 **Next:** obtain a runner-backed green result for the exact main SHA. Then cover rotated/sheared and objectBoundingBox transforms only after validating the SVG 1.1 coordinate mapping and renderer behavior. Fix any reproducible CI failure before expanding the matrix.
+
+
+## L2275 — Sheared fractional convolution sampling
+
+Added `TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample` to the existing `filter_test.go`. The low-level raster regression supplies two non-axis-aligned kernel-axis vectors; their combined offset is (1.5, 1.5), and the expected sample is the bilinear average of four neighboring source pixels. This specifically exercises fractional interpolation under shear rather than only integer axis-aligned scale. No new test file.
+
+**Progress:** regression design/source authoring/commit 100%; gofmt/compile/runtime 0%; full tests/vet/race 0%; public-renderer transform coverage 0%; independent reference-renderer comparison 0%; protocol acceptance 0%. Commit: `8699fac`. This is a focused raster-helper regression, not proof of end-to-end SVG transform conformance.
+
+**Next:** obtain a green exact-head CI run. Then add public-render rotated/sheared coverage only after auditing the SVG transform and raster-space composition. Independently test objectBoundingBox `primitiveUnits` for non-zero target origins and non-uniform dimensions.
