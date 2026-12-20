@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：HEAD `32b1a09d3b45713a8c3ff5cba270ab95cce262a7` 的 Run #18420（ID `50625853680`）已结束为 failure；Pattern 交替引用链超时已不再出现，但 `go test ./...` 仍在 Filter Effects/Lighting 多个测试簇失败，并在 Lighting identity-resampling 测试中触发 slice panic；`go vet ./...` 通过。当前修复 Filter 默认输入与未知 primitive 继承预检，并修正测试坐标夹具；仍需精确 HEAD CI 验证。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：HEAD `42b11cdef2396fe123f9872647f7fb2ba292f99d` 的 Run #18421（ID `50626261339`）已结束为 failure；`go test ./...` 在 64.993 秒失败，`go vet ./...` 通过。诊断显示 Filter input-region / built-in input identity、feImage 错误传播、CSS custom-ident、ClipPath/viewport、Pattern/Gradient、Lighting/ConvolveMatrix 与 Geometry 等多组失败，最后在 `TestLinearGradientSampleAvoidsSquaredLengthOverflowAndUnderflow` 因测试 fixture 的零值 transform 导致 nil paint 后 panic。已将该 fixture 显式初始化为 `identity()`（提交 `a797b361015a3347ccc614468bc0313fbbcaed3c`）；新 HEAD 的 CI 尚待执行。不得将单个 panic 夹具修复视为其余失败已解决。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -825,3 +825,12 @@
 - 未新增测试文件；本次只增加测试，不改生产实现。该测试尚未执行，不能记录为通过。
 - 提交：`0ffee0bc336ba38c5f5410b6d2f435236a3053d3`。
 - **状态：版本差异回归已补充，等待精确 HEAD Actions。** P0 仍未关闭；SVG 1.1 / SVG 2 条款覆盖率和已验证覆盖率均不增加，直至 Test/Vet 与独立渲染对照完成。
+
+
+## L2409 — 修复 Gradient 极端尺度采样测试的零值变换夹具（2026-12-20）
+
+- Run #18421（ID `50626261339`，HEAD `42b11cdef2396fe123f9872647f7fb2ba292f99d`）完整 Test 日志显示，测试在 64.993 秒后失败；Vet 通过。末尾 `TestLinearGradientSampleAvoidsSquaredLengthOverflowAndUnderflow` 对 `g.sample(...)` 的 nil 结果调用 `color.NRGBAModel.Convert`，触发 panic。
+- 检查 `svgGradient.sampleWithBounds`：采样路径会将 `g.transform` 合入坐标矩阵并求逆。该测试直接构造 `svgGradient`，却省略 transform 字段，得到 Go 零值矩阵；这不是规范中的默认渐变变换（应为 identity），导致矩阵奇异、采样返回 nil。解析器创建的生产渐变会初始化有效变换。
+- 已在既有 `gradient_test.go` 的极端尺度采样 fixture 显式设置 `transform: identity()`，保留 1e-200、1 和 1e200 三种尺度断言；未修改生产采样逻辑、未新增测试文件。
+- 提交：`a797b361015a3347ccc614468bc0313fbbcaed3c`。
+- **状态：测试 fixture 修复已提交；新 HEAD Test/Vet 待 CI 验证。** 此修复仅移除错误夹具引发的 panic，不关闭日志中其他失败簇，不增加 SVG 1.1 / SVG 2 协议覆盖率。
