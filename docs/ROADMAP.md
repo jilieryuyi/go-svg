@@ -1002,3 +1002,10 @@
 - Updated the clone to preserve namespace identity, foreign-namespace state, effective/document base URIs, text state, and source ancestry; cloned descendants now point to their cloned parent.
 - Existing consolidated ClipPath tests in `clip_test.go` exercise the behavior; no new test file added.
 - **Status:** fix committed as `dbb122e`; exact-head CI pending. Coverage acceptance remains frozen until CI confirms the regression matrix.
+
+
+## L2432 — Correct ClipPath clone base-URI field types (2026-12-20)
+
+- Exact-head CI for `1e88b35` caught a compile error in the new `clipGeometryNode` clone: `svgNode.effectiveBaseURI` and `documentBaseURI` are strings, not `*url.URL`.
+- The clone now copies these immutable string values directly. Namespace and parent-chain preservation from `dbb122e` is unchanged.
+- **Status:** compile correction committed as `9e6609b`; awaiting exact-head test and vet results. No coverage increase.
