@@ -1,14 +1,14 @@
 # CI Recovery Plan
 
-Updated: 2026-12-20
+Updated: 2026-12-21
 
 This is the active validation gate for the SVG conformance work. It supplements
 `SVG_CONFORMANCE_PLAN.md` and `SVG_PROTOCOL_COVERAGE.md`; it does not change
 the conformance denominator or mark any feature accepted.
 
-## Latest evidence snapshot (2026-12-20)
+## Latest evidence snapshot (2026-12-21)
 
-- Current inspected main HEAD: 4b30812a47da2a8c29be8a890249bc320f117d7e; branch inventory contains only main.
+- Current inspected main HEAD: `e3479b6b545957f11bcec4d49df152dec3075cda`; branch inventory contains only `main`. Run #18577 (ID `50661492603`, previous HEAD `c670fe0b`) completed with Test failure and Vet success; see the exact-head triage entry below. Run #18578 (ID `50662039023`) is queued for the documentation-only update and must not be counted as a test pass.
 - Latest run #18387 (50617610592) targets that exact HEAD but remains pending with no jobs. Run #18377 (50617203770, f31330c) remains in_progress; its test step has not exposed downloadable logs.
 - Run #18376 (50616998461, commit 198ed6537de9b0f23ec8213599430f9678355578) completed with go test ./... failing (877 --- FAIL records including nested subtests) and go vet ./... succeeding. Its diagnostics artifact was uploaded. This is older-commit evidence, not a result for current HEAD.
 - Run #18376 exposed 117 explicit clipPath child-rejection diagnostics in clip_test.go: 108 for nested svg and 9 for g. SVG 1.1 Second Edition §14.3.5 lists path, text, basic shapes and direct use references as clipPath content; g and nested svg are outside that content model. Do not relax the SVG 1.1 whitelist merely to satisfy tests that expect these extensions. First classify those cases as either intentionally supported non-SVG-1.1 extensions with separate expectations, or invalid-SVG negative tests that should assert the specified error. Preserve positive SVG 1.1 coverage and do not silently delete or skip tests.
