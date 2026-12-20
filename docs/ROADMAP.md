@@ -14,9 +14,9 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167（`cb773d4`）因 `stroke_test.go:1024` 非法三索引切片导致 Test/Vet 失败；L2322 已修复。最新 HEAD `4922b29` 对应 Run #18169，当前 pending、尚无 jobs，不能视为通过 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的 `stroke_test.go:1024` 语法错误已修复；Run #18168 仍 queued，Run #18169/#18170/#18171 已 cancelled。最新 HEAD `b4907e1` 对应 Run #18172，当前 pending 且尚无 jobs，尚无精确 HEAD Test/Vet 结果 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已提交；补充 userSpaceOnUse viewport 与 objectBoundingBox 引用框差异；精确 HEAD CI 待验证 |
-| P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；补充 userSpaceOnUse 径向 r/fr 字体相对长度解析与回归；仍待精确 HEAD CI 和独立渲染对照 |
+| P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；userSpaceOnUse 的线性/径向全部坐标统一解析 em/ex，补充 grouped 回归；新 HEAD 的 CI 与独立渲染对照待验证 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
 | P4 | Text | text/tspan/textPath、字体度量、基线、锚定、空白、双向/垂直文字、引用与布局边界 | 待全面条款审计 |
 | P5 | Geometry / Transform / Viewport | 基本图形、path 全命令与弧线、嵌套 viewport、viewBox、preserveAspectRatio、百分比/单位、矩阵与数值边界 | 待全面条款审计 |
@@ -26,9 +26,9 @@
 
 ## 本轮执行顺序
 
-1. 等待精确 HEAD `4922b29dcace7aa8e19b6ef65d8443340562c0ed` 的 Run #18169；当前 GitHub 状态为 pending 且尚未分配 jobs，不得将其记为通过。
-2. 若 Test/Vet 失败，按日志先修复源码或测试编译问题；若成功，再执行 Pattern transform-origin / transform-box 适用性与 href 派生场景审计。
-3. P1/P2 的源码测试与 Filter Effects 既有用例仍需真实执行；CI 稳定后按 P3–P7 顺序逐项补齐条款证据。
+1. 等待最新 HEAD `b4907e1cd66da693e9f4a217b80ab88b0fbe4205` 的 Run #18172；Run #18168 仍 queued，且最新 run 尚无 jobs，不能将其记为通过。
+2. 若 Test/Vet 失败，按日志先修复源码或测试编译问题；若成功，补齐 Pattern transform-origin / transform-box 适用性与 href 派生场景审计。
+3. 验证 P2 新增的 userSpaceOnUse 坐标 em/ex 解析；随后继续 Filter Effects 条款级审计。
 4. 独立渲染对照与规范条款矩阵未闭环前，不宣布 SVG 协议覆盖 100%。
 
 ---
@@ -125,3 +125,12 @@
 - Exact current HEAD `4922b29dcace7aa8e19b6ef65d8443340562c0ed` has Run #18169 (`50592091371`), currently `pending` with no jobs reported yet. Therefore the repair is committed but not yet CI-verified; do not mark P0 complete.
 - The preceding Run #18168 was cancelled; cancellation is not a passing result. The workflow configuration now has `cancel-in-progress: false` to avoid cancelling main validation runs.
 - **Next:** poll Run #18169 until jobs appear and finish; inspect logs on failure. Do not expand Pattern/Gradient feature scope until the exact-HEAD Test/Vet result is known.
+
+
+## L2324 — Resolve font-relative units for all user-space Gradient coordinates (2026-12-20)
+
+- Extended the existing Gradient length resolver from radial `r`/`fr` to all coordinate attributes: linear `x1/y1/x2/y2` and radial `cx/cy/fx/fy/r/fr`.
+- For `gradientUnits="userSpaceOnUse"`, `em` and `ex` now resolve against the computed font metrics of the Gradient definition; existing absolute CSS length and percentage handling remains in the shared coordinate path. `objectBoundingBox` keeps normalized number/percentage behavior.
+- Added one grouped regression to the existing `gradient_test.go` covering both linear and radial coordinates; no new test file.
+- Commits: implementation `78e5b548`; regression `b4907e1c`. Exact latest HEAD Run #18172 is pending with no jobs; the previous Run #18171 was cancelled, so the new test is authored but not CI-verified.
+- **Next:** obtain exact-HEAD Test/Vet results; then add negative/boundary cases for malformed and negative font-relative lengths, and verify percentage/physical-unit behavior against an independent SVG renderer.
