@@ -936,3 +936,13 @@
 - Added `TestBilinearImageColorPreservesRGBA64PrecisionAndNonZeroBounds` and retained the existing fuzz seed coverage in `image_element_test.go`. No new test file.
 - Commits: `4d7cce4` (16-bit precision), `97e6440` (local coordinate mapping), `33e10f1` (regression coverage). Exact-head CI for these follow-up commits is pending; do not mark this group complete until its fuzz seeds and full suite pass.
 - **Next:** verify the image fix on exact HEAD; then isolate XML namespace/base failures from SVG viewport parser expectation conflicts, and continue Use clip-instance state debugging. SVG 1.1/SVG 2 clause acceptance and verified coverage percentages remain frozen.
+
+
+## L2425 — Image-local sampler regression matrix and viewport test audit (2026-12-20)
+
+- Added `TestNearestNeighborImageColorUsesLocalCoordinatesWithNonZeroBounds` to the existing `image_element_test.go`. It covers local origin, second pixel, and both edge clamps for an image whose Bounds.Min is negative/non-zero. No new test file.
+- The existing bilinear fuzz target explicitly compares local sampler coordinates against absolute source pixel access; the RGBA64 regression checks preservation of 16-bit premultiplied channels.
+- Audited the current viewBox implementation in `engine.go`: negative extents are treated as an absent viewBox; zero extents remain present and disable rendering; `preserveAspectRatio=none` ignores optional meet/slice. The corresponding parser and nested viewport cases are now represented in `viewbox_parser_test.go`.
+- Latest known exact-HEAD workflow `50640653293` (HEAD `a7afd2b`) remained queued/pending without jobs when inspected; earlier workflow `50640546565` was still running an older commit and cannot validate the later commits. New nearest-neighbor regression commit `146aa59` has its own CI pending.
+- **Status:** sampler changes are committed but not accepted until the newest HEAD's complete test, vet, and race jobs finish. XML namespace/XML Base and Use/Background/Filter failures remain open; no coverage percentage is advanced.
+- **Next:** inspect exact-head CI for `146aa59`; use the failing XML fixtures to isolate namespace-scope resolution and XML Base behavior; then address Use instance viewport/clip state and Background/Filter scope lifecycle. Do not rewrite parser expectations to mask production failures.
