@@ -9,7 +9,7 @@ the conformance denominator or mark any feature accepted.
 ## Current baseline
 
 - Branch: `main` only.
-- Inspected HEAD: `5d72b51b6b010f05264827e7f2d4efee9aed149e`.
+- Inspected HEAD: `95a3839148d70064538bc765888d1355c7f7b2a3`.
 - Run #18375 (`50616871603`) failed: `go test ./...` produced 877
   `--- FAIL` records (including nested subtests); `go vet ./...` was still
   running when the test job failed. The nil-map assignment panic from the
@@ -33,6 +33,8 @@ the conformance denominator or mark any feature accepted.
   the final composited pixel, rather than weakening it.
 - The `style` dispatch fix is supported by Run #18374: all
   `unsupported SVG element: style` failures disappeared from that run.
+- Run #18375 also exposed two `svgSubtreeHasGeometryOnlyPaintBounds` fixture failures: the `filter` and `display:none` nodes lacked `namespaceURI`, so the SVG presentation-attribute applicability rules correctly ignored their attributes. Commit `95a3839148d70064538bc765888d1355c7f7b2a3` supplies the SVG namespace on those fixture nodes (and their child), preserving the assertions and modeling actual SVG input. Awaiting CI.
+- Run #18377 (`50617203770`, commit `f31330c`) was still executing when inspected; its job logs were not yet available. Run #18382 (`50617359931`, commit `d1c89b9`) had not started any jobs when inspected. New commits after those runs will trigger validation for the updated HEAD.
 - No exact-head successful full test run, race run, or independent-renderer
   acceptance is available. Protocol coverage remains unaccepted; no percentage
   is advanced.
