@@ -664,3 +664,11 @@
 - Commit: 49e713d6cf7df8aa93a1bf9cae1c671bebe7c439.
 - Run #18428 Vet passed, but the full test suite did not. The panic fix is not yet verified by a new exact-HEAD run; the many independent failure clusters remain open and must not be treated as addressed by this test-only repair.
 - **Status:** P0 remains blocked (Test FAIL / Vet PASS on prior HEAD); SVG 1.1 and SVG 2 verified coverage percentages remain unchanged. Next: inspect the new exact-HEAD Actions result, then reduce the remaining failures by module, starting with the first reproducible shared root cause. Continue grouping tests in existing module files.
+
+
+## L2410 — Prevent documentation pushes from cancelling long CI verification (2026-12-20)
+
+- Follow-up of Run #18429 (ID 50627771083) exposed a CI orchestration issue, not a test verdict: its Test step was cancelled after ~32 seconds while Go tests were still running; Vet passed. The workflow had `concurrency.cancel-in-progress: true`, so a subsequent documentation push to the same `main` ref could cancel an active full-suite run. The tiny diagnostics artifact (316 bytes) contained no completed test output; do not classify this as a test pass or failure.
+- Changed `.github/workflows/go.yml` to `cancel-in-progress: false`, so a newer main push will no longer cancel an already-running verification. This preserves long-running full-suite diagnostics while still allowing a newer pending run to supersede a pending one under GitHub concurrency semantics.
+- Commit: `ce3244d71aac6ef9d0d9345af7bc3e1042363d14`. The rerun of Run #18429 has restarted with a new active job; exact-HEAD Run #18432 for the workflow change is pending. Neither has a completed Test/Vet result at this point.
+- **Status:** P0 remains blocked / verification pending. The earlier concrete embedded-raster test assertion repair (`49e713d`) is still not conclusively verified. No SVG 1.1 / SVG 2 coverage percentage is increased. Next: allow the restarted full suite to finish without concurrency cancellation, inspect all failures, then fix by module and rerun exact HEAD.
