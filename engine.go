@@ -11038,6 +11038,11 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 		ref:=svgNodeCSSURLReference(n, maskRaw); maskNode:=ids[ref]
 		if ref=="" || maskNode==nil || maskNode.name!="mask" { return fmt.Errorf("%w: mask reference",ErrUnsupportedElement) }
 		if budget.maskStack==nil { budget.maskStack=make(map[string]bool) }; if budget.maskStack[ref] { return nil }; if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		// Keep the mask reference active for the full nested render. Without
+		// this scope, mask cycles are not detected and mask depth is omitted
+		// from the shared cross-kind SVG reference budget.
+		budget.maskStack[ref] = true
+		defer delete(budget.maskStack, ref)
 		parentViewportWidth, parentViewportHeight := budget.viewportWidth, budget.viewportHeight
 		if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
 			parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
