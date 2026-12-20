@@ -4332,3 +4332,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Updated `docs/ROADMAP.md` with the ordered implementation and acceptance gates. No new test file was added; related tests remain consolidated in `filter_test.go`.
 - Exact-head Actions run #18111 (ID `50587832796`) remains queued with one queued `test` job and no runner/logs. No formatting, compilation, Go tests, Vet, race, or independent-renderer result is claimed. No clause acceptance or global coverage percentage changes.
 - Next: inspect the queued Test/Vet job when assigned; then implement the input metadata/materialization slice and add only focused public-Render regressions in the existing filter test file. Preserve the CI gate and report runtime evidence separately from authored tests.
+
+## L2301 — Solid infinite morphology paint slice (2026-12-20)
+
+- Implemented a bounded first slice in `filter.go`: solid, non-contextual `FillPaint`/`StrokePaint` inputs now materialize as constant paint over the filter input surface, with fill/stroke opacity retained, instead of being rasterized only through target geometry.
+- Added one grouped public-`Render` regression in existing `filter_test.go` for both FillPaint and StrokePaint through erode morphology. No test file proliferation.
+- Gradient/pattern paint servers, context paints, intermediate input extent/constantness metadata, and periodic infinite morphology-to-feTile behavior remain open. Existing finite named-result tests remain controls.
+- Validation: source and regression are committed; no local Go execution is available in this GitHub workflow. The prior Actions run #18113 was still pending/queued at last inspection, and no Actions run has yet been returned for the new test commit. Do not claim formatting, compile, focused/full tests, Vet, race, or renderer parity.
+- Next: add translucent solid-paint alpha cases in the same test; confirm the public-render output extent against the SVG normative behavior and an independent renderer; then design explicit finite/infinite metadata and periodic morphology handling. Fix any concrete CI diagnostics before expanding the implementation.
