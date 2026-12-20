@@ -55696,13 +55696,13 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 	}{
 		{
 			name:      "blend omitted in2 uses SourceGraphic",
-			target:    `<rect x="0" y="0" width="8" height="4" fill="red" filter="url(#f)"/>`,
+			target:    `<rect x="0" y="0" width="8" height="4" fill="white" filter="url(#f)"/>`,
 			primitive: `<feBlend in="SourceGraphic" mode="multiply"/>`,
 		},
 		{
 			name:      "composite omitted in2 uses SourceGraphic",
 			target:    `<rect x="0" y="0" width="4" height="4" fill="lime" filter="url(#f)"/>`,
-			primitive: `<feComposite operator="out"/>`,
+			primitive: `<feComposite operator="arithmetic" k3="1"/>`,
 		},
 	}
 	for _, tc := range tests {
@@ -55789,19 +55789,14 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testi
 	first := render(`in2="first"`)
 	expected := render(`in2="expected"`)
 	explicitSource := render(`in2="SourceGraphic"`)
-	differsFromPrevious := false
-	for y := 0; y < 8; y++ {
-		for x := 0; x < 8; x++ {
-			if got, want := nonXMLWhitespace.RGBAAt(x, y), expected.RGBAAt(x, y); got != want {
-				t.Fatalf("pixel (%d,%d) with NBSP in2 = %#v, explicit expected = %#v", x, y, got, want)
-			}
-			if got, want := nonXMLWhitespace.RGBAAt(x, y), first.RGBAAt(x, y); got == want {
-				t.Fatalf("pixel (%d,%d) with NBSP in2 unexpectedly resolved to distinct first result: %#v", x, y, got)
-			}
-			if got, want := nonXMLWhitespace.RGBAAt(x, y), previous.RGBAAt(x, y); got == want {
-				t.Fatalf("pixel (%d,%d) with NBSP in2 unexpectedly resolved to CURRENT/previous: %#v", x, y, got)
-			}
-		}
+	if !bytes.Equal(nonXMLWhitespace.Pix, expected.Pix) {
+		t.Fatal("NBSP in2 does not match the independent expected named result")
+	}
+	if bytes.Equal(nonXMLWhitespace.Pix, first.Pix) {
+		t.Fatal("NBSP in2 unexpectedly resolved to the distinct first result")
+	}
+	if bytes.Equal(nonXMLWhitespace.Pix, previous.Pix) {
+		t.Fatal("NBSP in2 unexpectedly resolved to CURRENT/previous")
 	}
 	for y := 0; y < 8; y++ {
 		for x := 0; x < 8; x++ {
