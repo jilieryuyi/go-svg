@@ -1486,29 +1486,71 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			paintInputs[name] = rasterPaint
 			return rasterPaint, nil
 		}
-		paintNode := *n
-		paintNode.attrs = make(map[string]string, len(n.attrs))
-		for key, value := range n.attrs {
-			if key != "filter" && key != "opacity" { paintNode.attrs[key] = value }
+		// Spatial paint servers must be sampled as paint fields, not rendered
+		// through the target's geometry mask. Resolve the same sampler used by
+		// ordinary fill/stroke rendering and preserve its local object bounds
+		// plus the complete local-to-device transform.
+		paintStyle := computedPaint
+		var paint svgPaint
+		paintOpacity := paintStyle.fillOpacity
+		if name == "StrokePaint" {
+			paint = resolveStrokeSVGPaint(paintStyle, gradients, patterns)
+			paintOpacity = paintStyle.strokeOpacity
+		} else {
+			paint = resolveSVGPaint(paintStyle, gradients, patterns)
 		}
-		property := "stroke"
-		if name == "StrokePaint" { property = "fill" }
-		paintNode.attrs[property] = "none"
-		declarations := cssDeclarations(paintNode.attrs["style"])
-		delete(declarations, "filter")
-		delete(declarations, "opacity")
-		declarations[property] = "none"
-		kept := make([]string, 0, len(declarations))
-		for key, value := range declarations { kept = append(kept, key+":"+value) }
-		paintNode.attrs["style"] = strings.Join(kept, ";")
-		if renderErr := renderNode(paintSurface, &paintNode, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
-			releasePaint()
-			return nil, renderErr
+		if paint != nil {
+			viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+			if viewportWidth <= 0 || viewportHeight <= 0 {
+				viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+			}
+			paintBounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, useStack,
+				viewportWidth, viewportHeight, paintStyle.fontSize, rootComputedFontSize(n),
+				budget, svgBoundsOptions{parentStyle: parent})
+			if boundsErr != nil {
+				releasePaint()
+				return nil, boundsErr
+			}
+			var targetViewBox floatBounds
+			targetHasViewBox := false
+			if n.name == "svg" || n.name == "symbol" {
+				vx, vy, vw, vh, present, viewErr := parseViewBox(n.attrs["viewBox"])
+				if viewErr != nil {
+					releasePaint()
+					return nil, viewErr
+				}
+				if present && vw >= 0 && vh >= 0 {
+					targetViewBox = floatBounds{minX: vx, minY: vy, maxX: vx + vw, maxY: vy + vh, valid: true}
+					targetHasViewBox = true
+				}
+			}
+			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
+				viewportWidth, viewportHeight, paintStyle.fontSize, rootComputedFontSize(n),
+				budget, parent, targetViewBox, targetHasViewBox)
+			if transformErr != nil {
+				releasePaint()
+				return nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr)
+			}
+			localToDevice, composeErr := multiplyFiniteMatrices(m, targetTransform)
+			if composeErr != nil {
+				releasePaint()
+				return nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+			}
+			if paintBounds.usable() && localToDevice.finite() {
+				sampleBounds := paintSurface.Bounds().Intersect(region)
+				for y := sampleBounds.Min.Y; y < sampleBounds.Max.Y; y++ {
+					for x := sampleBounds.Min.X; x < sampleBounds.Max.X; x++ {
+						paintColor := paint.colorAt(float64(x)+0.5, float64(y)+0.5, paintBounds, localToDevice)
+						if paintColor != nil {
+							paintSurface.Set(x, y, withOpacity(paintColor, paintOpacity))
+						}
+					}
+				}
+			}
 		}
 		clipFilterSurface(paintSurface, region)
-		// Paint servers are rendered by renderNode in device coordinates. Keep
-		// that renderer contract, then cross the same bounded ownership boundary
-		// as other device inputs before exposing the paint to raster primitives.
+		// The paint field is now in device coordinates. Transfer it through
+		// the invocation's bounded ownership boundary before filter evaluation.
 		rasterPaint, materializeErr := invocation.materializeDeviceInput(paintSurface)
 		releasePaint()
 		if materializeErr != nil {
