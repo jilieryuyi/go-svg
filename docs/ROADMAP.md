@@ -276,3 +276,13 @@
 - This locks down the distinction between a missing attribute (eligible for template inheritance) and an explicitly present invalid keyword (uses the attribute's initial value).
 - **Status:** regression committed on `main`; execution, gofmt, full tests, Vet, and exact-HEAD CI remain unverified. No conformance percentage advanced.
 - **Next:** run/inspect CI; then continue Pattern value parsing and geometry edge cases.
+
+
+## L2340 — Reject invalid negative-extent Pattern viewBox (2026-12-20)
+
+- Found a fallback bug: a present `viewBox` with a negative width or height was treated as if `viewBox` were absent. That allowed content to render using `patternContentUnits`, although the specified viewBox is invalid.
+- Changed both shared-tile and contextual-tile paths to treat every non-empty `viewBox` as specified and route it through `patternViewBoxTransform`; the transform validator rejects negative and zero extents. Invalid viewBox no longer silently falls back to contentUnits.
+- Removed the now-obsolete negative-extent pre-probe helper.
+- Added grouped regressions in existing `pattern_test.go` for negative width/height across shared and contextual tile modes. No new test file.
+- **Status:** code and regression committed on `main`; gofmt, tests, Vet, and exact-HEAD CI pending. Coverage percentage unchanged.
+- **Next:** validate the negative/zero/malformed viewBox matrix and audit preserveAspectRatio fallback behavior for invalid tokens.
