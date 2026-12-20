@@ -248,3 +248,10 @@
 - Added a dedicated SVG number-list scanner; adjacent signed values are accepted while invalid numeric syntax and non-finite values are rejected.
 - Commits: `3c06f346` (parser), `5d9a4b2e` (tests).
 - No test execution or CI pass claimed; formatting and full validation remain pending.
+
+## L2346 — Exact-main-head CI queue checkpoint (2026-12-20)
+
+- Confirmed main HEAD `78b98b8dda966ae6c82bc2f6d22ec6dac90a9f2d` and its push-triggered Actions Run #18261 (ID `50598316680`).
+- The run remains `pending` with no assigned jobs; therefore neither `go test ./...` nor `go vet ./...` has a current execution result. This must not be recorded as green.
+- The workflow is configured with `cancel-in-progress: false`; no workflow changes were made. No new test file or production code was added in this checkpoint, and no protocol coverage percentage was advanced.
+- **Next:** poll the exact-SHA run, inspect Test and Vet logs when jobs start, and fix any reproduced failure before continuing implementation.
