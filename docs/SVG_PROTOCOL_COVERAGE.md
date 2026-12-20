@@ -16068,3 +16068,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added a direct `applySVGFilter` failure/retry regression that forces the second KUL lattice allocation to fail after the first succeeds, then checks budget and recursion-stack cleanup.
 - Runtime remains unverified until exact-head CI executes. This is resource-lifecycle coverage, not evidence to increase SVG protocol conformance percentages.
+
+
+## 2026-12-20 — Go CI compile cleanup
+
+- Corrected image sizing argument/preserveAspectRatio state, missing `strconv` import, marker node identifier, and unused filter `mime` import based on observed CI compiler diagnostics.
+- Await exact-head CI before marking build or tests successful; no protocol coverage percentage change.

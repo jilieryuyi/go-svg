@@ -12728,3 +12728,11 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - Drives `applySVGFilter` with a constrained shared pixel budget so the first KUL lattice surface is allocated and the second is rejected; asserts `ErrTemporaryPixelLimit`, full budget restoration, and filter-stack unwind.
 - Retries the same filter without KUL using the same budget to verify the failed invocation did not leak reservations.
 - **Status:** end-to-end regression authored; exact-head CI execution is pending/unavailable, so runtime is unverified. No SVG protocol coverage percentage is advanced.
+
+
+## L2288 — repair Go CI compile blockers (2026-12-20)
+
+- Fixed `drawSVGImage` to pass the intrinsic-ratio flag to the concrete-size constraint helper, declare the `preserveAspectRatio` presence flag, and import `strconv` for SVG 1.1 clip-length resolution.
+- Fixed `renderMarkers` to resolve CSS URL references against its `node` parameter.
+- Removed the unused `mime` import from `filter.go` (the shared data-URI parser lives in `image_element.go`).
+- These are compile fixes identified from the available Go 1.23 CI log for an earlier queued commit; exact-head CI for the current main SHA is still required. No conformance percentage is advanced.

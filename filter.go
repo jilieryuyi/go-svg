@@ -8,7 +8,6 @@ import (
 	"image/color"
 	"image/draw"
 	"math"
-	"mime"
 	"net/url"
 	"reflect"
 	"strconv"

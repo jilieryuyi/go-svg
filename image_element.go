@@ -16,6 +16,7 @@ import (
 	"mime"
 	"net/url"
 	"strings"
+	"strconv"
 )
 
 // parseSVGDataURIHeader centralizes RFC 2397 metadata parsing for image and
@@ -571,6 +572,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 	if !hasHref { href = n.attrs["xlink:href"] }
 	href = strings.TrimSpace(href)
 	if href == "" { return nil }
+	_, hasPreserve := n.attrs["preserveAspectRatio"]
 	if err := validatePreserveAspectRatio(n); err != nil { return err }
 	inv, ok := newAffineInverse(m)
 	if !ok { return errors.New("singular transform on SVG image") }
@@ -584,7 +586,7 @@ func drawSVGImage(dst *image.RGBA, n *svgNode, m matrix, opacity float64, budget
 		fontSize, rootFontSize, intrinsicWidth, intrinsicHeight, hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio)
 	if err != nil { return err }
 	w, h = svgImageConstrainConcreteSize(n, svgGeometryProperty(n, "width"), svgGeometryProperty(n, "height"),
-		w, h, viewportWidth, viewportHeight, fontSize, rootFontSize)
+		w, h, viewportWidth, viewportHeight, fontSize, rootFontSize, hasIntrinsicRatio)
 	if w <= 0 || h <= 0 { return nil }
 	if sw == 0 || sh == 0 { return nil }
 	// SVG's default preserveAspectRatio is xMidYMid meet.

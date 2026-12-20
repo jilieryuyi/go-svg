@@ -572,3 +572,9 @@ Last updated: 2026-12-20
 
 - Added end-to-end `applySVGFilter` coverage for partial KUL lattice allocation failure, budget restoration, filter-stack unwind, and a successful non-KUL retry using the same budget.
 - CI execution is pending; do not mark the test as passed until the exact-head run reports results.
+
+
+## 2026-12-20 — L2288 Go CI compile fixes
+
+- Fixed known compiler diagnostics in `image_element.go`, `marker.go`, and `filter.go` from the earlier run's logs.
+- The current `main` commit still requires its own CI result; prior-run failures were from an older SHA and are not presented as the current result.
