@@ -5515,8 +5515,8 @@ func TestUseXMLGeometryCustomPropertiesAbsoluteLengthsAndTransformedBounds(t *te
 	if err != nil {
 		t.Fatalf("parseSVG(): %v", err)
 	}
-	target := root.children[1].children[0]
-	use := root.children[2]
+	target := root.children[0].children[0]
+	use := root.children[1]
 	ids := map[string]*svgNode{"absolute-use-target": target}
 	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 220, 140, 16, 16, nil)
 	if err != nil {
