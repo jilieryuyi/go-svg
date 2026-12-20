@@ -1230,3 +1230,12 @@
 - Corrected only the aggregate-overflow test's second allocation from 4096×2048 to 4097×2048, so the case now truly exceeds the limit. The implementation's exact-limit acceptance behavior is unchanged; no assertion was weakened.
 - This resolves one internally contradictory boundary case only. It does not explain the wider historical set of ErrTemporaryPixelLimit mismatches or the separate BackgroundAlpha alpha-output failures; those remain independent investigations.
 - Commit: `7bf00b687b05bfe18ff14f25e79618f6cc68a473`. Exact-head Test/Vet evidence is pending; do not count the test as passing until Actions runs.
+
+
+## L2499 — Current-main BackgroundAlpha/CI checkpoint (2026-12-21)
+
+- Main HEAD at review start: `e8a4267d35c43db62ea6b57a7d0ce7b008c49413`; only branch: `main`.
+- Exact-head Actions Run #18648 (`50695637368`), Test job `156432651346`: `queued`, no steps started. Current Test/Vet status is unknown.
+- Historical Run #18623 (`50692197943`) confirms distinct prior symptoms: BackgroundAlpha zero-alpha output, allocation-budget expectations returning nil, and independent post-filter mask/background-region intersection mismatches; its Vet passed but Test failed. Do not project this result onto current HEAD.
+- Current source review located the two Alpha materialization paths in `filter.go` and their common pixel reservation allocator in `engine.go`. No concrete current-source root cause has been proven; no assertion or protocol percentage was changed.
+- Next action: when runner diagnostics become available, reproduce alpha-first and image-first BackgroundAlpha lookups with the same filterRes/device bounds; record actual live surface reservations before every expected failure. Keep cases in `background_test.go`, preserve strict pixel assertions, and continue separate SVG protocol tasks while CI remains queued.
