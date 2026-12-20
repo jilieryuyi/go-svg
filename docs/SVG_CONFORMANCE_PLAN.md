@@ -12574,3 +12574,10 @@ Verification remains pending: formatting, compile, focused test, full suite, and
 Updated the existing `filter.go` parser to apply SVG XML whitespace trimming consistently to `edgeMode` and `preserveAlpha`, and extended the existing grouped `filter_test.go` parser matrix to reject NBSP while accepting XML whitespace. No new test file was introduced.
 
 **Progress:** source correction 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified. Next audit `order` and `kernelMatrix` token boundaries, then `kernelUnitLength` parsing.
+
+
+## L2271 — feConvolveMatrix comma-wsp token boundaries
+
+W3C SVG 1.1 grammar requires comma-wsp between the two `order` numbers and between `kernelMatrix` list items. The parser now rejects sign-adjacent values without a separator; grouped regression cases cover both rejection and valid comma/whitespace forms in `filter_test.go`.
+
+**Progress:** source correction 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified. Next audit `kernelUnitLength` grammar and sampling behavior.
