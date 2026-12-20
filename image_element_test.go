@@ -4579,7 +4579,8 @@ func TestImageSizingCascadeAndConstraintRendering(t *testing.T) {
 	src := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"16\"><style>image { width: 6px; height: 4px; min-width: 8px; max-height: 3px; }</style><image x=\"2\" y=\"2\" width=\"2\" height=\"2\" preserveAspectRatio=\"none\" href=\"" + href + "\"/></svg>")
 	root, err := parseSVG(bytes.NewReader(src))
 	if err != nil { t.Fatalf("parseSVG(): %v", err) }
-	node := root.children[0]
+	if len(root.children) < 2 || root.children[1].name != "image" { t.Fatalf("parsed image node missing after style element") }
+	node := root.children[1]
 	if got := svgGeometryProperty(node, "width"); got != "6px" { t.Fatalf("stylesheet width = %q, want 6px", got) }
 	if got := svgGeometryProperty(node, "height"); got != "4px" { t.Fatalf("stylesheet height = %q, want 4px", got) }
 	width, height, err := svgImageConcreteSize(svgGeometryProperty(node, "width"), svgGeometryProperty(node, "height"), 24, 16, 16, 16, 0, 0, false, false, false)
@@ -4605,7 +4606,8 @@ func TestImageInlineCascadeInheritedConstraintsAndVariables(t *testing.T) {
 	doc := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"20\"><style>image { width:3px; height:3px; min-width:1px; max-width:20px; }</style><g style=\"--image-width:9px; min-width:10px\"><image width=\"2\" height=\"2\" style=\"width:var(--image-width);height:6px;min-width:inherit;max-width:initial;min-height:unset;max-height:4px\"/></g></svg>")
 	root, err := parseSVG(bytes.NewReader(doc))
 	if err != nil { t.Fatalf("parseSVG(): %v", err) }
-	node := root.children[0].children[0]
+	if len(root.children) < 2 || root.children[1].name != "g" || len(root.children[1].children) == 0 || root.children[1].children[0].name != "image" { t.Fatalf("parsed image node missing under group after style element") }
+	node := root.children[1].children[0]
 	if got := svgGeometryProperty(node, "width"); got != "9px" { t.Fatalf("inline variable width = %q, want 9px", got) }
 	if got := svgGeometryProperty(node, "height"); got != "6px" { t.Fatalf("inline height = %q, want 6px", got) }
 	width, height, err := svgImageConcreteSize(svgGeometryProperty(node, "width"), svgGeometryProperty(node, "height"), 30, 20, 16, 16, 0, 0, false, false, false)
