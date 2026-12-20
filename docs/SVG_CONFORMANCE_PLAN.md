@@ -12590,3 +12590,14 @@ The exact-main Actions run #18019 exposed compile blockers in the accumulated Fi
 **Progress:** concrete CI diagnosis 100%; source repair authored/committed 100%; test-literal repair authored/committed 100%; exact-head compile 0%; focused/full tests and vet 0%; race 0%; independent renderer comparison 0%; conformance acceptance 0%. Commits: `1d543a0`, `ab38c24`. Exact-head Actions run #18021 is pending with no jobs assigned. This is not a successful validation checkpoint.
 
 **Next:** obtain an exact-head runner, repair any remaining reproduced compiler/test/vet failures, and execute the full validation gate. After the baseline is green, continue L2273: audit `feConvolveMatrix` `kernelUnitLength` token grammar, defaults, axis-specific values, coordinate-space mapping, and resampling behavior against SVG 1.1. Keep all related cases in `filter_test.go`; do not add a new test file for one-case coverage.
+
+
+## L2273 — feConvolveMatrix kernelUnitLength grammar boundaries
+
+Normative baseline: SVG 1.1 Second Edition §4.1 defines `number-optional-number` as one number or two numbers separated by `comma-wsp`; §15.13 defines the first/second values as dx/dy in current filter units, with omitted dy defaulting to dx, and zero/negative values as errors. The existing parser delegates to the shared SVG filter-deviation number-pair parser, so this checkpoint expands its conformance boundary matrix rather than changing production behavior.
+
+Added cases to the existing `TestParseConvolveKernelUnitLength` table in `filter_test.go`: comma-wsp with whitespace before/after comma; XML tab and CRLF separators; invalid sign adjacency; leading, trailing and repeated commas; and non-XML NBSP. Existing tests retain single/two-value expansion, positive-only validation, finite-number rejection, unit suffix rejection, and excess-arity rejection. No new test file.
+
+**Progress:** normative clause review 100%; parser source audit 100%; regression authoring 100%; formatting/compile/runtime 0%; full tests/vet/race 0%; independent renderer comparison 0%; acceptance 0%. Commits: `0be6565`, `ef4b4e6`. Runtime-unverified.
+
+**Next:** first obtain a runner-backed green exact-head baseline. Then add render-level non-uniform dx/dy sampling tests across translated/scaled target transforms and compare output with a reference renderer. Keep all cases grouped in `filter_test.go`. SVG 2-only `mirror` edgeMode remains outside the SVG 1.1 denominator.
