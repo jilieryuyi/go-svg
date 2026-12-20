@@ -428,6 +428,7 @@ type svgNode struct {
 	effectiveBaseURI string
 	documentBaseURI string
 	namespaceURI string
+	foreignNamespace bool
 	attrs map[string]string
 	deferNestedSVGViewportClip bool
 	text string
@@ -2881,12 +2882,13 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			if root == nil {
 				rootUsesSVGNamespace = t.Name.Space == "http://www.w3.org/2000/svg"
 			}
-			if t.Name.Space != "" && t.Name.Space != "http://www.w3.org/2000/svg" || t.Name.Space == "" && root != nil && rootUsesSVGNamespace {
-				// Foreign-namespace elements must not masquerade as supported
-				// SVG elements merely because their local names happen to match.
+			foreignNoNamespace := t.Name.Space == "" && root != nil && rootUsesSVGNamespace
+			if t.Name.Space != "" && t.Name.Space != svgNamespaceURI {
+				// Foreign-namespace elements retain their expanded identity so
+				// they cannot alias supported SVG element names.
 				name = "{" + t.Name.Space + "}" + t.Name.Local
 			}
-			n:=&svgNode{name:name,namespaceURI:t.Name.Space,attrs:make(map[string]string,len(t.Attr))}
+			n:=&svgNode{name:name,namespaceURI:t.Name.Space,foreignNamespace:foreignNoNamespace,attrs:make(map[string]string,len(t.Attr))}
 			if name == "foreignObject" && t.Name.Space == "http://www.w3.org/2000/svg" {
 				n.preserveMixedContent = true
 			} else if len(stack) > 0 {
@@ -10872,7 +10874,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 	// the XML parser but ignored by the SVG renderer. Return before applying
 	// SVG styles, transforms, references, or traversing descendants. XHTML
 	// under foreignObject is handled by its dedicated bounded layout path.
-	if n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI {
+	if n.foreignNamespace || n.namespaceURI != "" && n.namespaceURI != svgNamespaceURI {
 		return nil
 	}
 	// SVG 1.1 §5.8.1: conditional-processing tests affect direct rendering,
