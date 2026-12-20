@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：HEAD `e8012a543e125af831050280c09afdb77d7f8569` 的 Run #18434（ID `50627985714`）pending 且 Jobs 为空；检查发现 workflow 的 `cancel-in-progress` 被回退为 false，旧 Run #18429 占用同组运行。当前恢复最新提交优先调度，随后以最新精确 HEAD 的 Test/Vet 结果继续修复，不把 pending/cancelled 计为通过。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：精确 HEAD `230a94835dc9e8c8d62f92e85bf00b505ce2df50` 的 Run #18435（ID `50628176160`）已完成：`go test ./...` FAIL（78.357s），`go vet ./...` PASS；诊断 artifact `17366318591`。失败簇包括 BackgroundAlpha/BackgroundImage 与背景快照、ClipPath/嵌套 viewport、Filter/Lighting、Gradient/CSS、opacity/conditional processing、image 元素尺寸/overflow/preserveAspectRatio；`image_element_test.go:4608` 另有测试 panic。尚未完成根因归类与修复，P0 不通过；下一步先按共享渲染状态、viewport、CSS/geometry 分组逐个定位，禁止把已写测试计为验证通过。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -834,3 +834,12 @@
 - 已在既有 `gradient_test.go` 的极端尺度采样 fixture 显式设置 `transform: identity()`，保留 1e-200、1 和 1e200 三种尺度断言；未修改生产采样逻辑、未新增测试文件。
 - 提交：`a797b361015a3347ccc614468bc0313fbbcaed3c`。
 - **状态：测试 fixture 修复已提交；新 HEAD Test/Vet 待 CI 验证。** 此修复仅移除错误夹具引发的 panic，不关闭日志中其他失败簇，不增加 SVG 1.1 / SVG 2 协议覆盖率。
+
+
+## L2413 — Exact-main CI failure audit and coverage freeze (2026-12-20)
+
+- Exact `main` HEAD `230a94835dc9e8c8d62f92e85bf00b505ce2df50` completed GitHub Actions Run #18435 (ID `50628176160`). The Test step failed after 78.357 seconds; Vet completed successfully; diagnostics artifact ID `17366318591` was downloaded and inspected.
+- The failure report contains multiple independent-looking clusters: BackgroundAlpha/BackgroundImage snapshots and scope publication; ClipPath and nested viewport clipping/mapping; Filter/Lighting raster behavior and allocation/error paths; Gradient/CSS cascade and computed geometry; opacity/conditional processing; image sizing, overflow and preserveAspectRatio. A panic also occurs in `TestImageInlineCascadeInheritedConstraintsAndVariables` at `image_element_test.go:4608`, which currently obscures the intended assertion. These are triage groups, not confirmed shared root causes.
+- The workflow currently uses `concurrency.cancel-in-progress: true` (latest-main-run-wins); this matches the latest-commit priority change in `230a948`. Keep the existing Test/Vet commands and diagnostics artifact. Do not change CI pass criteria or infer a pass from Vet alone.
+- **Status:** P0 blocked; Test FAIL / Vet PASS. No SVG 1.1 or SVG 2 clause is promoted to accepted, and no protocol coverage percentage is increased. The latest failures overlap earlier unresolved clusters, so adding more feature scope before reducing the baseline failures would make the verification signal worse.
+- **Next:** (1) triage the earliest Background scope/snapshot failures against `background_filter_inputs.go` and the nested viewport path; (2) fix one confirmed root cause at a time and add/adjust tests in existing module files; (3) guard the image sizing regression test so it reports a useful failure instead of panicking, without masking the production defect; (4) rerun focused module tests, then exact-HEAD `go test ./...` and `go vet ./...`; (5) resume P1/P2 clause work only after the baseline is stable. Keep all work on `main` and avoid extra commits while an exact-head run is active.
