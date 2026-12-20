@@ -1247,3 +1247,10 @@
 - Added TestGradientNumericSuffixMustBeAdjacent to existing gradient_test.go; no new test file. Covers valid percentages and em/ex, whitespace-separated suffixes and hexadecimal float rejection.
 - Implementation: f899ac9e52324875b0ef42e6430a5f46f3bb1533; regression: 2d54e5dfdefada96ca92c0f28b49fabd74337223. Exact-head push workflow lookup returned no run at inspection time. Focused tests, gofmt, go test ./..., go vet ./... and independent renderer verification remain pending. No verified coverage increase.
 - P2 remains in progress; continue gradient coordinate grammar and edition boundary audit. P0 and P3 remain open; historical failures require runnable diagnostics. CI failure or queueing does not block independent development.
+
+
+## L2502 — Gradient invalid coordinate fallback (2026-12-21)
+
+- Fixed viewport coordinate resolution to retain the inherited/default token when a local gradient coordinate is invalid. Previously the numeric fallback could be overwritten by an invalid raw token, and Unicode TrimSpace could turn an invalid NBSP-delimited percentage into a valid viewport percentage.
+- Implementation: 05d1ea7b9a9708621d1c81f3e135e026801f3a08 and 708c757135201aad2d005e14d333313253d23746. Regression: af25fdb9b6d5f17e43a692a7c367b726ea0000f9, grouped in gradient_test.go; compares invalid x2 against omitted default through public Render.
+- P2 remains in progress; focused tests, gofmt, full tests and vet pending. No verified coverage increase. Continue independent work while CI is queued; P0/P3 remain open.
