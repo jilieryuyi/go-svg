@@ -55765,7 +55765,7 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testi
 	}
 
 	omitted := render("")
-	whitespace := render(`in2=" \t "`)
+	whitespace := render(`in2="   "`)
 	previous := render(`in2="previous"`)
 	explicitSource := render(`in2="SourceGraphic"`)
 	differsFromPrevious := false
