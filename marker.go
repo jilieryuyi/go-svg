@@ -139,7 +139,7 @@ func markerReferenceCoordinateWithFontMetrics(raw string, extent, fallback, font
 	lower := strings.ToLower(value)
 	unitScale := 1.0
 	for _, unit := range []struct { suffix string; scale float64 }{
-		{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96/72}, {"pc",16},
+		{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96.0/72.0}, {"pc",16},
 	} {
 		if strings.HasSuffix(lower,unit.suffix) {
 			value=strings.TrimSpace(value[:len(value)-len(unit.suffix)])
