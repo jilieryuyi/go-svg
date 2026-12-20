@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18460（HEAD `6057e7245253a8b44c05b4d9e816f6fb2991ffcd`）Test FAIL（172.847s）/ Vet PASS，artifact `17370577998`，记录 2,121 个顶层失败项及 Background/Filter/ClipPath/Pattern/Gradient/Use/Viewport 失败簇。Use 夹具索引 panic 已在 `dd4c2cf` 修复；精确 HEAD Run #18461（`dd4c2cf`）Test FAIL / Vet PASS，日志有 4,240 条失败标题，并出现 Marker 渲染 panic（`marker_test.go:1082`、`4379`）及闭合路径/零长度段方向失败。`7a7414b` 的裸 `<svg>` namespace 兼容修改已在 `bb51ca3` 撤销（#18464 Test FAIL，4,214 条失败标题，namespace 回归证据）。诊断版精确 HEAD Run #18467（含 `56e08b9`）Test FAIL / Vet PASS；调用栈已定位 `marker.go:54`：闭合路径 outgoing tangent wrap 循环按 `index` 遍历，却未限制 `len(outgoing)`，在 Polygon/Rect 等 nil tangent 数组路径越界。已在本提交加边界保护和 `marker_test.go` 回归测试，并移除临时 `debug.Stack()` 公共错误输出。当前 `main` 的 #18468 仍排队；本修复精确 HEAD CI 尚待触发/验证。P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：当前 HEAD `3296276f0f96554da7b09b6d01ebc5f8c49e205d`；精确 HEAD Run #18504（ID `50643027112`）pending 且尚无 jobs，不能视为通过。前一代码 HEAD `9e6609b` 的 Run #18501（ID `50642697088`）Test 仍在运行，尚无结论；更早 `1e88b35` 的 Run #18500 Test/Vet 均失败，后续修复已提交但未获精确 HEAD 验证。当前新增 ClipPath 克隆上下文回归已在 `3296276`，等待 #18504。协议覆盖率与条款验收保持冻结。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -1009,3 +1009,13 @@
 - Exact-head CI for `1e88b35` caught a compile error in the new `clipGeometryNode` clone: `svgNode.effectiveBaseURI` and `documentBaseURI` are strings, not `*url.URL`.
 - The clone now copies these immutable string values directly. Namespace and parent-chain preservation from `dbb122e` is unchanged.
 - **Status:** compile correction committed as `9e6609b`; awaiting exact-head test and vet results. No coverage increase.
+
+
+## L2433 — Reconcile latest ClipPath clone checkpoint and exact-HEAD CI (2026-12-20)
+
+- Current branch: `main` only. Exact inspected HEAD: `3296276f0f96554da7b09b6d01ebc5f8c49e205d` (`test: cover ClipPath geometry clone XML context`).
+- The previous ClipPath clone change first failed CI at `1e88b35` because the clone copied string base-URI fields using an incorrect pointer type. The type correction is committed as `9e6609b`; the grouped XML-context regression is committed as `3296276` in the existing `clip_test.go`.
+- Run #18501 (ID `50642697088`) targets `9e6609b` and was still in Test at the latest inspection; it does not validate the current HEAD. Run #18504 (ID `50643027112`) targets exact HEAD `3296276`, is pending, and has no assigned jobs. Run #18500 for `1e88b35` completed Test FAIL / Vet FAIL; it is a prior compile/type failure, not evidence about the corrected source.
+- No local Go toolchain execution is available in this GitHub connector workflow. Do not claim gofmt, compile, `go test ./...`, `go vet ./...`, race/resource checks, or independent-renderer acceptance until exact evidence exists.
+- **Status:** ClipPath clone source/test correction committed; exact-head CI pending. P0 remains open; no SVG 1.1/SVG 2 clause is promoted to verified and no coverage percentage changes.
+- **Next:** inspect #18501 and #18504 job/log outcomes. If #18504 fails, classify compile errors separately from test assertions, repair the demonstrated root cause, keep ClipPath tests in `clip_test.go`, and continue development without treating the failed run as a reason to stop.
