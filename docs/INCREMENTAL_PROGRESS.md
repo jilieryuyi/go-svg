@@ -154,3 +154,13 @@
 - Removed the extra broad trim from Gradient href inheritance. Added grouped regressions to the existing reference_test.go; no new test file.
 - Commits: ce164174 (implementation), 705c9d05 (regression literal correction), plus the current test expectation correction.
 - **Status:** implementation and tests authored on main; exact-HEAD CI, gofmt, focused/full tests, Vet, and independent renderer checks remain unverified. No SVG coverage percentage is advanced.
+
+
+## Pattern coordinate whitespace and viewport parser audit (2026-12-20)
+
+- Pattern coordinate parsing now trims only XML whitespace at attribute boundaries. Unicode whitespace such as NBSP is rejected rather than silently converted to an empty/default coordinate.
+- Numeric and unit tokens remain contiguous: whitespace between a number and its unit or before a percentage sign is rejected.
+- Updated stale viewport-percentage tests/fuzz signature to match the current three-argument resolver: percentage coordinates resolve against viewport extent only; the viewBox origin is applied by the viewport transform, not added twice.
+- Added strict-parser cases for XML whitespace, NBSP, and separated number/unit tokens; malformed-render coverage includes NBSP prefix/suffix.
+- Reused pattern.go and pattern_test.go; no new test files.
+- **Status:** source and regression edits authored; gofmt, compilation, focused/full tests, Vet, and exact-HEAD CI remain unverified. No SVG coverage percentage is advanced.

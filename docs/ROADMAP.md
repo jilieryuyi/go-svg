@@ -231,3 +231,10 @@
 - Gradient href inheritance no longer performs an extra Unicode-aware trim before URI classification.
 - Regression coverage is grouped in the existing reference_test.go; no new test file.
 - **Status:** implementation and regression authored; exact-HEAD CI and runtime verification pending. GRA-009 remains unverified; no protocol coverage percentage is advanced.
+
+
+### L2335 — Pattern coordinate token whitespace and viewport resolver alignment
+
+- Pattern numeric/percentage attributes now use XML whitespace boundaries, reject NBSP, and do not accept whitespace between a number and its unit or percent suffix.
+- Stale tests using the removed five-argument viewport resolver were aligned with the current extent-only API and current viewBox transform semantics. Fuzz seeds/signature updated.
+- **Status:** implementation and tests authored; formatting/compile/runtime and exact-HEAD CI pending. Pattern conformance percentage is unchanged.

@@ -9174,6 +9174,11 @@ func TestPatternCoordinateStrictGrammar(t *testing.T) {
 		ok bool
 	}{
 		{"plain user unit", "12", "userSpaceOnUse", 12, true},
+		{"XML whitespace around user unit", " \t12px\r\n", "userSpaceOnUse", 12, true},
+		{"reject NBSP prefix", "\u00a012", "userSpaceOnUse", 0, false},
+		{"reject NBSP suffix", "12\u00a0", "userSpaceOnUse", 0, false},
+		{"reject whitespace before unit", "12 px", "userSpaceOnUse", 0, false},
+		{"reject whitespace before percent", "25 %", "objectBoundingBox", 0, false},
 		{"physical user unit", "1in", "userSpaceOnUse", 96, true},
 		{"bbox percentage", "25%", "objectBoundingBox", .25, true},
 		{"bbox number", ".5", "objectBoundingBox", .5, true},
@@ -9202,6 +9207,8 @@ func TestMalformedPatternCoordinateDoesNotFallBackToOrigin(t *testing.T) {
 		name, attrs string
 	}{
 		{"x", `x="2junk" y="0" width="4" height="4"`},
+		{"x NBSP prefix", `x="&#160;2" y="0" width="4" height="4"`},
+		{"x NBSP suffix", `x="2&#160;" y="0" width="4" height="4"`},
 		{"y", `x="0" y="2junk" width="4" height="4"`},
 		{"width", `x="0" y="0" width="4junk" height="4"`},
 		{"height", `x="0" y="0" width="4" height="4junk"`},
@@ -9226,24 +9233,17 @@ func TestMalformedPatternCoordinateDoesNotFallBackToOrigin(t *testing.T) {
 }
 
 
-func TestPatternUserSpacePercentagesUseViewportOriginAndSize(t *testing.T) {
-	tests := []struct {
-		name, raw        string
-		origin, extent   float64
-		positional       bool
-		want             float64
-	}{
-		{"x percentage includes viewport origin", "10%", 10, 20, true, 12},
-		{"y percentage includes viewport origin", "20%", 20, 10, true, 22},
-		{"width percentage uses viewport width", "50%", 0, 20, false, 10},
-		{"height percentage uses viewport height", "50%", 0, 10, false, 5},
+func TestPatternUserSpacePercentagesUseViewportExtentWithoutAddingOrigin(t *testing.T) {
+	tests := []struct { name, raw string; extent, want float64 }{
+		{"x percentage uses viewport width only", "10%", 20, 2},
+		{"y percentage uses viewport height only", "20%", 10, 2},
+		{"width percentage uses viewport width", "50%", 20, 10},
+		{"height percentage uses viewport height", "50%", 10, 5},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := parsePatternCoordinateInViewport(tt.raw, "userSpaceOnUse", tt.origin, tt.extent, tt.positional)
-			if !ok || got != tt.want {
-				t.Fatalf("parsePatternCoordinateInViewport(%q) = %v, %v; want %v, true", tt.raw, got, ok, tt.want)
-			}
+			got, ok := parsePatternCoordinateInViewport(tt.raw, "userSpaceOnUse", tt.extent)
+			if !ok || got != tt.want { t.Fatalf("parsePatternCoordinateInViewport(%q) = %v, %v; want %v, true", tt.raw, got, ok, tt.want) }
 		})
 	}
 }
@@ -9273,36 +9273,23 @@ func TestUserSpacePatternPercentagesRenderAgainstRootViewBox(t *testing.T) {
 }
 
 func TestPatternViewportPercentageBoundaryValues(t *testing.T) {
-	tests := []struct {
-		name string
-		raw, units string
-		origin, extent float64
-		positional bool
-		want float64
-		ok bool
-	}{
-		{name: "negative positional percentage", raw: "-25%", units: "userSpaceOnUse", origin: 10, extent: 20, positional: true, want: 5, ok: true},
-		{name: "percentage above one hundred", raw: "150%", units: "userSpaceOnUse", extent: 20, want: 30, ok: true},
-		{name: "large but finite percentage", raw: "1000000%", units: "userSpaceOnUse", extent: 20, want: 200000, ok: true},
-		{name: "percentage multiplication overflow", raw: "1e308%", units: "userSpaceOnUse", extent: 20, ok: false},
-		{name: "positional addition overflow", raw: "100%", units: "userSpaceOnUse", origin: math.MaxFloat64, extent: 20, positional: true, ok: false},
-		{name: "zero viewport extent", raw: "50%", units: "userSpaceOnUse", extent: 0, ok: false},
-		{name: "negative viewport extent", raw: "50%", units: "userSpaceOnUse", extent: -1, ok: false},
-		{name: "percentage is not valid for object bounding box viewport resolver", raw: "50%", units: "objectBoundingBox", extent: 20, ok: false},
+	tests := []struct { name, raw, units string; extent, want float64; ok bool }{
+		{"negative percentage", "-25%", "userSpaceOnUse", 20, -5, true},
+		{"percentage above one hundred", "150%", "userSpaceOnUse", 20, 30, true},
+		{"large but finite percentage", "1000000%", "userSpaceOnUse", 20, 200000, true},
+		{"percentage multiplication overflow", "1e308%", "userSpaceOnUse", 20, 0, false},
+		{"zero viewport extent", "50%", "userSpaceOnUse", 0, 0, false},
+		{"negative viewport extent", "50%", "userSpaceOnUse", -1, 0, false},
+		{"percentage invalid for object bounding box viewport resolver", "50%", "objectBoundingBox", 20, 0, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := parsePatternCoordinateInViewport(tt.raw, tt.units, tt.origin, tt.extent, tt.positional)
-			if ok != tt.ok {
-				t.Fatalf("parsePatternCoordinateInViewport(%q) ok=%v, want %v (value %v)", tt.raw, ok, tt.ok, got)
-			}
-			if ok && math.Abs(got-tt.want) > 1e-9*math.Max(1, math.Abs(tt.want)) {
-				t.Fatalf("parsePatternCoordinateInViewport(%q)=%v, want %v", tt.raw, got, tt.want)
-			}
+			got, ok := parsePatternCoordinateInViewport(tt.raw, tt.units, tt.extent)
+			if ok != tt.ok { t.Fatalf("parsePatternCoordinateInViewport(%q) ok=%v, want %v (value %v)", tt.raw, ok, tt.ok, got) }
+			if ok && math.Abs(got-tt.want) > 1e-9*math.Max(1, math.Abs(tt.want)) { t.Fatalf("parsePatternCoordinateInViewport(%q)=%v, want %v", tt.raw, got, tt.want) }
 		})
 	}
 }
-
 
 func FuzzParsePatternCoordinateStrict(f *testing.F) {
 	for _, seed := range []struct {
@@ -9339,20 +9326,20 @@ func FuzzParsePatternCoordinateStrict(f *testing.F) {
 }
 
 func FuzzParsePatternCoordinateInViewportFinite(f *testing.F) {
-	f.Add("50%", "userSpaceOnUse", 10.0, 20.0, true)
-	f.Add("-25%", "userSpaceOnUse", -100.0, 400.0, false)
-	f.Add("1e308%", "userSpaceOnUse", 0.0, 20.0, true)
-	f.Add("12px", "userSpaceOnUse", 0.0, 100.0, false)
-	f.Add("NaN%", "userSpaceOnUse", 0.0, 10.0, true)
+	f.Add("50%", "userSpaceOnUse", 20.0)
+	f.Add("-25%", "userSpaceOnUse", 400.0)
+	f.Add("1e308%", "userSpaceOnUse", 20.0)
+	f.Add("12px", "userSpaceOnUse", 100.0)
+	f.Add("NaN%", "userSpaceOnUse", 10.0)
 
-	f.Fuzz(func(t *testing.T, raw, units string, origin, extent float64, positional bool) {
+	f.Fuzz(func(t *testing.T, raw, units string, extent float64) {
 		if len(raw) > 4096 || len(units) > 64 {
 			t.Skip()
 		}
-		value, ok := parsePatternCoordinateInViewport(raw, units, origin, extent, positional)
+		value, ok := parsePatternCoordinateInViewport(raw, units, extent)
 		if ok && (math.IsNaN(value) || math.IsInf(value, 0)) {
-			t.Fatalf("viewport parser accepted non-finite result %v: raw=%q units=%q origin=%v extent=%v positional=%v",
-				value, raw, units, origin, extent, positional)
+			t.Fatalf("viewport parser accepted non-finite result %v: raw=%q units=%q extent=%v",
+				value, raw, units, extent)
 		}
 	})
 }
