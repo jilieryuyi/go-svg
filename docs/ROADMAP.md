@@ -21234,3 +21234,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added grouped regressions to existing `filter_test.go` for objectBoundingBox radial Gradient sampling outside target geometry, and for userSpaceOnUse `gradientTransform` plus `spreadMethod=reflect` in a spatial FillPaint input.
 - CI blocker: previous run #18133 was cancelled before steps; test commit `9b19a6ab` has no run associated in the push-run lookup, despite `.github/workflows/go.yml` declaring pushes to main. No validation result is claimed.
 - Next: obtain exact-HEAD CI; add Pattern transforms/units and context-paint tests; verify opacity and independent renderer parity.
+
+## L2306 — Pattern transform validation (2026-12-20)
+
+- Added a grouped `filter_test.go` regression for a userSpaceOnUse Pattern whose `patternTransform=translate(2 0)` shifts the repeating two-color tile phase across the spatial FillPaint field.
+- Exact test commit `00ef80990c27c427dea89aa22ca9931b3fd83a95` has no push Actions run returned. Previous available runs were cancelled before test steps. Connector-based repository edits do not provide local Go execution; no test pass is claimed.
+- Next: add objectBoundingBox/mixed-content Pattern and CSS transform cascade coverage; then verify context paint/alpha and obtain an actual CI run.
