@@ -5847,3 +5847,39 @@ func TestGradientViewportPercentageCoordinateBases(t *testing.T) {
 	}
 }
 
+// Exercise zero-radius radial-gradient boundary behavior through SVG parsing,
+// not only by constructing the internal gradient representation directly.
+func TestParsedZeroRadiusRadialGradientBoundary(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<radialGradient id="zero" gradientUnits="userSpaceOnUse" cx="12" cy="8" r="0" fr="0">
+				<stop stop-color="#ff0000"/><stop offset="1" stop-color="#00c880" stop-opacity=".5"/>
+			</radialGradient>
+			<radialGradient id="zero-with-focal-radius" gradientUnits="userSpaceOnUse" r="0" fr=".1">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</radialGradient>
+		</defs>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	gradients := parseGradients(root)
+	zero := gradients["zero"]
+	if zero == nil || zero.r != 0 || zero.fr != 0 {
+		t.Fatalf("parsed zero-radius gradient = %#v, want r=0 and fr=0", zero)
+	}
+	want := color.NRGBA{G: 200, B: 128, A: 128}
+	if got := zero.sample(100, -50, image.Rect(0, 0, 1, 1), matrix{}); got != want {
+		t.Fatalf("parsed zero-radius gradient sample = %#v, want final stop %#v", got, want)
+	}
+
+	contained := gradients["zero-with-focal-radius"]
+	if contained == nil || contained.r != 0 || contained.fr != .1 {
+		t.Fatalf("parsed zero-radius/positive-focal-radius gradient = %#v, want r=0 and fr=.1", contained)
+	}
+	if got := contained.sample(0, 0, image.Rect(0, 0, 1, 1), identity()); got != nil {
+		t.Fatalf("zero end radius with positive focal radius produced paint %#v, want no paint", got)
+	}
+}
+
