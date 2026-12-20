@@ -134,3 +134,13 @@
 - Added one grouped regression to the existing `gradient_test.go` covering both linear and radial coordinates; no new test file.
 - Commits: implementation `78e5b548`; regression `b4907e1c`. Code/test HEAD `b4907e1` Run #18172 is now cancelled with no jobs; the subsequent `f554c4c` commit only updates this roadmap and has no status checks. The new test is authored but not CI-verified.
 - **Next:** obtain exact-HEAD Test/Vet results; then add negative/boundary cases for malformed and negative font-relative lengths, and verify percentage/physical-unit behavior against an independent SVG renderer.
+
+
+## L2325 — Enforce Gradient coordinate grammar by gradientUnits (2026-12-20)
+
+- Tightened `parseGradientLength`: `userSpaceOnUse` accepts CSS absolute lengths and font-relative em/ex; `objectBoundingBox` accepts only SVG numbers and percentages. Absolute/font-relative dimensions are rejected in object-bounding-box coordinates instead of being accidentally converted by the generic CSS length helper.
+- Added grouped tests in the existing `gradient_test.go` for in/cm/mm/pt/pc conversion, normalized numbers and percentages, rejected px/em in objectBoundingBox, malformed dimensions, and x-height fallback.
+- Updated GRA-006/GRA-009 ledger mapping. No new test file.
+- Commits: parser `b9f8f43d`, tests `eea96722`, clause ledger `7af3c613`.
+- **Status:** implementation and regressions committed; exact-HEAD CI remains unverified because recent workflow runs are being cancelled or left queued without a runner.
+- **Next:** validate on an executable CI run; then audit percentage reference bases and radial negative/zero boundaries against the normative SVG 1.1/SVG 2 edition split.
