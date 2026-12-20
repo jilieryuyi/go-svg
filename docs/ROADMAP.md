@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 测试编译失败**：当前 HEAD 为 `137b9ee79ee2776e9605183dfc13d7f0f721af31`；Run #18324（ID `50611059699`）失败。此前 viewport 参数修复后暴露第二批旧测试 API 不兼容（math.Sqrt 常量、nested SVG 返回值、filter region 参数、Render 返回类型、turbulence 表/噪声接口）；L2385 已按当前生产接口修正，等待新 CI。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 测试编译失败**：当前 HEAD 为 `fe299fe14186c955d9a7cd59b89dd0dde6114343`；Run #18325（ID `50611550059`）失败。第三批错误集中在旧 filter 测试：render 多返回值、RGBA 写入方法、URI fragment helper 改名/签名变化，以及字符串替换误用 bytes API；L2386 已同步修复。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -637,3 +637,9 @@
 - Run #18324 advanced compilation and exposed stale tests in `engine_viewport_test.go` and `filter_test.go`: Go `math.Sqrt5/Sqrt6` do not exist; `foreignNestedSVGFixedViewport` returns three values; filter region helpers now take a temporary-surface budget variadically and primitive-region calculation requires explicit filter/default regions and viewport dimensions; `Render` returns `*image.RGBA`; turbulence now uses `turbulenceNoiseTable` plus channel and optional stitch metadata.
 - Updated existing tests to the current signatures, using `math.Sqrt(5/6)`, explicit empty/default filter regions, the concrete image return, and a stitch descriptor whose wrap offsets match the requested 4×3 period. Kept tests in existing files.
 - Runtime code unchanged. CI is required for further compiler diagnostics and behavioral validation.
+
+
+## L2386 — Repair remaining filter-test API drift (2026-12-20)
+
+- Run #18325 exposed remaining compile errors in consolidated `filter_test.go`: a local render helper returned four scalars but callers expected one value; `*image.RGBA` has `Set` rather than `SetNRGBA`; URI fragment parsing is now node/base-aware via `svgNodeLocalFragmentReference` and returns an ID string rather than `(string,bool)`; and two SVG snippets are strings, so use `strings.ReplaceAll` instead of `bytes.ReplaceAll`.
+- Updated existing tests to the current APIs, preserving grouped tests and avoiding new files. Production code unchanged. Exact-head CI remains pending.

@@ -557,3 +557,9 @@
 
 - Fixed the next compile errors reported by Run #18324: unavailable math constants, nested SVG helper return arity, filter region and primitive region signatures, concrete `Render` return type, and turbulence noise table/stitch arguments.
 - No production behavior changed. Exact-head test and vet validation pending.
+
+
+## L2386 — Consolidated filter test API follow-up (2026-12-20)
+
+- Fixed Run #18325 compile blockers: render helper return contract, RGBA Set API, node-aware URI fragment helper calls/return values, and string replacement API.
+- Kept all related tests in `filter_test.go`; production code unchanged. Awaiting exact-head CI.

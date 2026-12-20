@@ -8758,7 +8758,7 @@ func TestFeBlendBackgroundInputsDefaultToLinearRGB(t *testing.T) {
 
 // --- Consolidated from background_blend_dual_input_order_test.go ---
 func TestFeBlendPreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
-	render := func(t *testing.T, first, second string) (uint8, uint8, uint8, uint8) {
+	render := func(t *testing.T, first, second string) [4]uint8 {
 		t.Helper()
 		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 			<defs>
@@ -8776,7 +8776,7 @@ func TestFeBlendPreservesBackgroundImageAndAlphaInputOrder(t *testing.T) {
 			t.Fatalf("render feBlend inputs %s then %s: %v", first, second, err)
 		}
 		got := dst.RGBAAt(0, 0)
-		return got.R, got.G, got.B, got.A
+		return [4]uint8{got.R, got.G, got.B, got.A}
 	}
 
 	imageOverAlpha := render(t, "BackgroundImage", "BackgroundAlpha")
@@ -14727,7 +14727,7 @@ func TestDisplacementMapLinearRGBConvertsMapChannelsBeforeSelection(t *testing.T
 			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
 			for y := 0; y < 2; y++ {
 				for x := 0; x < 3; x++ {
-					mapImage.SetNRGBA(x, y, color.NRGBA{R: 128, G: 128, B: 128, A: alpha})
+					mapImage.Set(x, y, color.NRGBA{R: 128, G: 128, B: 128, A: alpha})
 				}
 			}
 			linearMap := image.NewRGBA(mapImage.Bounds())
@@ -15838,7 +15838,7 @@ func TestDisplacementMapKeepsSourceSamplingInOriginalColorSpace(t *testing.T) {
 			mapImage := image.NewRGBA(image.Rect(0, 0, 3, 2))
 			for y := 0; y < 2; y++ {
 				for x := 0; x < 3; x++ {
-					mapImage.SetNRGBA(x, y, color.NRGBA{
+					mapImage.Set(x, y, color.NRGBA{
 						R: tt.mapRed, G: tt.mapGreen, A: 255,
 					})
 				}
@@ -17678,8 +17678,8 @@ func TestFeImageReferencedNestedSVGViewBoxMeet(t *testing.T) {
 
 // --- Consolidated from filter_feimage_fragment_uri_test.go ---
 func TestSVGSameDocumentFragmentIDPercentDecodesUTF8(t *testing.T) {
-	got, ok := svgSameDocumentFragmentID("#caf%C3%A9")
-	if !ok {
+	got := svgNodeLocalFragmentReference(&svgNode{}, "#caf%C3%A9")
+	if got == "" {
 		t.Fatal("expected percent-encoded fragment to be accepted")
 	}
 	if got != "café" {
@@ -17688,8 +17688,8 @@ func TestSVGSameDocumentFragmentIDPercentDecodesUTF8(t *testing.T) {
 }
 
 func TestSVGSameDocumentFragmentIDPreservesPlus(t *testing.T) {
-	got, ok := svgSameDocumentFragmentID("#icon+name")
-	if !ok {
+	got := svgNodeLocalFragmentReference(&svgNode{}, "#icon+name")
+	if got == "" {
 		t.Fatal("expected literal plus in fragment to be accepted")
 	}
 	if got != "icon+name" {
@@ -17700,7 +17700,7 @@ func TestSVGSameDocumentFragmentIDPreservesPlus(t *testing.T) {
 func TestSVGSameDocumentFragmentIDRejectsInvalidReferences(t *testing.T) {
 	for _, href := range []string{"", "#", "image.svg#icon", "#bad%2", "#bad%GG", "#bad%C3%28"} {
 		t.Run(href, func(t *testing.T) {
-			if got, ok := svgSameDocumentFragmentID(href); ok {
+			if got := svgNodeLocalFragmentReference(&svgNode{}, href); got != "" {
 				t.Fatalf("accepted invalid fragment %q as %q", href, got)
 			}
 		})
@@ -20411,9 +20411,9 @@ func TestSVGSameDocumentFragmentIDDecodesPercentEncodedIdentifiers(t *testing.T)
 		{name: "not fragment-only", href: "other.svg#shape", ok: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, ok := svgSameDocumentFragmentID(tc.href)
-			if got != tc.want || ok != tc.ok {
-				t.Fatalf("svgSameDocumentFragmentID(%q) = (%q, %v), want (%q, %v)", tc.href, got, ok, tc.want, tc.ok)
+			got := svgNodeLocalFragmentReference(&svgNode{}, tc.href)
+			if got != tc.want {
+				t.Fatalf("svgNodeLocalFragmentReference(%q) = %q, want %q", tc.href, got, tc.want)
 			}
 		})
 	}
@@ -22404,8 +22404,8 @@ func TestSVGFilterLightingComposedTransformsMatchEquivalentMatrix(t *testing.T) 
 			flat := `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">` + filter + `
 				<rect x="2" y="2" width="8" height="8" transform="matrix(1 0.5 0.75 1 1.1875 0.75)" fill="black" filter="url(#composed-light-input)"/>
 			</svg>`
-			nested = bytes.ReplaceAll([]byte(nested), []byte("PRIMITIVE"), []byte(primitiveTag))
-			flat = bytes.ReplaceAll([]byte(flat), []byte("PRIMITIVE"), []byte(primitiveTag))
+			nested = strings.ReplaceAll(nested, "PRIMITIVE", primitiveTag)
+			flat = strings.ReplaceAll(flat, "PRIMITIVE", primitiveTag)
 			gotNested, err := Render(nested, Options{Width: 20, Height: 16})
 			if err != nil {
 				t.Fatalf("Render nested transform form: %v", err)
@@ -53651,9 +53651,9 @@ func TestSVGFilterFeImageFragmentPreservesQueryAndInteriorWhitespace(t *testing.
 		{name: "encoded question mark decodes as fragment data", href: "#shape%3Fview%3Dfull", want: "shape?view=full"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, ok := svgSameDocumentFragmentID(tc.href)
+			got, ok := svgNodeLocalFragmentReference(&svgNode{}, tc.href)
 			if !ok || got != tc.want {
-				t.Fatalf("svgSameDocumentFragmentID(%q) = (%q, %v), want (%q, true)", tc.href, got, ok, tc.want)
+				t.Fatalf("svgNodeLocalFragmentReference(&svgNode{}, %q) = (%q, %v), want (%q, true)", tc.href, got, ok, tc.want)
 			}
 		})
 	}

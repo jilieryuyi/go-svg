@@ -129,3 +129,8 @@
 
 - Updated tests to match the current filter-region and turbulence-noise APIs; retained grouped coverage in `filter_test.go` and `engine_viewport_test.go`.
 - No protocol implementation changes; CI compile and behavioral validation pending.
+
+
+## L2386 — Filter test compilation follow-up
+
+- Updated legacy tests to the current URI reference and image APIs; no Filter Effects runtime behavior or protocol coverage claim changed. CI validation pending.
