@@ -27,7 +27,7 @@ func TestParseViewBoxValidValues(t *testing.T) {
 func TestParseViewBoxRejectsMalformedValues(t *testing.T) {
 	for _, input := range []string{
 		"1 2 3", "1 2 3 4 5", "1,,2 3 4", ",1 2 3 4",
-		"1 2 3,", "1 2 -3 4", "1 2 3 0", "NaN 0 10 10",
+		"1 2 3,", "NaN 0 10 10",
 		"0 0 +Inf 10", "0 0 1e999 10",
 	} {
 		if _, _, _, _, _, err := parseViewBox(input); err == nil {
@@ -51,7 +51,7 @@ func TestParsePreserveAspectRatioDefaults(t *testing.T) {
 
 func TestParsePreserveAspectRatioValidValues(t *testing.T) {
 	valid := []string{
-		"none", "none", "xMinYMin", "xMidYMid meet", "xMaxYMax slice",
+		"none", "none meet", "none slice", "xMinYMin", "xMidYMid meet", "xMaxYMax slice",
 	}
 	for _, input := range valid {
 		if _, _, err := parsePreserveAspectRatio(input); err != nil {
@@ -63,7 +63,7 @@ func TestParsePreserveAspectRatioValidValues(t *testing.T) {
 func TestViewboxParserRejectsMalformedPreserveAspectRatioValues(t *testing.T) {
 	invalid := []string{
 		"defer", "defer xMinYMid", "defer xMaxYMin slice", "xmidYMid", "xMidYMidBogus", "xMidYMid meet extra",
-		"xMidYMid stretch", "none meet", "xMinYMin slice meet",
+		"xMidYMid stretch", "xMinYMin slice meet",
 	}
 	for _, input := range invalid {
 		if _, _, err := parsePreserveAspectRatio(input); err == nil {
@@ -97,7 +97,7 @@ func TestNestedSVGViewportMatrixPreserveAspectRatioMeetAlignment(t *testing.T) {
 				"width": "200", "height": "100", "viewBox": "0 0 100 100",
 				"preserveAspectRatio": tc.align + " meet",
 			}}
-			got, visible, err := nestedSVGViewportMatrix(n, identity(), 0, 0, 200, 100, 300, 200)
+			got, visible, err := nestedSVGViewportMatrix(n, identity(), 200, 100, 300, 200, 16, 16)
 			if err != nil || !visible {
 				t.Fatalf("nestedSVGViewportMatrix() visible=%v err=%v", visible, err)
 			}
@@ -132,7 +132,7 @@ func TestNestedSVGViewportMatrixPreserveAspectRatioSliceAlignment(t *testing.T) 
 				"width": "200", "height": "100", "viewBox": "0 0 100 100",
 				"preserveAspectRatio": tc.align + " slice",
 			}}
-			got, visible, err := nestedSVGViewportMatrix(n, identity(), 0, 0, 200, 100, 300, 200)
+			got, visible, err := nestedSVGViewportMatrix(n, identity(), 200, 100, 300, 200, 16, 16)
 			if err != nil || !visible {
 				t.Fatalf("nestedSVGViewportMatrix() visible=%v err=%v", visible, err)
 			}
@@ -150,7 +150,7 @@ func TestNestedSVGViewportMatrixPreserveAspectRatioNoneIgnoresMeetOrSlice(t *tes
 				"width": "200", "height": "100", "viewBox": "10 20 100 100",
 				"preserveAspectRatio": value,
 			}}
-			got, visible, err := nestedSVGViewportMatrix(n, identity(), 0, 0, 200, 100, 300, 200)
+			got, visible, err := nestedSVGViewportMatrix(n, identity(), 200, 100, 300, 200, 16, 16)
 			if err != nil || !visible {
 				t.Fatalf("nestedSVGViewportMatrix() visible=%v err=%v", visible, err)
 			}
@@ -163,6 +163,16 @@ func TestNestedSVGViewportMatrixPreserveAspectRatioNoneIgnoresMeetOrSlice(t *tes
 
 // Negative extents invalidate the viewBox without making the attribute a
 // parse error. The caller must continue with the element's ordinary viewport.
+func TestParseViewBoxZeroExtentRemainsPresent(t *testing.T) {
+	for _, input := range []string{"0 0 0 10", "0 0 10 0"} {
+		x, y, width, height, present, err := parseViewBox(input)
+		if err != nil || !present {
+			t.Fatalf("parseViewBox(%q) = (%g,%g,%g,%g,present=%v,err=%v), want present zero-extent viewBox",
+				input, x, y, width, height, present, err)
+		}
+	}
+}
+
 func TestParseViewBoxNegativeExtentIsAbsent(t *testing.T) {
 	for _, input := range []string{"0 0 -10 10", "0 0 10 -10"} {
 		x, y, width, height, present, err := parseViewBox(input)
