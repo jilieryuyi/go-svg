@@ -355,7 +355,7 @@ func TestNestedSVGViewportIsRestoredWhenDescendantRenderingFails(t *testing.T) {
 			"height":  "10",
 			"viewBox": "5 7 20 10",
 		},
-		children: []*svgNode{{name: "foreignObject"}},
+		children: []*svgNode{{name: "unsupported", namespaceURI: svgNamespaceURI}},
 	}
 
 	err := renderNodeContent(
