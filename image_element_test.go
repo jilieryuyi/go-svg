@@ -1328,6 +1328,27 @@ func TestDrawSVGImageClampsInfiniteOpacity(t *testing.T) {
 	}
 }
 
+func TestNearestNeighborImageColorUsesLocalCoordinatesWithNonZeroBounds(t *testing.T) {
+	src := image.NewRGBA(image.Rect(-3, 7, -1, 8))
+	src.SetRGBA(-3, 7, color.RGBA{R: 255, A: 255})
+	src.SetRGBA(-2, 7, color.RGBA{G: 255, A: 255})
+	cases := []struct {
+		x float64
+		want color.RGBA
+	}{
+		{0, color.RGBA{R: 255, A: 255}},
+		{1, color.RGBA{G: 255, A: 255}},
+		{-100, color.RGBA{R: 255, A: 255}},
+		{100, color.RGBA{G: 255, A: 255}},
+	}
+	for _, tc := range cases {
+		got := color.RGBAModel.Convert(nearestNeighborImageColor(src, tc.x, 0)).(color.RGBA)
+		if got != tc.want {
+			t.Errorf("nearestNeighborImageColor(%v,0) = %#v, want %#v", tc.x, got, tc.want)
+		}
+	}
+}
+
 func TestBilinearImageColorPreservesRGBA64PrecisionAndNonZeroBounds(t *testing.T) {
 	src := image.NewRGBA64(image.Rect(-7, 11, -5, 13))
 	want := color.RGBA64{R: 1285, G: 1799, B: 2827, A: 65535}
