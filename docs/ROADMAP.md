@@ -475,3 +475,11 @@
 - P3: gate `feConvolveMatrix edgeMode=mirror` by SVG profile. SVGVersion11 rejects it; SVGVersion2 accepts the current Filter Effects Level 1 editor-draft value. Published Recommendation text still lists duplicate/wrap/none.
 - Added a grouped dual-version parser regression and corrected mirror algorithm documentation.
 - Status: authored, not executed; no protocol coverage increase until CI and conformance review.
+
+## P0 — Exact-HEAD CI compile regression inventory (2026-12-20)
+
+- Exact `main` HEAD `0e2deeaf732f803909bde83734d61f65443c2ac5` ran Actions #18286 (ID `50603594727`); the runner successfully checked out the exact commit and installed Go 1.23.0. This is a source/test compile failure, not a runner-allocation failure.
+- `go test ./...` fails to build the root test package. Reported diagnostics: `background_test.go:12196` int64/int addition; `background_test.go:14252` assignment arity mismatch; `background_test.go:14904` unused `ownerPixels`; `clip_test.go:1220` compares `svg11ClipRect` with `[4]svg11ClipLength`; `color_test.go:1125` expects 2 values from 4-result `cssSpecificity`; `color_test.go:1486,1616-1617` references undefined `matchCSSCompound`; `engine_viewport_test.go:876,880` calls nested viewport helpers with obsolete argument counts. Compiler reports additional errors after these first diagnostics.
+- `go vet ./...` is blocked by the same root test-package compile error (`background_test.go:12196`), so it is not an independent vet finding.
+- **P0 status: BLOCKED / repair required.** Fix all compile diagnostics in existing module test files, rerun exact-head Actions, then resume P3 Filter Effects verification. Do not mark any authored-but-unexecuted regression as complete and do not advance protocol coverage percentages.
+- No speculative workflow/runner changes: the job ran normally; the failure is reproducible source compilation.
