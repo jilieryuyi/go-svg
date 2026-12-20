@@ -3552,9 +3552,7 @@ func TestBackgroundCaptureFailureRollsBackPixelsAndTemporarySurface(t *testing.T
 	beforeUsedPixels := budget.usedPixels
 	beforeCaptureOwner := budget.backgroundCaptureOwner
 
-	badNode := &svgNode{name: "rect", attrs: map[string]string{
-		"x": "0", "y": "0", "width": "-1", "height": "2",
-	}}
+	badNode := &svgNode{name: "unsupportedBackgroundCaptureFixture"}
 	err = renderNodeWithBackgroundCapture(
 		dst, badNode, svgStyle{}, identity(),
 		nil, nil, nil, nil, nil, budget,
@@ -3591,9 +3589,7 @@ func TestNestedBackgroundCaptureErrorRestoresScopeAndBudget(t *testing.T) {
 	dst := image.NewRGBA(bounds)
 	beforeUsedPixels := budget.usedPixels
 	beforeCaptureOwner := budget.backgroundCaptureOwner
-	badChild := &svgNode{name: "rect", attrs: map[string]string{
-		"x": "0", "y": "0", "width": "-1", "height": "2",
-	}}
+	badChild := &svgNode{name: "unsupportedNestedBackgroundCaptureFixture"}
 	group := &svgNode{
 		name: "g",
 		attrs: map[string]string{"enable-background": "new", "opacity": "0.5"},
