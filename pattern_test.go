@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -5161,7 +5162,7 @@ func TestMultipleContextualPatternsRecoverAfterNestedScopeBudgetFailure(t *testi
 	}
 
 	releasePressure()
-	if budget.usedPixels != cache.pixels || budget.usedPixels != 4 {
+	if budget.usedPixels != int64(cache.pixels) || budget.usedPixels != 4 {
 		t.Fatalf("released pressure left incorrect reservations: budget=%d cache=%d",
 			budget.usedPixels, cache.pixels)
 	}
@@ -7442,6 +7443,7 @@ func TestPatternContextFailureGenerationDoesNotPoisonLaterBuilds(t *testing.T) {
 
 	// Repair the original definition and retry it in the same render budget.
 	// The non-zero historical counter must not make this retry fail either.
+	cache := budget.patternContextCacheForRender()
 	broken.content = []*svgNode{{name: "rect", attrs: map[string]string{
 		"width": "1", "height": "1", "fill": "blue",
 	}}}
@@ -7461,7 +7463,6 @@ func TestPatternContextFailureGenerationDoesNotPoisonLaterBuilds(t *testing.T) {
 			budget.patternContextFailureGeneration, failedGeneration)
 	}
 
-	cache := budget.patternContextCacheForRender()
 	if len(cache.entries) != 2 || cache.pixels != 32 || budget.usedPixels != 32 {
 		t.Fatalf("post-retry cache accounting: entries=%d cache=%d reserved=%d, want 2/32/32",
 			len(cache.entries), cache.pixels, budget.usedPixels)
@@ -8125,10 +8126,10 @@ func TestContextualPatternRejectsOverflowingRasterBeforeCacheAllocation(t *testi
 		t.Fatal("render cache should be initialized for the attempted contextual build")
 	}
 	if len(budget.patternContexts.entries) != 0 || budget.patternContexts.pixels != 0 ||
-		budget.usedPixels != 0 || len(budget.patternContexts.releases) != 0 {
+		budget.usedPixels != 0 || patternContextReleaseCount(budget.patternContexts) != 0 {
 		t.Fatalf("invalid raster dimensions reached cache allocation: entries=%d cachePixels=%d budget=%d releases=%d",
 			len(budget.patternContexts.entries), budget.patternContexts.pixels,
-			budget.usedPixels, len(budget.patternContexts.releases))
+			budget.usedPixels, patternContextReleaseCount(budget.patternContexts))
 	}
 	budget.closePatternContextCache()
 	if budget.usedPixels != 0 {
@@ -18234,7 +18235,7 @@ func TestPatternOpacityUsesComputedCSSCascade(t *testing.T) {
 			if got.R < 240 || got.G > 20 || got.B > 20 {
 				t.Fatalf("expected red Pattern sample, got %#v", got)
 			}
-			if got.A < tc.wantAlpha-8 || got.A > tc.wantAlpha+8 {
+			if int(got.A) < tc.wantAlpha-8 || int(got.A) > tc.wantAlpha+8 {
 				t.Fatalf("Pattern computed opacity alpha=%d, want approximately %d", got.A, tc.wantAlpha)
 			}
 		})
