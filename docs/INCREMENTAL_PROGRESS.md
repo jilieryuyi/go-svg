@@ -1008,3 +1008,13 @@
 - Kept the cases in the existing Filter test file. No new files, no production behavior change, and no pixel expectation relaxation.
 - **Status:** test coverage committed on `main`; full Test/Vet for the exact final HEAD is pending. Earlier #18593 is for the prior production-fix SHA and cannot validate the added whitespace cases.
 - **Next:** wait for the exact current HEAD Actions run; resolve any test failure and continue the independent BackgroundAlpha/Filter resource-lifecycle and remaining SVG 1.1 coverage work.
+
+
+## L2475 — Preserve XML whitespace boundaries in Filter input references (2026-12-21)
+
+- Found a lexical bug in the Filter input path: `strings.TrimSpace` treats NBSP and other Unicode whitespace as ignorable, but SVG/XML whitespace is limited to the XML whitespace characters. An `in2` value containing only NBSP must remain a name, not silently become an omitted input.
+- Reused the existing `trimSVGWhitespace` helper in Filter dependency planning, primary/secondary input default detection, runtime input lookup, and primitive input-region inference.
+- Added NBSP-versus-named-previous regressions to the existing `filter_test.go` tests for `feBlend`, `feComposite`, and `feDisplacementMap`; ordinary XML whitespace still compares against explicit `SourceGraphic`.
+- No new test file and no relaxed pixel expectations.
+- **Status:** implementation and regression committed on `main`; exact-head focused/full Test and Vet remain pending. No Filter clause is accepted until runtime verification.
+- **Next:** verify this exact HEAD; then continue the independent BackgroundAlpha allocation/retry and nested-scope failures without conflating them with this lexical correction.
