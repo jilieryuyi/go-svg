@@ -46,6 +46,8 @@ if err := os.WriteFile("output.png", pngData, 0644); err != nil { panic(err) }
 - `ConvertReader(io.Reader, format, Options) ([]byte, error)`
 - `ToPNG([]byte, width, height) ([]byte, error)`
 
+`Options.SVGVersion` selects edition-specific static rendering behavior. Its zero value (`SVGVersion2`) preserves the existing SVG 2-capable behavior. Set it to `SVGVersion11` to apply SVG 1.1 radial-gradient focal-point relocation and ignore the SVG 2-only `fr` attribute. This selector currently covers this radial-gradient edition boundary; it is not a claim that the renderer has complete edition-wide SVG 1.1 or SVG 2 conformance.
+
 Set one output dimension to zero to derive it from the SVG viewport aspect ratio. A nil Background preserves transparency. Default limits are 16 MiB input and 64 megapixels output. Defensive parser budgets also cap XML nesting at 256 levels, the document at 100,000 elements, each element at 256 attributes, local `<use>`, gradient-inheritance, and nested `clipPath` reference chains at 256 levels, path tokenization at 4 million tokens, flattened path geometry at 1 million points, and stroke dash arrays at 4,096 values. Inputs that exceed a structural budget return `ErrDocumentTooComplex`.
 
 ## Development direction
