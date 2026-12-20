@@ -5858,6 +5858,15 @@ func TestParsedZeroRadiusRadialGradientBoundary(t *testing.T) {
 			<radialGradient id="zero-with-focal-radius" gradientUnits="userSpaceOnUse" r="0" fr=".1">
 				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
 			</radialGradient>
+			<radialGradient id="equal-focal-and-end-circles" gradientUnits="userSpaceOnUse" cx="4" cy="6" fx="4" fy="6" r=".25" fr=".25">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</radialGradient>
+			<radialGradient id="negative-end-radius" gradientUnits="userSpaceOnUse" r="-.25">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</radialGradient>
+			<radialGradient id="negative-focal-radius" gradientUnits="userSpaceOnUse" r=".5" fr="-.1">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</radialGradient>
 		</defs>
 	</svg>`))
 	if err != nil {
@@ -5880,6 +5889,22 @@ func TestParsedZeroRadiusRadialGradientBoundary(t *testing.T) {
 	}
 	if got := contained.sample(0, 0, image.Rect(0, 0, 1, 1), identity()); got != nil {
 		t.Fatalf("zero end radius with positive focal radius produced paint %#v, want no paint", got)
+	}
+
+	equal := gradients["equal-focal-and-end-circles"]
+	if equal == nil || equal.r != .25 || equal.fr != .25 {
+		t.Fatalf("equal focal/end circles = %#v, want r=fr=.25", equal)
+	}
+	if got := equal.sample(4, 6, image.Rect(0, 0, 1, 1), identity()); got != nil {
+		t.Fatalf("coincident equal focal/end circles produced paint %#v, want no gradient", got)
+	}
+
+	for _, id := range []string{"negative-end-radius", "negative-focal-radius"} {
+		if got := gradients[id]; got == nil {
+			t.Fatalf("negative-radius gradient %q was not parsed", id)
+		} else if paint := got.sample(0, 0, image.Rect(0, 0, 1, 1), identity()); paint != nil {
+			t.Fatalf("negative-radius gradient %q produced paint %#v, want no paint", id, paint)
+		}
 	}
 }
 
