@@ -1054,3 +1054,12 @@
 - Added adjacent table cases in the existing `use_test.go` for ordinary clamp bounds, missing lower bound, missing upper bound, and both bounds `none`. No new test file.
 - Commits: `4b8cb56` implementation; `f6dabe0` regression coverage. CI for these commits is queued/pending at this checkpoint; do not mark the fix verified until the matching test job completes.
 - This is one isolated failure only. The broader BackgroundAlpha/BackgroundImage, ClipPath/viewport, nested Use and XML failure clusters remain open. P0 remains **in progress / not passed**; protocol coverage percentages remain unchanged.
+
+
+## L2438 — Exact-head CI failure analysis (2026-12-21)
+
+- Exact HEAD `745203922016fa6026e07313ffc41cab1b3153a7`, Run #18519: Test **FAIL**, Vet **PASS**. The complete Test job log was retrieved and inspected.
+- The run contains 3,818 `--- FAIL:` headings (including nested subtests). The failures remain broad and must not be treated as one regression or one root cause. Prominent clusters include BackgroundAlpha/BackgroundImage and nested feImage/pattern snapshot behavior; Use/nested-SVG viewport sizing, overflow, clip intersections and percentage scope; plus the XML surrogate numeric-reference rejection case.
+- The targeted `TestUseViewportDimensionOverrideCSSMath` table (ordinary clamp and all three `none` boundary forms) does not appear in the failed test headings. This is evidence that those specific parser regression cases passed in Run #18519, but the full Test job failed and the fix is not an overall CI pass.
+- The XML failure is explicit: `TestParseSVGRejectsInvalidEntityAndCharacterReferences/surrogate_character_reference` accepts `<svg id="&#xD800;"/>`. No XML scanner patch is claimed.
+- Next: select one independent failure cluster, reproduce and fix its smallest root cause, keep regression tests grouped in existing module test files, then rerun exact-head CI. P0 remains open; do not advance protocol coverage percentages.

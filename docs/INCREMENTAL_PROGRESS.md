@@ -776,3 +776,12 @@
 - Added three regression cases to the existing `use_test.go`: clamp with no lower bound, no upper bound, and neither bound, alongside the ordinary clamp case. Test organization remains consolidated; no new test file.
 - Commits: `4b8cb56` and `f6dabe0`. Matching CI runs #18516/#18517 were pending/queued at time of documentation. Verification is pending; do not count the defect as closed until CI confirms it.
 - Other independent failures remain open, especially BackgroundAlpha/BackgroundImage, ClipPath/nested viewport, Use expansion/overflow, and XML numeric character references. Overall SVG protocol P0 remains open; no coverage percentage increase.
+
+
+## 2026-12-21 — Run #18519 exact-head CI result and failure triage
+
+- Exact main HEAD at CI: `745203922016fa6026e07313ffc41cab1b3153a7`. Run #18519 completed: Test **FAIL**, Vet **PASS**. The Test log was successfully retrieved (1.58 MB).
+- Counted 3,818 failure headings including nested subtests. Major independent clusters include BackgroundAlpha/BackgroundImage/nested feImage/pattern snapshot and cleanup; Use/nested SVG viewport dimensions, overflow, clipping and percentage scope; and XML invalid numeric character references.
+- The targeted `TestUseViewportDimensionOverrideCSSMath` test is absent from the failure headings, including its regular clamp and three `none` boundary cases. These focused parser regression cases therefore passed in this run, while the complete suite remains failing.
+- XML remains demonstrably failing: `TestParseSVGRejectsInvalidEntityAndCharacterReferences/surrogate_character_reference` accepts `&#xD800;`. No implementation fix or coverage credit is claimed.
+- Next: fix one independently reproducible root cause at a time; do not relax assertions, add excessive test files, or claim 100% SVG protocol coverage. P0 remains open.
