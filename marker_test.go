@@ -15057,3 +15057,13 @@ func TestMarkerReferenceUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
 		})
 	}
 }
+
+
+// parseCSSAbsoluteLength is shared by SVG length-valued properties. CSS pt
+// units must use the 96/72 CSS-pixel conversion, not integer division.
+func TestCSSAbsoluteLengthConvertsPointsToCSSPixels(t *testing.T) {
+	got := parseCSSAbsoluteLength("72pt", math.NaN())
+	if math.Abs(got-96) > 1e-9 {
+		t.Fatalf("parseCSSAbsoluteLength(72pt) = %v, want 96 CSS px", got)
+	}
+}

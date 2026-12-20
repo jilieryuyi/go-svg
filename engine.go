@@ -1266,7 +1266,7 @@ func parseForeignCSSLengthWithFont(raw string, allowAuto bool, fontSize, xHeight
 		unit, v = xHeight, strings.TrimSpace(strings.TrimSuffix(v, "ex"))
 	default:
 		for _, candidate := range []struct{ suffix string; scale float64 }{
-			{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96/72}, {"pc",16},
+			{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96.0/72.0}, {"pc",16},
 		} {
 			if strings.HasSuffix(v, candidate.suffix) {
 				unit = candidate.scale
