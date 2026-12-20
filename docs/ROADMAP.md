@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：当前实现 HEAD `6a508bc231b2993de691c254779f9345ca0bee6c` 的 Run #18547（`50653197135`）Test FAIL（3,602 个失败测试/子测试条目），Vet PASS；失败集中在 BackgroundImage/BackgroundAlpha 与 Filter scopes、ClipPath/viewport geometry/resource cleanup、nested `use`/SVG viewport composition。此前 Run #18544 在更早 SHA 上同样失败（3,619 个失败条目），且出现相同的首批 BackgroundAlpha 故障，因此不能将回归简单归因于最新 clip-rule 单行修改。协议覆盖率冻结，逐项定位共因后再恢复功能开发验收。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：当前文档 HEAD `63d3c26a3c9c1e20cd9658ce3f37b3d8e85ac92b` 的 Run #18579（`50662058743`）Test 仍在运行，尚无最终结果；Run #18577（代码 HEAD `c670fe0b`）Test FAIL、Vet PASS（3,576 条失败记录）。失败涉及 BackgroundAlpha/BackgroundImage、Filter 资源预算/输出回滚、嵌套 feImage/Pattern、ClipPath 几何与预算、Marker context-paint、CSS 初始值/继承等多个模块。不得把旧 SHA 的结果当作当前 HEAD 结果；协议覆盖率继续冻结。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -1316,3 +1316,13 @@
 - #18575 (`afdefaa`): Test failed, Vet passed. The later GaussianBlur in `TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure` did not trigger budget exhaustion because earlier inputs were released after their last use.
 - `d62307b` changes the later consumer to `feDiffuseLighting` on the retained named result, exercising output plus lighting-lattice auxiliary allocation pressure. #18576 is queued for the exact HEAD.
 - Status: pending verification; BackgroundAlpha, nested feImage/Pattern, compositing, and region correctness remain open. Do not mark related SVG clauses complete or raise protocol coverage.
+
+
+## L2468 — Exact-main CI failure evidence and recovery gate refresh (2026-12-21)
+
+- Reconfirmed the repository is developed directly on `main`; no feature branch is introduced.
+- Run #18577 (`50661492603`, code HEAD `c670fe0b`) completed Test **FAIL** / Vet **PASS**. The extracted Test log has 3,576 failure records. This is evidence for that exact SHA only.
+- Recorded the exact failure clusters in `docs/CI_RECOVERY_PLAN.md` commit `e3479b6`, then refreshed its latest evidence snapshot in commit `63d3c26`.
+- Run #18578 for `e3479b6` was cancelled after the next main push superseded it. Run #18579 targets `63d3c26` and remains Test-in-progress at this update; no Test/Vet pass is claimed.
+- The current P0 gate remains blocked. No SVG 1.1 or SVG 2 clause is newly accepted and no coverage percentage is advanced. Continue with exact-HEAD failure logs, preserve strict pixel/resource assertions, and keep same-module tests grouped in existing files.
+- Next: retrieve Run #18579 Test/Vet result; classify only failures reproduced on that SHA. Fix the first isolated production root cause, run focused regressions, then full Test/Vet. Do not make speculative code edits while the exact-head suite is still running.
