@@ -18500,7 +18500,7 @@ func TestPatternTransformOriginUsesReferencingElementBounds(t *testing.T) {
 func TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 		<defs><pattern id="p" patternUnits="objectBoundingBox" width="0.5" height="1"
-			patternTransform="translate(1 0)">
+			patternTransform="translate(0.125 0)">
 			<rect width="0.25" height="1" fill="red"/>
 		</pattern></defs>
 		<rect width="8" height="4" fill="url(#p)"/>

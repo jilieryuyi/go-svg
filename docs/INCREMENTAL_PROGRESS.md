@@ -53,3 +53,10 @@
 
 - Corrected the regression input to `translate(0.125 0)` for an 8-unit-wide target, so the expected one-user-unit shift matches objectBoundingBox coordinate conversion.
 - No new test file; exact-HEAD CI pending.
+
+
+## L2315 — Verify normalized Pattern transform regression input (2026-12-20)
+
+- Scoped the fixture correction to `TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace`; the intended translation is now `translate(0.125 0)`.
+- The previous L2314 edit had changed a different matching fixture and did not update this named test. This entry records the correction transparently.
+- CI pending; no test execution is claimed.

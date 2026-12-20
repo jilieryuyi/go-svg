@@ -57,3 +57,10 @@
 - Corrected the L2312 pixel fixture: a normalized Pattern translation of 0.125 on an 8-unit-wide objectBoundingBox maps to one user unit after the implicit bounding-box conversion.
 - The implementation's affine order remains `objectBox * patternTransform`, matching SVG 2's post-multiplication wording.
 - Test remains grouped in `pattern_test.go`; exact-HEAD CI pending.
+
+
+## L2315 — Verify normalized Pattern transform regression input (2026-12-20)
+
+- Tightened the L2312 fixture edit to the named test function so its objectBoundingBox translation is explicitly `translate(0.125 0)` (8-unit target width → one user unit).
+- This supersedes the earlier L2314 bookkeeping entry, whose broad replacement did not modify the intended test fixture.
+- Exact-HEAD CI remains pending.
