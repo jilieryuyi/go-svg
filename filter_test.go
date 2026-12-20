@@ -55617,7 +55617,7 @@ func TestConvolveMatrixKernelUnitLengthLatticeFractionalBounds(t *testing.T) {
 			transform: identity(),
 			kernelX:   1,
 			kernelY:   1,
-			want:      image.Rect(-7, 5, 4, 13),
+			want:      image.Rect(0, 0, 11, 8),
 		},
 	}
 	for _, tc := range tests {

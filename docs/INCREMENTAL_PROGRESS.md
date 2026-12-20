@@ -4287,3 +4287,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - This closes a source-level test-authoring gap around floor/ceil boundary rounding; it does not establish runtime correctness until the Go test suite executes.
 - **Status:** authored; gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. No conformance percentage change.
 - **Next:** run focused KUL tests on CI, then compare edge pixels and fractional translations against independent renderers.
+
+
+## L2296 — Correct KUL identity-grid expected bounds (2026-12-20)
+
+- Re-evaluated the lattice constructor's pixel-center anchoring: for an identity transform and a raster rectangle with non-zero origin, the lattice coordinate origin is anchored at the first raster pixel center, so the expected lattice bounds are `image.Rect(0, 0, width, height)`, not the original raster coordinates.
+- Corrected the identity-grid case in `TestConvolveMatrixKernelUnitLengthLatticeFractionalBounds` to expect `image.Rect(0, 0, 11, 8)` for the 11-by-8 raster.
+- This is a test expectation correction based on the constructor's affine mapping; runtime verification is still pending.
