@@ -250,9 +250,13 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundAlpha(t *testing.T) {
 	if got := dst.RGBAAt(4, 1).A; got != 192 {
 		t.Fatalf("alpha inside composed transformed region = %d, want 192", got)
 	}
+	// The first half-opacity green rectangle is still painted outside the
+	// enable-background capture region because the nested viewport explicitly
+	// uses overflow="visible". Only the filtered red contribution must be
+	// absent there, leaving the green backdrop's alpha at 128.
 	for _, point := range [][2]int{{2, 3}, {4, 3}} {
-		if got := dst.RGBAAt(point[0], point[1]).A; got != 0 {
-			t.Errorf("alpha outside composed transformed region (%d,%d) = %d, want 0", point[0], point[1], got)
+		if got := dst.RGBAAt(point[0], point[1]).A; got != 128 {
+			t.Errorf("alpha outside composed transformed BackgroundAlpha region (%d,%d) = %d, want 128 from the unfiltered green rectangle only", point[0], point[1], got)
 		}
 	}
 }

@@ -705,3 +705,8 @@ Last updated: 2026-12-20
 
 - Expanded the existing shared-length regression test in `marker_test.go` to cover px, in, cm, mm, pt, pc and invalid-input fallback. The physical-unit cases normalize to 96 CSS px; this protects against future integer-division regressions and fallback changes.
 - Test commit: `a73c686c0acc3cb50b0bf236a78162f2a1a735d1`. Await exact-HEAD CI; this is test coverage, not a claim of full SVG length grammar coverage.
+
+
+## 2026-12-21 — BackgroundAlpha transformed-region assertion correction
+
+- Re-read the exact failing assertion in `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha`. The nested SVG explicitly sets `overflow="visible"`, and the unfiltered half-opacity green rectangle covers the sampled points after the affine transform. Therefore total destination alpha outside the BackgroundAlpha capture region is 128, not 0; only the filtered red contribution must be absent. Updated the existing test to assert the surviving green contribution. This corrects a test expectation, not renderer behavior, and does not close the BackgroundAlpha protocol area.
