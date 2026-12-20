@@ -6,6 +6,15 @@ This is the active validation gate for the SVG conformance work. It supplements
 `SVG_CONFORMANCE_PLAN.md` and `SVG_PROTOCOL_COVERAGE.md`; it does not change
 the conformance denominator or mark any feature accepted.
 
+## Latest evidence snapshot (2026-12-20)
+
+- Current inspected main HEAD: 4b30812a47da2a8c29be8a890249bc320f117d7e; branch inventory contains only main.
+- Latest run #18387 (50617610592) targets that exact HEAD but remains pending with no jobs. Run #18377 (50617203770, f31330c) remains in_progress; its test step has not exposed downloadable logs.
+- Run #18376 (50616998461, commit 198ed6537de9b0f23ec8213599430f9678355578) completed with go test ./... failing (877 --- FAIL records including nested subtests) and go vet ./... succeeding. Its diagnostics artifact was uploaded. This is older-commit evidence, not a result for current HEAD.
+- Run #18376 exposed 117 explicit clipPath child-rejection diagnostics in clip_test.go: 108 for nested svg and 9 for g. SVG 1.1 Second Edition §14.3.5 lists path, text, basic shapes and direct use references as clipPath content; g and nested svg are outside that content model. Do not relax the SVG 1.1 whitelist merely to satisfy tests that expect these extensions. First classify those cases as either intentionally supported non-SVG-1.1 extensions with separate expectations, or invalid-SVG negative tests that should assert the specified error. Preserve positive SVG 1.1 coverage and do not silently delete or skip tests.
+- The same older run exposed a BackgroundAlpha nested-accumulate pixel mismatch (got 32, want 96) and foreignObject layout failures. Later commits on current main address some foreignObject fixture/layout issues, but exact-current-HEAD CI evidence is still unavailable.
+- Because #18376 predates current HEAD and #18387 has no jobs yet, none of these results establishes current-HEAD test status.
+
 ## Current baseline
 
 - Branch: `main` only.
@@ -51,6 +60,7 @@ the conformance denominator or mark any feature accepted.
 | CI-4 | Repair geometry/stroke bounds and embedded SVG data-URI validation regressions in their existing module test files | Blocked by CI-1 | 0% |
 | CI-5 | Run `go test ./...`, `go vet ./...`, and relevant race/budget tests on the exact main HEAD | Pending | 0% |
 | CI-6 | Resume SVG 1.1 clause-by-clause coverage and independent-renderer comparisons | Pending | 0% |
+| CI-7 | Reconcile ClipPath tests with SVG 1.1 §14.3.5; isolate optional extension behavior without weakening conformance tests | In progress | 0% |
 
 ## Failure clusters observed
 
