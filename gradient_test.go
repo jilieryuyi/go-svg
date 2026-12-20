@@ -3701,8 +3701,8 @@ func TestCSSIdentifierEscapeCodePointBoundaries(t *testing.T) {
 		{name: "null scalar replacement", raw: "--x\\0y", want: "--x\uFFFDy", ok: true},
 		{name: "surrogate replacement", raw: "--x\\d800y", want: "--x\uFFFDy", ok: true},
 		{name: "out of range replacement", raw: "--x\\110000y", want: "--x\uFFFDy", ok: true},
-		{name: "escaped newline is invalid", raw: "--x\\\ny", ok: false},
-		{name: "escaped carriage return is invalid", raw: "--x\\\ry", ok: false},
+		{name: "escaped newline is invalid", raw: "--x\\ny", ok: false},
+		{name: "escaped carriage return is invalid", raw: "--x\\ry", ok: false},
 		{name: "escaped form feed is invalid", raw: "--x\\\fy", ok: false},
 		{name: "trailing backslash is invalid", raw: "--x\\", ok: false},
 	} {
@@ -6041,13 +6041,13 @@ func TestGradientHrefUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
 // SVG numeric tokens use XML whitespace only. The generic CSS length helper
 // trims Unicode whitespace, so gradient parsing must reject NBSP at token edges.
 func TestUserSpaceGradientLengthsUseSVGWhitespaceAndNumericGrammar(t *testing.T) {
-	const nbsp = "\\u00a0"
+	const nbsp = string(rune(0x00a0))
 	for _, tc := range []struct {
 		name string
 		raw  string
 		want float64
 	}{
-		{name: "XML whitespace percentage", raw: " \\t50%\\r\\n", want: 0.5},
+		{name: "XML whitespace percentage", raw: " \t50%\r\n", want: 0.5},
 		{name: "NBSP prefix percentage", raw: nbsp + "50%", want: -7},
 		{name: "NBSP suffix percentage", raw: "50%" + nbsp, want: -7},
 		{name: "NBSP prefix number", raw: nbsp + "2", want: -7},
@@ -6056,7 +6056,7 @@ func TestUserSpaceGradientLengthsUseSVGWhitespaceAndNumericGrammar(t *testing.T)
 		{name: "whitespace between number and unit", raw: "2 px", want: -7},
 		{name: "absolute pixel length", raw: "2px", want: 2},
 		{name: "absolute inch length", raw: "1in", want: 96},
-		{name: "XML whitespace around length", raw: " \\t1cm\\r\\n", want: 96 / 2.54},
+		{name: "XML whitespace around length", raw: " \t1cm\r\n", want: 96 / 2.54},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := parseGradientLength(tc.raw, -7, "userSpaceOnUse", 16, 8); math.Abs(got-tc.want) > 1e-12 {
