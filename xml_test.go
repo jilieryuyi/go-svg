@@ -1691,3 +1691,34 @@ func TestParseSVGRejectsMalformedUTF16AndEncodingMismatch(t *testing.T) {
 		})
 	}
 }
+
+
+// XML 1.0 forbids numeric references to surrogate code points and noncharacters.
+func TestParseSVGRejectsInvalidXMLNumericCharacterReferences(t *testing.T) {
+	for _, source := range []string{
+		`<svg id="&#xD800;"/>`,
+		`<svg id="&#xDFFF;"/>`,
+		`<svg id="&#55296;"/>`,
+		`<svg id="&#x110000;"/>`,
+		`<svg id="&#xFFFE;"/>`,
+		`<svg>&#xFFFF;</svg>`,
+	} {
+		t.Run(source, func(t *testing.T) {
+			if _, err := parseSVG(strings.NewReader(source)); err == nil {
+				t.Fatalf("parseSVG() accepted forbidden numeric character reference in %q", source)
+			}
+		})
+	}
+}
+
+func TestParseSVGAcceptsValidXMLNumericCharacterReferences(t *testing.T) {
+	for _, tc := range []struct{ source, want string }{
+		{`<svg id="&#x9;"/>`, "\t"},
+		{`<svg id="&#x20;"/>`, " "},
+		{`<svg id="&#x1F600;"/>`, "😀"},
+	} {
+		root, err := parseSVG(strings.NewReader(tc.source))
+		if err != nil { t.Fatalf("parseSVG(%q) error = %v", tc.source, err) }
+		if got := root.attrs["id"]; got != tc.want { t.Errorf("id = %q, want %q", got, tc.want) }
+	}
+}

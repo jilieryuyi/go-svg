@@ -2758,6 +2758,52 @@ func validateXMLInputEncoding(declaration []byte, detected string) error {
 	return nil
 }
 
+// xmlNumericReferenceReader validates XML character references before encoding/xml
+// converts them to runes. The standard decoder replaces surrogate references
+// with U+FFFD, which would otherwise hide malformed XML from token validation.
+type xmlNumericReferenceReader struct {
+	reader *bufio.Reader
+	pending []byte
+	err error
+}
+
+func (r *xmlNumericReferenceReader) Read(p []byte) (int, error) {
+	if len(p) == 0 { return 0, nil }
+	for len(r.pending) < len(p) && r.err == nil {
+		b, err := r.reader.ReadByte()
+		if err != nil { r.err = err; break }
+		r.pending = append(r.pending, b)
+		if b != '&' { continue }
+		next, err := r.reader.ReadByte()
+		if err != nil { r.err = err; break }
+		r.pending = append(r.pending, next)
+		if next != '#' { continue }
+		start := len(r.pending)-2
+		for len(r.pending)-start < 24 {
+			v, readErr := r.reader.ReadByte()
+			if readErr != nil { r.err = readErr; break }
+			r.pending = append(r.pending, v)
+			if v == ';' {
+				body := string(r.pending[start+2:len(r.pending)-1])
+				base := 10
+				if len(body) > 0 && (body[0] == 'x' || body[0] == 'X') { base, body = 16, body[1:] }
+				if body != "" {
+					if value, parseErr := strconv.ParseUint(body, base, 32); parseErr == nil {
+						if value > 0x10FFFF || !isValidXML10String(string(rune(value))) {
+							r.err = fmt.Errorf("invalid XML character reference %q", string(r.pending[start:]))
+						}
+					}
+				}
+				break
+			}
+		}
+	}
+	n := copy(p, r.pending)
+	r.pending = r.pending[n:]
+	if n > 0 { return n, nil }
+	return 0, r.err
+}
+
 func parseSVG(r io.Reader) (*svgNode,error) {
 	input := bufio.NewReader(r)
 	inputEncoding := "UTF-8"
@@ -2784,6 +2830,7 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 			_, _ = input.Discard(3)
 		}
 	}
+	input = bufio.NewReader(&xmlNumericReferenceReader{reader: input})
 	dec:=xml.NewDecoder(input)
 	// The UTF-16 stream has already been decoded to UTF-8 above. encoding/xml
 	// still consults CharsetReader for a UTF-16 declaration, so pass through
