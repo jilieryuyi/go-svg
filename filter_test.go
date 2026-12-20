@@ -56118,10 +56118,12 @@ func TestSVGFilterConvolveMatrixAlphaBiasIndependentOfSourceAlpha(t *testing.T) 
 // preserve the constant paint over the primitive/filter region.
 func TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs(t *testing.T) {
 	for _, tc := range []struct {
-		name, paint, fill, stroke, want string
+ 		name, paint, fill, stroke, opacityAttr, want string
+		alpha uint8
 	}{
-		{name: "fill", paint: "FillPaint", fill: "red", want: "red"},
-		{name: "stroke", paint: "StrokePaint", fill: "none", stroke: "blue", want: "blue"},
+		{name: "fill", paint: "FillPaint", fill: "red", want: "red", alpha: 255},
+		{name: "fill-opacity", paint: "FillPaint", fill: "red", opacityAttr: `fill-opacity="0.5"`, want: "red", alpha: 128},
+		{name: "stroke", paint: "StrokePaint", fill: "none", stroke: "blue", want: "blue", alpha: 255},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
@@ -56130,7 +56132,7 @@ func TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs(t *testing.T) {
 					color-interpolation-filters="sRGB">
 					<feMorphology in="` + tc.paint + `" operator="erode" radius="1"/>
 				</filter></defs>
-				<rect x="4" y="4" width="2" height="2" fill="` + tc.fill + `" stroke="` + tc.stroke + `"
+				<rect x="4" y="4" width="2" height="2" fill="` + tc.fill + `" stroke="` + tc.stroke + `" ` + tc.opacityAttr + `
 					stroke-width="1" filter="url(#infinite-paint)"/>
 			</svg>`)
 			img, err := Render(source, Options{Width: 12, Height: 12})
@@ -56143,6 +56145,9 @@ func TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs(t *testing.T) {
 					if got.A == 0 {
 						t.Errorf("infinite %s pixel (%d,%d) = %#v, want %s paint across filter region", tc.paint, x, y, got, tc.want)
 						continue
+					}
+					if delta := int(got.A) - int(tc.alpha); delta < -2 || delta > 2 {
+						t.Errorf("infinite %s alpha at (%d,%d) = %d, want %d", tc.paint, x, y, got.A, tc.alpha)
 					}
 					if tc.want == "red" && (got.R < 240 || got.G > 12 || got.B > 12) {
 						t.Errorf("infinite FillPaint pixel (%d,%d) = %#v, want red", x, y, got)
