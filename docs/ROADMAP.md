@@ -363,3 +363,10 @@
 - Added tree-level and public-Render tests in the existing `reference_test.go` for nested relative base resolution, standalone relative bases, invalid whitespace, same-document `<use>` resolution, and fail-closed behavior when `xml:base` points to another resource.
 - This increment adds regression source only; no local execution, CI pass, or independent-renderer result is claimed. The exact-main CI gate remains open.
 - External resource fetching remains deliberately unsupported. Do not implement a loader until its scheme/origin/redirect policy, recursion limits, byte and decompression budgets, and failure semantics are specified.
+
+## L2351 — feImage relative XML Base identity cases (2026-12-20)
+
+- Extended the existing `TestSVGFilterFeImageUsesDocumentURIIdentity` table in `feimage_reference_target_type_test.go`; no new test file was created.
+- Added a relative `xml:base="drawing.svg"` case that must resolve `#target` to the current document, and a relative `xml:base="assets/"` case that must reject the same fragment as belonging to another resource.
+- This closes an end-to-end consumer gap beyond the generic URI helper and the prior absolute-XML-Base case. Tests are authored only; no local execution or CI pass is claimed.
+- Exact-main CI is still required before acceptance. External resource fetching remains disabled.

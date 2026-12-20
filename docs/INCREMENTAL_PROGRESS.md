@@ -276,3 +276,9 @@
 - Added five focused cases to existing `reference_test.go`: nested absolute-base resolution, relative-only base inheritance, invalid XML Base whitespace, same-document `<use>` with `Options.BaseURI`, and external-base fragment isolation.
 - Tests are authored, not executed. Current exact-head Actions status remains pending with no jobs; no SVG protocol coverage percentage or acceptance state is advanced.
 - Next: inspect exact-head CI when jobs start; repair concrete failures, then validate the URI behavior against SVG 1.1 / XML Base clauses and an independent implementation.
+
+## L2351 — feImage relative XML Base regression cases (2026-12-20)
+
+- Added two cases to the existing feImage document-identity table: relative XML Base resolving to the current document, and relative XML Base changing resource identity.
+- Kept tests grouped in `feimage_reference_target_type_test.go`; no extra file.
+- Test source is not yet executed. Do not advance SVG protocol coverage or acceptance percentages until exact-head CI and independent checks are available.

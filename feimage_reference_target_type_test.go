@@ -432,6 +432,19 @@ func TestSVGFilterFeImageUsesDocumentURIIdentity(t *testing.T) {
 			baseURI: "https://example.test/drawing.svg",
 		},
 		{
+			name: "relative XML Base resolves to current document",
+			rootAttrs: ` xml:base="drawing.svg"`,
+			href: "#target",
+			baseURI: "https://example.test/drawing.svg",
+		},
+		{
+			name: "relative XML Base changes document identity",
+			rootAttrs: ` xml:base="assets/"`,
+			href: "#target",
+			baseURI: "https://example.test/drawing.svg",
+			wantError: true,
+		},
+		{
 			name: "fragment resolved against external XML Base",
 			rootAttrs: ` xml:base="https://cdn.example.test/sprite.svg"`,
 			href: "#target",
