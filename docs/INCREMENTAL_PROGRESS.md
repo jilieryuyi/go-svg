@@ -1159,3 +1159,16 @@
 - No production SVG behavior was changed in this checkpoint. The concrete BackgroundAlpha failures remain separate work items: alpha-only sampling/output, temporary-pixel allocation/lifetime, and post-filter mask exclusion. Keep regressions consolidated in the existing module test files and preserve all strict assertions.
 - **Next:** recheck whether the workflow change creates an exact-HEAD run and whether it begins execution. If it does, inspect the exact-SHA diagnostics; if it remains queued, treat runner scheduling as an external blocker and continue code-level root-cause isolation without claiming test success.
 
+
+
+
+## L2492 — Correct premultiplied RGBA expectations in backdrop mask regressions (2026-12-21)
+
+- Rechecked the old Run #18624 log and traced `TestBackgroundAlphaRegionWithIndependentPostFilterMask` to its exact assertion. The renderer produced `color.RGBA{R:128, A:128}` for an unchanged 50%-opacity red SVG fill, while the test expected `color.RGBA{R:255, A:128}`.
+- `image.RGBA` stores premultiplied color channels. A half-opacity pure-red pixel is represented as R=128, A=128 in the raster, not R=255, A=128. The prior expected value was an invalid premultiplied pixel and falsely reported unchanged backdrop pixels as modified.
+- Corrected eight rendered-output expectations in the existing `background_test.go` to the premultiplied representation. No test was deleted, skipped, weakened, or moved to a new file; the checks still require exact preservation of the prior backdrop outside the filter-region/mask/clip intersection.
+- Commit: `501372f7c8c77b299eb52ac78c42c5c72f4b712f` (`test: assert premultiplied half-alpha red pixels`).
+- Exact-HEAD Actions Run #18637 (`50694374389`) exists but remains `queued`; no tests have executed on this SHA, so the correction is evidence-based but not yet CI-verified.
+- This resolves a false-positive assertion class only. It does not explain or fix the independent BackgroundAlpha output-alpha=0, temporary-budget, or retry/publication failures. Those remain open and must be debugged separately.
+- **Next:** wait for Run #18637 to execute; inspect whether the corrected mask/clip fixtures pass, then isolate the alpha=0 path and allocation accounting. Do not count any test or protocol clause as complete before exact-SHA verification.
+
