@@ -1071,3 +1071,11 @@
 - Restored the complete tracked project tree from its verified parent tree `320d154c776394c817f918d97d63db5c650b1972`, while retaining the latest `docs/ROADMAP.md` and `docs/INCREMENTAL_PROGRESS.md` blobs. Recovery commit: `15be2844228f7b3ebb34863fa27af2d53cd48052`, pushed to `main` with an expected-HEAD lease.
 - Verified the restored tree contains 150 entries, including Go source/tests, `.github/workflows/go.yml`, README and LICENSE. GitHub Actions Run #18520 targets the recovery HEAD and is queued; exact-HEAD validation is not yet complete.
 - The prior Run #18519 (`7452039`) remains Test FAIL / Vet PASS, with 3,818 failure headings. Do not mistake tree restoration for a test pass. Resume by obtaining Run #18520 results, then fix the first isolated failing cluster and keep tests grouped in existing module files.
+
+
+## L2440 — XML numeric character reference validation (2026-12-21)
+
+- Fixed the XML 1.0 conformance gap where Go `encoding/xml` silently replaced surrogate numeric references (for example `&#xD800;`) with U+FFFD before the existing token-level character validation could inspect them.
+- Added a bounded-lookahead streaming reader in `engine.go` that validates numeric character references before passing decoded UTF-8 to `encoding/xml`. Invalid XML 1.0 code points are rejected; valid tab, space and supplementary-plane references remain accepted.
+- Added grouped regression tests in the existing `xml_test.go` for surrogate, out-of-range, BMP noncharacter rejection and valid reference acceptance. No new test file was created.
+- Commit: `e1a8152fae109aff9d4397d238e35e9d93fa90db` on `main`. Local test execution is not available in this session; exact-HEAD GitHub Actions has not yet reported a result. Coverage percentages remain unchanged pending CI and broader conformance verification.

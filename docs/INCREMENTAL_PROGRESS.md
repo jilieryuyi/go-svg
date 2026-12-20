@@ -792,3 +792,10 @@
 - Recovered the complete project tree deleted by `8dcdb81` by basing a new tree on its verified parent commit and overlaying the latest roadmap/progress document blobs. Recovery commit `15be2844228f7b3ebb34863fa27af2d53cd48052` is now `main`.
 - Confirmed source, tests, README, LICENSE and `.github/workflows/go.yml` are present again (150 tracked tree entries). Actions Run #18520 is queued for this exact HEAD; no pass is claimed.
 - The immediately preceding code/test validation Run #18519 (`7452039`) had Test FAIL / Vet PASS. Continue with exact-head CI triage; keep protocol coverage frozen until failures are fixed and verified.
+
+
+## L2440 — XML numeric character reference validation (2026-12-21)
+
+- Implemented pre-decoder streaming validation for XML numeric character references in `engine.go`, preventing `encoding/xml` from masking invalid surrogate references as U+FFFD.
+- Added regression cases to existing `xml_test.go` for surrogate values, values above U+10FFFF, BMP noncharacters, and valid tab/space/supplementary code points. Kept tests grouped in the existing XML test file.
+- Commit `e1a8152fae109aff9d4397d238e35e9d93fa90db` pushed to `main`. No CI pass or coverage increase claimed until exact-HEAD workflow completes.
