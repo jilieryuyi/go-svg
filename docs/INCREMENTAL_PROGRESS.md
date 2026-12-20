@@ -145,3 +145,12 @@
 - Source commits: `13b70f9b` (initial implementation) and `67fa7c39` (correct Go string escape set).
 - **Status:** source and regression committed on `main`; exact-HEAD CI has not yet executed. gofmt, focused/full tests, Vet, and independent renderer comparison remain unverified. GRA-009 remains authored-unverified; no global coverage percentage is advanced.
 - **Next:** verify the exact HEAD through Actions; then continue GRA-009 invalid numeric/unit matrix and SVG 1.1/SVG 2 radial profile boundary audit.
+
+
+## URI whitespace context follow-up (2026-12-20)
+
+- Extended the whitespace audit beyond Gradient coordinate tokens: the shared URI-reference classifier previously applied Unicode-aware trimming, which could turn an invalid NBSP-prefixed SVG href into a valid local fragment.
+- XML URI attributes now trim only XML whitespace (space, tab, CR, LF). CSS url() targets are passed to URI classification without silently trimming quoted content; URL-only trailing CSS whitespace is handled using CSS whitespace characters.
+- Removed the extra broad trim from Gradient href inheritance. Added grouped regressions to the existing reference_test.go; no new test file.
+- Commits: ce164174 (implementation), 705c9d05 (regression literal correction), plus the current test expectation correction.
+- **Status:** implementation and tests authored on main; exact-HEAD CI, gofmt, focused/full tests, Vet, and independent renderer checks remain unverified. No SVG coverage percentage is advanced.

@@ -1144,7 +1144,7 @@ func TestSVGReferenceWhitespaceContexts(t *testing.T) {
 	if got := svgNodeLocalFragmentReference(root.children[0].children[0], " \t#base\r\n"); got != "base" {
 		t.Fatalf("XML-whitespace-wrapped URI reference = %q, want base", got)
 	}
-	if got := svgNodeCSSURLPaintReference(root, `url("#base ")`); got != "base " {
-		t.Fatalf("quoted CSS URL whitespace was trimmed: %q", got)
+	if got := svgNodeCSSURLPaintReference(root, `url("#base ")`); got != "" {
+		t.Fatalf("quoted CSS URL containing invalid URI whitespace resolved unexpectedly: %q", got)
 	}
 }

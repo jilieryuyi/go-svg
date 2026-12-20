@@ -223,3 +223,11 @@
 - Regression cases are grouped in the existing `gradient_test.go`; no additional test file.
 - **Status:** implementation and test authored; CI execution and independent renderer evidence pending. Do not advance conformance percentages until verified.
 - **Next:** execute exact-HEAD CI, then finish the coordinate invalid-value and radial edition-profile matrices.
+
+
+### L2334 — Preserve URI whitespace by syntax context
+
+- The shared URI classifier no longer strips arbitrary Unicode whitespace. SVG URI attributes trim only XML whitespace; CSS URL tokens preserve quoted content and use CSS whitespace only when validating the remainder after url().
+- Gradient href inheritance no longer performs an extra Unicode-aware trim before URI classification.
+- Regression coverage is grouped in the existing reference_test.go; no new test file.
+- **Status:** implementation and regression authored; exact-HEAD CI and runtime verification pending. GRA-009 remains unverified; no protocol coverage percentage is advanced.
