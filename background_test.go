@@ -138,11 +138,14 @@ func TestBackgroundAlphaCompositeInMultipliesSourceAndBackdropAlpha(t *testing.T
 
 	for x := 0; x < 2; x++ {
 		got := dst.RGBAAt(x, 0)
-		if got.A < 62 || got.A > 66 {
-			t.Errorf("pixel (%d,0) alpha = %d, want approximately 64 from 0.5 source alpha × 0.5 backdrop alpha", x, got.A)
+		// The filter result has alpha 0.25 (128 source alpha × 0.5
+		// backdrop alpha). It is then composited over the existing 0.5-alpha
+		// red backdrop, so the final pixel alpha is 0.625 (160), not 64.
+		if got.A < 158 || got.A > 162 {
+			t.Errorf("pixel (%d,0) alpha = %d, want approximately 160 after compositing filtered alpha 64 over backdrop alpha 128", x, got.A)
 		}
-		if got.B <= got.R {
-			t.Errorf("pixel (%d,0) = %#v, want blue filtered source contribution", x, got)
+		if got.B < 62 || got.B > 66 || got.R < 94 || got.R > 98 {
+			t.Errorf("pixel (%d,0) = %#v, want red backdrop 96 and blue filtered contribution 64", x, got)
 		}
 	}
 }
