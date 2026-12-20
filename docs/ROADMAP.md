@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 编译错误修复中**：Run #18327（ID `50612190214`，代码提交 `5dd8b452cecd642718022d36a131f00b89e2b79c`）失败。诊断 artifact 显示 `filter_test.go` 仍有 Render 参数类型、baseline 注释吞行及 Filter region helper API 漂移问题。已在后续 main 提交 `d5c36aaeb65548357f662f33e2f4011e1f376c2d`、`9b4d47bcffb6d6fafe80438a80c608586d9c09c1` 修正首批调用点；后续精确 HEAD 的 CI 尚未取得结果，不能标记通过。
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新修复等待 CI**：Run #18329（ID `50612444239`，提交 `9b4d47bcffb6d6fafe80438a80c608586d9c09c1`）仍因 baseline 注释、1 处 helper 调用和 turbulence 测试常量转换编译失败。已在 `033812be6fc4a3ffa4b55fc8426acf74215610da` 修复这些诊断项；Run #18331（ID `50612600929`）正在该精确代码提交上执行，Test in_progress，Vet pending。
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -660,3 +660,11 @@
 - 已提交 `d5c36aaeb65548357f662f33e2f4011e1f376c2d`：修正两处 Render 输入类型、baseline 注释及首批 helper 调用。
 - 已提交 `9b4d47bcffb6d6fafe80438a80c608586d9c09c1`：修正另外三处 Filter region 测试调用签名。
 - **状态：P0 仍未通过。** 后续两个提交尚未获得可验证的 Actions 结果；本轮不把源码修复视为测试通过。继续以新一轮诊断中的首个错误为准，逐批修复，不扩张测试文件数量。
+
+
+## L2389 — 修复 Run #18329 暴露的 Filter 测试编译错误（2026-12-20）
+
+- Run #18329（ID `50612444239`）诊断 artifact：`baseline` 声明仍位于含字面 `\\n` 的注释行；一处 `svgFilterPrimitiveRegion` 调用少传 `defaultRegion`；turbulence stitch 测试将非整数常量 `8.5` / `12.5` 直接转换为 `int`。
+- 已在 `filter_test.go` 统一修复：拆开注释与 baseline 声明；为该测试调用补充 viewport default region；以 `int(math.Floor(value+0.5))` 进行最近整数周期取整。
+- 提交：`033812be6fc4a3ffa4b55fc8426acf74215610da`。
+- Run #18331（ID `50612600929`）对应上述精确源码提交；本次记录时 `Test` 正在执行，`Vet` 尚 pending。**不得据此宣称 P0 通过。**
