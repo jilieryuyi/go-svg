@@ -601,7 +601,7 @@ func TestPaintInitialAndInheritKeywords(t *testing.T) {
 	initial:=color.NRGBAModel.Convert(img.At(15,5)).(color.NRGBA)
 	unset:=color.NRGBAModel.Convert(img.At(25,5)).(color.NRGBA)
 	if inherited.G<150||inherited.R>20 {t.Fatalf("fill:inherit should preserve parent paint: %#v",inherited)}
-	if initial.R<240||initial.G>15||initial.B>15 {t.Fatalf("fill:initial should use initial black paint: %#v",initial)}
+	if initial.R>15||initial.G>15||initial.B>15 {t.Fatalf("fill:initial should use initial black paint: %#v",initial)}
 	if unset.G<150||unset.R>20 {t.Fatalf("fill:unset should inherit parent paint: %#v",unset)}
 }
 
@@ -746,7 +746,7 @@ func TestColorCustomPropertyComputedValueCascade(t *testing.T) {
 // matrix. These assertions exercise the existing styleFor path directly; they
 // are source-level regressions until executed in a Go environment.
 func TestSVGPresentationPropertiesInheritComputedValues(t *testing.T) {
-	parentNode := &svgNode{name: "g", attrs: map[string]string{
+	parentNode := &svgNode{namespaceURI: "http://www.w3.org/2000/svg", name: "g", attrs: map[string]string{
 		"fill": "#123456",
 		"stroke": "#abcdef",
 		"color": "#804020",
@@ -772,7 +772,7 @@ func TestSVGPresentationPropertiesInheritComputedValues(t *testing.T) {
 		lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16,
 	}
 	parent := styleFor(parentNode, base)
-	child := styleFor(&svgNode{name: "rect", attrs: map[string]string{}}, parent)
+	child := styleFor(&svgNode{namespaceURI: "http://www.w3.org/2000/svg", name: "rect", attrs: map[string]string{}}, parent)
 
 	if got := color.NRGBAModel.Convert(child.fill).(color.NRGBA); got != (color.NRGBA{R: 0x12, G: 0x34, B: 0x56, A: 0xff}) {
 		t.Errorf("inherited fill = %#v", got)
