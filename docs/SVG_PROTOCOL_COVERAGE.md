@@ -16074,3 +16074,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Corrected image sizing argument/preserveAspectRatio state, missing `strconv` import, marker node identifier, and unused filter `mime` import based on observed CI compiler diagnostics.
 - Await exact-head CI before marking build or tests successful; no protocol coverage percentage change.
+
+
+## 2026-12-20 — Run #18421 CI failure audit and coverage freeze
+
+- Exact code HEAD `42b11cdef2396fe123f9872647f7fb2ba292f99d` (Run #18421 / `50626261339`) failed `go test ./...` after 64.993 seconds; `go vet ./...` passed. The diagnostic log reports multiple independent failure groups across Filter input dependency planning and built-in source identity, feImage reference/error propagation, CSS custom identifiers, ClipPath/viewport geometry, Pattern/Gradient sampling, Lighting/ConvolveMatrix, and transform overflow checks.
+- The terminal panic in `TestLinearGradientSampleAvoidsSquaredLengthOverflowAndUnderflow` was traced to a directly constructed test gradient whose `transform` field was left as the zero-value singular matrix. The test fixture now explicitly supplies `identity()` in `gradient_test.go` (commit `a797b361015a3347ccc614468bc0313fbbcaed3c`). This is a test-fixture correction only; it does not prove the production behavior or any other failure group.
+- Documentation/plan commit `e68f3bf5c724f20b4f26aec35728cba776b485d1` records the exact CI result and the next validation gate. The latest main HEAD must be rerun before classifying the fixture repair.
+- **Evidence state:** Run #18421 is Test FAIL / Vet PASS. SVG 1.1 and SVG 2 clause acceptance and verified coverage percentages remain unchanged. Do not infer 100% protocol coverage from authored tests or unexecuted fixes.
