@@ -8306,7 +8306,7 @@ func TestDrawSVGImageAlignmentGridNestedClipIntersectionMatchesSingleClip(t *tes
 	href := embeddedAlignmentGridPNG(t)
 	const start = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
 		<defs>`
-	const body = `</defs>
+	body := `</defs>
 		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#outer-grid-clip)">
 			<g clip-path="url(#inner-grid-clip)">
 				<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
@@ -8372,7 +8372,7 @@ func TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxOuterClipIntersectionMa
 	href := embeddedAlignmentGridPNG(t)
 	const start = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
 		<defs>`
-	const body = `</defs>
+	body := `</defs>
 		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#outer-grid-clip)">
 			<g clip-path="url(#inner-grid-clip)">
 				<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
@@ -8437,7 +8437,7 @@ func TestDrawSVGImageAlignmentGridNestedEllipseClipIntersectionMatchesSingleClip
 	href := embeddedAlignmentGridPNG(t)
 	const start = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
 		<defs>`
-	const body = `</defs>
+	body := `</defs>
 		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#outer-grid-clip)">
 			<g clip-path="url(#inner-grid-clip)">
 				<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
@@ -8501,7 +8501,7 @@ func TestDrawSVGImageAlignmentGridNestedObjectBoundingBoxEllipseClipIntersection
 	href := embeddedAlignmentGridPNG(t)
 	const start = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
 		<defs>`
-	const body = `</defs>
+	body := `</defs>
 		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#outer-grid-clip)">
 			<g clip-path="url(#inner-grid-clip)">
 				<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
@@ -8565,7 +8565,7 @@ func TestDrawSVGImageAlignmentGridNestedOffsetEllipseClipIntersection(t *testing
 	href := embeddedAlignmentGridPNG(t)
 	const start = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
 		<defs>`
-	const body = `</defs>
+	body := `</defs>
 		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#outer-grid-clip)">
 			<g clip-path="url(#inner-grid-clip)">
 				<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
