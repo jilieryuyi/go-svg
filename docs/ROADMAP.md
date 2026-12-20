@@ -304,3 +304,11 @@
 - Kept NBSP in the rejection matrix and removed the contradictory acceptance entries. Pattern XML whitespace remains exactly space, tab, carriage return, and line feed; no parser behavior was broadened.
 - Status: test-only correction committed on main; gofmt, test execution, Vet, and exact-HEAD CI pending. No conformance percentage advanced.
 - Next: continue Pattern viewBox numeric grammar and edge-case audit, then validate through Actions.
+
+
+## L2343 — Align Pattern preserveAspectRatio tests with initial-value fallback (2026-12-20)
+
+- Rechecked SVG 2 §8.7 and the actual parser behavior. Invalid align/mode tokens and legacy `defer` prefixes are invalid attribute values and resolve to the initial `xMidYMid meet`; they do not make the Pattern transform itself invalid.
+- Corrected the existing grammar matrix, which incorrectly expected the transform call to fail for unknown alignment, unknown mode, and case-mismatched keywords. Renamed legacy `defer` cases to explicitly assert fallback semantics.
+- No production change and no new test file. This is a test expectation correction; no coverage percentage increase.
+- Status: committed on `main`; gofmt, focused/full tests, Vet, and exact-HEAD CI pending.
