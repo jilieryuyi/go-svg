@@ -1239,3 +1239,11 @@
 - Historical Run #18623 (`50692197943`) confirms distinct prior symptoms: BackgroundAlpha zero-alpha output, allocation-budget expectations returning nil, and independent post-filter mask/background-region intersection mismatches; its Vet passed but Test failed. Do not project this result onto current HEAD.
 - Current source review located the two Alpha materialization paths in `filter.go` and their common pixel reservation allocator in `engine.go`. No concrete current-source root cause has been proven; no assertion or protocol percentage was changed.
 - Next action: when runner diagnostics become available, reproduce alpha-first and image-first BackgroundAlpha lookups with the same filterRes/device bounds; record actual live surface reservations before every expected failure. Keep cases in `background_test.go`, preserve strict pixel assertions, and continue separate SVG protocol tasks while CI remains queued.
+
+
+## L2501 — Gradient numeric suffix adjacency (2026-12-21)
+
+- Fixed gradient percentage parsing to reject whitespace between the SVG number and % suffix. Font-relative em/ex coordinates now use the SVG number grammar and require adjacent suffixes instead of accepting Go floating-point syntax or separated units.
+- Added TestGradientNumericSuffixMustBeAdjacent to existing gradient_test.go; no new test file. Covers valid percentages and em/ex, whitespace-separated suffixes and hexadecimal float rejection.
+- Implementation: f899ac9e52324875b0ef42e6430a5f46f3bb1533; regression: 2d54e5dfdefada96ca92c0f28b49fabd74337223. Exact-head push workflow lookup returned no run at inspection time. Focused tests, gofmt, go test ./..., go vet ./... and independent renderer verification remain pending. No verified coverage increase.
+- P2 remains in progress; continue gradient coordinate grammar and edition boundary audit. P0 and P3 remain open; historical failures require runnable diagnostics. CI failure or queueing does not block independent development.
