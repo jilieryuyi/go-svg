@@ -22406,11 +22406,11 @@ func TestSVGFilterLightingComposedTransformsMatchEquivalentMatrix(t *testing.T) 
 			</svg>`
 			nested = strings.ReplaceAll(nested, "PRIMITIVE", primitiveTag)
 			flat = strings.ReplaceAll(flat, "PRIMITIVE", primitiveTag)
-			gotNested, err := Render(nested, Options{Width: 20, Height: 16})
+			gotNested, err := Render([]byte(nested), Options{Width: 20, Height: 16})
 			if err != nil {
 				t.Fatalf("Render nested transform form: %v", err)
 			}
-			gotFlat, err := Render(flat, Options{Width: 20, Height: 16})
+			gotFlat, err := Render([]byte(flat), Options{Width: 20, Height: 16})
 			if err != nil {
 				t.Fatalf("Render equivalent matrix form: %v", err)
 			}
@@ -33100,7 +33100,7 @@ func TestSVGFilterRegionRejectsTransformCompositionOverflow(t *testing.T) {
 	}
 	filter := &svgNode{name: "filter", attrs: map[string]string{"filterUnits": "userSpaceOnUse"}}
 	_, err := svgFilterRegion(image.Rect(0, 0, 100, 100), target, filter,
-		matrix{a: math.MaxFloat64, d: 1}, nil)
+		matrix{a: math.MaxFloat64, d: 1}, nil, 100, 100)
 	if err == nil {
 		t.Fatal("svgFilterRegion accepted an overflowing transform composition")
 	}
@@ -33117,7 +33117,7 @@ func TestSVGFilterPrimitiveRegionRejectsTransformCompositionOverflow(t *testing.
 	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "userSpaceOnUse"}}
 	primitive := &svgNode{name: "feOffset", attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"}}
 	_, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 100, 100), image.Rect(0, 0, 100, 100),
-		target, filter, primitive, matrix{a: math.MaxFloat64, d: 1}, nil)
+		target, filter, primitive, matrix{a: math.MaxFloat64, d: 1}, nil, 100, 100)
 	if err == nil {
 		t.Fatal("svgFilterPrimitiveRegion accepted an overflowing transform composition")
 	}
@@ -33128,7 +33128,7 @@ func TestSVGFilterRegionRejectsOverflowedCornerCoordinates(t *testing.T) {
 	filter := &svgNode{name: "filter", attrs: map[string]string{
 		"filterUnits": "userSpaceOnUse", "x": "1e308", "y": "0", "width": "1e308", "height": "1",
 	}}
-	if _, err := svgFilterRegion(image.Rect(0, 0, 100, 100), target, filter, identity(), nil); err == nil {
+	if _, err := svgFilterRegion(image.Rect(0, 0, 100, 100), target, filter, identity(), nil, 100, 100); err == nil {
 		t.Fatal("svgFilterRegion accepted overflowing x + width")
 	}
 }
@@ -33176,7 +33176,7 @@ func TestSVGFilterPrimitiveRegionClipsDefaultRegionToViewport(t *testing.T) {
 	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
 		"x": " ", "y": "\t", "width": "\n", "height": " ",
 	}}
-	got, err := svgFilterPrimitiveRegion(viewport, filterRegion, target, filter, primitive, identity(), nil)
+	got, err := svgFilterPrimitiveRegion(viewport, filterRegion, viewport, target, filter, primitive, identity(), nil, float64(viewport.Dx()), float64(viewport.Dy()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33189,7 +33189,7 @@ func TestSVGFilterPrimitiveRegionReturnsEmptyForDisjointFilterRegion(t *testing.
 	viewport := image.Rect(0, 0, 100, 80)
 	filterRegion := image.Rect(200, 200, 300, 300)
 	primitive := &svgNode{name: "feOffset", attrs: map[string]string{}}
-	got, err := svgFilterPrimitiveRegion(viewport, filterRegion, nil, nil, primitive, identity(), nil)
+	got, err := svgFilterPrimitiveRegion(viewport, filterRegion, viewport, nil, nil, primitive, identity(), nil, float64(viewport.Dx()), float64(viewport.Dy()))
 	if err != nil {
 		t.Fatal(err)
 	}
