@@ -18520,3 +18520,51 @@ func TestPatternTransformObjectBoundingBoxUsesReferencingUserSpace(t *testing.T)
 		t.Fatalf("translated Pattern should repeat every four user units; pixel (5,2) = %#v", got)
 	}
 }
+
+
+// L2338: unsupported Pattern coordinate-unit keywords recover to their SVG
+// initial values instead of disabling the paint server.
+func TestPatternInvalidCoordinateUnitsUseInitialValues(t *testing.T) {
+	render := func(t *testing.T, patternUnits, contentUnits string) []byte {
+		t.Helper()
+		attrs := ""
+		if patternUnits != "" {
+			attrs += ` patternUnits="` + patternUnits + `"`
+		}
+		if contentUnits != "" {
+			attrs += ` patternContentUnits="` + contentUnits + `"`
+		}
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs>
+				<pattern id="p" x="0" y="0" width="0.5" height="0.5"` + attrs + `>
+					<rect x="0" y="0" width="0.5" height="1" fill="red"/>
+				</pattern>
+			</defs>
+			<rect width="8" height="8" fill="url(#p)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 8, Height: 8})
+		if err != nil {
+			t.Fatalf("Render(Pattern units %q/%q): %v", patternUnits, contentUnits, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	// The empty attributes are the SVG initial-value baseline:
+	// objectBoundingBox for patternUnits and userSpaceOnUse for
+	// patternContentUnits.
+	initial := render(t, "", "")
+	cases := []struct {
+		name, patternUnits, contentUnits string
+	}{
+		{name: "invalid patternUnits", patternUnits: "invalid"},
+		{name: "invalid patternContentUnits", contentUnits: "invalid"},
+		{name: "both invalid", patternUnits: "invalid", contentUnits: "invalid"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := render(t, tc.patternUnits, tc.contentUnits); !bytes.Equal(got, initial) {
+				t.Fatal("invalid Pattern coordinate-unit keyword must render identically to the corresponding SVG initial value")
+			}
+		})
+	}
+}
