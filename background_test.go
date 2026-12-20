@@ -4525,7 +4525,7 @@ func TestUnavailableNestedNewScopeDisplacementMapDoesNotReadAncestorBackgroundIm
 	for y := 0; y < 3; y++ {
 		for x := 0; x < 3; x++ {
 			if got, want := dst.RGBAAt(x, y), (color.RGBA{R: 255, A: 255}); got != want {
-				t.Errorf("pixel (%d,%d) = %#v, want untouched outer red %#v; unavailable BackgroundImage must not expose ancestor backdrop", x, y, want)
+				t.Errorf("pixel (%d,%d) = %#v, want untouched outer red %#v; unavailable BackgroundImage must not expose ancestor backdrop", x, y, got, want)
 			}
 		}
 	}
