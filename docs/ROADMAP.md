@@ -296,3 +296,11 @@
 - Updated the existing grouped grammar matrix and added transform-equivalence regressions for invalid-value fallback and `none` with meet/slice. No new test file.
 - **Status:** implementation and tests committed on `main`; gofmt, test execution, Vet, and exact-HEAD CI pending. Coverage percentage unchanged.
 - **Next:** inspect current queued Actions runs; then expand Pattern geometry/coordinate boundary coverage.
+
+
+## L2342 — Correct contradictory Pattern viewBox whitespace cases (2026-12-20)
+
+- Audited the grouped comma/whitespace parser tests and found the same NBSP-containing token sequence listed in both the malformed-input rejection table and the valid-separator acceptance table.
+- Kept NBSP in the rejection matrix and removed the contradictory acceptance entries. Pattern XML whitespace remains exactly space, tab, carriage return, and line feed; no parser behavior was broadened.
+- Status: test-only correction committed on main; gofmt, test execution, Vet, and exact-HEAD CI pending. No conformance percentage advanced.
+- Next: continue Pattern viewBox numeric grammar and edge-case audit, then validate through Actions.
