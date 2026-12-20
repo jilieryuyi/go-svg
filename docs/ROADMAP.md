@@ -21228,3 +21228,9 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Refined the spatial paint sampler's viewport handling to mirror `renderNodeContent`, including computed x-height, parent-vs-nested SVG viewport dimensions, and `nestedSVGViewportMatrix` for nested SVG targets.
 - Exact production HEAD `97eedd8868d3af33b6b94996897cc9536cd8bac8` has Actions run #18130 pending with its only test job queued and no runner/steps. The previous test-only run #18125 was cancelled. No runtime verification is claimed.
 - Next: run and repair CI; verify these regressions; cover radial/gradientTransform/spread, pattern transform/units, contextual paint and alpha; then implement explicit extent/constantness metadata and periodic morphology input for infinite results consumed by feTile.
+
+## L2305 — Radial and transformed Gradient paint-field tests (2026-12-20)
+
+- Added grouped regressions to existing `filter_test.go` for objectBoundingBox radial Gradient sampling outside target geometry, and for userSpaceOnUse `gradientTransform` plus `spreadMethod=reflect` in a spatial FillPaint input.
+- CI blocker: previous run #18133 was cancelled before steps; test commit `9b19a6ab` has no run associated in the push-run lookup, despite `.github/workflows/go.yml` declaring pushes to main. No validation result is claimed.
+- Next: obtain exact-HEAD CI; add Pattern transforms/units and context-paint tests; verify opacity and independent renderer parity.
