@@ -4075,6 +4075,35 @@ func TestSVGFilterMorphologyDilateUsesIndependentHorizontalAndVerticalRadii(t *t
 }
 
 // Consolidated from filter_convolve_target_render_test.go
+// TestSVGConvolveMatrixRotatesKernel180Degrees follows the normative
+// feConvolveMatrix sampling formula for an asymmetric horizontal kernel.
+func TestSVGConvolveMatrixRotatesKernel180Degrees(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+		<defs><filter id="f" x="0" y="0" width="3" height="1" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+			<feConvolveMatrix order="2 1" kernelMatrix="1 0" targetX="0" targetY="0" edgeMode="none"/>
+		</filter></defs>
+		<g filter="url(#f)">
+			<rect width="1" height="1" fill="red"/>
+			<rect x="1" width="1" height="1" fill="lime"/>
+			<rect x="2" width="1" height="1" fill="blue"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 3, Height: 1})
+	if err != nil {
+		t.Fatalf("Render(): %v", err)
+	}
+	want := []color.RGBA{
+		{G: 255, A: 255},
+		{B: 255, A: 255},
+		{},
+	}
+	for x, expected := range want {
+		if got := img.RGBAAt(x, 0); got != expected {
+			t.Errorf("pixel x=%d = %#v, want %#v after 180-degree kernel rotation", x, got, expected)
+		}
+	}
+}
+
 func TestSVGConvolveMatrixUsesTargetAndNoneEdgeMode(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
 		<defs>
