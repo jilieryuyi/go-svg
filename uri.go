@@ -234,10 +234,6 @@ func svgNodeLocalFragmentReference(node *svgNode, raw string) string {
 	if node == nil {
 		return ""
 	}
-	root := node
-	for root.parent != nil {
-		root = root.parent
-	}
 	return svgNodeLocalFragmentReferenceExact(node, trimXMLURIWhitespace(raw))
 }
 
