@@ -9882,14 +9882,14 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		y := svgViewportLength(svgGeometryProperty(n, "y"), 0, viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight)
 		intrinsicWidth, intrinsicHeight := 0.0, 0.0
 		hasIntrinsicWidth, hasIntrinsicHeight, hasIntrinsicRatio := false, false, false
+		href, hasHref := n.attrs["href"]
+		if !hasHref {
+			href = n.attrs["xlink:href"]
+		}
+		href = strings.TrimSpace(href)
 		if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
 			svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) ||
 			svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) {
-			href, hasHref := n.attrs["href"]
-			if !hasHref {
-				href = n.attrs["xlink:href"]
-			}
-			href = strings.TrimSpace(href)
 			if href != "" {
 				imageBudget := budget
 				if imageBudget == nil { imageBudget = &temporarySurfaceBudget{} }

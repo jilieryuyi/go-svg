@@ -978,7 +978,7 @@ func TestDecodeEmbeddedSVGDocumentRejectsNestedFeImage(t *testing.T) {
 
 func TestSVGImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
 	uri := embeddedPNG(t)
-	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2" height="2"><image href="" xlink:href="` + uri + `" width="2" height="2"/></svg>`)
+	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2" height="2"><image href="" xlink:href="` + uri + `" width="auto" height="auto"/></svg>`)
 	img, err := Render(svg, Options{Width: 2, Height: 2})
 	if err != nil {
 		t.Fatalf("present empty href must render as an empty image without falling back to xlink:href; Render() error = %v", err)
