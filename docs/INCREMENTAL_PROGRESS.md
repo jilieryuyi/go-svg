@@ -696,3 +696,11 @@
 - 已在现有 `image_element_test.go` 中将 `TestImageSizingCascadeAndConstraintRendering` 定位到 `root.children[1]` 的 `<image>`，将 `TestImageInlineCascadeInheritedConstraintsAndVariables` 定位到 `root.children[1].children[0]` 的 `<image>`，并增加节点结构断言。提交 `396345848d0e5cc96cb27c6817d16b9ecdc60080`。
 - **状态：** 测试夹具修复已提交；没有新增测试文件；未修改生产逻辑；精确 HEAD CI 尚未返回，因此待 CI。该修复不关闭 image 渲染失败，也不增加 SVG 协议覆盖率。
 - **下一步：** 验证该修复后继续按 Background scope、ClipPath/viewport、Filter/Lighting、Gradient/CSS、Image 几何分组处理真实失败。
+
+
+## L2415 — 修复 CI 并发取消正在执行的 Test (2026-12-20)
+
+- Run #18438（HEAD `396345848d0e5cc96cb27c6817d16b9ecdc60080`）的 Test step 在运行中被后续文档提交触发的 Run #18439 取消，Vet 当时仍在执行。该取消不代表测试结果。
+- 已将 `.github/workflows/go.yml` 的 `concurrency.cancel-in-progress` 从 `true` 恢复为 `false`，避免文档或计划更新取消已经开始的完整测试。保留原有 Test、Vet、timeout 和 diagnostics artifact 设置，不降低 CI 标准。
+- **状态：** 调度配置修复已纳入本次 main 更新，等待精确 HEAD Actions 结果；P0 仍未通过。SVG 1.1 / SVG 2 覆盖率不变。
+- **执行约束：** 新验证开始后暂停无关提交，待 Test/Vet 完成并读取日志再推进下一批修改。

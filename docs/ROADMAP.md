@@ -852,3 +852,11 @@
 - 该修复只处理测试夹具错误，不代表 Image 功能实现正确；Run #18435 中 image overflow、intrinsic sizing、preserveAspectRatio 等真实像素失败仍保留为待修项。
 - **状态：测试定位修复已提交；该提交的 Actions 查询尚未返回 workflow run / status，故仍为待 CI。** P0 仍未通过，SVG 1.1 / SVG 2 覆盖率与接受条款均不增加。
 - **下一步：** 取得包含 `3963458` 的精确 HEAD CI；随后先处理 Background scope / snapshot 的共享失败簇，再按 ClipPath/viewport、Filter/Lighting、Gradient/CSS、Image 几何分组修复。所有同模块用例继续归并在现有测试文件中。
+
+
+## L2415 — 保留正在执行的 Main CI 验证 (2026-12-20)
+
+- Run #18438（HEAD `396345848d0e5cc96cb27c6817d16b9ecdc60080`）在 Test step 执行期间被后续文档提交触发的 Run #18439 取消；Vet 当时仍在执行。取消不是测试失败，也不是通过，但它再次证明 `cancel-in-progress: true` 会丢失完整验证证据。
+- 已将 `.github/workflows/go.yml` 恢复为 `cancel-in-progress: false`。保留完整 `go test ./...`、`go vet ./...` 和诊断 artifact；不改变任何测试门槛。后续待运行任务仍可被同组更新的 pending run 替换，但已经启动的 run 不应被文档提交中断。
+- **状态：CI 调度修复待新 HEAD 验证。** 不将 Run #18438 的取消计作结果；P0 仍阻塞，SVG 1.1 / SVG 2 覆盖率不变。
+- **下一步：** 等待本次配置修复提交的精确 HEAD Actions 运行，期间不再推送无关文档/代码提交；读取 Test/Vet 结果及失败日志后再处理真实代码问题。
