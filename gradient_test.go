@@ -5972,3 +5972,37 @@ func TestRenderRadialGradientSVG11ProfileRelocatesOutsideFocalPoint(t *testing.T
 	}
 }
 
+
+
+// SVG numeric/enum attributes use XML whitespace, not the broader Unicode
+// whitespace set. NBSP must remain part of the token and make it invalid.
+func TestGradientAttributesUseSVGWhitespaceOnly(t *testing.T) {
+	const nbsp = "\u00a0"
+	for _, tc := range []struct {
+		name string
+		raw string
+		units string
+		want float64
+	}{
+		{name: "XML whitespace percentage", raw: " \t50%\r\n", units: "userSpaceOnUse", want: .5},
+		{name: "NBSP prefix percentage rejected", raw: nbsp + "50%", units: "userSpaceOnUse", want: -7},
+		{name: "NBSP suffix percentage rejected", raw: "50%" + nbsp, units: "userSpaceOnUse", want: -7},
+		{name: "NBSP around object box number rejected", raw: nbsp + "0.5", units: "objectBoundingBox", want: -7},
+		{name: "XML whitespace object box number", raw: " \t0.5\r\n", units: "objectBoundingBox", want: .5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := parseGradientLength(tc.raw, -7, tc.units, 16, 8); got != tc.want {
+				t.Fatalf("parseGradientLength(%q, %q) = %g, want %g", tc.raw, tc.units, got, tc.want)
+			}
+		})
+	}
+	if got := parseGradientOffset("0.5" + nbsp); got != 0 {
+		t.Fatalf("NBSP-suffixed stop offset = %g, want invalid-offset fallback 0", got)
+	}
+	if got := gradientUnitsValue(nbsp + "userSpaceOnUse"); got != "objectBoundingBox" {
+		t.Fatalf("NBSP-prefixed gradientUnits = %q, want initial value objectBoundingBox", got)
+	}
+	if got := gradientSpreadMethodValue("repeat" + nbsp); got != "pad" {
+		t.Fatalf("NBSP-suffixed spreadMethod = %q, want initial value pad", got)
+	}
+}

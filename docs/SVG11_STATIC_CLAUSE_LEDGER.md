@@ -5385,3 +5385,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Version selection is propagated to document-root, nested SVG, `<use>` shadow-tree, and embedded-document gradient maps through the render-scoped budget.
 - Grouped tests were added to `gradient_test.go`, including a public Render comparison. Tests have not been executed in this environment.
 - **Status: Implemented — unverified (partial clause only).** The focal-point relocation sub-rule has source implementation and regression coverage authored. Do not close GRA-006: SVG 1.1 zero-radius behavior, repeat edge conditions, independent-renderer comparison, and runtime CI evidence remain open.
+
+
+## GRA-009 addendum — SVG whitespace token boundaries (2026-12-20)
+
+- Audited the gradient coordinate and stop-offset parsing boundary against SVG number/percentage grammar. Several entry points used Go's Unicode-aware `strings.TrimSpace`, which incorrectly strips NBSP and other Unicode whitespace that is not in XML's four-character whitespace set.
+- Added `trimGradientSVGWhitespace` and applied it to gradient percentages, coordinate lengths, stop offsets, `gradientUnits`, and `spreadMethod` tokens. XML whitespace remains accepted; NBSP is retained and causes the relevant token to fall back as invalid.
+- Added one grouped regression test to the existing `gradient_test.go`; no new test file.
+- **Status:** source and regression authored; exact-HEAD CI, gofmt, full tests, Vet and independent renderer checks remain pending. No protocol coverage percentage is advanced until the test executes.

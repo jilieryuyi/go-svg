@@ -121,12 +121,18 @@ func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) c
 
 
 
+// trimGradientSVGWhitespace applies the XML/SVG whitespace set to gradient
+// attribute tokens. Unicode whitespace such as NBSP is not SVG comma-wsp.
+func trimGradientSVGWhitespace(value string) string {
+	return strings.Trim(value, " \\t\\r\\n")
+}
+
 func parseGradientPercentageValue(raw string) (float64, bool) {
-	raw = strings.TrimSpace(raw)
+	raw = trimGradientSVGWhitespace(raw)
 	if !strings.HasSuffix(raw, "%") {
 		return 0, false
 	}
-	numberText := strings.TrimSpace(strings.TrimSuffix(raw, "%"))
+	numberText := trimGradientSVGWhitespace(strings.TrimSuffix(raw, "%"))
 	value, end, err := parseSVGNumberAt(numberText, 0)
 	if err != nil || end != len(numberText) {
 		return 0, false
@@ -135,8 +141,8 @@ func parseGradientPercentageValue(raw string) (float64, bool) {
 }
 
 func parseGradientNumber(raw string, fallback float64) float64 {
-	raw=strings.TrimSpace(raw)
-	if strings.HasSuffix(raw,"%") { return number(strings.TrimSpace(strings.TrimSuffix(raw,"%")),fallback*100)/100 }
+	raw=trimGradientSVGWhitespace(raw)
+	if strings.HasSuffix(raw,"%") { return number(trimGradientSVGWhitespace(strings.TrimSuffix(raw,"%")),fallback*100)/100 }
 	return number(raw,fallback)
 }
 
@@ -144,7 +150,7 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 // system. SVG userSpaceOnUse coordinates accept CSS absolute lengths and font-relative
 // em/ex units; objectBoundingBox coordinates retain normalized number/percentage semantics.
 func parseGradientLength(raw string, fallback float64, units string, fontSize, xHeight float64) float64 {
-	trimmed := strings.TrimSpace(raw)
+	trimmed := trimGradientSVGWhitespace(raw)
 	value := strings.ToLower(trimmed)
 	if units == "objectBoundingBox" {
 		// Object-bounding-box coordinates use normalized numbers and
@@ -166,13 +172,13 @@ func parseGradientLength(raw string, fallback float64, units string, fontSize, x
 		switch {
 		case strings.HasSuffix(value, "em"):
 			unit = fontSize
-			value = strings.TrimSpace(strings.TrimSuffix(value, "em"))
+			value = trimGradientSVGWhitespace(strings.TrimSuffix(value, "em"))
 		case strings.HasSuffix(value, "ex"):
 			unit = xHeight
 			if !finiteMatrixValue(unit) || unit <= 0 || unit > fontSize {
 				unit = fontSize * 0.5
 			}
-			value = strings.TrimSpace(strings.TrimSuffix(value, "ex"))
+			value = trimGradientSVGWhitespace(strings.TrimSuffix(value, "ex"))
 		}
 		if unit != 0 {
 			n, err := strconv.ParseFloat(value, 64)
@@ -194,7 +200,7 @@ func parseGradientLength(raw string, fallback float64, units string, fontSize, x
 // parseGradientOffset accepts only the SVG offset number/percentage grammar.
 // Length units are valid for gradient coordinates, but not for stop offsets.
 func parseGradientOffset(raw string) float64 {
-	raw = strings.TrimSpace(raw)
+	raw = trimGradientSVGWhitespace(raw)
 	if raw == "" {
 		return 0
 	}
@@ -461,7 +467,7 @@ func computedGradientStopOpacity(n *svgNode, fallbacks []cssCustomPropertyScope)
 // the CSS property cascade. An explicitly invalid local value uses the
 // attribute's initial value rather than silently retaining the template value.
 func gradientUnitsValue(raw string) string {
-	switch strings.TrimSpace(raw) {
+	switch trimGradientSVGWhitespace(raw) {
 	case "userSpaceOnUse":
 		return "userSpaceOnUse"
 	case "objectBoundingBox":
@@ -475,9 +481,9 @@ func gradientUnitsValue(raw string) string {
 // initial value is pad; it is not a CSS property and must not be read from
 // CSS custom-property or declaration machinery.
 func gradientSpreadMethodValue(raw string) string {
-	switch strings.TrimSpace(raw) {
+	switch trimGradientSVGWhitespace(raw) {
 	case "pad", "repeat", "reflect":
-		return strings.TrimSpace(raw)
+		return trimGradientSVGWhitespace(raw)
 	default:
 		return "pad"
 	}
