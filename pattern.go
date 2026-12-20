@@ -932,9 +932,16 @@ func parsePatternPreserveAspectRatio(raw string) (string, string) {
 	default:
 		return defaultAlign, defaultMode
 	}
-	if len(fields) == 1 || align == "none" {
-		// meetOrSlice is syntactically optional and has no effect when
-		// align=none, so accept and ignore it in that case.
+	if align == "none" {
+		// SVG 2 permits the optional meetOrSlice token syntactically, but
+		// it has no effect when align is none. An unknown token makes the
+		// whole attribute invalid and therefore uses its initial value.
+		if len(fields) == 1 || fields[1] == "meet" || fields[1] == "slice" {
+			return align, defaultMode
+		}
+		return defaultAlign, defaultMode
+	}
+	if len(fields) == 1 {
 		return align, defaultMode
 	}
 	if fields[1] != "meet" && fields[1] != "slice" {
