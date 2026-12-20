@@ -15061,9 +15061,27 @@ func TestMarkerReferenceUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
 
 // parseCSSAbsoluteLength is shared by SVG length-valued properties. CSS pt
 // units must use the 96/72 CSS-pixel conversion, not integer division.
-func TestCSSAbsoluteLengthConvertsPointsToCSSPixels(t *testing.T) {
-	got := parseCSSAbsoluteLength("72pt", math.NaN())
-	if math.Abs(got-96) > 1e-9 {
-		t.Fatalf("parseCSSAbsoluteLength(72pt) = %v, want 96 CSS px", got)
+func TestCSSAbsoluteLengthConvertsAbsoluteUnitsToCSSPixels(t *testing.T) {
+	tests := []struct {
+		value string
+		want  float64
+	}{
+		{value: "1px", want: 1},
+		{value: "1in", want: 96},
+		{value: "2.54cm", want: 96},
+		{value: "25.4mm", want: 96},
+		{value: "72pt", want: 96},
+		{value: "6pc", want: 96},
+	}
+	for _, test := range tests {
+		t.Run(test.value, func(t *testing.T) {
+			got := parseCSSAbsoluteLength(test.value, math.NaN())
+			if math.IsNaN(got) || math.Abs(got-test.want) > 1e-9 {
+				t.Fatalf("parseCSSAbsoluteLength(%q) = %v, want %v CSS px", test.value, got, test.want)
+			}
+		})
+	}
+	if got := parseCSSAbsoluteLength("not-a-length", 17); got != 17 {
+		t.Fatalf("invalid absolute length fallback = %v, want 17", got)
 	}
 }
