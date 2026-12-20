@@ -1702,6 +1702,33 @@ func TestParseSVGSupportsUTF16DeclarationSignatureWithoutBOM(t *testing.T) {
 	}
 }
 
+// TestParseSVGSupportsUTF16RootSignatureWithoutBOM covers UTF-16 SVG documents
+// whose first markup is the root element rather than an XML declaration.
+func TestParseSVGSupportsUTF16RootSignatureWithoutBOM(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		order binary.ByteOrder
+	}{
+		{name: "big endian", order: binary.BigEndian},
+		{name: "little endian", order: binary.LittleEndian},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var data []byte
+			for _, r := range []rune(`<svg title="雪😀"/>`) {
+				for _, unit := range utf16.Encode([]rune{r}) {
+					var pair [2]byte
+					tc.order.PutUint16(pair[:], unit)
+					data = append(data, pair[:]...)
+				}
+			}
+			root, err := parseSVG(bytes.NewReader(data))
+			if err != nil { t.Fatalf("parseSVG(UTF-16 root signature) error = %v", err) }
+			if got, want := root.attrs["title"], "雪😀"; got != want {
+				t.Fatalf("title = %q, want %q", got, want)
+			}
+		})
+	}
+}
 // TestParseSVGRejectsMalformedUTF16AndEncodingMismatch ensures malformed
 // code-unit sequences and contradictory declarations fail closed.
 func TestParseSVGRejectsMalformedUTF16AndEncodingMismatch(t *testing.T) {
