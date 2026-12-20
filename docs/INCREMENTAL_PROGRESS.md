@@ -255,3 +255,10 @@
 - The run remains `pending` with no assigned jobs; therefore neither `go test ./...` nor `go vet ./...` has a current execution result. This must not be recorded as green.
 - The workflow is configured with `cancel-in-progress: false`; no workflow changes were made. No new test file or production code was added in this checkpoint, and no protocol coverage percentage was advanced.
 - **Next:** poll the exact-SHA run, inspect Test and Vet logs when jobs start, and fix any reproduced failure before continuing implementation.
+
+## L2347 — Refresh CI queue state after documentation commits (2026-12-20)
+
+- Exact current main HEAD: `ebf9d2211ab2b73fbcd218af06eefb3be9f83a85`; push Run #18263 (`50598420205`) is `pending` and the Jobs endpoint returns no jobs.
+- Runs #18261 and #18262 have since become `cancelled`. These are not successful Test/Vet results. The workflow file still has `cancel-in-progress: false`; the observed cancellation cause is unknown.
+- No current-head Go test or Vet execution is established. No feature coverage percentage is advanced.
+- **Next:** poll Run #18263; once jobs are assigned, inspect logs and repair any concrete failure before feature work resumes.

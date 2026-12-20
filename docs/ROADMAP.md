@@ -26,7 +26,7 @@
 
 ## 本轮执行顺序
 
-1. 以当前精确 main HEAD `78b98b8dda966ae6c82bc2f6d22ec6dac90a9f2d`（Run #18261）为验证基线；先取得该精确 HEAD 的 Actions Test/Vet 结果。
+1. 以当前精确 main HEAD `ebf9d2211ab2b73fbcd218af06eefb3be9f83a85`（Run #18263）为验证基线；先取得该精确 HEAD 的 Actions Test/Vet 结果。
 2. Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证，不叠加新功能提交。
 3. 编译与全套测试通过后，继续 P2 径向渐变 SVG 1.1/SVG 2 零半径与 focal-circle edition 边界，并与独立 SVG 渲染器比较。
 4. 随后按规范条款推进 P1 Pattern 与 P3 Filter Effects；同一模块测试继续放入既有测试文件。
@@ -336,3 +336,10 @@
 - The workflow retains `cancel-in-progress: false`; Test and Vet are configured to run, with Vet using `if: always()`. No CI configuration was weakened and no feature coverage percentage was changed.
 - **Status:** P0 remains in progress / waiting for exact-HEAD CI. Local Go execution and independent-renderer comparisons are not established by this remote GitHub check.
 - **Next:** poll Run #18261; once jobs are assigned, inspect both Test and Vet results and fetch full logs for any failure. Fix the first reproduced failure before adding another feature increment.
+
+## L2347 — Refresh CI queue state after documentation commits (2026-12-20)
+
+- Current main HEAD is `ebf9d2211ab2b73fbcd218af06eefb3be9f83a85`; its exact push run is #18263 (ID `50598420205`), currently `pending` with no jobs assigned.
+- Runs #18261 and #18262 for the preceding documentation/code checkpoints are now `cancelled`; cancellation is not a passing result. Although the workflow has `cancel-in-progress: false`, the observed run conclusions are recorded as returned and no cause is inferred.
+- No Test/Vet result exists for the current HEAD. P0 remains open; do not expand implementation scope until the exact-head validation starts and its first failure, if any, is repaired.
+- **Next:** monitor Run #18263 and inspect both job logs after assignment.
