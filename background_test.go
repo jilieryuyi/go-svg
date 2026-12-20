@@ -2209,7 +2209,7 @@ func TestBackgroundAlphaRegionWithIndependentPostFilterMask(t *testing.T) {
 				}
 				continue
 			}
-			if got != (color.RGBA{R: 255, A: 128}) {
+			if got != (color.RGBA{R: 128, A: 128}) {
 				t.Errorf("excluded pixel (%d,%d) = %#v, want unchanged half-alpha red backdrop", x, y, got)
 			}
 		}
@@ -2812,7 +2812,7 @@ func TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion(t 
 	// background region. The filtered element must not consume either
 	// background input there, leaving the earlier half-alpha red sibling.
 	for _, point := range [][2]int{{3, 1}, {4, 3}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
 			t.Errorf("pixel outside transformed region (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
 		}
 	}
@@ -2894,7 +2894,7 @@ func TestComposedAffineNestedSVGBackgroundInputsShareHalfOpenRegionEdges(t *test
 		}
 	}
 	for _, point := range [][2]int{{5, 0}, {4, 2}, {5, 1}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
 			t.Errorf("pixel outside shared background region (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
 		}
 	}
@@ -4452,7 +4452,7 @@ func TestBackgroundImageNamedResultPreservesPrimitiveSubregion(t *testing.T) {
 		t.Fatalf("pixel inside BackgroundImage named-result subregion = %#v, want %#v", got, want)
 	}
 	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
 			t.Errorf("pixel outside BackgroundImage named-result subregion (%d,%d) = %#v, want unchanged backdrop %#v", point[0], point[1], got, want)
 		}
 	}
@@ -4482,7 +4482,7 @@ func TestBackgroundImageAndAlphaInputsComposeWithinPrimitiveSubregion(t *testing
 		t.Fatalf("pixel inside dual-input primitive subregion = %#v, want %#v", got, want)
 	}
 	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
 			t.Errorf("pixel outside dual-input primitive subregion (%d,%d) = %#v, want unchanged backdrop %#v", point[0], point[1], got, want)
 		}
 	}
@@ -5129,7 +5129,7 @@ func TestBackgroundImageFilterRegionAndPostFilterMaskComposeIndependently(t *tes
 		t.Fatalf("pixel inside background region and mask = %#v, want %#v", got, want)
 	}
 	for _, point := range [][2]int{{5, 3}, {1, 3}, {7, 7}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
 			t.Errorf("pixel outside background-region/mask intersection (%d,%d) = %#v, want prior half-alpha red backdrop %#v", point[0], point[1], got, want)
 		}
 	}
@@ -5171,7 +5171,7 @@ func TestBackgroundImageRegionWithIndependentPostFilterMask(t *testing.T) {
 				}
 				continue
 			}
-			if got != (color.RGBA{R: 255, A: 128}) {
+			if got != (color.RGBA{R: 128, A: 128}) {
 				t.Errorf("excluded pixel (%d,%d) = %#v, want unchanged half-alpha red backdrop", x, y, got)
 			}
 		}
@@ -5350,7 +5350,7 @@ func TestBackgroundInputsFilterRegionMaskAndClipComposeIndependently(t *testing.
 	// These points independently exercise Mask-only, ClipPath-only,
 	// background-region-only, and outside-all coverage.
 	for _, point := range [][2]int{{2, 3}, {4, 3}, {5, 3}, {1, 3}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
 			t.Errorf("pixel outside combined coverage (%d,%d) = %#v, want unchanged backdrop %#v", point[0], point[1], got, want)
 		}
 	}
