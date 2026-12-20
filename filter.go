@@ -378,7 +378,7 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 			}
 		case "feBlend", "feComposite", "feDisplacementMap":
 			resolve(index, primitive.attrs["in"], true, "in")
-			resolve(index, primitive.attrs["in2"], true, "in2")
+			resolve(index, primitive.attrs["in2"], false, "in2")
 		default:
 			resolve(index, primitive.attrs["in"], true, "in")
 		}
