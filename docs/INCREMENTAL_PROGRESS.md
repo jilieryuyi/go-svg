@@ -241,3 +241,10 @@
 - Strengthened the existing non-finite transform regression: NaN, ±Inf spellings, and derived-scale overflow must all be rejected.
 - Commit: `f172941b`.
 - Test-only change in `pattern_test.go`; formatting, focused/full tests, Vet, and CI unverified.
+
+
+## L2345 — Pattern viewBox SVG numeric grammar (2026-12-20)
+
+- Added a dedicated SVG number-list scanner; adjacent signed values are accepted while invalid numeric syntax and non-finite values are rejected.
+- Commits: `3c06f346` (parser), `5d9a4b2e` (tests).
+- No test execution or CI pass claimed; formatting and full validation remain pending.
