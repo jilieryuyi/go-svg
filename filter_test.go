@@ -1532,6 +1532,39 @@ func TestConvolveMatrixNumberListsUseSVGWhitespace(t *testing.T) {
 	}
 }
 
+// TestConvolveMatrixNumberListsRequireCommaWsp enforces the SVG number-optional-number
+// and list-of-numbers separators instead of treating a sign as an implicit separator.
+func TestConvolveMatrixNumberListsRequireCommaWsp(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		attrs map[string]string
+	}{
+		{name: "order-sign-without-comma-wsp", attrs: map[string]string{"order": "3+2", "kernelMatrix": "1 1 1 1 1 1"}},
+		{name: "kernel-sign-without-comma-wsp", attrs: map[string]string{"order": "2", "kernelMatrix": "1-1 1 1"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err == nil {
+				t.Fatal("adjacent signed numbers without comma-wsp must be rejected")
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name string
+		attrs map[string]string
+	}{
+		{name: "order-comma", attrs: map[string]string{"order": "3,2", "kernelMatrix": "1 1 1 1 1 1"}},
+		{name: "order-whitespace", attrs: map[string]string{"order": "3 2", "kernelMatrix": "1 1 1 1 1 1"}},
+		{name: "kernel-comma-before-negative", attrs: map[string]string{"order": "2", "kernelMatrix": "1,-1 1 1"}},
+		{name: "kernel-whitespace-before-negative", attrs: map[string]string{"order": "2", "kernelMatrix": "1 -1 1 1"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err != nil {
+				t.Fatalf("valid comma-wsp number list rejected: %v", err)
+			}
+		})
+	}
+}
+
 // TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne distinguishes an
 // omitted divisor from an explicitly invalid zero divisor under SVG 1.1.
 func TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne(t *testing.T) {
