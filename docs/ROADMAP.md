@@ -172,3 +172,14 @@
 - Normative distinction recorded for follow-up: SVG 1.1 Second Edition §13.2.3 defines `r` and treats a negative value as an error; SVG 2 adds `fr` and also defines negative `fr` as an error. Keep SVG 2's focal-circle behavior outside the SVG 1.1 coverage denominator.
 - **Status:** regression authored; CI has no executable jobs yet (Run #18187 was pending/no jobs at last check). Do not mark as passed.
 - **Next:** verify this test on an executable runner, then audit how invalid negative attributes affect fallback/inheritance and confirm the SVG 1.1 focal-point adjustment versus SVG 2 focal-cone behavior with independent renderers.
+
+
+## L2329 — Separate SVG 1.1 radial focal-point clipping from SVG 2 focal-circle geometry (2026-12-20)
+
+- Normative re-audit found that the current shared sampler calls `radialGradientFocalCircleParameter` directly for radial gradients. That solver implements SVG 2's outside-cone/untouched-region model; it does not first move an out-of-circle focal point onto the end-circle perimeter as required by SVG 1.1 Second Edition §13.2.3.
+- The existing ledger already lists these as separate edition behaviors, but the implementation has no explicit profile/dispatch boundary. Therefore the SVG 1.1 focal-point clause must remain **open**, even though SVG 2 focal-circle tests exist.
+- A second edge conflict was identified: the sampler's `r == 0 && fr == 0` fast path returns the final stop color, matching SVG 1.1's zero-radius rule, while SVG 2 §14.2.3.2 says fully overlapping start/end circles produce no gradient. A single unconditional branch cannot claim both behaviors.
+- Do not infer a normative edition from whether `fr` is explicitly present: SVG 2 also defines an initial `fr=0`. Before changing behavior, define an explicit renderer compatibility/profile boundary (or clearly scope the package to one edition) and add paired regression cases.
+- Official references: W3C SVG 1.1 Second Edition radial-gradient focal-point rule; W3C SVG 2 §14.2.3.2 focal-circle notes.
+- **Status:** specification gap identified; no behavior change made pending profile decision. Local `git clone`/test attempt was unavailable because the execution environment could not resolve github.com; GitHub Actions Run #18190 remained pending with no jobs. No Go Test/Vet pass is claimed.
+- **Next:** define SVG 1.1 vs SVG 2 compatibility selection, add paired tests in `gradient_test.go`, then run Test/Vet on an executable CI runner.
