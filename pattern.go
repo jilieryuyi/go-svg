@@ -751,7 +751,7 @@ func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RG
 	tile, ok := cache.getOrBuild(key, tileBounds, p.budget, func(dst *image.RGBA) error {
 		var transform matrix
 		var valid bool
-		if trimPatternXMLWhitespace(p.rawViewBox) != "" && !patternViewBoxHasNegativeExtent(p.rawViewBox) {
+		if trimPatternXMLWhitespace(p.rawViewBox) != "" {
 			transform, valid = patternViewBoxTransform(p.rawViewBox, p.rawPreserveAspectRatio, dst.Bounds().Dx(), dst.Bounds().Dy())
 		} else {
 			transform, valid = p.contentTransformForTile(bounds, target)
@@ -1122,7 +1122,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 	// modes defer content rasterization until exact target bounds are available.
 	// A viewBox establishes its own content coordinate system and overrides
 	// patternContentUnits as specified by SVG.
-	hasViewBox := trimPatternXMLWhitespace(node.attrs["viewBox"]) != "" && !patternViewBoxHasNegativeExtent(node.attrs["viewBox"])
+	hasViewBox := trimPatternXMLWhitespace(node.attrs["viewBox"]) != ""
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
 		return nil, nil
 	}
