@@ -55492,3 +55492,36 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 		})
 	}
 }
+
+
+// L2277: omitted feDisplacementMap in2 defaults to SourceGraphic, not the
+// immediately preceding primitive result. Compare the public renderer with
+// the explicit normative default while a distinct prior flood is available.
+func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testing.T) {
+	render := func(in2 string) *image.RGBA {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
+				<feFlood flood-color="blue" result="previous"/>
+				<feDisplacementMap in="SourceGraphic" ` + in2 + ` scale="4"
+					xChannelSelector="R" yChannelSelector="G"/>
+			</filter></defs>
+			<rect x="2" y="2" width="4" height="4" fill="red" filter="url(#f)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 8, Height: 8})
+		if err != nil {
+			t.Fatalf("Render(displacement map in2=%q): %v", in2, err)
+		}
+		return img
+	}
+
+	omitted := render("")
+	explicit := render(`in2="SourceGraphic"`)
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			if got, want := omitted.RGBAAt(x, y), explicit.RGBAAt(x, y); got != want {
+				t.Fatalf("pixel (%d,%d) with omitted in2 = %#v, explicit SourceGraphic = %#v",
+					x, y, got, want)
+			}
+		}
+	}
+}
