@@ -7297,6 +7297,9 @@ func TestContextualPatternBuildDepthIsBounded(t *testing.T) {
 	t.Run("last permitted level", func(t *testing.T) {
 		budget := &temporarySurfaceBudget{}
 		cache := budget.patternContextCacheForRender()
+		if cache.buildingDefinitions == nil {
+			cache.buildingDefinitions = make(map[string]bool)
+		}
 		for i := 0; i < maxSVGReferenceDepth-1; i++ {
 			cache.buildingDefinitions[fmt.Sprintf("ancestor-%d", i)] = true
 		}
@@ -7321,6 +7324,9 @@ func TestContextualPatternBuildDepthIsBounded(t *testing.T) {
 	t.Run("one beyond limit", func(t *testing.T) {
 		budget := &temporarySurfaceBudget{}
 		cache := budget.patternContextCacheForRender()
+		if cache.buildingDefinitions == nil {
+			cache.buildingDefinitions = make(map[string]bool)
+		}
 		for i := 0; i < maxSVGReferenceDepth; i++ {
 			cache.buildingDefinitions[fmt.Sprintf("ancestor-%d", i)] = true
 		}
@@ -14328,6 +14334,9 @@ func TestInvalidNestedContextualPatternSamplingAbortsOuterCache(t *testing.T) {
 				t.Fatal("outer tile was published after invalid nested Pattern sampling")
 			}
 			cache := budget.patternContextCacheForRender()
+		if cache.buildingDefinitions == nil {
+			cache.buildingDefinitions = make(map[string]bool)
+		}
 			if len(cache.entries) != 0 || budget.usedPixels != 0 || len(cache.buildingDefinitions) != 0 {
 				t.Fatalf("invalid nested sampling leaked cache state: entries=%d reserved=%d building=%d", len(cache.entries), budget.usedPixels, len(cache.buildingDefinitions))
 			}

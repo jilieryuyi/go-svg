@@ -117,3 +117,13 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Commits: `a8ba1d20d8292ce67d0741fb470c4cda27d787cf` and `d54a5c6a07c79de25cab06831b227de6ddf0b919`. Their Actions runs #18443 and #18444 are pending/queued at the time of this entry; neither change is yet CI-verified.
 - Do not infer that these fixture fixes resolve the other broad failures. In particular, the BackgroundAlpha scope/snapshot failures, Marker rendering failures, nested viewport transform-chain failures, Use context-paint failures and paint URL fallback failures still require separate diagnosis against a completed exact-HEAD run.
 - Updated gate: inspect #18441 and then #18443/#18444; keep exact failing diagnostics grouped by module and avoid adding more test files. Do not change production behavior or SVG conformance assertions without a demonstrated root cause.
+
+
+## 2026-12-20 — Exact-main Run #18445 diagnostics and Pattern depth fixture
+
+- Exact HEAD: `9d674517c3f114b986dc885bd752a9e6f8cdeaa6`; run #18445 (ID `50629212675`) completed with **failure**. The workflow's `Test` step failed; the `Vet` step completed successfully and diagnostics artifact `go-ci-diagnostics` was uploaded.
+- The test log contains 3,596 `--- FAIL` records (including nested subtests) before termination. Major observed clusters include BackgroundAlpha/BackgroundImage and nested backdrop publication, ClipPath, Pattern contextual tile transforms/cache ownership, Nested SVG/Use, Mask, Paint/CSS and geometry. This count is log records, not a count of distinct protocol clauses or unique top-level tests.
+- The run panicked in `TestContextualPatternBuildDepthIsBounded` at `pattern_test.go:7301`: the test wrote into `cache.buildingDefinitions` before the lazily initialized map had been created. The production `contextualTile` path initializes that map before use. The test fixture is corrected to initialize the map before seeding synthetic ancestor entries; assertions and limits are unchanged.
+- ClipPath failures include both ordinary paint/intersection failures and tests expecting `g` inside clipPath. Keep SVG 1.1 §14.3.5's normative child-content boundary separate from optional renderer extensions; do not broaden the SVG 1.1 whitelist to make extension tests pass.
+- Background and Pattern failures remain unresolved implementation/test issues. No production behavior or conformance assertions are changed by this checkpoint.
+- Next gate: run the corrected exact-main tree; use the now-unmasked remainder of the suite to classify all module failures, then repair the highest-priority root causes in existing grouped test files. SVG 1.1/SVG 2 coverage remains unaccepted and no coverage percentage is advanced.
