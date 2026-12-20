@@ -2477,7 +2477,7 @@ func TestGradientAncestorCustomPropertiesAndCurrentColor(t *testing.T) {
 
 
 func TestGradientCustomPropertiesUseStylesheetCascade(t *testing.T) {
- root,err:=parseSVG(strings.NewReader(\`<svg xmlns="http://www.w3.org/2000/svg"><style>.scope { --Brand: color(srgb 0.4 0.5 0.6 / 0.7) }</style><g class="scope"><linearGradient id="g"><stop offset="0" stop-color="var(--Brand)"/><stop offset="1" stop-color="black"/></linearGradient></g></svg>\`))
+ root,err:=parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>.scope { --Brand: color(srgb 0.4 0.5 0.6 / 0.7) }</style><g class="scope"><linearGradient id="g"><stop offset="0" stop-color="var(--Brand)"/><stop offset="1" stop-color="black"/></linearGradient></g></svg>`))
  if err!=nil{t.Fatal(err)}
  gradient:=root.children[1].children[0]
  got,ok:=resolveGradientCSSVariables(gradient,"var(--Brand)",0)
