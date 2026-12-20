@@ -5263,3 +5263,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Latest visible Actions run #17983 (ID 50572532472; head feaa034) is pending; Jobs endpoint for the preceding run #17982 returned no jobs. No Test/Vet logs are available.
 - **Status:** implementation/test inventory audited; runtime and independent-renderer verification pending. Coverage percentage unchanged.
 - **Next:** restore a runnable CI baseline, then compare the existing public-render matrix against an independent SVG implementation and resolve any observed pixel differences. After that, continue clause-by-clause checks of primitive subregions, input defaults, and color-space inheritance rather than adding duplicate tests.
+
+## L2265 — SVG filter primitive implementation inventory (2026-12-20)
+
+- Audited the filter execution dispatch in `filter.go`. It contains handlers for all 16 SVG 1.1 filter primitives: `feBlend`, `feColorMatrix`, `feComponentTransfer`, `feComposite`, `feConvolveMatrix`, `feDiffuseLighting`, `feDisplacementMap`, `feFlood`, `feGaussianBlur`, `feImage`, `feMerge`, `feMorphology`, `feOffset`, `feSpecularLighting`, `feTile`, and `feTurbulence`. The dispatch additionally includes SVG 2 `feDropShadow`.
+- The unsupported-element default is explicit (`ErrUnsupportedElement`); no missing SVG 1.1 primitive was identified by this dispatch inventory. This is an implementation inventory, not proof that every attribute/value/edge case of every primitive conforms.
+- Reviewed the existing grouped test inventory for primitive input regions and output subregions. It already includes extensive cases for defaults, partial attributes, named/empty results, transforms, clipping, raster-space mapping, and multi-input dependencies. Avoided adding duplicate tests in this pass.
+- Latest visible Actions run #17985 (ID 50572637293; head 3ca24ca) is pending and the Jobs endpoint for #17984 returned no jobs. Test and Vet remain unexecuted on the latest main head.
+- **Status:** primitive-name inventory complete at source level; per-primitive clause acceptance remains open. Coverage percentage unchanged.
+- **Next:** establish executable CI, then take each of the 16 primitives through its normative attribute/value/processing model and compare representative outputs with an independent renderer. Prioritize `feConvolveMatrix`, lighting, `feDisplacementMap`, and `feTurbulence` edge semantics rather than treating handler presence as 100% coverage.
