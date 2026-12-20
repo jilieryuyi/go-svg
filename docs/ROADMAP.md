@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：`cb773d46` 的 Run #18167 长时间 queued，尚无 Test/Vet 结果；本轮新提交后以新 HEAD 的 Actions 为准 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 在 Test/Vet 阶段暴露 `stroke_test.go:1024` 非法三索引切片；已修复并随 L2322 提交，Run #18168 的新 HEAD CI 待执行 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已提交；补充 userSpaceOnUse viewport 与 objectBoundingBox 引用框差异；精确 HEAD CI 待验证 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；补充 userSpaceOnUse 径向 r/fr 字体相对长度解析与回归；仍待精确 HEAD CI 和独立渲染对照 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
@@ -108,3 +108,11 @@
 - Added the initial Chapter 13 clause mapping to `docs/SVG11_STATIC_CLAUSE_LEDGER.md`, with SVG 1.1 and SVG 2 radial-focus behavior explicitly separated.
 - **Status:** source and regression authored; exact-HEAD CI and independent-renderer comparison pending. No coverage percentage is claimed.
 - **Next:** validate the new code on the new main HEAD, then continue SVG 1.1/SVG 2 coordinate grammar and radial geometry boundary audit.
+
+
+## L2322 — Repair CI test-source syntax in stroke regressions (2026-12-20)
+
+- Run #18167 executed on `cb773d46` and failed before package tests because `stroke_test.go:1024` used invalid Go slice syntax `Pix[3::4]` to attempt a strided slice.
+- Replaced the invalid expression with an explicit four-byte RGBA stride loop; the assertion still counts non-transparent alpha bytes.
+- **Status:** syntax correction committed; exact-HEAD Test/Vet for the new main revision remains pending.
+- **Next:** wait for Run #18168; fix any newly reproduced failure before adding more feature scope.

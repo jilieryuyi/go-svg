@@ -109,3 +109,10 @@
 - Added `TestUserSpaceRadialGradientFontRelativeRadii` in the existing `gradient_test.go`; test fixture inherits a 20px font size and checks `2em = 40` and `1ex = 10`.
 - Added GRA-001–GRA-008 and EXT-GRA-001 to the existing SVG 1.1 clause ledger, separating SVG 1.1 radial focal-point clipping from SVG 2 focal-circle behavior.
 - **Status:** implementation and test authored on `main`; exact-HEAD CI pending. No SVG protocol coverage percentage advanced.
+
+
+## L2322 — Repair CI test-source syntax in stroke regressions (2026-12-20)
+
+- Run #18167 on `cb773d46` reached Test and Vet, both failing on the same compile error: `stroke_test.go:1024:40: middle index required in 3-index slice`.
+- Fixed the invalid attempted stride slice `baseline.Pix[3::4]` using an explicit `i += 4` loop over RGBA alpha offsets.
+- **Status:** fix committed on `main`; exact-HEAD CI pending.
