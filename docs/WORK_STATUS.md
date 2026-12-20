@@ -578,3 +578,11 @@ Last updated: 2026-12-20
 
 - Fixed known compiler diagnostics in `image_element.go`, `marker.go`, and `filter.go` from the earlier run's logs.
 - The current `main` commit still requires its own CI result; prior-run failures were from an older SHA and are not presented as the current result.
+
+## CI recovery checkpoint — 2026-12-20
+
+- The push run for main commit `10b06910ae34d54f9933dd6a55872411e9d93917` (Actions run #18083, ID `50581208957`) failed in both Test and Vet at the same parser error: `gradient_test.go:40:2: expected declaration, found bounds`.
+- Root cause: the `svgGradient` composite literal in `TestLinearGradientSpreadRepeat` had one extra closing brace, terminating the function before the `bounds` declaration.
+- Fixed the grouped existing test file only; no new test file and no production behavior change. Commit: `62d22073b0e9e03879dd43524b67620dfc2e6a92`.
+- Follow-up Actions run #18084 (ID `50584149044`) for the fix is queued. Test/Vet and overall acceptance remain pending until its logs are available.
+- Plan checkpoint: CI syntax blocker — implementation 100%, fix committed 100%, runtime/formatting/full-suite/Vet/reference-renderer acceptance pending. Next: inspect run #18084; resolve any concrete new diagnostics; then resume the clause-by-clause SVG 1.1 / Filter Effects audit, keeping module tests consolidated.
