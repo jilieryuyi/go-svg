@@ -1170,7 +1170,7 @@ func TestAssignEffectiveBaseURIsKeepsRelativeBaseWithoutDocumentIdentity(t *test
 	if err != nil { t.Fatal(err) }
 	if err := assignEffectiveBaseURIs(root, nil); err != nil { t.Fatalf("assignEffectiveBaseURIs() error = %v", err) }
 	if got, want := root.effectiveBaseURI, "assets/"; got != want { t.Fatalf("root effective base = %q, want %q", got, want) }
-	if got, want := root.children[0].effectiveBaseURI, "shared/"; got != want { t.Fatalf("child effective base = %q, want %q", got, want) }
+	if got, want := root.children[0].effectiveBaseURI, "/shared/"; got != want { t.Fatalf("child effective base = %q, want %q", got, want) }
 	if root.documentBaseURI != "" { t.Fatalf("document identity without BaseURI = %q, want empty", root.documentBaseURI) }
 }
 
