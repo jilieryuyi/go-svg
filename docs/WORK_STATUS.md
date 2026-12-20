@@ -586,3 +586,12 @@ Last updated: 2026-12-20
 - Fixed the grouped existing test file only; no new test file and no production behavior change. Commit: `62d22073b0e9e03879dd43524b67620dfc2e6a92`.
 - Follow-up Actions run #18084 (ID `50584149044`) for the fix is queued. Test/Vet and overall acceptance remain pending until its logs are available.
 - Plan checkpoint: CI syntax blocker — implementation 100%, fix committed 100%, runtime/formatting/full-suite/Vet/reference-renderer acceptance pending. Next: inspect run #18084; resolve any concrete new diagnostics; then resume the clause-by-clause SVG 1.1 / Filter Effects audit, keeping module tests consolidated.
+
+
+## 2026-12-20 — L2289 feConvolveMatrix KUL source audit / CI scheduling checkpoint
+
+- Re-read the current `feConvolveMatrix` execution path in `filter.go` and the consolidated KUL regressions in `filter_test.go`. The explicit-KUL path builds an affine lattice, allocates budget-accounted input/output surfaces, resamples input, performs integer-grid convolution, then restores the invocation raster. The omitted-KUL path remains one offscreen-raster pixel, including with filterRes.
+- Existing grouped tests cover affine lattice bounds, subimage-neighbor isolation, explicit filterRes, anisotropic units, edge modes, preserveAlpha, color interpolation, primitive subregion clipping, and allocation rollback. These are source-presence observations only; none are promoted to passing without runner evidence.
+- Exact-main push run #18084 (ID `50584149044`) is still queued; its single Test job has no runner, steps, or logs. The workflow remains unchanged and still runs `go test ./...` and `go vet ./...`. This is an infrastructure scheduling block, not a source pass/failure.
+- No new test file or speculative production patch was added. No SVG 1.1 clause acceptance or coverage percentage is increased.
+- **Next:** obtain runner-backed results for the exact current main SHA. If queued for an extended period, investigate repository Actions runner availability/concurrency before producing more commits. Once CI runs, fix only reproduced diagnostics; then perform reference-renderer pixel comparisons for affine KUL, edgeMode, primitive clipping, and LinearRGB.
