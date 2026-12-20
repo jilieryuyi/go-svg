@@ -9,18 +9,30 @@ the conformance denominator or mark any feature accepted.
 ## Current baseline
 
 - Branch: `main` only.
-- Inspected HEAD: `7907e90e642ce5db867c2b076fc63c97e1c9b20b`.
-- GitHub Actions run #18373 (`50616672785`): failed; `go vet ./...` succeeded.
-- Run #18373 recorded 694 `--- FAIL` records (including nested subtests, not
-  694 independently counted top-level tests).
-- The run still panicked in `TestNestedSVGViewportIsRestoredWhenDescendantRenderingFails`;
-  the earlier non-nil render-surface fixture change did not yet eliminate it.
-- The same run exposed `unsupported SVG element: style` failures in stylesheet
-  geometry rendering and a nil-map assignment panic in
-  `TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts`.
-- Commits `b5b060bfef9724f2c5b19f7b1c58aa18aacd8091` (skip rendering `style`)
-  and `7907e90e642ce5db867c2b076fc63c97e1c9b20b` (initialize test fixture map)
-  are on `main`. Run #18375 completed with `go test ./...` failure; its log contained 877 `--- FAIL` records (including nested subtests). The nil-map fixture panic was no longer present. A new `foreignObject` failure showed XHTML local names were treated as Clark-notation namespace strings, so `div` was classified as inline and produced no child block boxes; the next whitespace test then indexed an empty child slice. Commits `f31330c5fb6bf8b079c267a4045058eb53f79de7` and `e79b02c5f24181cdff130e3d7d8884fac4436123` correct local-name extraction and make the regression assertion fail safely. Both are awaiting CI.
+- Inspected HEAD: `5d72b51b6b010f05264827e7f2d4efee9aed149e`.
+- Run #18375 (`50616871603`) failed: `go test ./...` produced 877
+  `--- FAIL` records (including nested subtests); `go vet ./...` was still
+  running when the test job failed. The nil-map assignment panic from the
+  earlier geometry fixture was absent.
+- The nested viewport regression still failed, but the remaining error was a
+  malformed test descendant: it used a `foreignObject` node without the SVG
+  namespace, so the expected unsupported-element error was never reached.
+  Commit `5d72b51b6b010f05264827e7f2d4efee9aed149e` replaces that fixture with
+  an explicitly namespaced unsupported SVG element. This is awaiting CI.
+- The same run exposed XHTML local-name handling in `foreignObject`: the parser
+  stores foreign namespace element names in Clark notation, while layout
+  classification treated the whole qualified name as the HTML tag. Commit
+  `f31330c5fb6bf8b079c267a4045058eb53f79de7` extracts the local name; commit
+  `e79b02c5f24181cdff130e3d7d8884fac4436123` guards the whitespace test before
+  indexing its child line. Both await an exact-head CI result.
+- `TestBackgroundAlphaCompositeInMultipliesSourceAndBackdropAlpha` expected
+  the intermediate filtered alpha (64) as the final pixel alpha. The observed
+  pixel `RGBA(96,0,64,160)` is the correct result after compositing that
+  filtered contribution over the existing half-alpha red backdrop. Commit
+  `7b12a0739e8c76064f2ba5de4bae89594efc2ec1` corrects the assertion to check
+  the final composited pixel, rather than weakening it.
+- The `style` dispatch fix is supported by Run #18374: all
+  `unsupported SVG element: style` failures disappeared from that run.
 - No exact-head successful full test run, race run, or independent-renderer
   acceptance is available. Protocol coverage remains unaccepted; no percentage
   is advanced.
