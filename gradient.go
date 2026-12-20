@@ -118,15 +118,7 @@ func interpolateGradientStops(a, b gradientStop, t float64, colorSpace string) c
 	return gradientColorFromRGBA(result)
 }
 
-func srgbToLinear(value float64) float64 {
-	if value <= 0.04045 { return value / 12.92 }
-	return math.Pow((value+0.055)/1.055, 2.4)
-}
 
-func linearToSRGB(value float64) float64 {
-	if value <= 0.0031308 { return value * 12.92 }
-	return 1.055*math.Pow(value, 1/2.4)-0.055
-}
 
 func parseGradientPercentageValue(raw string) (float64, bool) {
 	raw = strings.TrimSpace(raw)
@@ -201,25 +193,6 @@ func gradientNodeColorRGBA(n *svgNode, depth int, fallbacks []cssCustomPropertyS
 
 // cssCustomPropertyValue preserves the case-sensitive identity of
 // CSS custom properties, unlike ordinary CSS property lookup.
-func cssCustomPropertyValue(n *svgNode, name string) (string, bool) {
-	if n == nil { return "", false }
-	// Custom properties are CSS declarations, not SVG presentation
-	// attributes. Only stylesheet rules and the style attribute participate
-	// in their cascade; an XML attribute named "--name" is not a declaration.
-	value, found := "", false
-	sheet, sheetOK, sheetImportant, _, _, _, _ := stylesheetProperty(n, name)
-	if sheetOK { value, found = sheet, true }
-	declarations := cssDeclarations(n.attrs["style"])
-	inline, inlineOK := declarations[name]
-	inlineImportant := false
-	for _, decl := range splitCSSDeclarations(stripCSSComments(n.attrs["style"])) {
-		property, rawValue, ok := splitCSSPropertyValue(decl); if !ok { continue }
-		key, ok := decodeCSSPropertyName(property); if !ok || key != name { continue }
-		_, important := stripCSSImportantDeclaration(rawValue); inlineImportant = inlineImportant || important
-	}
-	if inlineOK && (!sheetImportant || inlineImportant) { return inline, true }
-	return value, found
-}
 
 // resolveCSSCustomProperties resolves var() references against the nearest
 // ancestor declaration, including nested fallback values and cycle detection.
