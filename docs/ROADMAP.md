@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 新调度策略待验证**：当前 `main` HEAD 为 `3ff7656283185537066f57f713db59b6d6773b38`，刚将 workflow concurrency group 从 SHA 级改为 ref 级，并启用 `cancel-in-progress: true`，使后续同一 ref 的新提交优先、淘汰过期运行。此前 Run #18633（HEAD `689bb48`）及 #18632–#18625 仍显示 queued；这些旧运行使用旧 concurrency 配置，不会被新配置追溯性合并或取消。新策略是否能让最新 main 开始执行，必须等待本提交对应 Actions 状态；当前 HEAD 尚无 Test/Vet 结果。旧 Run #18624（HEAD `8a26eb1`）仍为 Test FAIL、Vet PASS。协议覆盖率保持冻结。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新验证仍排队**：当前 `main` HEAD 为 `501372f7c8c77b299eb52ac78c42c5c72f4b712f`，Run #18637（`50694374389`）已为该 SHA 创建但仍 queued，Test Job 尚未执行，当前 SHA 的 Test/Vet 结果均未知。ref 级 concurrency 策略已使后续旧 SHA 的 #18634–#18636 被取消，但最新 run 仍受 runner 排队影响。Run #18624（旧 SHA `8a26eb1`）仍为 Test FAIL、Vet PASS。协议覆盖率保持冻结。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；L2482 修复 BackgroundAlpha-only 在 filterRes 下绕过 raster 映射的问题，增加单分配/alpha 双线性对照回归；L2484 补充非有限映射回滚与 backdrop bounds 不匹配测试。精确 HEAD CI 与剩余 Background/Filter 失败簇仍待验证，协议覆盖率不提前计入。 |
