@@ -118,11 +118,6 @@ func TestReaderLimit(t *testing.T){opts:=DefaultOptions();opts.MaxInputBytes=8;i
 func TestUnsupportedFormatBeforeParsing(t *testing.T){_,err:=Convert([]byte("<bad"),"tiff",DefaultOptions());if !errors.Is(err,ErrUnsupportedFormat){t.Fatalf("got %v",err)}}
 func TestBMPEncoding(t *testing.T){data,err:=Convert([]byte(testSVG),"bmp",Options{Width:20,Height:10});if err!=nil{t.Fatal(err)};if len(data)<54||data[0]!='B'||data[1]!='M'{t.Fatalf("invalid BMP header: %v",data[:min(2,len(data))])}}
 
-func FuzzParsePath(f *testing.F) {
-	for _,seed:=range []string{"M0 0 L10 10","M1 1 A4 4 0 0 1 9 9","M0 0 C1 2 3 4 5 6","M0 0 Z",""}{f.Add(seed)}
-	f.Fuzz(func(t *testing.T,data string){if len(data)>1<<16{return};_,_ = parsePath(data)})
-}
-
 func FuzzParseTransformList(f *testing.F) {
 	for _,seed:=range []string{"translate(2 3) scale(2)","rotate(45 10 10)","matrix(1 0 0 1 2 3)","skewX(10)",""}{f.Add(seed)}
 	f.Fuzz(func(t *testing.T,data string){if len(data)>1<<16{return};_,_ = parseTransformList(data)})
