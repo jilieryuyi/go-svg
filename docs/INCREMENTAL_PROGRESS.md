@@ -127,3 +127,12 @@
 - Exact latest repair HEAD `b66c46206eb285d483bf67f9af45498629eae24d` has Actions run #18214 (`50593497521`) pending with no jobs assigned at the time of inspection. The preceding run #18194 failed on compile errors; runs #18205–#18213 were cancelled while successive main commits superseded pending validations.
 - **Status:** source repair committed; gofmt, compilation, focused/full tests, vet, race checks, and independent-renderer comparison remain pending. No protocol coverage percentage is advanced.
 - **Next:** allow the exact-HEAD Actions run to acquire a runner; inspect Test and Vet logs. Fix only reproduced diagnostics before resuming the SVG 1.1 clause-by-clause implementation queue.
+
+
+## L2332 — Repair Background test compile failures from exact-HEAD CI (2026-12-20)
+
+- Inspected the complete Test/Vet log for Run #18215 on parent HEAD `17c1632c0514476b3566584733834ad033a6eee3`. The build exposed stale/unused Background test fixtures, an undefined `surface` identifier, an unused local `accumulate`, and comparisons mixing `int64` budget counters with `int` Pattern-cache counters.
+- Repaired the existing `background_test.go` in place: removed unused frame/local declarations, passed the actual `backdrop` image to BackgroundAlpha snapshot creation, made the literal reservation expectation `int64`, and normalized cache-counter comparisons to `int64(cache.pixels)`.
+- No new test file and no production implementation changes. Source repair commit: `6b77420869174a72dbc31199b418cc97c4c8cf7b`.
+- **Status:** source-level corrections committed on `main`; the new exact-HEAD Actions run has not yet appeared in the visible run list. Compilation, gofmt, full tests, Vet, race/resource checks, and independent-renderer parity remain unverified. No protocol coverage percentage is advanced.
+- **Next:** obtain the Actions result for `6b774208`; fix only newly reproduced compiler/test failures before returning to P2 Gradient clause work.

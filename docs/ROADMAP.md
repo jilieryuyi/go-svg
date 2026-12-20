@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 待 CI**：Run #18194 的编译错误已按 L2331 修复；修复 HEAD `b66c4620` 的 Run #18214（ID `50593497521`）仍 pending 且暂无 jobs。不能视为通过。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 待 CI**：Run #18215（HEAD `17c1632c`）已实际执行并失败；Test/Vet 暴露 `background_test.go` 中未使用变量、未定义 `surface` 及 `int64`/`int` 类型不匹配。已在 L2332、提交 `6b774208` 修复；该新 HEAD 的 Actions 结果尚未出现，不能视为通过。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -26,7 +26,7 @@
 
 ## 本轮执行顺序
 
-1. 以当前代码修复 HEAD `b66c46206eb285d483bf67f9af45498629eae24d` 为验证基线；Run #18214 pending/no jobs，先等待可执行 runner。
+1. 以当前代码修复 HEAD `6b77420869174a72dbc31199b418cc97c4c8cf7b` 为验证基线；先取得该精确 HEAD 的 Actions Test/Vet 结果。
 2. Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证，不叠加新功能提交。
 3. 编译与全套测试通过后，继续 P2 径向渐变 SVG 1.1/SVG 2 零半径与 focal-circle edition 边界，并与独立 SVG 渲染器比较。
 4. 随后按规范条款推进 P1 Pattern 与 P3 Filter Effects；同一模块测试继续放入既有测试文件。
