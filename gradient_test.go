@@ -5707,3 +5707,25 @@ func TestGradientUseHostCustomPropertyDiscoversExternalPaintServer(t *testing.T)
 		})
 	}
 }
+
+// L2321: SVG radial-gradient r/fr are lengths; em/ex resolve against the
+// computed font metrics of the gradient definition, not the referencing shape.
+func TestUserSpaceRadialGradientFontRelativeRadii(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<g style="font-size:20px">
+			<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="50" cy="50" r="2em" fr="1ex">
+				<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+			</radialGradient></defs>
+		</g>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := parseGradientsWithViewport(root, 100, 100)["g"]
+	if got == nil {
+		t.Fatal("radial gradient was not resolved")
+	}
+	if got.r != 40 || got.fr != 10 {
+		t.Fatalf("font-relative radii = r:%g fr:%g, want r:40 fr:10", got.r, got.fr)
+	}
+}

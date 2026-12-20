@@ -101,3 +101,11 @@
 - Parenthesized the composite literal without changing test semantics.
 - This issue had been obscured by cancellation of the earlier setup-go step; the Test step was skipped, so the exact-head run must execute both Test and Vet.
 - **Status:** source and progress record committed; awaiting exact-HEAD CI.
+
+
+## L2321 — Resolve font-relative radial-gradient radii (2026-12-20)
+
+- Added `parseGradientRadius` so radial `r` and SVG 2 `fr` resolve `em`/`ex` in `userSpaceOnUse` against the gradient definition's computed font size/x-height. If x-height is unavailable, the resolver uses the documented 0.5em fallback.
+- Added `TestUserSpaceRadialGradientFontRelativeRadii` in the existing `gradient_test.go`; test fixture inherits a 20px font size and checks `2em = 40` and `1ex = 10`.
+- Added GRA-001–GRA-008 and EXT-GRA-001 to the existing SVG 1.1 clause ledger, separating SVG 1.1 radial focal-point clipping from SVG 2 focal-circle behavior.
+- **Status:** implementation and test authored on `main`; exact-HEAD CI pending. No SVG protocol coverage percentage advanced.

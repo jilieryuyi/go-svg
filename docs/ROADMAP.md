@@ -14,9 +14,9 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18159 曾因 `paint_test.go:5702` 非法切片语法失败；已修复，代码 HEAD `88cd1704` 的 Run #18164 已被取消；文档 HEAD `b17e477c` 的 Run #18165 排队中；本轮将关闭 push 互相取消 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：`cb773d46` 的 Run #18167 长时间 queued，尚无 Test/Vet 结果；本轮新提交后以新 HEAD 的 Actions 为准 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已提交；补充 userSpaceOnUse viewport 与 objectBoundingBox 引用框差异；精确 HEAD CI 待验证 |
-| P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 待全面条款审计 |
+| P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；补充 userSpaceOnUse 径向 r/fr 字体相对长度解析与回归；仍待精确 HEAD CI 和独立渲染对照 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
 | P4 | Text | text/tspan/textPath、字体度量、基线、锚定、空白、双向/垂直文字、引用与布局边界 | 待全面条款审计 |
 | P5 | Geometry / Transform / Viewport | 基本图形、path 全命令与弧线、嵌套 viewport、viewBox、preserveAspectRatio、百分比/单位、矩阵与数值边界 | 待全面条款审计 |
@@ -99,3 +99,12 @@
 - Tightened the L2312 fixture edit to the named test function so its objectBoundingBox translation is explicitly `translate(0.125 0)` (8-unit target width → one user unit).
 - This supersedes the earlier L2314 bookkeeping entry, whose broad replacement did not modify the intended test fixture.
 - Exact-HEAD CI remains pending.
+
+
+## L2321 — Resolve font-relative radial-gradient radii (2026-12-20)
+
+- SVG 1.1 §13.2.3 defines radial-gradient `r` as a length; SVG 2 defines `fr` as a length extension. Added font-relative `em`/`ex` resolution for `r` and `fr` when `gradientUnits="userSpaceOnUse"`, using the computed font size and the available x-height (falling back to 0.5em when no x-height is available).
+- Added `TestUserSpaceRadialGradientFontRelativeRadii` to the existing `gradient_test.go`; no new test file.
+- Added the initial Chapter 13 clause mapping to `docs/SVG11_STATIC_CLAUSE_LEDGER.md`, with SVG 1.1 and SVG 2 radial-focus behavior explicitly separated.
+- **Status:** source and regression authored; exact-HEAD CI and independent-renderer comparison pending. No coverage percentage is claimed.
+- **Next:** validate the new code on the new main HEAD, then continue SVG 1.1/SVG 2 coordinate grammar and radial geometry boundary audit.

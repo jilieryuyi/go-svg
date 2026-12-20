@@ -139,6 +139,35 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 	return number(raw,fallback)
 }
 
+// parseGradientRadius resolves radial-gradient radii in the active gradient
+// coordinate system. SVG length units em/ex are meaningful for userSpaceOnUse;
+// objectBoundingBox radii remain normalized fractions or percentages.
+func parseGradientRadius(raw string, fallback float64, units string, fontSize, xHeight float64) float64 {
+	value := strings.TrimSpace(strings.ToLower(raw))
+	if units == "userSpaceOnUse" {
+		unit := 0.0
+		switch {
+		case strings.HasSuffix(value, "em"):
+			unit = fontSize
+			value = strings.TrimSpace(strings.TrimSuffix(value, "em"))
+		case strings.HasSuffix(value, "ex"):
+			unit = xHeight
+			if !finiteMatrixValue(unit) || unit <= 0 || unit > fontSize {
+				unit = fontSize * 0.5
+			}
+			value = strings.TrimSpace(strings.TrimSuffix(value, "ex"))
+		}
+		if unit != 0 {
+			n, err := strconv.ParseFloat(value, 64)
+			if err != nil || !finiteMatrixValue(n*unit) {
+				return fallback
+			}
+			return n * unit
+		}
+	}
+	return parseGradientNumber(raw, fallback)
+}
+
 // parseGradientOffset accepts only the SVG offset number/percentage grammar.
 // Length units are valid for gradient coordinates, but not for stop offsets.
 func parseGradientOffset(raw string) float64 {
@@ -660,7 +689,11 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 		}
 		for key,target:=range map[string]*float64{"x1":&g.x1,"y1":&g.y1,"x2":&g.x2,"y2":&g.y2,"cx":&g.cx,"cy":&g.cy,"r":&g.r,"fx":&g.fx,"fy":&g.fy,"fr":&g.fr} {
 			if v,ok:=n.attrs[key];ok {
-				*target=parseGradientNumber(v,*target)
+				if key == "r" || key == "fr" {
+					*target=parseGradientRadius(v,*target,g.units,gradientStyle.fontSize,gradientStyle.xHeight)
+				} else {
+					*target=parseGradientNumber(v,*target)
+				}
 				g.coordinateValues[key]=strings.TrimSpace(v)
 			}
 		}
