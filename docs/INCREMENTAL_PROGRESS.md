@@ -4,3 +4,8 @@
 
 - Added `TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits` to existing `filter_test.go`: objectBoundingBox tile units + userSpaceOnUse content units, periodic red/blue child geometry, sampling inside/outside target.
 - Test commit `8e45281e9e9c7b6b9788050bd27a8cdaa121568c`; no push Actions run was returned for that exact SHA. No local Go toolchain execution is available in this connector workflow, so formatting, compile, test, vet, race/resource checks and renderer parity are not marked passed.
+
+## L2308 — CSS Pattern transform spatial test (2026-12-20)
+
+- Added `TestSVGFilterSpatialPatternCSSCascadeTransform` to the existing `filter_test.go`; stylesheet `transform` takes precedence over the neutral `patternTransform` attribute and shifts the repeating red/blue FillPaint field.
+- Commit `9de4a19af36415fea0e57511b067ac47d9380cfa`; exact-head push lookup returned no run. No local Go execution or successful CI evidence is available; gofmt, compile, test, vet, race/resource checks and renderer parity remain unverified.
