@@ -16056,3 +16056,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added `TestSVGConvolveKernelUnitLengthRenderPreserveAlpha` to `filter_test.go`. The test exercises explicit KUL via `Render` and distinguishes center-alpha retention from ordinary convolution alpha.
 - This is additional test source, not a verified pass. Current exact-head Actions run remains pending with zero jobs; no coverage percentage or clause acceptance changes.
+
+
+## 2026-12-20 — KUL auxiliary allocation rollback test
+
+- Added grouped first/second auxiliary-surface allocation failure cases in `filter_test.go`, asserting temporary pixel reservations return to the initial budget.
+- This tests the shared allocation/cleanup helper, not yet the full public render failure path. No protocol coverage percentage or clause acceptance is advanced; CI remains unverified.

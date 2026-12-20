@@ -55733,6 +55733,38 @@ func TestConvolveMatrixKernelUnitLengthOutputResamplingPreservesSubimageNeighbor
 
 // L2285: preserveAlpha retains the center sample alpha after
 // the public renderer resamples the source onto an explicit KUL lattice.
+// L2286: the two KUL lattice auxiliary surfaces must release reservations
+// when either allocation fails, including after the first surface succeeds.
+func TestConvolveKernelUnitLengthAuxiliarySurfaceAllocationRollback(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 2)
+	t.Run("first lattice surface rejected", func(t *testing.T) {
+		initial := maxTemporarySurfacePixels - 3
+		budget := &temporarySurfaceBudget{usedPixels: initial}
+		var releases []func()
+		if _, _, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, &releases); !errors.Is(err, ErrTemporaryPixelLimit) {
+			t.Fatalf("first auxiliary allocation error = %v, want ErrTemporaryPixelLimit", err)
+		}
+		if budget.usedPixels != initial || len(releases) != 0 {
+			t.Fatalf("first allocation failure changed accounting: used=%d releases=%d, want %d and 0", budget.usedPixels, len(releases), initial)
+		}
+	})
+	t.Run("second lattice surface rejected", func(t *testing.T) {
+		initial := maxTemporarySurfacePixels - 4
+		budget := &temporarySurfaceBudget{usedPixels: initial}
+		var releases []func()
+		first, _, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, &releases)
+		if err != nil || first == nil {
+			t.Fatalf("first auxiliary allocation = %v, %v", first, err)
+		}
+		if _, _, err := allocateFilterPrimitiveAuxiliarySurface(budget, bounds, &releases); !errors.Is(err, ErrTemporaryPixelLimit) {
+			t.Fatalf("second auxiliary allocation error = %v, want ErrTemporaryPixelLimit", err)
+		}
+		releaseFilterPrimitiveAuxiliarySurfaces(releases)
+		if budget.usedPixels != initial {
+			t.Fatalf("accounting after second allocation rollback = %d, want %d", budget.usedPixels, initial)
+		}
+	})
+}
 func TestSVGConvolveKernelUnitLengthRenderPreserveAlpha(t *testing.T) {
 	render := func(preserve string) *image.RGBA {
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">

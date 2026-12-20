@@ -12712,3 +12712,11 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - The fixture shifts an opaque white source sample into a half-transparent destination pixel. It distinguishes retained center alpha from ordinary convolution alpha while exercising the independent KUL lattice through the public renderer.
 - **Status:** test authored only; exact-head Actions has not exposed jobs, so compile/runtime status remains unverified. No SVG clause acceptance or coverage percentage is advanced.
 - **Next:** execute exact-head Test/Vet jobs when Actions schedules a runner; then add grouped allocation-failure rollback coverage for both KUL lattice surfaces.
+
+
+## L2286 — feConvolveMatrix KUL auxiliary allocation rollback (2026-12-20)
+
+- Added `TestConvolveKernelUnitLengthAuxiliarySurfaceAllocationRollback` to the existing `filter_test.go`.
+- Covers rejection of the first lattice auxiliary surface and rejection of the second after the first reservation succeeds; verifies reservations are restored to the caller's initial budget.
+- **Status:** focused allocation-helper regression authored; exact-head Actions execution remains pending/unavailable, so runtime is unverified. This does not yet replace an end-to-end `applySVGFilter` allocation-failure test.
+- **Next:** validate the exact-head CI run, then add the end-to-end KUL primitive failure case and verify invocation-level cleanup.

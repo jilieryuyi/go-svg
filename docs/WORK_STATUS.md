@@ -560,3 +560,9 @@ Last updated: 2026-12-20
 - Added a compact public-render regression for explicit `kernelUnitLength` plus `preserveAlpha` in the existing `filter_test.go`.
 - Expected behavior: the shifted opaque-white tap retains the destination pixel half-transparent alpha only when `preserveAlpha=true`.
 - Runtime remains unverified because exact-head Actions run #18079 is pending with no jobs exposed. Keep the CI gate unchanged; do not claim Test/Vet success.
+
+
+## 2026-12-20 — L2286 KUL auxiliary allocation rollback
+
+- Added grouped tests for first- and second-lattice-surface allocation rejection and budget restoration.
+- Test source is committed on `main`; runtime remains unverified pending an exact-head Actions runner. End-to-end primitive rollback is still open.
