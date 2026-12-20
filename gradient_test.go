@@ -6121,3 +6121,29 @@ func TestGradientNumericSuffixMustBeAdjacent(t *testing.T) {
 		if got := parseGradientNumber(raw, -7); got != -7 { t.Errorf("parseGradientNumber(%q) = %g, want fallback", raw, got) }
 	}
 }
+
+func TestRenderGradientInvalidCoordinateKeepsViewportDefault(t *testing.T) {
+	render := func(coordinate string) image.Image {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20">
+		<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" ` + coordinate + `>
+		<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</linearGradient></defs><rect width="100" height="20" fill="url(#g)"/></svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 100, 20
+		img, err := Render(src, opts)
+		if err != nil { t.Fatal(err) }
+		return img
+	}
+	want := render("")
+	for _, value := range []string{"50 %", "\u00a050%", "50%\u00a0", "2 em", "0x1p2em"} {
+		t.Run(value, func(t *testing.T) {
+			got := render(`x2="` + value + `"`)
+			for _, x := range []int{0, 25, 50, 75, 99} {
+				if got.At(x, 10) != want.At(x, 10) {
+					t.Fatalf("invalid x2=%q at x=%d: got %v want default %v", value, x, got.At(x, 10), want.At(x, 10))
+				}
+			}
+		})
+	}
+}
