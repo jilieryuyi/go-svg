@@ -808,3 +808,12 @@
 - 代码/CI 配置提交：7fcf4e3（ci: let newer main validation supersede stale runs）。
 - 验证状态：需要检查新 HEAD 的 Actions 是否获得 runner，以及旧队列是否被新运行替代。设置修改本身不代表 CI 已恢复或测试通过。
 - 协议验收：不增加任何 SVG 1.1/2 覆盖率或条款验收状态。先恢复精确 HEAD 的 Test/Vet 证据，再继续修复已观察到的功能失败。
+
+## L2405 — 将交替 SVG 引用深度边界测试改为有界二分搜索（2026-12-20）
+
+- 复核 Run #18413 的 Test 长时间未结束后，定位到 `TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary`：该测试逐层调用真实 `Render`，最多扫描 1 到 `maxSVGReferenceDepth=256` 的所有链长，且每次重新构造并渲染整条 use/ClipPath/Mask/Filter/Pattern 引用链。
+- 保留真实渲染的已接受下界与拒绝上界，并将线性扫描替换为二分搜索；仍验证相邻接受/拒绝边界、接受链末端红色像素、拒绝后再次接受的状态恢复。复杂度从最多 O(N) 次完整渲染降为 O(log N)，没有放宽深度限制或跳过行为断言。
+- 修改仅在既有 `engine_viewport_test.go`，未新增测试文件。
+- 提交：`b048d2ab3bb30574d021d6c030248c790d1d199a`。
+- **状态：测试成本优化已提交；等待该精确 HEAD 的 Actions Test/Vet。** 旧 HEAD Run #18413 的状态不能替代新提交验证；若新 run 仍长时间停留在 Test，继续从诊断日志定位下一个耗时用例。
+- SVG 1.1 / SVG 2 协议覆盖率及条款验收状态不变。
