@@ -12640,3 +12640,15 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - No new production defect was confirmed in this source-level pass. Status: implemented with broad authored regression coverage, but **unverified** because focused/full Go tests, vet/race, and independent renderer comparison have not run successfully. Do not count as accepted or increase verified coverage.
 - CI run #18049 (ID 50578016211) remains pending with zero jobs; previous runs #18043–#18048 were cancelled before execution. This is runner scheduling blockage, not a code failure or pass.
 - Next workstream: clause-audit feConvolveMatrix, especially kernelUnitLength under affine transforms, edgeMode sampling, preserveAlpha, bias/divisor ordering, and combined filterRes behavior. Keep related cases in filter_test.go.
+
+
+## L2280 — feConvolveMatrix filterRes default kernel grid (2026-12-20)
+
+- Normative basis: SVG 1.1 Second Edition §15.13 states that absent kernelUnitLength defaults to one pixel in the offscreen bitmap. Explicit kernelUnitLength is instead measured in primitiveUnits and transformed into the active raster.
+- Confirmed defect: the execution path entered the transformed-unit branch whenever filterRes was present and treated the absent-attribute fallback (1,1) as one user-space unit. At non-1:1 filterRes this produced a multi-pixel raster step instead of one offscreen pixel.
+- Fix committed in filter.go: when kernelUnitLength is absent, use identity one-pixel steps in raster coordinates; only transform primitive-space units when kernelUnitLength is explicitly specified. This preserves the existing no-filterRes/default path and explicit-kernelUnitLength path.
+- Added TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel to the existing filter_test.go. It compares omitted kernelUnitLength against an explicit 0.5 user-unit interval on a 2x filterRes grid. No new test file.
+- Commits: implementation ced08319c2f461d74947dc889cc1f26f04533094; regression test 5919b2218c245351b4bef674ee66215c3dab53bb; fixture quoting correction 39789cebb55c881ffb1989fb99873891c8163920.
+- **Status:** implementation and regression source committed; local test execution unavailable because the environment cannot resolve github.com for a clone. gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. Do not mark accepted or increase verified coverage.
+- **CI:** exact-head run #18055 (ID 50578288827) is pending; previous runs #18050–#18054 were cancelled before jobs started. Check actual jobs/logs before treating validation as complete.
+- Next: validate L2280 on a runner, then continue feConvolveMatrix audit for explicit filterRes + anisotropic kernelUnitLength, fractional/sheared resampling, edgeMode and preserveAlpha combinations, and SVG 1.1 versus later extension values.
