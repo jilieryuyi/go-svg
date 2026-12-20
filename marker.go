@@ -1,0 +1,694 @@
+package svg2image
+
+import (
+	"fmt"
+	"image"
+	"math"
+	"strconv"
+	"strings"
+)
+
+func markerPointDirection(from, to pathPoint) pathPoint {
+	dx, dy := to.x-from.x, to.y-from.y
+	if finiteMatrixValue(dx) && finiteMatrixValue(dy) {
+		return pathPoint{x: dx, y: dy}
+	}
+	// Scale coordinates before subtracting when opposite finite extremes
+	// would overflow during direct subtraction.
+	scale := math.Max(math.Max(math.Abs(from.x), math.Abs(from.y)), math.Max(math.Abs(to.x), math.Abs(to.y)))
+	if scale == 0 || !finiteMatrixValue(scale) {
+		return pathPoint{}
+	}
+	return pathPoint{x: to.x/scale - from.x/scale, y: to.y/scale - from.y/scale}
+}
+
+func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathPoint,index int, closed bool, position int) float64 {
+	value:=strings.TrimSpace(raw)
+	if strings.EqualFold(value,"auto") || strings.EqualFold(value,"auto-start-reverse") {
+		prev,next:=-1,-1
+		for i:=index-1;i>=0;i-- { if points[i]!=points[index] {prev=i;break} }
+		for i:=index+1;i<len(points);i++ { if points[i]!=points[index] {next=i;break} }
+		if closed && prev<0 { for i:=len(points)-1;i>index;i-- {if points[i]!=points[index]{prev=i;break}} }
+		if closed && next<0 { for i:=0;i<index;i++ {if points[i]!=points[index]{next=i;break}} }
+		var inX,inY,outX,outY float64
+		hasIn,hasOut:=false,false
+		// Zero-length segments still create vertices. Their own tangent is
+		// undefined, so inherit the nearest non-zero segment direction in the
+		// same subpath (wrapping around for closed subpaths).
+		for i:=index;i>=0 && !hasIn;i-- {
+			if i<len(incoming) && incoming[i]!=(pathPoint{}) {
+				inX,inY=incoming[i].x,incoming[i].y
+				hasIn=true
+			}
+		}
+		if closed && !hasIn {
+			for i:=len(incoming)-1;i>index;i-- {
+				if incoming[i]!=(pathPoint{}) { inX,inY=incoming[i].x,incoming[i].y;hasIn=true;break }
+			}
+		}
+		for i:=index;i<len(outgoing) && !hasOut;i++ {
+			if outgoing[i]!=(pathPoint{}) { outX,outY=outgoing[i].x,outgoing[i].y;hasOut=true }
+		}
+		if closed && !hasOut {
+			for i:=0;i<index && i<len(outgoing) && !hasOut;i++ {
+				if outgoing[i]!=(pathPoint{}) { outX,outY=outgoing[i].x,outgoing[i].y;hasOut=true }
+			}
+		}
+		if !hasIn && prev>=0 { direction:=markerPointDirection(points[prev],points[index]);inX,inY=direction.x,direction.y;hasIn=true }
+		if !hasOut && next>=0 { direction:=markerPointDirection(points[index],points[next]);outX,outY=direction.x,direction.y;hasOut=true }
+		if hasIn && hasOut {
+			inLen,outLen:=math.Hypot(inX,inY),math.Hypot(outX,outY)
+			if inLen>0 {inX/=inLen;inY/=inLen}
+			if outLen>0 {outX/=outLen;outY/=outLen}
+			// A vertex with both incoming and outgoing tangents uses their
+			// direction bisector for start, mid, and end markers alike. Open
+			// endpoints naturally have only one tangent and use the fallback
+			// below; closed seams wrap to the other side of the same subpath.
+			dx,dy:=inX+outX,inY+outY
+			if dx == 0 && dy == 0 {dx,dy=inX,inY}
+			angle:=math.Atan2(dy,dx)*180/math.Pi
+			if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
+			return angle
+		}
+		dx,dy:=outX,outY
+		if (position==2 && hasIn) || (!hasOut && hasIn) {dx,dy=inX,inY}
+		angle:=math.Atan2(dy,dx)*180/math.Pi
+		if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
+		return angle
+	}
+	return parseMarkerAngle(value)
+}
+
+// parseMarkerAngle parses an SVG angle. Unitless values and deg values are
+// degrees; grad, rad, and turn are converted to degrees for marker placement.
+func parseMarkerAngle(raw string) float64 {
+	value := strings.TrimSpace(raw)
+	lower := strings.ToLower(value)
+	unit := ""
+	for _, candidate := range []string{"deg", "grad", "rad", "turn"} {
+		if strings.HasSuffix(lower, candidate) {
+			unit = candidate
+			value = strings.TrimSpace(value[:len(value)-len(candidate)])
+			break
+		}
+	}
+	v, err := strconv.ParseFloat(value, 64)
+	if err != nil || !finiteMatrixValue(v) {
+		return 0
+	}
+	degrees := v
+	switch unit {
+	case "grad":
+		degrees = v * 0.9
+	case "rad":
+		degrees = v * 180 / math.Pi
+	case "turn":
+		degrees = v * 360
+	}
+	if !finiteMatrixValue(degrees) {
+		return 0
+	}
+	return degrees
+}
+
+func markerReferenceCoordinate(raw string, extent, fallback float64) float64 {
+	return markerReferenceCoordinateWithFontMetrics(raw, extent, fallback, 16, 16)
+}
+
+func markerReferenceCoordinateWithFontSize(raw string, extent, fallback, fontSize float64) float64 {
+	return markerReferenceCoordinateWithFontMetrics(raw, extent, fallback, fontSize, 16)
+}
+
+func markerReferenceCoordinateWithFontMetrics(raw string, extent, fallback, fontSize, rootFontSize float64) float64 {
+	value := strings.TrimSpace(raw)
+	switch strings.ToLower(value) {
+	case "left", "top":
+		return 0
+	case "center":
+		return extent / 2
+	case "right", "bottom":
+		return extent
+	}
+	if strings.HasSuffix(value, "%") {
+		percent := number(strings.TrimSpace(strings.TrimSuffix(value, "%")), math.NaN())
+		if !finiteMatrixValue(percent) || !finiteMatrixValue(extent) { return fallback }
+		coordinate := extent * (percent / 100)
+		if !finiteMatrixValue(coordinate) { return fallback }
+		return coordinate
+	}
+	lower := strings.ToLower(value)
+	unitScale := 1.0
+	for _, unit := range []struct { suffix string; scale float64 }{
+		{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96/72}, {"pc",16},
+	} {
+		if strings.HasSuffix(lower,unit.suffix) {
+			value=strings.TrimSpace(value[:len(value)-len(unit.suffix)])
+			unitScale=unit.scale
+			break
+		}
+	}
+	switch {
+	case strings.HasSuffix(lower,"rem"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"rem")),64)
+		if err!=nil || !finiteMatrixValue(n*rootFontSize) { return fallback }; unitScale=rootFontSize; value=strings.TrimSpace(strings.TrimSuffix(lower,"rem"))
+	case strings.HasSuffix(lower,"em"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"em")),64)
+		if err!=nil || !finiteMatrixValue(n*fontSize) { return fallback }; unitScale=fontSize; value=strings.TrimSpace(strings.TrimSuffix(lower,"em"))
+	case strings.HasSuffix(lower,"ex"):
+		n,err:=strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(lower,"ex")),64)
+		if err!=nil || !finiteMatrixValue(n*fontSize*0.5) { return fallback }; unitScale=fontSize*0.5; value=strings.TrimSpace(strings.TrimSuffix(lower,"ex"))
+	}
+	parsed,err:=strconv.ParseFloat(value,64)
+	if err!=nil || !finiteMatrixValue(parsed) { return fallback }
+	coordinate:=parsed*unitScale
+	if !finiteMatrixValue(coordinate) { return fallback }
+	return coordinate
+}
+func transformMarkerVectors(vectors []pathPoint, transform matrix) []pathPoint {
+	out := make([]pathPoint, len(vectors))
+	coefficientScale := math.Max(math.Max(math.Abs(transform.a), math.Abs(transform.b)), math.Max(math.Abs(transform.c), math.Abs(transform.d)))
+	if coefficientScale == 0 || !finiteMatrixValue(coefficientScale) {
+		return out
+	}
+	for i, vector := range vectors {
+		vectorScale := math.Max(math.Abs(vector.x), math.Abs(vector.y))
+		if vectorScale == 0 || !finiteMatrixValue(vectorScale) {
+			continue
+		}
+		x, y := vector.x/vectorScale, vector.y/vectorScale
+		a, b := transform.a/coefficientScale, transform.b/coefficientScale
+		c, d := transform.c/coefficientScale, transform.d/coefficientScale
+		out[i] = pathPoint{x: a*x + c*y, y: b*x + d*y}
+	}
+	return out
+}
+func computedMarkerProperty(n *svgNode, key, inherited string, fallbacks []cssCustomPropertyScope) string {
+	winner, ok := resolveCSSCascadeCandidates(markerCascadeCandidates(n, key), func(value string) (string, bool) {
+		return resolveCSSCustomPropertiesWithFallbacks(n, fallbacks, value, 0)
+	})
+	if !ok {
+		return inherited
+	}
+	resolved := strings.TrimSpace(winner.value)
+	// CSS-wide keywords may be literal or produced by var() substitution.
+	// The shared resolver handles revert-layer before this property-specific
+	// inherited/initial behavior is applied.
+	switch strings.ToLower(resolved) {
+	case "initial", "revert":
+		return "none"
+	case "inherit", "unset":
+		return inherited
+	default:
+		return resolved
+	}
+}
+
+func computedMarkerReferenceCoordinate(marker *svgNode, key string, extent, fallback, fontSize, rootFontSize float64) float64 {
+	raw,ok:=styleProperty(marker,key)
+	if !ok { return fallback }
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "initial","unset":
+		return fallback
+	case "inherit":
+		if marker.parent==nil { return fallback }
+		parentStyle:=inheritedSVGStyleForNode(marker.parent)
+		return computedMarkerReferenceCoordinate(marker.parent,key,extent,fallback,parentStyle.fontSize,rootFontSize)
+	}
+	return markerReferenceCoordinateWithFontMetrics(raw,extent,fallback,fontSize,rootFontSize)
+}
+
+
+// markerViewportLength resolves SVG markerWidth/markerHeight values.
+// SVG 2 defines a default of 3, permits length-percentage values, disables
+// painting for zero, and treats negative values as an error.
+func markerViewportLength(raw string, reference float64) (float64, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" { return 3, nil }
+	var value float64
+	if strings.HasSuffix(raw, "%") {
+		percent := number(strings.TrimSpace(strings.TrimSuffix(raw, "%")), math.NaN())
+		if !finiteMatrixValue(percent) { return 3, nil }
+		value = reference * percent / 100
+	} else {
+		value = parseCSSAbsoluteLength(raw, math.NaN())
+	}
+	if !finiteMatrixValue(value) { return 3, nil }
+	if value < 0 { return 0, fmt.Errorf("negative marker viewport dimension %q", raw) }
+	return value, nil
+}
+
+// markerPlacementMatrices is the single source of truth for the Marker
+// placement transform. The returned viewportWorld maps Marker viewport
+// coordinates into the destination's user space; non-scaling-stroke markers
+// intentionally use host/device-space vertices and therefore do not prepend
+// the referencing element transform.
+func markerPlacementMatrices(vertex pathPoint, angleDegrees, unitScale float64, transform matrix, nonScaling bool) (matrix, matrix, error) {
+	if !finiteMatrixValue(vertex.x) || !finiteMatrixValue(vertex.y) ||
+		!finiteMatrixValue(angleDegrees) || !finiteMatrixValue(unitScale) || unitScale < 0 {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	radians := angleDegrees * math.Pi / 180
+	if !finiteMatrixValue(radians) {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	placement := matrix{a: 1, d: 1, e: vertex.x, f: vertex.y}.
+		mul(matrix{a: math.Cos(radians), b: math.Sin(radians), c: -math.Sin(radians), d: math.Cos(radians)}).
+		mul(matrix{a: unitScale, d: unitScale})
+	if !placement.finite() {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	if nonScaling {
+		return placement, placement, nil
+	}
+	if !transform.finite() {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	viewportWorld, err := multiplyFiniteMatrices(transform, placement)
+	if err != nil {
+		return matrix{}, matrix{}, ErrUnsupportedTransform
+	}
+	return placement, viewportWorld, nil
+}
+
+// markerViewportContentMatrix maps Marker content coordinates through the
+// shared nested-SVG viewport/viewBox algorithm, then applies refX/refY in the
+// mapped Marker content coordinate system.
+func markerViewportContentMatrix(markerSVG *svgNode, viewportWorld matrix, width, height, refX, refY, fontSize, rootFontSize float64) (matrix, bool, error) {
+	viewWorld, visible, err := nestedSVGViewportMatrix(markerSVG, viewportWorld, width, height, width, height, fontSize, rootFontSize)
+	if err != nil || !visible {
+		return viewWorld, visible, err
+	}
+	viewWorld, err = multiplyFiniteMatrices(viewWorld, matrix{a: 1, d: 1, e: -refX, f: -refY})
+	if err != nil {
+		return matrix{}, false, fmt.Errorf("%w: invalid Marker reference point transform", ErrUnsupportedTransform)
+	}
+	return viewWorld, true, nil
+}
+
+// markerPaintBoundsInHostSpace maps a Marker child's local paint bounds
+// through the exact content matrix used by renderMarkers. When clipToViewport
+// is true, the result is intersected with the Marker viewport in host space;
+// overflow-visible callers must pass false.
+func markerPaintBoundsWithClipInHostSpace(contentBounds floatBounds, viewWorld matrix,
+	contentClip floatBounds, hasContentClip bool, viewportBounds floatBounds, clipToViewport bool) (floatBounds, bool) {
+	if !contentBounds.valid {
+		return floatBounds{}, true
+	}
+	if !contentBounds.finite() || !viewWorld.finite() {
+		return floatBounds{}, false
+	}
+	var mapped floatBounds
+	if err := mapped.addBoundsChecked(contentBounds, viewWorld); err != nil {
+		return floatBounds{}, false
+	}
+	// clip:rect() is defined in the mapped Marker content user space. Map
+	// its rectangle with the same viewBox/ref-adjusted matrix as child paint.
+	if hasContentClip {
+		if !contentClip.valid {
+			return floatBounds{}, true
+		}
+		var mappedClip floatBounds
+		if !contentClip.finite() || mappedClip.addBoundsChecked(contentClip, viewWorld) != nil {
+			return floatBounds{}, false
+		}
+		mapped = intersectFloatBounds(mapped, mappedClip)
+		if !mapped.valid {
+			return floatBounds{}, true
+		}
+	}
+	if clipToViewport {
+		if !viewportBounds.finite() {
+			return floatBounds{}, false
+		}
+		mapped = intersectFloatBounds(mapped, viewportBounds)
+	}
+	return mapped, true
+}
+
+// markerPaintBoundsInHostSpace maps Marker child paint through the shared
+// content transform and optionally clips it to the independently mapped
+// viewport. Content clip geometry, when present, is handled by the extended
+// helper above.
+func markerPaintBoundsInHostSpace(contentBounds floatBounds, viewWorld matrix, viewportBounds floatBounds, clipToViewport bool) (floatBounds, bool) {
+	return markerPaintBoundsWithClipInHostSpace(contentBounds, viewWorld, floatBounds{}, false, viewportBounds, clipToViewport)
+}
+
+// markerViewportBoundsInHostSpace returns the Marker viewport rectangle
+// transformed by the placement matrix into host coordinates. It is kept
+// separate from content mapping because viewBox/refX/refY affect child content,
+// but do not change the viewport's host-space clipping rectangle.
+func markerViewportBoundsInHostSpace(viewportWorld matrix, width, height float64) (floatBounds, bool) {
+	if !viewportWorld.finite() || !finiteMatrixValue(width) || !finiteMatrixValue(height) || width <= 0 || height <= 0 {
+		return floatBounds{}, false
+	}
+	local := floatBounds{minX: 0, minY: 0, maxX: width, maxY: height, valid: true}
+	var mapped floatBounds
+	if err := mapped.addBoundsChecked(local, viewportWorld); err != nil {
+		return floatBounds{}, false
+	}
+	return mapped, true
+}
+
+// markerResourcePaintBoundsInHostSpace composes the two distinct Marker
+// coordinate mappings: child paint uses the viewBox/ref-adjusted content
+// matrix, while viewport clipping uses placement only. Requiring both
+// transforms here prevents callers from accidentally clipping content against
+// a viewBox-transformed rectangle or skipping viewport validation for visible
+// overflow.
+func markerResourcePaintBoundsInHostSpace(contentBounds floatBounds, viewWorld, viewportWorld matrix,
+	width, height float64, clipToViewport bool) (floatBounds, bool) {
+	viewportBounds, ok := markerViewportBoundsInHostSpace(viewportWorld, width, height)
+	if !ok {
+		return floatBounds{}, false
+	}
+	return markerPaintBoundsInHostSpace(contentBounds, viewWorld, viewportBounds, clipToViewport)
+}
+
+ 
+// markerResourcePaintBoundsWithClipInHostSpace composes content mapping,
+// optional content-space clip:rect(), and the placement-only viewport clip.
+// A false hasContentClip means no clip:rect() was specified (including auto).
+func markerResourcePaintBoundsWithClipInHostSpace(contentBounds floatBounds, viewWorld, viewportWorld matrix,
+	width, height float64, contentClip floatBounds, hasContentClip, clipToViewport bool) (floatBounds, bool) {
+	viewportBounds, ok := markerViewportBoundsInHostSpace(viewportWorld, width, height)
+	if !ok {
+		return floatBounds{}, false
+	}
+	return markerPaintBoundsWithClipInHostSpace(contentBounds, viewWorld, contentClip,
+		hasContentClip, viewportBounds, clipToViewport)
+}
+
+func renderMarkers(dst *image.RGBA, node *svgNode, paths [][]pathPoint, closed []bool, incoming,outgoing [][]pathPoint, style svgStyle, transform matrix, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, useStack, clipStack map[string]bool, budget *temporarySurfaceBudget) error {
+	for _, spec := range []struct{attr string; position int}{ {"marker-start",0}, {"marker-mid",1}, {"marker-end",2} } {
+		raw:=strings.TrimSpace([]string{style.markerStart,style.markerMid,style.markerEnd}[spec.position])
+		if raw=="" || strings.EqualFold(raw,"none") { continue }
+		id:=svgNodeCSSURLReference(node, raw)
+		marker:=ids[id]
+		if marker==nil || marker.name!="marker" { continue }
+		if useStack[id] { continue }
+		if activeSVGReferenceDepth(useStack, clipStack, budget)>=maxSVGReferenceDepth { return ErrDocumentTooComplex }
+		leaveMarkerReference := enterSVGReferenceStackWithBudget(useStack, id, budget)
+		defer leaveMarkerReference()
+		units:=strings.TrimSpace(marker.attrs["markerUnits"])
+		unitScale:=1.0
+		// markerUnits is an enumerated SVG attribute whose invalid value
+		// defaults to strokeWidth; malformed author input must not abort the
+		// entire SVG render.
+		if units!="userSpaceOnUse" { unitScale=style.strokeWidth }
+		width,widthErr:=markerViewportLength(marker.attrs["markerWidth"],budget.viewportWidth)
+		height,heightErr:=markerViewportLength(marker.attrs["markerHeight"],budget.viewportHeight)
+		if widthErr!=nil || heightErr!=nil {
+			leaveMarkerReference()
+			if widthErr!=nil { return widthErr }
+			return heightErr
+		}
+		if width==0 || height==0 { leaveMarkerReference();continue }
+		refWidth,refHeight:=width,height
+		viewBoxX,viewBoxY,viewBoxWidth,viewBoxHeight,hasViewBox,viewBoxErr:=parseViewBox(marker.attrs["viewBox"])
+		if viewBoxErr!=nil { leaveMarkerReference();return viewBoxErr }
+		if hasViewBox { refWidth,refHeight=viewBoxWidth,viewBoxHeight } else { viewBoxX,viewBoxY=0,0 }
+		markerStyle:=styleFor(marker,style)
+		rootFontSize:=rootComputedFontSize(marker)
+		refX,refY:=computedMarkerReferenceCoordinate(marker,"refX",refWidth,0,markerStyle.fontSize,rootFontSize),computedMarkerReferenceCoordinate(marker,"refY",refHeight,0,markerStyle.fontSize,rootFontSize)
+		orient:=marker.attrs["orient"]
+		nonScalingMarker:=(units=="" || units=="strokeWidth") && strings.EqualFold(nodeProperty(node,"vector-effect"),"non-scaling-stroke")
+markerPaths,markerIncoming,markerOutgoing:=paths,incoming,outgoing
+if nonScalingMarker {
+ markerPaths=make([][]pathPoint,len(paths)); markerIncoming=make([][]pathPoint,len(incoming)); markerOutgoing=make([][]pathPoint,len(outgoing))
+ for i,points:=range paths { markerPaths[i]=transformFloatPoints(points,transform) }
+ for i,vectors:=range incoming { markerIncoming[i]=transformMarkerVectors(vectors,transform) }
+ for i,vectors:=range outgoing { markerOutgoing[i]=transformMarkerVectors(vectors,transform) }
+}
+		for pi,points:=range paths {
+			if len(points)==0 {continue}
+			indices:=[]int{}
+			switch spec.position {
+			case 0:
+				// marker-start belongs to the first vertex of the entire shape,
+				// not the first vertex of every subpath.
+				if pi==0 { indices=append(indices,0) }
+			case 2:
+				// marker-end belongs to the final vertex of the entire shape,
+				// not the final vertex of every subpath.
+				if pi==len(paths)-1 { indices=append(indices,len(points)-1) }
+			default:
+				// marker-mid applies to every vertex except the first and last
+				// vertices of the complete path data. Subpath boundaries inside
+				// the path are ordinary mid vertices, including both ends of a
+				// closed intermediate subpath.
+				for i:=range points {
+					if pi==0 && i==0 { continue }
+					if pi==len(paths)-1 && i==len(points)-1 { continue }
+					indices=append(indices,i)
+				}
+			}
+			for _,index:=range indices {
+                orientationPoints:=points; if nonScalingMarker { orientationPoints=markerPaths[pi] }
+                var in,out []pathPoint
+                if nonScalingMarker { if pi<len(markerIncoming){in=markerIncoming[pi]};if pi<len(markerOutgoing){out=markerOutgoing[pi]} } else { if pi<len(incoming){in=incoming[pi]};if pi<len(outgoing){out=outgoing[pi]} }
+                angle:=markerOrientation(orient,orientationPoints,in,out,index,pi<len(closed)&&closed[pi],spec.position)
+                vertex:=points[index];if nonScalingMarker {vertex=markerPaths[pi][index]}
+                _,viewportWorld,placementErr:=markerPlacementMatrices(vertex,angle,unitScale,transform,nonScalingMarker)
+                if placementErr!=nil{leaveMarkerReference();return placementErr}
+				// A marker establishes its own viewport. Render into an isolated
+				// surface so the viewport can clip overflow before compositing.
+				layer,release,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{leaveMarkerReference();return allocErr}
+				markerSVG:=*marker
+				markerSVG.name="svg"
+				markerSVG.attrs=make(map[string]string,len(marker.attrs)+2)
+				for key,value:=range marker.attrs { markerSVG.attrs[key]=value }
+				delete(markerSVG.attrs,"x");delete(markerSVG.attrs,"y")
+				markerSVG.attrs["width"]=strconv.FormatFloat(width,'g',-1,64)
+				markerSVG.attrs["height"]=strconv.FormatFloat(height,'g',-1,64)
+				viewWorld,visible,mapErr:=markerViewportContentMatrix(&markerSVG,viewportWorld,width,height,refX,refY,markerStyle.fontSize,rootFontSize)
+				if mapErr!=nil { release();leaveMarkerReference();return mapErr }
+				if visible {
+					// Marker content inherits from the marker's own tree, not from
+					// the referencing graphics element. Only context paint is
+					// transferred across this boundary.
+					markerContext:=inheritedSVGStyleForNode(marker.parent)
+					markerContext.contextFill,markerContext.contextFillRef=style.fill,style.fillRef
+					markerContext.contextFillBounds,markerContext.contextFillTransform,markerContext.contextFillUserTransform=style.fillPaintBounds,style.fillPaintTransform,style.fillPaintUserTransform
+					markerContext.contextStroke,markerContext.contextStrokeRef=style.stroke,style.strokeRef
+					markerContext.contextStrokeBounds,markerContext.contextStrokeTransform,markerContext.contextStrokeUserTransform=style.strokePaintBounds,style.strokePaintTransform,style.strokePaintUserTransform
+					markerStyle:=styleFor(marker,markerContext)
+					markerXHeight,xHeightErr:=svgComputedFontXHeight(markerStyle,budget)
+					if xHeightErr!=nil { release();leaveMarkerReference();return xHeightErr }
+					markerStyle.xHeight=markerXHeight
+					markerOpacity:=markerStyle.opacity
+					markerStyle.opacity=1
+					// Marker-level paint effects apply to the Marker as one
+					// composited resource, not independently to each child. Route
+					// the complete child list through the ordinary container effect
+					// pipeline while retaining the original Marker-computed values
+					// (including CSS custom-property inheritance) in markerStyle.
+					effectAttrs := make(map[string]string, 3)
+					for _, property := range []string{"clip-path", "mask", "filter"} {
+						if value, ok := styleProperty(marker, property); ok {
+							effectAttrs[property] = value
+						}
+					}
+					effectGroup := &svgNode{
+						name: "g", namespaceURI: marker.namespaceURI,
+						attrs: effectAttrs, children: marker.children,
+					}
+					// Filter userSpaceOnUse percentages are relative to the
+					// active Marker content viewport. The synthetic group is not
+					// an <svg> node, so temporarily expose the Marker viewBox
+					// extents (or viewport dimensions when no viewBox exists)
+					// through the render-scoped viewport context.
+					restoreViewport := budget.pushViewport(refWidth, refHeight, viewBoxX, viewBoxY)
+					renderErr := renderNode(layer, effectGroup, markerStyle, viewWorld,
+						gradients, patterns, ids, useStack, clipStack, budget)
+					restoreViewport()
+					if renderErr != nil {
+						release()
+						leaveMarkerReference()
+						return renderErr
+					}
+					clipBounds, hasClipRect := svg11ClipBounds(markerStyle.clip, &markerSVG, width, height, markerStyle.fontSize, markerStyle.xHeight)
+					clipAuto := strings.EqualFold(strings.TrimSpace(markerStyle.clip), "auto")
+					if clipAuto {
+						// clip:auto is independent of overflow and always bounds
+						// Marker painting to its viewport.
+						if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,markerOpacity);err!=nil {
+							release();leaveMarkerReference();return err
+						}
+					} else if hasClipRect {
+						// clip:rect() is expressed in the mapped Marker content
+						// user space (including viewBox and refX/refY). Intersect
+						// the viewport only when Marker overflow clips it.
+						applyViewport := !markerOverflowAllowsVisible(marker)
+						if err:=compositeNestedSVGClip(dst,layer,viewportWorld,0,0,width,height,applyViewport,viewWorld,clipBounds,markerOpacity);err!=nil {
+							release();leaveMarkerReference();return err
+						}
+					} else if markerOverflowAllowsVisible(marker) {
+						compositeOpacity(dst,layer,markerOpacity)
+					} else if err:=compositeNestedSVGViewport(dst,layer,viewportWorld,0,0,width,height,markerOpacity);err!=nil {
+						release();leaveMarkerReference();return err
+					}
+				}
+				release()
+			}
+		}
+		leaveMarkerReference()
+	}
+	return nil
+}
+
+
+// ellipseMarkerGeometry returns the four quarter-arc vertices of the SVG 2
+// equivalent path for circle and ellipse, plus their analytic arc tangents.
+// Adaptive polygon samples remain exclusively a rasterization detail.
+func ellipseMarkerGeometry(cx, cy, rx, ry float64) ([]pathPoint, []pathPoint, []pathPoint) {
+	points := []pathPoint{
+		{x: cx + rx, y: cy},
+		{x: cx, y: cy + ry},
+		{x: cx - rx, y: cy},
+		{x: cx, y: cy - ry},
+		{x: cx + rx, y: cy},
+	}
+	tangents := []pathPoint{
+		{x: 0, y: ry},
+		{x: -rx, y: 0},
+		{x: 0, y: -ry},
+		{x: rx, y: 0},
+		{x: 0, y: ry},
+	}
+	incoming := append([]pathPoint(nil), tangents...)
+	outgoing := append([]pathPoint(nil), tangents...)
+	return points, incoming, outgoing
+}
+
+
+
+// markerOverflowAllowsVisible resolves the CSS overflow value for a marker.
+// The SVG UA stylesheet defaults marker elements to hidden, but the CSS
+// initial value is auto (which SVG treats as visible when no scroll UI exists).
+// Keeping those defaults distinct is important for CSS-wide keywords.
+func markerOverflowAllowsVisible(marker *svgNode) bool {
+	value := markerOverflowCascadeValue(marker)
+	return markerOverflowValueAllowsVisible(value, marker.parent)
+}
+
+// markerOverflowCascadeValue filters invalid values before sorting the
+// declarations. CSS Cascade requires invalid declarations to be removed
+// before the cascade, so an invalid high-specificity declaration cannot
+// mask a lower-priority valid declaration.
+func markerOverflowCascadeValue(marker *svgNode) string {
+	type candidate struct {
+		value string
+		important bool
+		origin int // presentation hint < stylesheet < element-attached style
+		ids, classes, types, ruleOrder, declarationOrder int
+		layerOrder int
+		layer string
+		found bool
+	}
+	var candidates []candidate
+	add := func(value string, important bool, origin, ids, classes, types, ruleOrder, declarationOrder, layerOrder int, layer string) {
+		if !validMarkerOverflowValue(value) { return }
+		candidates = append(candidates, candidate{value: strings.TrimSpace(value), important: important, origin: origin,
+			ids: ids, classes: classes, types: types, ruleOrder: ruleOrder, declarationOrder: declarationOrder,
+			layerOrder: layerOrder, layer: layer, found: true})
+	}
+	if raw, ok := marker.attrs["overflow"]; ok {
+		if validMarkerOverflowValue(raw) { add(raw, false, 0, 0, 0, 0, 0, 0, -1, "") } else {
+			// Invalid SVG presentation attributes use the property's initial value.
+			add("auto", false, 0, 0, 0, 0, 0, 0, -1, "")
+		}
+	}
+	root := marker
+	for root != nil && root.parent != nil { root = root.parent }
+	for _, rule := range collectCSSRules(root) {
+		if !matchCSSSelector(marker, rule.selector) { continue }
+		if value, ok := rule.declarations["overflow"]; ok {
+			add(value, rule.important["overflow"], 1, rule.ids, rule.classes, rule.types, rule.order,
+				rule.declarationOrder["overflow"], rule.layerOrder, rule.layer)
+		}
+	}
+	inlineOrder := 0
+	for _, declaration := range splitCSSDeclarations(stripCSSComments(marker.attrs["style"])) {
+		property, raw, ok := splitCSSPropertyValue(declaration)
+		if !ok { inlineOrder++; continue }
+		name, ok := decodeCSSPropertyName(property)
+		if !ok || name != "overflow" { inlineOrder++; continue }
+		value, important := stripCSSImportantDeclaration(raw)
+		add(value, important, 2, 0, 0, 0, 0, inlineOrder, -1, "__inline__")
+		inlineOrder++
+	}
+	// Re-run the cascade after each revert-layer rollback. The rollback removes
+	// declarations from the winning layer, not merely the winning declaration.
+	for len(candidates) > 0 {
+		bestIndex := 0
+		for i := 1; i < len(candidates); i++ {
+			a, b := candidates[i], candidates[bestIndex]
+			better := a.important && !b.important
+			if a.important == b.important {
+				if a.origin != b.origin { better = a.origin > b.origin
+				} else {
+					layerA, layerB := a.layerOrder, b.layerOrder
+					if a.layer == "" { if a.important { layerA = -2 } else { layerA = int(^uint(0) >> 1) } }
+					if b.layer == "" { if b.important { layerB = -2 } else { layerB = int(^uint(0) >> 1) } }
+					if layerA != layerB { if a.important { better = layerA < layerB } else { better = layerA > layerB }
+					} else if a.ids != b.ids { better = a.ids > b.ids
+					} else if a.classes != b.classes { better = a.classes > b.classes
+					} else if a.types != b.types { better = a.types > b.types
+					} else if a.ruleOrder != b.ruleOrder { better = a.ruleOrder > b.ruleOrder
+					} else { better = a.declarationOrder >= b.declarationOrder }
+				}
+			}
+			if better { bestIndex = i }
+		}
+		best := candidates[bestIndex]
+		keyword := strings.ToLower(strings.TrimSpace(best.value))
+		if keyword != "revert-layer" { return best.value }
+		if best.layer == "__inline__" {
+			// Element-attached revert-layer rolls back the style attribute only.
+			filtered := candidates[:0]
+			for _, item := range candidates { if item.layer != "__inline__" { filtered = append(filtered, item) } }
+			candidates = filtered
+		} else if best.origin == 1 {
+			filtered := candidates[:0]
+			for _, item := range candidates {
+				// Unlayered author declarations form the implicit outer layer.
+				if item.origin == 1 && item.layer == best.layer { continue }
+				filtered = append(filtered, item)
+			}
+			candidates = filtered
+		} else {
+			// No lower author layer remains; roll back to the UA marker rule.
+			return "hidden"
+		}
+	}
+	return "hidden" // SVG UA stylesheet: marker { overflow: hidden }
+}
+
+func validMarkerOverflowValue(raw string) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "visible", "auto", "hidden", "scroll", "inherit", "initial", "unset", "revert", "revert-layer":
+		return true
+	default:
+		return false
+	}
+}
+
+func markerOverflowValueAllowsVisible(raw string, parent *svgNode) bool {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "visible", "auto", "initial", "unset":
+		return true
+	case "inherit":
+		if parent == nil {
+			return true // inherited from the initial value on the document root
+		}
+		value, found := styleProperty(parent, "overflow")
+		if !found {
+			return true // CSS initial value is auto
+		}
+		return markerOverflowValueAllowsVisible(value, parent.parent)
+	case "revert":
+		return false // revert exposes the SVG UA marker rule (hidden)
+	default:
+		return false // hidden or scroll
+	}
+}

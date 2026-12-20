@@ -1,0 +1,1537 @@
+package svg2image
+
+import (
+	"errors"
+	"image"
+	"image/color"
+	"math"
+	"strconv"
+	"strings"
+)
+
+
+var errNestedPatternBuildFailed = errors.New("nested contextual Pattern build failed")
+
+const (
+	maxPatternContextCacheEntries = 64
+	maxPatternContextCachePixels  = 4 << 20
+)
+
+// patternContextKey includes every geometric input, the active Background
+// snapshot version, and the nearest new-scope identity that can change a
+// target-specific Pattern content tile. Scope identity remains significant
+// when that nearest scope is unavailable and its Background input is
+// transparent. Float values are stored by bit pattern so fractional bounds
+// and transforms never alias through integer rounding.
+type patternContextKey struct {
+	definitionID string
+	values [16]uint64
+	background *backgroundContext
+	backgroundGeneration uint64
+	// backgroundScope identifies the nearest new scope even when that scope
+	// is unavailable and therefore contributes a transparent Background.
+	backgroundScope *backgroundContext
+}
+
+func newPatternContextKey(definitionID string, bounds floatBounds, target matrix, budget *temporarySurfaceBudget, scaleX, scaleY float64) (patternContextKey, bool) {
+	if definitionID == "" || !bounds.usable() ||
+		!finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) ||
+		!target.finite() || budget == nil ||
+		!finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) || scaleX <= 0 || scaleY <= 0 {
+		return patternContextKey{}, false
+	}
+	values := [16]float64{
+		bounds.minX, bounds.minY, bounds.maxX, bounds.maxY,
+		target.a, target.b, target.c, target.d, target.e, target.f,
+		budget.viewportOriginX, budget.viewportOriginY,
+		budget.viewportWidth, budget.viewportHeight, scaleX, scaleY,
+	}
+	key := patternContextKey{
+		definitionID: definitionID,
+		backgroundScope: nearestBackgroundNewFrame(budget),
+	}
+	if frame := activeBackgroundFrame(budget); frame != nil {
+		key.background = frame
+		key.backgroundGeneration = frame.generation
+	}
+	for i, value := range values {
+		if !finiteMatrixValue(value) {
+			return patternContextKey{}, false
+		}
+		key.values[i] = math.Float64bits(value)
+	}
+	return key, true
+}
+
+type patternContextEntry struct {
+	tile *image.RGBA
+	bounds image.Rectangle
+	pixels int
+	release func()
+}
+
+// patternContextCache owns target-specific tiles for one render operation.
+// Entries are immutable after insertion and released when their Background scope
+// ends or when the render operation closes.
+type patternContextCache struct {
+	entries map[patternContextKey]patternContextEntry
+	buildingDefinitions map[string]bool
+	fastPatterns map[*svgPattern]struct{}
+	pixels int
+}
+
+func (c *patternContextCache) getOrAllocate(key patternContextKey, bounds image.Rectangle, budget *temporarySurfaceBudget) (*image.RGBA, bool) {
+	return c.getOrBuild(key, bounds, budget, nil)
+}
+
+// getOrBuild publishes a tile only after its content builder succeeds. Failed
+// contextual rasterization releases its temporary-surface reservation and
+// leaves no partially rendered cache entry visible to later paint samples.
+func (c *patternContextCache) getOrBuild(key patternContextKey, bounds image.Rectangle, budget *temporarySurfaceBudget, build func(*image.RGBA) error) (*image.RGBA, bool) {
+	if c == nil || budget == nil {
+		return nil, false
+	}
+	// Validate the key before looking up an existing entry as well as after
+	// building a new tile. The generation may advance between key creation
+	// and this call, and a stale key must never turn that race into a cache hit.
+	activeFrame := activeBackgroundFrame(budget)
+	activeScope := nearestBackgroundNewFrame(budget)
+	expectedScope := key.backgroundScope
+	if expectedScope == nil && key.background != nil {
+		// Preserve the compact hand-built cache-key contract used by focused
+		// cache tests: an available Background frame is also its own scope.
+		expectedScope = key.background
+	}
+	if key.background != nil && key.background.generation != key.backgroundGeneration {
+		// Generation invalidation is independent of which nested frame is
+		// currently active. A stale ancestor key must not keep obsolete tiles
+		// and fast paths alive merely because its scope is temporarily hidden.
+		// Reclaim against the frame's current generation, not the stale key.
+		c.invalidateBackgroundGeneration(key.background, key.background.generation)
+		return nil, false
+	}
+	if activeFrame != key.background || activeScope != expectedScope {
+		return nil, false
+	}
+	// A Background snapshot is immutable only for one generation. Once the
+	// active frame advances, old tiles cannot be reused and should not retain
+	// cache slots or temporary-surface reservations until render shutdown.
+	if key.background != nil {
+		c.invalidateBackgroundGeneration(key.background, key.backgroundGeneration)
+	}
+	if c.entries == nil {
+		c.entries = make(map[patternContextKey]patternContextEntry)
+	}
+	if entry, ok := c.entries[key]; ok {
+		if entry.bounds != bounds {
+			return nil, false
+		}
+		return entry.tile, true
+	}
+	if len(c.entries) >= maxPatternContextCacheEntries ||
+		bounds.Max.X <= bounds.Min.X || bounds.Max.Y <= bounds.Min.Y {
+		return nil, false
+	}
+	width := uint64(int64(bounds.Max.X)) - uint64(int64(bounds.Min.X))
+	height := uint64(int64(bounds.Max.Y)) - uint64(int64(bounds.Min.Y))
+	if width == 0 || height == 0 || width > uint64(maxPatternContextCachePixels) ||
+		height > uint64(maxPatternContextCachePixels) || width > uint64(maxPatternContextCachePixels)/height {
+		return nil, false
+	}
+	pixels := int(width * height)
+	if pixels > maxPatternContextCachePixels-c.pixels {
+		return nil, false
+	}
+	tile, release, err := budget.allocate(bounds)
+	if err != nil {
+		return nil, false
+	}
+	published := false
+	defer func() {
+		if published {
+			return
+		}
+		release()
+		// A builder can panic after a nested render publishes a newer
+		// Background snapshot. Keep panic unwinding consistent with ordinary
+		// failure and generation-mismatch returns: reclaim every older tile
+		// and fast path before the caller recovers.
+		if key.background != nil && key.background.generation != key.backgroundGeneration {
+			c.invalidateBackgroundGeneration(key.background, key.background.generation)
+		}
+	}()
+	if build != nil {
+		if err := build(tile); err != nil {
+			if errors.Is(err, ErrDocumentTooComplex) { budget.patternContextFailureErr = err }
+			return nil, false
+		}
+		// A nested render may publish an accumulate contribution while this
+		// tile is being rasterized. Do not publish pixels under the snapshot
+		// generation captured before the build: the result may have observed
+		// more than one Background version. The deferred release rolls back
+		// the unpublished tile reservation, and the caller can retry using a
+		// key for the now-current frame/generation.
+		if activeBackgroundFrame(budget) != key.background ||
+			nearestBackgroundNewFrame(budget) != expectedScope ||
+			(key.background != nil && key.background.generation != key.backgroundGeneration) {
+			return nil, false
+		}
+	}
+	c.entries[key] = patternContextEntry{tile: tile, bounds: bounds, pixels: pixels, release: release}
+	c.pixels += pixels
+	published = true
+	return tile, true
+}
+
+// invalidateBackgroundFrame releases cache entries whose key depends on a
+// Background scope that has just ended. A Pattern fast path must not retain
+// that scope (or its ancestor chain) beyond the scope's lifetime.
+func (c *patternContextCache) invalidateBackgroundFrame(frame *backgroundContext) {
+	if c == nil || frame == nil {
+		return
+	}
+	for key, entry := range c.entries {
+		if key.background != frame && key.backgroundScope != frame {
+			continue
+		}
+		if entry.release != nil {
+			entry.release()
+		}
+		c.pixels -= entry.pixels
+		delete(c.entries, key)
+	}
+	for pattern := range c.fastPatterns {
+		if pattern == nil || pattern.lastContextCache != c ||
+			(pattern.lastContextBackground != frame && pattern.lastContextBackgroundScope != frame) {
+			continue
+		}
+		pattern.lastContextTile = nil
+		pattern.lastContextValid = false
+		pattern.lastContextCache = nil
+		pattern.lastContextBackground = nil
+		pattern.lastContextBackgroundGeneration = 0
+		pattern.lastContextBackgroundScope = nil
+		delete(c.fastPatterns, pattern)
+	}
+}
+
+// invalidateBackgroundGeneration releases entries built from older snapshots
+// of the same Background frame. Fast-path references are cleared at the same
+// time so a Pattern cannot retain a tile from an obsolete snapshot generation.
+func (c *patternContextCache) invalidateBackgroundGeneration(frame *backgroundContext, generation uint64) {
+	if c == nil || frame == nil {
+		return
+	}
+	for key, entry := range c.entries {
+		if key.background != frame || key.backgroundGeneration == generation {
+			continue
+		}
+		if entry.release != nil {
+			entry.release()
+		}
+		c.pixels -= entry.pixels
+		delete(c.entries, key)
+	}
+	for pattern := range c.fastPatterns {
+		if pattern == nil || pattern.lastContextCache != c ||
+			pattern.lastContextBackground != frame ||
+			pattern.lastContextBackgroundGeneration == generation {
+			continue
+		}
+		pattern.lastContextTile = nil
+		pattern.lastContextValid = false
+		pattern.lastContextCache = nil
+		pattern.lastContextBackground = nil
+		pattern.lastContextBackgroundGeneration = 0
+		pattern.lastContextBackgroundScope = nil
+		delete(c.fastPatterns, pattern)
+	}
+}
+
+func (c *patternContextCache) close() {
+	if c == nil {
+		return
+	}
+	// Pattern objects keep a fast-path reference to their last completed
+	// contextual tile. Clear those references before releasing the render
+	// cache so a long-lived Pattern cannot retain a closed render's image.
+	for pattern := range c.fastPatterns {
+		if pattern != nil && pattern.lastContextCache == c {
+			pattern.lastContextTile = nil
+			pattern.lastContextValid = false
+			pattern.lastContextCache = nil
+			pattern.lastContextBackground = nil
+			pattern.lastContextBackgroundGeneration = 0
+			pattern.lastContextBackgroundScope = nil
+		}
+	}
+	for _, entry := range c.entries {
+		if entry.release != nil {
+			entry.release()
+		}
+	}
+	c.entries = nil
+	c.buildingDefinitions = nil
+	c.fastPatterns = nil
+	c.pixels = 0
+}
+
+// patternContextRasterBounds returns the clipped device-space pixel region
+// needed to rasterize one target's Pattern content. All four corners are
+// transformed so rotation and skew produce a conservative axis-aligned box.
+func patternContextRasterBounds(bounds floatBounds, target matrix, clip image.Rectangle) (image.Rectangle, bool) {
+	if !bounds.usable() || !target.finite() || clip.Empty() {
+		return image.Rectangle{}, false
+	}
+	corners := [][2]float64{
+		{bounds.minX, bounds.minY},
+		{bounds.maxX, bounds.minY},
+		{bounds.minX, bounds.maxY},
+		{bounds.maxX, bounds.maxY},
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range corners {
+		x, y := target.point(corner[0], corner[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return image.Rectangle{}, false
+		}
+		minX, minY = math.Min(minX, x), math.Min(minY, y)
+		maxX, maxY = math.Max(maxX, x), math.Max(maxY, y)
+	}
+	// Clamp before integer conversion to avoid overflow from off-canvas SVG
+	// coordinates, including values close to the float64 range limit.
+	minX = math.Max(minX, float64(clip.Min.X))
+	minY = math.Max(minY, float64(clip.Min.Y))
+	maxX = math.Min(maxX, float64(clip.Max.X))
+	maxY = math.Min(maxY, float64(clip.Max.Y))
+	if maxX <= minX || maxY <= minY {
+		return image.Rectangle{}, false
+	}
+	rect := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY))).Intersect(clip)
+	if rect.Empty() {
+		return image.Rectangle{}, false
+	}
+	return rect, true
+}
+
+type svgPattern struct {
+	x, y, width, height float64
+	scaleX, scaleY       float64
+	units                string
+	contentUnits         string
+	transform            matrix
+	opacity              float64
+	tile                 *image.RGBA
+
+	// Mixed patternUnits / patternContentUnits require a tile whose content
+	// geometry is interpreted against the painted target's object bounds.
+	contextual    bool
+	definitionID  string
+	content       []*svgNode
+	contentStyle  svgStyle
+	gradients     map[string]*svgGradient
+	patterns      map[string]*svgPattern
+	ids           map[string]*svgNode
+	budget        *temporarySurfaceBudget
+
+	lastContextBounds    floatBounds
+	lastContextTransform matrix
+	lastContextTile      *image.RGBA
+	lastContextValid     bool
+	lastContextViewport [4]float64
+	lastContextCache     *patternContextCache
+	lastContextBackground *backgroundContext
+	lastContextBackgroundGeneration uint64
+	lastContextBackgroundScope *backgroundContext
+
+	// Percentage coordinates are resolved against the active viewport at
+	// sampling time, not the root viewport used while indexing definitions.
+	dynamicViewportCoordinates bool
+	rawX, rawY, rawWidth, rawHeight string
+	rawViewBox, rawPreserveAspectRatio string
+	transformOrigin string
+}
+
+// contentTransformForRaster maps pattern child coordinates into a
+// zero-based raster surface representing the device-space rectangle raster.
+func (p *svgPattern) contentTransformForRaster(bounds floatBounds, target matrix, raster image.Rectangle) (matrix, bool) {
+	if raster.Empty() {
+		return matrix{}, false
+	}
+	mapped, ok := p.contentTransformForTarget(bounds, target)
+	if !ok {
+		return matrix{}, false
+	}
+	result, err := multiplyFiniteMatrices(matrix{a: 1, d: 1, e: -float64(raster.Min.X), f: -float64(raster.Min.Y)}, mapped)
+	if err != nil {
+		return matrix{}, false
+	}
+	return result, true
+}
+
+// contentTransformForTarget maps pattern child coordinates into output space.
+// Tile placement (patternUnits and patternTransform) is deliberately handled
+// by sampleWithBounds and is not folded into this content-coordinate mapping.
+func (p *svgPattern) contentTransformForTarget(bounds floatBounds, target matrix) (matrix, bool) {
+	if p == nil || !target.finite() {
+		return matrix{}, false
+	}
+	switch p.contentUnits {
+	case "userSpaceOnUse":
+		return target, true
+	case "objectBoundingBox":
+		if !bounds.usable() || !finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) {
+			return matrix{}, false
+		}
+		objectBox := matrix{
+			a: bounds.width(), d: bounds.height(),
+			e: bounds.minX, f: bounds.minY,
+		}
+		mapped, err := multiplyFiniteMatrices(target, objectBox)
+		if err != nil {
+			return matrix{}, false
+		}
+		return mapped, true
+	default:
+		return matrix{}, false
+	}
+}
+
+// contentTransformForTile maps pattern child coordinates into the tile's
+// raster coordinate system. It deliberately cancels the target CTM in local
+// coordinates, avoiding an inverse of a potentially ill-conditioned device
+// transform. Tile placement and patternTransform remain sampling concerns.
+func (p *svgPattern) contentTransformForTile(bounds floatBounds, target matrix) (matrix, bool) {
+	if p == nil || !target.finite() ||
+		!finiteMatrixValue(p.scaleX) || !finiteMatrixValue(p.scaleY) ||
+		p.scaleX <= 0 || p.scaleY <= 0 ||
+		!finiteMatrixValue(p.x) || !finiteMatrixValue(p.y) {
+		return matrix{}, false
+	}
+	// Validate the same target-space composition used by the eventual
+	// contextual renderer, including overflow in transformed target bounds.
+	if _, ok := p.contentTransformForTarget(bounds, target); !ok {
+		return matrix{}, false
+	}
+	tileUnits := identity()
+	switch p.units {
+	case "userSpaceOnUse":
+	case "objectBoundingBox":
+		if !bounds.usable() || !finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) {
+			return matrix{}, false
+		}
+		tileUnits = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+	default:
+		return matrix{}, false
+	}
+	contentUnits := identity()
+	switch p.contentUnits {
+	case "userSpaceOnUse":
+	case "objectBoundingBox":
+		if !bounds.usable() || !finiteMatrixValue(bounds.width()) || !finiteMatrixValue(bounds.height()) {
+			return matrix{}, false
+		}
+		contentUnits = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+	default:
+		return matrix{}, false
+	}
+	inverseTileUnits, ok := tileUnits.inverse()
+	if !ok {
+		return matrix{}, false
+	}
+	contentInTile, err := multiplyFiniteMatrices(inverseTileUnits, contentUnits)
+	if err != nil {
+		return matrix{}, false
+	}
+	pixelMapping := matrix{a: p.scaleX, d: p.scaleY, e: -p.x * p.scaleX, f: -p.y * p.scaleY}
+	mapped, err := multiplyFiniteMatrices(pixelMapping, contentInTile)
+	if err != nil {
+		return matrix{}, false
+	}
+	return mapped, true
+}
+
+func trimPatternXMLWhitespace(raw string) string {
+	return strings.Trim(raw, " \t\r\n")
+}
+
+func parsePatternCoordinate(raw string, fallback float64, units string) float64 {
+	value, ok := parsePatternCoordinateStrict(raw, units)
+	if !ok {
+		return fallback
+	}
+	return value
+}
+
+// parsePatternCoordinateStrict accepts only the coordinate grammar appropriate
+// to the selected pattern coordinate system. In particular, it never turns a
+// malformed value into the caller's fallback (which could silently shift a
+// tile to the origin).
+func parsePatternCoordinateStrict(raw, units string) (float64, bool) {
+	raw = trimPatternXMLWhitespace(raw)
+	if raw == "" {
+		return 0, false
+	}
+	percent := strings.HasSuffix(raw, "%")
+	numeric := raw
+	if percent {
+		numeric = strings.TrimSuffix(raw, "%")
+	}
+	end := 0
+	if end < len(numeric) && (numeric[end] == '+' || numeric[end] == '-') {
+		end++
+	}
+	digits := 0
+	for end < len(numeric) && numeric[end] >= '0' && numeric[end] <= '9' {
+		end++
+		digits++
+	}
+	if end < len(numeric) && numeric[end] == '.' {
+		end++
+		for end < len(numeric) && numeric[end] >= '0' && numeric[end] <= '9' {
+			end++
+			digits++
+		}
+	}
+	if digits == 0 {
+		return 0, false
+	}
+	if end < len(numeric) && (numeric[end] == 'e' || numeric[end] == 'E') {
+		end++
+		if end < len(numeric) && (numeric[end] == '+' || numeric[end] == '-') {
+			end++
+		}
+		exponentStart := end
+		for end < len(numeric) && numeric[end] >= '0' && numeric[end] <= '9' {
+			end++
+		}
+		if end == exponentStart {
+			return 0, false
+		}
+	}
+	value, err := strconv.ParseFloat(numeric[:end], 64)
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, false
+	}
+	unit := strings.ToLower(numeric[end:])
+	if percent {
+		if unit != "" || units != "objectBoundingBox" {
+			return 0, false
+		}
+		value /= 100
+	} else if units == "objectBoundingBox" {
+		if unit != "" {
+			return 0, false
+		}
+	} else if units == "userSpaceOnUse" {
+		switch unit {
+		case "", "px":
+		case "in":
+			value *= 96
+		case "cm":
+			value *= 96 / 2.54
+		case "mm":
+			value *= 96 / 25.4
+		case "q":
+			value *= 96 / 101.6
+		case "pt":
+			value *= 96 / 72
+		case "pc":
+			value *= 16
+		default:
+			return 0, false
+		}
+	} else {
+		return 0, false
+	}
+	if math.IsNaN(value) || math.IsInf(value, 0) {
+		return 0, false
+	}
+	return value, true
+}
+
+
+// parsePatternCoordinateInViewport resolves user-space percentages against
+// the active viewport's viewBox extent. The resulting percentage is a user
+// coordinate value; the viewBox minimum is applied by the viewport transform,
+// not added to the coordinate a second time.
+func parsePatternCoordinateInViewport(raw, units string, extent float64) (float64, bool) {
+	raw = trimPatternXMLWhitespace(raw)
+	if strings.HasSuffix(raw, "%") {
+		if units != "userSpaceOnUse" || extent <= 0 || math.IsNaN(extent) || math.IsInf(extent, 0) {
+			return 0, false
+		}
+		fraction, ok := parsePatternCoordinateStrict(raw, "objectBoundingBox")
+		if !ok {
+			return 0, false
+		}
+		value := fraction * extent
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return 0, false
+		}
+		return value, true
+	}
+	return parsePatternCoordinateStrict(raw, units)
+}
+
+func hasPatternContentChildren(children []*svgNode) bool {
+	for _, child := range children {
+		switch child.name {
+		case "title", "desc", "metadata":
+			continue
+		default:
+			return true
+		}
+	}
+	return false
+}
+
+// resolvePatternDefinition follows local href references with a strict depth
+// bound. Missing template attributes inherit independently from the nearest
+// valid definition; child content inherits only when the referencing Pattern
+// has no non-descriptive children. An invalid, cyclic, or over-deep optional
+// reference stops inheritance without discarding the current Pattern's own
+// attributes or drawable content.
+var patternTemplateAttributeNames = []string{
+	"x", "y", "width", "height", "viewBox", "preserveAspectRatio",
+	"patternTransform", "patternUnits", "patternContentUnits",
+}
+
+func resolvePatternDefinition(node *svgNode, ids map[string]*svgNode, visiting map[string]bool) (*svgNode, bool) {
+	if node == nil || node.name != "pattern" {
+		return nil, false
+	}
+	id := node.attrs["id"]
+	if id != "" {
+		if visiting[id] || len(visiting) >= maxSVGReferenceDepth {
+			return nil, false
+		}
+		visiting[id] = true
+		defer delete(visiting, id)
+	}
+
+	href, hasHref := node.attrs["href"]
+	if !hasHref {
+		// SVG 2 href is authoritative whenever the attribute is present,
+		// including an empty value. Only documents without an href attribute
+		// use the legacy XLink spelling.
+		href = node.attrs["xlink:href"]
+	}
+	href = trimXMLURIWhitespace(href)
+	var inherited *svgNode
+	// SVG 2 processes a paint-server template URL only when at least one
+	// template attribute is missing or the current Pattern has no drawable
+	// child content. A self-contained Pattern does not depend on href, so an
+	// invalid or cyclic optional reference must not disable its own content.
+	needsTemplate := !hasPatternContentChildren(node.children)
+	for _, key := range patternTemplateAttributeNames {
+		if _, exists := node.attrs[key]; !exists {
+			needsTemplate = true
+			break
+		}
+	}
+	if href != "" && needsTemplate {
+		if ref := svgNodeLocalFragmentReference(node, href); ref != "" {
+			if target := ids[ref]; target != nil && target.name == "pattern" {
+				inherited, _ = resolvePatternDefinition(target, ids, visiting)
+			}
+		}
+	}
+
+	resolved := &svgNode{name: "pattern", attrs: make(map[string]string), parent: node.parent}
+	if inherited != nil {
+		// SVG 2 Pattern templating copies only the attributes listed for
+		// pattern[href]. Presentation attributes and style are not template
+		// attributes: cloned content inherits from the referencing Pattern
+		// host and its ancestors instead.
+		for _, key := range patternTemplateAttributeNames {
+			if value, exists := inherited.attrs[key]; exists {
+				resolved.attrs[key] = value
+			}
+		}
+	}
+	for key, value := range node.attrs {
+		resolved.attrs[key] = value
+	}
+	if hasPatternContentChildren(node.children) {
+		resolved.children = node.children
+	} else if inherited != nil {
+		resolved.children = inherited.children
+	} else {
+		resolved.children = node.children
+	}
+	return resolved, true
+}
+
+// sample maps the output pixel back into the pattern coordinate system and
+// repeats the pre-rasterized tile. objectBoundingBox patterns use the target
+// geometry bounds supplied by the shared paint pipeline.
+func (p *svgPattern) sample(x, y float64, bounds image.Rectangle, m matrix) color.Color {
+	return p.sampleWithBounds(x, y, floatBounds{minX: float64(bounds.Min.X), minY: float64(bounds.Min.Y), maxX: float64(bounds.Max.X), maxY: float64(bounds.Max.Y), valid: true}, m)
+}
+
+// patternContextTileBounds validates floating-point raster dimensions before
+// converting them to ints. This prevents overflowed or oversized Pattern
+// geometry from relying on implementation-specific float-to-int conversion.
+func patternContextTileBounds(width, height, scaleX, scaleY float64) (image.Rectangle, bool) {
+	if !finiteMatrixValue(width) || !finiteMatrixValue(height) ||
+		!finiteMatrixValue(scaleX) || !finiteMatrixValue(scaleY) ||
+		width <= 0 || height <= 0 || scaleX <= 0 || scaleY <= 0 {
+		return image.Rectangle{}, false
+	}
+	rasterWidth, rasterHeight := math.Ceil(width*scaleX), math.Ceil(height*scaleY)
+	maxInt := float64(int(^uint(0) >> 1))
+	if !finiteMatrixValue(rasterWidth) || !finiteMatrixValue(rasterHeight) ||
+		rasterWidth < 1 || rasterHeight < 1 || rasterWidth > maxInt || rasterHeight > maxInt ||
+		rasterWidth > float64(maxPatternContextCachePixels) ||
+		rasterHeight > float64(maxPatternContextCachePixels) ||
+		rasterWidth > float64(maxPatternContextCachePixels)/rasterHeight {
+		return image.Rectangle{}, false
+	}
+	return image.Rect(0, 0, int(rasterWidth), int(rasterHeight)), true
+}
+
+func (p *svgPattern) contextualTile(bounds floatBounds, target matrix) *image.RGBA {
+	if p == nil || !p.contextual || p.definitionID == "" || p.budget == nil ||
+		!bounds.usable() || !target.finite() {
+		if p != nil && p.budget != nil {
+			p.budget.notePatternContextFailure()
+		}
+		return nil
+	}
+	// The fast tile belongs to one render-scoped cache. Resolve that cache
+	// before the shortcut so a tile released at render close cannot be reused
+	// if this Pattern object is sampled again in a later render operation.
+	cache := p.budget.patternContextCacheForRender()
+	if cache == nil {
+		p.budget.notePatternContextFailure()
+		return nil
+	}
+	viewportContext := [4]float64{p.budget.viewportOriginX, p.budget.viewportOriginY, p.budget.viewportWidth, p.budget.viewportHeight}
+	backgroundFrame := activeBackgroundFrame(p.budget)
+	backgroundScope := nearestBackgroundNewFrame(p.budget)
+	var backgroundGeneration uint64
+	if backgroundFrame != nil { backgroundGeneration = backgroundFrame.generation }
+	if !p.dynamicViewportCoordinates && p.lastContextValid && p.lastContextCache == cache && p.lastContextBounds == bounds && p.lastContextTransform == target && p.lastContextViewport == viewportContext && p.lastContextBackground == backgroundFrame && p.lastContextBackgroundGeneration == backgroundGeneration && p.lastContextBackgroundScope == backgroundScope {
+		return p.lastContextTile
+	}
+	key, ok := newPatternContextKey(p.definitionID, bounds, target, p.budget, p.scaleX, p.scaleY)
+	if !ok {
+		// Failed builds are not stable cache results: the same definition and
+		// target may be retried after a transient resource or child-render error.
+		p.lastContextTile = nil
+		p.lastContextValid = false
+		p.budget.notePatternContextFailure()
+		return nil
+	}
+	// A definition-level guard is required in addition to cache-key lookup:
+	// recursive paint-server references can change target bounds on each
+	// nested render and would otherwise evade an exact-context-key cycle check.
+	if cache.buildingDefinitions == nil {
+		cache.buildingDefinitions = make(map[string]bool)
+	}
+	// Cycle detection alone does not bound an acyclic chain in which each
+	// Pattern references a different nested Pattern. Apply the same document
+	// reference-depth limit to the active paint-server build stack.
+	if cache.buildingDefinitions[p.definitionID] {
+		p.budget.notePatternContextFailure()
+		return nil
+	}
+	if activeSVGReferenceDepth(nil, nil, p.budget) >= maxSVGReferenceDepth {
+		p.budget.patternContextFailureErr = ErrDocumentTooComplex
+		p.budget.notePatternContextFailure()
+		return nil
+	}
+	cache.buildingDefinitions[p.definitionID] = true
+	p.budget.activeReferenceScopes++
+	defer func() {
+		delete(cache.buildingDefinitions, p.definitionID)
+		p.budget.activeReferenceScopes--
+	}()
+	tileBounds, validTileBounds := patternContextTileBounds(p.width, p.height, p.scaleX, p.scaleY)
+	if !validTileBounds {
+		p.budget.notePatternContextFailure()
+		return nil
+	}
+	tile, ok := cache.getOrBuild(key, tileBounds, p.budget, func(dst *image.RGBA) error {
+		var transform matrix
+		var valid bool
+		if trimPatternXMLWhitespace(p.rawViewBox) != "" {
+			transform, valid = patternViewBoxTransform(p.rawViewBox, p.rawPreserveAspectRatio, dst.Bounds().Dx(), dst.Bounds().Dy())
+		} else {
+			transform, valid = p.contentTransformForTile(bounds, target)
+		}
+		if !valid {
+			return ErrTemporaryPixelLimit
+		}
+		base := p.contentStyle
+		useStack := make(map[string]bool)
+		failureGeneration := p.budget.patternContextFailureGeneration
+		for _, child := range p.content {
+			if err := renderNode(dst, child, base, transform, p.gradients, p.patterns, p.ids, useStack, make(map[string]bool), p.budget); err != nil {
+				return err
+			}
+			// Paint sampling reports a failed nested Pattern as transparent.
+			// Without this generation check, renderNode would treat that as a
+			// successful child and publish an incomplete outer tile.
+			if p.budget.patternContextFailureGeneration != failureGeneration {
+				return errNestedPatternBuildFailed
+			}
+		}
+		applyPatternClipRect(dst, p.ids[p.definitionID], p.contentStyle.clip, transform, p.width, p.height, p.contentStyle.fontSize, p.contentStyle.xHeight)
+		return nil
+	})
+	if !ok {
+		// Failed builds are not stable cache results: the same definition and
+		// target may be retried after a transient resource or child-render error.
+		p.lastContextTile = nil
+		p.lastContextValid = false
+		p.budget.notePatternContextFailure()
+		return nil
+	}
+	if cache.fastPatterns == nil {
+		cache.fastPatterns = make(map[*svgPattern]struct{})
+	}
+	cache.fastPatterns[p] = struct{}{}
+	p.lastContextBounds = bounds
+	p.lastContextTransform = target
+	p.lastContextTile = tile
+	p.lastContextValid = true
+	p.lastContextViewport = viewportContext
+	p.lastContextCache = cache
+	p.lastContextBackground = backgroundFrame
+	p.lastContextBackgroundGeneration = backgroundGeneration
+	p.lastContextBackgroundScope = backgroundScope
+	return tile
+}
+
+func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix) color.Color {
+	if p == nil {
+		return nil
+	}
+	fail := func() color.Color {
+		if p.contextual && p.budget != nil {
+			p.budget.notePatternContextFailure()
+		}
+		return nil
+	}
+	active := p
+	if p.dynamicViewportCoordinates {
+		if p.budget == nil {
+			return fail()
+		}
+		viewport := p.budget
+		patternX, xOK := parsePatternCoordinateInViewport(p.rawX, p.units, viewport.viewportWidth)
+		patternY, yOK := parsePatternCoordinateInViewport(p.rawY, p.units, viewport.viewportHeight)
+		w, wOK := parsePatternCoordinateInViewport(p.rawWidth, p.units, viewport.viewportWidth)
+		h, hOK := parsePatternCoordinateInViewport(p.rawHeight, p.units, viewport.viewportHeight)
+		if !xOK && trimPatternXMLWhitespace(p.rawX) == "" { patternX, xOK = 0, true }
+		if !yOK && trimPatternXMLWhitespace(p.rawY) == "" { patternY, yOK = 0, true }
+		if !xOK || !yOK || !wOK || !hOK || w <= 0 || h <= 0 || w > 128 || h > 128 ||
+			math.Abs(patternX) > 1e6 || math.Abs(patternY) > 1e6 {
+			return fail()
+		}
+		pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
+		if pw < 1 || ph < 1 || pw > 512 || ph > 512 || pw > (1<<20)/ph {
+			return fail()
+		}
+		resolved := *p
+		resolved.x, resolved.y, resolved.width, resolved.height = patternX, patternY, w, h
+		resolved.scaleX, resolved.scaleY = float64(pw)/w, float64(ph)/h
+		active = &resolved
+	}
+	if active.width <= 0 || active.height <= 0 {
+		return fail()
+	}
+	p = active
+	if p.units != "userSpaceOnUse" && p.units != "objectBoundingBox" {
+		return fail()
+	}
+	// Pattern transforms operate in the current user coordinate system at
+	// reference time. For objectBoundingBox patternUnits, map normalized tile
+	// coordinates into that user space only after applying patternTransform.
+	// patternTransform is post-multiplied to the implicit coordinate
+	// conversion (SVG 2, Paint Servers). With column-vector affine matrices,
+	// this is objectBox * patternTransform, not the reverse.
+	local := identity()
+	if p.units == "objectBoundingBox" {
+		if !bounds.usable() { return fail() }
+		local = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+	}
+	local, originErr := multiplyFiniteMatrices(local, p.transform)
+	if originErr != nil { return fail() }
+	// CSS Transforms §6 makes the Pattern reference box depend on
+	// patternUnits. For objectBoundingBox it is the referencing object's
+	// bounds; for userSpaceOnUse it is the active SVG viewport (the same
+	// coordinate space used for percentage Pattern coordinates). The Pattern
+	// itself has no geometry box.
+	originReference := bounds
+	if p.units == "userSpaceOnUse" && p.budget != nil &&
+		finiteMatrixValue(p.budget.viewportWidth) && p.budget.viewportWidth > 0 &&
+		finiteMatrixValue(p.budget.viewportHeight) && p.budget.viewportHeight > 0 &&
+		finiteMatrixValue(p.budget.viewportOriginX) && finiteMatrixValue(p.budget.viewportOriginY) {
+		originReference = floatBounds{
+			minX: p.budget.viewportOriginX, minY: p.budget.viewportOriginY,
+			maxX: p.budget.viewportOriginX + p.budget.viewportWidth,
+			maxY: p.budget.viewportOriginY + p.budget.viewportHeight, valid: true,
+		}
+	}
+	originX, originY, originErr := parseTransformOrigin(p.transformOrigin, originReference,
+		p.contentStyle.fontSize, p.contentStyle.rootFontSize)
+	if originErr != nil {
+		originX, originY = bounds.minX, bounds.minY
+	}
+	local, originErr = composeTransformOrigin(local, originX, originY)
+	if originErr != nil { return fail() }
+	base, originErr := multiplyFiniteMatrices(m, local)
+	if originErr != nil || !base.finite() { return fail() }
+	inv, ok := base.inverse()
+	if !ok {
+		return fail()
+	}
+	tile := p.tile
+	if p.contextual {
+		tile = p.contextualTile(bounds, m)
+	}
+	if tile == nil {
+		return nil
+	}
+	lx, ly := inv.point(x, y)
+	if !finiteMatrixValue(lx) || !finiteMatrixValue(ly) { return nil }
+	tx := math.Mod(lx-p.x, p.width)
+	ty := math.Mod(ly-p.y, p.height)
+	if tx < 0 {
+		tx += p.width
+	}
+	if ty < 0 {
+		ty += p.height
+	}
+	px := int(math.Floor(tx * p.scaleX))
+	py := int(math.Floor(ty * p.scaleY))
+	if !image.Pt(px, py).In(tile.Bounds()) {
+		return nil
+	}
+	return withOpacity(tile.At(px, py), p.opacity)
+}
+
+
+func isPatternXMLWhitespace(r rune) bool {
+	return r == ' ' || r == '\t' || r == '\r' || r == '\n'
+}
+
+func splitPatternXMLWhitespace(raw string) []string {
+	return strings.FieldsFunc(raw, isPatternXMLWhitespace)
+}
+
+func parsePatternPreserveAspectRatio(raw string) (string, string) {
+	const defaultAlign, defaultMode = "xMidYMid", "meet"
+	fields := splitPatternXMLWhitespace(raw)
+	if len(fields) == 0 || len(fields) > 2 {
+		return defaultAlign, defaultMode
+	}
+	align := fields[0]
+	switch align {
+	case "none", "xMinYMin", "xMidYMin", "xMaxYMin",
+		"xMinYMid", "xMidYMid", "xMaxYMid",
+		"xMinYMax", "xMidYMax", "xMaxYMax":
+	default:
+		return defaultAlign, defaultMode
+	}
+	if align == "none" {
+		// SVG 2 permits the optional meetOrSlice token syntactically, but
+		// it has no effect when align is none. An unknown token makes the
+		// whole attribute invalid and therefore uses its initial value.
+		if len(fields) == 1 || fields[1] == "meet" || fields[1] == "slice" {
+			return align, defaultMode
+		}
+		return defaultAlign, defaultMode
+	}
+	if len(fields) == 1 {
+		return align, defaultMode
+	}
+	if fields[1] != "meet" && fields[1] != "slice" {
+		return defaultAlign, defaultMode
+	}
+	return align, fields[1]
+}
+
+func parsePatternViewBoxNumbers(raw string) ([4]float64, bool) {
+	var values [4]float64
+	i := 0
+	for n := range values {
+		for i < len(raw) && isPatternXMLWhitespace(rune(raw[i])) {
+			i++
+		}
+		start := i
+		if i < len(raw) && (raw[i] == '+' || raw[i] == '-') {
+			i++
+		}
+		digits := 0
+		for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {
+			i++
+			digits++
+		}
+		if i < len(raw) && raw[i] == '.' {
+			i++
+			for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {
+				i++
+				digits++
+			}
+		}
+		if digits == 0 {
+			return [4]float64{}, false
+		}
+		if i < len(raw) && (raw[i] == 'e' || raw[i] == 'E') {
+			i++
+			if i < len(raw) && (raw[i] == '+' || raw[i] == '-') {
+				i++
+			}
+			exponentDigits := 0
+			for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {
+				i++
+				exponentDigits++
+			}
+			if exponentDigits == 0 {
+				return [4]float64{}, false
+			}
+		}
+		value, err := strconv.ParseFloat(raw[start:i], 64)
+		if err != nil || !finiteMatrixValue(value) {
+			return [4]float64{}, false
+		}
+		values[n] = value
+		if n == len(values)-1 {
+			for i < len(raw) && isPatternXMLWhitespace(rune(raw[i])) {
+				i++
+			}
+			return values, i == len(raw)
+		}
+
+		hadWhitespace := false
+		for i < len(raw) && isPatternXMLWhitespace(rune(raw[i])) {
+			i++
+			hadWhitespace = true
+		}
+		if i < len(raw) && raw[i] == ',' {
+			i++
+			for i < len(raw) && isPatternXMLWhitespace(rune(raw[i])) {
+				i++
+			}
+			if i == len(raw) || raw[i] == ',' {
+				return [4]float64{}, false
+			}
+		} else if !hadWhitespace && i < len(raw) && raw[i] != '+' && raw[i] != '-' {
+			return [4]float64{}, false
+		}
+	}
+	return values, true
+}
+
+func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matrix, bool) {
+	values, ok := parsePatternViewBoxNumbers(rawViewBox)
+	if !ok {
+		return matrix{}, false
+	}
+	vx, vy, vw, vh := values[0], values[1], values[2], values[3]
+	if math.IsNaN(vx) || math.IsNaN(vy) || math.IsNaN(vw) || math.IsNaN(vh) ||
+		math.IsInf(vx, 0) || math.IsInf(vy, 0) || math.IsInf(vw, 0) || math.IsInf(vh, 0) ||
+		vw <= 0 || vh <= 0 || width <= 0 || height <= 0 {
+		return matrix{}, false
+	}
+	align, mode := parsePatternPreserveAspectRatio(rawPAR)
+	sx, sy := float64(width)/vw, float64(height)/vh
+	var tx, ty float64
+	if align == "none" {
+		tx, ty = -vx*sx, -vy*sy
+		result := matrix{a: sx, d: sy, e: tx, f: ty}
+		return result, result.finite()
+	}
+	if mode != "meet" && mode != "slice" {
+		return matrix{}, false
+	}
+	scale := math.Min(sx, sy)
+	if mode == "slice" {
+		scale = math.Max(sx, sy)
+	}
+	extraX := float64(width)-vw*scale
+	extraY := float64(height)-vh*scale
+	offsetX, offsetY := 0.0, 0.0
+	switch {
+	case align == "xMinYMin": 
+	case align == "xMinYMid": offsetY = extraY/2
+	case align == "xMinYMax": offsetY = extraY
+	case align == "xMidYMin": offsetX = extraX/2
+	case align == "xMidYMid": offsetX, offsetY = extraX/2, extraY/2
+	case align == "xMidYMax": offsetX, offsetY = extraX/2, extraY
+	case align == "xMaxYMin": offsetX = extraX
+	case align == "xMaxYMid": offsetX, offsetY = extraX, extraY/2
+	case align == "xMaxYMax": offsetX, offsetY = extraX, extraY
+	default: return matrix{}, false
+	}
+	result := matrix{a: scale, d: scale, e: offsetX - vx*scale, f: offsetY - vy*scale}
+	return result, result.finite()
+}
+
+
+ 
+// applyPatternClipRect masks a rasterized Pattern tile in Pattern content
+// user coordinates. The supplied transform includes contentUnits or viewBox.
+func applyPatternClipRect(tile *image.RGBA, node *svgNode, clipRaw string, contentTransform matrix, width, height, fontSize float64, xHeight ...float64) {
+	if tile == nil || strings.EqualFold(strings.TrimSpace(clipRaw), "auto") || strings.TrimSpace(clipRaw) == "" { return }
+	clip, hasClip := svg11ClipBounds(clipRaw, node, width, height, fontSize, xHeight...)
+	if !hasClip { return }
+	inverse, ok := newAffineInverse(contentTransform)
+	if !ok {
+		for y := tile.Bounds().Min.Y; y < tile.Bounds().Max.Y; y++ { for x := tile.Bounds().Min.X; x < tile.Bounds().Max.X; x++ { i:=tile.PixOffset(x,y); tile.Pix[i],tile.Pix[i+1],tile.Pix[i+2],tile.Pix[i+3]=0,0,0,0 } }
+		return
+	}
+	for y := tile.Bounds().Min.Y; y < tile.Bounds().Max.Y; y++ {
+		for x := tile.Bounds().Min.X; x < tile.Bounds().Max.X; x++ {
+			ux, uy, valid := inverse.point(contentTransform, float64(x)+0.5, float64(y)+0.5)
+			if !valid || !clip.valid || ux < clip.minX || ux >= clip.maxX || uy < clip.minY || uy >= clip.maxY {
+				i := tile.PixOffset(x,y)
+				tile.Pix[i], tile.Pix[i+1], tile.Pix[i+2], tile.Pix[i+3] = 0,0,0,0
+			}
+		}
+	}
+}
+
+func patternContentBaseStyle(node *svgNode, inherited svgStyle) (svgStyle, float64) {
+	style := styleFor(node, inherited)
+	// Opacity is not inherited. Preserve the Pattern element's computed
+	// opacity for paint-server composition, but do not apply it to each child.
+	opacity := style.opacity
+	style.opacity = 1
+	return style, opacity
+}
+
+// stripCSSImportant removes a trailing CSS declaration priority annotation.
+// CSS permits whitespace between the exclamation delimiter and the important
+// identifier, and the identifier is ASCII case-insensitive.
+func stripCSSImportant(value string) string {
+	value = strings.TrimSpace(value)
+	priority := strings.LastIndex(value, "!")
+	if priority < 0 || !strings.EqualFold(strings.TrimSpace(value[priority+1:]), "important") {
+		return value
+	}
+	return strings.TrimSpace(value[:priority])
+}
+
+// patternComputedTransformValue resolves the CSS transform property on a
+// Pattern through the shared presentation-hint / stylesheet / inline cascade.
+// CSS transform is not inherited, but an explicit inherit keyword copies the
+// parent's computed transform value.
+func patternComputedTransformValue(node *svgNode, depth int, fallbacks []cssCustomPropertyScope) (string, bool, bool) {
+	if node == nil || depth > maxSVGReferenceDepth {
+		return "none", true, true
+	}
+	_, sheetOK, _, _, _, _, _, _ := stylesheetProperty(node, "transform")
+	_, inlineOK, _ := cssDeclarationValue(node.attrs["style"], "transform")
+	value, found := styleProperty(node, "transform")
+	isCSS := sheetOK || inlineOK
+	if !found {
+		if isCSS {
+			// A winning revert declaration exposes the property's initial value
+			// in this renderer (there is no modeled lower origin).
+			return "none", true, true
+		}
+		return "", isCSS, false
+	}
+	if strings.Contains(strings.ToLower(value), "var(") {
+		isCSS = true
+	}
+	resolved, valid := resolveCSSCustomPropertiesWithFallbacks(node, fallbacks, value, 0)
+	if !valid {
+		// transform is non-inherited. An invalid winning declaration at
+		// computed-value time therefore behaves as unset (initial: none),
+		// rather than exposing a lower-priority patternTransform hint.
+		return "none", true, true
+	}
+	value = strings.TrimSpace(resolved)
+	switch strings.ToLower(value) {
+	case "initial", "unset", "revert", "revert-layer":
+		return "none", true, true
+	case "inherit":
+		if node.parent == nil {
+			return "none", true, true
+		}
+		return patternComputedTransformValue(node.parent, depth+1, fallbacks)
+	default:
+		return value, isCSS, true
+	}
+}
+
+func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns map[string]*svgPattern, ids map[string]*svgNode, budget *temporarySurfaceBudget, inheritedStyle svgStyle) (*svgPattern, func()) {
+	if node == nil {
+		return nil, nil
+	}
+	units := node.attrs["patternUnits"]
+	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
+		// SVG 2 enumerated attributes use their initial value when the
+		// supplied keyword is not recognized.
+		units = "objectBoundingBox"
+	}
+	contentUnits := node.attrs["patternContentUnits"]
+	if contentUnits != "userSpaceOnUse" && contentUnits != "objectBoundingBox" {
+		contentUnits = "userSpaceOnUse"
+	}
+	// Matching coordinate modes can use one shared pre-rasterized tile. Mixed
+	// modes defer content rasterization until exact target bounds are available.
+	// A viewBox establishes its own content coordinate system and overrides
+	// patternContentUnits as specified by SVG.
+	hasViewBox := trimPatternXMLWhitespace(node.attrs["viewBox"]) != ""
+	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
+		return nil, nil
+	}
+	dynamicViewportCoordinates := units == "userSpaceOnUse" &&
+		(strings.HasSuffix(trimPatternXMLWhitespace(node.attrs["x"]), "%") ||
+			strings.HasSuffix(trimPatternXMLWhitespace(node.attrs["y"]), "%") ||
+			strings.HasSuffix(trimPatternXMLWhitespace(node.attrs["width"]), "%") ||
+			strings.HasSuffix(trimPatternXMLWhitespace(node.attrs["height"]), "%"))
+	contextual := (!hasViewBox && contentUnits != units) || dynamicViewportCoordinates
+	x, xOK := parsePatternCoordinateInViewport(node.attrs["x"], units, budget.viewportWidth)
+	y, yOK := parsePatternCoordinateInViewport(node.attrs["y"], units, budget.viewportHeight)
+	w, wOK := parsePatternCoordinateInViewport(node.attrs["width"], units, budget.viewportWidth)
+	h, hOK := parsePatternCoordinateInViewport(node.attrs["height"], units, budget.viewportHeight)
+	if !xOK && trimPatternXMLWhitespace(node.attrs["x"]) == "" { x, xOK = 0, true }
+	if !yOK && trimPatternXMLWhitespace(node.attrs["y"]) == "" { y, yOK = 0, true }
+	if !wOK && trimPatternXMLWhitespace(node.attrs["width"]) == "" { w, wOK = 0, true }
+	if !hOK && trimPatternXMLWhitespace(node.attrs["height"]) == "" { h, hOK = 0, true }
+	if !xOK || !yOK || !wOK || !hOK {
+		return nil, nil
+	}
+	if w <= 0 || h <= 0 || w > 128 || h > 128 || math.Abs(x) > 1e6 || math.Abs(y) > 1e6 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
+		return nil, nil
+	}
+	const rasterScale = 4.0
+	pw, ph := int(math.Ceil(w*rasterScale)), int(math.Ceil(h*rasterScale))
+	if pw < 1 || ph < 1 || pw > 512 || ph > 512 || pw > (1<<20)/ph {
+		return nil, nil
+	}
+	var tile *image.RGBA
+	var release func()
+	if !contextual {
+		var err error
+		tile, release, err = budget.allocate(image.Rect(0, 0, pw, ph))
+		if err != nil {
+			return nil, nil
+		}
+	}
+	// Keep ownership until the completed tile is returned to buildPatterns.
+	// This also releases the reservation if rendering a child panics.
+	transferred := false
+	defer func() {
+		if !transferred && release != nil {
+			release()
+		}
+	}()
+	contentStyle, patternOpacity := patternContentBaseStyle(node, inheritedStyle)
+	selectedXHeight, xHeightErr := svgComputedFontXHeight(contentStyle, budget)
+	if xHeightErr != nil {
+		return nil, nil
+	}
+	contentStyle.xHeight = selectedXHeight
+	p := &svgPattern{
+		x: x, y: y, width: w, height: h,
+		scaleX: float64(pw) / w, scaleY: float64(ph) / h,
+		units: units, contentUnits: contentUnits, transform: identity(), opacity: patternOpacity, tile: tile,
+		contextual: contextual, content: node.children, contentStyle: contentStyle,
+		gradients: gradients, patterns: patterns, ids: ids, budget: budget,
+		dynamicViewportCoordinates: dynamicViewportCoordinates,
+		rawX: node.attrs["x"], rawY: node.attrs["y"],
+		rawWidth: node.attrs["width"], rawHeight: node.attrs["height"],
+		rawViewBox: node.attrs["viewBox"], rawPreserveAspectRatio: node.attrs["preserveAspectRatio"],
+		transformOrigin: computedSVGTransformOrigin(node, 0),
+	}
+	// patternTransform is the SVG presentation-attribute spelling of
+	// CSS transform. Resolve it through the shared cascade so stylesheet
+	// rules, !important, and CSS-wide keywords behave like other SVG nodes.
+	transformRaw, cssTransform, hasTransform := patternComputedTransformValue(node, 0, inheritedStyle.customPropertyFallback)
+	parseTransform := parseTransformList
+	if cssTransform {
+		parseTransform = parseCSSPatternTransform
+	}
+	if hasTransform && strings.TrimSpace(transformRaw) != "" && !strings.EqualFold(strings.TrimSpace(transformRaw), "none") {
+		m, err := parseTransform(transformRaw)
+		if err != nil && cssTransform {
+			// A winning CSS declaration that is invalid after substitution
+			// computes to unset (none); it must not reveal the presentation hint.
+			m, err = identity(), nil
+		}
+		if err != nil {
+			return nil, nil
+		}
+		p.transform = m
+	}
+	if contextual {
+		return p, nil
+	}
+	contentTransform := matrix{a: p.scaleX, d: p.scaleY, e: -x * p.scaleX, f: -y * p.scaleY}
+	if hasViewBox {
+		viewTransform, ok := patternViewBoxTransform(node.attrs["viewBox"], node.attrs["preserveAspectRatio"], pw, ph)
+		if !ok {
+			return nil, nil
+		}
+		contentTransform = viewTransform
+	}
+	base := p.contentStyle
+	useStack := make(map[string]bool)
+	for _, child := range node.children {
+		// A pattern is a paint server, not a visible element. Referenced paint
+		// servers are resolved by buildPatterns before this tile is drawn.
+		if err := renderNode(p.tile, child, base, contentTransform, gradients, patterns, ids, useStack, make(map[string]bool), budget); err != nil {
+			return nil, nil
+		}
+	}
+	applyPatternClipRect(p.tile, node, p.contentStyle.clip, contentTransform, p.width, p.height, p.contentStyle.fontSize, p.contentStyle.xHeight)
+	transferred = true
+	return p, release
+}
+
+type patternSVGPaint struct{ pattern *svgPattern }
+
+func (p patternSVGPaint) colorAt(x, y float64, bounds floatBounds, transform matrix) color.Color {
+	if p.pattern == nil {
+		return nil
+	}
+	return p.pattern.sampleWithBounds(x, y, bounds, transform)
+}
+
+// buildPatterns indexes pattern definitions once, in document order. Tile
+// construction is bounded per tile; mixed content coordinate modes retain
+// their definitions for target-specific rasterization at paint time.
+
+// canEnterPatternDependencyDepth applies the common document reference limit
+// to the active dependency scanner path, including both Pattern and <use>
+// frames. A current depth equal to the limit cannot accept another frame.
+func canEnterPatternDependencyDepth(currentDepth int) bool {
+	return currentDepth >= 0 && currentDepth < maxSVGReferenceDepth
+}
+
+func buildPatterns(root *svgNode, gradients map[string]*svgGradient, ids map[string]*svgNode, budget *temporarySurfaceBudget) (map[string]*svgPattern, func()) {
+	patterns := make(map[string]*svgPattern)
+	definitions := make(map[string]*svgNode)
+	inheritedStyles := make(map[string]svgStyle)
+	var definitionOrder []string
+	var collect func(*svgNode, svgStyle)
+	collect = func(n *svgNode, inherited svgStyle) {
+		if n.name == "pattern" {
+			if id := n.attrs["id"]; id != "" && ids[id] == n {
+				if definitions[id] == nil {
+					definitionOrder = append(definitionOrder, id)
+				}
+				definitions[id] = n
+				inheritedStyles[id] = inherited
+			}
+		}
+		childStyle := styleFor(n, inherited)
+		// Keep the parent's computed opacity in the style context. styleFor
+		// resets opacity for ordinary descendants, but an explicit
+		// opacity:inherit on a referenced Pattern must still see this value.
+		for _, child := range n.children {
+			collect(child, childStyle)
+		}
+	}
+	baseStyle := svgStyle{
+		fill: color.Black, currentColor: color.Black, visibility: "visible",
+		strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	collect(root, baseStyle)
+
+	const maxPatterns = 64
+	const maxAggregatePixels = 4 << 20
+	aggregatePixels := 0
+	building := make(map[string]bool)
+	// dependencyDepth counts active frames across both recursive Pattern builds
+	// and local <use> subtree traversal. Separate cycle sets still identify
+	// repeated IDs, but they must not be mistaken for an acyclic depth bound.
+	dependencyDepth := 0
+	depthLimited := make(map[string]bool)
+	patternDependencyDepth := make(map[string]int)
+	var activePatternDepthFrames []*int
+	recordDependencyDepth := func(depth int) {
+		for _, maximum := range activePatternDepthFrames {
+			if depth > *maximum {
+				*maximum = depth
+			}
+		}
+	}
+	// A dependency cycle invalidates every Pattern on the active build path.
+	// Do not cache a tile that was rasterized while one of its paint-server
+	// dependencies was still being constructed.
+	cyclic := make(map[string]bool)
+	var releases []func()
+	completed := false
+	defer func() {
+		if !completed {
+			for _, release := range releases {
+				release()
+			}
+		}
+	}()
+	var build func(string) *svgPattern
+	build = func(id string) *svgPattern {
+		if pattern := patterns[id]; pattern != nil {
+			return pattern
+		}
+		node := definitions[id]
+		if node == nil || building[id] || len(patterns)+len(building) >= maxPatterns {
+			return nil
+		}
+		// A previous caller may have attempted this definition at a deeper
+		// stack and marked that attempt depth-limited. Re-evaluate it for the
+		// current caller instead of letting transient failure poison siblings.
+		delete(depthLimited, id)
+		if !canEnterPatternDependencyDepth(dependencyDepth) {
+			depthLimited[id] = true
+			return nil
+		}
+		dependencyDepth++
+		defer func() { dependencyDepth-- }()
+		recordDependencyDepth(dependencyDepth)
+		maximumDepth := dependencyDepth
+		activePatternDepthFrames = append(activePatternDepthFrames, &maximumDepth)
+		defer func() { activePatternDepthFrames = activePatternDepthFrames[:len(activePatternDepthFrames)-1] }()
+		building[id] = true
+		defer delete(building, id)
+
+		resolved, ok := resolvePatternDefinition(node, ids, make(map[string]bool))
+		if !ok {
+			return nil
+		}
+		// Resolve referenced paint servers before rasterizing this tile. This
+		// allows nested patterns while making cyclic paint-server chains
+		// terminate as transparent references instead of recursing indefinitely.
+		cyclicDependency := false
+		useStack := make(map[string]bool)
+		var resolveDependencies func(*svgNode, []cssCustomPropertyScope)
+		resolveDependencies = func(n *svgNode, inheritedUseStyles []cssCustomPropertyScope) {
+			if n == nil {
+				return
+			}
+			// A use instance contributes the referenced element's subtree to
+			// the effective Pattern content. Follow only the final same-document
+			// ID target, using the same href/XLink precedence and depth bound as
+			// the renderer's other local-reference paths.
+			if n.name == "use" {
+				href, hasHref := n.attrs["href"]
+				if !hasHref {
+					href = n.attrs["xlink:href"]
+				}
+				ref := svgNodeLocalFragmentReference(n, href)
+				if ref != "" && !useStack[ref] {
+					if target := ids[ref]; target != nil {
+						if !canEnterPatternDependencyDepth(dependencyDepth) {
+							depthLimited[id] = true
+						} else {
+							useStack[ref] = true
+							dependencyDepth++
+							recordDependencyDepth(dependencyDepth)
+							scope := cssCustomPropertyScope{host: n, targetRoot: target}
+							if len(inheritedUseStyles) > 0 { scope.hostBoundary = inheritedUseStyles[0].targetRoot }
+							resolveDependencies(target, append([]cssCustomPropertyScope{scope}, inheritedUseStyles...))
+							dependencyDepth--
+							delete(useStack, ref)
+						}
+					}
+				}
+			}
+			for _, property := range []string{"fill", "stroke"} {
+				if raw, exists := styleProperty(n, property); exists {
+					if resolved, valid := resolveCSSCustomPropertiesWithFallbacks(n, inheritedUseStyles, raw, 0); valid { raw = resolved } else { raw = "" }
+					if ref := svgNodeCSSURLPaintReference(n, raw); ref != "" {
+						if definitions[ref] != nil {
+							// A previously built Pattern still consumes one reference
+							// frame from this caller. Do not let definition order bypass
+							// the active document-reference depth limit.
+							if patterns[ref] != nil {
+								// Cached definitions carry their transitive dependency
+								// height; include it so prior build order cannot hide a
+								// deeper reference path from this caller.
+								neededDepth := dependencyDepth + 1 + patternDependencyDepth[ref]
+								if neededDepth > maxSVGReferenceDepth {
+									depthLimited[id] = true
+								} else {
+									recordDependencyDepth(neededDepth)
+								}
+							} else if !canEnterPatternDependencyDepth(dependencyDepth) {
+								depthLimited[id] = true
+							} else if building[ref] {
+								cyclic[ref] = true
+								cyclicDependency = true
+							} else {
+								build(ref)
+								if cyclic[ref] {
+									cyclicDependency = true
+								}
+								if depthLimited[ref] {
+									depthLimited[id] = true
+								}
+							}
+						}
+					}
+				}
+			}
+			for _, child := range n.children {
+				resolveDependencies(child, inheritedUseStyles)
+			}
+		}
+		for _, child := range resolved.children {
+			resolveDependencies(child, nil)
+		}
+		if cyclicDependency || cyclic[id] {
+			cyclic[id] = true
+			return nil
+		}
+		if depthLimited[id] {
+			return nil
+		}
+
+		units := resolved.attrs["patternUnits"]
+		if units == "" {
+			units = "objectBoundingBox"
+		}
+		w, wOK := parsePatternCoordinateInViewport(resolved.attrs["width"], units, budget.viewportWidth)
+		h, hOK := parsePatternCoordinateInViewport(resolved.attrs["height"], units, budget.viewportHeight)
+		if !wOK && trimPatternXMLWhitespace(resolved.attrs["width"]) == "" { w, wOK = 0, true }
+		if !hOK && trimPatternXMLWhitespace(resolved.attrs["height"]) == "" { h, hOK = 0, true }
+		if !wOK || !hOK {
+			return nil
+		}
+		if (units != "userSpaceOnUse" && units != "objectBoundingBox") || w <= 0 || h <= 0 || w > 128 || h > 128 {
+			return nil
+		}
+		pw, ph := int(math.Ceil(w*4)), int(math.Ceil(h*4))
+		if pw <= 0 || ph <= 0 || pw > 512 || ph > 512 || pw > maxAggregatePixels/ph {
+			return nil
+		}
+		pixels := pw * ph
+		if pixels > maxAggregatePixels-aggregatePixels {
+			return nil
+		}
+		pattern, release := buildPatternTile(resolved, gradients, patterns, ids, budget, inheritedStyles[id])
+		if pattern == nil {
+			return nil
+		}
+		pattern.definitionID = id
+		patternDependencyDepth[id] = maximumDepth - dependencyDepth
+		patterns[id] = pattern
+		if release != nil {
+			releases = append(releases, release)
+		}
+		aggregatePixels += pixels
+		return pattern
+	}
+
+	for _, id := range definitionOrder {
+		build(id)
+	}
+	completed = true
+	return patterns, func() {
+		for _, release := range releases {
+			release()
+		}
+	}
+}

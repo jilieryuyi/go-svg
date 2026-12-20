@@ -1,0 +1,46 @@
+name: Go
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Test
+        run: |
+          set -o pipefail
+          go test ./... 2>&1 | tee go-test.log
+      - name: Vet
+        if: always()
+        run: |
+          set -o pipefail
+          go vet ./... 2>&1 | tee go-vet.log
+      - name: Upload Go diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-ci-diagnostics
+          path: |
+            go-test.log
+            go-vet.log
+          if-no-files-found: ignore
