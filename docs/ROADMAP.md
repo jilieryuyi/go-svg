@@ -765,3 +765,10 @@
 - **状态：代码与测试已提交；等待精确 HEAD CI。**
 - 实际提交：`1d9bda4`（CSS/SVG transform 双语法解析）、`e2c74fe`（`transform_test.go` 分组回归）、`74ff0ba`（旧 `nodeTransform` 调用点同步改用新解析器）。代码 HEAD `74ff0ba5ce88eb6efe9d291ed51931b35a37c95b` 的 Run #18396（ID `50621075100`）已创建，当前 `pending` 且 Jobs 为空；Test/Vet 尚未执行，不得标记通过。
  不推进 SVG 协议覆盖率；继续先处理 P0。
+
+
+## L2400 — Transform 修复提交的 CI 取消状态回查（2026-12-20）
+
+- Run #18396（ID `50621075100`，代码 HEAD `74ff0ba5ce88eb6efe9d291ed51931b35a37c95b`）后续已结束为 `cancelled`，Jobs 仍为空；没有 Test/Vet 日志，不能作为解析修复的通过或失败证据。
+- 当前 `main` 文档 HEAD 为 `b8e58f0b0715e03f06252bc0db80bbf62407bb48`，尚未查询到对应 push run。不要通过无关代码改动反复触发 CI；待出现可执行 run 后再验证 CSS transform 修复及完整测试。
+- **状态：L2399 源码修复已提交、CI 未验证；P0 仍阻塞。** 下一步仍是恢复可执行的精确 HEAD Test/Vet，而非继续叠加新协议实现。
