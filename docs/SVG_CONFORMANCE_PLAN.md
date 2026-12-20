@@ -12581,3 +12581,12 @@ Updated the existing `filter.go` parser to apply SVG XML whitespace trimming con
 W3C SVG 1.1 grammar requires comma-wsp between the two `order` numbers and between `kernelMatrix` list items. The parser now rejects sign-adjacent values without a separator; grouped regression cases cover both rejection and valid comma/whitespace forms in `filter_test.go`.
 
 **Progress:** source correction 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified. Next audit `kernelUnitLength` grammar and sampling behavior.
+
+
+## L2272 — Restore exact-main validation gate after CI compile failure
+
+The exact-main Actions run #18019 exposed compile blockers in the accumulated Filter Effects implementation and one malformed CSS custom-ident test literal. The source repair updates reverse displacement-map input-bound analysis to use its available transform, supplies the required nested-viewport font metrics, removes the duplicate preflight switch case, avoids a local redeclaration, uses the current color-matrix type parsing contract, and fixes the feImage host-node reference. The malformed raw-string delimiters were corrected in the existing grouped `filter_test.go`.
+
+**Progress:** concrete CI diagnosis 100%; source repair authored/committed 100%; test-literal repair authored/committed 100%; exact-head compile 0%; focused/full tests and vet 0%; race 0%; independent renderer comparison 0%; conformance acceptance 0%. Commits: `1d543a0`, `ab38c24`. Exact-head Actions run #18021 is pending with no jobs assigned. This is not a successful validation checkpoint.
+
+**Next:** obtain an exact-head runner, repair any remaining reproduced compiler/test/vet failures, and execute the full validation gate. After the baseline is green, continue L2273: audit `feConvolveMatrix` `kernelUnitLength` token grammar, defaults, axis-specific values, coordinate-space mapping, and resampling behavior against SVG 1.1. Keep all related cases in `filter_test.go`; do not add a new test file for one-case coverage.
