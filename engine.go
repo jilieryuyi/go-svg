@@ -10533,7 +10533,7 @@ func clipGeometryNode(n *svgNode) *svgNode {
 	// depend on these fields just as they do during ordinary SVG rendering.
 	clone:=&svgNode{
 		name:n.name, namespaceURI:n.namespaceURI, foreignNamespace:n.foreignNamespace,
-		effectiveBaseURI:cloneURL(n.effectiveBaseURI), documentBaseURI:cloneURL(n.documentBaseURI),
+		effectiveBaseURI:n.effectiveBaseURI, documentBaseURI:n.documentBaseURI,
 		text:n.text, hasText:n.hasText, preserveMixedContent:n.preserveMixedContent,
 		parent:n.parent, attrs:make(map[string]string,len(n.attrs)),
 		children:make([]*svgNode,0,len(n.children)),
