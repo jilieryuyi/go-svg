@@ -442,3 +442,11 @@ Last updated: 2026-12-20
 - Commit: `991e040084e190a8d44363f657eec9d04ca8f5e5`.
 - **Validation:** test authored and committed; gofmt, compile, focused/full tests, vet, race and reference-renderer comparison remain 0% until an Actions runner reports results. Existing queued/pending runs were cancelled before executing jobs; no passing signal is available.
 - **Next:** recover a runner-backed CI result for the exact latest main SHA. If green, add rotated/sheared and objectBoundingBox non-uniform cases only where supported semantics are unambiguous; compare sampling against a browser/reference renderer. If CI fails, fix the reproduced first failure before adding more cases.
+
+
+## 2026-12-20 — L2275 sheared fractional convolve sampling
+
+- Added `TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample` to the existing `filter_test.go` (no new test file). The test supplies non-axis-aligned raster step vectors whose combined bottom-right tap lands at fractional coordinate (1.5, 1.5), and checks the expected bilinear average of the four neighboring source pixels.
+- Commit: `8699faccdde1f243431ea5916d41f89a92deb2ca`.
+- **Validation:** test source authored and reviewed; gofmt, compile, focused/full tests, vet, race and independent SVG renderer comparison remain unverified. Latest CI state must be checked against the exact current main SHA; previous runs were queued/cancelled before jobs executed.
+- **Next:** run the exact-head CI suite. Then add public-render rotated/sheared coverage only after validating transform composition and raster-space mapping; separately audit objectBoundingBox `primitiveUnits` with non-zero target origins.
