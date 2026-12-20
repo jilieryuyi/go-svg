@@ -16090,3 +16090,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - The image sampler defect has been corrected in `image_element.go`: sample coordinates are image-local, non-zero `Bounds.Min` is applied only at source pixel access, and bilinear interpolation retains 16-bit premultiplied channels through `color.RGBA64`.
 - A grouped regression was added to the existing `image_element_test.go`; the existing fuzz target remains the primary non-zero-bounds matrix.
 - **Acceptance:** pending exact-head CI. No SVG protocol clause or coverage percentage is advanced from source edits alone. Keep image coordinate semantics, alpha/premultiplication behavior, and interpolation precision in the Image element conformance audit.
+
+
+## 2026-12-20 — XML namespace reserved-prefix fixture correction
+
+- Audited the XML namespace resolver and the conformance fixtures. The implementation already rejects binding the reserved XML namespace URI (`http://www.w3.org/XML/1998/namespace`) to a non-`xml` prefix, as required by Namespaces in XML.
+- Found two contradictory tests that instead treated `xmlns:meta="http://www.w3.org/XML/1998/namespace"` as valid. Corrected the XML namespace test to assert rejection, and changed the XML Base inheritance fixture to use the mandated `xml:base` prefix.
+- This is a conformance-fixture correction, not a production-code feature addition. It does not resolve remaining namespace-scope, XML Base, Use, Background, or Filter failures, and it does not increase verified protocol coverage.
+- Run `50640867969` tests commit `146aa59`, not this fixture correction; exact-head validation for the current main commit remains pending.
