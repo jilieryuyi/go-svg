@@ -359,7 +359,7 @@ func TestNestedSVGViewportIsRestoredWhenDescendantRenderingFails(t *testing.T) {
 	}
 
 	err := renderNodeContent(
-		nil,
+		image.NewRGBA(image.Rect(0, 0, 80, 60)),
 		nested,
 		svgStyle{},
 		identity(),
