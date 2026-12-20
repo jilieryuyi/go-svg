@@ -6147,3 +6147,13 @@ func TestRenderGradientInvalidCoordinateKeepsViewportDefault(t *testing.T) {
 		})
 	}
 }
+
+func TestGradientZeroFontRelativeLength(t *testing.T) {
+	for _, raw := range []string{"2em", "2ex", "0em", "0ex"} {
+		t.Run(raw, func(t *testing.T) {
+			if got := parseGradientLength(raw, -7, "userSpaceOnUse", 0, 0); got != 0 {
+				t.Fatalf("parseGradientLength(%q) = %g, want zero", raw, got)
+			}
+		})
+	}
+}
