@@ -3646,7 +3646,7 @@ func mirrorConvolveIndex(value, minValue, maxValue int) int {
 
 // convolveSampleRGBA samples one kernel location with the primitive's edge mode.
 // Fractional kernelUnitLength offsets are interpolated in premultiplied RGBA.
-func convolveSampleRGBA(src *image.RGBA, x, y float64, edgeMode string) [4]float64 {
+func convolveSampleRGBA(src *image.RGBA, x, y float64, edgeMode string, preserveAlpha bool) [4]float64 {
 	var result [4]float64
 	bounds := src.Bounds()
 	maxInt := int(^uint(0) >> 1)
@@ -3686,12 +3686,53 @@ func convolveSampleRGBA(src *image.RGBA, x, y float64, edgeMode string) [4]float
 				if ox == 0 { weight = (1-fx)*fy } else { weight = fx*fy }
 			}
 			offset := src.PixOffset(sx, sy)
+			alpha := float64(src.Pix[offset+3])
 			for channel := 0; channel < 4; channel++ {
-				result[channel] += float64(src.Pix[offset+channel]) * weight
+				value := float64(src.Pix[offset+channel])
+				if preserveAlpha && channel < 3 {
+					if alpha == 0 {
+						value = 0
+					} else {
+						// feConvolveMatrix preserveAlpha operates on
+						// unpremultiplied color components before convolution.
+						value = value * 255 / alpha
+					}
+				}
+				result[channel] += value * weight
 			}
 		}
 	}
 	return result
+}
+
+// writeConvolvePixel applies the SVG feConvolveMatrix channel formulas.
+// RGBA storage is premultiplied, while preserveAlpha requires convolution of
+// unpremultiplied color values followed by re-premultiplication with the
+// destination pixel's original alpha.
+func writeConvolvePixel(dst, src *image.RGBA, x, y int, sums [4]float64, divisor, bias float64, preserveAlpha bool) {
+	sourceOffset := src.PixOffset(x, y)
+	destinationOffset := dst.PixOffset(x, y)
+	centerAlpha := float64(src.Pix[sourceOffset+3])
+	if preserveAlpha {
+		dst.Pix[destinationOffset+3] = src.Pix[sourceOffset+3]
+		for channel := 0; channel < 3; channel++ {
+			// The bias term is bias * alpha(x,y), with alpha represented
+			// here in the 0..255 channel range. Re-premultiply afterward.
+			straight := filterByte(sums[channel]/divisor + bias*centerAlpha)
+			dst.Pix[destinationOffset+channel] = filterByte(float64(straight) * centerAlpha / 255)
+		}
+		return
+	}
+	for channel := 0; channel < 3; channel++ {
+		dst.Pix[destinationOffset+channel] = filterByte(sums[channel]/divisor + bias*centerAlpha)
+	}
+	dst.Pix[destinationOffset+3] = filterByte(sums[3]/divisor + bias*255)
+	// image.RGBA stores premultiplied colors; keep channels within alpha.
+	for channel := 0; channel < 3; channel++ {
+		if dst.Pix[destinationOffset+channel] > dst.Pix[destinationOffset+3] {
+			dst.Pix[destinationOffset+channel] = dst.Pix[destinationOffset+3]
+		}
+	}
 }
 
 func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, columns, rows int,
@@ -3705,24 +3746,14 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 				for kx := 0; kx < columns; kx++ {
 					dx := float64(kx-targetX)*stepX.a + float64(ky-targetY)*stepY.a
 					dy := float64(kx-targetX)*stepX.b + float64(ky-targetY)*stepY.b
-					sample := convolveSampleRGBA(src, float64(x)+dx, float64(y)+dy, edgeMode)
+					sample := convolveSampleRGBA(src, float64(x)+dx, float64(y)+dy, edgeMode, preserveAlpha)
 					weight := kernel[ky*columns+kx]
 					for channel := 0; channel < 4; channel++ {
 						sums[channel] += sample[channel] * weight
 					}
 				}
 			}
-			di := dst.PixOffset(x, y)
-			for channel := 0; channel < 4; channel++ {
-				if preserveAlpha && channel == 3 {
-					dst.Pix[di+channel] = src.Pix[src.PixOffset(x, y)+3]
-					continue
-				}
-				dst.Pix[di+channel] = filterByte(sums[channel]/divisor + bias*255)
-			}
-			if dst.Pix[di] > dst.Pix[di+3] { dst.Pix[di] = dst.Pix[di+3] }
-			if dst.Pix[di+1] > dst.Pix[di+3] { dst.Pix[di+1] = dst.Pix[di+3] }
-			if dst.Pix[di+2] > dst.Pix[di+3] { dst.Pix[di+2] = dst.Pix[di+3] }
+			writeConvolvePixel(dst, src, x, y, sums, divisor, bias, preserveAlpha)
 		}
 	}
 }
@@ -3792,13 +3823,7 @@ func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,di
 			si:=src.PixOffset(sx,sy);weight:=kernel[ky*columns+kx]
 			for ch:=0;ch<4;ch++ { sums[ch]+=float64(src.Pix[si+ch])*weight }
 		} }
-		for ch:=0;ch<4;ch++ { if preserveAlpha&&ch==3 { dst.Pix[di+ch]=src.Pix[src.PixOffset(x,y)+3];continue };dst.Pix[di+ch]=filterByte(sums[ch]/divisor+bias*255) }
-		// image.RGBA stores premultiplied colors. Convolution kernels and bias
-		// can otherwise produce color components greater than the resulting
-		// alpha, which would violate that representation's invariant.
-		if dst.Pix[di] > dst.Pix[di+3] { dst.Pix[di] = dst.Pix[di+3] }
-		if dst.Pix[di+1] > dst.Pix[di+3] { dst.Pix[di+1] = dst.Pix[di+3] }
-		if dst.Pix[di+2] > dst.Pix[di+3] { dst.Pix[di+2] = dst.Pix[di+3] }
+		writeConvolvePixel(dst, src, x, y, sums, divisor, bias, preserveAlpha)
 	} }
 }
 
