@@ -2846,9 +2846,11 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		case len(prefix) >= 2 && prefix[0] == 0xFF && prefix[1] == 0xFE:
 			_, _ = input.Discard(2)
 			inputEncoding, utf16Order = "UTF-16", binary.LittleEndian
-		case len(prefix) >= 4 && prefix[0] == 0x00 && prefix[1] == 0x3C && prefix[2] == 0x00 && prefix[3] == 0x3F:
+		case len(prefix) >= 4 && prefix[0] == 0x00 && prefix[1] == 0x3C && prefix[2] == 0x00 && (prefix[3] == 0x3F || prefix[3] == 's'):
+			// Appendix F: XML declaration (<?) or an un-declared SVG root (<s)
+			// both identify the UTF-16 big-endian byte signature.
 			inputEncoding, utf16Order = "UTF-16", binary.BigEndian
-		case len(prefix) >= 4 && prefix[0] == 0x3C && prefix[1] == 0x00 && prefix[2] == 0x3F && prefix[3] == 0x00:
+		case len(prefix) >= 4 && prefix[0] == 0x3C && prefix[1] == 0x00 && (prefix[2] == 0x3F || prefix[2] == 's') && prefix[3] == 0x00:
 			inputEncoding, utf16Order = "UTF-16", binary.LittleEndian
 		}
 	}
