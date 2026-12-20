@@ -1403,3 +1403,12 @@
 - Corrected the description to state partial implementation and list the unresolved nested feImage/Pattern isolation, transformed-region, failure-recovery, full-suite, and independent-renderer gates. Filter-result forward references and external filter references remain explicitly unsupported.
 - This is documentation accuracy only. It does not accept any SVG 1.1 clause, change the protocol denominator, or raise coverage.
 - At this checkpoint, runs #18621, #18622, and #18623 remain in progress on their respective SHAs; #18623 targets the then-current implementation HEAD c3f25c9c94c08ad28d97e453e656cca87de95a6f. Exact-head Test/Vet evidence is not yet available.
+
+
+## L2486 — Exact-head BackgroundAlpha recovery CI failure triage (2026-12-21)
+
+- Run #18623 (50692197943) for exact implementation HEAD c3f25c9c94c08ad28d97e453e656cca87de95a6f completed with Test FAIL / Vet PASS. The test log contains 3,563 failure records. The two earlier BackgroundAlpha implementation/CI commits, #18621 and #18622, also completed Test FAIL / Vet PASS.
+- The failures span multiple established groups, including BackgroundAlpha/Filter allocation and snapshot cleanup, nested feImage/Pattern rendering, ClipPath/CSS clipping, Marker, geometry, and extensive Use/nested-SVG viewport behavior. The log does not support collapsing these into one root cause.
+- No SVG clause or protocol coverage percentage is accepted by these runs. The BackgroundAlpha filterRes resampling and rollback tests remain unverified because the full test package fails.
+- Next: compare failure names against the prior baseline and isolate one reproducible root cause at a time. Start with the shared Use/nested-SVG viewport and overflow/clip path cluster only after tracing the specific failing assertion to a single production path; retain all strict pixel and resource assertions. Continue with existing module test files and do not relax expected values to make CI green.
+- Documentation-only HEAD 8a26eb1164d4d4ebfd3e5d2242cb18ea385ee8ee is queued as Run #18625; it is not validation evidence for implementation behavior.
