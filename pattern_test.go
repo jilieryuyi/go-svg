@@ -6822,7 +6822,7 @@ func TestPatternContextCacheFailurePreservesOtherCompletedEntries(t *testing.T) 
 		t.Fatal("independent failed entry was published")
 	}
 	if len(cache.entries) != 1 || cache.entries[goodKey].tile != completed ||
-		cache.pixels != 12 || budget.usedPixels != 12 || len(cache.entries) != 1 {
+		cache.pixels != 12 || budget.usedPixels != 12 {
 		t.Fatalf("failed build disturbed completed entry or accounting: entries=%d pixels=%d budget=%d",
 			len(cache.entries), cache.pixels, budget.usedPixels)
 	}
