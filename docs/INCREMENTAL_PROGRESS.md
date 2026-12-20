@@ -447,3 +447,10 @@
 - Corrected both the ordinary raster path and the `kernelUnitLength` lattice path to reverse the row and column coefficient indices.
 - Replaced the prior non-central-target test expectation, which encoded forward correlation rather than normative convolution, and added a 2D asymmetric-kernel regression exercising both paths.
 - **Status:** source and tests committed; Go execution, vet, and independent-renderer comparison remain pending. Do not mark feConvolveMatrix accepted.
+
+
+## L2370 — feConvolveMatrix regression fixture migration to normative kernel orientation (2026-12-20)
+
+- Updated existing grouped edge-mode, non-zero-origin, 2D, preserveAlpha, color-interpolation, transformed-kernel, and public-render fixtures so their coefficient arrays continue to exercise the intended source taps under the normative 180-degree kernel rotation.
+- Kept the asymmetric orientation regression distinct: its top-left coefficient must sample the lower-right source cell in both ordinary and `kernelUnitLength` execution.
+- **Status:** fixture updates committed as source-level tests only. Exact-head Go test/vet and independent renderer results remain pending.

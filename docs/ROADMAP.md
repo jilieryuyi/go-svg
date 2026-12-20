@@ -540,3 +540,10 @@
 - [x] Apply the same orientation in the independent `kernelUnitLength` lattice path.
 - [x] Add asymmetric horizontal and 2D regressions to the existing `filter_test.go`.
 - [ ] Execute exact-head Go tests and vet; compare asymmetric fixtures with an independent SVG renderer.
+
+
+### feConvolveMatrix orientation regression maintenance
+
+- [x] Migrate legacy edge-mode and affine sampling fixtures to coefficient placement consistent with the normative 180-degree rotation.
+- [x] Retain an explicit asymmetric 2D test for both execution paths.
+- [ ] Validate all migrated expected pixels with exact-head CI and independent renderer output.

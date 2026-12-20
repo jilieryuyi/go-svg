@@ -1422,8 +1422,8 @@ func TestConvolveMatrixEdgeModesAtNonZeroBounds(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.mode, func(t *testing.T) {
 			dst := image.NewRGBA(bounds)
-			// The final kernel tap samples two pixels to the right of the
-			// output pixel, crossing the right edge at x == bounds.Max.X-1.
+			// The first kernel coefficient maps to the final source tap, two
+			// pixels right of the output and beyond the right image edge.
 			convolveMatrixRGBA(dst, src, []float64{0, 0, 1}, 3, 1, 1, 0, 0, 0, tc.mode, false)
 			got := dst.RGBAAt(bounds.Max.X-1, bounds.Min.Y)
 			if got.R != tc.want || got.A != tc.want {
@@ -4515,7 +4515,7 @@ func TestConvolveMatrixNoneLeavesOutOfBoundsTapsTransparentIn2D(t *testing.T) {
 	}
 
 	dst := image.NewRGBA(bounds)
-	// The upper-left tap samples (x-1,y-1). With edgeMode=none,
+	// The bottom-right kernel coefficient samples (x-1,y-1). With edgeMode=none,
 	// samples outside either axis contribute transparent black.
 	convolveMatrixRGBA(dst, src, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 1, 1, "none", false)
 
@@ -4624,8 +4624,8 @@ func TestConvolveMatrixWrapsBothAxesWithNonZeroBounds(t *testing.T) {
 	}
 
 	dst := image.NewRGBA(bounds)
-	// target (1,1) makes the only non-zero kernel tap sample the
-	// upper-left diagonal neighbor. Wrap must apply independently to X and Y.
+	// The bottom-right kernel coefficient with target (1,1) samples the
+	// upper-left diagonal neighbor. Wrap applies independently to X and Y.
 	convolveMatrixRGBA(dst, src, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 1, 1, "wrap", false)
 
 	want := [][]uint8{
@@ -4690,7 +4690,7 @@ func TestConvolveMatrixDuplicateClampsBothAxesWithNonZeroBounds(t *testing.T) {
 	}
 
 	dst := image.NewRGBA(bounds)
-	// The bottom-right tap samples (x+1,y+1); duplicate clamps each
+	// The top-left kernel coefficient samples (x+1,y+1); duplicate clamps each
 	// coordinate independently at the right and bottom image edges.
 	convolveMatrixRGBA(dst, src, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "duplicate", false)
 
@@ -13593,8 +13593,8 @@ func TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample(t *testing.T) {
 		}
 	}
 	dst := image.NewRGBA(src.Bounds())
-	// The two primitive-space kernel axes become non-axis-aligned raster
-	// vectors. Their sum is (1.5, 1.5), so bilinear sampling averages the
+	// The top-left kernel coefficient maps to the lower-right lattice tap.
+	// The two primitive-space axes sum to (1.5, 1.5), so bilinear sampling averages the
 	// four surrounding source pixels at (1,1), (2,1), (1,2), and (2,2).
 	convolveMatrixRGBAWithUnitLength(
 		dst, src, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "none", false,
@@ -13707,7 +13707,7 @@ func TestConvolveMatrixKernelUnitLengthChangesSampleSpacing(t *testing.T) {
 	}
 	dst := image.NewRGBA(src.Bounds())
 	convolveMatrixRGBAWithUnitLength(
-		dst, src, []float64{0, 1}, 2, 1, 1, 0, 0, 0, "none", false,
+		dst, src, []float64{1, 0}, 2, 1, 1, 0, 0, 0, "none", false,
 		matrix{a: 2, d: 1}, matrix{c: 0, b: 0},
 	)
 	for x, want := range []uint8{30, 40, 50, 0, 0} {
@@ -55729,7 +55729,7 @@ func TestConvolveMatrixKernelUnitLengthUsesIndependentAffineLattice(t *testing.T
 		t.Fatalf("resample input to KUL lattice: %v", err)
 	}
 	latticeOutput := image.NewRGBA(lattice.bounds)
-	convolveMatrixRGBA(latticeOutput, latticeInput, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "none", false)
+	convolveMatrixRGBA(latticeOutput, latticeInput, []float64{1, 0, 0, 0}, 2, 2, 1, 0, 0, 0, "none", false)
 	restored := image.NewRGBA(bounds)
 	if err := resampleSVGFilterConvolveOutput(restored, latticeOutput, lattice); err != nil {
 		t.Fatalf("restore KUL result to filter raster: %v", err)
