@@ -532,3 +532,11 @@
 - [x] Align Lighting primitive and light-source child acceptance with SVG 1.1 §15.14 / §15.22.
 - [x] Keep related parser regressions consolidated in `filter_test.go`.
 - [ ] Obtain runner-backed `go test ./...` and `go vet ./...` results; compare valid Lighting fixtures against an independent SVG renderer.
+
+
+### feConvolveMatrix kernel orientation (2026-12-20)
+
+- [x] Apply the normative 180-degree kernel rotation in ordinary raster convolution.
+- [x] Apply the same orientation in the independent `kernelUnitLength` lattice path.
+- [x] Add asymmetric horizontal and 2D regressions to the existing `filter_test.go`.
+- [ ] Execute exact-head Go tests and vet; compare asymmetric fixtures with an independent SVG renderer.

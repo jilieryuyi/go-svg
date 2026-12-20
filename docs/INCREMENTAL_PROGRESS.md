@@ -439,3 +439,11 @@
 - Corrected the content-model distinction: `feDiffuseLighting` / `feSpecularLighting` accept descriptive `title`, `desc`, and `metadata` children plus exactly one light source; `feDistantLight`, `fePointLight`, and `feSpotLight` accept only inert `animate` / `set` children. Removed incorrect acceptance of `script` on the primitive and descriptive/script children nested inside a light source.
 - Updated the consolidated `filter_test.go` cases to cover all three light-source types, valid descriptive placement, valid inert animation children, invalid nested descriptive/script children, invalid primitive script, and pixel invariance for valid primitive descriptions.
 - **Status:** source and regression changes committed; Go execution, vet, and independent-renderer validation remain pending. Do not mark Lighting acceptance complete.
+
+
+## L2369 — feConvolveMatrix 180-degree kernel orientation correction (2026-12-20)
+
+- Compared both raster convolution loops with the W3C Filter Effects Level 1 §9.9 formula and SVG 1.1 §15.13. The formula indexes the coefficient as `kernelMatrix[orderX-j-1, orderY-i-1]`; therefore the kernel is rotated 180 degrees relative to source sampling.
+- Corrected both the ordinary raster path and the `kernelUnitLength` lattice path to reverse the row and column coefficient indices.
+- Replaced the prior non-central-target test expectation, which encoded forward correlation rather than normative convolution, and added a 2D asymmetric-kernel regression exercising both paths.
+- **Status:** source and tests committed; Go execution, vet, and independent-renderer comparison remain pending. Do not mark feConvolveMatrix accepted.

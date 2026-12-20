@@ -13896,7 +13896,7 @@ func TestConvolveMatrixEdgeModesAtInputBoundary(t *testing.T) {
 	}
 }
 
-func TestConvolveMatrixNonCentralTargetUsesSpecifiedKernelCell(t *testing.T) {
+func TestConvolveMatrixNonCentralTargetUsesRotatedKernelCell(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 3, 1))
 	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
 	src.SetRGBA(1, 0, color.RGBA{G: 255, A: 255})
@@ -13904,11 +13904,35 @@ func TestConvolveMatrixNonCentralTargetUsesSpecifiedKernelCell(t *testing.T) {
 
 	dst := image.NewRGBA(src.Bounds())
 	convolveMatrixRGBA(dst, src, []float64{1, 0}, 2, 1, 1, 0, 0, 0, "none", false)
-	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
-		t.Fatalf("targetX=0 output at origin = %#v, want red from current cell", got)
+	if got := dst.RGBAAt(0, 0); got != (color.RGBA{G: 255, A: 255}) {
+		t.Fatalf("targetX=0 output at origin = %#v, want green from the right-hand source cell", got)
 	}
-	if got := dst.RGBAAt(1, 0); got != (color.RGBA{G: 255, A: 255}) {
-		t.Fatalf("targetX=0 output at x=1 = %#v, want green from current cell", got)
+	if got := dst.RGBAAt(1, 0); got != (color.RGBA{B: 255, A: 255}) {
+		t.Fatalf("targetX=0 output at x=1 = %#v, want blue from the right-hand source cell", got)
+	}
+	if got := dst.RGBAAt(2, 0); got.A != 0 {
+		t.Fatalf("targetX=0 output at right edge = %#v, want transparent outside input", got)
+	}
+}
+
+// SVG's convolution formula reverses both kernel axes. Keep a 2D asymmetric
+// kernel fixture so horizontal-only tests cannot hide a missing row reversal.
+func TestConvolveMatrixRotatesTwoDimensionalKernelForDirectAndUnitLengthPaths(t *testing.T) {
+	bounds := image.Rect(0, 0, 3, 3)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(1, 1, color.RGBA{R: 70, G: 40, B: 20, A: 255})
+	kernel := []float64{1, 0, 0, 0}
+	direct := image.NewRGBA(bounds)
+	convolveMatrixRGBA(direct, src, kernel, 2, 2, 1, 0, 0, 0, "none", false)
+	kul := image.NewRGBA(bounds)
+	convolveMatrixRGBAWithUnitLength(kul, src, kernel, 2, 2, 1, 0, 0, 0, "none", false,
+		matrix{a: 1}, matrix{d: 1})
+	want := color.RGBA{R: 70, G: 40, B: 20, A: 255}
+	if got := direct.RGBAAt(0, 0); got != want {
+		t.Fatalf("direct 2D convolution at origin = %#v, want lower-right source cell %#v", got, want)
+	}
+	if got := kul.RGBAAt(0, 0); got != want {
+		t.Fatalf("unit-length 2D convolution at origin = %#v, want lower-right source cell %#v", got, want)
 	}
 }
 

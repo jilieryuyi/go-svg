@@ -3952,7 +3952,8 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 					dx := float64(kx-targetX)*stepX.a + float64(ky-targetY)*stepY.a
 					dy := float64(kx-targetX)*stepX.b + float64(ky-targetY)*stepY.b
 					sample := convolveSampleRGBA(src, float64(x)+dx, float64(y)+dy, edgeMode, preserveAlpha)
-					weight := kernel[ky*columns+kx]
+					// SVG defines kernelMatrix in matrix order but applies it rotated 180 degrees.
+				weight := kernel[(rows-1-ky)*columns+(columns-1-kx)]
 					for channel := 0; channel < 4; channel++ {
 						sums[channel] += sample[channel] * weight
 					}
@@ -4025,7 +4026,7 @@ func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,di
 		for ky:=0;ky<rows;ky++ { for kx:=0;kx<columns;kx++ {
 			sx,sy:=x+kx-targetX,y+ky-targetY
 			if edgeMode=="wrap" { sx=bounds.Min.X+((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx();sy=bounds.Min.Y+((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy() } else if edgeMode=="mirror" { sx=mirrorConvolveIndex(sx,bounds.Min.X,bounds.Max.X);sy=mirrorConvolveIndex(sy,bounds.Min.Y,bounds.Max.Y) } else if edgeMode=="duplicate" { sx=max(bounds.Min.X,min(bounds.Max.X-1,sx));sy=max(bounds.Min.Y,min(bounds.Max.Y-1,sy)) } else if !image.Pt(sx,sy).In(bounds) { continue }
-			si:=src.PixOffset(sx,sy);weight:=kernel[ky*columns+kx]
+			si:=src.PixOffset(sx,sy);weight:=kernel[(rows-1-ky)*columns+(columns-1-kx)]
 			alpha:=float64(src.Pix[si+3])
 			for ch:=0;ch<4;ch++ {
 				value:=float64(src.Pix[si+ch])
