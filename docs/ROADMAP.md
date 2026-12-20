@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新 CI 排队**：Run #18354（ID `50614305963`，HEAD `d502d5617b4b273b3ecd8c7bc8f135b58666aa25`）已失败，诊断转入 Path/Pattern 测试：Path 测试局部变量遮蔽 `t`、测试表缺少 `parentStyle`、`stylesheetProperty` 返回值数量过时；Pattern 测试引用已删除的 releases slice 且 alpha 比较类型不匹配。已在 `72c1154`、`0bff5a6` 修复。Run #18357（ID `50614470838`）对应最新 Pattern 测试提交，当前 pending/queued，尚无 Test/Vet 结果。
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新 CI 排队**：Run #18357（ID `50614470838`，HEAD `0bff5a6a28f29f447bff263648993e384a1aa4b7`）失败，进一步暴露 Pattern cache 测试的 int/int64 比较、变量声明顺序、残留 releases 字段引用、缺少 reflect import，以及 Rounded Rect 测试缺少 bytes import。已在 `f2207f6`、`a9c9ea6` 修复。Run #18360（ID `50614761839`）对应最新代码提交，当前 pending，尚无 Test/Vet 结果。
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -721,3 +721,17 @@
 - 已修复：采样变量改为 `paramT`；补齐 parent style 与第八返回值；增加基于 entry.release 的测试辅助计数；alpha 比较显式转换为 int。测试仍留在原有 Path/Pattern 文件中。
 - 提交：`72c1154866b53196ea86987cf58bce8bf4ffd04c`、`0bff5a6a28f29f447bff263648993e384a1aa4b7`。
 - Run #18357（ID `50614470838`）已为最新 Pattern 测试提交创建；当前尚未返回 Job/Test/Vet 结果。**P0 未通过，继续逐批修复编译问题。**
+
+
+## L2396 — 修复 Run #18357 暴露的 Pattern cache / Rounded Rect 测试编译错误（2026-12-20）
+
+- Run #18357（ID `50614470838`，HEAD `0bff5a6a28f29f447bff263648993e384a1aa4b7`）Test/Vet artifact 显示：
+  - Pattern cache 像素预算为 int64，而 cache.pixels 为 int，测试比较需显式转换；
+  - 一项失败后恢复测试在声明 cache 之前引用 cache；
+  - 旧 `patternContextCache.releases` 字段已删除，release callback 由 entry 持有；
+  - 新增 Unicode whitespace 测试使用 reflect.DeepEqual，缺少 reflect import；
+  - Pattern alpha 与 int 阈值比较需显式转换；
+  - `rounded_rect_test.go` 使用 bytes.Equal 缺少 bytes import。
+- 已修复：移动 cache 获取位置；增加 `patternContextReleaseCount` 测试辅助函数，遍历 entry.release；补齐 imports 和数值类型转换。测试仍集中在既有文件。
+- 提交：`f2207f69555c87a28864f9d9b885b16082a33e8a`、`a9c9ea67849a79f73f432af1201160fca1604946`。
+- Run #18360（ID `50614761839`）已为最新 HEAD 创建，目前 pending。**P0 未通过，等待精确 HEAD 的 Test/Vet 结果。**
