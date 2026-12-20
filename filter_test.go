@@ -55654,17 +55654,18 @@ func TestConvolveSampleRGBAEdgeModesAtFractionalNonZeroBounds(t *testing.T) {
 	tests := []struct {
 		mode string
 		want uint8
+		wantAlpha float64
 	}{
-		{mode: "none", want: 5},
-		{mode: "duplicate", want: 10},
-		{mode: "wrap", want: 20},
-		{mode: "mirror", want: 10},
+		{mode: "none", want: 5, wantAlpha: 127.5},
+		{mode: "duplicate", want: 10, wantAlpha: 255},
+		{mode: "wrap", want: 20, wantAlpha: 255},
+		{mode: "mirror", want: 10, wantAlpha: 255},
 	}
 	for _, tc := range tests {
 		t.Run(tc.mode, func(t *testing.T) {
 			got := convolveSampleRGBA(src, -2.5, 3, tc.mode, false)
-			if got[0] != float64(tc.want) || got[3] != 127.5 {
-				t.Fatalf("fractional edge sample = %v, want red=%d alpha=127.5", got, tc.want)
+			if got[0] != float64(tc.want) || got[3] != tc.wantAlpha {
+				t.Fatalf("fractional edge sample = %v, want red=%d alpha=%v", got, tc.want, tc.wantAlpha)
 			}
 		})
 	}
