@@ -1484,7 +1484,7 @@ func TestCSSNamespaceQualifiedUniversalTypeSelectors(t *testing.T) {
 	}
 	for _, tc := range cases {
 		if got := matchCSSCompoundWithin(tc.node, tc.selector, nil); got != tc.want {
-			t.Errorf("matchCSSCompound(%q, %q) = %v; want %v", tc.selector, tc.node.name, got, tc.want)
+			t.Errorf("matchCSSCompoundWithin(%q, %q, nil) = %v; want %v", tc.selector, tc.node.name, got, tc.want)
 		}
 	}
 }
