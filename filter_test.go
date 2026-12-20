@@ -55447,7 +55447,7 @@ func TestSVGCompositeOmittedOperatorDefaultsToOver(t *testing.T) {
 // L2276: omitted in2 on two-input filter primitives resolves to SourceGraphic,
 // not the current primitive result. Distinct source/current pixels make both
 // default-input paths observable through the public renderer.
-func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *testing.T) {
+func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesPreviousPrimitive(t *testing.T) {
 	tests := []struct {
 		name      string
 		target    string
@@ -55456,18 +55456,18 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 		want      color.RGBA
 	}{
 		{
-			name:      "blend multiply uses original SourceGraphic",
+			name:      "blend omitted in2 uses preceding flood result",
 			target:    `<rect x="0" y="0" width="8" height="4" fill="lime" filter="url(#f)"/>`,
-			primitive: `<feBlend mode="multiply"/>`,
+			primitive: `<feBlend in="SourceGraphic" mode="multiply"/>`,
 			point:     image.Pt(4, 2),
-			want:      color.RGBA{A: 255},
+			want:      color.RGBA{R: 255, A: 255},
 		},
 		{
-			name:      "composite out uses transparent SourceGraphic outside source",
+			name:      "composite omitted in2 uses preceding flood result",
 			target:    `<rect x="0" y="0" width="4" height="4" fill="lime" filter="url(#f)"/>`,
 			primitive: `<feComposite operator="out"/>`,
 			point:     image.Pt(6, 2),
-			want:      color.RGBA{R: 255, A: 255},
+			want:      color.RGBA{},
 		},
 	}
 	for _, tc := range tests {
@@ -55493,11 +55493,9 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 	}
 }
 
-
-// L2277: omitted feDisplacementMap in2 defaults to SourceGraphic, not the
-// immediately preceding primitive result. Compare the public renderer with
-// the explicit normative default while a distinct prior flood is available.
-func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testing.T) {
+// L2277: omitted feDisplacementMap in2 follows the common "in" default rule:
+// it uses the preceding primitive result, not SourceGraphic.
+func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesPreviousPrimitive(t *testing.T) {
 	render := func(in2 string) *image.RGBA {
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
@@ -55515,13 +55513,23 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testi
 	}
 
 	omitted := render("")
-	explicit := render(`in2="SourceGraphic"`)
+	previous := render(`in2="previous"`)
+	explicitSource := render(`in2="SourceGraphic"`)
+	differsFromSource := false
 	for y := 0; y < 8; y++ {
 		for x := 0; x < 8; x++ {
-			if got, want := omitted.RGBAAt(x, y), explicit.RGBAAt(x, y); got != want {
-				t.Fatalf("pixel (%d,%d) with omitted in2 = %#v, explicit SourceGraphic = %#v",
+			got := omitted.RGBAAt(x, y)
+			if want := previous.RGBAAt(x, y); got != want {
+				t.Fatalf("pixel (%d,%d) with omitted in2 = %#v, explicit previous result = %#v",
 					x, y, got, want)
+			}
+			if got != explicitSource.RGBAAt(x, y) {
+				differsFromSource = true
 			}
 		}
 	}
+	if !differsFromSource {
+		t.Fatal("fixture does not distinguish preceding result from SourceGraphic as the secondary input")
+	}
 }
+
