@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的 `stroke_test.go:1024` 语法错误已修复；Run #18168 仍 queued，Run #18169/#18170/#18171 已 cancelled。最新代码/测试 HEAD `b4907e1` 对应 Run #18172，现已 cancelled 且无 jobs；其后的 main 仅有计划文档提交 `f554c4c`，该提交没有对应 status checks，尚无精确代码 HEAD 的 Test/Vet 通过证据 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的 `stroke_test.go:1024` 语法错误已修复；Run #18168 仍 queued（含 queued test job）；Run #18169–#18177 均已 cancelled。最新源码/测试 HEAD `eea9672` 对应 Run #18176，已 cancelled 且无可用 jobs；main 当前 HEAD `6272d39`，尚无精确源码 HEAD 的 Go Test/Vet 通过证据 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已提交；补充 userSpaceOnUse viewport 与 objectBoundingBox 引用框差异；精确 HEAD CI 待验证 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；userSpaceOnUse 的线性/径向全部坐标统一解析 em/ex，补充 grouped 回归；新 HEAD 的 CI 与独立渲染对照待验证 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
