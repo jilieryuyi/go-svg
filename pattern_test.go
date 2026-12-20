@@ -345,18 +345,22 @@ func TestPatternViewBoxPreserveAspectRatioNone(t *testing.T) {
 }
 
 func TestPatternViewBoxOverridesPatternContentUnits(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
-		<defs>
-			<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="objectBoundingBox" width="4" height="4" viewBox="0 0 2 2">
-				<rect width="2" height="2" fill="green"/>
-			</pattern>
-		</defs>
-		<rect width="8" height="4" fill="url(#p)"/>
-	</svg>`)
-	img, err := Render(src, Options{Width:8, Height:4})
-	if err != nil { t.Fatal(err) }
-	if got := img.RGBAAt(1, 2); got.G < 100 || got.A < 240 {
-		t.Fatalf("viewBox should define pattern content coordinates: %#v", got)
+	for _, contentUnits := range []string{"objectBoundingBox", "userSpaceOnUse", "invalid-token"} {
+		t.Run(contentUnits, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
+				<defs>
+					<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="`+contentUnits+`" width="4" height="4" viewBox="0 0 2 2">
+						<rect width="2" height="2" fill="green"/>
+					</pattern>
+				</defs>
+				<rect width="8" height="4" fill="url(#p)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width:8, Height:4})
+			if err != nil { t.Fatal(err) }
+			if got := img.RGBAAt(1, 2); got.G < 100 || got.A < 240 {
+				t.Fatalf("viewBox should define pattern content coordinates regardless of patternContentUnits=%q: %#v", contentUnits, got)
+			}
+		})
 	}
 }
 
