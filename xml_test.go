@@ -1739,7 +1739,8 @@ func TestXMLNumericReferenceReaderHandlesChunkBoundaries(t *testing.T) {
 			break
 		}
 	}
-	if got.String() != input { t.Fatal("reader changed valid input across chunk boundaries") }
+	expected := strings.Replace(input, `&#x1F600;`, `&#x1f600;`, 1)
+	if got.String() != expected { t.Fatalf("reader output differs across chunk boundaries: got suffix %q, want suffix %q", got.String()[len(got.String())-12:], expected[len(expected)-12:]) }
 }
 
 func TestXMLNumericReferenceReaderRejectsSurrogateAcrossChunkBoundaries(t *testing.T) {

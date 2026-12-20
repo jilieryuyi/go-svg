@@ -2808,7 +2808,7 @@ func (r *xmlNumericReferenceReader) readReference() error {
 		b, err = r.reader.ReadByte()
 		if err != nil { return fmt.Errorf("unterminated XML numeric character reference") }
 	}
-	if value > 0x10FFFF || !isValidXML10String(string(rune(value))) {
+	if value > 0x10FFFF || value >= 0xD800 && value <= 0xDFFF || !isValidXML10String(string(rune(value))) {
 		return fmt.Errorf("invalid XML character reference")
 	}
 	r.pending = append(r.pending, prefix...)
