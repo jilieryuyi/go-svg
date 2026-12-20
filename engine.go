@@ -6707,7 +6707,7 @@ func styleProperty(n *svgNode,key string)(string,bool){
  // element so non-rendering containers (for example defs and clipPath) can
  // pass the computed value to descendant geometry. Its visual effect remains
  // limited to clipping geometry by svgStyle.clipGeometry in styleFor.
- if !svg11PropertyAppliesTo(n, key) && key != "clip-rule" {
+ if !svg11PropertyAppliesTo(n, key) && !(key == "clip-rule" && n != nil && n.namespaceURI == svgNamespaceURI) {
 	return "", false
  }
  attributeName := key
