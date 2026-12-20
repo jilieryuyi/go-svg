@@ -36,7 +36,7 @@ func TestRenderLinearGradientOnPath(t *testing.T) {
 }
 
 func TestLinearGradientSpreadRepeat(t *testing.T) {
-	g:=&svgGradient{x1:0,y1:0,x2:1,y2:0,units:"objectBoundingBox",spread:"repeat",transform:identity(),stops:[]gradientStop{{offset:0,col:color.NRGBA{R:255,A:255}},{offset:1,col:color.NRGBA{B:255,A:255}}}}}
+	g:=&svgGradient{x1:0,y1:0,x2:1,y2:0,units:"objectBoundingBox",spread:"repeat",transform:identity(),stops:[]gradientStop{{offset:0,col:color.NRGBA{R:255,A:255}},{offset:1,col:color.NRGBA{B:255,A:255}}}}
 	bounds:=imageRectForGradientTest()
 	a:=color.NRGBAModel.Convert(g.sample(5,5,bounds,identity())).(color.NRGBA)
 	b:=color.NRGBAModel.Convert(g.sample(105,5,bounds,identity())).(color.NRGBA)
