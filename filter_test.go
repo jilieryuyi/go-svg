@@ -38782,16 +38782,19 @@ func TestParseConvolveMatrixOrderSignDelimitedAndMalformedForms(t *testing.T) {
 
 
 // L569: SVG 2 Filter Effects editor-draft edgeMode="mirror" coverage.
-func TestParseConvolveMatrixAcceptsMirrorEdgeMode(t *testing.T) {
+func TestParseConvolveMatrixMirrorEdgeModeIsVersionGated(t *testing.T) {
 	node := &svgNode{name: "feConvolveMatrix", attrs: map[string]string{
 		"order": "1", "kernelMatrix": "1", "edgeMode": "mirror",
 	}}
-	_, _, _, _, _, _, _, edgeMode, _, err := parseConvolveMatrix(node)
+	_, _, _, _, _, _, _, edgeMode, _, err := parseConvolveMatrix(node, SVGVersion2)
 	if err != nil {
-		t.Fatalf("parseConvolveMatrix(edgeMode=mirror): %v", err)
+		t.Fatalf("SVG 2 editor-draft edgeMode=mirror: %v", err)
 	}
 	if edgeMode != "mirror" {
-		t.Fatalf("edgeMode = %q, want mirror", edgeMode)
+		t.Fatalf("SVG 2 edgeMode = %q, want mirror", edgeMode)
+	}
+	if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion11); err == nil {
+		t.Fatal("SVG 1.1 must reject the Filter Effects editor-draft mirror value")
 	}
 }
 

@@ -42,3 +42,11 @@
 - Added a Render-level regression using a real filtered SVG document: SVGVersion2 accepts explicit divisor=0 using the kernel-sum default, while SVGVersion11 rejects it.
 - This supplements parser-level cases and checks that the selected Options.SVGVersion reaches filter validation/render execution; tests remain grouped in filter_test.go.
 - Authored only; gofmt, go test, go vet and GitHub Actions execution remain unverified. No protocol coverage percentage advanced.
+
+
+## L2365 — feConvolveMatrix mirror edgeMode edition gate (2026-12-20)
+
+- Resolved the earlier mirror-mode ambiguity against the published Filter Effects Level 1 Recommendation and the current CSSWG editor's draft: the Recommendation lists duplicate/wrap/none, while the current draft includes mirror.
+- `parseConvolveMatrix` now accepts mirror in the SVG 2 profile and rejects it in the SVG 1.1 profile; the existing implementation's edge-inclusive reflection behavior is retained.
+- Reworked the grouped parser regression to assert both edition outcomes and corrected the implementation comment to distinguish published Recommendation text from the live draft.
+- This is a profile-aware implementation choice, not a claim that mirror is part of SVG 1.1. Tests and vet remain unexecuted; no coverage percentage advanced.

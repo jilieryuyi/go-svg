@@ -468,3 +468,10 @@
 
 - P3: added an end-to-end Render regression for feConvolveMatrix divisor=0 across SVGVersion2 and SVGVersion11, complementing parser-only tests.
 - Status: test authored, not executed. Keep P3 verification blocked until exact-HEAD tests and vet complete.
+
+
+## L2365 — Filter Effects mirror mode profile compatibility (2026-12-20)
+
+- P3: gate `feConvolveMatrix edgeMode=mirror` by SVG profile. SVGVersion11 rejects it; SVGVersion2 accepts the current Filter Effects Level 1 editor-draft value. Published Recommendation text still lists duplicate/wrap/none.
+- Added a grouped dual-version parser regression and corrected mirror algorithm documentation.
+- Status: authored, not executed; no protocol coverage increase until CI and conformance review.

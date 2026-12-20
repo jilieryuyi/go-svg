@@ -3757,7 +3757,7 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 	parseTarget:=func(key string,fallback,limit int)(int,error){raw,specified:=node.attrs[key];if !specified{return fallback,nil};raw=trimSVGWhitespace(raw);if raw==""{return 0,fmt.Errorf("invalid empty SVG feConvolveMatrix %s",key)};v,e:=strconv.Atoi(raw);if e!=nil||v<0||v>=limit{return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key)};return v,nil}
 	targetX,err:=parseTarget("targetX",columns/2,columns);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	targetY,err:=parseTarget("targetY",rows/2,rows);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	edgeRaw,edgeSpecified:=node.attrs["edgeMode"];edge:=trimSVGWhitespace(edgeRaw);if !edgeSpecified{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="mirror"&&edge!="none"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q",edge)}
+	edgeRaw,edgeSpecified:=node.attrs["edgeMode"];edge:=trimSVGWhitespace(edgeRaw);if !edgeSpecified{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="none"&&(edge!="mirror"||version==SVGVersion11){return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q for selected SVG version",edge)}
 	preserveRaw,preserveSpecified:=node.attrs["preserveAlpha"];preserve:=trimSVGWhitespace(preserveRaw);if preserveSpecified&&preserve!="true"&&preserve!="false"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")}
 	return kernel,columns,rows,divisor,bias,targetX,targetY,edge,preserve=="true",nil
 }
@@ -3778,9 +3778,10 @@ func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error
 	return x, y, true, nil
 }
 
-// mirrorConvolveIndex implements this library's optional edge-inclusive
-// mirror extension: -1 maps to 0, -2 maps to 1, and extent maps to extent-1.
-// SVG 1.1 and Filter Effects Level 1 define only duplicate, wrap, and none.
+// mirrorConvolveIndex implements the edge-inclusive mirror mode present in
+// the current Filter Effects Level 1 editor's draft: -1 maps to 0, -2 maps
+// to 1, and extent maps to extent-1. Published SVG 1.1 and Filter Effects
+// Level 1 Recommendation text define only duplicate, wrap, and none.
 func mirrorConvolveIndex(value, minValue, maxValue int) int {
 	extent := maxValue - minValue
 	if extent <= 1 {
