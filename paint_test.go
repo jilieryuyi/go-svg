@@ -31,19 +31,19 @@ func TestUnifiedPaintRasterizerMatchesSolidFill(t *testing.T) {
 func TestResolveSVGPaintSelectsGradientAndSolid(t *testing.T) {
 	solid := color.NRGBA{R: 1, G: 2, B: 3, A: 255}
 	style := svgStyle{fill: solid}
-	if _, ok := resolveSVGPaint(style, nil).(solidSVGPaint); !ok {
+	if _, ok := resolveSVGPaint(style, nil, nil).(solidSVGPaint); !ok {
 		t.Fatal("solid fill did not resolve to solidSVGPaint")
 	}
 	gradient := &svgGradient{kind: "linearGradient", stops: []gradientStop{{offset: 0, col: color.NRGBA{A: 255}}}}
 	style.fillRef = "paint"
-	if got, ok := resolveSVGPaint(style, map[string]*svgGradient{"paint": gradient}).(gradientSVGPaint); !ok || got.gradient != gradient {
+	if got, ok := resolveSVGPaint(style, map[string]*svgGradient{"paint": gradient}, nil).(gradientSVGPaint); !ok || got.gradient != gradient {
 		t.Fatal("gradient reference did not resolve to gradientSVGPaint")
 	}
 	style.fillRef = "missing"
 	if _, ok := resolveSVGPaint(style, nil).(solidSVGPaint); !ok {
 		t.Fatal("unresolved paint reference should retain solid fallback")
 	}
-	if got := resolveSVGPaint(svgStyle{}, nil); got != nil {
+	if got := resolveSVGPaint(svgStyle{}, nil, nil); got != nil {
 		t.Fatalf("empty style resolved to %#v, want nil", got)
 	}
 }
@@ -974,6 +974,7 @@ func TestSVGPresentationHintStylesheetAndInlineCascade(t *testing.T) {
 		name       string
 		stylesheet string
 		attributes string
+		target     string
 		want       color.NRGBA
 	}{
 		{
@@ -1062,9 +1063,13 @@ func TestSVGPresentationHintStylesheetAndInlineCascade(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
+			target := tc.target
+			if target == "" {
+				target = `<rect x="2" y="2" width="8" height="8" fill="black" ` + tc.attributes + `/>`
+			}
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
 				<style>` + tc.stylesheet + `</style>
-				<rect x="2" y="2" width="8" height="8" fill="black" ` + tc.attributes + `/>
+				` + target + `
 			</svg>`)
 			img, err := Render(src, Options{Width: 12, Height: 12})
 			if err != nil {
