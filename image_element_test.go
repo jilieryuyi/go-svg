@@ -979,9 +979,16 @@ func TestDecodeEmbeddedSVGDocumentRejectsNestedFeImage(t *testing.T) {
 func TestSVGImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
 	uri := embeddedPNG(t)
 	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2" height="2"><image href="" xlink:href="` + uri + `" width="2" height="2"/></svg>`)
-	_, err := Render(svg, Options{Width: 2, Height: 2})
-	if err == nil || !strings.Contains(err.Error(), "external SVG image references are not supported") {
-		t.Fatalf("present empty href must not fall back to xlink:href; Render() error = %v", err)
+	img, err := Render(svg, Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("present empty href must render as an empty image without falling back to xlink:href; Render() error = %v", err)
+	}
+	for y := 0; y < img.Bounds().Dy(); y++ {
+		for x := 0; x < img.Bounds().Dx(); x++ {
+			if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent; present empty href used xlink:href", x, y, got)
+			}
+		}
 	}
 }
 
