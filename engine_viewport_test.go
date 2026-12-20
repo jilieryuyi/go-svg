@@ -5039,7 +5039,7 @@ func TestUseInstanceTransformOriginMatchesGeometryAndRaster(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="50">
 		<defs>
 			<rect id="rotated" x="10" y="10" width="20" height="10" fill="red"
-				transform="rotate(90)" style="transform-origin: 50% 50%; transform-box: fill-box"/>
+				transform="rotate(90)" style="transform-origin: 50%% 50%%; transform-box: fill-box"/>
 		</defs>
 		<use href="#rotated" x="20" y="0"/>
 	</svg>`
@@ -5074,7 +5074,7 @@ func TestUseInstanceTransformOriginMatchesGeometryAndRaster(t *testing.T) {
 func TestClipPathTransformOriginUsesClipGeometry(t *testing.T) {
 	markup := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
 		<defs>
-			<clipPath id="clip" style="transform: rotate(90deg); transform-origin: 50% 50%; transform-box: fill-box">
+			<clipPath id="clip" style="transform: rotate(90deg); transform-origin: 50%% 50%%; transform-box: fill-box">
 				<rect width="4" height="10"/>
 			</clipPath>
 		</defs>
@@ -5096,7 +5096,7 @@ func TestClipPathTransformOriginUsesClipGeometry(t *testing.T) {
 func TestLegacyGeometryBoundsUsesTransformOriginContext(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60">
 		<rect x="10" y="10" width="20" height="10" fill="red"
-			transform="rotate(90)" style="transform-origin: 50% 50%; transform-box: fill-box"/>
+			transform="rotate(90)" style="transform-origin: 50%% 50%%; transform-box: fill-box"/>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
@@ -5112,7 +5112,7 @@ func TestLegacyGeometryBoundsUsesTransformOriginContext(t *testing.T) {
 func TestMaskTransformOriginUsesMaskContentGeometry(t *testing.T) {
 	markup := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
 		<defs>
-			<mask id="m" style="transform: rotate(90deg); transform-origin: 50% 50%; transform-box: fill-box">
+			<mask id="m" style="transform: rotate(90deg); transform-origin: 50%% 50%%; transform-box: fill-box">
 				<rect width="4" height="10" fill="white"/>
 			</mask>
 		</defs>
@@ -5160,7 +5160,7 @@ func TestNestedSVGDescendantTransformUsesActiveNonZeroViewBox(t *testing.T) {
 	markup := `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="60">
 		<svg x="20" y="10" width="40" height="20" viewBox="10 20 20 10" preserveAspectRatio="none">
 			<rect x="10" y="20" width="10" height="5" fill="red"
-				transform="rotate(90)" style="transform-origin: 50% 50%; transform-box: view-box"/>
+				transform="rotate(90)" style="transform-origin: 50%% 50%%; transform-box: view-box"/>
 		</svg>
 	</svg>`
 	root, err := parseSVG(strings.NewReader(markup))
@@ -7686,7 +7686,7 @@ func TestNestedSVGViewportCSSViewBoxTransformClipPrecedesAncestorFilter(t *testi
 		<style>
 			.nested {
 				transform-box: view-box;
-				transform-origin: 50% 50%;
+				transform-origin: 50%% 50%%;
 				transform: rotate(17deg);
 			}
 		</style>
@@ -7728,7 +7728,7 @@ func TestNestedSVGViewportCSSNonCommutingTransformListClipPrecedesAncestorFilter
 		<style>
 			.nested {
 				transform-box: view-box;
-				transform-origin: 50% 50%;
+				transform-origin: 50%% 50%%;
 				transform: translate(2px, 1px) rotate(17deg) skewX(8deg);
 			}
 		</style>
@@ -7781,7 +7781,7 @@ func TestNestedSVGViewportCSSLengthOriginClipsAllViewBoxEdgesBeforeAncestorFilte
 				<rect x="%s" y="%s" width="%s" height="%s" fill="purple"/>
 			</svg>
 		</g>
-		<rect x="88%" y="87%" width="10%" height="11%" fill="royalblue"/>
+		<rect x="88%%" y="87%%" width="10%%" height="11%%" fill="royalblue"/>
 	</svg>`
 	render := func(x, y, width, height string) *image.RGBA {
 		t.Helper()
@@ -9491,11 +9491,11 @@ func TestNestedSVGViewportCSSTransformCascadeOriginClipsBeforeAncestorFilter(t *
 		<style>
 			.nested {
 				transform-box: view-box;
-				transform-origin: 50% 50%;
+				transform-origin: 50%% 50%%;
 				transform: rotate(19deg) translate(2.5px, -1.75px);
 			}
 		</style>
-		<rect x="2%" y="3%" width="8%" height="9%" fill="crimson"/>
+		<rect x="2%%" y="3%%" width="8%%" height="9%%" fill="crimson"/>
 		<g transform="translate(5.5 4.25) rotate(7 48 35)"
 			filter="url(#viewport-ancestor-filter)">
 			<svg class="nested" x="25.5" y="14.25" width="43.5" height="31.75"
@@ -15778,7 +15778,7 @@ func TestSVGTransformListBothSkewsAroundFillBoxOriginWithObjectBoundingBoxClip(t
 		<rect x="0" y="0" width="20" height="20" fill="green"
 			clip-path="url(#inner)"
 			transform="translate(40 20) rotate(30) skewX(15) skewY(20) scale(1.2 0.8)"
-			style="transform-origin: 50% 50%; transform-box: fill-box"/>
+			style="transform-origin: 50%% 50%%; transform-box: fill-box"/>
 	</svg>`)
 	img, err := Render(src, Options{Width: 100, Height: 80})
 	if err != nil {
@@ -21476,7 +21476,7 @@ func TestClipPathTransformOriginFillBoxMatchesExplicitMatrix(t *testing.T) {
 		return img
 	}
 
-	originBased := render("transform: rotate(90deg); transform-origin: 50% 50%; transform-box: fill-box")
+	originBased := render("transform: rotate(90deg); transform-origin: 50%% 50%%; transform-box: fill-box")
 	explicitMatrix := render("transform: translate(0.375px, -0.125px) rotate(90deg); transform-origin: 0 0; transform-box: fill-box")
 	if !bytes.Equal(originBased.Pix, explicitMatrix.Pix) {
 		t.Fatal("clipPath fill-box transform-origin differs from equivalent explicit transform matrix")
