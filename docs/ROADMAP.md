@@ -1192,3 +1192,10 @@
 - Updated resource-level clip-rule fixtures to use CSS declarations (rather than presentation attributes on non-graphics containers). Direct child overrides remain presentation attributes on graphics elements.
 - Corrected three objectBoundingBox/use tests whose supposed outside sample coordinates were still inside the first-half clip, and moved the stroked-target interior sample away from its blue stroke.
 - Existing engine.go and clip_test.go only. CI verification pending.
+
+
+## L2456 — Use computed SVG initial style in synthetic ClipPath retry tests (2026-12-21)
+
+- CI #18543 confirmed that three ClipPath allocation/nested-error retry tests and the descendant-transform retry test reached their successful retry but produced a transparent target. Their direct renderNode calls supplied a zero-value svgStyle{}, whose fillOpacity/strokeOpacity defaults are zero; parser-driven SVG rendering starts from the SVG initial style instead.
+- Updated these four existing tests to use inheritedSVGStyleForNode(nil), which supplies the renderer's actual initial SVG style (including visible visibility and unit fill/stroke opacity). No runtime rendering code changed.
+- CI verification pending.

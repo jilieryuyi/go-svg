@@ -894,3 +894,9 @@
 - Use CSS style declarations for resource-level clip-rule fixtures; retain valid graphics-child overrides.
 - Corrected four ClipPath test sample coordinates that were inside the clip or on the target stroke rather than at the intended outside/interior points.
 - CI verification pending; no coverage percentage claimed.
+
+
+## L2456 — Use computed SVG initial style in synthetic ClipPath retry tests (2026-12-21)
+
+- Replaced zero-value parent styles in four direct-AST ClipPath retry tests with the renderer's initial SVG style. This keeps the fixtures equivalent to parsed SVG defaults and makes opacity behavior meaningful.
+- CI verification pending; no coverage percentage claimed.

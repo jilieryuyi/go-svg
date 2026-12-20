@@ -395,7 +395,7 @@ func TestNestedClipPathStacksRestoreAfterDescendantRenderError(t *testing.T) {
 	clipStack := make(map[string]bool)
 	budget := &temporarySurfaceBudget{}
 
-	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	err := renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, nil, clipStack, budget)
 	if !errors.Is(err, ErrUnsupportedElement) {
 		t.Fatalf("renderNode error=%v, want ErrUnsupportedElement", err)
 	}
@@ -414,7 +414,7 @@ func TestNestedClipPathStacksRestoreAfterDescendantRenderError(t *testing.T) {
 		attrs: map[string]string{"width": "1", "height": "1"},
 	}}
 	inner.children[0].parent = inner
-	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+	if err := renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
 		t.Fatalf("nested clip retry after descendant error failed: %v", err)
 	}
 	if clipStack["outer"] || clipStack["inner"] {
@@ -540,7 +540,7 @@ func TestClipPathStackRestoredWhenMaskSurfaceAllocationFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	err = renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, nil, clipStack, budget)
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("renderNode error=%v, want ErrTemporaryPixelLimit", err)
 	}
@@ -559,7 +559,7 @@ func TestClipPathStackRestoredWhenMaskSurfaceAllocationFails(t *testing.T) {
 
 	// The same target and clip definition must be renderable after the budget
 	// becomes available again; a stale recursion marker would skip clipping.
-	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+	if err := renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
 		t.Fatalf("retry after restoring temporary-surface budget failed: %v", err)
 	}
 	if clipStack["clip"] {
@@ -616,7 +616,7 @@ func TestNestedClipPathStacksRestoreAfterInnerMaskBudgetFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget)
+	err = renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, nil, clipStack, budget)
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("renderNode error=%v, want ErrTemporaryPixelLimit", err)
 	}
@@ -633,7 +633,7 @@ func TestNestedClipPathStacksRestoreAfterInnerMaskBudgetFailure(t *testing.T) {
 		t.Fatalf("temporary pixel reservation was not released: %d", budget.usedPixels)
 	}
 
-	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
+	if err := renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
 		t.Fatalf("nested clip retry after restoring budget failed: %v", err)
 	}
 	if clipStack["outer"] || clipStack["inner"] {
@@ -1188,7 +1188,7 @@ func TestClipPathDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 		maskStack: make(map[string]bool), filterStack: make(map[string]bool),
 	}
 
-	err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget)
+	err := renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, useStack, clipStack, budget)
 	if !errors.Is(err, ErrUnsupportedTransform) {
 		t.Fatalf("renderNode() with invalid ClipPath descendant transform = %v, want ErrUnsupportedTransform", err)
 	}
@@ -1199,7 +1199,7 @@ func TestClipPathDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 	}
 
 	delete(clip.children[0].attrs, "transform")
-	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
+	if err := renderNode(dst, target, inheritedSVGStyleForNode(nil), identity(), nil, nil, ids, useStack, clipStack, budget); err != nil {
 		t.Fatalf("renderNode() ClipPath retry with the same document and budget: %v", err)
 	}
 	if len(clipStack) != 0 || len(budget.maskStack) != 0 || len(budget.filterStack) != 0 ||
