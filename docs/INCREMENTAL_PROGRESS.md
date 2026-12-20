@@ -654,3 +654,13 @@
 - 修正测试夹具：原“unsupported primitive”测试误把已实现的 `feTurbulence` 当成不支持，改为真正未知的 `feUnsupported`；Lighting identity-resampling 测试以负原点设备坐标直接索引从零起始的 lattice 图像导致 slice panic，现先转换为 lattice 坐标。
 - **仍待处理：** Run #18420 还暴露 Filter Lighting 的透明度、法线/仿射变换、非法参数和 Background 输入区域测试失败。此批仅修复已确认的默认输入、未知节点丢失和测试坐标错误；不将其他 Lighting 失败视为已解决。
 - **状态：修复已准备提交；新 HEAD Test/Vet 尚未执行。** P0 仍阻塞，SVG 1.1 / SVG 2 条款覆盖率不增加。
+
+
+## L2409 — Embedded SVG raster test no longer assumes a concrete image type (2026-12-20)
+
+- Exact main HEAD 08f8f61d2191a86eda3d0b7c82aafaebaa4e9638 was validated by Actions Run #18428 (ID 50627521841): go test ./... failed after 62.126s, while go vet ./... passed.
+- The Test job reported broad failure clusters across BackgroundAlpha/BackgroundImage, ClipPath, Filter/Lighting, Gradient/CSS, opacity/conditional processing, and image-element rendering. The run terminated early with a panic in TestEmbeddedSVGImageIgnoresDocumentPreserveAspectRatio: the decoder returns the image.Image implementation *embeddedSVGRaster, but the test asserted a concrete *image.RGBA.
+- Repaired the test in the existing image_element_test.go: compare normalized pixels through the image.Image interface instead of asserting a concrete backing type. The behavior under test remains identical; no new test file and no production-code change.
+- Commit: 49e713d6cf7df8aa93a1bf9cae1c671bebe7c439.
+- Run #18428 Vet passed, but the full test suite did not. The panic fix is not yet verified by a new exact-HEAD run; the many independent failure clusters remain open and must not be treated as addressed by this test-only repair.
+- **Status:** P0 remains blocked (Test FAIL / Vet PASS on prior HEAD); SVG 1.1 and SVG 2 verified coverage percentages remain unchanged. Next: inspect the new exact-HEAD Actions result, then reduce the remaining failures by module, starting with the first reproducible shared root cause. Continue grouping tests in existing module files.
