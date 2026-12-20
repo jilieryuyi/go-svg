@@ -806,3 +806,9 @@
 - Reworked XML numeric-reference reader to bound retained reference data and correctly validate references across bufio chunk boundaries; ordinary input is emitted in caller-sized chunks.
 - Added cross-boundary valid/invalid reference tests to existing xml_test.go. Commit 483149face7fa5fe321de35b98cfeef0b95cb99e pushed to main.
 - CI and full test results pending; no coverage increase claimed.
+
+
+## L2442 — XML numeric-reference lexical compatibility (2026-12-21)
+
+- Numeric-reference validation now supports arbitrary leading-zero length using constant-memory scalar accumulation and canonical forwarding; rejects malformed syntax, overflow, forbidden XML 1.0 code points.
+- Added long decimal/hex leading-zero regression cases in existing xml_test.go. Commit dc9bf72532ee88fe928618464a96afb31d4ab602 on main. CI pending.

@@ -1087,3 +1087,10 @@
 - Reworked the reader to emit ordinary bytes in caller-sized chunks, retain only a bounded numeric reference (maximum 21 bytes), and validate the complete reference before forwarding it to encoding/xml.
 - Added grouped tests in existing xml_test.go for valid and invalid references straddling the internal 4096-byte bufio boundary. No additional test file created.
 - Commit: 483149face7fa5fe321de35b98cfeef0b95cb99e on main. Await exact-HEAD CI before marking validated. Coverage percentage unchanged.
+
+
+## L2442 — XML numeric-reference lexical compatibility (2026-12-21)
+
+- Removed the arbitrary maximum-length restriction on numeric references. XML permits leading-zero numeric references of arbitrary lexical length; the validator now accumulates the scalar value with constant memory, checks overflow and XML 1.0 character validity, then forwards a canonical equivalent reference to encoding/xml.
+- Added regression coverage for long decimal and hexadecimal references with leading zeroes in the existing xml_test.go. This preserves streaming memory bounds without narrowing valid XML input.
+- Commit: dc9bf72532ee88fe928618464a96afb31d4ab602 on main. Await CI; no coverage percentage increase claimed.
