@@ -422,3 +422,12 @@
 - Actions Run #18303 / ID `50606638905` targets this exact HEAD, status `pending`, with no jobs assigned. Nearby runs #18294–#18302 are cancelled or pending without executable jobs; no Test/Vet logs are available.
 - Local clone/test is unavailable because this environment cannot resolve `github.com`. No local validation is claimed.
 - P0 remains blocked. Do not treat pending/cancelled as pass, do not increase verified SVG protocol coverage, and do not claim L2361–L2365 accepted. Next: wait for an executable runner and repair only reproduced diagnostics.
+
+
+## L2367 — Runner queue and exact-head evidence checkpoint (2026-12-20)
+
+- Rechecked current `main` HEAD `5775ab7f322207d0dc40c567b081c53f57a74347`; no source changes have occurred since the prior checkpoint.
+- Audited `.github/workflows/go.yml`: it runs `go test ./...` then `go vet ./...`, uploads diagnostics, and sets `concurrency.cancel-in-progress: false`. Therefore repeated cancellations are not explained by this workflow's concurrency policy; do not change workflow behavior or weaken gates speculatively.
+- Run #18297 (ID `50606214823`) still has a single `test` job in `queued` state with no steps/logs. Run #18304 (ID `50606775450`) remains `pending` with no jobs. Current HEAD has no completed Test/Vet evidence. The observed state is runner/job queue blockage, not a newly demonstrated code failure.
+- Earlier compile-repair source signatures were rechecked, but compilation is still unverified. P0 remains BLOCKED. No protocol coverage percentage or clause acceptance advances; Filter Effects L2361–L2365 remain authored/unverified.
+- Next: monitor the queued Test job; once assigned, inspect full logs and fix only reproducible diagnostics. Do not create more documentation-only pushes or change CI concurrency merely to provoke another run. After a green exact-head Test/Vet baseline, resume grouped Filter Effects and remaining SVG 1.1/SVG 2 clause audits.

@@ -516,3 +516,12 @@
 - A local clone/test attempt could not resolve `github.com` in this execution environment, so no local Go execution is available either. This is an environment/network limitation, not evidence of a source pass or failure.
 - **P0 remains BLOCKED / unverified.** Do not mark compile repairs complete, accept L2361–L2365, or advance any protocol coverage percentage until an actual runner executes `go test ./...` and `go vet ./...` on the exact source HEAD. If CI starts, inspect complete logs and fix concrete diagnostics before expanding scope.
 - Next: recheck Run #18303; if it remains pending with no jobs, preserve the blocker and avoid creating no-op commits merely to generate more runs. Resume P3 only after Test/Vet evidence is available.
+
+
+## L2367 — Runner queue and exact-head evidence checkpoint (2026-12-20)
+
+- Rechecked current `main` HEAD `5775ab7f322207d0dc40c567b081c53f57a74347`; no source changes have occurred since the prior checkpoint.
+- Audited `.github/workflows/go.yml`: it runs `go test ./...` then `go vet ./...`, uploads diagnostics, and sets `concurrency.cancel-in-progress: false`. Therefore repeated cancellations are not explained by this workflow's concurrency policy; do not change workflow behavior or weaken gates speculatively.
+- Run #18297 (ID `50606214823`) still has a single `test` job in `queued` state with no steps/logs. Run #18304 (ID `50606775450`) remains `pending` with no jobs. Current HEAD has no completed Test/Vet evidence. The observed state is runner/job queue blockage, not a newly demonstrated code failure.
+- Earlier compile-repair source signatures were rechecked, but compilation is still unverified. P0 remains BLOCKED. No protocol coverage percentage or clause acceptance advances; Filter Effects L2361–L2365 remain authored/unverified.
+- Next: monitor the queued Test job; once assigned, inspect full logs and fix only reproducible diagnostics. Do not create more documentation-only pushes or change CI concurrency merely to provoke another run. After a green exact-head Test/Vet baseline, resume grouped Filter Effects and remaining SVG 1.1/SVG 2 clause audits.
