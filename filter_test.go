@@ -1554,7 +1554,6 @@ func TestConvolveMatrixNumberListsRequireCommaWsp(t *testing.T) {
 	}{
 		{name: "order-comma", attrs: map[string]string{"order": "3,2", "kernelMatrix": "1 1 1 1 1 1"}},
 		{name: "order-whitespace", attrs: map[string]string{"order": "3 2", "kernelMatrix": "1 1 1 1 1 1"}},
-		{name: "order-adjacent-signed", attrs: map[string]string{"order": "3+2", "kernelMatrix": "1 1 1 1 1 1"}},
 		{name: "kernel-comma-before-negative", attrs: map[string]string{"order": "2", "kernelMatrix": "1,-1 1 1"}},
 		{name: "kernel-whitespace-before-negative", attrs: map[string]string{"order": "2", "kernelMatrix": "1 -1 1 1"}},
 	} {

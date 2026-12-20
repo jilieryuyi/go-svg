@@ -490,5 +490,5 @@
 ## L2375 — Correct number-optional-number separator rule (2026-12-20)
 
 - Corrected L2374 after checking the SVG 1.1 basic data-type grammar: `number-optional-number` is `number` or `number comma-wsp number`; a sign alone is not a separator. The earlier L2374 adjacent-signed acceptance was incorrect and has been reverted.
-- Kept SVG 2 fractional truncation and SVG 1.1 integer-only handling. Added an explicit regression rejecting `order="3+2"`; kernelMatrix list entries also continue to require comma-wsp.
+- Kept SVG 2 fractional truncation and SVG 1.1 integer-only handling. Added an explicit regression rejecting `order="3+2"`; kernelMatrix list entries also continue to require comma-wsp. Removed the conflicting positive-case row from the table.
 - Runtime/CI remain pending; no protocol coverage is accepted until exact-head tests pass.
