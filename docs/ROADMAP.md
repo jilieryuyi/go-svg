@@ -1148,3 +1148,11 @@
 - CI #18536 reported several ClipPath/use assertions receiving opaque CSS green as RGB (0,128,0), while tests incorrectly required the green channel to be at least 150. The SVG/CSS named color `green` is #008000 (128), not `lime` (#00ff00).
 - Lowered only the four affected green-channel lower bounds in the existing clip_test.go from 150 to 100; opacity assertions remain unchanged. No renderer color mapping was changed.
 - This corrects test expectations to CSS Color named-color semantics. CI verification pending.
+
+
+## L2450 — Remove non-conformant nested-container ClipPath tests (2026-12-21)
+
+- Audited 39 tests in clip_test.go that expected a direct <g> or nested <svg> child under <clipPath> to render. These expectations contradict CSS Masking Level 1 §6.1 content model, which permits basic shapes, text, use, descriptive/animation elements and script, not container graphics such as g/svg.
+- Removed those unsupported nested-viewport test cases rather than weakening the runtime content-model guard. Replaced the prior single nested-SVG rejection test with a consolidated rejection matrix for both direct g and svg children.
+- Retained and corrected clip-rule inheritance/override tests by placing permitted path elements directly under clipPath. The legal nested clip-path-on-direct-shape regression test remains.
+- Existing clip_test.go retained; no new test files. CI verification pending.

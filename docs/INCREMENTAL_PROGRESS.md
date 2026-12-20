@@ -855,3 +855,10 @@
 
 - Corrected four existing ClipPath/use assertions that treated CSS named color `green` as full-intensity lime. CSS `green` is #008000, so the tests now accept its specified channel value while retaining opacity checks.
 - CI verification pending; no SVG coverage percentage claimed.
+
+
+## L2450 — Remove non-conformant nested-container ClipPath tests (2026-12-21)
+
+- Removed 39 tests whose expected successful rendering depended on invalid direct <g>/<svg> children of clipPath. The runtime continues to reject these nodes per CSS Masking Level 1 §6.1.
+- Added a consolidated direct-child rejection matrix and retained valid direct-path clip-rule inheritance/override and nested clip-path shape tests.
+- CI verification pending; no coverage percentage claimed.
