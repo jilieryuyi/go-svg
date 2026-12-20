@@ -16017,3 +16017,12 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - The existing grouped Filter test inventory already covers the affected feImage fragment/symbol/nested-use and allocation-cleanup paths. No separate test file was introduced.
 - Follow-up run #17956 remains queued without an assigned runner; #17957 was cancelled before exposing jobs. No successful Test/Vet execution for the repaired source is available.
 - **Classification:** source reviewed, CI defects identified and patched, execution still unverified. No clause is accepted and no protocol coverage percentage is advanced. Continue to treat the SVG 1.1 static profile as incomplete until its denominator, runtime evidence, normative review, and independent-renderer comparisons are closed.
+
+
+## 2026-12-20 — Exact-main compiler repair (coverage status unchanged)
+
+- Run #17958 identified concrete compile blockers across CSS selector parsing, CSS math, Filter helpers, Gradient helpers, and a malformed grouped Filter test closure.
+- Patched the five-value CSS attribute parser destructuring, specificity typo, CSS length dimension naming conflict, duplicate CSS math parser, invalid percentage-value struct field, unused viewport locals, and cross-file duplicate helper definitions. Repaired the grouped test closure and retained both distinct feImage animation rejection scenarios under unique test names.
+- All edits were committed directly to `main`; the latest Actions run has not yet exposed a runnable job. No successful Test/Vet evidence is available.
+- **Classification:** source repair committed, runtime-unverified. No clause acceptance or SVG coverage percentage changes. Keep the denominator and secure-profile exclusions unchanged until executed evidence and normative review are complete.
+- **Next:** verify exact-head CI, then resume the clause-by-clause protocol audit with grouped module tests and independent renderer/WPT comparison.

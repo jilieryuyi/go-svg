@@ -5209,3 +5209,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Follow-up run #17956 (ID `50558332531`) is queued without a runner or steps; run #17957 (ID `50558387543`) was cancelled before exposing jobs. The documentation-only current HEAD `631da20881e957d584e298af3f379e949b143e33` has no reported status checks yet. No successful Test/Vet result or failure log for the repaired source is available.
 - **Evidence state:** source diff reviewed; repository formatting, compilation, focused/full tests, Vet, race/resource-budget checks, and independent renderer comparison remain unverified. This is not a passing CI result, no clause is accepted, and no protocol coverage percentage changes.
 - **Next:** inspect the exact-head Test/Vet job when a runner is assigned. Fix only failures reproduced by actual logs; then run the consolidated Filter/feImage tests and full repository checks. Keep related tests in existing module test files and continue the clause-by-clause Filter Effects audit.
+
+
+## L2258 — Exact-main CI diagnostics and source repair (2026-12-20)
+
+- Run #17958 on `0e89b725` failed `go test ./...` and `go vet ./...` before test execution. Diagnostics identified a malformed `t.Run` closure in `filter_test.go`, CSS selector parser return-count/helper-name errors, CSS math enum/function collision and duplicate parser, an invalid struct field, an unused viewport variable, and duplicate helpers across engine/filter/gradient files.
+- Fixed the concrete source blockers directly on `main`: corrected CSS selector destructuring and helper spelling; separated the CSS length dimension enum from the resolver function; removed the duplicate parser and invalid field; removed the unused local; renamed Filter's byte whitespace helper; reused shared color-conversion and CSS cascade functions in Gradient; corrected the test closure and gave the distinct data-URI test a unique name.
+- Latest exact-head Actions run is pending without exposed jobs. The source repair is not yet test-verified; no conformance clause or coverage percentage is promoted.
+- **Next:** inspect the latest Test/Vet logs once a runner is assigned, fix only reproduced issues, and then run focused CSS/Filter tests plus full tests, vet, race/resource checks and independent renderer comparisons.

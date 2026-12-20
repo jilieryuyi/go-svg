@@ -4025,3 +4025,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 
 
 - XML Appendix F autodetection follow-up (2026-12-20): UTF-16BE/LE are now also detected from the initial byte signatures without a BOM (`00 3C 00 3F` / `3C 00 3F 00`). Existing grouped XML tests cover both BOM and no-BOM forms. Status remains implemented-unverified pending CI execution.
+
+
+## 2026-12-20 — L2259 exact-main CI compiler repair checkpoint
+
+- Reconciled the latest CI diagnostics from run #17958: `filter_test.go` had a newline-separated `}` / `)` closure that triggered semicolon insertion; `engine.go` had a 4-vs-5 return mismatch, a misspelled specificity helper, a CSS length enum/function identifier collision, an invalid struct literal field, an unused viewport pair, and duplicate `parseSVGCSSMathValue` declarations. Cross-file redeclarations also affected `isSVGWhitespace`, `srgbToLinear`, `linearToSRGB`, and `cssCustomPropertyValue`.
+- Fixed those source issues directly on `main`; preserved the existing consolidated Filter test file and renamed the separate data-URI animation test rather than dropping coverage.
+- Exact-head CI for the latest test-file commit is queued/pending with no job exposed yet. No green test or vet result exists.
+- **Status:** CI defects patched; execution and conformance acceptance remain unverified. Do not advance protocol coverage percentages.
+- **Next:** inspect the exact-head runner logs, repair any remaining compiler/runtime defects, then execute CSS selector/math and Filter test groups, `go test ./...`, `go vet ./...`, race/resource checks, and independent-renderer comparisons.

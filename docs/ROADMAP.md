@@ -21170,3 +21170,14 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Source audit confirmed the latest feImage fragment path allocates its primitive surface before nested rendering. The existing `renderFeImageFragment` helper retains it on success and releases it on render failure or panic; the enclosing primitive scope releases it on earlier error returns.
 - Existing tests already cover symbol viewport setup, nested `use`, symbol cycles, fragment clipping, and allocation/stack cleanup. No duplicate tests or new files were added.
 - CI failure and repairs are recorded in `docs/SVG11_STATIC_CLAUSE_LEDGER.md` L2257. Source and regression authoring are not yet runtime-verified. No clause acceptance or global coverage percentage changes.
+
+
+## L2258 — Repair exact-main compiler blockers and resume SVG protocol work (2026-12-20)
+
+- Main-only branch inventory remains unchanged. CI run #17958 (head `0e89b725`) exposed a malformed grouped Filter test closure plus compile errors in CSS selector specificity, CSS math parsing, duplicate helper declarations across `engine.go` / `filter.go` / `gradient.go`, and an unused viewport variable.
+- Repaired the selector parser's five-result attribute-flag call, corrected the specificity helper typo, renamed the CSS length dimension constant to avoid colliding with the resolver function, removed a duplicate CSS math parser declaration and invalid struct field, and removed the unused viewport locals.
+- Consolidated shared helpers: Filter's byte whitespace scanner now has a distinct name; Gradient reuses the existing shared sRGB conversion and CSS custom-property cascade helpers. Kept the richer engine cascade implementation.
+- Repaired the Gaussian one-pixel-axis test closure and renamed the second distinct feImage animation rejection test to avoid duplicate test declarations. All related cases remain in existing module test files.
+- Changes are committed directly on `main`; exact-head Actions run #17962 is pending/queued without an assigned job at this checkpoint. These edits address the concrete compile diagnostics but are **not yet validated** by a successful build or test run.
+- **Evidence state:** source edits committed; formatting, compilation, focused/full tests, Vet, race/resource checks and independent renderer comparison remain pending. No SVG clause is accepted and no global coverage percentage is increased.
+- **Next:** inspect exact-head Test/Vet logs when the runner starts; fix only newly reproduced errors, then run focused CSS/Filter tests and full repository validation before resuming remaining normative clause gaps.

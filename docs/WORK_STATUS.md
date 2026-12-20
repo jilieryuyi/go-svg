@@ -401,3 +401,11 @@ Last updated: 2026-12-20
 - The half-opacity source geometry must become black SourceAlpha with alpha approximately 128 through feTile; pixels outside the source remain transparent.
 - This adds alpha-preservation coverage without creating another test file or changing production code.
 - CI remains pending with no jobs assigned; the new test is authored/source-reviewed only and is not reported as passing.
+
+
+## 2026-12-20 — L2235 CI compile-error repair checkpoint
+
+- Reviewed exact CI diagnostics from run #17958 and repaired the malformed Gaussian `t.Run` closure, duplicate feImage test name, CSS selector return destructuring/helper typo, CSS math enum/function collision, duplicate parser declaration, invalid struct field, unused viewport locals, and duplicate shared helpers across Filter and Gradient modules.
+- Kept all tests in existing `filter_test.go`; no new test file was introduced. Gradient now uses shared engine/filter helper implementations rather than duplicate definitions.
+- Changes are committed on `main`; latest Actions execution remains pending with no job exposed. No successful `go test` or `go vet` result is claimed.
+- **Next:** inspect exact-head CI, resolve any remaining compile/runtime failures, and then continue Filter Effects normative coverage with executed test evidence.
