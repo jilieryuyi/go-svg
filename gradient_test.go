@@ -5908,3 +5908,42 @@ func TestParsedZeroRadiusRadialGradientBoundary(t *testing.T) {
 	}
 }
 
+
+
+func TestSVG11RadialGradientFocalPointRelocation(t *testing.T) {
+	cases := []struct {
+		name string
+		fx, fy, wantX, wantY float64
+	}{
+		{name: "inside", fx: 3, fy: 4, wantX: 3, wantY: 4},
+		{name: "on circle", fx: 6, fy: 8, wantX: 6, wantY: 8},
+		{name: "outside circle", fx: 12, fy: 16, wantX: 6, wantY: 8},
+		{name: "zero direction", fx: 0, fy: 0, wantX: 0, wantY: 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			x, y := relocateSVG11RadialFocalPoint(0, 0, tc.fx, tc.fy, 10)
+			if math.Abs(x-tc.wantX) > 1e-12 || math.Abs(y-tc.wantY) > 1e-12 {
+				t.Fatalf("relocated focus = (%g,%g), want (%g,%g)", x, y, tc.wantX, tc.wantY)
+			}
+		})
+	}
+}
+
+func TestSVGVersionOptionValidation(t *testing.T) {
+	if _, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>`), Options{Width: 1, Height: 1, SVGVersion: SVGVersion(255)}); !errors.Is(err, ErrInvalidSVGVersion) {
+		t.Fatalf("invalid SVG version error = %v, want %v", err, ErrInvalidSVGVersion)
+	}
+}
+
+func TestSVG11RadialGradientProfileIgnoresFocalCircleRadius(t *testing.T) {
+	gradient := &svgGradient{kind: "radialGradient", fx: 12, fy: 16, cx: 0, cy: 0, r: 10, fr: 4}
+	gradients := map[string]*svgGradient{"g": gradient}
+	applyGradientSVGVersion(gradients, SVGVersion11)
+	if !gradient.svg11FocalPointRelocation {
+		t.Fatal("SVG 1.1 profile did not enable focal-point relocation")
+	}
+	if gradient.fr != 4 {
+		t.Fatalf("profile application mutated parsed fr = %g, want original 4", gradient.fr)
+	}
+}
