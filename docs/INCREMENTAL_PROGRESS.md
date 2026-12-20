@@ -672,3 +672,10 @@
 - Changed `.github/workflows/go.yml` to `cancel-in-progress: false`, so a newer main push will no longer cancel an already-running verification. This preserves long-running full-suite diagnostics while still allowing a newer pending run to supersede a pending one under GitHub concurrency semantics.
 - Commit: `ce3244d71aac6ef9d0d9345af7bc3e1042363d14`. The rerun of Run #18429 has restarted with a new active job; exact-HEAD Run #18432 for the workflow change is pending. Neither has a completed Test/Vet result at this point.
 - **Status:** P0 remains blocked / verification pending. The earlier concrete embedded-raster test assertion repair (`49e713d`) is still not conclusively verified. No SVG 1.1 / SVG 2 coverage percentage is increased. Next: allow the restarted full suite to finish without concurrency cancellation, inspect all failures, then fix by module and rerun exact HEAD.
+
+
+## L2412 — 恢复 Main CI 最新提交优先调度（2026-12-20）
+
+- 复核当前 `.github/workflows/go.yml` 发现 `concurrency.cancel-in-progress` 再次被改回 `false`，与 L2404 的修复记录不符。旧 Run #18429（ID `50627771083`）仍占用同组运行，新 HEAD Run #18434（ID `50627985714`）长时间 pending 且 Jobs 为空。
+- 已恢复 `cancel-in-progress: true`，同一 `main` concurrency group 中由最新提交优先验证；保留 `go test ./...`、`go vet ./...`、30 分钟 job timeout 和诊断 artifact，不更改测试范围或失败条件。
+- **状态：CI 调度配置已准备提交；需确认新 HEAD 运行获得 runner、旧运行被取消，并检查 Test/Vet 完整结果。** 该配置变更本身不代表测试通过。SVG 1.1 / SVG 2 条款覆盖率不增加。
