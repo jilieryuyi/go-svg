@@ -55533,3 +55533,45 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesPreviousPrimitive(t *t
 	}
 }
 
+
+
+// L2280: when filterRes is explicit but kernelUnitLength is omitted, the
+// default sampling interval is one offscreen-raster pixel, not one user unit.
+// With a 2x raster, that is equivalent to an explicit 0.5 user-unit interval.
+func TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel(t *testing.T) {
+	render := func(kernelUnitLength string) *image.RGBA {
+		unit := ""
+		if kernelUnitLength != "" {
+			unit = ` kernelUnitLength="` + kernelUnitLength + `"`
+		}
+		svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="4" height="1">
+			<defs>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="1"
+					primitiveUnits="userSpaceOnUse" filterRes="8 2">
+					<feConvolveMatrix order="2 1" kernelMatrix="1 0"
+						targetX="0" targetY="0" edgeMode="none` + unit + `"/>
+				</filter>
+			</defs>
+			<g filter="url(#f)">
+				<rect x="0" y="0" width="1" height="1" fill="#101010"/>
+				<rect x="1" y="0" width="1" height="1" fill="#303030"/>
+				<rect x="2" y="0" width="1" height="1" fill="#707070"/>
+				<rect x="3" y="0" width="1" height="1" fill="#d0d0d0"/>
+			</g>
+		</svg>`)
+		img, err := Render(svg, Options{Width: 4, Height: 1})
+		if err != nil {
+			t.Fatalf("Render(kernelUnitLength=%q): %v", kernelUnitLength, err)
+		}
+		return img
+	}
+
+	omitted := render("")
+	explicitOneRasterPixel := render("0.5")
+	for x := 0; x < 4; x++ {
+		if got, want := omitted.RGBAAt(x, 0), explicitOneRasterPixel.RGBAAt(x, 0); got != want {
+			t.Fatalf("pixel x=%d with omitted kernelUnitLength = %#v, explicit 0.5 = %#v; want one offscreen-raster-pixel spacing",
+				x, got, want)
+		}
+	}
+}
