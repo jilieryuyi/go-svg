@@ -442,3 +442,19 @@ L2234 update (2026-12-20): extended built-in feTile/SourceAlpha coverage in the 
 - Reconciled the feMorphology and feTile rows with the consolidated `filter_test.go` inventory: deque/full-rectangle oracles, finite-surface corners, negative destination phase, clipped source region, named-result/non-square periods, output-subregion phase, and partial SourceAlpha.
 - Status remains Authored; unverified. The tests have not been executed and no independent renderer comparison is claimed.
 - Corrected P0: CI remains a release gate; queue/runner unavailability is an infrastructure limitation, not a reason to waive Test/Vet.
+
+
+
+## L2235 — feMorphology infinite-extent input audit (2026-12-20)
+
+- Normative basis: SVG 1.1 Second Edition §15.20 states that morphology has no effect on an infinite, constant input; when an infinite-extent input's morphology result feeds `feTile`, evaluation uses periodic boundary conditions. Sections 15.7.2 and 15.7.3 define `FillPaint`/`StrokePaint` as conceptually infinite-extent paint inputs and define the referenced-input/primitive-subregion rules. See the [normative SVG 1.1 filter specification](https://www.w3.org/TR/SVG11/filters.html).
+- Source finding: the raster invocation's `lookup` routes `FillPaint` and `StrokePaint` through `materializePaint`. That helper clones the filtered target node, disables the opposite paint property, and calls `renderNode`; therefore the materialized input is still rasterized through the target geometry. It is bounded by the rendered shape/stroke rather than being represented as the paint value over its conceptually infinite extent. This is a concrete mismatch to investigate across all consumers of these built-in inputs, not only morphology.
+- Source finding: `morphologyRGBA` uses finite scanline windows. Erosion treats samples outside the finite raster as transparent black; dilation clamps its scan to the available samples. There is no periodic-boundary variant at the morphology dispatch site. `tileFilterSurface` wraps only after the morphology result has already been computed, so it cannot repair a non-periodic morphology edge result.
+- Existing coverage remains useful but insufficient: finite morphology-to-tile tests validate finite named-result periods and output phase; they do not cover infinite built-in inputs or the SVG 1.1 periodic morphology rule.
+- Implementation plan (do not conflate these cases):
+  1. Preserve the target object's bounding box and paint-server coordinate context while materializing `FillPaint`/`StrokePaint` across the full filter input region; retain paint alpha for gradient/pattern servers.
+  2. Track input extent/constantness alongside current and named filter results. Do not infer infinity solely from a surface matching the filter-region dimensions.
+  3. For a constant infinite paint input, preserve the paint value through morphology (within the primitive's output subregion).
+  4. When an infinite-extent morphology result is consumed by `feTile`, apply periodic sampling over the correct input subregion before committing the morphology result. Keep finite named-result inputs on the existing finite-edge path.
+  5. Add consolidated public-`Render` regressions for solid FillPaint/StrokePaint, translucent and spatially varying paint servers, direct and named-result tile consumers, non-square periods, negative origins, and primitive output clipping.
+- Status: **source-audited; implementation and execution pending**. No test pass, independent renderer parity, or conformance promotion is claimed. Keep the existing finite-surface tests unchanged as controls.
