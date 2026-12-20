@@ -817,3 +817,11 @@
 - 提交：`b048d2ab3bb30574d021d6c030248c790d1d199a`。
 - **状态：测试成本优化已提交；等待该精确 HEAD 的 Actions Test/Vet。** 旧 HEAD Run #18413 的状态不能替代新提交验证；若新 run 仍长时间停留在 Test，继续从诊断日志定位下一个耗时用例。
 - SVG 1.1 / SVG 2 协议覆盖率及条款验收状态不变。
+
+## L2406 — 径向渐变焦点半径的 SVG 1.1 / SVG 2 渲染对照（2026-12-20）
+
+- 复核 `gradient.go`：SVG 1.1 profile 通过 `svg11FocalPointRelocation` 将采样用的 `fr` 归零；SVG 2 保留解析得到的 `fr`。既有测试覆盖了版本配置标志和 SVG 1.1 焦点位置迁移，但没有对同一份含 `fr` 的 SVG 文档进行双版本公共 `Render` 像素对照。
+- 在既有 `gradient_test.go` 增加 `TestRenderRadialGradientFocalRadiusDiffersBySVGVersion`：同一径向渐变设定 `fr=5)，检查 SVG 2 焦点圆内首 stop 的红色采样，并检查 SVG 1.1 忽略焦点半径后得到不同且不透明的插值采样。
+- 未新增测试文件；本次只增加测试，不改生产实现。该测试尚未执行，不能记录为通过。
+- 提交：`0ffee0bc336ba38c5f5410b6d2f435236a3053d3`。
+- **状态：版本差异回归已补充，等待精确 HEAD Actions。** P0 仍未关闭；SVG 1.1 / SVG 2 条款覆盖率和已验证覆盖率均不增加，直至 Test/Vet 与独立渲染对照完成。
