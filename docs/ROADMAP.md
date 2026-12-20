@@ -389,3 +389,9 @@
 - Added public-Render pixel regressions to the existing clip_test.go and mask_test.go; no new test files.
 - Both cover relative xml:base resolving to the current document (local half-region applies) and changing resource identity (local resource is not selected; target remains fully painted).
 - Tests exercise CSS url() consumers end-to-end. Source is authored only; local Go execution and exact-head CI success are not claimed.
+
+## L2355 — CSS custom-property Paint Server stroke URI context (2026-12-20)
+
+- Added a companion public-Render regression to the existing paint_test.go for stroke: var(--paint) with a same-document absolute Gradient URI and an external XML Base.
+- The test compares rendered output against direct local-fragment and missing-resource fallback references, keeping the fill/stroke Paint Server matrix together without adding a file.
+- Test source is authored only; no local execution or exact-head CI success is claimed.

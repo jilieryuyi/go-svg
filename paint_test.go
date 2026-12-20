@@ -6204,3 +6204,34 @@ func TestSVGPaintServerCustomPropertyResolvesInDocumentURIContext(t *testing.T) 
 		}
 	})
 }
+
+
+func TestSVGPaintServerCustomPropertyResolvesInStrokeDocumentURIContext(t *testing.T) {
+	const baseURI = "https://example.test/art.svg"
+	render := func(t *testing.T, customProperty, consumerAttrs string) []byte {
+		t.Helper()
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" style="--paint: ` + customProperty + `">
+			<defs><linearGradient id="paint"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="red"/></linearGradient></defs>
+			<path d="M1 3 H11" fill="none" ` + consumerAttrs + `/>
+		</svg>`)
+		img, err := Render(source, Options{Width: 12, Height: 6, BaseURI: baseURI})
+		if err != nil { t.Fatalf("Render custom-property stroke %q: %v", customProperty, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+
+	t.Run("absolute same-document URI supplied through var resolves Gradient", func(t *testing.T) {
+		got := render(t, "url(https://example.test/art.svg#paint)", `style="stroke: var(--paint) blue; stroke-width: 3"`)
+		want := render(t, "url(#paint)", `style="stroke: var(--paint) blue; stroke-width: 3"`)
+		if !bytes.Equal(got, want) {
+			t.Fatal("same-document absolute URI supplied through var() did not resolve to the local stroke Gradient")
+		}
+	})
+
+	t.Run("external XML Base rejects local Gradient and uses stroke fallback", func(t *testing.T) {
+		got := render(t, "url(#paint)", `xml:base="https://cdn.example.test/other.svg" style="stroke: var(--paint) blue; stroke-width: 3"`)
+		want := render(t, "url(#missing)", `style="stroke: var(--paint) blue; stroke-width: 3"`)
+		if !bytes.Equal(got, want) {
+			t.Fatal("stroke fragment under external XML Base incorrectly resolved to the local Gradient instead of using fallback")
+		}
+	})
+}

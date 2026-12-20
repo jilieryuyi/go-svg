@@ -299,3 +299,9 @@
 
 - Added same-document and changed-document relative XML Base cases to existing ClipPath and Mask test files using public Render and pixel assertions.
 - Coverage percentages and protocol acceptance remain unchanged pending test execution, normative checks, and independent-renderer comparison.
+
+## L2355 — CSS custom-property Paint Server stroke URI regression (2026-12-20)
+
+- Extended Paint Server URI-context coverage from fill to stroke when the URL is supplied through a CSS custom property.
+- Same-document absolute URI must resolve locally; an external XML Base must isolate the local fragment and preserve the paint fallback.
+- Tests remain unexecuted locally; protocol coverage percentages and acceptance remain unchanged.
