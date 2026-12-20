@@ -193,3 +193,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Updated the existing grouped `filter_test.go` cases for `feBlend`, `feComposite` and `feDisplacementMap`: omitted `in2` must match explicit `SourceGraphic` and differ from explicit `previous` for the deliberately distinguishing fixtures.
 - This is a test-oracle correction only. Focused execution and exact-head Actions are pending; the BackgroundAlpha/Filter allocation and snapshot failures from #18582 remain separate open defects.
 - Next: inspect the Actions result for the test correction commit, then continue the isolated BackgroundAlpha failure trace in `background_test.go`.
+
+
+## 2026-12-21 — Runtime fix for omitted Filter secondary inputs
+
+- Root cause found by comparing execution with the dependency plan: `filterPrimitiveInputRegion` and `svgFilterDependencyPlan` already use SourceGraphic for omitted `in2`, but the runtime branches for `feBlend`, `feComposite`, and `feDisplacementMap` initialized it from the previous primitive (`invocation.current`).
+- `filter.go` now routes all three branches through one shared `lookupSecondaryInput`: omitted or whitespace `in2` resolves to SourceGraphic; explicit `in2` still uses the existing invocation-aware lookup. This also keeps BackgroundAlpha/BackgroundImage handling centralized.
+- Commit is on `main`. The previously running #18589 targets an older SHA and cannot validate the fix. Await the exact-commit workflow; do not relax the now-corrected regression assertions.
+- Next: verify exact-head Test and Vet, then return to BackgroundAlpha allocation failure/retry and separately tracked nested scope and geometry defects.
