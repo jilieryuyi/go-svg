@@ -760,3 +760,11 @@
 - Commits: `eddfece` (test correction), `a864d33` (comment). Run #18511 was queued for `eddfece` at inspection; exact latest commit verification remains pending because the comment/docs commits are newer.
 - W3C SVG 2 §8.7 confirms the attribute grammar and scope. SVG 2 clipping paths use paths, text, and basic shapes; nested `svg` children in ClipPath tests require spec reconciliation, not a casual broadening of the accepted child list.
 - P0 remains open; do not report coverage as 100%. Next: poll exact-head CI, isolate remaining Background/Filter, Marker, ClipPath, and Viewport failure clusters, then fix one root cause at a time.
+
+
+## 2026-12-20 — CI log triage: independent failure clusters recorded
+
+- Re-inspected the full Test log for Run #18510 (129beb5). Beyond the preserveAspectRatio test mismatch, failures span BackgroundAlpha/BackgroundImage region and snapshot semantics, cache/budget cleanup, nested feImage and pattern-context propagation, mask/clip composition, and sibling painter order. Separate failures include nested SVG visible-overflow rendering through use, three-level Use percentage equivalence, valid clamp() viewport override parsing, and rejection of invalid XML surrogate character references.
+- Representative failing assertions: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha observes alpha outside the transformed region; TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop differs from its explicit-opacity reference; TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides fails to paint expected visible-overflow samples; TestParseSVGRejectsInvalidEntityAndCharacterReferences accepts &#xD800;.
+- Do not infer that these failures share one cause. No implementation change was made from symptoms alone. Next implementation step: select the smallest reproducible failing Background/Filter or nested viewport case, trace the owning scope/transform path, and fix with tests grouped in background_test.go / use_test.go / xml_test.go as appropriate.
+- Run #18511 (eddfece) was still in progress at the latest poll; Run #18513 for exact HEAD 5348775 was pending with no jobs assigned. No exact-HEAD pass is available. P0 remains open and no protocol coverage percentage is advanced.
