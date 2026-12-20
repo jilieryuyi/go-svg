@@ -679,3 +679,12 @@
 - 复核当前 `.github/workflows/go.yml` 发现 `concurrency.cancel-in-progress` 再次被改回 `false`，与 L2404 的修复记录不符。旧 Run #18429（ID `50627771083`）仍占用同组运行，新 HEAD Run #18434（ID `50627985714`）长时间 pending 且 Jobs 为空。
 - 已恢复 `cancel-in-progress: true`，同一 `main` concurrency group 中由最新提交优先验证；保留 `go test ./...`、`go vet ./...`、30 分钟 job timeout 和诊断 artifact，不更改测试范围或失败条件。
 - **状态：CI 调度配置已准备提交；需确认新 HEAD 运行获得 runner、旧运行被取消，并检查 Test/Vet 完整结果。** 该配置变更本身不代表测试通过。SVG 1.1 / SVG 2 条款覆盖率不增加。
+
+
+## L2413 — Exact-main CI failure audit (2026-12-20)
+
+- Main HEAD: `230a94835dc9e8c8d62f92e85bf00b505ce2df50`; GitHub Actions Run #18435 (`50628176160`) completed with Test **FAIL** after 78.357s and Vet **PASS**. Diagnostics artifact: `17366318591`.
+- Inspected `go-test.log`: failures span BackgroundAlpha/BackgroundImage snapshot lifecycle and region composition; ClipPath/nested viewport mapping and clipping; Filter/Lighting; Gradient/CSS cascade and computed geometry; opacity/conditional processing; and image sizing/overflow/preserveAspectRatio. `TestImageInlineCascadeInheritedConstraintsAndVariables` panics at `image_element_test.go:4608`, masking its intended assertion. No shared root cause is assumed yet.
+- `go-vet.log` is empty and the Vet step passed. This is not a full CI pass. The latest-run-wins concurrency setting (`cancel-in-progress: true`) is currently active and the run completed, so keep it unchanged while prioritizing the latest `main` HEAD.
+- **Progress:** failure evidence captured and categorized; code fixes not yet made; P0 remains blocked. SVG 1.1/SVG 2 verified coverage and acceptance remain unchanged. Do not add percentage claims or treat authored tests as verified.
+- **Next:** isolate the first shared rendering-state/background-scope failures, then nested viewport/ClipPath, Filter/Lighting, Gradient/CSS, and image geometry. Fix confirmed causes in small commits, keep tests grouped in existing module test files, and rerun exact-head CI after each coherent repair batch.
