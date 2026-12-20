@@ -4145,3 +4145,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Rechecked source run #18014 (ID `50573701431`) and regression run #18015 (ID `50573717161`): both were cancelled; the latest run's Jobs endpoint is empty and combined commit status has no checks.
 - This is an Actions scheduling/cancellation gap, not evidence of a Go test failure or success. No logs exist to diagnose a source error. Do not mark gofmt, compilation, tests, Vet, or protocol acceptance complete.
 - Avoided triggering additional duplicate runs with documentation-only commits. Continue source-level audit while preserving the explicit verification gate; resume execution as soon as GitHub assigns a job.
+
+
+## 2026-12-20 — L2277 feDisplacementMap omitted in2 default regression
+
+- Confirmed by source audit that both the dependency planner and execution path resolve omitted feDisplacementMap in2 as SourceGraphic.
+- Added a public-Render regression to the existing filter_test.go. A preceding blue feFlood result deliberately differs from the target SourceGraphic; the omitted-in2 rendering must match explicit in2="SourceGraphic". No new test file.
+- Test commit: 7dee55852ac94efbaa52a06cd3ba5c66011869f6.
+- Validation: authored/committed only. gofmt, compile, focused/full tests, vet, race, and independent-renderer comparison are not verified. No acceptance or verified coverage percentage is increased.
+- CI: latest query did not yet return a push run for the test commit; previous run #18038 remains pending with zero jobs exposed. This is not evidence of pass or failure.
+- Next: secure runner-backed validation, then audit feDisplacementMap scale/channel sampling, affine transforms, and region clipping against SVG 1.1 / applicable Filter Effects requirements. Keep related cases grouped in filter_test.go.
