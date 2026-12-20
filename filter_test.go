@@ -1505,6 +1505,7 @@ func TestConvolveMatrixNumberListsUseSVGWhitespace(t *testing.T) {
 		{name: "kernel-leading-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "\u00a01"}},
 		{name: "kernel-trailing-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1\u00a0"}},
 		{name: "divisor-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "divisor": "\u00a01"}},
+		{name: "target-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "targetX": "\u00a00"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err == nil {
