@@ -3789,7 +3789,7 @@ func writeConvolvePixel(dst, src *image.RGBA, x, y int, sums [4]float64, divisor
 // phase; source coordinates are converted from edge coordinates to the
 // integer-centered convention used by sampleFilterBilinear.
 func resampleSVGFilterConvolveInput(dst, src *image.RGBA, lattice svgFilterLightingSamplingLattice) error {
-	if dst == nil || src == nil || dst.Bounds().Empty() || dst.Bounds() != lattice.bounds ||
+	if dst == nil || src == nil || src.Bounds().Empty() || dst.Bounds().Empty() || dst.Bounds() != lattice.bounds ||
 		!lattice.latticeToRaster.finite() {
 		return fmt.Errorf("invalid SVG feConvolveMatrix lattice input")
 	}
