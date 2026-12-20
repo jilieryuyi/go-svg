@@ -43404,7 +43404,7 @@ func TestSVGFilterCustomIdentCSSSyntax(t *testing.T) {
 		{name: "non-ASCII lookalike is not an ASCII keyword", raw: "ınitial", want: "ınitial", valid: true},
 		{name: "CSS-wide revert", raw: "ReVeRt", valid: false},
 		{name: "reserved default", raw: "default", valid: false},
-		{name: "trailing backslash", raw: `layer\`, valid: false},
+		{name: "trailing backslash", raw: `layer`, valid: false},
 		{name: "escaped newline", raw: "layer\\\nname", valid: false},
 		{name: "hex escape zero", raw: `layer\0 `, want: "layer�", valid: true},
 	}
@@ -43951,7 +43951,7 @@ func TestSVGFilterInvalidCustomIdentFallbackRendering(t *testing.T) {
 // not alias the unqualified SVG filter attributes.
 func TestSVGFilterCustomIdentEscapeAndAttributeNamespaceBoundaries(t *testing.T) {
 	t.Run("escaped reserved keyword is rejected", func(t *testing.T) {
-		for _, raw := range []string{\`\\69 nitial\`, \`\\69 nherit\`, \`\\64 efault\`} {
+		for _, raw := range []string{`\69 nitial`, `\69 nherit`, `\64 efault`} {
 			if got, valid := parseSVGFilterCustomIdent(raw); valid {
 				t.Errorf("parseSVGFilterCustomIdent(%q) = %q, valid; want reserved keyword rejected", raw, got)
 			}
@@ -43959,9 +43959,9 @@ func TestSVGFilterCustomIdentEscapeAndAttributeNamespaceBoundaries(t *testing.T)
 	})
 	t.Run("escaped leading characters remain valid", func(t *testing.T) {
 		for _, tc := range []struct{ raw, want string }{
-			{raw: \`\\31 layer\`, want: "1layer"},
-			{raw: \`\\2d layer\`, want: "-layer"},
-			{raw: \`\\5f layer\`, want: "_layer"},
+			{raw: `\31 layer`, want: "1layer"},
+			{raw: `\2d layer`, want: "-layer"},
+			{raw: `\5f layer`, want: "_layer"},
 		} {
 			got, valid := parseSVGFilterCustomIdent(tc.raw)
 			if !valid || got != tc.want {
@@ -43970,19 +43970,19 @@ func TestSVGFilterCustomIdentEscapeAndAttributeNamespaceBoundaries(t *testing.T)
 		}
 	})
 	t.Run("malformed escapes are rejected", func(t *testing.T) {
-		for _, raw := range []string{\`layer\\\`, "layer\\\nname", "layer\\\rname", "layer\\\fname"} {
+		for _, raw := range []string{`layer\`, "layer\\\nname", "layer\\\rname", "layer\\\fname"} {
 			if got, valid := parseSVGFilterCustomIdent(raw); valid {
 				t.Errorf("parseSVGFilterCustomIdent(%q) = %q, valid; want invalid", raw, got)
 			}
 		}
 	})
 	t.Run("namespaced in does not alias unqualified in", func(t *testing.T) {
-		source := \`<svg xmlns="http://www.w3.org/2000/svg" xmlns:ext="urn:extension">
+		source := `<svg xmlns="http://www.w3.org/2000/svg" xmlns:ext="urn:extension">
 			<filter>
 				<feFlood flood-color="#00ff00"/>
 				<feOffset ext:in="SourceGraphic" dx="0" dy="0"/>
 			</filter>
-		</svg>\`
+		</svg>`
 		root, err := parseSVG(strings.NewReader(source))
 		if err != nil {
 			t.Fatalf("parseSVG() error = %v", err)
@@ -44017,36 +44017,36 @@ func TestSVGFilterResultNameIdentityRendering(t *testing.T) {
 	}{
 		{
 			name: "case-sensitive unresolved name falls back to current",
-			primitives: \`<feFlood flood-color="#00ff00" result="Layer"/><feFlood flood-color="#0000ff" result="other"/><feOffset in="layer" dx="0" dy="0"/>\`,
+			primitives: `<feFlood flood-color="#00ff00" result="Layer"/><feFlood flood-color="#0000ff" result="other"/><feOffset in="layer" dx="0" dy="0"/>`,
 			want: color.RGBA{B: 255, A: 255},
 		},
 		{
 			name: "exact-case result name resolves",
-			primitives: \`<feFlood flood-color="#00ff00" result="Layer"/><feFlood flood-color="#0000ff" result="other"/><feOffset in="Layer" dx="0" dy="0"/>\`,
+			primitives: `<feFlood flood-color="#00ff00" result="Layer"/><feFlood flood-color="#0000ff" result="other"/><feOffset in="Layer" dx="0" dy="0"/>`,
 			want: color.RGBA{G: 255, A: 255},
 		},
 		{
 			name: "escaped equivalent result name resolves",
-			primitives: \`<feFlood flood-color="#00ff00" result="layer\\.name"/><feFlood flood-color="#0000ff" result="other"/><feOffset in="layer\\2e name" dx="0" dy="0"/>\`,
+			primitives: `<feFlood flood-color="#00ff00" result="layer\\.name"/><feFlood flood-color="#0000ff" result="other"/><feOffset in="layer\\2e name" dx="0" dy="0"/>`,
 			want: color.RGBA{G: 255, A: 255},
 		},
 		{
 			name: "duplicate result resolves closest preceding producer",
-			primitives: \`<feFlood flood-color="#00ff00" result="shared"/><feFlood flood-color="#0000ff" result="shared"/><feOffset in="shared" dx="0" dy="0"/>\`,
+			primitives: `<feFlood flood-color="#00ff00" result="shared"/><feFlood flood-color="#0000ff" result="shared"/><feOffset in="shared" dx="0" dy="0"/>`,
 			want: color.RGBA{B: 255, A: 255},
 		},
 		{
 			name: "built-in SourceGraphic takes precedence over result name",
-			primitives: \`<feFlood flood-color="#00ff00" result="SourceGraphic"/><feOffset in="SourceGraphic" dx="0" dy="0"/>\`,
+			primitives: `<feFlood flood-color="#00ff00" result="SourceGraphic"/><feOffset in="SourceGraphic" dx="0" dy="0"/>`,
 			want: color.RGBA{R: 255, A: 255},
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-				<defs><filter id="f">\` + tc.primitives + \`</filter></defs>
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs><filter id="f">` + tc.primitives + `</filter></defs>
 				<rect x="1" y="1" width="6" height="6" fill="red" filter="url(#f)"/>
-			</svg>\`)
+			</svg>`)
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 8, 8
 			img, err := Render(source, opts)
