@@ -141,6 +141,6 @@
 - Tightened `parseGradientLength`: `userSpaceOnUse` accepts CSS absolute lengths and font-relative em/ex; `objectBoundingBox` accepts only SVG numbers and percentages. Absolute/font-relative dimensions are rejected in object-bounding-box coordinates instead of being accidentally converted by the generic CSS length helper.
 - Added grouped tests in the existing `gradient_test.go` for in/cm/mm/pt/pc conversion, normalized numbers and percentages, rejected px/em in objectBoundingBox, malformed dimensions, and x-height fallback.
 - Updated GRA-006/GRA-009 ledger mapping. No new test file.
-- Commits: parser `b9f8f43d`, tests `eea96722`, clause ledger `7af3c613`.
+- Commits: parser `b9f8f43d`, tests `eea96722`, clause ledger `7af3c613`; percentage preservation correction `7f6e897f` with regression `a4cd0bdb`.
 - **Status:** implementation and regressions committed; exact-HEAD CI remains unverified because recent workflow runs are being cancelled or left queued without a runner.
 - **Next:** validate on an executable CI run; then audit percentage reference bases and radial negative/zero boundaries against the normative SVG 1.1/SVG 2 edition split.
