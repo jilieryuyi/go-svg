@@ -10528,7 +10528,16 @@ func svgClipPathChildIsGeometry(n *svgNode) bool {
 }
 
 func clipGeometryNode(n *svgNode) *svgNode {
-	clone:=&svgNode{name:n.name,attrs:make(map[string]string,len(n.attrs)),children:make([]*svgNode,0,len(n.children))}
+	// Preserve XML identity and ancestry in the clip shadow tree. Presentation
+	// attribute applicability, CSS selectors, and inherited resource context
+	// depend on these fields just as they do during ordinary SVG rendering.
+	clone:=&svgNode{
+		name:n.name, namespaceURI:n.namespaceURI, foreignNamespace:n.foreignNamespace,
+		effectiveBaseURI:cloneURL(n.effectiveBaseURI), documentBaseURI:cloneURL(n.documentBaseURI),
+		text:n.text, hasText:n.hasText, preserveMixedContent:n.preserveMixedContent,
+		parent:n.parent, attrs:make(map[string]string,len(n.attrs)),
+		children:make([]*svgNode,0,len(n.children)),
+	}
 	for k,v:=range n.attrs { if k!="stroke" { clone.attrs[k]=v } }
 	if raw:=clone.attrs["style"];raw!="" {
 		kept:=make([]string,0)
@@ -10539,7 +10548,11 @@ func clipGeometryNode(n *svgNode) *svgNode {
 		}
 		clone.attrs["style"]=strings.Join(kept,";")
 	}
-	for _,child:=range n.children { clone.children=append(clone.children,clipGeometryNode(child)) }
+	for _,child:=range n.children {
+		childClone:=clipGeometryNode(child)
+		childClone.parent=clone
+		clone.children=append(clone.children,childClone)
+	}
 	return clone
 }
 
