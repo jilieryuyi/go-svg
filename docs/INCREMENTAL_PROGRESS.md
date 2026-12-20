@@ -1172,3 +1172,16 @@
 - This resolves a false-positive assertion class only. It does not explain or fix the independent BackgroundAlpha output-alpha=0, temporary-budget, or retry/publication failures. Those remain open and must be debugged separately.
 - **Next:** wait for Run #18637 to execute; inspect whether the corrected mask/clip fixtures pass, then isolate the alpha=0 path and allocation accounting. Do not count any test or protocol clause as complete before exact-SHA verification.
 
+
+
+
+## L2493 — Re-audit BackgroundAlpha raster lookup and exact-HEAD CI state (2026-12-21)
+
+- Rechecked current `main` source at `939aaa3044c25807e2e10b49dfe9ad8a1db6baf7` across `applySVGFilter`, `activeBackgroundFrame`, `makeBackgroundAlphaRasterSurface`, `materializeDeviceInput`, and `compositeFilterSurfaces`.
+- The no-`filterRes` path explicitly constructs an identity raster space whose device, user, and raster bounds are the destination bounds. In that path, the BackgroundAlpha-only branch samples backdrop alpha at matching pixel centers; the helper's mapping is consistent for identity transforms. The explicit-`filterRes` path uses the inverse raster mapping and bounds checks. Static inspection did not expose a demonstrated coordinate defect in either path.
+- When BackgroundImage is read first, the filter materializes one invocation-owned raster snapshot and derives BackgroundAlpha from that same raster. When BackgroundAlpha is read first, it allocates only the alpha surface from the pinned device-space frame; a later BackgroundImage read independently materializes the same pinned frame. Both surfaces are released by invocation.Close.
+- `compositeFilterSurfaces` applies the Porter-Duff `in` operator with source multiplied by destination alpha, and clamps premultiplied RGB to output alpha. The expected alpha sequence for the focused two-stage fixture is 255 × 128/255 × 128/255 = 64 (rounded); the inspected implementation is consistent with that rule. This is a source-level consistency check, not a passing test result.
+- The old Run #18624 failures are historical evidence from SHA `8a26eb1`, not proof that the current SHA still fails. Current exact HEAD Run #18639 (`50694401184`) targets `939aaa3044c25807e2e10b49dfe9ad8a1db6baf7`; its only job (`156428771314`) remains `queued`, with no steps started. Test and Vet remain unverified on current HEAD.
+- No production patch was made: the remaining alpha-zero and budget-boundary failures cannot be attributed to a specific current code defect from the available source/log evidence. The local checkout attempt remains unavailable because the environment cannot resolve github.com; do not claim local tests ran.
+- **Next:** obtain an executable exact-HEAD test run. If the focused BackgroundAlpha tests still fail, capture the actual frame surface bounds/alpha bytes and invocation raster bounds at lookup, then compare the input surfaces immediately before feComposite. For budget failures, record each live reservation and release callback at the exact failing allocation. Keep related tests in `background_test.go` / `filter_test.go`; do not loosen assertions or count the cluster complete without exact-SHA verification.
+
