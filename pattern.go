@@ -918,19 +918,6 @@ func splitPatternXMLWhitespace(raw string) []string {
 	return strings.FieldsFunc(raw, isPatternXMLWhitespace)
 }
 
-func patternViewBoxHasNegativeExtent(rawViewBox string) bool {
-	fields := splitPatternXMLWhitespace(strings.ReplaceAll(rawViewBox, ",", " "))
-	if len(fields) != 4 {
-		return false
-	}
-	width := number(fields[2], math.NaN())
-	height := number(fields[3], math.NaN())
-	return !math.IsNaN(width) && !math.IsNaN(height) &&
-		!math.IsInf(width, 0) && !math.IsInf(height, 0) &&
-		(width < 0 || height < 0)
-}
-
-
 func parsePatternPreserveAspectRatio(raw string) (string, string) {
 	const defaultAlign, defaultMode = "xMidYMid", "meet"
 	fields := splitPatternXMLWhitespace(raw)
