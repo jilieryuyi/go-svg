@@ -2767,35 +2767,50 @@ type xmlNumericReferenceReader struct {
 	err error
 }
 
+func (r *xmlNumericReferenceReader) readReference() error {
+	first, err := r.reader.ReadByte()
+	if err != nil {
+		if err == io.EOF { r.pending = append(r.pending, '&'); return nil }
+		return err
+	}
+	if first != '#' {
+		r.pending = append(r.pending, '&', first)
+		return nil
+	}
+	ref := []byte{'&', '#'}
+	for len(ref) <= 20 {
+		b, readErr := r.reader.ReadByte()
+		if readErr != nil {
+			if readErr == io.EOF { r.pending = append(r.pending, ref...); return nil }
+			return readErr
+		}
+		ref = append(ref, b)
+		if b != ';' { continue }
+		body := string(ref[2:len(ref)-1])
+		base := 10
+		if len(body) > 0 && (body[0] == 'x' || body[0] == 'X') { base, body = 16, body[1:] }
+		if body != "" {
+			if value, parseErr := strconv.ParseUint(body, base, 32); parseErr == nil {
+				if value > 0x10FFFF || !isValidXML10String(string(rune(value))) {
+					return fmt.Errorf("invalid XML character reference %q", string(ref))
+				}
+			}
+		}
+		r.pending = append(r.pending, ref...)
+		return nil
+	}
+	return fmt.Errorf("XML numeric character reference exceeds supported length")
+}
+
 func (r *xmlNumericReferenceReader) Read(p []byte) (int, error) {
 	if len(p) == 0 { return 0, nil }
 	for len(r.pending) < len(p) && r.err == nil {
 		b, err := r.reader.ReadByte()
 		if err != nil { r.err = err; break }
-		r.pending = append(r.pending, b)
-		if b != '&' { continue }
-		next, err := r.reader.ReadByte()
-		if err != nil { r.err = err; break }
-		r.pending = append(r.pending, next)
-		if next != '#' { continue }
-		start := len(r.pending)-2
-		for len(r.pending)-start < 24 {
-			v, readErr := r.reader.ReadByte()
-			if readErr != nil { r.err = readErr; break }
-			r.pending = append(r.pending, v)
-			if v == ';' {
-				body := string(r.pending[start+2:len(r.pending)-1])
-				base := 10
-				if len(body) > 0 && (body[0] == 'x' || body[0] == 'X') { base, body = 16, body[1:] }
-				if body != "" {
-					if value, parseErr := strconv.ParseUint(body, base, 32); parseErr == nil {
-						if value > 0x10FFFF || !isValidXML10String(string(rune(value))) {
-							r.err = fmt.Errorf("invalid XML character reference %q", string(r.pending[start:]))
-						}
-					}
-				}
-				break
-			}
+		if b == '&' {
+			if err := r.readReference(); err != nil { r.err = err }
+		} else {
+			r.pending = append(r.pending, b)
 		}
 	}
 	n := copy(p, r.pending)

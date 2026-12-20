@@ -1,12 +1,14 @@
 package svg2image
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
 	"image"
 	"image/color"
+	"io"
 	"strconv"
 	"strings"
 	"testing"
@@ -1720,5 +1722,35 @@ func TestParseSVGAcceptsValidXMLNumericCharacterReferences(t *testing.T) {
 		root, err := parseSVG(strings.NewReader(tc.source))
 		if err != nil { t.Fatalf("parseSVG(%q) error = %v", tc.source, err) }
 		if got := root.attrs["id"]; got != tc.want { t.Errorf("id = %q, want %q", got, tc.want) }
+	}
+}
+
+
+func TestXMLNumericReferenceReaderHandlesChunkBoundaries(t *testing.T) {
+	input := strings.Repeat("x", 4095) + `&#x1F600;` + strings.Repeat("y", 4095)
+	reader := &xmlNumericReferenceReader{reader: bufio.NewReader(strings.NewReader(input))}
+	var got strings.Builder
+	buf := make([]byte, 7)
+	for {
+		n, err := reader.Read(buf)
+		got.Write(buf[:n])
+		if err != nil {
+			if err != io.EOF { t.Fatalf("Read() error = %v", err) }
+			break
+		}
+	}
+	if got.String() != input { t.Fatal("reader changed valid input across chunk boundaries") }
+}
+
+func TestXMLNumericReferenceReaderRejectsSurrogateAcrossChunkBoundaries(t *testing.T) {
+	input := strings.Repeat("x", 4095) + `&#xD800;`
+	reader := &xmlNumericReferenceReader{reader: bufio.NewReader(strings.NewReader(input))}
+	buf := make([]byte, 31)
+	for {
+		_, err := reader.Read(buf)
+		if err != nil {
+			if !strings.Contains(err.Error(), "invalid XML character reference") { t.Fatalf("Read() error = %v", err) }
+			return
+		}
 	}
 }
