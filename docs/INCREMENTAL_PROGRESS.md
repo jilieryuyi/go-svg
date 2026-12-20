@@ -4305,3 +4305,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** authored only; gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. No conformance percentage change.
 
 - Follow-up parser-table correction: `2 -3` is syntactically a valid number-optional-number pair separated by XML whitespace; its negative second component must trigger the default fallback, not a syntax error. The test now asserts that behavior.
+
+
+## L2298 — Restore SVG 1.1 kernelUnitLength error semantics (2026-12-20)
+
+- Correction to L2297: the project `SVG11_CONFORMANCE_LEDGER.md` explicitly fixes SVG 1.1 Second Edition as its normative baseline. SVG 1.1 §15.13 and §15.14 state that a negative or zero `kernelUnitLength` value is an error. The current CSSWG Filter Effects editor's draft has different default-fallback wording; that is a separate profile difference, not the project's selected baseline.
+- Restored `parseConvolveKernelUnitLength` to the SVG 1.1 positive-value validation path (`parseFilterDeviation` plus `x > 0` and `y > 0` checks); removed the draft-only signed-number parser.
+- Restored parser regressions asserting that zero and negative values, including either axis of a pair, are rejected under the declared SVG 1.1 target.
+- Updated the gap matrix to explicitly distinguish the SVG 1.1 baseline from the current editor's draft. L2297's draft-fallback implementation note is superseded by this correction.
+- Sources: https://www.w3.org/TR/SVG11/filters.html and https://drafts.csswg.org/filter-effects-1/#element-attrdef-feconvolvematrix-kernelunitlength.
+- **Status:** source/tests/docs authored; gofmt, compile, focused/full tests, vet, race, and independent renderer comparisons remain unverified.

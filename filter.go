@@ -3667,51 +3667,11 @@ func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error
 	if strings.TrimSpace(raw) == "" {
 		return 0, 0, true, fmt.Errorf("invalid SVG feConvolveMatrix kernelUnitLength")
 	}
-	x, y, err := parseConvolveKernelUnitLengthNumbers(raw)
-	if err != nil {
+	x, y, err := parseFilterDeviation(raw)
+	if err != nil || x <= 0 || y <= 0 {
 		return 0, 0, true, fmt.Errorf("invalid SVG feConvolveMatrix kernelUnitLength")
 	}
-	// The specification treats a zero or negative component as the default
-	// kernelUnitLength, rather than as a fatal filter parsing error.
-	if x <= 0 || y <= 0 {
-		return 1, 1, false, nil
-	}
 	return x, y, true, nil
-}
-
-// parseConvolveKernelUnitLengthNumbers uses the SVG number-optional-number
-// grammar while preserving signed values for the specified default fallback.
-func parseConvolveKernelUnitLengthNumbers(raw string) (float64, float64, error) {
-	i := skipSVGWhitespace(raw, 0)
-	if i == len(raw) {
-		return 0, 0, fmt.Errorf("empty kernelUnitLength")
-	}
-	x, next, err := parseSVGNumberAt(raw, i)
-	if err != nil {
-		return 0, 0, err
-	}
-	i = next
-	whitespaceStart := i
-	i = skipSVGWhitespace(raw, i)
-	hasWhitespace := i > whitespaceStart
-	if i == len(raw) {
-		return x, x, nil
-	}
-	if raw[i] == ',' {
-		i++
-		i = skipSVGWhitespace(raw, i)
-	} else if !hasWhitespace {
-		return 0, 0, fmt.Errorf("invalid kernelUnitLength separator")
-	}
-	y, next, err := parseSVGNumberAt(raw, i)
-	if err != nil {
-		return 0, 0, err
-	}
-	i = skipSVGWhitespace(raw, next)
-	if i != len(raw) {
-		return 0, 0, fmt.Errorf("trailing kernelUnitLength data")
-	}
-	return x, y, nil
 }
 
 // mirrorConvolveIndex extends an axis using the SVG 2 edge-inclusive
