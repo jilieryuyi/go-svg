@@ -969,3 +969,14 @@
 - Exact-head CI #18576 for `d62307b` is queued/pending. This is a fixture correction only; it is not yet validated by CI.
 - Other failures from #18575 remain open, including BackgroundAlpha budget/output behavior, nested feImage/Pattern backdrop isolation, compositing/region pixels, and broader filter regressions. No normative clause or coverage percentage is advanced.
 - Next: verify #18576's targeted cleanup test and full Test/Vet results; only then adjust the remaining budget thresholds from observed allocation lifetimes.
+
+
+## L2471 — Exact-main Run #18582 failure triage and next recovery gate (2026-12-21)
+
+- Exact tested HEAD: `d11e20351a79dcdb0d6bed3ffc4ae32c0a849cfd`; Actions Run #18582 (ID `50662984723`).
+- Result: `go test ./...` **FAIL**; `go vet ./...` **PASS**. The Test log contains 3,570 `--- FAIL:` records, including nested subtests; this is a log-record count, not a count of unique defects or SVG clauses.
+- The first reproducible failure group remains BackgroundAlpha/Filter: allocation-failure tests unexpectedly return nil, repeated BackgroundAlpha composites produce alpha 0 instead of expected values, and failed Filter retries do not publish output. The same run also reproduces independent background region/compositing, nested `feImage`/Pattern scope, ClipPath, Marker, geometry and Use/viewport failures.
+- The exact HEAD code change in `d11e203` is limited to `filter.go`: an omitted `in2` on `feBlend`, `feComposite`, and `feDisplacementMap` is represented as the built-in `SourceGraphic` dependency rather than the preceding primitive result. This commit's exact-head CI still fails; the change is not accepted as verified.
+- Do not change expected pixels or temporary-pixel thresholds to make the suite green. First isolate `TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure` and `TestFilterGraphReusesBackgroundAlphaWithinTemporaryPixelBudget` against the active invocation lookup, dependency/liveness plan and allocation ownership. Keep all related tests in `background_test.go` and implementation in the existing filter/background files.
+- **Status:** CI-0 complete; CI-1 (green full-suite baseline) remains blocked; Background/Filter and other conformance groups remain open. No SVG 1.1/SVG 2 clause acceptance or protocol coverage percentage is advanced.
+- **Next:** reproduce the first BackgroundAlpha allocation failure with a minimal exact-path trace; correct only a demonstrated production or fixture root cause; run focused tests, then full Test/Vet on the new exact `main` HEAD. CI failure does not stop the next development increment.
