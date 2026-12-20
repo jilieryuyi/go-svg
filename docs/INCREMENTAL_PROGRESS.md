@@ -732,3 +732,12 @@
 - 修复提交：`9c7b86c205eebd3cf9d9fdcd9bde9c5ea73f4b7e`。等待该精确 HEAD 的 CI 验证。
 - Run #18447 还记录了广泛的独立失败簇，包括 Background/ClipPath/Filter/Gradient、CSS custom properties/transform、geometry、SVG conditional processing、gzip/zlib 输入及 Use/Pattern/viewport 互操作。除上述确定的 panic 夹具外，本轮不推测共同根因、不把失败断言改成宽松通过。
 - **状态：** 第二处测试夹具 panic 已修复，待新 HEAD Test/Vet；P0 仍未关闭。SVG 1.1 / SVG 2 验证覆盖率不增加。
+
+
+## 2026-12-20 — ClipPath clone exact-HEAD CI checkpoint
+
+- Current `main` HEAD at inspection: `3296276f0f96554da7b09b6d01ebc5f8c49e205d`; the latest branch listing contains only `main`.
+- `clipGeometryNode` now preserves the cloned SVG node's namespace identity, foreign-namespace state, XML Base strings, text flags, and parent ancestry. The compile correction for the XML Base field types is in `9e6609b`; grouped clone-context regression coverage is in the existing `clip_test.go` at `3296276`.
+- Run #18500 (`1e88b35`) failed Test and Vet due the prior incorrect base-URI field types. Run #18501 (`9e6609b`) was still running its Test step at the latest poll. Run #18504 targets the current exact HEAD (`3296276`) but is pending with no jobs assigned.
+- A pending run is not a pass. No local Go toolchain is available through the current GitHub action path, so no local test/vet result is claimed. SVG protocol acceptance and verified coverage percentages remain unchanged.
+- Next: inspect exact-head #18504 and predecessor #18501; repair any newly demonstrated CI failure and continue the next independently reproducible conformance gap. Keep ClipPath regressions consolidated in `clip_test.go`.
