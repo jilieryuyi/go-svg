@@ -434,3 +434,11 @@ Last updated: 2026-12-20
 - Commits: `0be6565` (case matrix) and `ef4b4e6` (correct Go string escapes for XML whitespace cases).
 - **Validation:** authored and source-reviewed only. No gofmt, compile, focused/full test, vet, race, or independent renderer result is available yet. Exact-main Actions run after the prior CI repair has not produced a job; do not count these cases as passing or increase protocol acceptance.
 - **Next:** obtain an exact-head CI runner. Once green, add render-level sampling comparisons for non-uniform `kernelUnitLength` under translated/scaled target transforms, and compare against a reference renderer. Preserve SVG 1.1 semantics; do not import SVG 2-only `mirror` edgeMode into the SVG 1.1 acceptance denominator.
+
+
+## 2026-12-20 — L2274 non-uniform transformed kernelUnitLength render regression
+
+- Added `TestSVGConvolveKernelUnitLengthUsesNonUniformTargetScale` to the existing `filter_test.go` (no new test file). The public `Render` regression applies a target transform of `scale(2 3)`, uses `primitiveUnits="userSpaceOnUse"` and `kernelUnitLength="1 2"`, then checks that a bottom-right kernel tap at output (2,3) samples the source at device pixel (4,9). This distinguishes the intended transformed dx/dy offsets from equal-axis spacing and accidental double application of the target transform.
+- Commit: `991e040084e190a8d44363f657eec9d04ca8f5e5`.
+- **Validation:** test authored and committed; gofmt, compile, focused/full tests, vet, race and reference-renderer comparison remain 0% until an Actions runner reports results. Existing queued/pending runs were cancelled before executing jobs; no passing signal is available.
+- **Next:** recover a runner-backed CI result for the exact latest main SHA. If green, add rotated/sheared and objectBoundingBox non-uniform cases only where supported semantics are unambiguous; compare sampling against a browser/reference renderer. If CI fails, fix the reproduced first failure before adding more cases.
