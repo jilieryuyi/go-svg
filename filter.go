@@ -1671,6 +1671,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// preceding primitive result, or SourceGraphic for the first one.
 		return invocation.current,nil
 	}
+	// Filter Effects defines the omitted secondary input of feBlend,
+	// feComposite and feDisplacementMap as SourceGraphic. Keep this distinct
+	// from the primary input's CURRENT default.
+	lookupSecondaryInput := func(raw string) (*image.RGBA, error) {
+		if strings.TrimSpace(raw) == "" {
+			return lookup("SourceGraphic")
+		}
+		return lookup(raw)
+	}
 	executionPrimitiveIndex := 0
 	for _,p:=range filter.children {
 		if p.name=="title"||p.name=="desc"||p.name=="metadata"{continue}
@@ -1894,12 +1903,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := svgFilterRasterTileInputRegion(invocation.context, p.attrs["in"], invocation.currentRegion, region, invocation.resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := invocation.current
-			if err != nil { return err }
-			if strings.TrimSpace(p.attrs["in2"]) != "" {
-				in2, err = lookup(p.attrs["in2"])
-				if err != nil { return err }
-			}
+			in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
+			if inputErr != nil { return inputErr }
 			scale, xChannel, yChannel, e := parseDisplacementMap(p, invocation.context.rasterBounds())
 			if e != nil { return e }
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
@@ -2205,12 +2210,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := invocation.current
-			if err != nil { return err }
-			if strings.TrimSpace(p.attrs["in2"]) != "" {
-				in2, err = lookup(p.attrs["in2"])
-				if err != nil { return err }
-			}
+			in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
+			if inputErr != nil { return inputErr }
 			mode, e := parseFilterEnumAttribute(p,"mode","normal")
 			if e != nil { return e }
 			if mode != "normal" && mode != "multiply" && mode != "screen" && mode != "darken" && mode != "lighten" &&
@@ -2247,12 +2248,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := invocation.current
-			if err != nil { return err }
-			if strings.TrimSpace(p.attrs["in2"]) != "" {
-				in2, err = lookup(p.attrs["in2"])
-				if err != nil { return err }
-			}
+			in2, inputErr := lookupSecondaryInput(p.attrs["in2"])
+			if inputErr != nil { return inputErr }
 			opRaw,opSpecified:=p.attrs["operator"];op:=strings.TrimSpace(opRaw);if !opSpecified{op="over"}else if op==""{return fmt.Errorf("invalid empty SVG feComposite operator")}
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="lighter"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
