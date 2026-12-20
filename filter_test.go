@@ -1441,10 +1441,25 @@ func TestConvolveMatrixPreserveAlphaUnpremultipliesBeforeConvolution(t *testing.
 	src := image.NewRGBA(bounds)
 	src.SetRGBA(0, 0, color.RGBA{R: 64, A: 128})
 	src.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
-	dst := image.NewRGBA(bounds)
-	convolveMatrixRGBA(dst, src, []float64{0.5, 0.5}, 2, 1, 1, 0, 0, 0, "duplicate", true)
-	if got := dst.RGBAAt(0, 0); got.R != 96 || got.A != 128 {
-		t.Fatalf("preserveAlpha convolution pixel = %#v, want premultiplied red=96 alpha=128", got)
+	for _, tc := range []struct {
+		name string
+		render func(*image.RGBA, *image.RGBA)
+	}{
+		{name: "pixel-grid", render: func(dst, src *image.RGBA) {
+			convolveMatrixRGBA(dst, src, []float64{0.5, 0.5}, 2, 1, 1, 0, 0, 0, "duplicate", true)
+		}},
+		{name: "kernel-unit-length", render: func(dst, src *image.RGBA) {
+			convolveMatrixRGBAWithUnitLength(dst, src, []float64{0.5, 0.5}, 2, 1, 1, 0, 0, 0, "duplicate", true,
+				matrix{a: 1, d: 1}, matrix{a: 0, d: 0})
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			tc.render(dst, src)
+			if got := dst.RGBAAt(0, 0); got.R != 96 || got.A != 128 {
+				t.Fatalf("preserveAlpha convolution pixel = %#v, want premultiplied red=96 alpha=128", got)
+			}
+		})
 	}
 }
 
