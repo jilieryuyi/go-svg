@@ -570,7 +570,14 @@
 
 ## L2374 — feConvolveMatrix order grammar and edition handling
 
-- SVG 2 `order` values now truncate toward zero; SVG 1.1 remains integer-only. The optional second number accepts adjacent signed form (e.g. `3+2`).
+- SVG 2 `order` values now truncate toward zero; SVG 1.1 remains integer-only. The optional second number still requires comma-wsp; adjacent signed form (e.g. `3+2`) is rejected.
 - The per-axis 1–9 restriction was removed. A 10×1 matrix is accepted within the existing 81-entry safety cap.
 - The 81-entry cap and ±16 coefficient cap remain implementation restrictions, not normative SVG maxima; track them as partial coverage/resource-policy gaps.
 - Source and grouped tests committed; exact-head runtime/CI remains pending.
+
+
+## L2375 — Corrected order separator rule
+
+- Confirmed SVG number-optional-number requires comma-wsp between values. The erroneous L2374 acceptance of adjacent signed order tokens was reverted and regression coverage added.
+- SVG 2 fractional truncation and SVG 1.1 integer-only behavior remain.
+- Exact-head CI pending.

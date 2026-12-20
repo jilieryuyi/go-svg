@@ -1540,10 +1540,11 @@ func TestConvolveMatrixNumberListsRequireCommaWsp(t *testing.T) {
 		attrs map[string]string
 	}{
 		{name: "kernel-sign-without-comma-wsp", attrs: map[string]string{"order": "2", "kernelMatrix": "1-1 1 1"}},
+		{name: "order-sign-without-comma-wsp", attrs: map[string]string{"order": "3+2", "kernelMatrix": "1 1 1 1 1 1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err == nil {
-				t.Fatal("kernelMatrix values separated only by a sign must be rejected")
+				t.Fatal("number-list values separated only by a sign must be rejected")
 			}
 		})
 	}
@@ -1573,7 +1574,6 @@ func TestConvolveMatrixOrderSVG2TruncatesAndSVG11RequiresIntegers(t *testing.T) 
 	}{
 		{name: "single fractional value", order: "2.9", columns: 2, rows: 2},
 		{name: "two fractional values", order: "2.9 1.8", columns: 2, rows: 1},
-		{name: "fractional adjacent signed values", order: "2.9+1.8", columns: 2, rows: 1},
 		{name: "scientific notation", order: "2e0", columns: 2, rows: 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

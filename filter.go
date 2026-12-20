@@ -3671,8 +3671,8 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 			for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 				offset++
 			}
-		} else if offset == separatorStart && offset < len(raw) &&
-			(raw[offset] != '+' && raw[offset] != '-') {
+		} else if offset == separatorStart {
+			// number-optional-number still requires comma-wsp between values.
 			return invalid()
 		}
 		y, end, err := parseDimension(offset)
@@ -3693,9 +3693,8 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 	if raw == "" {
 		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix")
 	}
-	// SVG number lists may omit comma-wsp when the next number starts with
-	// a sign. Parse each number lexically instead of using Fields, so values
-	// such as "1-1" and "1e-2+3" are split without confusing exponent signs.
+	// SVG number-list entries require comma-wsp separators. Parse each number
+	// lexically instead of using Fields so exponent signs stay within a number.
 	kernel := make([]float64, 0, columns*rows)
 	for offset := 0; offset < len(raw); {
 		for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {

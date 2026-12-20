@@ -60,7 +60,14 @@
 
 ## L2374 — feConvolveMatrix order parsing gap
 
-- Fixed SVG 2 fractional `order` truncation and `<number-optional-number>` adjacent signed token parsing; SVG 1.1 keeps integer-only validation.
+- Fixed SVG 2 fractional `order` truncation while retaining the required `comma-wsp` separator between optional order dimensions; SVG 1.1 keeps integer-only validation.
 - Removed the arbitrary 9-per-axis cap; 10×1 is accepted within the existing 81-coefficient safety budget.
 - Remaining limitation: 81-coefficient total cap and absolute kernel coefficient cap are implementation resource restrictions, not normative SVG order/value limits. Keep this clause partially covered until resource budgets are made proportional to actual renderer budgets or explicitly surfaced as implementation limits.
 - Verification: source/test changes committed; exact-head CI pending.
+
+
+## L2375 — order separator grammar correction
+
+- SVG 1.1 basic data types define `number-optional-number` as `number` or `number comma-wsp number`; no-separator signed adjacency is not valid. Reverted L2374's erroneous acceptance of `3+2` and added a regression.
+- SVG 2 fractional truncation remains; SVG 1.1 integer-only handling remains.
+- Exact-head CI pending.

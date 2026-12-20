@@ -481,7 +481,14 @@
 ## L2374 — feConvolveMatrix order grammar and SVG edition handling (2026-12-20)
 
 - Corrected `order` parsing to use the SVG number grammar rather than an integer-only scanner. SVG 2 values are truncated toward zero before positive-integer validation; SVG 1.1 continues to reject fractional order values.
-- Implemented the `<number-optional-number>` form so a second signed number may immediately follow the first (for example `3+2`), while still requiring explicit separators for `kernelMatrix` list entries.
+- Preserved the required `comma-wsp` separator between the two `order` numbers; adjacent signed forms such as `3+2` are rejected. `kernelMatrix` list entries likewise require comma-wsp.
 - Removed the arbitrary per-axis 1–9 parser restriction. Non-square kernels such as 10×1 are accepted within the existing 81-coefficient implementation safety budget; larger kernels remain an explicit resource limit, not a protocol-defined maximum.
-- Added grouped `filter_test.go` regressions for fractional truncation, scientific notation, adjacent signed order values, SVG 1.1 strictness, and a 10×1 kernel. Runtime and exact-HEAD CI are pending.
+- Added grouped `filter_test.go` regressions for fractional truncation, scientific notation, separator rejection, SVG 1.1 strictness, and a 10×1 kernel. Runtime and exact-HEAD CI are pending.
 - **Status:** source and tests committed; not runtime-verified. The 81-coefficient cap and kernel coefficient magnitude cap remain documented implementation limitations for a later resource-budget redesign.
+
+
+## L2375 — Correct number-optional-number separator rule (2026-12-20)
+
+- Corrected L2374 after checking the SVG 1.1 basic data-type grammar: `number-optional-number` is `number` or `number comma-wsp number`; a sign alone is not a separator. The earlier L2374 adjacent-signed acceptance was incorrect and has been reverted.
+- Kept SVG 2 fractional truncation and SVG 1.1 integer-only handling. Added an explicit regression rejecting `order="3+2"`; kernelMatrix list entries also continue to require comma-wsp.
+- Runtime/CI remain pending; no protocol coverage is accepted until exact-head tests pass.
