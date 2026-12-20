@@ -625,3 +625,12 @@ Last updated: 2026-12-20
 - This complements the low-level channel-value test by covering the SVG parsing, filter execution, and public render path. RGB values are intentionally not asserted because filter color-interpolation space affects color channels; this regression isolates the normative alpha rule.
 - **Status:** test authored and committed; not yet executed. CI is currently queued on GitHub. No protocol acceptance percentage is advanced.
 - **Next:** run the exact-head CI, correct any fixture or implementation failures, then add KUL-path coverage for the same alpha-bias behavior and continue independent-renderer comparisons.
+
+
+## L2293 — KUL alpha-bias public-render coverage (2026-12-20)
+
+- Extended the existing grouped alpha-bias public-render regression in `filter_test.go` to exercise both the direct convolution path and explicit `kernelUnitLength="1"` lattice path.
+- At source opacities 0.25, 0.5, and 0.75, both paths assert ordinary convolved alpha is 64 for bias 0.25; both preserveAlpha variants assert the original source alpha is retained.
+- Kept tests in the existing filter test file; no new files. No production implementation changed because both paths converge on the same corrected pixel writer.
+- **Status:** regression matrix authored and committed; execution remains blocked by GitHub Actions queue (the prior exact-head run had a queued job and no runner logs). No protocol acceptance percentage is advanced.
+- **Next:** obtain a runner-backed execution for the complete matrix, then compare KUL sampling and alpha output against an independent renderer and proceed with remaining SVG 1.1/2 filter clauses.

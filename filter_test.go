@@ -56094,12 +56094,14 @@ func TestSVGFilterConvolveMatrixAlphaBiasIndependentOfSourceAlpha(t *testing.T) 
 			}
 			baseline := render("")
 			if baseline.A == 0 { t.Fatal("baseline source unexpectedly transparent") }
-			for _, tc := range []struct { name, preserve string; wantAlpha uint8 }{
-				{name: "convolved-alpha", preserve: "", wantAlpha: 64},
-				{name: "preserved-alpha", preserve: ` preserveAlpha="true"`, wantAlpha: baseline.A},
+			for _, tc := range []struct { name, preserve, unit string; wantAlpha uint8 }{
+				{name: "convolved-alpha", wantAlpha: 64},
+					{name: "convolved-alpha-kul", unit: ` kernelUnitLength="1"`, wantAlpha: 64},
+					{name: "preserved-alpha", preserve: ` preserveAlpha="true"`, wantAlpha: baseline.A},
+					{name: "preserved-alpha-kul", preserve: ` preserveAlpha="true"`, unit: ` kernelUnitLength="1"`, wantAlpha: baseline.A},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
-					filter := `<feConvolveMatrix order="1" kernelMatrix="0" divisor="1" bias="0.25"` + tc.preserve + `/>`
+					filter := `<feConvolveMatrix order="1" kernelMatrix="0" divisor="1" bias="0.25"` + tc.preserve + tc.unit + `/>`
 					got := render(filter)
 					if got.A != tc.wantAlpha {
 						t.Fatalf("filtered alpha at source opacity %s = %d, want %d (source alpha %d)", opacity, got.A, tc.wantAlpha, baseline.A)
