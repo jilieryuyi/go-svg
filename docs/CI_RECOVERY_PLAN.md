@@ -92,3 +92,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Do not claim 100% SVG protocol coverage until the normative inventory,
   implementation, positive/negative tests, resource boundaries, execution and
   independent-renderer evidence all satisfy the documented acceptance policy.
+
+
+## 2026-12-20 — CI 并发配置与实际文件不一致修正
+
+- 复查发现 .github/workflows/go.yml 仍为 cancel-in-progress: false，与本计划历史 L2291 的变更记录不一致。已在 7fcf4e3 将其改为 true，使新的 main 验证运行可替代同组陈旧运行。
+- Test/Vet 命令、触发条件、权限、超时和诊断 artifact 均未改变；不跳过测试，也不改变验收门槛。
+- 状态：配置修正已提交，CI 调度效果待精确 HEAD Actions 证据确认。
