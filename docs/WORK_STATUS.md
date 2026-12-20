@@ -409,3 +409,10 @@ Last updated: 2026-12-20
 - Kept all tests in existing `filter_test.go`; no new test file was introduced. Gradient now uses shared engine/filter helper implementations rather than duplicate definitions.
 - Changes are committed on `main`; latest Actions execution remains pending with no job exposed. No successful `go test` or `go vet` result is claimed.
 - **Next:** inspect exact-head CI, resolve any remaining compile/runtime failures, and then continue Filter Effects normative coverage with executed test evidence.
+
+
+## 2026-12-20 — L2236 render-scope and reverse-filter helper repair
+
+- Fixed additional errors identified by intermediate CI run #17962: Mask raster-bound variable shadowing, the out-of-scope `containerStyle` reference in `renderNode`, and invalid context references in the lightweight reverse-filter dependency helper.
+- The helper now computes only local bounds it can prove and requests conservative fallback for `feTile`/wrapped blur when full producer regions are unavailable. Existing tests stay in `filter_test.go`; no new file.
+- Latest source head `92988f6` is pending Actions run #17968 with no job exposed. No test/vet success is reported.

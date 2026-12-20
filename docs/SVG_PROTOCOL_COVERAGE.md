@@ -16026,3 +16026,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - All edits were committed directly to `main`; the latest Actions run has not yet exposed a runnable job. No successful Test/Vet evidence is available.
 - **Classification:** source repair committed, runtime-unverified. No clause acceptance or SVG coverage percentage changes. Keep the denominator and secure-profile exclusions unchanged until executed evidence and normative review are complete.
 - **Next:** verify exact-head CI, then resume the clause-by-clause protocol audit with grouped module tests and independent renderer/WPT comparison.
+
+
+## 2026-12-20 — Mask and filter dependency-analysis repair
+
+- The follow-up CI attempt on intermediate commit `97e8082` was superseded before validation. Its diagnostics identified a Mask raster-bound variable collision, an out-of-scope group style reference, and a malformed reverse-filter-region helper.
+- Fixed the Mask raster-bound local and restored computed style/x-height resolution in `renderNode`. Replaced the helper's copied, context-dependent logic with a bounded analysis-only propagation path; full-region `feTile`/wrapped-blur dependencies conservatively return unsupported/fallback.
+- Latest source head `92988f6` is awaiting Actions execution. No successful test/vet evidence is available and no SVG coverage percentage or clause acceptance changes.
+- **Next:** verify the exact source head with CI, then resume clause-level work only after the compile/test baseline is restored.

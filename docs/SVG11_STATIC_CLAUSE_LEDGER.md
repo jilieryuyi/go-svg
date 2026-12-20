@@ -5217,3 +5217,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Fixed the concrete source blockers directly on `main`: corrected CSS selector destructuring and helper spelling; separated the CSS length dimension enum from the resolver function; removed the duplicate parser and invalid field; removed the unused local; renamed Filter's byte whitespace helper; reused shared color-conversion and CSS cascade functions in Gradient; corrected the test closure and gave the distinct data-URI test a unique name.
 - Latest exact-head Actions run is pending without exposed jobs. The source repair is not yet test-verified; no conformance clause or coverage percentage is promoted.
 - **Next:** inspect the latest Test/Vet logs once a runner is assigned, fix only reproduced issues, and then run focused CSS/Filter tests plus full tests, vet, race/resource checks and independent renderer comparisons.
+
+
+## L2259 — Mask and reverse-filter dependency repair (2026-12-20)
+
+- Run #17962 was an intermediate engine-only snapshot; its diagnostics additionally exposed a Mask raster-bound name collision, missing `containerStyle` in `renderNode`, and a malformed reverse-filter helper with out-of-scope filter-region variables.
+- Repaired the Mask raster-bound variable, resolved group style/x-height within `renderNode`, and replaced the helper with conservative local-bound propagation. Full-region `feTile` and wrapped-blur inputs correctly request fallback when the simplified helper lacks the resolved producer/filter region.
+- Existing regression tests remain grouped in `filter_test.go`; no new test file. Latest source head `92988f6` has run #17968 pending without an exposed job. No green CI result is claimed.
+- **Next:** validate exact-head Test/Vet, then continue Filter Effects conformance work with executed evidence.

@@ -4034,3 +4034,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Exact-head CI for the latest test-file commit is queued/pending with no job exposed yet. No green test or vet result exists.
 - **Status:** CI defects patched; execution and conformance acceptance remain unverified. Do not advance protocol coverage percentages.
 - **Next:** inspect the exact-head runner logs, repair any remaining compiler/runtime defects, then execute CSS selector/math and Filter test groups, `go test ./...`, `go vet ./...`, race/resource checks, and independent-renderer comparisons.
+
+
+## 2026-12-20 — L2260 render-scope and filter-region repair checkpoint
+
+- Run #17962 executed against an intermediate engine-only commit and reported further source errors: a Mask `bounds` name collision, missing `containerStyle` in the outer `renderNode` scope, and a malformed lightweight reverse-filter helper that referenced variables available only to the richer clipped helper.
+- Fixed the Mask raster rectangle naming, resolved the group computed style/x-height in the correct scope, and rewrote the lightweight helper to propagate only provably local bounds. `feTile` and wrapped blur conservatively request fallback when the complete input region is unavailable.
+- Existing grouped tests are retained; no additional test file was created. Latest complete source commit `92988f6` has Actions run #17968 pending without a job exposed.
+- No successful build/test/vet result is available; protocol acceptance and coverage percentage remain unchanged.
+- **Next:** inspect exact-head CI diagnostics, then run focused Mask/Filter/CSS and full repository checks before adding more source-only tests.
