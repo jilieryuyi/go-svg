@@ -1673,6 +1673,35 @@ func TestParseSVGSupportsUTF16ByteOrderMarks(t *testing.T) {
 	}
 }
 
+// TestParseSVGSupportsUTF16DeclarationSignatureWithoutBOM covers the XML
+// Appendix F byte signatures when the XML declaration itself identifies UTF-16.
+func TestParseSVGSupportsUTF16DeclarationSignatureWithoutBOM(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		order binary.ByteOrder
+	}{
+		{name: "big endian", order: binary.BigEndian},
+		{name: "little endian", order: binary.LittleEndian},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []rune(`<?xml version="1.0" encoding="UTF-16"?><svg title="雪😀"/>`)
+			var data []byte
+			for _, r := range source {
+				for _, unit := range utf16.Encode([]rune{r}) {
+					var pair [2]byte
+					tc.order.PutUint16(pair[:], unit)
+					data = append(data, pair[:]...)
+				}
+			}
+			root, err := parseSVG(bytes.NewReader(data))
+			if err != nil { t.Fatalf("parseSVG(UTF-16 signature) error = %v", err) }
+			if got, want := root.attrs["title"], "雪😀"; got != want {
+				t.Fatalf("title = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
 // TestParseSVGRejectsMalformedUTF16AndEncodingMismatch ensures malformed
 // code-unit sequences and contradictory declarations fail closed.
 func TestParseSVGRejectsMalformedUTF16AndEncodingMismatch(t *testing.T) {

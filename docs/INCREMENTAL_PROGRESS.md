@@ -908,3 +908,11 @@
 - Restricted the pre-decoder validator to lowercase `x`, preserving case-insensitive hexadecimal digits. Added uppercase-prefix rejection cases to the existing grouped `xml_test.go` invalid-character-reference matrix; no new test file.
 - **Status:** source and regression committed on `main`; exact-HEAD CI, formatting, focused/full tests, Vet and independent parser comparison are pending. No SVG protocol coverage percentage is advanced.
 - **Next:** inspect the exact-HEAD Actions result, fix any reproduced diagnostics without weakening assertions, then continue the XML 1.0 namespace/encoding/DTD boundary audit and broader SVG clause work.
+
+
+## L2461 — Verify UTF-16 XML declaration signature detection without BOM (2026-12-21)
+
+- Added grouped big-endian and little-endian UTF-16 fixtures without a BOM, using the XML declaration byte signatures from XML 1.0 Appendix F.
+- The fixtures include non-ASCII BMP and supplementary-plane attribute data, proving the signature-selected decoder preserves Unicode scalar values.
+- Tests are grouped in the existing `xml_test.go`; no new file and no runtime behavior change.
+- **Status:** regression authored and committed on `main`; focused/full tests, Vet and exact-HEAD CI pending. This closes only the tested signature path after execution; no global SVG coverage percentage is advanced.

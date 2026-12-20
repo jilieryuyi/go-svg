@@ -5408,3 +5408,9 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - XML 1.0 Fifth Edition §4.1 production [66] permits the hexadecimal prefix `&#x` with lowercase literal x; the hexadecimal digits themselves remain case-insensitive.
 - The streaming XML pre-validator now rejects `&#X...` rather than accepting an extension outside the XML grammar. Grouped regression coverage is in the existing `xml_test.go`.
 - Evidence state: **Authored — unverified** until exact-HEAD CI executes; this single lexical sub-rule does not close DOC-001/DOC-005 or advance global SVG coverage.
+
+
+## XML UTF-16 autodetection evidence addendum (2026-12-21; L2461)
+
+- Added no-BOM UTF-16BE and UTF-16LE XML-declaration signature fixtures with non-ASCII and supplementary-plane attribute content.
+- Existing parser signature detection is exercised through the public parser path; acceptance awaits focused and exact-HEAD CI execution. This is XML parser conformance evidence, not SVG rendering feature coverage.
