@@ -1070,3 +1070,11 @@
 - The same Run #18616 also exposed a substantive BackgroundAlpha/filterRes defect cluster: alpha-only lookups were allocating a raster-sized destination but copying directly from the device-space backdrop, bypassing the filterRes mapping. This produced incorrect alpha, missing budget failures, and downstream backdrop/region regressions.
 - Added `makeBackgroundAlphaRasterSurface`: it samples only the alpha channel through the invocation's `rasterToUser` mapping, reserves exactly one filterRes surface, validates the device bounds, and releases the reservation on invalid mappings. The BackgroundAlpha-only path now uses it; it does not allocate BackgroundImage as a side effect. Added one grouped regression in existing `filter_test.go` comparing alpha samples with the established bilinear resampler and checking exact budget release.
 - This is a targeted implementation correction, not a claim that all historical BackgroundAlpha failures are fixed. Re-run focused tests and exact-HEAD CI; then compare the remaining background diagnostics. Protocol coverage percentage remains unchanged until the complete clause ledger and independent renderer checks pass.
+
+
+## L2483 — Preserve per-commit CI validation on main (2026-12-21)
+
+- Run #18621 (`50691775903`) still targets exact HEAD `554c7695db0b591d12ff55968c2a9220a15ac0c1`, but remains queued with its only job not yet started. It is not a pass or failure.
+- The workflow previously grouped all pushes to the same branch and used `cancel-in-progress: true`; every subsequent main push could cancel the prior commit's Test/Vet evidence before it started.
+- Changed the concurrency group to include `github.sha` and disabled cancellation. Different commits now have independent concurrency groups, so a new main commit will not cancel the existing SHA's queued/running validation. This favors auditable per-commit evidence over silently discarding runs.
+- No SVG protocol clause or coverage percentage is advanced by this CI configuration change. Keep #18621 visible as queued and validate the new exact HEAD separately.
