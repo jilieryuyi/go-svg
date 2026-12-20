@@ -455,3 +455,10 @@
 - Consolidated Filter's SVG/XML whitespace trimming into trimSVGWhitespace; retained existing strict number parsing and applied the helper to the empty-value guards for stdDeviation, kernelUnitLength, divisor, and bias.
 - Added grouped tests to filter_test.go for XML-whitespace-only and NBSP-only values across all four attributes.
 - Status: authored, not executed; no coverage percentage or clause acceptance advanced.
+
+
+## L2363 — Filter Effects divisor edition compatibility (2026-12-20)
+
+- P3: made feConvolveMatrix explicit divisor=0 behavior edition-aware. SVG 1.1 continues to reject it; SVG 2 / Filter Effects Level 1 falls back to kernel sum or 1 when the sum is zero.
+- Propagated `budget.svgVersion` into filter validation and rendering; added grouped regression cases to filter_test.go.
+- Status: authored, not executed. CI queue remains pending; do not advance coverage until tests, vet and clause review pass.

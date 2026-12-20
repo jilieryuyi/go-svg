@@ -1577,8 +1577,12 @@ func TestConvolveMatrixZeroSumKernelDefaultsDivisorToOne(t *testing.T) {
 		t.Fatalf("default divisor = %v, want 1", divisor)
 	}
 	node.attrs["divisor"] = "0"
-	if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node); err == nil {
+	if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion11); err == nil {
 		t.Fatal("explicit divisor=0 must be rejected by SVG 1.1")
+	}
+	_, _, _, divisor, _, _, _, _, _, err = parseConvolveMatrix(node, SVGVersion2)
+	if err != nil || divisor != 1 {
+		t.Fatalf("SVG 2 explicit zero divisor = %v, err %v; want fallback 1 for zero-sum kernel", divisor, err)
 	}
 }
 
@@ -56484,5 +56488,17 @@ func TestFilterNumericAttributeEmptyWhitespaceUsesXMLGrammar(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+
+func TestConvolveMatrixZeroDivisorUsesEditionSpecificDefault(t *testing.T) {
+	node := &svgNode{attrs: map[string]string{"order": "2", "kernelMatrix": "2 3", "divisor": "0"}}
+	_, _, _, divisor, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion2)
+	if err != nil || divisor != 5 {
+		t.Fatalf("SVG 2 divisor = %v, err %v; want kernel sum 5", divisor, err)
+	}
+	if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion11); err == nil {
+		t.Fatal("SVG 1.1 explicit divisor=0 must be rejected")
 	}
 }

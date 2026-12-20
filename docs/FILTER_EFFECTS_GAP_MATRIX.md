@@ -27,3 +27,11 @@
 - Added one grouped test in filter_test.go: XML-whitespace-only and NBSP-only attribute values are rejected consistently across the four numeric attribute paths.
 - This is parser-boundary consistency hardening; the underlying numeric parsers already reject non-XML whitespace in non-empty tokens. No protocol coverage percentage advanced.
 - Source/test authored on main; gofmt, go test, go vet and exact-HEAD Actions execution remain unverified.
+
+
+## L2363 — feConvolveMatrix divisor zero edition dispatch (2026-12-20)
+
+- Corrected a real SVG edition mismatch: SVG 1.1 treats an explicitly specified zero divisor as an error, while Filter Effects Level 1 uses the computed default (kernel sum, or 1 when the sum is zero).
+- `parseConvolveMatrix` now accepts an optional SVGVersion (default SVG 2) and the filter validation/render path passes the render budget's selected version. SVG 1.1 rejection remains explicit.
+- Grouped parser regressions cover non-zero kernel sum, zero-sum fallback, and SVG 1.1 rejection in the existing filter_test.go.
+- Authored only; gofmt, go test, go vet and exact-HEAD Actions remain unverified. No protocol coverage percentage advanced.

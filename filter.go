@@ -1162,7 +1162,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feConvolveMatrix":
-			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(primitive); err != nil {
+			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(primitive, budget.svgVersion); err != nil {
 				return err
 			}
 			if _, _, _, err := parseConvolveKernelUnitLength(primitive); err != nil { return err }
@@ -2003,7 +2003,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feConvolveMatrix":
-			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p)
+			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p, budget.svgVersion)
 			if e != nil { return e }
 			// SVG defines the convolution with the kernel rotated 180 degrees
 			// relative to the input image. Keep parseConvolveMatrix's result in
@@ -3622,7 +3622,9 @@ func parseConvolveMatrixNumberAttribute(node *svgNode, key string, fallback floa
 	return parseConvolveMatrixNumber(raw, fallback)
 }
 
-func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
+func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int, int, float64, float64, int, int, string, bool, error) {
+	version := SVGVersion2
+	if len(versions) > 0 { version = versions[0] }
 	parseOrder := func() (int, int, error) {
 		raw, specified := node.attrs["order"]
 		if !specified { return 3, 3, nil }
@@ -3740,9 +3742,14 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 		return nil, 0, 0, 0, 0, 0, 0, "", false, err
 	}
 	if _, specified := node.attrs["divisor"]; specified && divisorValue == 0 {
-		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG 1.1 feConvolveMatrix divisor must not be zero")
+		if version == SVGVersion11 {
+			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG 1.1 feConvolveMatrix divisor must not be zero")
+		}
+		// Filter Effects Level 1 treats an explicit zero divisor as the
+		// computed default: the kernel sum, or one when that sum is zero.
+		divisorValue = sum
 	}
-	if _, specified := node.attrs["divisor"]; !specified && sum == 0 {
+	if divisorValue == 0 {
 		divisorValue = 1
 	}
 	divisor := divisorValue
