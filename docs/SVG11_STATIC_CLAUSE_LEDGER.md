@@ -5393,3 +5393,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Added `trimGradientSVGWhitespace` and applied it to gradient percentages, coordinate lengths, stop offsets, `gradientUnits`, and `spreadMethod` tokens. XML whitespace remains accepted; NBSP is retained and causes the relevant token to fall back as invalid.
 - Added one grouped regression test to the existing `gradient_test.go`; no new test file.
 - **Status:** source and regression authored; exact-HEAD CI, gofmt, full tests, Vet and independent renderer checks remain pending. No protocol coverage percentage is advanced until the test executes.
+
+
+## GRA-009 addendum — user-space Gradient numeric-token whitespace (2026-12-20)
+
+- `parseGradientLength` previously routed `userSpaceOnUse` coordinates through the generic `number` helper, whose Unicode-aware trimming accepted NBSP at token boundaries. This conflicts with SVG/XML numeric token whitespace.
+- Parsing now requires the full SVG number token and an explicit supported unit suffix; percentage parsing follows the same full-token rule. Finite checks are applied after unit conversion.
+- Grouped regression cases were added to `gradient_test.go` for NBSP prefix/suffix, NBSP before a unit, inter-token whitespace, valid XML whitespace, percentages, and absolute units.
+- **Evidence state:** implementation and tests authored; execution, Vet, exact-HEAD CI, normative clause review, and independent renderer comparison remain outstanding. GRA-009 is not accepted and no coverage percentage is advanced.

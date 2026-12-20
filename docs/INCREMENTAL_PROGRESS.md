@@ -311,3 +311,11 @@
 - Added nested-SVG viewport <use> coverage for same-document and external-resource XML Base identities in reference_test.go.
 - This checks inherited effective-base behavior through the nested viewport's actual reference consumer, beyond generic URI classification.
 - Test has not been executed locally; protocol coverage percentage and acceptance remain unchanged pending CI and independent checks.
+
+
+## L2357 — Gradient user-space numeric-token whitespace (2026-12-20)
+
+- Closed a source-level parser inconsistency in `gradient.go`: user-space Gradient lengths previously delegated to the generic CSS `number` helper, which strips Unicode whitespace. SVG numeric tokens must use XML whitespace only.
+- `parseGradientNumber` now validates the complete SVG numeric token; user-space absolute lengths parse the numeric prefix and accept only the supported explicit unit suffixes with finite conversion.
+- Added a grouped regression in the existing `gradient_test.go` for NBSP rejection and valid XML-whitespace/unit cases. No new test file.
+- Validation: authored only; exact-HEAD CI remains queued without an executable job. No local execution, Vet pass, or protocol coverage percentage is claimed.

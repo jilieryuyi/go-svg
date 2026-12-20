@@ -141,9 +141,20 @@ func parseGradientPercentageValue(raw string) (float64, bool) {
 }
 
 func parseGradientNumber(raw string, fallback float64) float64 {
-	raw=trimGradientSVGWhitespace(raw)
-	if strings.HasSuffix(raw,"%") { return number(trimGradientSVGWhitespace(strings.TrimSuffix(raw,"%")),fallback*100)/100 }
-	return number(raw,fallback)
+	raw = trimGradientSVGWhitespace(raw)
+	isPercentage := strings.HasSuffix(raw, "%")
+	numberText := raw
+	if isPercentage {
+		numberText = trimGradientSVGWhitespace(strings.TrimSuffix(raw, "%"))
+	}
+	value, end, err := parseSVGNumberAt(numberText, 0)
+	if err != nil || end != len(numberText) || !finiteMatrixValue(value) {
+		return fallback
+	}
+	if isPercentage {
+		return value / 100
+	}
+	return value
 }
 
 // parseGradientLength resolves gradient coordinates in their active coordinate
@@ -192,8 +203,37 @@ func parseGradientLength(raw string, fallback float64, units string, fontSize, x
 		if strings.HasSuffix(trimmed, "%") {
 			return parseGradientNumber(trimmed, fallback)
 		}
-		// In user space, coordinates are SVG lengths and accept CSS absolute units.
-		return number(trimmed, fallback)
+		// In user space, coordinates are SVG lengths and accept CSS absolute
+		// units. Parse the SVG number token separately so Unicode whitespace
+		// and trailing junk cannot be silently accepted by number's CSS helper.
+		n, end, err := parseSVGNumberAt(trimmed, 0)
+		if err != nil || !finiteMatrixValue(n) {
+			return fallback
+		}
+		unitName := strings.ToLower(trimmed[end:])
+		unitScale := 1.0
+		switch unitName {
+		case "", "px":
+		case "in":
+			unitScale = 96
+		case "cm":
+			unitScale = 96 / 2.54
+		case "mm":
+			unitScale = 96 / 25.4
+		case "q":
+			unitScale = 96 / 101.6
+		case "pt":
+			unitScale = 96 / 72
+		case "pc":
+			unitScale = 16
+		default:
+			return fallback
+		}
+		resolved := n * unitScale
+		if !finiteMatrixValue(resolved) {
+			return fallback
+		}
+		return resolved
 	}
 	return fallback
 }

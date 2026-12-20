@@ -401,3 +401,12 @@
 - Added a public-Render regression table to existing reference_test.go for a nested SVG viewport containing a local <use> reference.
 - Covers nested xml:base resolving back to the document URI and resolving to a different resource; the former must render the referenced target and the latter must not resolve against the local document.
 - No new test file. Source is authored only; local execution and exact-head CI success remain outstanding.
+
+
+## L2357 — Enforce SVG number-token whitespace in user-space Gradient lengths (2026-12-20)
+
+- Source audit found a remaining GRA-009 hole: `parseGradientLength` used the generic CSS `number` helper for `userSpaceOnUse` values. That helper applies Unicode `strings.TrimSpace`, so NBSP at token boundaries could be silently accepted even though SVG/XML numeric grammar only permits XML whitespace.
+- Replaced the permissive conversion with `parseSVGNumberAt` plus an explicit, finite-checked unit table. Percentage parsing now requires the complete SVG number token; absolute unit conversion remains unchanged for px/in/cm/mm/q/pt/pc.
+- Added grouped regressions in the existing `gradient_test.go` for NBSP prefix/suffix, NBSP before units, invalid inter-token whitespace, valid XML whitespace, percentages, and absolute units. No new test file.
+- **Status:** source and tests authored on main; not yet gofmt/test/vet/CI executed. GRA-009 remains open until executable validation and normative review. No coverage percentage advanced.
+- **Next:** obtain an executable exact-HEAD CI run; fix any compile/test/Vet failures, then continue the SVG 1.1/SVG 2 clause audit.

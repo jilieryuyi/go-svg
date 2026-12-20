@@ -6037,3 +6037,31 @@ func TestGradientHrefUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
 		})
 	}
 }
+
+// SVG numeric tokens use XML whitespace only. The generic CSS length helper
+// trims Unicode whitespace, so gradient parsing must reject NBSP at token edges.
+func TestUserSpaceGradientLengthsUseSVGWhitespaceAndNumericGrammar(t *testing.T) {
+	const nbsp = "\\u00a0"
+	for _, tc := range []struct {
+		name string
+		raw  string
+		want float64
+	}{
+		{name: "XML whitespace percentage", raw: " \\t50%\\r\\n", want: 0.5},
+		{name: "NBSP prefix percentage", raw: nbsp + "50%", want: -7},
+		{name: "NBSP suffix percentage", raw: "50%" + nbsp, want: -7},
+		{name: "NBSP prefix number", raw: nbsp + "2", want: -7},
+		{name: "NBSP suffix number", raw: "2" + nbsp, want: -7},
+		{name: "NBSP before unit", raw: "2" + nbsp + "px", want: -7},
+		{name: "whitespace between number and unit", raw: "2 px", want: -7},
+		{name: "absolute pixel length", raw: "2px", want: 2},
+		{name: "absolute inch length", raw: "1in", want: 96},
+		{name: "XML whitespace around length", raw: " \\t1cm\\r\\n", want: 96 / 2.54},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := parseGradientLength(tc.raw, -7, "userSpaceOnUse", 16, 8); math.Abs(got-tc.want) > 1e-12 {
+				t.Fatalf("parseGradientLength(%q) = %g, want %g", tc.raw, got, tc.want)
+			}
+		})
+	}
+}
