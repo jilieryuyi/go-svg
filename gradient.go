@@ -1244,6 +1244,9 @@ func parseCSSURLFunction(raw string) (target, rest string, ok bool) {
 		spaceSeen := false
 		for i < len(value) && value[i] != ')' {
 			if value[i] == '\\' {
+				if spaceSeen {
+					return "", "", false
+				}
 				if !appendCSSURLEscape(value, &i, &decoded) {
 					return "", "", false
 				}
