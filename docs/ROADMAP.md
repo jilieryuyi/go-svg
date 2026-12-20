@@ -462,3 +462,9 @@
 - P3: made feConvolveMatrix explicit divisor=0 behavior edition-aware. SVG 1.1 continues to reject it; SVG 2 / Filter Effects Level 1 falls back to kernel sum or 1 when the sum is zero.
 - Propagated `budget.svgVersion` into filter validation and rendering; added grouped regression cases to filter_test.go.
 - Status: authored, not executed. CI queue remains pending; do not advance coverage until tests, vet and clause review pass.
+
+
+## L2364 — Filter Effects edition dispatch integration test (2026-12-20)
+
+- P3: added an end-to-end Render regression for feConvolveMatrix divisor=0 across SVGVersion2 and SVGVersion11, complementing parser-only tests.
+- Status: test authored, not executed. Keep P3 verification blocked until exact-HEAD tests and vet complete.

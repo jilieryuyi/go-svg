@@ -56502,3 +56502,17 @@ func TestConvolveMatrixZeroDivisorUsesEditionSpecificDefault(t *testing.T) {
 		t.Fatal("SVG 1.1 explicit divisor=0 must be rejected")
 	}
 }
+
+
+func TestConvolveMatrixDivisorZeroUsesRenderSVGVersion(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+		<defs><filter id="f"><feConvolveMatrix order="1" kernelMatrix="2" divisor="0" edgeMode="none"/></filter></defs>
+		<rect width="8" height="8" fill="red" filter="url(#f)"/>
+	</svg>`)
+	if _, err := Render(src, Options{Width: 8, Height: 8, SVGVersion: SVGVersion2}); err != nil {
+		t.Fatalf("SVG 2 render with explicit zero divisor: %v", err)
+	}
+	if _, err := Render(src, Options{Width: 8, Height: 8, SVGVersion: SVGVersion11}); err == nil {
+		t.Fatal("SVG 1.1 render with explicit zero divisor must fail")
+	}
+}

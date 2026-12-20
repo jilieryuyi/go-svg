@@ -35,3 +35,10 @@
 - `parseConvolveMatrix` now accepts an optional SVGVersion (default SVG 2) and the filter validation/render path passes the render budget's selected version. SVG 1.1 rejection remains explicit.
 - Grouped parser regressions cover non-zero kernel sum, zero-sum fallback, and SVG 1.1 rejection in the existing filter_test.go.
 - Authored only; gofmt, go test, go vet and exact-HEAD Actions remain unverified. No protocol coverage percentage advanced.
+
+
+## L2364 — feConvolveMatrix version dispatch integration regression (2026-12-20)
+
+- Added a Render-level regression using a real filtered SVG document: SVGVersion2 accepts explicit divisor=0 using the kernel-sum default, while SVGVersion11 rejects it.
+- This supplements parser-level cases and checks that the selected Options.SVGVersion reaches filter validation/render execution; tests remain grouped in filter_test.go.
+- Authored only; gofmt, go test, go vet and GitHub Actions execution remain unverified. No protocol coverage percentage advanced.
