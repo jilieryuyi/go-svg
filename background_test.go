@@ -250,7 +250,7 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundAlpha(t *testing.T) {
 	if got := dst.RGBAAt(4, 1).A; got != 192 {
 		t.Fatalf("alpha inside composed transformed region = %d, want 192", got)
 	}
-	for _, point := range [][2]int{{3, 1}, {4, 3}} {
+	for _, point := range [][2]int{{2, 3}, {4, 3}} {
 		if got := dst.RGBAAt(point[0], point[1]).A; got != 0 {
 			t.Errorf("alpha outside composed transformed region (%d,%d) = %d, want 0", point[0], point[1], got)
 		}
