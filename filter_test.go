@@ -56076,3 +56076,36 @@ func TestSVGConvolveMatrixKernelUnitLengthClipsToPrimitiveSubregion(t *testing.T
 		t.Fatal("KUL convolution produced no pixels inside its explicit primitive subregion")
 	}
 }
+
+
+// L2292: the public renderer applies feConvolveMatrix alpha bias independently
+// of source alpha, while preserveAlpha keeps the unfiltered source alpha.
+func TestSVGFilterConvolveMatrixAlphaBiasIndependentOfSourceAlpha(t *testing.T) {
+	for _, opacity := range []string{"0.25", "0.5", "0.75"} {
+		t.Run("opacity="+opacity, func(t *testing.T) {
+			render := func(filter string) color.RGBA {
+				source := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">
+					<defs><filter id="f">%s</filter></defs>
+					<rect x="2" y="2" width="6" height="6" fill="red" fill-opacity="%s" %s/>
+				</svg>`, filter, opacity, map[bool]string{true: `filter="url(#f)"`}[filter != ""] ))
+				img, err := Render(source, Options{Width: 10, Height: 10})
+				if err != nil { t.Fatalf("Render(opacity=%s, filter=%q): %v", opacity, filter, err) }
+				return img.RGBAAt(4, 4)
+			}
+			baseline := render("")
+			if baseline.A == 0 { t.Fatal("baseline source unexpectedly transparent") }
+			for _, tc := range []struct { name, preserve string; wantAlpha uint8 }{
+				{name: "convolved-alpha", preserve: "", wantAlpha: 64},
+				{name: "preserved-alpha", preserve: ` preserveAlpha="true"`, wantAlpha: baseline.A},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					filter := `<feConvolveMatrix order="1" kernelMatrix="0" divisor="1" bias="0.25"` + tc.preserve + `/>`
+					got := render(filter)
+					if got.A != tc.wantAlpha {
+						t.Fatalf("filtered alpha at source opacity %s = %d, want %d (source alpha %d)", opacity, got.A, tc.wantAlpha, baseline.A)
+					}
+				})
+			}
+		})
+	}
+}

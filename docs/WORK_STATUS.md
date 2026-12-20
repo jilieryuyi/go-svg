@@ -615,3 +615,13 @@ Last updated: 2026-12-20
 - Kept the same concurrency group, triggers, Test/Vet commands, and artifact diagnostics. No production code or tests changed; no new test files.
 - **Status:** workflow change committed; exact-head Test/Vet still pending. No SVG protocol acceptance percentage is advanced.
 - **Next:** inspect whether the new run cancels/unblocks #18084 and creates a runner-backed Test job. If the old run remains stuck and the new run still has zero jobs, document the GitHub-side queue issue and do not keep pushing commits. Resume Filter Effects implementation only after obtaining a trustworthy validation path.
+
+
+## L2292 — public-render alpha-bias regression matrix (2026-12-20)
+
+- Added one grouped public `Render` regression to the existing `filter_test.go`; no new test file.
+- Exercises three source opacity levels (0.25, 0.5, 0.75) with a zero convolution kernel and bias 0.25.
+- Asserts non-preserved alpha is 64 at every source opacity, while `preserveAlpha=true` matches the corresponding unfiltered source alpha.
+- This complements the low-level channel-value test by covering the SVG parsing, filter execution, and public render path. RGB values are intentionally not asserted because filter color-interpolation space affects color channels; this regression isolates the normative alpha rule.
+- **Status:** test authored and committed; not yet executed. CI is currently queued on GitHub. No protocol acceptance percentage is advanced.
+- **Next:** run the exact-head CI, correct any fixture or implementation failures, then add KUL-path coverage for the same alpha-bias behavior and continue independent-renderer comparisons.
