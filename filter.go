@@ -3112,7 +3112,7 @@ func parseTurbulenceBaseFrequency(raw string) (float64, float64, error) {
 		return invalid()
 	}
 	separatorStart := offset
-	for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+	for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 		offset++
 	}
 	if offset == len(raw) {
@@ -3120,7 +3120,7 @@ func parseTurbulenceBaseFrequency(raw string) (float64, float64, error) {
 	}
 	if raw[offset] == ',' {
 		offset++
-		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+		for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 			offset++
 		}
 		if offset == len(raw) || raw[offset] == ',' {
@@ -3133,7 +3133,7 @@ func parseTurbulenceBaseFrequency(raw string) (float64, float64, error) {
 	if err != nil {
 		return invalid()
 	}
-	for end < len(raw) && isSVGWhitespace(raw[end]) {
+	for end < len(raw) && isSVGWhitespaceByte(raw[end]) {
 		end++
 	}
 	if end != len(raw) {
@@ -3578,12 +3578,12 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 			return x, x, nil
 		}
 		separatorStart := offset
-		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+		for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 			offset++
 		}
 		if offset < len(raw) && raw[offset] == ',' {
 			offset++
-			for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+			for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 				offset++
 			}
 		} else if offset == separatorStart && raw[offset] != '+' && raw[offset] != '-' {
@@ -3593,7 +3593,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 		if err != nil || y < 1 || y > 9 {
 			return invalid()
 		}
-		for end < len(raw) && isSVGWhitespace(raw[end]) {
+		for end < len(raw) && isSVGWhitespaceByte(raw[end]) {
 			end++
 		}
 		if end != len(raw) {
@@ -3612,7 +3612,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	// such as "1-1" and "1e-2+3" are split without confusing exponent signs.
 	kernel := make([]float64, 0, columns*rows)
 	for offset := 0; offset < len(raw); {
-		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+		for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 			offset++
 		}
 		if offset == len(raw) || raw[offset] == ',' {
@@ -3628,13 +3628,13 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 		kernel = append(kernel, value)
 		offset = end
 		whitespaceStart := offset
-		for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+		for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 			offset++
 		}
 		hasWhitespace := offset > whitespaceStart
 		if offset < len(raw) && raw[offset] == ',' {
 			offset++
-			for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+			for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 				offset++
 			}
 			if offset == len(raw) || raw[offset] == ',' {
@@ -4512,12 +4512,12 @@ func parseFilterAlphaValue(raw string, fallback float64) (float64, error) {
 	}
 	return value, nil
 }
-func isSVGWhitespace(b byte) bool {
+func isSVGWhitespaceByte(b byte) bool {
 	return b == ' ' || b == '\t' || b == '\n' || b == '\r'
 }
 
 func skipSVGWhitespace(raw string, offset int) int {
-	for offset < len(raw) && isSVGWhitespace(raw[offset]) {
+	for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 		offset++
 	}
 	return offset
