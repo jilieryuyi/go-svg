@@ -1222,6 +1222,7 @@ func TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignmentsDirectMatrix(t *
 		for _, align := range alignments {
 			t.Run(align+"/"+mode, func(t *testing.T) {
 				n := &svgNode{
+					namespaceURI: "http://www.w3.org/2000/svg",
 					name: "svg",
 					attrs: map[string]string{
 						"x": "20", "y": "30",
