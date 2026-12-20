@@ -112,3 +112,9 @@
 ## L2382 — Test harness status
 
 - Exact HEAD Run #18321 failed at compile time in `engine_viewport_test.go` due to stale helper call signatures. The call sites are updated in L2382; rerun required before any protocol coverage claims.
+
+
+## L2383 — feDropShadow offset defaults
+
+- §9.12 initial values: `dx=2`, `dy=2`; current validation, execution and dependency-bound paths already apply these defaults.
+- Added a rendering regression comparing omitted offsets against explicit `(2,2)` and `(0,0)`. No runtime change; exact-head CI pending.

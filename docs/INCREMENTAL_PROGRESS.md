@@ -538,3 +538,10 @@
 - Run #18321 revealed compile-time argument-count mismatches in `engine_viewport_test.go` for `validUseViewportDimensionOverride`, `nodeGeometryBoundsWithViewport`, and `svgImageConcreteSize`.
 - Updated legacy test call sites with explicit viewport dimensions, nil temporary-surface budget, and intrinsic-image metadata flags. No runtime feature coverage is claimed.
 - CI is still required to expose any subsequent compile/runtime failures; no local test/vet result is available.
+
+
+## L2383 — feDropShadow default offset regression (2026-12-20)
+
+- Confirmed Filter Effects Level 1 §9.12 initial values for `dx` and `dy` are both 2. Existing validation/execution/bounds paths already parse these defaults.
+- Added one grouped regression in `filter_test.go`: omitted offsets equal explicit `dx=2 dy=2`, and differ from explicit zero offsets. No new test file and no runtime change.
+- Refreshed ROADMAP P0 to the current pre-commit HEAD / Run #18322 queued state. CI verification of this new regression is pending.
