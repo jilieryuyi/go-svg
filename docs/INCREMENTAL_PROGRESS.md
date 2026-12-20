@@ -1254,3 +1254,10 @@
 - Fixed viewport coordinate resolution to retain the inherited/default token when a local gradient coordinate is invalid. Previously the numeric fallback could be overwritten by an invalid raw token, and Unicode TrimSpace could turn an invalid NBSP-delimited percentage into a valid viewport percentage.
 - Implementation: 05d1ea7b9a9708621d1c81f3e135e026801f3a08 and 708c757135201aad2d005e14d333313253d23746. Regression: af25fdb9b6d5f17e43a692a7c367b726ea0000f9, grouped in gradient_test.go; compares invalid x2 against omitted default through public Render.
 - P2 remains in progress; focused tests, gofmt, full tests and vet pending. No verified coverage increase. Continue independent work while CI is queued; P0/P3 remain open.
+
+
+## L2503 — Zero font-relative gradient coordinates
+
+- Fixed userSpaceOnUse em/ex lengths when the computed font size is zero: a valid length resolves to zero rather than the fallback.
+- Implementation 93c9e868f73e72f58b3cd59693f3ffeb818d64ff; regression c0ce5180e14cf68e84a374828cdd70f7d24397fd in existing gradient_test.go.
+- P2 remains in progress, pending CI and full specification review. No verified coverage increase. Earlier run #18658 was queued at last check.
