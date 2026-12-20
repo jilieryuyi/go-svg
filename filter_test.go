@@ -22399,23 +22399,25 @@ func TestSVGFilterSpecularLightingResolvesCurrentColor(t *testing.T) {
 // SVG 1.1 permits descriptive children on the lighting primitive, not on
 // the nested light-source element. Keep the content models distinct.
 func TestParseSVGFilterLightingAllowsDescriptiveChildrenOnPrimitive(t *testing.T) {
-	for _, kind := range []string{"feDistantLight", "fePointLight", "feSpotLight"} {
-		t.Run(kind, func(t *testing.T) {
-			light := lightingNode(kind, nil)
-			primitive := lightingNode("feDiffuseLighting", nil,
-				lightingNode("title", nil),
-				lightingNode("desc", nil),
-				lightingNode("metadata", nil, lightingNode("rdf:RDF", nil, lightingNode("rdf:Description", nil))),
-				light,
-			)
-			got, err := parseSVGFilterLighting(primitive)
-			if err != nil {
-				t.Fatalf("parse descriptive lighting-primitive children: %v", err)
-			}
-			if got.light.kind != kind {
-				t.Fatalf("light kind = %q, want %q", got.light.kind, kind)
-			}
-		})
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		for _, kind := range []string{"feDistantLight", "fePointLight", "feSpotLight"} {
+			t.Run(primitiveName+"/"+kind, func(t *testing.T) {
+				light := lightingNode(kind, nil)
+				primitive := lightingNode(primitiveName, nil,
+					lightingNode("title", nil),
+					lightingNode("desc", nil),
+					lightingNode("metadata", nil, lightingNode("rdf:RDF", nil, lightingNode("rdf:Description", nil))),
+					light,
+				)
+				got, err := parseSVGFilterLighting(primitive)
+				if err != nil {
+					t.Fatalf("parse descriptive lighting-primitive children: %v", err)
+				}
+				if got.light.kind != kind {
+					t.Fatalf("light kind = %q, want %q", got.light.kind, kind)
+				}
+			})
+		}
 	}
 }
 
@@ -22447,12 +22449,16 @@ func TestParseSVGFilterLightingRejectsNonAnimationLightSourceChildren(t *testing
 }
 
 func TestParseSVGFilterLightingRejectsScriptOnPrimitive(t *testing.T) {
-	primitive := lightingNode("feDiffuseLighting", nil,
-		lightingNode("script", nil),
-		lightingNode("fePointLight", nil),
-	)
-	if _, err := parseSVGFilterLighting(primitive); err == nil {
-		t.Fatal("expected script child on lighting primitive to be rejected")
+	for _, primitiveName := range []string{"feDiffuseLighting", "feSpecularLighting"} {
+		t.Run(primitiveName, func(t *testing.T) {
+			primitive := lightingNode(primitiveName, nil,
+				lightingNode("script", nil),
+				lightingNode("fePointLight", nil),
+			)
+			if _, err := parseSVGFilterLighting(primitive); err == nil {
+				t.Fatal("expected script child on lighting primitive to be rejected")
+			}
+		})
 	}
 }
 
