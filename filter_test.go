@@ -55729,10 +55729,14 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 				return append([]byte(nil), img.Pix...)
 			}
 			omitted := render("")
+			whitespace := render(" \t ")
 			explicitSource := render("SourceGraphic")
 			explicitPrevious := render("previous")
 			if !bytes.Equal(omitted, explicitSource) {
 				t.Fatal("omitted in2 differs from explicit in2=SourceGraphic")
+			}
+			if !bytes.Equal(whitespace, explicitSource) {
+				t.Fatal("whitespace-only in2 differs from explicit in2=SourceGraphic")
 			}
 			if bytes.Equal(omitted, explicitPrevious) {
 				t.Fatal("fixture does not distinguish SourceGraphic from the preceding result")
@@ -55761,9 +55765,17 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testi
 	}
 
 	omitted := render("")
+	whitespace := render(`in2=" \t "`)
 	previous := render(`in2="previous"`)
 	explicitSource := render(`in2="SourceGraphic"`)
 	differsFromPrevious := false
+	for y := 0; y < 8; y++ {
+		for x := 0; x < 8; x++ {
+			if got, want := whitespace.RGBAAt(x, y), explicitSource.RGBAAt(x, y); got != want {
+				t.Fatalf("pixel (%d,%d) with whitespace-only in2 = %#v, explicit SourceGraphic = %#v", x, y, got, want)
+			}
+		}
+	}
 	for y := 0; y < 8; y++ {
 		for x := 0; x < 8; x++ {
 			got := omitted.RGBAAt(x, y)
