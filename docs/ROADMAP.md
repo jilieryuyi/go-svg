@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 等待最新 HEAD CI**：Run #18342（ID `50613603564`，HEAD `04e6b90de00a284c8d961a0dc84ee6527bc55548`）已失败。artifact 又暴露 Marker 测试局部变量误名、Marker Render 类型断言、Mask 测试缺少 image import、Nested SVG viewport helper 缺少 font context。已分别在 `9e393a3`、`932614a`、`80540e6` 修复；这些后续提交尚未取得精确 HEAD 的 Actions Test/Vet 结果。
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新 CI 排队**：Run #18348（ID `50613885890`，HEAD `f29c0e724214fcc311989cda8ec67a7f5f0da490`）失败，诊断转入 `paint_test.go`：`resolveSVGPaint` 测试调用缺少 Pattern map 参数，CSS cascade 测试结构体缺少 `target` 字段且渲染 fixture 未使用该字段。已在 `62058e8`、`6b49da8` 修复；最新代码 HEAD `6b49da875e782cb0a8c3d21a8d7472b31c0013fa` 的 Run #18350（ID `50614019285`）已排队，尚未开始 Test/Vet。
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -685,3 +685,12 @@
 - 已在既有测试文件中修复：Marker 使用正确的属性片段参数并直接读取 Render 返回的 RGBA；Mask 补齐标准库 image import；Nested SVG 测试补入显式 font context（16,16）。
 - 提交：`9e393a3a9957929f1c7609f6729b10cd379bb249`、`932614a0bbd99fd7ba885c2829d6f34849867c64`、`80540e6ba950690eeafe79c71ba5f2aef0f9f4bb`。
 - 最新提交目前未发现对应 push Actions run/status；不能把修复提交视为编译通过。**P0 继续阻塞，等待最新 main HEAD 的 CI 结果后再处理下一批诊断。**
+
+
+## L2392 — 修复 Run #18348 暴露的 Paint / CSS cascade 测试 API 漂移（2026-12-20）
+
+- Run #18348（ID `50613885890`，HEAD `f29c0e724214fcc311989cda8ec67a7f5f0da490`）artifact 显示 `paint_test.go` 中 `resolveSVGPaint` 已新增 Pattern map 参数，但旧用例仍只传 gradients；CSS cascade 测试用例新增了复杂 selector 的 `target` fixture，却未在匿名测试结构体中声明该字段，且 Render 输入仍硬编码普通 rect，导致这些 selector fixture 不生效。
+- 已将相关 resolver 调用统一对齐为 gradients/patterns 双 map 参数；为 CSS cascade 表格补齐 `target` 字段，并在缺省时保留原有 rect fixture、显式 target 时渲染对应节点。
+- 提交：`62058e8fba872c4fe4d210db439532a0f396cd98`、`6b49da875e782cb0a8c3d21a8d7472b31c0013fa`。
+- 另在 `f29c0e724214fcc311989cda8ec67a7f5f0da490` 修正两处 Marker 测试 fixture 的参数名错配。
+- 最新 Run #18350（ID `50614019285`）对应 `6b49da8`，状态 queued；尚无 Test/Vet 结论。**P0 未通过，SVG 协议覆盖率不推进。**
