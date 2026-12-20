@@ -657,9 +657,7 @@ func svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter *svgNode, outpu
 					}
 				}
 			case primitive.name == "feDisplacementMap" && dependency.InputSlot != "in2":
-				primitiveTransform, transformErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
-				if transformErr != nil { return nil, false, transformErr }
-				input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
+				input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
 				if err != nil { return nil, false, err }
 			case dependency.InputSlot == "in2":
 				if primitive.name == "feDisplacementMap" {
@@ -1011,10 +1009,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if parentWidth <= 0 || parentHeight <= 0 {
 			parentWidth, parentHeight = nestedSVGParentViewportSize(m, dst.Bounds())
 		}
-		physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(n, parentWidth, parentHeight)
+		physicalWidth, physicalHeight := nestedSVGViewportSizeInParent(n, parentWidth, parentHeight, parent.fontSize, rootComputedFontSize(n))
 		viewportWidth, viewportHeight = physicalWidth, physicalHeight
 		clipWidth, clipHeight = physicalWidth, physicalHeight
-		clipX, clipY = nestedSVGViewportOrigin(n, parentWidth, parentHeight)
+		clipX, clipY = nestedSVGViewportOrigin(n, parentWidth, parentHeight, parent.fontSize, rootComputedFontSize(n))
 		_, _, _, _, _, viewBoxErr := parseViewBox(n.attrs["viewBox"])
 		if viewBoxErr != nil { return viewBoxErr }
 		// A nested SVG establishes a viewport even when only one (or neither)
@@ -1056,7 +1054,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		var visible bool
 		var transformErr error
-		filterMatrix, visible, transformErr = nestedSVGViewportMatrix(n, filterMatrix, physicalWidth, physicalHeight, parentWidth, parentHeight)
+		filterMatrix, visible, transformErr = nestedSVGViewportMatrix(n, filterMatrix, physicalWidth, physicalHeight, parentWidth, parentHeight, parent.fontSize, rootComputedFontSize(n))
 		if transformErr != nil { return transformErr }
 		if !visible { return nil }
 	}
@@ -1127,7 +1125,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			if _, err := parseSVGFilterLighting(primitive); err != nil { return err }
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
-		case "feGaussianBlur", "feDropShadow":
+		case "feGaussianBlur":
 			if _, _, err := parseFilterDeviationAttribute(primitive, "stdDeviation"); err != nil {
 				return err
 			}
@@ -1539,17 +1537,17 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		// preceding primitive result, or SourceGraphic for the first one.
 		return invocation.current,nil
 	}
-	primitiveIndex := 0
+	executionPrimitiveIndex := 0
 	for _,p:=range filter.children {
 		if p.name=="title"||p.name=="desc"||p.name=="metadata"{continue}
 		// display:none removes a renderable filter primitive from the rendering tree;
 		// it contributes no result and leaves the preceding filter input unchanged.
 		if filterPrimitiveDisplayNone(p, filter) { continue }
-		if !primaryPrimitives[primitiveIndex] {
-			primitiveIndex++
+		if !primaryPrimitives[executionPrimitiveIndex] {
+			executionPrimitiveIndex++
 			continue
 		}
-		primitiveIndex++
+		executionPrimitiveIndex++
 		primitiveErr := func() error {
 			var pendingRelease func()
 			defer func() { if pendingRelease != nil { pendingRelease() } }()
@@ -1657,8 +1655,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 
 		case "feColorMatrix":
-			mode, e := parseColorMatrixType(p.attrs["type"])
-			if e != nil { return e }
+			mode := strings.TrimSpace(p.attrs["type"])
+			if mode == "" { mode = "matrix" }
 			valuesRaw, valuesSpecified := p.attrs["values"]
 			values, e := parseColorMatrixValuesWithPresence(mode, valuesRaw, valuesSpecified)
 			if e != nil { return e }
@@ -1701,7 +1699,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if err != nil { return err }
 				}
 			} else {
-				id := svgNodeLocalFragmentReference(primitive, href)
+				id := svgNodeLocalFragmentReference(p, href)
 				if id == "" { return fmt.Errorf("SVG feImage requires a valid internal fragment or supported image data URI") }
 				target := ids[id]
 				if target == nil { return fmt.Errorf("unresolved SVG feImage reference %q", href) }
