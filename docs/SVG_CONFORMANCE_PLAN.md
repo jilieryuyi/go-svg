@@ -12720,3 +12720,11 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - Covers rejection of the first lattice auxiliary surface and rejection of the second after the first reservation succeeds; verifies reservations are restored to the caller's initial budget.
 - **Status:** focused allocation-helper regression authored; exact-head Actions execution remains pending/unavailable, so runtime is unverified. This does not yet replace an end-to-end `applySVGFilter` allocation-failure test.
 - **Next:** validate the exact-head CI run, then add the end-to-end KUL primitive failure case and verify invocation-level cleanup.
+
+
+## L2287 — end-to-end KUL allocation failure rollback (2026-12-20)
+
+- Added `TestSVGConvolveKernelUnitLengthRenderReleasesPartialLatticeOnAllocationFailure` in the existing `filter_test.go`.
+- Drives `applySVGFilter` with a constrained shared pixel budget so the first KUL lattice surface is allocated and the second is rejected; asserts `ErrTemporaryPixelLimit`, full budget restoration, and filter-stack unwind.
+- Retries the same filter without KUL using the same budget to verify the failed invocation did not leak reservations.
+- **Status:** end-to-end regression authored; exact-head CI execution is pending/unavailable, so runtime is unverified. No SVG protocol coverage percentage is advanced.

@@ -55735,6 +55735,54 @@ func TestConvolveMatrixKernelUnitLengthOutputResamplingPreservesSubimageNeighbor
 // the public renderer resamples the source onto an explicit KUL lattice.
 // L2286: the two KUL lattice auxiliary surfaces must release reservations
 // when either allocation fails, including after the first surface succeeds.
+// L2287: exercise the complete feConvolveMatrix KUL failure path. The first
+// lattice surface fits, the second does not; all invocation and primitive
+// reservations must unwind so a non-KUL retry can reuse the same budget.
+func TestSVGConvolveKernelUnitLengthRenderReleasesPartialLatticeOnAllocationFailure(t *testing.T) {
+	filter := &svgNode{
+		name: "filter",
+		attrs: map[string]string{
+			"filterUnits": "userSpaceOnUse", "x": "0", "y": "0", "width": "2", "height": "2",
+			"primitiveUnits": "userSpaceOnUse",
+		},
+		children: []*svgNode{{name: "feConvolveMatrix", attrs: map[string]string{
+			"order": "2 1", "kernelMatrix": "0 1", "targetX": "0", "targetY": "0",
+			"edgeMode": "none", "kernelUnitLength": "1",
+		}}},
+	}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "2", "height": "2", "fill": "red",
+	}}
+	ids := map[string]*svgNode{"f": filter}
+	dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	initial := maxTemporarySurfacePixels - 16
+	budget := &temporarySurfaceBudget{usedPixels: initial, filterStack: make(map[string]bool)}
+	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids,
+		make(map[string]bool), make(map[string]bool), budget, "f")
+	if !errors.Is(err, ErrTemporaryPixelLimit) {
+		t.Fatalf("KUL feConvolveMatrix error = %v, want ErrTemporaryPixelLimit", err)
+	}
+	if budget.usedPixels != initial {
+		t.Fatalf("temporary pixel budget after partial KUL allocation failure = %d, want %d", budget.usedPixels, initial)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after failed KUL primitive = %v, want empty", budget.filterStack)
+	}
+
+	// Removing KUL avoids the two lattice surfaces. Success proves the failed
+	// invocation released its source, output, and first auxiliary reservations.
+	delete(filter.children[0].attrs, "kernelUnitLength")
+	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil, ids,
+		make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
+		t.Fatalf("non-KUL retry after partial lattice allocation failure = %v", err)
+	}
+	if budget.usedPixels != initial {
+		t.Fatalf("temporary pixel budget after successful retry = %d, want %d", budget.usedPixels, initial)
+	}
+	if len(budget.filterStack) != 0 {
+		t.Fatalf("filter recursion stack after successful retry = %v, want empty", budget.filterStack)
+	}
+}
 func TestConvolveKernelUnitLengthAuxiliarySurfaceAllocationRollback(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 2)
 	t.Run("first lattice surface rejected", func(t *testing.T) {

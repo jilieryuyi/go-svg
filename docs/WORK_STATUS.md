@@ -566,3 +566,9 @@ Last updated: 2026-12-20
 
 - Added grouped tests for first- and second-lattice-surface allocation rejection and budget restoration.
 - Test source is committed on `main`; runtime remains unverified pending an exact-head Actions runner. End-to-end primitive rollback is still open.
+
+
+## 2026-12-20 — L2287 KUL primitive rollback
+
+- Added end-to-end `applySVGFilter` coverage for partial KUL lattice allocation failure, budget restoration, filter-stack unwind, and a successful non-KUL retry using the same budget.
+- CI execution is pending; do not mark the test as passed until the exact-head run reports results.

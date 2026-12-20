@@ -16062,3 +16062,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added grouped first/second auxiliary-surface allocation failure cases in `filter_test.go`, asserting temporary pixel reservations return to the initial budget.
 - This tests the shared allocation/cleanup helper, not yet the full public render failure path. No protocol coverage percentage or clause acceptance is advanced; CI remains unverified.
+
+
+## 2026-12-20 — KUL end-to-end allocation rollback
+
+- Added a direct `applySVGFilter` failure/retry regression that forces the second KUL lattice allocation to fail after the first succeeds, then checks budget and recursion-stack cleanup.
+- Runtime remains unverified until exact-head CI executes. This is resource-lifecycle coverage, not evidence to increase SVG protocol conformance percentages.
