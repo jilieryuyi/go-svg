@@ -55549,7 +55549,7 @@ func TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel(t *testing.T)
 				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="1"
 					primitiveUnits="userSpaceOnUse" filterRes="8 2">
 					<feConvolveMatrix order="2 1" kernelMatrix="1 0"
-						targetX="0" targetY="0" edgeMode="none` + unit + `"/>
+						targetX="0" targetY="0" edgeMode="none"` + unit + `/>
 				</filter>
 			</defs>
 			<g filter="url(#f)">
