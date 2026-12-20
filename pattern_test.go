@@ -6088,7 +6088,7 @@ func TestPatternContextCacheReusesAndReleasesTiles(t *testing.T) {
 	}
 	first.Set(2, 1, color.Black)
 	second, ok := cache.getOrAllocate(key, image.Rect(0, 0, 8, 4), budget)
-	if !ok || second != first || color.RGBAModel.Convert(second.At(2, 1)) != color.RGBA{A: 255} {
+	if !ok || second != first || color.RGBAModel.Convert(second.At(2, 1)) != (color.RGBA{A: 255}) {
 		t.Fatal("cache did not reuse the original tile")
 	}
 	if budget.usedPixels != 32 || cache.pixels != 32 {

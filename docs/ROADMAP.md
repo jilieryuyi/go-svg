@@ -26,7 +26,7 @@
 
 ## 本轮执行顺序
 
-1. 先等待并检查 HEAD `23806d7d` 对应 Actions Run #18156；查看 job 日志，不以 queued/pending 当作通过。
+1. 修复 Run #18164 日志指出的 `pattern_test.go:6091` 复合字面量语法错误；先取得精确 HEAD 的 Test/Vet 结果。
 2. 若 CI 失败，优先修复失败；若成功，再补齐 Pattern transform-origin / transform-box 的规范适用性矩阵和 href 派生场景。
 3. Pattern 稳定后按 P2–P7 顺序进行条款级审计；每次只推进一个可验证的模块切片，避免无依据扩展。
 4. 独立渲染对照与规范条款矩阵未闭环前，不宣布 SVG 协议覆盖 100%。

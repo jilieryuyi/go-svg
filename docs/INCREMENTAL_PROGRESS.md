@@ -93,3 +93,11 @@
 - The workflow now lets an in-progress run finish; GitHub may still replace a pending run in the same concurrency group, so avoid pushing extra commits while the validation run is queued or executing.
 - This is a CI scheduling correction, not a test success. Latest pre-change run #18165 (HEAD `b17e477c`) was queued with no steps started.
 - **Status:** workflow change committed; wait for its own exact-HEAD Actions run and inspect both Test and Vet results.
+
+
+## L2320 — Fix Pattern test composite-literal syntax (2026-12-20)
+
+- Inspected Run #18164 job log. `go vet ./...` failed parsing `pattern_test.go:6091:94`; the comparison used an unparenthesized `color.RGBA{A: 255}` composite literal in an `if` condition.
+- Parenthesized the composite literal without changing test semantics.
+- This issue had been obscured by cancellation of the earlier setup-go step; the Test step was skipped, so the exact-head run must execute both Test and Vet.
+- **Status:** source and progress record committed; awaiting exact-HEAD CI.
