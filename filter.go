@@ -3600,7 +3600,17 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	for _, value := range kernel {
 		sum += value
 	}
-	divisor,err:=parseConvolveMatrixNumberAttribute(node,"divisor",sum);if err!=nil{return nil,0,0,0,0,0,0,"",false,err};if divisor==0{divisor=1}
+	divisorValue, err := parseConvolveMatrixNumberAttribute(node, "divisor", sum)
+	if err != nil {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, err
+	}
+	if _, specified := node.attrs["divisor"]; specified && divisorValue == 0 {
+		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG 1.1 feConvolveMatrix divisor must not be zero")
+	}
+	if _, specified := node.attrs["divisor"]; !specified && sum == 0 {
+		divisorValue = 1
+	}
+	divisor := divisorValue
 	bias,err:=parseConvolveMatrixNumberAttribute(node,"bias",0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	parseTarget:=func(key string,fallback,limit int)(int,error){raw,specified:=node.attrs[key];if !specified{return fallback,nil};raw=strings.TrimSpace(raw);if raw==""{return 0,fmt.Errorf("invalid empty SVG feConvolveMatrix %s",key)};v,e:=strconv.Atoi(raw);if e!=nil||v<0||v>=limit{return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key)};return v,nil}
 	targetX,err:=parseTarget("targetX",columns/2,columns);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
@@ -3726,7 +3736,7 @@ func writeConvolvePixel(dst, src *image.RGBA, x, y int, sums [4]float64, divisor
 	for channel := 0; channel < 3; channel++ {
 		dst.Pix[destinationOffset+channel] = filterByte(sums[channel]/divisor + bias*centerAlpha)
 	}
-	dst.Pix[destinationOffset+3] = filterByte(sums[3]/divisor + bias*255)
+	dst.Pix[destinationOffset+3] = filterByte(sums[3]/divisor + bias*centerAlpha)
 	// image.RGBA stores premultiplied colors; keep channels within alpha.
 	for channel := 0; channel < 3; channel++ {
 		if dst.Pix[destinationOffset+channel] > dst.Pix[destinationOffset+3] {
