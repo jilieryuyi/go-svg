@@ -1031,6 +1031,13 @@ func radialGradientFocalCircleParameter(x, y, cx, cy, fx, fy, r, fr float64) (fl
 	if !finiteMatrixValue(a) || !finiteMatrixValue(b) || !finiteMatrixValue(c) {
 		return 0, false
 	}
+	// Samples inside the focal circle belong to the start of the radial
+	// ramp. Resolve this before the quadratic discriminant: at the exact
+	// focal center the valid root is repeated and floating-point rounding
+	// can otherwise make its zero discriminant slightly negative.
+	if c <= 0 {
+		return 0, true
+	}
 	if a == 0 {
 		if b == 0 {
 			if c <= 0 {
