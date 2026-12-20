@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的 `stroke_test.go:1024` 语法错误已修复；Run #18168 仍 queued（含 queued test job）；Run #18169–#18177 均已 cancelled。最新源码/测试 HEAD `eea9672` 对应 Run #18176，已 cancelled 且无可用 jobs；main 当前 HEAD `6272d39`，尚无精确源码 HEAD 的 Go Test/Vet 通过证据 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的测试语法错误已修复；Run #18179–#18182 均已 cancelled（包括 HEAD `4bf0f50` 的 Run #18182）；当前新增测试提交 `74713d82` 的精确 HEAD 尚无可用 Test/Vet 结果，Actions 持续取消且无可用 jobs |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已提交；补充 userSpaceOnUse viewport 与 objectBoundingBox 引用框差异；精确 HEAD CI 待验证 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；userSpaceOnUse 的线性/径向全部坐标统一解析 em/ex，补充 grouped 回归；新 HEAD 的 CI 与独立渲染对照待验证 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
@@ -144,3 +144,12 @@
 - Commits: parser `b9f8f43d`, tests `eea96722`, clause ledger `7af3c613`; percentage preservation correction `7f6e897f` with regression `a4cd0bdb`.
 - **Status:** implementation and regressions committed; exact-HEAD CI remains unverified because recent workflow runs are being cancelled or left queued without a runner.
 - **Next:** validate on an executable CI run; then audit percentage reference bases and radial negative/zero boundaries against the normative SVG 1.1/SVG 2 edition split.
+
+
+## L2326 — Cover Gradient viewport percentage reference bases (2026-12-20)
+
+- Added one grouped regression to the existing `gradient_test.go` for non-square `userSpaceOnUse` viewports: linear X/Y percentages resolve against width/height respectively; radial centers/focal points use their respective axes; radial `r`/`fr` use `sqrt(width²+height²)/sqrt(2)`.
+- The same test confirms `objectBoundingBox` percentages remain normalized and are not multiplied by viewport dimensions.
+- Commit: `74713d821c63597695f1b045f358947ec574c5ff`. No new test file.
+- **Status:** regression authored; exact-HEAD CI is not verified. Run #18182 for the prior HEAD was cancelled and returned no jobs; the new HEAD's run must be checked independently.
+- **Next:** investigate the repeated Actions cancellation/runner availability; once executable, run Test and Vet on this exact HEAD. Then compare percentage behavior with an independent renderer and continue radial zero-radius/focal-circle edition-specific cases.
