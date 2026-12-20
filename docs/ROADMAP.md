@@ -215,3 +215,11 @@
 - Exact latest repair HEAD `b66c46206eb285d483bf67f9af45498629eae24d` has Actions run #18214 (`50593497521`) pending with no jobs assigned at the time of inspection. The preceding run #18194 failed on compile errors; runs #18205–#18213 were cancelled while successive main commits superseded pending validations.
 - **Status:** source repair committed; gofmt, compilation, focused/full tests, vet, race checks, and independent-renderer comparison remain pending. No protocol coverage percentage is advanced.
 - **Next:** allow the exact-HEAD Actions run to acquire a runner; inspect Test and Vet logs. Fix only reproduced diagnostics before resuming the SVG 1.1 clause-by-clause implementation queue.
+
+
+### L2333 — Gradient SVG whitespace token boundary
+
+- GRA-009 follow-up now rejects non-XML Unicode whitespace at gradient numeric, percentage, stop-offset, `gradientUnits`, and `spreadMethod` token boundaries.
+- Regression cases are grouped in the existing `gradient_test.go`; no additional test file.
+- **Status:** implementation and test authored; CI execution and independent renderer evidence pending. Do not advance conformance percentages until verified.
+- **Next:** execute exact-HEAD CI, then finish the coordinate invalid-value and radial edition-profile matrices.

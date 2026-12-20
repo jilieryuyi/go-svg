@@ -136,3 +136,12 @@
 - No new test file and no production implementation changes. Source repair commit: `6b77420869174a72dbc31199b418cc97c4c8cf7b`.
 - **Status:** source-level corrections committed on `main`; the new exact-HEAD Actions run has not yet appeared in the visible run list. Compilation, gofmt, full tests, Vet, race/resource checks, and independent-renderer parity remain unverified. No protocol coverage percentage is advanced.
 - **Next:** obtain the Actions result for `6b774208`; fix only newly reproduced compiler/test failures before returning to P2 Gradient clause work.
+
+
+## L2333 — Enforce XML whitespace in Gradient coordinate and enum tokens (2026-12-20)
+
+- Clause audit of GRA-009 found the gradient parser used Go's Unicode-aware `strings.TrimSpace` for SVG numeric/percentage values and resource enums. This accepted NBSP at token boundaries even though SVG/XML grammar recognizes only space, tab, CR and LF as whitespace.
+- Added `trimGradientSVGWhitespace` and applied it to gradient percentages, coordinate lengths, stop offsets, `gradientUnits`, and `spreadMethod`. Added grouped NBSP-rejection and XML-whitespace-acceptance cases in the existing `gradient_test.go`; no new test file.
+- Source commits: `13b70f9b` (initial implementation) and `67fa7c39` (correct Go string escape set).
+- **Status:** source and regression committed on `main`; exact-HEAD CI has not yet executed. gofmt, focused/full tests, Vet, and independent renderer comparison remain unverified. GRA-009 remains authored-unverified; no global coverage percentage is advanced.
+- **Next:** verify the exact HEAD through Actions; then continue GRA-009 invalid numeric/unit matrix and SVG 1.1/SVG 2 radial profile boundary audit.
