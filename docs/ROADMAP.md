@@ -4,7 +4,7 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest inspected main HEAD, `cc44ddc1570bdce0e3c3ba873a9f854ac0456ce5`, push run #17948 (`50556588718`) is pending with zero jobs exposed. Earlier run #17945 (`50556419971`) remains queued without an assigned runner or logs. No Test/Vet step has executed. This is unverified, not passing and not a reproduced source failure. Inspect the exact-head run and its Test/Vet steps before claiming any result. Do not weaken or bypass workflows.
+GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest inspected main HEAD before this increment, `f47387c1e056ac3eb2c28e0b9aecaab07490679c`, push run #17949 (`50556732230`) is pending with zero jobs exposed. Earlier run #17945 (`50556419971`) remains queued without an assigned runner or logs. No Test/Vet step has executed. This is unverified, not passing and not a reproduced source failure. Inspect the exact-head run and its Test/Vet steps before claiming any result. Do not weaken or bypass workflows.
 
 Current execution policy:
 - Continue implementation directly on `main`; do not create branches or pull requests.
@@ -18,7 +18,7 @@ Current execution policy:
 ## Current-main validation checkpoint (2026-12-20)
 
 - The branch inventory contains only `main`; development and documentation updates are committed directly to it.
-- Latest inspected main HEAD: `cc44ddc1570bdce0e3c3ba873a9f854ac0456ce5`; exact-head push Actions run #17948 (`50556588718`) is pending with zero jobs exposed. Earlier run #17945 (`50556419971`) is queued without an assigned runner or steps. Neither run provides Test/Vet evidence. This is unverified, not passing and not a reproduced code failure.
+- Latest inspected main HEAD before this increment: `f47387c1e056ac3eb2c28e0b9aecaab07490679c`; exact-head push Actions run #17949 (`50556732230`) is pending with zero jobs exposed. Earlier run #17945 (`50556419971`) is queued without an assigned runner or steps. Neither run provides Test/Vet evidence. This is unverified, not passing and not a reproduced code failure.
 - Recent grouped Filter Effects additions in `filter_test.go` cover 2D morphology finite-surface corners and non-origin bounds, periodic `feTile` phase for negative destination bounds and clipped source regions, morphology named-result tiling, non-square tile periods, output-subregion phase, and partial alpha through `SourceAlpha`. No separate test files were added.
 - Morphology's rotated/sheared rectangular-kernel behavior remains explicitly fail-closed (`ErrUnsupportedTransform`); this is a bounded implementation limitation, not full primitive conformance. Infinite constant/tile inputs and broader primitive-region interactions remain open.
 - Lighting Diffuse/Specular production dispatch uses the affine sampling-lattice path. Runtime Go tests, vet/race, and independent renderer comparisons remain outstanding.
@@ -21138,3 +21138,12 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Filter Effects source inventory includes extensive grouped regressions in `filter_test.go` for displacement-map edges/subregions/color-space, feImage references and nested SVG clipping, lighting affine sampling, morphology, and feTile phase. They remain authored/unverified until runner execution.
 - Morphology rotated/sheared rectangular kernels remain intentionally rejected; infinite input semantics and complete primitive-region interactions remain open. No SVG 1.1 acceptance or global 100% claim.
 - Next: do not add more unexecuted duplicate cases. Obtain an executing runner, inspect actual Test/Vet logs, repair demonstrated defects, then execute focused Filter tests and full repository validation.
+
+
+## 2026-12-20 — G.8 compressed SVG input support
+
+- Added standard-library gzip and zlib-wrapped DEFLATE decoding to `Render`; reader and conversion APIs reuse the same path. Both compressed bytes and expanded document bytes are limited by `MaxInputBytes` to prevent decompression-bomb bypass.
+- Added grouped regressions to existing `svg2image_test.go` for gzip/zlib rendering, RenderReader parity, expanded-size rejection, and truncated streams. No new test file or runtime dependency.
+- Status: implementation and regression authoring complete; formatting/compiler, focused/full tests, vet, race/resource checks, and independent renderer comparison remain unverified.
+- Exact pre-change HEAD `f47387c1e056ac3eb2c28e0b9aecaab07490679c` had Actions run #17949 pending with zero jobs. Keep CI as a release gate; do not claim pass or conformance acceptance.
+- Next: obtain runner-backed tests; then address the remaining G.8 image-rendering resampling matrix and XML 1.0/DTD profile boundary.

@@ -2,6 +2,8 @@ package svg2image
 
 import (
 	"bytes"
+	"compress/gzip"
+	"compress/zlib"
 	"errors"
 	"fmt"
 	"image"
@@ -2881,6 +2883,73 @@ func TestSVGRenderCSSLanguagePseudoClassInheritance(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := color.RGBAModel.Convert(img.At(tc.x, 5)).(color.RGBA); got != tc.want {
 				t.Fatalf("pixel (%d,5) = %#v, want %#v", tc.x, got, tc.want)
+			}
+		})
+	}
+}
+
+
+// TestRenderCompressedSVGStreams covers both compressed SVG stream formats
+// required by the SVG static viewer profile. The expanded document is still
+// subject to the same input-byte limit as an ordinary SVG document.
+func TestRenderCompressedSVGStreams(t *testing.T) {
+	compressors := []struct {
+		name string
+		write func(*bytes.Buffer, []byte) error
+	}{
+		{name: "gzip", write: func(dst *bytes.Buffer, src []byte) error {
+				w := gzip.NewWriter(dst)
+				if _, err := w.Write(src); err != nil { _ = w.Close(); return err }
+				return w.Close()
+			}},
+			{name: "zlib-deflate", write: func(dst *bytes.Buffer, src []byte) error {
+				w := zlib.NewWriter(dst)
+				if _, err := w.Write(src); err != nil { _ = w.Close(); return err }
+				return w.Close()
+			}},
+	}
+	for _, compressor := range compressors {
+		t.Run(compressor.name, func(t *testing.T) {
+			var encoded bytes.Buffer
+			if err := compressor.write(&encoded, []byte(testSVG)); err != nil { t.Fatal(err) }
+			img, err := Render(encoded.Bytes(), DefaultOptions())
+			if err != nil { t.Fatalf("Render(compressed SVG): %v", err) }
+			if got := color.RGBAModel.Convert(img.At(5, 5)).(color.RGBA); got != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("compressed SVG pixel = %#v, want opaque red", got)
+			}
+			readerImage, err := RenderReader(bytes.NewReader(encoded.Bytes()), DefaultOptions())
+			if err != nil { t.Fatalf("RenderReader(compressed SVG): %v", err) }
+			if !reflect.DeepEqual(img.Pix, readerImage.Pix) { t.Fatal("Render and RenderReader differ for compressed SVG") }
+		})
+	}
+}
+
+func TestRenderCompressedSVGEnforcesExpandedInputLimit(t *testing.T) {
+	plain := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"><!--" +
+		strings.Repeat("expanded-data-", 2048) + "--></svg>")
+	var encoded bytes.Buffer
+	writer := gzip.NewWriter(&encoded)
+	if _, err := writer.Write(plain); err != nil { t.Fatal(err) }
+	if err := writer.Close(); err != nil { t.Fatal(err) }
+	if int64(encoded.Len()) >= 1024 { t.Fatalf("fixture did not compress below limit: %d bytes", encoded.Len()) }
+	opts := DefaultOptions()
+	opts.MaxInputBytes = 1024
+	if _, err := Render(encoded.Bytes(), opts); !errors.Is(err, ErrInputTooLarge) {
+		t.Fatalf("Render() error = %v, want ErrInputTooLarge", err)
+	}
+	if _, err := RenderReader(bytes.NewReader(encoded.Bytes()), opts); !errors.Is(err, ErrInputTooLarge) {
+		t.Fatalf("RenderReader() error = %v, want ErrInputTooLarge", err)
+	}
+}
+
+func TestRenderRejectsTruncatedCompressedSVG(t *testing.T) {
+	for _, tc := range []struct { name string; data []byte }{
+		{name: "gzip", data: []byte{0x1f, 0x8b, 0x08, 0x00}},
+		{name: "zlib-deflate", data: []byte{0x78, 0x9c, 0x00}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := Render(tc.data, DefaultOptions()); err == nil {
+				t.Fatal("Render() accepted a truncated compressed stream")
 			}
 		})
 	}

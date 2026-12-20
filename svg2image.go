@@ -3,6 +3,8 @@ package svg2image
 
 import (
 	"bytes"
+	"compress/gzip"
+	"compress/zlib"
 	"errors"
 	"fmt"
 	"image"
@@ -249,6 +251,8 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if len(bytes.TrimSpace(src))==0{return nil,ErrEmptySVG}
 	if opts.MaxInputBytes<=0{opts.MaxInputBytes=16<<20}
 	if int64(len(src))>opts.MaxInputBytes{return nil,ErrInputTooLarge}
+	src, e := decodeSVGInput(src, opts.MaxInputBytes)
+	if e != nil { return nil, e }
 	if opts.Width<0||opts.Height<0{return nil,ErrInvalidSize}
 	baseURI, baseErr := parseDocumentBaseURI(opts.BaseURI)
 	if baseErr != nil { return nil, baseErr }
@@ -282,6 +286,35 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	}()
 	if _, _, e = renderTreeWithBudget(root, dst, languageBudget); e != nil { return nil, fmt.Errorf("svg2image: render SVG: %w", e) }
 	return dst, nil
+}
+
+// decodeSVGInput accepts plain SVG, gzip-compressed SVG, and zlib-wrapped
+// DEFLATE SVG streams. Both the compressed input (checked by callers) and
+// expanded document are bounded by MaxInputBytes to prevent decompression
+// bombs from bypassing the normal input limit.
+func decodeSVGInput(src []byte, maxBytes int64) ([]byte, error) {
+	if maxBytes <= 0 { maxBytes = 16 << 20 }
+	var reader io.ReadCloser
+	if len(src) >= 2 && src[0] == 0x1f && src[1] == 0x8b {
+		gzipReader, err := gzip.NewReader(bytes.NewReader(src))
+		if err != nil { return nil, fmt.Errorf("svg2image: open gzip SVG stream: %w", err) }
+		reader = gzipReader
+	} else if len(src) >= 2 && src[0]&0x0f == 8 && src[0]>>4 <= 7 &&
+		(uint16(src[0])<<8|uint16(src[1]))%31 == 0 {
+		zlibReader, err := zlib.NewReader(bytes.NewReader(src))
+		if err != nil { return nil, fmt.Errorf("svg2image: open zlib SVG stream: %w", err) }
+		reader = zlibReader
+	} else {
+		return src, nil
+	}
+	defer reader.Close()
+	readLimit := maxBytes
+	if readLimit < int64(^uint64(0)>>1) { readLimit++ }
+	decoded, err := io.ReadAll(io.LimitReader(reader, readLimit))
+	if err != nil { return nil, fmt.Errorf("svg2image: decompress SVG stream: %w", err) }
+	if int64(len(decoded)) > maxBytes { return nil, ErrInputTooLarge }
+	if len(bytes.TrimSpace(decoded)) == 0 { return nil, ErrEmptySVG }
+	return decoded, nil
 }
 
 func readInput(r io.Reader, maxBytes int64) ([]byte, error) {
