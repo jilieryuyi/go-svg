@@ -286,3 +286,13 @@
 - Added grouped regressions in existing `pattern_test.go` for negative width/height across shared and contextual tile modes. No new test file.
 - **Status:** code and regression committed on `main`; gofmt, tests, Vet, and exact-HEAD CI pending. Coverage percentage unchanged.
 - **Next:** validate the negative/zero/malformed viewBox matrix and audit preserveAspectRatio fallback behavior for invalid tokens.
+
+
+## L2341 — Pattern preserveAspectRatio grammar and invalid-value fallback (2026-12-20)
+
+- Audited SVG 2 §8.7: the value grammar is `<align> <meetOrSlice>?` with initial value `xMidYMid meet`; `defer` is not part of this SVG 2 grammar. The spec explicitly says the optional meet/slice token is ignored when align is `none`.
+- Corrected Pattern parsing so `none meet` and `none slice` are equivalent to `none`; unknown second tokens on `none` now invalidate the whole attribute and use the initial value.
+- Invalid tokens, extra tokens, and legacy `defer` forms now resolve to the initial `xMidYMid meet` transform instead of accidentally accepting malformed `none` forms or rejecting rendering.
+- Updated the existing grouped grammar matrix and added transform-equivalence regressions for invalid-value fallback and `none` with meet/slice. No new test file.
+- **Status:** implementation and tests committed on `main`; gofmt, test execution, Vet, and exact-HEAD CI pending. Coverage percentage unchanged.
+- **Next:** inspect current queued Actions runs; then expand Pattern geometry/coordinate boundary coverage.
