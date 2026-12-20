@@ -227,3 +227,10 @@
 - This resolves contradictory expectations without changing production parsing behavior or adding test files.
 - Commit: 22cf63bb.
 - Status: committed on main; gofmt, focused/full tests, Vet, and exact-HEAD CI unverified.
+
+
+## L2343 — Pattern preserveAspectRatio fallback test correction (2026-12-20)
+
+- Updated the existing Pattern test matrix: invalid alignment/mode tokens and legacy `defer` values expect fallback to the initial transform rather than transform rejection.
+- Commit: `ae7837aa`.
+- No production change; no new test file. Formatting, focused/full tests, Vet, and CI remain unverified.
