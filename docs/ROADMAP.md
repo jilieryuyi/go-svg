@@ -1206,3 +1206,10 @@
 - Rechecked the first BackgroundAlpha failure in Run #18547. In the composed affine fixture, device pixel (3,1) maps back to the nested SVG's local x=0 edge, where the target rectangle is also on its geometry boundary; it is not a clean outside-region sample. The antialiased alpha value therefore cannot establish a Background-region leak.
 - Replaced that sample with (2,3), whose pixel center maps inside the target rectangle but outside the explicit Background region. Retained (4,3) as the second outside-region sample.
 - This is a test-fixture correction only; no renderer behavior changed and no coverage acceptance is advanced. Focused execution and exact-HEAD CI are still required.
+
+
+## L2458 — Correct CSS point-unit conversion in Marker reference coordinates (2026-12-21)
+
+- Run #18548 exposed `markerReferenceCoordinate("72pt", 12) = 72` instead of 96 CSS px. The unit table used the constant expression `96/72`, which is evaluated as integer division before conversion to float64, yielding 1.
+- Changed the scale to `96.0/72.0`. The existing grouped marker test already covers 72pt → 96px; no new test file was added.
+- This is a concrete SVG/CSS absolute-unit bug fix. Execution and exact-HEAD CI remain pending; no coverage acceptance is advanced until the existing test and relevant suite pass.
