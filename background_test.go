@@ -1573,9 +1573,9 @@ func TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure(t *tes
 		},
 		children: []*svgNode{
 			{name: "feComposite", attrs: map[string]string{
-				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in", "result": "masked",
 			}},
-			{name: "feFlood", attrs: map[string]string{"flood-color": "blue"}},
+			{name: "feGaussianBlur", attrs: map[string]string{"in": "masked", "stdDeviation": "1"}},
 		},
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{
@@ -1834,9 +1834,11 @@ func TestFilterBackgroundAlphaSnapshotReleasedAfterLaterPrimitiveFailure(t *test
 		},
 		children: []*svgNode{
 			{name: "feComposite", attrs: map[string]string{
-				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
+				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in", "result": "masked",
 			}},
-			{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "-1"}},
+			{name: "feBlend", attrs: map[string]string{
+				"in": "masked", "in2": "BackgroundAlpha", "mode": "invalid-mode",
+			}},
 		},
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{
