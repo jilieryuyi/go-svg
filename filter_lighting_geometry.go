@@ -783,8 +783,20 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 	// factors account for the different support available at image edges.
 	var kx, ky [3][3]float64
 	factorX, factorY := 1/(4*kernelUnitX), 1/(4*kernelUnitY)
-	left, right := x == bounds.Min.X, x == bounds.Max.X-1
-	top, bottom := y == bounds.Min.Y, y == bounds.Max.Y-1
+	cx, cy := float64(x)+0.5, float64(y)+0.5
+	dxX, dxY := transform.a*kernelUnitX, transform.b*kernelUnitX
+	dyX, dyY := transform.c*kernelUnitY, transform.d*kernelUnitY
+	// Select edge tables in the transformed sampling lattice. A negative
+	// user-X sample can cross a device top/right edge after rotation or shear;
+	// the corresponding user-Y sample can cross a device left/bottom edge.
+	insideSampleCenters := func(px, py float64) bool {
+		return px >= float64(bounds.Min.X)+0.5 && px <= float64(bounds.Max.X)-0.5 &&
+			py >= float64(bounds.Min.Y)+0.5 && py <= float64(bounds.Max.Y)-0.5
+	}
+	left := !insideSampleCenters(cx-dxX, cy-dxY)
+	right := !insideSampleCenters(cx+dxX, cy+dxY)
+	top := !insideSampleCenters(cx-dyX, cy-dyY)
+	bottom := !insideSampleCenters(cx+dyX, cy+dyY)
 
 	switch {
 	case top && left:
@@ -824,9 +836,6 @@ func svgFilterSurfaceNormalForTransform(src *image.RGBA, x, y int, surfaceScale,
 		ky = [3][3]float64{{-1,-2,-1},{0,0,0},{1,2,1}}
 	}
 
-	cx, cy := float64(x)+0.5, float64(y)+0.5
-	dxX, dxY := transform.a*kernelUnitX, transform.b*kernelUnitX
-	dyX, dyY := transform.c*kernelUnitY, transform.d*kernelUnitY
 	var sumX, sumY float64
 	for row := 0; row < 3; row++ {
 		for col := 0; col < 3; col++ {

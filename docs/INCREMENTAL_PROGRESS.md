@@ -704,3 +704,12 @@
 - 已将 `.github/workflows/go.yml` 的 `concurrency.cancel-in-progress` 从 `true` 恢复为 `false`，避免文档或计划更新取消已经开始的完整测试。保留原有 Test、Vet、timeout 和 diagnostics artifact 设置，不降低 CI 标准。
 - **状态：** 调度配置修复已纳入本次 main 更新，等待精确 HEAD Actions 结果；P0 仍未通过。SVG 1.1 / SVG 2 覆盖率不变。
 - **执行约束：** 新验证开始后暂停无关提交，待 Test/Vet 完成并读取日志再推进下一批修改。
+
+
+## L2413 — Filter/Lighting/Gradient 边界语义与测试夹具收口（2026-12-20）
+
+- Run #18435（ID `50628176160`，HEAD `230a94835dc9e8c8d62f92e85bf00b505ce2df50`）Test FAIL / Vet PASS；Pattern 深层引用超时与 Gradient 焦点圆内部采样 panic 已不再出现。仍有 Filter Background/FillPaint、Lighting Sobel affine edge、Gradient CSS/stop、Geometry bounds 等失败。
+- Lighting：修正 Sobel 边界表选择，按变换后的 user-X/user-Y 采样支持点判断 left/right/top/bottom，避免把设备空间边缘错误套用到旋转、反射、剪切后的用户空间 kernel；同步校正正高度梯度对应的反向表面法线、Sobel 因子二和非有限参数测试。
+- Filter：按规范将未知/前向 result 名称测试改为验证默认输入回退；双 feOffset 链显式设置足够大的 userSpaceOnUse filter region；ConvolveMatrix order=2 fixture 提供完整 2×2 kernel。
+- Gradient：href 继承测试直接检查 stops，零半径渐变按 NRGBA 比较，repeat boundary average 断言使用实际 16-bit 到 8-bit 颜色模型转换值。
+- **状态：修复与测试调整已准备提交；新 HEAD CI 尚未执行。** FillPaint/StrokePaint 无限输入、BackgroundAlpha 区域、Geometry transform overflow、Gradient CSS cascade 和 Use-instance paint server 等仍未关闭。P0 未通过，SVG 1.1 / SVG 2 条款覆盖率不增加。

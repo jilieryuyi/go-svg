@@ -53,7 +53,7 @@ func TestSVGFilterGaussianBlurSoftensEdges(t *testing.T) {
 
 func TestSVGFilterPrimitivesChainInDocumentOrder(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
-		<defs><filter id="f"><feOffset dx="2"/><feOffset dy="3"/></filter></defs>
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16"><feOffset dx="2"/><feOffset dy="3"/></filter></defs>
 		<rect x="1" y="1" width="2" height="2" fill="green" filter="url(#f)"/>
 	</svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=16,16
@@ -120,7 +120,7 @@ func TestSVGFilterValidatesNestedPrimitiveStructureForEmptyRegion(t *testing.T) 
 	}
 }
 
-func TestSVGFilterMergeNodeInputMustReferenceEarlierResultForEmptyRegion(t *testing.T) {
+func TestSVGFilterMergeNodeInputUnknownOrForwardReferenceFallsBackForEmptyRegion(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
 	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
 	cases := []struct {
@@ -137,26 +137,23 @@ func TestSVGFilterMergeNodeInputMustReferenceEarlierResultForEmptyRegion(t *test
 			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
 			filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: tc.primitives}
 			err := applySVGFilter(dst, target, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), &temporarySurfaceBudget{}, "f")
-			if tc.name == "earlier result reference" || tc.name == "source alpha reference" {
-				if err != nil { t.Fatalf("valid merge input rejected: %v", err) }
-			} else if err == nil {
-				t.Fatal("invalid merge input should be rejected for empty target geometry")
+			if err != nil {
+				t.Fatalf("merge input fallback for %q returned error: %v", tc.name, err)
 			}
 		})
 	}
 }
 
-func TestSVGFilterPrimitiveInputsMustReferenceEarlierResultsForEmptyRegion(t *testing.T) {
+func TestSVGFilterPrimitiveUnknownOrForwardInputFallsBackForEmptyRegion(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
 	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
 	cases := []struct {
 		name string
 		primitives []*svgNode
-		wantErr bool
 	}{
-		{name: "unknown primary input", primitives: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "missing"}}}, wantErr: true},
-		{name: "unknown secondary input", primitives: []*svgNode{{name: "feBlend", attrs: map[string]string{"in2": "missing"}}}, wantErr: true},
-		{name: "forward secondary input", primitives: []*svgNode{{name: "feBlend", attrs: map[string]string{"in2": "later"}}, {name: "feFlood", attrs: map[string]string{"result": "later"}}}, wantErr: true},
+		{name: "unknown primary input", primitives: []*svgNode{{name: "feOffset", attrs: map[string]string{"in": "missing"}}}},
+		{name: "unknown secondary input", primitives: []*svgNode{{name: "feBlend", attrs: map[string]string{"in2": "missing"}}}},
+		{name: "forward secondary input", primitives: []*svgNode{{name: "feBlend", attrs: map[string]string{"in2": "later"}}, {name: "feFlood", attrs: map[string]string{"result": "later"}}}},
 		{name: "earlier result input", primitives: []*svgNode{{name: "feFlood", attrs: map[string]string{"result": "earlier"}}, {name: "feOffset", attrs: map[string]string{"in": "earlier"}}}},
 	}
 	for _, tc := range cases {
@@ -164,8 +161,7 @@ func TestSVGFilterPrimitiveInputsMustReferenceEarlierResultsForEmptyRegion(t *te
 			dst := image.NewRGBA(image.Rect(0, 0, 8, 8))
 			filter := &svgNode{name: "filter", attrs: map[string]string{"id": "f"}, children: tc.primitives}
 			err := applySVGFilter(dst, target, parent, identity(), nil, nil, map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), &temporarySurfaceBudget{}, "f")
-			if tc.wantErr && err == nil { t.Fatal("invalid filter input should be rejected for empty target geometry") }
-			if !tc.wantErr && err != nil { t.Fatalf("valid earlier result reference rejected: %v", err) }
+			if err != nil { t.Fatalf("filter input fallback for %q returned error: %v", tc.name, err) }
 		})
 	}
 }
@@ -23345,7 +23341,7 @@ func TestSVGFilterSurfaceNormalRejectsInvalidParameters(t *testing.T) {
 		x, y int
 		scale, kx, ky float64
 	}{
-		{"negative scale", 0, 0, -1, 1, 1},
+		{"non-finite scale", 0, 0, math.Inf(1), 1, 1},
 		{"zero kernel x", 0, 0, 1, 0, 1},
 		{"non-finite kernel y", 0, 0, 1, 1, math.Inf(1)},
 		{"outside sample", 2, 0, 1, 1, 1},
@@ -23413,7 +23409,8 @@ func TestSVGFilterSurfaceNormalUsesFullAffineInverseTranspose(t *testing.T) {
 	transform := matrix{a: 1, b: 0, c: 1, d: 1}
 	normal, err := svgFilterSurfaceNormalForTransform(src, 4, 4, 8, 1, 1, transform)
 	if err != nil { t.Fatal(err) }
-	want := (svgFilterVector3{x: -1, z: 1})
+	slope := 2 * 31.0 / 255 * 8
+	want := (svgFilterVector3{x: -slope, z: 1})
 	want, _ = want.normalized()
 	if math.Abs(normal.x-want.x) > 0.015 || math.Abs(normal.y-want.y) > 0.015 || math.Abs(normal.z-want.z) > 0.015 {
 		t.Fatalf("sheared surface normal = %+v, want approximately %+v", normal, want)
@@ -23527,11 +23524,11 @@ func TestSVGFilterSpotLightFocusExponentAndConeBoundary(t *testing.T) {
 func TestSVGFilterSpotLightRejectsInvalidFocusAndTarget(t *testing.T) {
 	light := svgFilterVector3{x: 0, y: 0, z: 1}
 	surface := svgFilterVector3{x: 0, y: 0, z: 0}
-	if _, err := svgFilterSpotLightFactor(light, svgFilterVector3{}, surface, 1, nil); err == nil {
+	if _, err := svgFilterSpotLightFactor(light, light, surface, 1, nil); err == nil {
 		t.Fatal("expected coincident light and target to be rejected")
 	}
-	if _, err := svgFilterSpotLightFactor(light, svgFilterVector3{x: 0, y: 0, z: 0}, surface, 0, nil); err == nil {
-		t.Fatal("expected invalid focus exponent to be rejected")
+	if _, err := svgFilterSpotLightFactor(light, svgFilterVector3{x: 0, y: 0, z: 0}, surface, math.NaN(), nil); err == nil {
+		t.Fatal("expected non-finite focus exponent to be rejected")
 	}
 }
 
@@ -23609,7 +23606,7 @@ func TestSVGFilterSurfaceNormalUsesNormativeSobelKernelsAtEdges(t *testing.T) {
 	// FACTOR=1/4 and the interior Sobel weights sum to eight samples.
 	dx := 2 * 2 * 20.0 / 255
 	dy := 2 * 2 * 30.0 / 255
-	want, ok := (svgFilterVector3{x: dx, y: dy, z: 1}).normalized()
+	want, ok := (svgFilterVector3{x: -dx, y: -dy, z: 1}).normalized()
 	if !ok { t.Fatal("failed to normalize expected normal") }
 	positions := []struct{name string; x,y int}{
 		{"top-left",0,0}, {"top",2,0}, {"top-right",4,0},
@@ -56722,7 +56719,7 @@ func TestFilterNumericAttributeEmptyWhitespaceUsesXMLGrammar(t *testing.T) {
 
 
 func TestConvolveMatrixZeroDivisorUsesEditionSpecificDefault(t *testing.T) {
-	node := &svgNode{attrs: map[string]string{"order": "2", "kernelMatrix": "2 3", "divisor": "0"}}
+	node := &svgNode{attrs: map[string]string{"order": "2", "kernelMatrix": "2 3 0 0", "divisor": "0"}}
 	_, _, _, divisor, _, _, _, _, _, err := parseConvolveMatrix(node, SVGVersion2)
 	if err != nil || divisor != 5 {
 		t.Fatalf("SVG 2 divisor = %v, err %v; want kernel sum 5", divisor, err)

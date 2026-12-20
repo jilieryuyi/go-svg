@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：最近已完成验证的 HEAD `230a94835dc9e8c8d62f92e85bf00b505ce2df50` 对应 Run #18435（ID `50628176160`）：`go test ./...` FAIL（78.357s），`go vet ./...` PASS；artifact `17366318591`。失败簇覆盖 BackgroundAlpha/BackgroundImage、ClipPath/嵌套 viewport、Filter/Lighting、Gradient/CSS、opacity/conditional processing、image sizing/overflow/preserveAspectRatio。已在 `image_element_test.go` 修正两项测试在 `<style>` 前置时错误选择节点的问题（提交 `3963458`），消除一个测试节点误选和由此触发的 panic；该测试修复尚未获得 CI 验证，生产功能失败簇仍待逐项定位。当前 HEAD 已包含修复，必须等待新的精确 HEAD Test/Vet 结果；不增加协议覆盖率。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18435（HEAD `230a94835dc9e8c8d62f92e85bf00b505ce2df50`）Test FAIL / Vet PASS；Pattern 深层递归超时与 Gradient 焦点圆 panic 已消除，但 Filter Background/FillPaint、Lighting affine Sobel 边界、Gradient CSS/stop、Geometry bounds 等仍有大量失败。最新 Main CI 调度策略已按 L2412 调整；当前修复 Lighting 变换采样边界并校正 Filter/Gradient 测试语义与夹具。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
