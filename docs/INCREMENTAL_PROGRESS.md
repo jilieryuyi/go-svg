@@ -403,3 +403,10 @@
 - Run #18293 / ID `50606086287` for code HEAD `6e576d723192c14bd5e43736852387b81286fcf6` ended `cancelled` before any job was created (empty jobs list). No `go test` or `go vet` result exists for the repair pass.
 - GitHub rejected a retry request because the run was not retryable. The workflow is configured for `push` to `main`, `pull_request` to `main`, and `workflow_dispatch`; the available repository integration does not expose a workflow-dispatch action.
 - Latest documentation-only commits do not have an associated push run in the returned Actions records. Status remains P0 in progress / unverified. Next: trigger a fresh CI run on the final code HEAD and inspect all compile diagnostics before proceeding.
+
+## P0 — Latest exact-head CI queue check (2026-12-20)
+
+- Latest code HEAD: `15eef38e754148b9d132fb66646a04deee663438`. The additional change only corrected the CSS compound matcher name in a test failure message.
+- Actions Run #18298 / ID `50606292940` is `pending`; the Jobs endpoint currently returns no jobs, so no `go test ./...` or `go vet ./...` logs exist yet.
+- Rechecked all previously reported call signatures and test result shapes against `engine.go`; they align with the current declarations. This does not establish that the full package compiles.
+- Status remains P0 in progress / queued. Do not mark compile repair done or advance SVG protocol coverage until the exact-head CI run actually executes and passes.
