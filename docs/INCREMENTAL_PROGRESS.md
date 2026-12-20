@@ -688,3 +688,11 @@
 - `go-vet.log` is empty and the Vet step passed. This is not a full CI pass. The latest-run-wins concurrency setting (`cancel-in-progress: true`) is currently active and the run completed, so keep it unchanged while prioritizing the latest `main` HEAD.
 - **Progress:** failure evidence captured and categorized; code fixes not yet made; P0 remains blocked. SVG 1.1/SVG 2 verified coverage and acceptance remain unchanged. Do not add percentage claims or treat authored tests as verified.
 - **Next:** isolate the first shared rendering-state/background-scope failures, then nested viewport/ClipPath, Filter/Lighting, Gradient/CSS, and image geometry. Fix confirmed causes in small commits, keep tests grouped in existing module test files, and rerun exact-head CI after each coherent repair batch.
+
+
+## L2414 — Image CSS 测试节点定位修正 (2026-12-20)
+
+- Run #18435 的测试日志显示两个 Image CSS 测试错误地把文档中的首个 `<style>` 节点当作目标 `<image>` / 父 `<g>`，导致 CSS 几何属性断言读取空值，其中一个测试访问空 children 并 panic。
+- 已在现有 `image_element_test.go` 中将 `TestImageSizingCascadeAndConstraintRendering` 定位到 `root.children[1]` 的 `<image>`，将 `TestImageInlineCascadeInheritedConstraintsAndVariables` 定位到 `root.children[1].children[0]` 的 `<image>`，并增加节点结构断言。提交 `396345848d0e5cc96cb27c6817d16b9ecdc60080`。
+- **状态：** 测试夹具修复已提交；没有新增测试文件；未修改生产逻辑；精确 HEAD CI 尚未返回，因此待 CI。该修复不关闭 image 渲染失败，也不增加 SVG 协议覆盖率。
+- **下一步：** 验证该修复后继续按 Background scope、ClipPath/viewport、Filter/Lighting、Gradient/CSS、Image 几何分组处理真实失败。

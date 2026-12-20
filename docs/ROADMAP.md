@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：精确 HEAD `230a94835dc9e8c8d62f92e85bf00b505ce2df50` 的 Run #18435（ID `50628176160`）已完成：`go test ./...` FAIL（78.357s），`go vet ./...` PASS；诊断 artifact `17366318591`。失败簇包括 BackgroundAlpha/BackgroundImage 与背景快照、ClipPath/嵌套 viewport、Filter/Lighting、Gradient/CSS、opacity/conditional processing、image 元素尺寸/overflow/preserveAspectRatio；`image_element_test.go:4608` 另有测试 panic。尚未完成根因归类与修复，P0 不通过；下一步先按共享渲染状态、viewport、CSS/geometry 分组逐个定位，禁止把已写测试计为验证通过。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：最近已完成验证的 HEAD `230a94835dc9e8c8d62f92e85bf00b505ce2df50` 对应 Run #18435（ID `50628176160`）：`go test ./...` FAIL（78.357s），`go vet ./...` PASS；artifact `17366318591`。失败簇覆盖 BackgroundAlpha/BackgroundImage、ClipPath/嵌套 viewport、Filter/Lighting、Gradient/CSS、opacity/conditional processing、image sizing/overflow/preserveAspectRatio。已在 `image_element_test.go` 修正两项测试在 `<style>` 前置时错误选择节点的问题（提交 `3963458`），消除一个测试节点误选和由此触发的 panic；该测试修复尚未获得 CI 验证，生产功能失败簇仍待逐项定位。当前 HEAD 已包含修复，必须等待新的精确 HEAD Test/Vet 结果；不增加协议覆盖率。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -843,3 +843,12 @@
 - The workflow currently uses `concurrency.cancel-in-progress: true` (latest-main-run-wins); this matches the latest-commit priority change in `230a948`. Keep the existing Test/Vet commands and diagnostics artifact. Do not change CI pass criteria or infer a pass from Vet alone.
 - **Status:** P0 blocked; Test FAIL / Vet PASS. No SVG 1.1 or SVG 2 clause is promoted to accepted, and no protocol coverage percentage is increased. The latest failures overlap earlier unresolved clusters, so adding more feature scope before reducing the baseline failures would make the verification signal worse.
 - **Next:** (1) triage the earliest Background scope/snapshot failures against `background_filter_inputs.go` and the nested viewport path; (2) fix one confirmed root cause at a time and add/adjust tests in existing module files; (3) guard the image sizing regression test so it reports a useful failure instead of panicking, without masking the production defect; (4) rerun focused module tests, then exact-HEAD `go test ./...` and `go vet ./...`; (5) resume P1/P2 clause work only after the baseline is stable. Keep all work on `main` and avoid extra commits while an exact-head run is active.
+
+
+## L2414 — 修正 Image CSS 测试节点定位并等待精确 HEAD CI (2026-12-20)
+
+- Run #18435 的 `go-test.log` 进一步确认 `TestImageSizingCascadeAndConstraintRendering` 与 `TestImageInlineCascadeInheritedConstraintsAndVariables` 在解析树中直接取 `root.children[0]`，但文档先声明 `<style>`，该节点实际为样式节点而非目标图形元素；后者随后访问不存在的子节点并 panic。
+- 已在现有 `image_element_test.go` 将两个测试的节点定位调整为 `<style>` 之后的 `<image>` / `<g><image>`，并增加结构断言，避免错误节点被静默使用。提交：`396345848d0e5cc96cb27c6817d16b9ecdc60080`。没有新增测试文件，也未修改生产渲染逻辑。
+- 该修复只处理测试夹具错误，不代表 Image 功能实现正确；Run #18435 中 image overflow、intrinsic sizing、preserveAspectRatio 等真实像素失败仍保留为待修项。
+- **状态：测试定位修复已提交；该提交的 Actions 查询尚未返回 workflow run / status，故仍为待 CI。** P0 仍未通过，SVG 1.1 / SVG 2 覆盖率与接受条款均不增加。
+- **下一步：** 取得包含 `3963458` 的精确 HEAD CI；随后先处理 Background scope / snapshot 的共享失败簇，再按 ClipPath/viewport、Filter/Lighting、Gradient/CSS、Image 几何分组修复。所有同模块用例继续归并在现有测试文件中。
