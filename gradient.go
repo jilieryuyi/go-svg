@@ -143,7 +143,23 @@ func parseGradientNumber(raw string, fallback float64) float64 {
 // system. SVG userSpaceOnUse coordinates accept CSS absolute lengths and font-relative
 // em/ex units; objectBoundingBox coordinates retain normalized number/percentage semantics.
 func parseGradientLength(raw string, fallback float64, units string, fontSize, xHeight float64) float64 {
-	value := strings.TrimSpace(strings.ToLower(raw))
+	trimmed := strings.TrimSpace(raw)
+	value := strings.ToLower(trimmed)
+	if units == "objectBoundingBox" {
+		// Object-bounding-box coordinates use normalized numbers and
+		// percentages, not CSS absolute/font-relative length dimensions.
+		n, end, err := parseSVGNumberAt(trimmed, 0)
+		if err != nil || !finiteMatrixValue(n) {
+			return fallback
+		}
+		if end == len(trimmed) {
+			return n
+		}
+		if end+1 == len(trimmed) && trimmed[end] == '%' {
+			return n / 100
+		}
+		return fallback
+	}
 	if units == "userSpaceOnUse" {
 		unit := 0.0
 		switch {
@@ -164,10 +180,11 @@ func parseGradientLength(raw string, fallback float64, units string, fontSize, x
 			}
 			return n * unit
 		}
+		// In user space, coordinates are SVG lengths and accept CSS absolute units.
+		return number(trimmed, fallback)
 	}
-	return parseGradientNumber(raw, fallback)
+	return fallback
 }
-
 // parseGradientOffset accepts only the SVG offset number/percentage grammar.
 // Length units are valid for gradient coordinates, but not for stop offsets.
 func parseGradientOffset(raw string) float64 {
