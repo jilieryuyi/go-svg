@@ -242,6 +242,12 @@ func TestRoundedRectInheritedMixedCalcDashArrayAcrossNestedViewBoxes(t *testing.
 	}
 	assertSame := func(name string, got, want *image.RGBA) {
 		t.Helper()
+		if got.Bounds() != want.Bounds() {
+			t.Fatalf("%s: raster bounds = %v, want %v", name, got.Bounds(), want.Bounds())
+		}
+		if len(got.Pix) != len(want.Pix) {
+			t.Fatalf("%s: pixel buffer length = %d, want %d", name, len(got.Pix), len(want.Pix))
+		}
 		for i := range got.Pix {
 			if got.Pix[i] != want.Pix[i] {
 				t.Fatalf("%s: pixel buffer differs at byte %d (got %d, want %d)", name, i, got.Pix[i], want.Pix[i])
