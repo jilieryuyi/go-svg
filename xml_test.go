@@ -1398,27 +1398,12 @@ func TestParseSVGPreservesXMLBasePerElement(t *testing.T) {
 	}
 }
 
-func TestParseSVGResolvesXMLAttributesThroughAlternatePrefix(t *testing.T) {
+func TestParseSVGRejectsXMLNamespaceAliasPrefix(t *testing.T) {
+	// The XML namespace URI is reserved for the literal "xml" prefix.
+	// Namespaces in XML forbids binding it to an arbitrary alias.
 	source := `<svg xmlns:meta="http://www.w3.org/XML/1998/namespace" meta:base="assets/" meta:lang="en" meta:space="preserve"/>`
-	root, err := parseSVG(strings.NewReader(source))
-	if err != nil {
-		t.Fatalf("parseSVG() rejected XML namespace attributes with an alternate prefix: %v", err)
-	}
-
-	const xmlNS = "{http://www.w3.org/XML/1998/namespace}"
-	for name, want := range map[string]string{
-		xmlNS + "base":  "assets/",
-		xmlNS + "lang":  "en",
-		xmlNS + "space": "preserve",
-	} {
-		if got := root.attrs[name]; got != want {
-			t.Errorf("attribute %q = %q, want %q", name, got, want)
-		}
-	}
-	for _, lexical := range []string{"meta:base", "meta:lang", "meta:space"} {
-		if _, exists := root.attrs[lexical]; exists {
-			t.Errorf("attribute map retained lexical prefixed key %q instead of expanded name", lexical)
-		}
+	if _, err := parseSVG(strings.NewReader(source)); err == nil || !strings.Contains(err.Error(), "reserved XML namespace") {
+		t.Fatalf("parseSVG() error = %v, want reserved XML namespace rejection", err)
 	}
 }
 
@@ -1556,7 +1541,7 @@ func TestParseSVGTextContentBaselineDoesNotRetainOrderedCharacterData(t *testing
 
 
 func TestAssignEffectiveBaseURIsInheritsXMLBaseWithoutMutatingAttributes(t *testing.T) {
-	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:meta="http://www.w3.org/XML/1998/namespace" meta:base="assets/"><g xml:base="../shared/"><rect/></g><circle/></svg>`))
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg" xml:base="assets/"><g xml:base="../shared/"><rect/></g><circle/></svg>`))
 	if err != nil { t.Fatal(err) }
 	base, err := parseDocumentBaseURI("https://example.test/docs/main.svg")
 	if err != nil { t.Fatal(err) }
