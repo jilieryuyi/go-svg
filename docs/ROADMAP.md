@@ -1118,3 +1118,11 @@
 - Extended the clipPath child classifier to accept SVG <g>. Existing renderNode traversal now handles the group subtree, preserving its inherited style, transform, clip-rule, and nested clipping behavior. Kept SVG 1.1's direct-use target restriction unchanged.
 - Existing regression tests in clip_test.go cover nested group inheritance, sibling overrides, and nested group clip intersection. No new test file created. Exact-head CI pending.
 - Commit: 8a4e91aed39254e2015901310b1180e6bdf84bb9 on main. No coverage percentage increase claimed.
+
+
+## L2446 — Reject surrogate numeric references before rune conversion (2026-12-21)
+
+- Exact CI log for Run #18528 (HEAD 6244991) showed the XML numeric-reference validator accepted U+D800/U+DFFF. Root cause: converting a surrogate scalar to Go `rune` and then to `string` replaces it with U+FFFD before XML 1.0 validation, losing the original scalar value. Validation now explicitly rejects U+D800–U+DFFF before conversion.
+- The same run exposed an incorrect regression expectation: the bounded validator canonicalizes numeric references (including hex case and leading zeroes), so the chunk-boundary test now compares against the canonical equivalent rather than requiring byte-for-byte lexical preservation.
+- Existing `xml_test.go` remains the single location for these grouped tests. Code commit: d9b9937cd6eb5b515e4a78b6fcd44db80b04f1c3 on main. Run #18532 is testing an earlier HEAD; exact-head CI for this fix is pending.
+- Run #18528 Test failed and Vet passed. Other rendering failures, especially BackgroundAlpha/Filter, remain open. No coverage percentage increase claimed.

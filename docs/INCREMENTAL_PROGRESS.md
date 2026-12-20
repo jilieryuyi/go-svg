@@ -830,3 +830,9 @@
 
 - Added SVG 2 <g> as supported clipPath subtree content. This unlocks inherited clip-rule, local descendant overrides, and nested clip-path composition through normal group rendering. Kept direct <use> reference validation unchanged.
 - Existing grouped tests in clip_test.go exercise the three behaviors. Commit 8a4e91aed39254e2015901310b1180e6bdf84bb9 on main. CI pending.
+
+
+## L2446 — Reject surrogate numeric references before rune conversion (2026-12-21)
+
+- Fixed XML 1.0 scalar validation to reject U+D800–U+DFFF before Go rune/string conversion (which would otherwise replace surrogates with U+FFFD). Corrected chunk-boundary test to expect the validator's canonical numeric-reference representation.
+- Grouped tests remain in xml_test.go. Commit d9b9937cd6eb5b515e4a78b6fcd44db80b04f1c3 on main. Run #18528: Test failed, Vet passed; it exposed this bug and independent BackgroundAlpha/Filter regressions. Exact-head CI pending.
