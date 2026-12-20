@@ -15385,12 +15385,15 @@ func TestPatternViewBoxTransformValidatesPreserveAspectRatioGrammar(t *testing.T
 		{name: "slice", value: "xMinYMax slice", valid: true},
 		{name: "unknown alignment", value: "xCenterYMid", valid: false},
 		{name: "unknown mode", value: "xMidYMid stretch", valid: false},
-		{name: "none with meet", value: "none meet", valid: false},
-		{name: "none with slice", value: "none slice", valid: false},
-		{name: "defer without alignment", value: "defer", valid: false},
-		{name: "defer with extra token", value: "defer xMidYMid meet extra", valid: false},
-		{name: "extra token", value: "xMidYMid meet extra", valid: false},
-		{name: "leading defer repeated", value: "defer defer xMidYMid", valid: false},
+		// Invalid attribute values use the SVG initial value, so they still
+		// produce a valid transform. SVG 2 also ignores meetOrSlice for none.
+		{name: "none with meet ignored", value: "none meet", valid: true},
+		{name: "none with slice ignored", value: "none slice", valid: true},
+		{name: "defer without alignment falls back", value: "defer", valid: true},
+		{name: "defer with alignment falls back", value: "defer xMidYMid meet", valid: true},
+		{name: "defer with extra token falls back", value: "defer xMidYMid meet extra", valid: true},
+		{name: "extra token falls back", value: "xMidYMid meet extra", valid: true},
+		{name: "leading defer repeated falls back", value: "defer defer xMidYMid", valid: true},
 		{name: "case-sensitive keyword", value: "XMidYMid meet", valid: false},
 	}
 	for _, tt := range tests {
@@ -18641,6 +18644,46 @@ func TestPatternNegativeViewBoxExtentDoesNotFallBackToContentUnits(t *testing.T)
 						t.Fatalf("invalid negative-extent viewBox must not fall back to patternContentUnits; pixel (%d,%d) = %#v", x, y, got)
 					}
 				}
+			}
+		})
+	}
+}
+
+
+func TestPatternInvalidPreserveAspectRatioUsesInitialValue(t *testing.T) {
+	defaultTransform, ok := patternViewBoxTransform("0 0 4 2", "", 8, 8)
+	if !ok {
+		t.Fatal("default preserveAspectRatio should produce a transform")
+	}
+	for _, value := range []string{
+		"defer xMinYMin slice",
+		"xMinYMin stretch",
+		"xMidYMid meet extra",
+		"none unknown",
+		"defer",
+	} {
+		t.Run(value, func(t *testing.T) {
+			got, valid := patternViewBoxTransform("0 0 4 2", value, 8, 8)
+			if !valid {
+				t.Fatalf("invalid preserveAspectRatio %q must fall back to its initial value", value)
+			}
+			if got != defaultTransform {
+				t.Fatalf("invalid preserveAspectRatio %q transform = %#v, want initial %#v", value, got, defaultTransform)
+			}
+		})
+	}
+}
+
+func TestPatternNonePreserveAspectRatioIgnoresValidMeetOrSlice(t *testing.T) {
+	noneTransform, ok := patternViewBoxTransform("0 0 4 2", "none", 8, 8)
+	if !ok {
+		t.Fatal("none preserveAspectRatio should be valid")
+	}
+	for _, value := range []string{"none meet", "none slice"} {
+		t.Run(value, func(t *testing.T) {
+			got, valid := patternViewBoxTransform("0 0 4 2", value, 8, 8)
+			if !valid || got != noneTransform {
+				t.Fatalf("%q should be equivalent to none: transform=%#v valid=%v", value, got, valid)
 			}
 		})
 	}
