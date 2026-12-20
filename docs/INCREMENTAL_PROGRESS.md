@@ -476,3 +476,12 @@
 - Existing grouped regressions in `filter_test.go` cover default edge mode, non-zero-origin boundary sampling, asymmetric kernel orientation, and the SVG 1.1/SVG 2 mirror distinction. No additional test file is warranted for this same module.
 - **Status:** source and test mapping reviewed against the published normative text; runtime, exact-HEAD `go test ./...` / `go vet ./...`, and independent-renderer parity remain **待 CI / 待对照**. No conformance percentage or clause acceptance is advanced.
 - **Next:** restore executable exact-HEAD CI, inspect the full test/vet result, then compare the asymmetric convolution and boundary fixtures with an independent renderer before closing §15.13 / Filter Effects §9.9.
+
+
+## L2374 — feConvolveMatrix order grammar and SVG edition handling (2026-12-20)
+
+- Corrected `order` parsing to use the SVG number grammar rather than an integer-only scanner. SVG 2 values are truncated toward zero before positive-integer validation; SVG 1.1 continues to reject fractional order values.
+- Implemented the `<number-optional-number>` form so a second signed number may immediately follow the first (for example `3+2`), while still requiring explicit separators for `kernelMatrix` list entries.
+- Removed the arbitrary per-axis 1–9 parser restriction. Non-square kernels such as 10×1 are accepted within the existing 81-coefficient implementation safety budget; larger kernels remain an explicit resource limit, not a protocol-defined maximum.
+- Added grouped `filter_test.go` regressions for fractional truncation, scientific notation, adjacent signed order values, SVG 1.1 strictness, and a 10×1 kernel. Runtime and exact-HEAD CI are pending.
+- **Status:** source and tests committed; not runtime-verified. The 81-coefficient cap and kernel coefficient magnitude cap remain documented implementation limitations for a later resource-budget redesign.

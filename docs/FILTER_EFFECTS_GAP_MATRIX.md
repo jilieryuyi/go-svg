@@ -56,3 +56,11 @@
 - Actions Run #18286 at exact HEAD `0e2deeaf732f803909bde83734d61f65443c2ac5` executed on a provisioned runner and failed before test execution because the root package test files do not compile. The same compile error blocks `go vet ./...`.
 - Initial diagnostics span Background, Clip, CSS selector, and nested SVG viewport tests; see `docs/ROADMAP.md` P0 inventory and `docs/INCREMENTAL_PROGRESS.md` for exact file/line details.
 - Filter Effects entries L2361-L2365 remain source-authored only. No filter clause is accepted and no coverage percentage advances until global test compilation, `go test ./...`, `go vet ./...`, and normative review succeed.
+
+
+## L2374 — feConvolveMatrix order parsing gap
+
+- Fixed SVG 2 fractional `order` truncation and `<number-optional-number>` adjacent signed token parsing; SVG 1.1 keeps integer-only validation.
+- Removed the arbitrary 9-per-axis cap; 10×1 is accepted within the existing 81-coefficient safety budget.
+- Remaining limitation: 81-coefficient total cap and absolute kernel coefficient cap are implementation resource restrictions, not normative SVG order/value limits. Keep this clause partially covered until resource budgets are made proportional to actual renderer budgets or explicitly surfaced as implementation limits.
+- Verification: source/test changes committed; exact-head CI pending.

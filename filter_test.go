@@ -1539,12 +1539,11 @@ func TestConvolveMatrixNumberListsRequireCommaWsp(t *testing.T) {
 		name string
 		attrs map[string]string
 	}{
-		{name: "order-sign-without-comma-wsp", attrs: map[string]string{"order": "3+2", "kernelMatrix": "1 1 1 1 1 1"}},
 		{name: "kernel-sign-without-comma-wsp", attrs: map[string]string{"order": "2", "kernelMatrix": "1-1 1 1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err == nil {
-				t.Fatal("adjacent signed numbers without comma-wsp must be rejected")
+				t.Fatal("kernelMatrix values separated only by a sign must be rejected")
 			}
 		})
 	}
@@ -1554,14 +1553,59 @@ func TestConvolveMatrixNumberListsRequireCommaWsp(t *testing.T) {
 	}{
 		{name: "order-comma", attrs: map[string]string{"order": "3,2", "kernelMatrix": "1 1 1 1 1 1"}},
 		{name: "order-whitespace", attrs: map[string]string{"order": "3 2", "kernelMatrix": "1 1 1 1 1 1"}},
+		{name: "order-adjacent-signed", attrs: map[string]string{"order": "3+2", "kernelMatrix": "1 1 1 1 1 1"}},
 		{name: "kernel-comma-before-negative", attrs: map[string]string{"order": "2", "kernelMatrix": "1,-1 1 1"}},
 		{name: "kernel-whitespace-before-negative", attrs: map[string]string{"order": "2", "kernelMatrix": "1 -1 1 1"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err != nil {
-				t.Fatalf("valid comma-wsp number list rejected: %v", err)
+				t.Fatalf("valid number list rejected: %v", err)
 			}
 		})
+	}
+}
+
+func TestConvolveMatrixOrderSVG2TruncatesAndSVG11RequiresIntegers(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		order string
+		columns, rows int
+	}{
+		{name: "single fractional value", order: "2.9", columns: 2, rows: 2},
+		{name: "two fractional values", order: "2.9 1.8", columns: 2, rows: 1},
+		{name: "fractional adjacent signed values", order: "2.9+1.8", columns: 2, rows: 1},
+		{name: "scientific notation", order: "2e0", columns: 2, rows: 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			kernel := strings.TrimSpace(strings.Repeat("1 ", tc.columns*tc.rows))
+			_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: map[string]string{
+				"order": tc.order, "kernelMatrix": kernel,
+			}}, SVGVersion2)
+			if err != nil {
+				t.Fatalf("SVG 2 order %q rejected: %v", tc.order, err)
+			}
+			if columns != tc.columns || rows != tc.rows {
+				t.Fatalf("order %q parsed as %dx%d, want %dx%d", tc.order, columns, rows, tc.columns, tc.rows)
+			}
+		})
+	}
+	if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: map[string]string{
+		"order": "2.9", "kernelMatrix": "1 1 1 1",
+	}}, SVGVersion11); err == nil {
+		t.Fatal("SVG 1.1 must reject non-integer order values")
+	}
+}
+
+func TestConvolveMatrixOrderAllowsNonSquareKernelBeyondNine(t *testing.T) {
+	kernel := strings.TrimSpace(strings.Repeat("1 ", 10))
+	_, columns, rows, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: map[string]string{
+		"order": "10 1", "kernelMatrix": kernel,
+	}}, SVGVersion2)
+	if err != nil {
+		t.Fatalf("10x1 kernel should fit the 81-element implementation budget: %v", err)
+	}
+	if columns != 10 || rows != 1 {
+		t.Fatalf("parsed order = %dx%d, want 10x1", columns, rows)
 	}
 }
 

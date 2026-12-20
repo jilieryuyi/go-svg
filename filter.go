@@ -3627,34 +3627,36 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 	if len(versions) > 0 { version = versions[0] }
 	parseOrder := func() (int, int, error) {
 		raw, specified := node.attrs["order"]
-		if !specified { return 3, 3, nil }
+		if !specified {
+			return 3, 3, nil
+		}
 		raw = trimSVGWhitespace(raw)
-		if raw == "" { return 0, 0, fmt.Errorf("invalid empty SVG feConvolveMatrix order") }
+		if raw == "" {
+			return 0, 0, fmt.Errorf("invalid empty SVG feConvolveMatrix order")
+		}
 		invalid := func() (int, int, error) {
 			return 0, 0, fmt.Errorf("invalid SVG feConvolveMatrix order")
 		}
-		// number-optional-number permits a sign to delimit the second number
-		// without intervening whitespace (for example, "3+2").
-		parseInteger := func(offset int) (int, int, error) {
-			start := offset
-			if offset < len(raw) && (raw[offset] == '+' || raw[offset] == '-') {
-				offset++
+		parseDimension := func(offset int) (int, int, error) {
+			value, end, parseErr := parseSVGNumberAt(raw, offset)
+			if parseErr != nil {
+				return 0, offset, parseErr
 			}
-			digits := offset
-			for offset < len(raw) && raw[offset] >= '0' && raw[offset] <= '9' {
-				offset++
+			// SVG 2 defines non-integer order values as truncated toward zero.
+			// SVG 1.1 requires integer values.
+			if version == SVGVersion11 && math.Trunc(value) != value {
+				return 0, offset, fmt.Errorf("SVG 1.1 feConvolveMatrix order values must be integers")
 			}
-			if offset == digits {
-				return 0, start, fmt.Errorf("invalid integer")
+			value = math.Trunc(value)
+			// Keep the per-dimension bound aligned with the existing kernel
+			// element budget, while allowing non-square kernels such as 10x1.
+			if value < 1 || value > 81 {
+				return 0, offset, fmt.Errorf("invalid SVG feConvolveMatrix order")
 			}
-			value, err := strconv.Atoi(raw[start:offset])
-			if err != nil {
-				return 0, start, err
-			}
-			return value, offset, nil
+			return int(value), end, nil
 		}
-		x, offset, err := parseInteger(0)
-		if err != nil || x < 1 || x > 9 {
+		x, offset, err := parseDimension(0)
+		if err != nil {
 			return invalid()
 		}
 		if offset == len(raw) {
@@ -3669,11 +3671,12 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 			for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 				offset++
 			}
-		} else if offset == separatorStart {
+		} else if offset == separatorStart && offset < len(raw) &&
+			(raw[offset] != '+' && raw[offset] != '-') {
 			return invalid()
 		}
-		y, end, err := parseInteger(offset)
-		if err != nil || y < 1 || y > 9 {
+		y, end, err := parseDimension(offset)
+		if err != nil {
 			return invalid()
 		}
 		for end < len(raw) && isSVGWhitespaceByte(raw[end]) {
