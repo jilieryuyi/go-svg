@@ -2483,7 +2483,7 @@ func TestGradientCustomPropertiesUseStylesheetCascade(t *testing.T) {
 		t.Fatal(err)
 	}
 	gradient := root.children[1].children[0]
-	got, ok := resolveGradientCSSVariables(gradient, "var(--Brand)", 0)
+	got, ok := resolveCSSVariables(gradient, "var(--Brand)", 0)
 	if !ok || got != "color(srgb 0.4 0.5 0.6 / 0.7)" {
 		t.Fatalf("cascaded custom property = %q, %v", got, ok)
 	}
@@ -3760,7 +3760,7 @@ func TestCSSSelectorAndAttributeSelectorPreserveNonASCIIWhitespace(t *testing.T)
 	}
 
 	node := &svgNode{attrs: map[string]string{"class": "a" + nbsp + "b", "data-x": "foo" + nbsp + "bar"}}
-	if matchCSSCompound(node, ".a") || matchCSSCompound(node, ".b") {
+	if matchCSSCompoundWithin(node, ".a") || matchCSSCompound(node, ".b") {
 		t.Fatal("NBSP must not split an SVG class attribute into two class tokens")
 	}
 	if !matchCSSCompound(node, ".a" + nbsp + "b") {
@@ -5297,7 +5297,7 @@ func TestCSSAnonymousNestedLayersRemainDistinctAcrossStylesheets(t *testing.T) {
 	}
 
 	rules := collectCSSRules(root)
-	var frameworkTheme []cssRule
+	var frameworkTheme []cssStyleRule
 	for _, rule := range rules {
 		if rule.layer == "framework.theme" {
 			frameworkTheme = append(frameworkTheme, rule)
