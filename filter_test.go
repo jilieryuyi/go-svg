@@ -13748,7 +13748,7 @@ func TestConvolveSampleRGBAInterpolatesWithEdgeModes(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.mode, func(t *testing.T) {
-			got := convolveSampleRGBA(src, -0.5, 0, tc.mode)
+			got := convolveSampleRGBA(src, -0.5, 0, tc.mode, false)
 			if got[0] != float64(tc.want) {
 				t.Fatalf("sample red = %v, want %d", got[0], tc.want)
 			}
@@ -38833,14 +38833,14 @@ func TestConvolveSampleRGBAMirrorFractionalAndOnePixelBounds(t *testing.T) {
 	for x, value := range []uint8{10, 20, 30} {
 		src.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{R: value, G: value, B: value, A: 255})
 	}
-	got := convolveSampleRGBA(src, -4.5, 4, "mirror")
+	got := convolveSampleRGBA(src, -4.5, 4, "mirror", false)
 	if math.Abs(got[0]-15) > 1e-9 || got[3] != 255 {
 		t.Fatalf("fractional mirror sample = %v, want premultiplied RGBA (15,15,15,255)", got)
 	}
 
 	onePixel := image.NewRGBA(image.Rect(7, -2, 8, -1))
 	onePixel.SetRGBA(7, -2, color.RGBA{R: 40, G: 20, B: 10, A: 80})
-	got = convolveSampleRGBA(onePixel, -100.25, 200.75, "mirror")
+	got = convolveSampleRGBA(onePixel, -100.25, 200.75, "mirror", false)
 	if got != [4]float64{40, 20, 10, 80} {
 		t.Fatalf("one-pixel mirror sample = %v, want [40 20 10 80]", got)
 	}
