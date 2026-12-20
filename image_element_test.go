@@ -1328,6 +1328,19 @@ func TestDrawSVGImageClampsInfiniteOpacity(t *testing.T) {
 	}
 }
 
+func TestBilinearImageColorPreservesRGBA64PrecisionAndNonZeroBounds(t *testing.T) {
+	src := image.NewRGBA64(image.Rect(-7, 11, -5, 13))
+	want := color.RGBA64{R: 1285, G: 1799, B: 2827, A: 65535}
+	src.SetRGBA64(-7, 11, want)
+	got := bilinearImageColor(src, 0, 0)
+	gr, gg, gb, ga := got.RGBA()
+	wr, wg, wb, wa := src.At(-7, 11).RGBA()
+	if gr != wr || gg != wg || gb != wb || ga != wa {
+		t.Fatalf("bilinear sample at local origin = %#v / RGBA(%d,%d,%d,%d), want source RGBA(%d,%d,%d,%d)",
+			got, gr, gg, gb, ga, wr, wg, wb, wa)
+	}
+}
+
 // Consolidated from image_sampling_fuzz_test.go
 // FuzzBilinearImageColorNonZeroBounds checks that sampler coordinates remain
 // relative to the source image while image.Image coordinates include Bounds.Min.
@@ -1365,8 +1378,8 @@ func FuzzBilinearImageColorNonZeroBounds(f *testing.F) {
 				got := bilinearImageColor(src, float64(x), float64(y))
 				gr, gg, gb, ga := got.RGBA()
 				wr, wg, wb, wa := src.At(originX+x, originY+y).RGBA()
-				// The sampler returns 8-bit color.RGBA values, so allow one
-				// 8-bit quantization step when comparing 16-bit RGBA channels.
+				// Integer-coordinate sampling must preserve the source's full
+				// premultiplied 16-bit channel precision.
 				for _, channel := range [][2]uint32{{gr, wr}, {gg, wg}, {gb, wb}, {ga, wa}} {
 					diff := int64(channel[0]) - int64(channel[1])
 					if diff < 0 {
