@@ -55643,6 +55643,59 @@ func TestConvolveMatrixKernelUnitLengthUsesIndependentAffineLattice(t *testing.T
 	}
 }
 
+// L2284: affine KUL convolution must retain edgeMode semantics on its
+// independent lattice, including fractional samples at non-zero raster origins.
+func TestConvolveSampleRGBAEdgeModesAtFractionalNonZeroBounds(t *testing.T) {
+	bounds := image.Rect(-2, 3, 1, 4)
+	src := image.NewRGBA(bounds)
+	for x, value := range []uint8{10, 20, 30} {
+		src.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{R: value, G: value, B: value, A: 255})
+	}
+	tests := []struct {
+		mode string
+		want uint8
+	}{
+		{mode: "none", want: 5},
+		{mode: "duplicate", want: 10},
+		{mode: "wrap", want: 20},
+		{mode: "mirror", want: 10},
+	}
+	for _, tc := range tests {
+		t.Run(tc.mode, func(t *testing.T) {
+			got := convolveSampleRGBA(src, -2.5, 3, tc.mode, false)
+			if got[0] != float64(tc.want) || got[3] != 127.5 {
+				t.Fatalf("fractional edge sample = %v, want red=%d alpha=127.5", got, tc.want)
+			}
+		})
+	}
+}
+
+// L2284: preserveAlpha convolves straight color but retains the destination
+// pixel's original alpha and stores the result premultiplied in image.RGBA.
+func TestConvolveSampleRGBAPreserveAlphaKeepsCenterAlpha(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 64, A: 128})
+	src.SetRGBA(1, 0, color.RGBA{})
+	preservedSample := convolveSampleRGBA(src, 0.5, 0, "none", true)
+	ordinarySample := convolveSampleRGBA(src, 0.5, 0, "none", false)
+	if preservedSample[0] != 63.75 || preservedSample[3] != 64 {
+		t.Fatalf("preserveAlpha sample = %v, want straight red=63.75 alpha=64", preservedSample)
+	}
+	if ordinarySample[0] != 32 || ordinarySample[3] != 64 {
+		t.Fatalf("ordinary sample = %v, want premultiplied red=32 alpha=64", ordinarySample)
+	}
+	preserved := image.NewRGBA(src.Bounds())
+	ordinary := image.NewRGBA(src.Bounds())
+	writeConvolvePixel(preserved, src, 0, 0, preservedSample, 1, 0, true)
+	writeConvolvePixel(ordinary, src, 0, 0, ordinarySample, 1, 0, false)
+	if got := preserved.RGBAAt(0, 0); got != (color.RGBA{R: 32, A: 128}) {
+		t.Fatalf("preserveAlpha output = %#v, want premultiplied red=32 alpha=128", got)
+	}
+	if got := ordinary.RGBAAt(0, 0); got != (color.RGBA{R: 32, A: 64}) {
+		t.Fatalf("ordinary output = %#v, want premultiplied red=32 alpha=64", got)
+	}
+}
+
 func TestConvolveMatrixKernelUnitLengthOutputResamplingPreservesSubimageNeighbors(t *testing.T) {
 	parent := image.NewRGBA(image.Rect(0, 0, 6, 6))
 	for i := range parent.Pix {
