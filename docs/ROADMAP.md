@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 在 Test/Vet 阶段暴露 `stroke_test.go:1024` 非法三索引切片；已修复并随 L2322 提交，Run #18168 的新 HEAD CI 待执行 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167（`cb773d4`）因 `stroke_test.go:1024` 非法三索引切片导致 Test/Vet 失败；L2322 已修复。最新 HEAD `4922b29` 对应 Run #18169，当前 pending、尚无 jobs，不能视为通过 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已提交；补充 userSpaceOnUse viewport 与 objectBoundingBox 引用框差异；精确 HEAD CI 待验证 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；补充 userSpaceOnUse 径向 r/fr 字体相对长度解析与回归；仍待精确 HEAD CI 和独立渲染对照 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
@@ -26,9 +26,9 @@
 
 ## 本轮执行顺序
 
-1. 修复 Run #18164 日志指出的 `pattern_test.go:6091` 复合字面量语法错误；先取得精确 HEAD 的 Test/Vet 结果。
-2. 若 CI 失败，优先修复失败；若成功，再补齐 Pattern transform-origin / transform-box 的规范适用性矩阵和 href 派生场景。
-3. Pattern 稳定后按 P2–P7 顺序进行条款级审计；每次只推进一个可验证的模块切片，避免无依据扩展。
+1. 等待精确 HEAD `4922b29dcace7aa8e19b6ef65d8443340562c0ed` 的 Run #18169；当前 GitHub 状态为 pending 且尚未分配 jobs，不得将其记为通过。
+2. 若 Test/Vet 失败，按日志先修复源码或测试编译问题；若成功，再执行 Pattern transform-origin / transform-box 适用性与 href 派生场景审计。
+3. P1/P2 的源码测试与 Filter Effects 既有用例仍需真实执行；CI 稳定后按 P3–P7 顺序逐项补齐条款证据。
 4. 独立渲染对照与规范条款矩阵未闭环前，不宣布 SVG 协议覆盖 100%。
 
 ---
@@ -116,3 +116,12 @@
 - Replaced the invalid expression with an explicit four-byte RGBA stride loop; the assertion still counts non-transparent alpha bytes.
 - **Status:** syntax correction committed; exact-HEAD Test/Vet for the new main revision remains pending.
 - **Next:** wait for Run #18168; fix any newly reproduced failure before adding more feature scope.
+
+
+## L2323 — CI checkpoint after stroke test syntax repair (2026-12-20)
+
+- Rechecked GitHub Actions after L2322. Run #18167 executed against `cb773d4686b03ee8973ac7b8e9e70788aaf85637` and failed in both Test and Vet before package tests because `stroke_test.go:1024` used invalid three-index slice syntax. The failure was a compile-time test-source error, not a renderer assertion.
+- L2322 replaced the invalid strided slice with an explicit RGBA alpha-stride loop. The fix is present on `main`.
+- Exact current HEAD `4922b29dcace7aa8e19b6ef65d8443340562c0ed` has Run #18169 (`50592091371`), currently `pending` with no jobs reported yet. Therefore the repair is committed but not yet CI-verified; do not mark P0 complete.
+- The preceding Run #18168 was cancelled; cancellation is not a passing result. The workflow configuration now has `cancel-in-progress: false` to avoid cancelling main validation runs.
+- **Next:** poll Run #18169 until jobs appear and finish; inspect logs on failure. Do not expand Pattern/Gradient feature scope until the exact-HEAD Test/Vet result is known.
