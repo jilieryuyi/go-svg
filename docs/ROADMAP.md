@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 待 CI**：Run #18215（HEAD `17c1632c`）已实际执行并失败；Test/Vet 暴露 `background_test.go` 中未使用变量、未定义 `surface` 及 `int64`/`int` 类型不匹配。已在 L2332、提交 `6b774208` 修复；该新 HEAD 的 Actions 结果尚未出现，不能视为通过。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 待 CI**：Run #18258 曾实际执行并因 `pattern_test.go` 重复测试名及 `background_test.go` 的 `accumulate` 作用域/未使用变量问题而失败；已在提交 `18ce565f` 修复。当前精确 HEAD `18ce565fa1cdcf9393d0e1dd2bb99e0136201aa0` 对应 Run #18277（ID `50602375996`），状态 `pending`、尚无 jobs；不能视为通过。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -26,8 +26,8 @@
 
 ## 本轮执行顺序
 
-1. 以当前精确 main HEAD `ebf9d2211ab2b73fbcd218af06eefb3be9f83a85`（Run #18263）为验证基线；先取得该精确 HEAD 的 Actions Test/Vet 结果。
-2. Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证，不叠加新功能提交。
+1. 当前验证基线为精确 main HEAD `18ce565fa1cdcf9393d0e1dd2bb99e0136201aa0`（Run #18277）：先等待 Test/Vet job 分配并取得完整结果。
+2. Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证，不叠加新功能提交。Run #18258 暴露的 Pattern 重复测试名及 Background `accumulate` 作用域问题已在 `18ce565f` 修复，尚待新 HEAD 证明。
 3. 编译与全套测试通过后，继续 P2 径向渐变 SVG 1.1/SVG 2 零半径与 focal-circle edition 边界，并与独立 SVG 渲染器比较。
 4. 随后按规范条款推进 P1 Pattern 与 P3 Filter Effects；同一模块测试继续放入既有测试文件。
 5. 只有实现、正反向/边界测试、CI、规范对照及互操作证据全部闭环，才更新条款状态和覆盖率；不得把 pending/cancelled 当作通过。
@@ -418,3 +418,10 @@
 - Renamed the second Pattern helper-level regression to distinguish it from the render-level regression. Added the missing local frame aliases immediately after `pushBackgroundScope` in the two Background tests, corrected the malformed indentation, and removed the unused alias.
 - These fixes target test compilation only; no protocol behavior or coverage percentage is claimed as improved. Await exact-HEAD CI before closing P0.
 - The failed historical run used an earlier commit; current `main` retained the same compile defects, confirmed by source inspection before this repair.
+
+
+## L2358 — Exact-main-head validation after consolidated test compile repairs (2026-12-20)
+
+- Reconciled the plan's P0 status with the current repository state. Run #18258 exposed a duplicate Pattern test function name and Background `accumulate` scope/unused-variable compile errors; the targeted test fixes are present in commit `18ce565fa1cdcf9393d0e1dd2bb99e0136201aa0`.
+- The exact current main HEAD is `18ce565fa1cdcf9393d0e1dd2bb99e0136201aa0`; its push workflow is Run #18277 (ID `50602375996`). Latest poll: `pending`, no jobs assigned. This is not a passing Test/Vet result.
+- No SVG protocol coverage percentage is advanced. Hold new feature work until this exact HEAD has executable Test/Vet evidence; then fix any first reproduced failure before resuming the Pattern/Gradient/Filter clause sequence.
