@@ -17,7 +17,7 @@
 | P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：代码 HEAD `da92df0a8137f6cc9e466b058aad5baba2d6fec8` 的 Run #18618（`50691157378`）已分配 runner，Test 正在执行、Vet 尚未开始；不能记为通过。上一份完整基线 Run #18582（HEAD `d11e2035`）为 Test FAIL（3,570 条失败记录，含嵌套子测试）、Vet PASS，主要涉及 BackgroundAlpha/Filter 分配与快照、嵌套 feImage/Pattern、ClipPath、Marker、几何及 Use/viewport。L2473–L2480 已继续修复 Filter 默认 in2、XML 空白边界、UTF-16 签名和测试编译问题，均等待当前精确 HEAD 验证。协议覆盖率继续冻结；只按当前 SHA 的真实诊断修复，不把旧 SHA 的结果冒充当前状态。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
-| P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
+| P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；L2482 修复 BackgroundAlpha-only 在 filterRes 下绕过 raster 映射的问题，增加单分配/alpha 双线性对照回归；精确 HEAD CI 与剩余 Background/Filter 失败簇仍待验证，协议覆盖率不提前计入。 |
 | P4 | Text | text/tspan/textPath、字体度量、基线、锚定、空白、双向/垂直文字、引用与布局边界 | 待全面条款审计；当前明确记录不支持项，不以占位实现计入覆盖。 |
 | P5 | Geometry / Transform / Viewport | 基本图形、path 全命令与弧线、嵌套 viewport、viewBox、preserveAspectRatio、百分比/单位、矩阵与数值边界 | 待全面条款审计；L2331 修复了相关测试文件中的重复声明，但尚未获得编译验证。 |
 | P6 | Paint / Clip / Mask / Marker | fill/stroke、dash/cap/join、clipPath、mask、marker、opacity、混合与引用 | 待全面条款审计；保留模块化测试归档，避免重复声明及单例文件膨胀。 |
