@@ -55585,6 +55585,70 @@ func TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel(t *testing.T)
 // filterRes raster scale and the target transform exactly once.
 // L2281: explicit anisotropic kernelUnitLength must be composed with the
 // filterRes raster scale and the target transform exactly once.
+
+func TestConvolveMatrixKernelUnitLengthLatticeFractionalBounds(t *testing.T) {
+	tests := []struct {
+		name      string
+		bounds    image.Rectangle
+		transform matrix
+		kernelX   float64
+		kernelY   float64
+		want      image.Rectangle
+	}{
+		{
+			name:      "fractional anisotropic axis scale",
+			bounds:    image.Rect(-2, 3, 1, 5),
+			transform: identity(),
+			kernelX:   0.5,
+			kernelY:   1.25,
+			want:      image.Rect(-1, 0, 6, 2),
+		},
+		{
+			name:      "fractional shear with non-zero raster origin",
+			bounds:    image.Rect(-3, 4, 2, 7),
+			transform: matrix{a: 0.75, b: 0.25, c: -0.5, d: 1.25, e: 2.5, f: -1.75},
+			kernelX:   0.8,
+			kernelY:   1.1,
+			want:      image.Rect(-1, -1, 9, 3),
+		},
+		{
+			name:      "identity grid preserves integer bounds",
+			bounds:    image.Rect(-7, 5, 4, 13),
+			transform: identity(),
+			kernelX:   1,
+			kernelY:   1,
+			want:      image.Rect(-7, 5, 4, 13),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			lattice, err := newSVGFilterLightingSamplingLattice(tc.bounds, tc.transform, tc.kernelX, tc.kernelY)
+			if err != nil {
+				t.Fatalf("create KUL lattice: %v", err)
+			}
+			if lattice.bounds != tc.want {
+				t.Fatalf("KUL lattice bounds = %v, want outward-rounded %v", lattice.bounds, tc.want)
+			}
+			for _, corner := range [][2]float64{
+				{float64(tc.bounds.Min.X), float64(tc.bounds.Min.Y)},
+				{float64(tc.bounds.Max.X), float64(tc.bounds.Min.Y)},
+				{float64(tc.bounds.Min.X), float64(tc.bounds.Max.Y)},
+				{float64(tc.bounds.Max.X), float64(tc.bounds.Max.Y)},
+			} {
+				x, y := lattice.rasterToLattice.point(corner[0], corner[1])
+				const epsilon = 1e-9
+				if x < float64(lattice.bounds.Min.X)-epsilon ||
+					x > float64(lattice.bounds.Max.X)+epsilon ||
+					y < float64(lattice.bounds.Min.Y)-epsilon ||
+					y > float64(lattice.bounds.Max.Y)+epsilon {
+					t.Fatalf("raster corner (%v,%v) maps outside lattice bounds %v: (%v,%v)",
+						corner[0], corner[1], lattice.bounds, x, y)
+				}
+			}
+		})
+	}
+}
+
 func TestConvolveMatrixKernelUnitLengthUsesIndependentAffineLattice(t *testing.T) {
 	bounds := image.Rect(-3, 4, 9, 12)
 	source := image.NewRGBA(bounds)

@@ -4278,3 +4278,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Sources: https://www.w3.org/TR/filter-effects-1/#element-attrdef-feconvolvematrix-edgemode and https://drafts.csswg.org/filter-effects-1/#element-attrdef-feconvolvematrix-edgemode.
 - **Status:** source/tests/docs restored and authored; gofmt, compile, focused/full tests, vet, race, and independent renderer comparisons remain unverified. No conformance percentage change.
 - **CI:** run #18093 for the intermediate strict-baseline commit remains pending without jobs; this correction creates a new validation head. Inspect its runner jobs before claiming results.
+
+
+## L2295 — Assert fractional affine KUL lattice bounds (2026-12-20)
+
+- Added a grouped regression in `filter_test.go` for exact outward-rounded lattice rectangles under fractional anisotropic axis scale, fractional shear with a non-zero raster origin, and the identity-grid integer-boundary case.
+- Each case asserts the exact integer lattice bounds and verifies that all four transformed raster corners remain enclosed by the lattice rectangle.
+- This closes a source-level test-authoring gap around floor/ceil boundary rounding; it does not establish runtime correctness until the Go test suite executes.
+- **Status:** authored; gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. No conformance percentage change.
+- **Next:** run focused KUL tests on CI, then compare edge pixels and fractional translations against independent renderers.
