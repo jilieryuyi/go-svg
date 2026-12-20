@@ -1433,6 +1433,44 @@ func TestConvolveMatrixEdgeModesAtNonZeroBounds(t *testing.T) {
 	}
 }
 
+// TestConvolveMatrixPreserveAlphaUnpremultipliesBeforeConvolution verifies
+// that transparent and partially transparent neighbors contribute their
+// unassociated color values, then the result is premultiplied by center alpha.
+func TestConvolveMatrixPreserveAlphaUnpremultipliesBeforeConvolution(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 0, color.RGBA{R: 64, A: 128})
+	src.SetRGBA(1, 0, color.RGBA{R: 255, A: 255})
+	dst := image.NewRGBA(bounds)
+	convolveMatrixRGBA(dst, src, []float64{0.5, 0.5}, 2, 1, 1, 0, 0, 0, "duplicate", true)
+	if got := dst.RGBAAt(0, 0); got.R != 96 || got.A != 128 {
+		t.Fatalf("preserveAlpha convolution pixel = %#v, want premultiplied red=96 alpha=128", got)
+	}
+}
+
+// TestConvolveMatrixBiasScalesWithSourceAlpha verifies that color bias uses
+// the center source alpha, while alpha bias remains an independent term.
+func TestConvolveMatrixBiasScalesWithSourceAlpha(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	src.SetRGBA(0, 0, color.RGBA{R: 64, A: 128})
+	for _, tc := range []struct {
+		name string
+		preserveAlpha bool
+		want color.RGBA
+	}{
+		{name: "preserved", preserveAlpha: true, want: color.RGBA{R: 16, A: 128}},
+		{name: "convolved", preserveAlpha: false, want: color.RGBA{R: 32, A: 64}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(src.Bounds())
+			convolveMatrixRGBA(dst, src, []float64{0}, 1, 1, 1, 0.25, 0, 0, "duplicate", tc.preserveAlpha)
+			if got := dst.RGBAAt(0, 0); got != tc.want {
+				t.Fatalf("bias result = %#v, want %#v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestSVGFilterConvolveMatrixPreserveAlpha(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><filter id="f"><feConvolveMatrix order="1" kernelMatrix="0" bias="0.25" preserveAlpha="true"/></filter></defs><rect x="2" y="2" width="6" height="6" fill="red" filter="url(#f)"/></svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=10,10
