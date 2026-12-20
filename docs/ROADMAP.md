@@ -860,3 +860,11 @@
 - 已将 `.github/workflows/go.yml` 恢复为 `cancel-in-progress: false`。保留完整 `go test ./...`、`go vet ./...` 和诊断 artifact；不改变任何测试门槛。后续待运行任务仍可被同组更新的 pending run 替换，但已经启动的 run 不应被文档提交中断。
 - **状态：CI 调度修复待新 HEAD 验证。** 不将 Run #18438 的取消计作结果；P0 仍阻塞，SVG 1.1 / SVG 2 覆盖率不变。
 - **下一步：** 等待本次配置修复提交的精确 HEAD Actions 运行，期间不再推送无关文档/代码提交；读取 Test/Vet 结果及失败日志后再处理真实代码问题。
+
+
+## L2416 — Exact-head CI failure triage and percentage-use fixture repair (2026-12-20)
+
+- Exact main HEAD `7088575b9f125f8e8d2f142b513d8c3c19c5a43b` Run #18446 completed with Test FAIL (115.997s) / Vet PASS. Failures remain across Background Inputs/backdrop publication, ClipPath, nested SVG/viewport, Pattern, Gradient and `use` rendering.
+- Fixed a test-only panic in the existing `use_test.go`: the percentage-dimension fixture contains `defs` and `use` as its two root children, but indexed them as if a leading style element existed. The test now asserts the tree shape and uses the correct child indices. Commit `aebdc3f97222a6253423a572bc8f255eb1ce87da`; Run #18447 is queued and not yet evidence of success.
+- P0 remains blocked. This fixture correction does not resolve the renderer failure clusters and does not increase SVG 1.1/SVG 2 coverage or verified-coverage percentages.
+- Next: await exact-HEAD #18447, verify panic removal, inspect all remaining failure groups and fix one confirmed module-level cause at a time. Keep tests consolidated in existing module files.
