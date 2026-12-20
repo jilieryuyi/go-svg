@@ -405,6 +405,7 @@ func TestNestedClipPathStacksRestoreAfterDescendantRenderError(t *testing.T) {
 	// Repair the failing definition and retry with the same recursion map and
 	// budget. A leaked marker would silently bypass one of the clip paths.
 	inner.children = []*svgNode{{
+		namespaceURI: svgNamespaceURI,
 		name: "rect",
 		attrs: map[string]string{"width": "1", "height": "1"},
 	}}
