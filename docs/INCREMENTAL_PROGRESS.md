@@ -4165,3 +4165,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Commits: source 621a51240ddb7b71e2d96befe14581a2915568c8; test 0ee3bf66eb3a8b9e75acc30694e3d8e872ce9d51; oracle correction 3359e13118e36cffbcb01680dd496630239743b8. final distinguishing-fixture correction a56cedccdfe28a1a4bcab5fb37bbe31f55ec1e94.
 - Validation remains pending: no gofmt, compile, focused/full tests, vet, race, or independent-renderer pass is verified. Previous Actions runs #18038–#18042 were cancelled before jobs started; newest exact-head run must provide actual jobs/logs.
 - Next: validate the corrected defaults on a runner, then continue Filter Effects clause auditing without treating authored tests as passing evidence.
+
+
+## L2279 — feDisplacementMap clause audit (2026-12-20)
+
+- Audited the execution path, parser defaults, transform composition, color-space handling, input-region propagation, and existing grouped tests for SVG 1.1 Second Edition §15.15 / corresponding Filter Effects displacement-map requirements.
+- Source behavior: scale is expressed in primitiveUnits; x/y selectors default to alpha; map channels are unpremultiplied before displacement calculation; the source image remains in its existing color space; color-interpolation-filters is applied only to in2; displacement vectors are transformed without applying affine translation; output sampling uses premultiplied source pixels with bilinear interpolation.
+- Existing filter_test.go coverage includes selector validation, alpha and RGB selectors, transparent map pixels, partial-alpha map unpremultiplication, fractional source sampling, affine scale/shear/rotation/reflection, target transform composition, map/source subregion boundaries, viewport crop equivalence, LinearRGB map-only conversion, and allocation rollback.
+- No new production defect was confirmed in this source-level pass. Status: implemented with broad authored regression coverage, but **unverified** because focused/full Go tests, vet/race, and independent renderer comparison have not run successfully. Do not count as accepted or increase verified coverage.
+- CI run #18049 (ID 50578016211) remains pending with zero jobs; previous runs #18043–#18048 were cancelled before execution. This is runner scheduling blockage, not a code failure or pass.
+- Next workstream: clause-audit feConvolveMatrix, especially kernelUnitLength under affine transforms, edgeMode sampling, preserveAlpha, bias/divisor ordering, and combined filterRes behavior. Keep related cases in filter_test.go.
