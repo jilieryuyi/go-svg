@@ -267,3 +267,12 @@
 - No new test file.
 - **Status:** implementation and regression committed on `main`; gofmt, focused/full tests, Vet, and exact-HEAD CI are pending. No conformance percentage advanced until executable validation.
 - **Next:** inspect href-template attribute copying and invalid-value behavior together; verify that an invalid specified value is not accidentally replaced by a valid template value contrary to the SVG paint-server template algorithm. Then resume Pattern error-processing and coordinate boundary matrix.
+
+
+## L2339 — Invalid Pattern units override href-template values (2026-12-20)
+
+- Audited `resolvePatternDefinition`: template attributes are copied first, then explicitly specified attributes on the derived Pattern overwrite them. The L2338 normalization therefore correctly applies the initial value to an explicitly invalid keyword instead of retaining the template's valid keyword.
+- Added one grouped regression in the existing `pattern_test.go`: a template supplies valid but non-default coordinate units; the derived Pattern explicitly supplies invalid values individually and together; output is compared against the two SVG initial values.
+- This locks down the distinction between a missing attribute (eligible for template inheritance) and an explicitly present invalid keyword (uses the attribute's initial value).
+- **Status:** regression committed on `main`; execution, gofmt, full tests, Vet, and exact-HEAD CI remain unverified. No conformance percentage advanced.
+- **Next:** run/inspect CI; then continue Pattern value parsing and geometry edge cases.
