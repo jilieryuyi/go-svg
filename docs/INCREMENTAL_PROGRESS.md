@@ -1085,3 +1085,11 @@
 - Added a grouped regression to existing `filter_test.go` for `makeBackgroundAlphaRasterSurface`: a non-finite raster-to-user mapping must fail after allocation and return the temporary-pixel reservation to zero; a backdrop whose bounds do not match the invocation device bounds must fail before retaining any allocation.
 - The test reuses the existing filter test file and the existing `math` import; no new test file is added.
 - Exact-head CI is pending under the SHA-specific concurrency policy introduced in L2483. This test does not advance protocol coverage until it passes on the exact commit.
+
+
+## L2485 — Reconcile Filter README with partial Background input implementation (2026-12-21)
+
+- README previously stated that BackgroundImage/BackgroundAlpha were not implemented, although the renderer now has active enable-background="new" lookup, lazy per-invocation materialization, alpha-only filterRes sampling, and transparent-black fallback paths.
+- Corrected the description to state partial implementation and list the unresolved nested feImage/Pattern isolation, transformed-region, failure-recovery, full-suite, and independent-renderer gates. Filter-result forward references and external filter references remain explicitly unsupported.
+- This is documentation accuracy only. It does not accept any SVG 1.1 clause, change the protocol denominator, or raise coverage.
+- At this checkpoint, runs #18621, #18622, and #18623 remain in progress on their respective SHAs; #18623 targets the then-current implementation HEAD c3f25c9c94c08ad28d97e453e656cca87de95a6f. Exact-head Test/Vet evidence is not yet available.

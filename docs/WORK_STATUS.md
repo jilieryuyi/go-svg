@@ -1,6 +1,13 @@
 # SVG Protocol Development Status
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
+
+## Current main checkpoint — L2485
+
+- Active branch: main only. Documentation reconciliation HEAD before this commit: c3f25c9c94c08ad28d97e453e656cca87de95a6f.
+- README now accurately describes BackgroundImage/BackgroundAlpha as partially implemented rather than wholly unsupported. Nested feImage/Pattern isolation, transformed-region behavior, failure recovery, full-suite execution, and independent renderer comparison remain open.
+- Actions #18621 (554c7695), #18622 (d1692a0e), and #18623 (c3f25c9c) were still in progress at the time of this update; none is a Test/Vet pass. No protocol clause or coverage percentage is advanced.
+
 
 ## Current main checkpoint — L2331
 
