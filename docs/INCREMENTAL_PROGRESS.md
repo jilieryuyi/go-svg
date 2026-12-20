@@ -4238,3 +4238,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** test source committed; execution and formatting remain unverified. No accepted clause or verified protocol coverage increase is claimed.
 - **CI:** runner scheduling remains blocked: run #18084 is queued without a runner, while later runs were cancelled or pending without jobs. Check the exact-head run before reporting any Test/Vet result.
 - Next: inspect exact-head CI diagnostics; then cover KUL interaction with primitive subregion clipping and compare the affine lattice behavior with an independent renderer. Keep related cases grouped in filter_test.go.
+
+## L2291 — feConvolveMatrix KUL primitive-subregion regression (2026-12-20)
+
+- Added TestSVGConvolveMatrixKernelUnitLengthClipsToPrimitiveSubregion to the existing filter_test.go; no new test file.
+- The render-level fixture uses an explicit anisotropic KUL lattice and a bounded primitive subregion, asserting that output is present inside the declared region and transparent everywhere outside it.
+- Commit: d758320ef69e02410efc126c2b3f89fd5d08a106.
+- **Status:** regression source committed; test execution, gofmt, full suite, vet, race, and independent-renderer comparison remain unverified. This does not increase the verified SVG conformance count.
+- **CI:** latest exact-head run before this commit remained pending without a job/runner; earlier runs were cancelled by the workflow concurrency behavior. Recheck the new exact-head run and avoid treating pending/cancelled as pass.
+- Next: validate temporary-surface allocation rollback for the KUL input/output lattice and test fractional affine bounds at primitive-region edges. Keep all related tests grouped in filter_test.go.
