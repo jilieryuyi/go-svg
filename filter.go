@@ -341,7 +341,7 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 	dependencies := make([]svgFilterDependency, 0, len(filter.children)*2)
 	previousPrimitive := -1
 	resolve := func(consumer int, raw string, defaultPrevious bool, inputSlot string) {
-		name := strings.TrimSpace(raw)
+		name := trimSVGWhitespace(raw)
 		if name == "" && defaultPrevious {
 			dependencies = append(dependencies, svgFilterDependency{PrimitiveIndex: consumer, SourceIndex: previousPrimitive, InputName: "CURRENT", InputSlot: inputSlot})
 			return
@@ -749,7 +749,7 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 		}
 		primitiveIndex++
 		inputs := filterPrimitiveInputValues(primitive)
-		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && strings.TrimSpace(primitive.attrs["in2"]) == "" {
+		if (primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap") && trimSVGWhitespace(primitive.attrs["in2"]) == "" {
 			// The secondary input defaults to SourceGraphic for every primitive,
 			// including those that occur after an input-independent primitive.
 			return true
@@ -760,7 +760,7 @@ func filterNeedsSourceGraphic(filter *svgNode) bool {
 				// An omitted or unresolved first-primitive input falls back to
 				// SourceGraphic. A later result name is a forward reference and
 				// has the same fallback semantics.
-				input := strings.TrimSpace(inputs[1])
+				input := trimSVGWhitespace(inputs[1])
 				if input == "" || (input != "SourceGraphic" && input != "SourceAlpha" && input != "BackgroundImage" && input != "BackgroundAlpha" && input != "FillPaint" && input != "StrokePaint") {
 					return true
 				}
@@ -1605,7 +1605,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	var backgroundRasterInput *image.RGBA
 	var backgroundAlphaInput *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
-		name=strings.TrimSpace(name)
+		name=trimSVGWhitespace(name)
 		if name==""||name=="SourceGraphic"{return invocation.lookup(name)}
 		if name=="SourceAlpha" {
 			return invocation.lookup(name)
@@ -1675,7 +1675,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// feComposite and feDisplacementMap as SourceGraphic. Keep this distinct
 	// from the primary input's CURRENT default.
 	lookupSecondaryInput := func(raw string) (*image.RGBA, error) {
-		if strings.TrimSpace(raw) == "" {
+		if trimSVGWhitespace(raw) == "" {
 			return lookup("SourceGraphic")
 		}
 		return lookup(raw)
@@ -2502,12 +2502,12 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 	// inferred primitive subregions for mixed named/built-in input pairs.
 	twoInput := primitive.name == "feBlend" || primitive.name == "feComposite" || primitive.name == "feDisplacementMap"
 	if twoInput {
-		if strings.TrimSpace(primitive.attrs["in"]) == "" {
+		if trimSVGWhitespace(primitive.attrs["in"]) == "" {
 			inputs = append(inputs, "CURRENT")
 		} else {
 			addInput(primitive.attrs["in"])
 		}
-		if strings.TrimSpace(primitive.attrs["in2"]) == "" {
+		if trimSVGWhitespace(primitive.attrs["in2"]) == "" {
 			inputs = append(inputs, "SourceGraphic")
 		} else {
 			addInput(primitive.attrs["in2"])
