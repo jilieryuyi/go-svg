@@ -471,7 +471,7 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 	if err != nil {
 		return nil, false, err
 	}
-	if outputPrimitive < 0 || output.Empty() {
+	if filter == nil || outputPrimitive < 0 || output.Empty() {
 		return nil, false, fmt.Errorf("invalid SVG filter output region")
 	}
 	primitives := make([]*svgNode, 0, len(filter.children))
@@ -498,84 +498,24 @@ func svgFilterRequiredPrimitiveInputRegions(filter *svgNode, outputPrimitive int
 			var input image.Rectangle
 			var ok bool
 			switch {
-			case dependency.InputSlot == "merge":
+			case primitive.name == "feTile",
+				primitive.name == "feGaussianBlur" && strings.TrimSpace(primitive.attrs["edgeMode"]) == "wrap":
+				// These primitives can read the complete producer/filter region;
+				// this lightweight helper has no resolved region map, so request
+				// the conservative caller fallback instead of underestimating it.
+				return nil, false, nil
+			case dependency.InputSlot == "merge", primitive.name == "feBlend", primitive.name == "feComposite":
 				input, ok = requested, true
-			case primitive.name == "feTile" ||
-				(primitive.name == "feGaussianBlur" && strings.TrimSpace(primitive.attrs["edgeMode"]) == "wrap"):
-				// feTile repeats its complete input tile; wrapped Gaussian
-				// sampling can reach the opposite edge of the complete input.
-				// Neither dependency is bounded by the requested output region.
-				input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
-			case primitive.name == "feDiffuseLighting" || primitive.name == "feSpecularLighting":
-				// Lighting normals sample a 3x3 neighborhood along the effective
-				// kernelUnitLength axes. Use the same primitiveUnits transform as
-				// forward rendering, including objectBoundingBox target scaling.
-				primitiveTransform, transformErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
-				if transformErr != nil { return nil, false, transformErr }
-				input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
-				if err != nil { return nil, false, err }
-			case primitive.name == "feConvolveMatrix":
-				_, _, _, _, _, _, _, edgeMode, _, parseErr := parseConvolveMatrix(primitive)
-				if parseErr != nil {
-					return nil, false, parseErr
+			case dependency.InputSlot == "in2" && primitive.name == "feDisplacementMap":
+				input, ok, err = filterPrimitiveSecondaryInputBounds(primitive, requested)
+				if err != nil {
+					return nil, false, err
 				}
-				if edgeMode == "wrap" {
-					input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
-				} else {
-					// kernelUnitLength is expressed in the effective primitive
-					// coordinate system, just like the convolution execution
-					// path. Apply inherited/local primitiveUnits and the target
-					// transform before projecting the kernel support back to
-					// source pixels; otherwise objectBoundingBox filters under-
-					// request their input region.
-					primitiveTransform, transformErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
-					if transformErr != nil { return nil, false, transformErr }
-					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
-					if err != nil { return nil, false, err }
-				}
-			case primitive.name == "feGaussianBlur" || primitive.name == "feMorphology" || primitive.name == "feOffset" || primitive.name == "feDropShadow":
-				primitiveTransform, transformErr := convolvePrimitiveUnitMatrix(target, filter, transform, ids, budget)
-				if transformErr != nil { return nil, false, transformErr }
-				if primitive.name == "feGaussianBlur" || primitive.name == "feMorphology" || primitive.name == "feDropShadow" {
-					primitiveCopy := *primitive
-					primitiveCopy.attrs = make(map[string]string,len(primitive.attrs))
-					for key,value := range primitive.attrs { primitiveCopy.attrs[key]=value }
-					if primitive.name == "feDropShadow" {
-						dx, parseErr := parseFilterNumberAttribute(primitive,"dx",2)
-						if parseErr != nil { return nil, false, parseErr }
-						dy, parseErr := parseFilterNumberAttribute(primitive,"dy",2)
-						if parseErr != nil { return nil, false, parseErr }
-						primitiveCopy.attrs["dx"] = strconv.FormatFloat(primitiveTransform.a*dx+primitiveTransform.c*dy,'g',-1,64)
-						primitiveCopy.attrs["dy"] = strconv.FormatFloat(primitiveTransform.b*dx+primitiveTransform.d*dy,'g',-1,64)
-					}
-					rx, ry := 0.0, 0.0
-					attribute := "stdDeviation"
-					if primitive.name == "feMorphology" { attribute = "radius" }
-					rx, ry, err = parseFilterDeviationAttribute(primitive, attribute)
-					if err != nil { return nil, false, err }
-					allowRotation := primitive.name != "feMorphology"
-					rx, ry, err = filterPrimitiveDeviceRadii(primitiveTransform, rx, ry, allowRotation)
-					if err != nil { return nil, false, err }
-					primitiveCopy.attrs[attribute] = strconv.FormatFloat(rx,'g',-1,64)+" "+strconv.FormatFloat(ry,'g',-1,64)
-					input, ok, err = filterPrimitiveRequiredInputBounds(&primitiveCopy, requested, identity())
-				} else {
-					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, primitiveTransform)
-				}
-				if err != nil { return nil, false, err }
-			case dependency.InputSlot == "in2":
-				if primitive.name == "feDisplacementMap" {
-					input, ok, err = filterPrimitiveSecondaryInputBounds(primitive, requested)
-					if err != nil { return nil, false, err }
-				} else if primitive.name == "feBlend" || primitive.name == "feComposite" {
-					input, ok = requested, true
-				}
-			case primitive.name == "feBlend" || primitive.name == "feComposite":
-				// These two-input operations are pointwise: each input only
-				// needs pixels at the requested output coordinates.
-				input, ok = requested, true
 			default:
 				input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
-				if err != nil { return nil, false, err }
+				if err != nil {
+					return nil, false, err
+				}
 			}
 			if !ok {
 				return nil, false, nil
