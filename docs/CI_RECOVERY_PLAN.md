@@ -230,3 +230,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Review found the NBSP-named result and `first` fixture result used identical blue output. Although the test excluded fallback to lime CURRENT, it did not distinguish the two named results.
 - Updated blend/composite and displacement fixtures: NBSP and `expected` are blue, `first` is red, and `previous` is lime. Assertions compare against `expected` and reject both `first` and CURRENT.
 - Exact-head Test/Vet pending. This is test-oracle strengthening, not a coverage acceptance.
+
+
+## 2026-12-21 — UTF-16 no-declaration signature fix
+
+- Fixed parser autodetection for UTF-16 big-/little-endian documents beginning directly with `<svg`, without an XML declaration or BOM.
+- Added paired BE/LE tests with non-ASCII and supplementary-plane attribute content in `xml_test.go`.
+- Exact-head CI pending; do not mark XML protocol acceptance complete until Test/Vet and broader XML conformance checks pass.

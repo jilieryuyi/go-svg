@@ -1032,3 +1032,10 @@
 - Review found the prior NBSP fixture's ` ` and `first` results both painted blue, so matching `first` did not independently prove which named result was selected.
 - Changed the fixture so NBSP and `expected` paint blue, `first` paints red, and `previous` paints lime. Assertions now require NBSP lookup to match the independent `expected` result and differ from both `first` and `previous` for blend/composite and displacement-map paths.
 - Tests remain grouped in `filter_test.go`. Exact-head Test/Vet pending; no protocol acceptance claimed.
+
+
+## L2478 — UTF-16 root-signature autodetection without XML declaration (2026-12-21)
+
+- `parseSVG` now recognizes the Appendix F UTF-16 BE/LE byte signatures when the document begins directly with an SVG root element (`<s...`), not only when it begins with `<?xml`.
+- Added paired BE/LE regressions in the existing `xml_test.go`; both retain non-ASCII BMP and supplementary-plane attribute text. Tests authored; exact-head CI pending.
+- This closes one parser autodetection gap only. XML encoding acceptance and overall SVG protocol coverage remain unverified.

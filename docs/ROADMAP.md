@@ -1376,3 +1376,9 @@
 
 - Made NBSP-named result, `first`, `expected`, and `previous` visually distinguishable. NBSP input must match a separately named expected result and must differ from both the distinct first result and CURRENT/previous.
 - This removes a fixture ambiguity in the prior regression. Exact-head CI pending.
+
+
+## L2478 — XML UTF-16 signature coverage
+
+- Added UTF-16 BE/LE signature detection for SVG documents whose first markup is the root element rather than an XML declaration.
+- Regression cases are grouped in `xml_test.go`. Await exact-head Test/Vet before treating this as verified.

@@ -16161,3 +16161,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - The NBSP-named result and the former `first` result previously had identical output, weakening the ability to prove the exact named-result lookup.
 - Updated fixtures to use distinct output colors and a separate `expected` alias. The NBSP input must match `expected`, while differing from `first` and `previous`.
 - Exact-head CI and independent renderer validation remain pending.
+
+
+## 2026-12-21 — UTF-16 root-signature autodetection
+
+- Added UTF-16 BE/LE byte-signature recognition for a document beginning with an SVG root tag and no XML declaration, complementing existing BOM and declaration-signature tests.
+- Added paired endian regressions in the existing `xml_test.go`. Runtime execution and broader XML conformance acceptance remain pending.
