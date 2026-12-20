@@ -55586,7 +55586,7 @@ func TestConvolveMatrixKernelUnitLengthUsesIndependentAffineLattice(t *testing.T
 	source := image.NewRGBA(bounds)
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			value := uint8(12 + 7*(x-bounds.Min.X) + 11*(y-bounds.Min.Y))
+			value := uint8((x*37 + y*71) & 0xff)
 			source.SetRGBA(x, y, color.RGBA{R: value, G: value, B: value, A: 255})
 		}
 	}
@@ -55609,7 +55609,7 @@ func TestConvolveMatrixKernelUnitLengthUsesIndependentAffineLattice(t *testing.T
 	// Independently evaluate the output interpolation at a pixel center.
 	// The point is deliberately chosen away from the raster edge so all four
 	// lattice neighbors participate in the bilinear reconstruction.
-	x, y := 1, 8
+	x, y := 4, 8
 	latticeX, latticeY := lattice.rasterToLattice.point(float64(x)+0.5, float64(y)+0.5)
 	px, py := latticeX-0.5, latticeY-0.5
 	x0, y0 := int(math.Floor(px)), int(math.Floor(py))
