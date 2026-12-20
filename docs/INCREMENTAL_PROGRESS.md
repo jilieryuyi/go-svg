@@ -768,3 +768,11 @@
 - Representative failing assertions: TestComposedAffineNestedSVGRegionScopesBackgroundAlpha observes alpha outside the transformed region; TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop differs from its explicit-opacity reference; TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides fails to paint expected visible-overflow samples; TestParseSVGRejectsInvalidEntityAndCharacterReferences accepts &#xD800;.
 - Do not infer that these failures share one cause. No implementation change was made from symptoms alone. Next implementation step: select the smallest reproducible failing Background/Filter or nested viewport case, trace the owning scope/transform path, and fix with tests grouped in background_test.go / use_test.go / xml_test.go as appropriate.
 - Run #18511 (eddfece) was still in progress at the latest poll; Run #18513 for exact HEAD 5348775 was pending with no jobs assigned. No exact-HEAD pass is available. P0 remains open and no protocol coverage percentage is advanced.
+
+
+## 2026-12-20 — Fix valid clamp() use viewport overrides
+
+- CI Run #18511 exposed `TestUseViewportDimensionOverrideCSSMath/clamp`. Traced the defect to a tuple-order mismatch in `svgCSSMathParser.primary`'s local `readBound`: regular bound parse success was incorrectly interpreted as `hasBound=false, ok=false`. Corrected the return tuple to `(value, true, ok)`; `none` still reports no bound and a successful parse.
+- Added three regression cases to the existing `use_test.go`: clamp with no lower bound, no upper bound, and neither bound, alongside the ordinary clamp case. Test organization remains consolidated; no new test file.
+- Commits: `4b8cb56` and `f6dabe0`. Matching CI runs #18516/#18517 were pending/queued at time of documentation. Verification is pending; do not count the defect as closed until CI confirms it.
+- Other independent failures remain open, especially BackgroundAlpha/BackgroundImage, ClipPath/nested viewport, Use expansion/overflow, and XML numeric character references. Overall SVG protocol P0 remains open; no coverage percentage increase.
