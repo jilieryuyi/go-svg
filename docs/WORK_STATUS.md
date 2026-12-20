@@ -666,3 +666,10 @@ Last updated: 2026-12-20
 - CI failure does not stop development. Do not weaken tests/workflow, do not mark any protocol clause verified from source presence, and do not increase coverage percentages from failed runs.
 - Next triage: compare the earliest common failing test against the parent implementation path; isolate the shared root cause across BackgroundAlpha/Filter, ClipPath, and nested viewport/use. Add/fix tests in existing `background_test.go`, `filter_test.go`, `clip_test.go`, or `use_test.go` as appropriate. Re-run focused tests and exact-HEAD CI after a coherent repair batch.
 
+
+
+## 2026-12-21 — BackgroundAlpha affine fixture sample correction
+
+- Run #18547's first failure reported alpha at device pixel (3,1), but inverse mapping places that pixel center on the nested SVG target rectangle's local x=0 boundary. It was not a valid interior-target/outside-region sample, so antialiasing made the zero-alpha expectation ambiguous.
+- Updated the existing background_test.go sample to (2,3), which is inside the target geometry and outside the explicit transformed Background region; retained (4,3) as another outside-region sample.
+- Commit 48a88c3d38a368eefa2f01468d28c461ea53ce92. Test execution remains unverified; this does not establish a renderer fix or increase SVG protocol coverage.
