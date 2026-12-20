@@ -392,7 +392,7 @@ func TestDrawSVGImageAppliesElementOpacityDuringCompositing(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 2, 2))
 			for y := 0; y < 2; y++ {
 				for x := 0; x < 2; x++ {
-					dst.SetNRGBA(x, y, color.NRGBA{B: 255, A: 255})
+					dst.Set(x, y, color.NRGBA{B: 255, A: 255})
 				}
 			}
 			n := &svgNode{attrs: map[string]string{
@@ -1302,7 +1302,7 @@ func TestDrawSVGImageClampsInfiniteOpacity(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
-			dst.SetNRGBA(0, 0, color.NRGBA{B: 180, A: 255})
+			dst.Set(0, 0, color.NRGBA{B: 180, A: 255})
 			node := &svgNode{attrs: map[string]string{
 				"href": uri, "width": "1", "height": "1",
 			}}
@@ -5661,7 +5661,7 @@ func TestEmbeddedRasterDataURIPayloadSizeAndBase64PaddingBoundaries(t *testing.T
 		{name: "non-alphabet suffix", suffix: "YQ==$", wantInvalid: true},
 	} {
 		t.Run("base64/"+tc.name, func(t *testing.T) {
-			_, _, err := io.Copy(io.Discard, base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(tc.suffix)))
+			_, err := io.Copy(io.Discard, base64.NewDecoder(base64.StdEncoding.Strict(), strings.NewReader(tc.suffix)))
 			if tc.wantInvalid && err == nil {
 				t.Fatal("invalid Base64 suffix was accepted")
 			}
@@ -8182,7 +8182,7 @@ func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipMatchesUserSpace(t *testi
 	href := embeddedAlignmentGridPNG(t)
 	const prefix = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
 		<defs>`
-	const suffix = `</defs>
+	suffix := `</defs>
 		<g transform="translate(1 1) scale(1.5 1)" clip-path="url(#grid-clip)">
 			<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
 				<image x="0" y="0" width="6" height="6"
@@ -8247,7 +8247,7 @@ func TestDrawSVGImageAlignmentGridObjectBoundingBoxClipWithNestedTransforms(t *t
 	href := embeddedAlignmentGridPNG(t)
 	const start = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="10">
 		<defs>`
-	const body = `</defs>
+	body := `</defs>
 		<g transform="translate(1 1) scale(1.5 1)">
 			<g transform="translate(0.5 0.25) scale(0.75 1.25)" clip-path="url(#nested-grid-clip)">
 				<svg x="0" y="0" width="6" height="6" viewBox="0 0 6 6" overflow="hidden">
