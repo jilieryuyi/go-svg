@@ -3826,7 +3826,6 @@ func resampleSVGFilterConvolveOutput(dst, src *image.RGBA, lattice svgFilterLigh
 			}
 		}
 	}
-	clear(dst.Pix)
 	for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
 		for x := dst.Bounds().Min.X; x < dst.Bounds().Max.X; x++ {
 			latticeX, latticeY := lattice.rasterToLattice.point(float64(x)+0.5, float64(y)+0.5)
