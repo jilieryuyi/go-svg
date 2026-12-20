@@ -583,3 +583,11 @@
 - #18377 还明确复现 CSS `rotate(...deg)` 被错误解析为 invalid number separator；foreignObject layout source identity / paint order / nested SVG delegation 以及错误回滚断言也失败。不能把所有失败简单归因于一个 parser 问题，必须按模块逐项缩小。
 - **当前状态：P0 = Test FAIL / Vet PASS / Actions FAIL；SVG 1.1 与 SVG 2 已验证覆盖率不增加。** 本轮没有修改生产代码，也不以失败的旧日志推断当前代码中每个问题仍然存在。
 - 下一步顺序：先把超时引用链用例改成有界、快速的边界验证并定位共享深度计数；然后按既有 `engine_viewport_test.go` 分组修复 viewport/use/preserveAspectRatio 与 CSS transform；再处理 ClipPath/Mask 与 foreignObject 的可复现问题。每批修复后只以最新精确 HEAD 的 CI 日志决定下一批；继续复用现有测试文件，不拆成大量新文件。独立渲染器对照仍是最终验收门槛。
+
+
+## L2399 — CSS transform 单位解析修复（2026-12-20）
+
+- Run #18377 / #18389 的 viewport 与 CSS transform 回归中，`resolveSVGTransform` 和旧 `nodeTransform` 仍将统一计算后的 `transform` 值直接交给 SVG 专用 `parseTransformList`；该解析器只接受无单位数字，因此合法 CSS `rotate(45deg)` / `translate(10px, 0)` 被误报为 number separator 错误。
+- 复用现有 `parseCSSPatternTransform`，新增 `parseSVGTransformOrCSS`：优先解析 CSS 2D 角度/长度单位，失败后回退 SVG 传统无单位参数语法，保留 `translate(10 20)`、`rotate(45)` 等既有 SVG 属性输入。
+- 在既有 `transform_test.go` 增加 CSS 单位与传统 SVG 语法的成组回归；未新增测试文件。此修复只针对一个明确复现的解析缺陷，不代表其余 viewport/use/ClipPath/Mask/foreignObject 失败已解决。
+- **状态：代码与测试已提交；等待精确 HEAD CI。** 不推进 SVG 协议覆盖率；继续先处理 P0。
