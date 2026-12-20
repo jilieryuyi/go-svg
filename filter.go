@@ -1500,12 +1500,31 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			paint = resolveSVGPaint(paintStyle, gradients, patterns)
 		}
 		if paint != nil {
+			selectedXHeight, xHeightErr := svgComputedFontXHeight(paintStyle, budget)
+			if xHeightErr != nil {
+				releasePaint()
+				return nil, xHeightErr
+			}
+			paintStyle.xHeight = selectedXHeight
+			rootFontSize := rootComputedFontSize(n)
 			viewportWidth, viewportHeight := budget.viewportWidth, budget.viewportHeight
+			parentViewportWidth, parentViewportHeight := viewportWidth, viewportHeight
 			if viewportWidth <= 0 || viewportHeight <= 0 {
-				viewportWidth, viewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+				parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+				viewportWidth, viewportHeight = parentViewportWidth, parentViewportHeight
+			}
+			transformViewportWidth, transformViewportHeight := viewportWidth, viewportHeight
+			if n.name == "svg" {
+				parentViewportWidth, parentViewportHeight = budget.viewportWidth, budget.viewportHeight
+				if parentViewportWidth <= 0 || parentViewportHeight <= 0 {
+					parentViewportWidth, parentViewportHeight = nestedSVGParentViewportSize(m, dst.Bounds())
+				}
+				viewportWidth, viewportHeight = nestedSVGViewportSizeInParent(n, parentViewportWidth, parentViewportHeight,
+					paintStyle.fontSize, rootFontSize, paintStyle.xHeight)
+				transformViewportWidth, transformViewportHeight = parentViewportWidth, parentViewportHeight
 			}
 			paintBounds, boundsErr := nodeGeometryBoundsWithViewport(n, ids, useStack,
-				viewportWidth, viewportHeight, paintStyle.fontSize, rootComputedFontSize(n),
+				viewportWidth, viewportHeight, paintStyle.fontSize, rootFontSize,
 				budget, svgBoundsOptions{parentStyle: parent})
 			if boundsErr != nil {
 				releasePaint()
@@ -1513,7 +1532,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			var targetViewBox floatBounds
 			targetHasViewBox := false
-			if n.name == "svg" || n.name == "symbol" {
+			if n.name == "svg" {
 				vx, vy, vw, vh, present, viewErr := parseViewBox(n.attrs["viewBox"])
 				if viewErr != nil {
 					releasePaint()
@@ -1525,7 +1544,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 			}
 			targetTransform, transformErr := nodeTransformWithContext(n, ids, useStack,
-				viewportWidth, viewportHeight, paintStyle.fontSize, rootComputedFontSize(n),
+				transformViewportWidth, transformViewportHeight, paintStyle.fontSize, rootFontSize,
 				budget, parent, targetViewBox, targetHasViewBox)
 			if transformErr != nil {
 				releasePaint()
@@ -1536,7 +1555,18 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				releasePaint()
 				return nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
 			}
-			if paintBounds.usable() && localToDevice.finite() {
+			targetVisible := true
+			if n.name == "svg" {
+				var viewportErr error
+				localToDevice, targetVisible, viewportErr = nestedSVGViewportMatrix(n, localToDevice,
+					viewportWidth, viewportHeight, parentViewportWidth, parentViewportHeight,
+					paintStyle.fontSize, rootFontSize, paintStyle.xHeight)
+				if viewportErr != nil {
+					releasePaint()
+					return nil, viewportErr
+				}
+			}
+			if targetVisible && paintBounds.usable() && localToDevice.finite() {
 				sampleBounds := paintSurface.Bounds().Intersect(region)
 				for y := sampleBounds.Min.Y; y < sampleBounds.Max.Y; y++ {
 					for x := sampleBounds.Min.X; x < sampleBounds.Max.X; x++ {
