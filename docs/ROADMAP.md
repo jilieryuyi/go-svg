@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：当前文档 HEAD `63d3c26a3c9c1e20cd9658ce3f37b3d8e85ac92b` 的 Run #18579（`50662058743`）Test 仍在运行，尚无最终结果；Run #18577（代码 HEAD `c670fe0b`）Test FAIL、Vet PASS（3,576 条失败记录）。失败涉及 BackgroundAlpha/BackgroundImage、Filter 资源预算/输出回滚、嵌套 feImage/Pattern、ClipPath 几何与预算、Marker context-paint、CSS 初始值/继承等多个模块。不得把旧 SHA 的结果当作当前 HEAD 结果；协议覆盖率继续冻结。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：代码 HEAD `da92df0a8137f6cc9e466b058aad5baba2d6fec8` 的 Run #18618（`50691157378`）已分配 runner，Test 正在执行、Vet 尚未开始；不能记为通过。上一份完整基线 Run #18582（HEAD `d11e2035`）为 Test FAIL（3,570 条失败记录，含嵌套子测试）、Vet PASS，主要涉及 BackgroundAlpha/Filter 分配与快照、嵌套 feImage/Pattern、ClipPath、Marker、几何及 Use/viewport。L2473–L2480 已继续修复 Filter 默认 in2、XML 空白边界、UTF-16 签名和测试编译问题，均等待当前精确 HEAD 验证。协议覆盖率继续冻结；只按当前 SHA 的真实诊断修复，不把旧 SHA 的结果冒充当前状态。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |

@@ -1052,3 +1052,13 @@
 
 - Exact run #18615 caught a compile error: the displacement test still used `differsFromPrevious` in its omitted-input comparison after the earlier rewrite removed its declaration. Restored the boolean immediately before that comparison.
 - This was a test-only compile regression, now fixed in `filter_test.go`. Re-run exact-head CI; prior broad failure comparison remains documented in L2479.
+
+
+## L2481 — Exact-main validation checkpoint after Filter/XML fixes (2026-12-21)
+
+- Current source HEAD before this documentation checkpoint: `da92df0a8137f6cc9e466b058aad5baba2d6fec8` (branch `main`).
+- Run #18618 (`50691157378`) targets that exact SHA. A GitHub-hosted runner is assigned; setup and Go installation succeeded; `go test ./...` is in progress and `go vet ./...` has not started. This is an active run, not a pass.
+- The immediately preceding full-suite baseline, Run #18582 on `d11e2035`, completed Test **FAIL** (3,570 failure records including nested subtests) / Vet **PASS**. Its diagnostics span BackgroundAlpha/Filter allocation and snapshot behavior, nested feImage/Pattern scope, ClipPath, Marker, geometry and Use/viewport behavior. These findings are historical evidence for that SHA only.
+- L2473–L2477 corrected omitted secondary-input runtime semantics and XML/SVG whitespace token handling; L2478 added UTF-16 BE/LE root-signature coverage; L2479 strengthened the Filter NBSP test oracle; L2480 repaired the resulting displacement-test compile error. None is accepted until exact-head CI and relevant focused checks pass.
+- This checkpoint updates plan/evidence only. No implementation clause or protocol coverage percentage is advanced. Keep same-module tests grouped in existing files and preserve strict pixel/resource assertions.
+- **Next:** inspect Run #18618 Test/Vet and diagnostics artifact. Fix reproduced compile/assertion failures on `main`; continue the BackgroundAlpha/Filter failure clusters without waiting for CI to become globally green. Once the exact-head suite is stable enough, resume clause-level SVG 1.1/SVG 2 work and independent-renderer comparisons.
