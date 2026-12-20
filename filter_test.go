@@ -55592,7 +55592,7 @@ func TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes(t *testing.T) {
 		}
 		defs, groupFilter := "", ""
 		if filtered {
-			defs = `<defs><filter id="f" primitiveUnits="userSpaceOnUse" filterRes="20 54">
+			defs = `<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="5" height="6" primitiveUnits="userSpaceOnUse" filterRes="20 54">
 				<feConvolveMatrix order="2 2" kernelMatrix="0 0 0 1" targetX="0" targetY="0"
 					edgeMode="none" kernelUnitLength="1 2"/>
 			</filter></defs>`
