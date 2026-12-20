@@ -21214,3 +21214,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Next code slice must preserve target local object bounds, computed fill/stroke paint, viewport/font/use-instance context, and composed local-to-device transform; resolve the actual paint sampler and sample at device pixel centers across the clipped filter input region. Pattern's sampler explicitly consumes object bounds and transform; a flat-color shortcut or missing bounds is invalid.
 - Tests stay in `filter_test.go`: gradient units, gradient transform/spread, pattern units/content, fill/stroke, alpha, and target transforms. Verify against an independent renderer before marking paint-server clauses accepted.
 - Exact-main CI run #18120 is pending with its only test job queued; no runner or steps yet. Existing source/tests remain unverified; no coverage percentage changes.
+
+## L2303 — Spatial Paint sampler field materialization (2026-12-20)
+
+- Implemented a shared spatial FillPaint/StrokePaint sampling path in `filter.go`: resolve the normal `svgPaint` / stroke sampler, compute local target geometry bounds and viewport-aware target transform, compose with the filter caller transform, sample device pixel centers across the filter input region, apply the corresponding fill/stroke opacity once, clip to the region and transfer into invocation-owned raster storage.
+- Added a grouped public-`Render` regression in existing `filter_test.go` for userSpaceOnUse linear Gradient fields through both FillPaint and StrokePaint. Pattern, objectBoundingBox, radial, gradientTransform, contextual paint, and independent renderer comparisons remain open.
+- Exact test commit CI run #18125 is queued with no runner/steps. Prior source run #18124 was cancelled. No runtime validation is claimed.
+- Next: validate exact-head CI; expand paint-server tests; then implement explicit finite/infinite extent and constantness metadata and periodic morphology sampling for infinite morphology results consumed by feTile. Preserve finite named-result semantics.
