@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / runner 队列阻塞，未验收**：当前 `main` HEAD 为 `5d32c12d105fddd4bb4354a67579ef0a5a7f2634`（L2372）。Run #18311（ID `50608381980`）精确对应当前 HEAD，但仍为 `pending` 且 Jobs 为空；Run #18297（ID `50606214823`）仍只有一个 Queued Test Job。Run #18287 曾在较早 SHA `15538ae` 上真实失败，暴露 Background/Clip/CSS selector/viewport 测试编译错误；其后 24 个 main 提交包含相关修正，但没有当前 HEAD 的测试日志证明这些修正已通过。不得将 pending/cancelled/queued 视为通过；本地 clone 也因当前环境无法解析 github.com 而不可执行。Workflow 配置了 `workflow_dispatch`，但当前连接器无 dispatch 写入工具。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / runner 队列阻塞，未验收**：当前 `main` HEAD 为 `1105ac60d0fae43dea7aceb6f763fea6db219516`。Run #18312（ID `50608730517`）对应前一文档提交 `1105ac60`，状态 `queued`；其后 HEAD 仍需独立 Actions 执行。Run #18311（ID `50608381980`）仍 `pending` 且 Jobs 为空；Run #18297（ID `50606214823`）仍只有一个 Queued Test Job。Run #18287 曾在较早 SHA `15538ae` 上真实失败，暴露 Background/Clip/CSS selector/viewport 测试编译错误；其后 main 提交包含相关修正，但没有当前 HEAD 的测试日志证明这些修正已通过。不得将 pending/cancelled/queued 视为通过；本地 clone 也因当前环境无法解析 github.com 而不可执行。Workflow 配置了 `workflow_dispatch`，但当前连接器无 dispatch 写入工具。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
