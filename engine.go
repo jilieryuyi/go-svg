@@ -2848,14 +2848,6 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 					namespaceScope[prefix] = uri
 				}
 			}
-			// Preserve the renderer's historical shorthand: a bare <svg> root
-			// without any default namespace declaration is treated as SVG.
-			// An explicit xmlns="" remains an intentional namespace reset.
-			if root == nil && t.Name.Local == "svg" && t.Name.Space == "" {
-				if _, declared := namespaceScope[""]; !declared {
-					namespaceScope[""] = svgNamespaceURI
-				}
-			}
 			for _, attr := range t.Attr {
 				if attr.Name.Space == "xmlns" {
 					namespaceScope[attr.Name.Local] = attr.Value
