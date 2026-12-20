@@ -1141,8 +1141,8 @@ func TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop(t *testing.T
 		got  []byte
 		want []byte
 	}{
-		{name: "BackgroundAlpha", got: rendered[0], want: rendered[2]},
-		{name: "BackgroundImage", got: rendered[1], want: rendered[3]},
+		{name: "BackgroundAlpha", got: rendered[0], want: rendered[3]},
+		{name: "BackgroundImage", got: rendered[1], want: rendered[2]},
 	} {
 		for i := range comparison.got {
 			if comparison.got[i] != comparison.want[i] {

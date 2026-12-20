@@ -1281,3 +1281,11 @@
 - Triggers, concurrency group, test commands, timeout, permissions and diagnostics remain unchanged. This does not suppress test failures; it allows the newest main SHA to obtain the validation slot.
 - **Status:** configuration committed; queue recovery and exact-HEAD Test/Vet are pending confirmation from the next Actions run. No protocol coverage or acceptance status is advanced.
 - **Next:** confirm stale run cancellation and runner allocation, then triage the first reproducible BackgroundAlpha/Filter runtime failure from the new exact-HEAD log.
+
+## L2464 — Correct Background filter regression reference pairing (2026-12-21)
+
+- Replayed the first Background/Filter CI failure and traced `TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop` to its four ordered fixtures.
+- The BackgroundAlpha fixture applies the preceding red sibling's alpha to the blue SourceGraphic, so its explicit reference is the red-then-blue group with child opacity. The BackgroundImage fixture outputs the preceding red backdrop, so its explicit reference is the red-then-red group.
+- The comparison table had these two reference indices reversed. Corrected only the pairing: BackgroundAlpha now compares with fixture 3; BackgroundImage compares with fixture 2. Pixel equality assertions remain byte-for-byte strict.
+- This is a test-oracle correction, not a renderer change. Exact-head runtime validation is pending; no Background/Filter acceptance or SVG coverage percentage is advanced.
+- **Next:** inspect the active #18567 result, then continue triaging remaining independent failures from the runner log.
