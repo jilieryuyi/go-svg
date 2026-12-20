@@ -819,13 +819,22 @@ func TestParseSVGDistinguishesForeignNamespaceElements(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseSVG() error = %v", err)
 	}
-	if got, want := root.children[0].name, "{urn:example:foreign}rect"; got != want {
+	foreign := root.children[0]
+	if got, want := foreign.name, "{urn:example:foreign}rect"; got != want {
 		t.Fatalf("foreign element name = %q, want %q", got, want)
 	}
+	if got, want := foreign.namespaceURI, "urn:example:foreign"; got != want {
+		t.Fatalf("foreign element namespace = %q, want %q", got, want)
+	}
 
-	_, err = Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign" width="2" height="2"><foreign:rect width="2" height="2"/></svg>`), Options{Width: 2, Height: 2})
-	if !errors.Is(err, ErrUnsupportedElement) {
-		t.Fatalf("Render() error = %v, want ErrUnsupportedElement", err)
+	// Foreign-namespace content is retained for XML identity but ignored by
+	// the SVG renderer rather than treated as an unsupported SVG primitive.
+	img, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:foreign="urn:example:foreign" width="2" height="2"><foreign:rect width="2" height="2"/></svg>`), Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() foreign namespace content: %v", err)
+	}
+	if got := img.RGBAAt(0, 0).A; got != 0 {
+		t.Fatalf("foreign namespace content alpha = %d, want transparent", got)
 	}
 }
 
@@ -858,25 +867,37 @@ func TestParseSVGDoesNotTreatExplicitlyUnnamespacedDescendantsAsSVG(t *testing.T
 		t.Fatalf("parseSVG() error = %v", err)
 	}
 	group := root.children[0]
-	if got, want := group.name, "{}g"; got != want {
-		t.Fatalf("namespace-reset group name = %q, want %q", got, want)
+	if got := group.name; got != "g" {
+		t.Fatalf("namespace-reset group local name = %q, want g", got)
 	}
-	if got, want := group.children[0].name, "{}rect"; got != want {
-		t.Fatalf("namespace-reset child name = %q, want %q", got, want)
+	if got := group.namespaceURI; got != "" || !group.foreignNamespace {
+		t.Fatalf("namespace-reset group identity = (%q, foreign=%t), want no namespace and foreign", got, group.foreignNamespace)
 	}
-	if got := group.children[1].name; got != "rect" {
-		t.Fatalf("explicitly prefixed SVG child name = %q, want rect", got)
+	if got := group.children[0].name; got != "rect" {
+		t.Fatalf("namespace-reset child local name = %q, want rect", got)
 	}
-	if got := root.children[1].name; got != "rect" {
-		t.Fatalf("SVG child after namespace reset = %q, want rect", got)
+	if got := group.children[0].namespaceURI; got != "" || !group.children[0].foreignNamespace {
+		t.Fatalf("namespace-reset child identity = (%q, foreign=%t), want no namespace and foreign", got, group.children[0].foreignNamespace)
+	}
+	if got := group.children[1].namespaceURI; got != svgNamespaceURI || group.children[1].foreignNamespace {
+		t.Fatalf("explicitly prefixed SVG child identity = (%q, foreign=%t), want SVG namespace", got, group.children[1].foreignNamespace)
+	}
+	if got := root.children[1].namespaceURI; got != svgNamespaceURI || root.children[1].foreignNamespace {
+		t.Fatalf("SVG child after namespace reset identity = (%q, foreign=%t), want SVG namespace", got, root.children[1].foreignNamespace)
 	}
 }
 
-func TestRenderRejectsUnnamespacedElementInsideSVGNamespaceDocument(t *testing.T) {
-	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><g xmlns=""><rect width="2" height="2" fill="red"/></g></svg>`)
-	_, err := Render(source, Options{Width: 2, Height: 2})
-	if !errors.Is(err, ErrUnsupportedElement) {
-		t.Fatalf("Render() error = %v, want ErrUnsupportedElement for namespace-reset subtree", err)
+func TestRenderIgnoresExplicitlyUnnamespacedSubtreeInsideSVGDocument(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><g xmlns=""><rect width="2" height="2" fill="red"/></g><rect width="1" height="1" fill="blue"/></svg>`)
+	img, err := Render(source, Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("Render() namespace-reset subtree: %v", err)
+	}
+	if got := img.RGBAAt(0, 0); got.B != 255 || got.A != 255 {
+		t.Fatalf("valid SVG sibling pixel = %#v, want opaque blue", got)
+	}
+	if got := img.RGBAAt(1, 1).A; got != 0 {
+		t.Fatalf("namespace-reset subtree pixel alpha = %d, want transparent", got)
 	}
 }
 
@@ -1133,11 +1154,13 @@ func TestParseSVGRestoresDefaultNamespaceAfterNestedUndeclaration(t *testing.T) 
 	if len(root.children) != 2 {
 		t.Fatalf("root children = %d, want 2", len(root.children))
 	}
-	if got := root.children[0].children[0].name; got != "{}rect" {
-		t.Fatalf("unqualified nested rect name = %q, want {}rect", got)
+	unqualified := root.children[0].children[0]
+	if unqualified.name != "rect" || unqualified.namespaceURI != "" || !unqualified.foreignNamespace {
+		t.Fatalf("unqualified nested rect identity = (name=%q, namespace=%q, foreign=%t), want no-namespace foreign rect", unqualified.name, unqualified.namespaceURI, unqualified.foreignNamespace)
 	}
-	if got := root.children[1].name; got != "rect" {
-		t.Fatalf("restored SVG rect name = %q, want rect", got)
+	restored := root.children[1]
+	if restored.name != "rect" || restored.namespaceURI != svgNamespaceURI || restored.foreignNamespace {
+		t.Fatalf("restored SVG rect identity = (name=%q, namespace=%q, foreign=%t), want SVG rect", restored.name, restored.namespaceURI, restored.foreignNamespace)
 	}
 }
 
