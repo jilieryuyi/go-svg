@@ -692,3 +692,37 @@ func TestSVGTransformListCompositionOrderForVectorEffectFixtures(t *testing.T) {
 		t.Fatalf("reversed transform list mapped (1,1) to (%g,%g), want (-4,39)", rx, ry)
 	}
 }
+
+
+func TestParseSVGTransformOrCSSSupportsCSSUnitsAndLegacySVGForms(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		input string
+		want string
+	}{
+		{
+			name: "CSS angle and pixel lengths",
+			input: "rotate(90deg) translate(2px, 3px)",
+			want: "rotate(90) translate(2 3)",
+		},
+		{
+			name: "legacy SVG whitespace-separated numbers",
+			input: "translate(2 3) rotate(90)",
+			want: "translate(2 3) rotate(90)",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := parseSVGTransformOrCSS(tc.input)
+			if err != nil {
+				t.Fatalf("parseSVGTransformOrCSS(%q): %v", tc.input, err)
+			}
+			want, err := parseTransformList(tc.want)
+			if err != nil {
+				t.Fatalf("parseTransformList(%q): %v", tc.want, err)
+			}
+			if got != want {
+				t.Fatalf("transform matrix = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
