@@ -40,7 +40,7 @@ func TestResolveSVGPaintSelectsGradientAndSolid(t *testing.T) {
 		t.Fatal("gradient reference did not resolve to gradientSVGPaint")
 	}
 	style.fillRef = "missing"
-	if _, ok := resolveSVGPaint(style, nil).(solidSVGPaint); !ok {
+	if _, ok := resolveSVGPaint(style, nil, nil).(solidSVGPaint); !ok {
 		t.Fatal("unresolved paint reference should retain solid fallback")
 	}
 	if got := resolveSVGPaint(svgStyle{}, nil, nil); got != nil {
