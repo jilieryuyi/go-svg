@@ -993,3 +993,12 @@
 - Added the missing `path` import in `uri.go` (`841e7cd`). This is a compile fix only; it does not establish XML Base conformance.
 - **Status:** fix committed to `main`; exact-head CI pending. The previous run's test/vet failure was a build failure, not a runtime regression result.
 - **Next:** verify the new HEAD builds, then inspect actual XML Base, namespace, BackgroundAlpha and ClipPath test failures independently.
+
+
+## L2431 — Preserve namespace identity in ClipPath shadow geometry (2026-12-20)
+
+- Prior CI diagnostics showed ClipPath interiors fully transparent across basic shapes, objectBoundingBox mapping, transforms, and nested clipping.
+- Root cause: `clipGeometryNode` cloned only local names and attributes, dropping `namespaceURI`. SVG presentation-attribute and geometry-property applicability checks then treated cloned `rect`/`circle` nodes as non-SVG, so geometry and fill attributes were ignored.
+- Updated the clone to preserve namespace identity, foreign-namespace state, effective/document base URIs, text state, and source ancestry; cloned descendants now point to their cloned parent.
+- Existing consolidated ClipPath tests in `clip_test.go` exercise the behavior; no new test file added.
+- **Status:** fix committed as `dbb122e`; exact-head CI pending. Coverage acceptance remains frozen until CI confirms the regression matrix.
