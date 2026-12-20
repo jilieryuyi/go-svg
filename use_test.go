@@ -4903,8 +4903,11 @@ func TestUseReferencedSVGPercentageDimensionsMatchGeometryBounds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseSVG(): %v", err)
 	}
-	target := root.children[1].children[0]
-	use := root.children[2]
+	if len(root.children) != 2 || root.children[0].name != "defs" || len(root.children[0].children) != 1 || root.children[1].name != "use" {
+		t.Fatalf("unexpected percentage-use document structure: %#v", root.children)
+	}
+	target := root.children[0].children[0]
+	use := root.children[1]
 	ids := map[string]*svgNode{"percentage-target": target}
 	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil {
