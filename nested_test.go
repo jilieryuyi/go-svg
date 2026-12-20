@@ -1112,7 +1112,7 @@ func TestNestedSVGViewportMatrixComposesParentTransformAndNonzeroViewBox(t *test
 		},
 	}
 	parent := matrix{a: 2, d: 3, e: 5, f: 7}
-	got, visible, err := nestedSVGViewportMatrix(n, parent, 100, 100, 100, 100)
+	got, visible, err := nestedSVGViewportMatrix(n, parent, 100, 100, 100, 100, 16, 16)
 	if err != nil {
 		t.Fatalf("nestedSVGViewportMatrix() error = %v", err)
 	}
@@ -1230,7 +1230,7 @@ func TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignmentsDirectMatrix(t *
 						"preserveAspectRatio": align + " " + mode,
 					},
 				}
-				got, visible, err := nestedSVGViewportMatrix(n, identity(), 100, 100, 100, 100)
+				got, visible, err := nestedSVGViewportMatrix(n, identity(), 100, 100, 100, 100, 16, 16)
 				if err != nil {
 					t.Fatalf("nestedSVGViewportMatrix() error = %v", err)
 				}
