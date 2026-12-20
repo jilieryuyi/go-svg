@@ -257,3 +257,13 @@
 - Reused `pattern_test.go`; no new test file and no production behavior change. The invalid-token case is scoped specifically to the viewBox override rule; it does not assert general invalid-enumeration recovery semantics.
 - **Status:** regression committed; gofmt, compilation, focused/full tests, Vet, and exact-HEAD CI remain unverified. No Pattern or overall SVG coverage percentage is advanced.
 - **Next:** establish executable CI for the exact main HEAD; separately audit invalid `patternUnits` / `patternContentUnits` fallback semantics before changing parser behavior.
+
+
+## L2338 — Recover invalid Pattern coordinate-unit keywords to initial values (2026-12-20)
+
+- SVG 2 §14.3.1 defines the initial value of `patternUnits` as `objectBoundingBox` and `patternContentUnits` as `userSpaceOnUse`.
+- Updated `buildPatternTile` to normalize any unsupported keyword to the corresponding initial value before selecting tile/content coordinate transforms. This avoids incorrectly dropping an otherwise valid Pattern solely because an enumerated unit keyword is unrecognized.
+- Added grouped public-Render pixel-equivalence regressions in the existing `pattern_test.go`: invalid `patternUnits`, invalid `patternContentUnits`, and both invalid, each compared with omitted-attribute initial-value behavior.
+- No new test file.
+- **Status:** implementation and regression committed on `main`; gofmt, focused/full tests, Vet, and exact-HEAD CI are pending. No conformance percentage advanced until executable validation.
+- **Next:** inspect href-template attribute copying and invalid-value behavior together; verify that an invalid specified value is not accidentally replaced by a valid template value contrary to the SVG paint-server template algorithm. Then resume Pattern error-processing and coordinate boundary matrix.
