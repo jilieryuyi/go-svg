@@ -16009,3 +16009,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - The historical CLI import mismatch recorded in older conformance notes is no longer present at this HEAD: `go.mod` and `cmd/svg2image/main.go` use `github.com/jilieryuyi/go-svg`; repository search found no old `github.com/jilieryuyi/svg2image` import.
 - **Acceptance unchanged:** no SVG protocol feature is promoted to runtime-verified or conformance-accepted by this reconciliation. The URI/BaseURI and CSS URL consumer work above remains source-reviewed/test-authored until exact-head tests, vet, race/budget checks, and independent renderer/WPT comparisons are completed.
 - **Next:** resolve the exact-head Actions runner wait; execute grouped URI/Gradient/Pattern and recent filter geometry regressions; then resume remaining resource-consumer and normative-clause audits. Keep tests grouped in existing module test files.
+
+## 2026-12-20 — Filter CI repair and evidence checkpoint
+
+- Source checkpoint: `6e59fc5547bb6e504a7dc93e69b9122063df8b9b`; current main branch remains the only branch. Documentation checkpoints are recorded in the roadmap and SVG 1.1 clause ledger.
+- Actions run #17954 failed Test and Vet with concrete syntax errors in `filter.go` and an illegal backslash in `filter_test.go`. The malformed test literal and raster-loop syntax were repaired in `787b46b`; the feImage reference-depth guard was reformatted in `03d32bc`; `6e59fc5` restored the primitive-surface allocation that had been lost during the syntax repair.
+- The existing grouped Filter test inventory already covers the affected feImage fragment/symbol/nested-use and allocation-cleanup paths. No separate test file was introduced.
+- Follow-up run #17956 remains queued without an assigned runner; #17957 was cancelled before exposing jobs. No successful Test/Vet execution for the repaired source is available.
+- **Classification:** source reviewed, CI defects identified and patched, execution still unverified. No clause is accepted and no protocol coverage percentage is advanced. Continue to treat the SVG 1.1 static profile as incomplete until its denominator, runtime evidence, normative review, and independent-renderer comparisons are closed.
