@@ -319,3 +319,12 @@
 - Expanded the existing Pattern viewBox transform test to reject `NaN`, positive/negative infinity spellings, and a finite lexical input whose derived scale overflows to infinity.
 - Replaced the previous weak conditional assertion (which could pass if an invalid transform was returned finite) with an explicit rejection assertion for every case.
 - No production change and no new test file. Test execution, gofmt, Vet, and exact-HEAD CI remain pending; no coverage percentage increase until verified.
+
+
+## L2345 — Parse Pattern viewBox numbers using SVG number-list grammar (2026-12-20)
+
+- Replaced whitespace/comma token splitting with a dedicated four-number scanner.
+- Supports SVG-valid adjacent signed numbers (for example `0-1 4 4`), decimal forms, exponents, and comma-wsp separators.
+- Rejects hexadecimal floats, malformed exponents, repeated/trailing separators, extra tokens, and non-finite/overflowing values.
+- Added valid and invalid cases to the existing `pattern_test.go`; no new test file.
+- Formatting, focused/full tests, Vet, and exact-HEAD CI are pending; protocol coverage percentage remains unverified.
