@@ -186,7 +186,7 @@ func TestMakeBackgroundAlphaSurfacePreservesTransparentAndOpaqueCoverage(t *test
 		surface:   backdrop,
 	}
 	budget := &temporarySurfaceBudget{}
-	alpha, release, err := makeBackgroundAlphaSurface(budget, bounds, frame)
+	alpha, release, err := makeBackgroundAlphaSurface(budget, bounds, backdrop)
 	if err != nil {
 		t.Fatalf("make BackgroundAlpha surface: %v", err)
 	}
