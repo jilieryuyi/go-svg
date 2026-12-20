@@ -587,3 +587,9 @@
 
 - `mirror` is a current editor-draft extension, not part of the published Filter Effects Level 1 Recommendation value set. Validation is now SVG 2 profile-only; SVG 1.1 accepts only `duplicate`, `wrap`, and `none`.
 - Regression tests grouped in `filter_test.go`; exact-head CI pending.
+
+
+## L2378 — Morphology radius edition semantics
+
+- Implemented distinct SVG 1.1 vs SVG 2 / Filter Effects Level 1 behavior for non-positive `feMorphology` radius values, with grouped profile regressions.
+- Runtime verification remains blocked by the pending Actions runner; Go test/vet not independently executed.

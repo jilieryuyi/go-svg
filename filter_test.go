@@ -1309,31 +1309,57 @@ func TestParseFilterMorphologyRadiusGrammar(t *testing.T) {
 	}
 }
 
-func TestSVGFilterMorphologyZeroRadiusProducesTransparentBlack(t *testing.T) {
-	for _, operator := range []string{"erode", "dilate"} {
-		for _, radius := range []string{`radius="0"`, `radius="1 0"`, `radius="0 1"`, ""} {
-			name := "omitted-default"
-			switch radius {
-			case `radius="0"`: name = "both-zero"
-			case `radius="1 0"`: name = "zero-y"
-			case `radius="0 1"`: name = "zero-x"
-			}
-			t.Run(operator+"/"+name, func(t *testing.T) {
-				src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
-					<defs><filter id="m"><feMorphology operator="` + operator + `" ` + radius + `/></filter></defs>
-					<rect x="2" y="2" width="1" height="1" fill="#804020" filter="url(#m)"/>
-				</svg>`)
-				img, err := Render(src, Options{Width: 5, Height: 5})
-				if err != nil { t.Fatalf("Render(): %v", err) }
-				for y := 0; y < 5; y++ {
-					for x := 0; x < 5; x++ {
-						if got := img.RGBAAt(x, y); got != (color.RGBA{}) {
-							t.Errorf("pixel (%d,%d) = %#v, want transparent black", x, y, got)
+func TestSVGFilterMorphologyDisabledRadiusIsEditionSpecific(t *testing.T) {
+	for _, version := range []struct {
+		name string
+		value SVGVersion
+		wantInput bool
+	}{
+		{name: "SVG2", value: SVGVersion2, wantInput: true},
+		{name: "SVG11", value: SVGVersion11},
+	} {
+		for _, operator := range []string{"erode", "dilate"} {
+			for _, radius := range []string{`radius="0"`, `radius="1 0"`, `radius="0 1"`, ""} {
+				name := "omitted-default"
+				switch radius {
+				case `radius="0"`: name = "both-zero"
+				case `radius="1 0"`: name = "zero-y"
+				case `radius="0 1"`: name = "zero-x"
+				}
+				t.Run(version.name+"/"+operator+"/"+name, func(t *testing.T) {
+					src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
+						<defs><filter id="m"><feMorphology operator="` + operator + `" ` + radius + `/></filter></defs>
+						<rect x="2" y="2" width="1" height="1" fill="#804020" filter="url(#m)"/>
+					</svg>`)
+					img, err := Render(src, Options{Width: 5, Height: 5, SVGVersion: version.value})
+					if err != nil { t.Fatalf("Render(): %v", err) }
+					for y := 0; y < 5; y++ {
+						for x := 0; x < 5; x++ {
+							want := color.RGBA{}
+							if version.wantInput && x == 2 && y == 2 { want = color.RGBA{R:128, G:64, B:32, A:255} }
+							if got := img.RGBAAt(x, y); got != want {
+								t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+							}
 						}
 					}
-				}
-			})
+				})
+			}
 		}
+	}
+}
+
+func TestSVGFilterMorphologyNegativeRadiusIsEditionSpecific(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
+		<defs><filter id="m"><feMorphology radius="-1"/></filter></defs>
+		<rect x="2" y="2" width="1" height="1" fill="#804020" filter="url(#m)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 5, Height: 5, SVGVersion: SVGVersion2})
+	if err != nil { t.Fatalf("SVG 2 negative radius should disable the primitive: %v", err) }
+	if got, want := img.RGBAAt(2, 2), (color.RGBA{R:128, G:64, B:32, A:255}); got != want {
+		t.Fatalf("SVG 2 pass-through pixel = %#v, want %#v", got, want)
+	}
+	if _, err := Render(src, Options{Width: 5, Height: 5, SVGVersion: SVGVersion11}); err == nil {
+		t.Fatal("SVG 1.1 negative radius must be rejected")
 	}
 }
 

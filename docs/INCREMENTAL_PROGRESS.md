@@ -500,3 +500,11 @@
 - `feGaussianBlur` previously accepted `mirror` in every SVG profile. Validation now accepts the editor-draft extension in the SVG 2 profile and rejects it in SVG 1.1, while preserving the renderer's mirror sampling implementation.
 - Extended the existing grouped Gaussian-blur Render regression to assert SVG 2 acceptance, SVG 1.1 rejection, and SVG 1.1 acceptance of `duplicate`.
 - Authored source/tests only; exact-head Actions, go test and go vet remain unverified. No coverage percentage advanced.
+
+
+## L2378 — feMorphology non-positive radius edition semantics (2026-12-20)
+
+- Found an edition mismatch in the existing renderer: it applied SVG 1.1's transparent-black zero-radius behavior to the SVG 2 / Filter Effects Level 1 profile as well.
+- Implemented profile-specific behavior: SVG 1.1 radius zero disables the primitive to transparent black and negative radius is an error; Filter Effects Level 1 / SVG 2 treats any non-positive radius as a disabled primitive whose result is the input image. A single non-positive axis disables the whole morphology primitive per the attribute definition.
+- Kept `parseFilterDeviation` strict for Gaussian blur and other callers; added a morphology-only signed-number parser so SVG 2 negative values can be handled without weakening unrelated attributes.
+- Added grouped tests in `filter_test.go` for omitted/zero/one-axis-zero values across both profiles, and negative-radius acceptance/rejection. Runtime and exact-head CI remain pending; no coverage percentage advanced.

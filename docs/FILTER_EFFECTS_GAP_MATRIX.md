@@ -79,3 +79,10 @@
 - Renderer validation now edition-gates `mirror`: accepted for SVG 2 profile, rejected for SVG 1.1. Existing mirror pixel implementation remains shared.
 - Grouped Render regression added for SVG 2 mirror, SVG 1.1 mirror rejection, and SVG 1.1 duplicate acceptance.
 - Runtime/CI pending; no conformance percentage advanced.
+
+
+## L2378 — feMorphology radius profile split
+
+- SVG 1.1 §15.20: negative radius is an error; zero radius disables the primitive to transparent black. Filter Effects Level 1: negative or zero radius disables the primitive with the input image as result.
+- Implementation and grouped tests now dispatch by SVG profile; one non-positive axis disables the entire primitive. This corrects the previous unconditional SVG 1.1 behavior.
+- Exact-head test/vet and independent renderer parity pending.

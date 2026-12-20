@@ -1214,8 +1214,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil { return err }
 		case "feMorphology":
-			rx, ry, err := parseFilterDeviationAttribute(primitive, "radius")
+			rx, ry, err := parseFilterMorphologyRadiusAttribute(primitive, budget.svgVersion)
 			if err != nil { return err }
+			if rx <= 0 || ry <= 0 {
+				// A disabled primitive needs no expanded input neighborhood.
+				break
+			}
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
 			rx, ry, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, rx, ry, false)
@@ -2089,8 +2093,20 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feMorphology":
-			radiusX, radiusY, e := parseFilterDeviationAttribute(p, "radius")
+			radiusX, radiusY, e := parseFilterMorphologyRadiusAttribute(p, budget.svgVersion)
 			if e != nil { return e }
+			if radiusX <= 0 || radiusY <= 0 {
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil { return err }
+				if budget.svgVersion == SVGVersion11 {
+					// SVG 1.1 §15.20: zero disables the primitive to transparent black.
+					clear(out.Pix)
+				} else {
+					// Filter Effects Level 1: non-positive radius passes the input through.
+					copyFilterSurface(out, in1)
+				}
+				break
+			}
 			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
 			if unitErr != nil { return unitErr }
 			radiusX, radiusY, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, radiusX, radiusY, false)
@@ -2114,20 +2130,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseInput != nil { releaseInput() }
 				return err
 			}
-			if rx == 0 || ry == 0 {
-				// SVG 1.1 §15.20: a zero radius disables this primitive and
-				// produces transparent black, including when only one axis is zero.
-				clear(out.Pix)
-			} else {
-				tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
-				if allocErr != nil {
-					release()
-					if releaseInput != nil { releaseInput() }
-					return allocErr
-				}
-				morphologyRGBA(out, tmp, morphologyInput, rx, ry, operator == "dilate")
-				releaseTmp()
+			tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
+			if allocErr != nil {
+				release()
+				if releaseInput != nil { releaseInput() }
+				return allocErr
 			}
+			morphologyRGBA(out, tmp, morphologyInput, rx, ry, operator == "dilate")
+			releaseTmp()
 			if releaseInput != nil {
 				releaseInput()
 				convertFilterSurfaceColorSpace(out, out, false)
@@ -4767,6 +4777,13 @@ func parseFilterDeviationAttribute(node *svgNode, key string) (float64, float64,
 }
 
 func parseFilterDeviation(raw string) (float64, float64, error) {
+	return parseFilterDeviationWithNegative(raw, false)
+}
+
+// parseFilterDeviationWithNegative preserves the number-optional-number
+// grammar while allowing feMorphology to apply edition-specific handling of
+// negative radii (SVG 1.1 error; Filter Effects Level 1 disables the primitive).
+func parseFilterDeviationWithNegative(raw string, allowNegative bool) (float64, float64, error) {
 	i := skipSVGWhitespace(raw, 0)
 	if i == len(raw) {
 		return 0, 0, nil
@@ -4780,7 +4797,7 @@ func parseFilterDeviation(raw string) (float64, float64, error) {
 	i = skipSVGWhitespace(raw, i)
 	hasWhitespace := i > whitespaceStart
 	if i == len(raw) {
-		if x < 0 {
+		if x < 0 && !allowNegative {
 			return 0, 0, fmt.Errorf("negative SVG filter deviation")
 		}
 		return x, x, nil
@@ -4799,10 +4816,31 @@ func parseFilterDeviation(raw string) (float64, float64, error) {
 	if i != len(raw) {
 		return 0, 0, fmt.Errorf("invalid SVG filter deviation")
 	}
-	if x < 0 || y < 0 {
+	if !allowNegative && (x < 0 || y < 0) {
 		return 0, 0, fmt.Errorf("negative SVG filter deviation")
 	}
 	return x, y, nil
+}
+
+func parseFilterMorphologyRadiusAttribute(node *svgNode, svgVersion SVGVersion) (float64, float64, error) {
+	if node == nil {
+		return 0, 0, fmt.Errorf("missing SVG feMorphology node")
+	}
+	raw, specified := node.attrs["radius"]
+	if !specified {
+		return 0, 0, nil
+	}
+	if trimSVGWhitespace(raw) == "" {
+		return 0, 0, fmt.Errorf("invalid empty SVG feMorphology radius")
+	}
+	rx, ry, err := parseFilterDeviationWithNegative(raw, true)
+	if err != nil {
+		return 0, 0, err
+	}
+	if svgVersion == SVGVersion11 && (rx < 0 || ry < 0) {
+		return 0, 0, fmt.Errorf("negative SVG 1.1 feMorphology radius")
+	}
+	return rx, ry, nil
 }
 func gaussianKernel(sigma float64)[]float64{
 	if sigma<=0{return []float64{1}}
@@ -5482,8 +5520,13 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		return expand(math.Abs(transform.a)*rx+math.Abs(transform.c)*ry,
 			math.Abs(transform.b)*rx+math.Abs(transform.d)*ry)
 	case "feMorphology":
-		rx, ry, err := parseFilterDeviationAttribute(primitive, "radius")
+		rx, ry, err := parseFilterMorphologyRadiusAttribute(primitive, SVGVersion2)
 		if err != nil { return image.Rectangle{}, false, err }
+		if rx <= 0 || ry <= 0 {
+			// Disabled morphology either passes input through (SVG 2) or
+			// produces transparent black (SVG 1.1); output bounds are sufficient.
+			return output, true, nil
+		}
 		if rx > 32 || ry > 32 { return image.Rectangle{}, false, fmt.Errorf("SVG filter morphology radius exceeds limit") }
 		// The implementation rounds fractional radii upward before applying
 		// its rectangular neighborhood, so ceil is the safe support radius.
