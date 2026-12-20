@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / CI 排队阻塞**：Run #18258 暴露的 Pattern 重复测试名及 Background `accumulate` 作用域/未使用变量问题已在 `18ce565f` 修复。当前精确 HEAD 为 `1e26560e0904a8ce6de9a737009dcd3017f0f843`，对应 Run #18280（ID `50602696573`）：`pending` 且尚无 jobs。Run #18279、#18278、#18277 已取消；更早的 Run #18274（ID `50599716581`）仍为 `queued`，其 `test` job 也处于 `queued`；尚无 runner 执行证据。不得把排队、pending 或 cancelled 视为通过。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / runner 分配阻塞，未验收**：Run #18286 暴露的 10 项编译诊断已在 `background_test.go`、`clip_test.go`、`color_test.go`、`engine_viewport_test.go` 修复；最近代码提交为 `15eef38e754148b9d132fb66646a04deee663438`。该代码 HEAD 的 Run #18298（ID `50606292940`）已 `completed/cancelled` 且无 jobs。随后文档提交触发 Run #18302（ID `50606466980`），其 head SHA 为 `6e8451d4dc95d3ef6bb5398c15944fa93edc52e6`，当前 `pending`、Jobs 为空；该提交未改变代码。Workflow 已启用且配置 `workflow_dispatch`，但当前连接器没有 dispatch 写入工具；此前 retry 请求被 GitHub 以 HTTP 403 拒绝。尚无 runner 执行、`go test ./...` 或 `go vet ./...` 证据。不得将 pending/cancelled 视为通过。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -26,8 +26,8 @@
 
 ## 本轮执行顺序
 
-1. 当前验证基线为精确 main HEAD `1e26560e0904a8ce6de9a737009dcd3017f0f843`（Run #18280）：等待其 Test/Vet job 分配并取得完整结果；同时追踪较早的 Run #18274，其 test job 长时间 queued。
-2. 当前 workflow 的 concurrency 为 `cancel-in-progress: false`，但现有证据不足以确定排队原因，不擅自修改并发策略或取消运行。Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证，不叠加新功能提交。Run #18258 暴露的 Pattern 重复测试名及 Background `accumulate` 作用域问题已在 `18ce565f` 修复，尚待新 HEAD 证明。
+1. 当前代码修复基线为 `15eef38e754148b9d132fb66646a04deee663438`；最新 main 文档 HEAD 为 `6e8451d4dc95d3ef6bb5398c15944fa93edc52e6`。优先观察 Run #18302（ID `50606466980`）是否分配 Test/Vet jobs；该文档提交未改变代码，仍可为当前代码状态提供验证。
+2. Workflow 已配置 `workflow_dispatch` 且处于 active，但当前连接器只有读取与 retry 工具，没有 workflow-dispatch 写入工具；Run #18298 retry 已被 GitHub 以 HTTP 403 拒绝。Run #18302 仍为 pending 且 Jobs 为空。不要通过无意义代码变更制造重复 run，也不要推测 runner 排队原因。Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证。
 3. 编译与全套测试通过后，继续 P2 径向渐变 SVG 1.1/SVG 2 零半径与 focal-circle edition 边界，并与独立 SVG 渲染器比较。
 4. 随后按规范条款推进 P1 Pattern 与 P3 Filter Effects；同一模块测试继续放入既有测试文件。
 5. 只有实现、正反向/边界测试、CI、规范对照及互操作证据全部闭环，才更新条款状态和覆盖率；不得把 pending/cancelled 当作通过。
