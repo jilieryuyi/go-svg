@@ -1448,3 +1448,15 @@
 - Re-audited the current split lookup in `filter.go`: when BackgroundImage is requested first, BackgroundAlpha is derived from the pinned invocation-raster color input via `makeBackgroundAlphaSurface`; when Alpha is requested first, it is independently sampled from the pinned device-space backdrop via `makeBackgroundAlphaRasterSurface`. Both allocations transfer release ownership to the invocation. The two paths must be compared using identical device bounds, filterRes, alpha values, and nested-scope state before changing production code.
 - Confirmed the shared reservation gate in `engine.go` rejects only allocations exceeding the remaining pixel budget; exact-limit allocation is intentionally accepted. Historical tests that expect rejection must be checked against the sum of all live source, alpha, primitive, and auxiliary surfaces rather than changing the allocator or weakening the assertions.
 - No production change or protocol acceptance is claimed from static inspection. Keep all BackgroundAlpha regressions grouped in `background_test.go`. Next: once an exact-HEAD runner starts, compare focused alpha-first vs image-first outputs and log the invocation's device/raster bounds plus live reservation deltas at each allocation; fix only a reproduced coordinate/ownership/budget defect. Continue independent protocol work while Actions is queued.
+
+
+## L2500 — 本轮执行与验收队列（2026-12-21）
+
+- 基线：main `eb5512f00e83c292061aef6db9cd72bf1c79dadf`；仅此分支用于开发。
+- [Run #18650](https://github.com/jilieryuyi/go-svg/actions/runs/50696073419) 的 Test job 仍为 queued，steps 为空；当前 SHA 的 Test/Vet 均未执行，不计为通过。历史 #18623 的失败不能直接归因于当前 HEAD。
+- P0：进行中，等待精确 SHA 的可执行诊断；CI 排队期间继续独立协议条款开发，不阻断推进。失败时先读取日志并修复可复现错误。
+- P1/P2：进行中；优先补齐 Pattern/Gradient 的规范条款、边界及互操作证据。现有测试归入对应模块文件，不为单个用例新增文件。
+- P3：进行中；BackgroundAlpha 的 alpha-first/image-first、filterRes 坐标与预算失败簇尚待运行验证。保留严格断言，区分实现缺陷与测试契约错误。
+- P4–P8：按上述阶段继续推进；每个条款记录实现、测试、运行证据与剩余缺口。动态功能和明确不支持项单列，不计入已验证覆盖。
+- 全局覆盖率：保持现有统计，不因静态审查或仅提交测试而提升。当前不能宣称 100% 就绪。
+- 下一验收：聚合模块测试后运行 focused tests、`go test ./...`、`go vet ./...`，记录实际 SHA 和结果；独立渲染对照仍为验收门槛。
