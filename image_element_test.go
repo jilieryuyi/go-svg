@@ -583,7 +583,7 @@ func TestEmbeddedImageDecodeAcceptsSecureEmbeddedSVG(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	img, release, err := decodeEmbeddedSVGImage(uri, budget, 20, 10)
 	if err != nil { t.Fatalf("decodeEmbeddedSVGImage rejected secure SVG data URI: %v", err) }
-	if img == nil || release == nil { t.Fatalf("decodeEmbeddedSVGImage returned image %v and release %v", img, release) }
+	if img == nil || release == nil { t.Fatalf("decodeEmbeddedSVGImage returned image nil=%v and release nil=%v", img == nil, release == nil) }
 	if img.Bounds().Dx() != 1024 || img.Bounds().Dy() != 512 { t.Fatalf("embedded SVG raster bounds = %v, want 2:1 1024x512 working raster", img.Bounds()) }
 	if got := color.RGBAModel.Convert(img.At(512, 256)).(color.RGBA); got.R != 255 || got.G != 0 || got.B != 0 || got.A == 0 { t.Fatalf("embedded SVG pixel = %#v, want opaque red", got) }
 	if got := color.RGBAModel.Convert(img.At(128, 256)).(color.RGBA); got.R != 255 || got.G != 0 || got.B != 0 || got.A == 0 { t.Fatalf("embedded SVG root preserveAspectRatio was not ignored: pixel = %#v, want opaque red", got) }
@@ -805,7 +805,7 @@ func TestDecodeEmbeddedSVGDocumentRejectsNestedImages(t *testing.T) {
 	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
 	img, release, err := decodeEmbeddedSVGImage(uri, &temporarySurfaceBudget{}, 10, 10)
 	if err == nil || !strings.Contains(err.Error(), "nested image references are disabled") { t.Fatalf("error = %v, want nested image rejection", err) }
-	if img != nil || release != nil { t.Fatalf("image/release = %v/%v, want nil", img, release) }
+	if img != nil || release != nil { t.Fatalf("image/release nil flags = %v/%v, want true/true", img == nil, release == nil) }
 }
 
 func TestDecodeEmbeddedSVGDocumentRejectsInvalidXMLAndBudgetOverflow(t *testing.T) {
@@ -973,7 +973,7 @@ func TestDecodeEmbeddedSVGDocumentRejectsNestedFeImage(t *testing.T) {
 	uri := "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(markup))
 	img,release,err:=decodeEmbeddedSVGImage(uri,&temporarySurfaceBudget{},10,10)
 	if err==nil||!strings.Contains(err.Error(),"nested image references are disabled") { t.Fatalf("error=%v, want nested feImage rejection",err) }
-	if img!=nil||release!=nil { t.Fatalf("image/release=%v/%v, want nil",img,release) }
+	if img!=nil||release!=nil { t.Fatalf("image/release nil flags=%v/%v, want true/true",img==nil,release==nil) }
 }
 
 func TestSVGImagePresentEmptyHrefDoesNotUseXLinkFallback(t *testing.T) {
