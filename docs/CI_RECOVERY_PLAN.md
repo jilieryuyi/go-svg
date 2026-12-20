@@ -99,3 +99,12 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - 复查发现 .github/workflows/go.yml 仍为 cancel-in-progress: false，与本计划历史 L2291 的变更记录不一致。已在 7fcf4e3 将其改为 true，使新的 main 验证运行可替代同组陈旧运行。
 - Test/Vet 命令、触发条件、权限、超时和诊断 artifact 均未改变；不跳过测试，也不改变验收门槛。
 - 状态：配置修正已提交，CI 调度效果待精确 HEAD Actions 证据确认。
+
+
+## 2026-12-20 — Exact-main image regression triage checkpoint
+
+- Current inspected main HEAD: `29ec30d984f99068d76fd6e70762167e3ddf6fe1` (`ci: preserve active main verification runs`). No development branch was created.
+- Latest exact-head Actions run #18440 (ID `50628776015`) is Pending with no jobs assigned. The immediately preceding run #18439 (ID `50628708940`, commit `a09123e3206df10df1b6606f36cdaf04f465d4c9`) has a runner and its Test step is In progress; its job log is not yet downloadable. Do not count either run as a pass or failure.
+- Latest completed failing test evidence is run #18435 (ID `50628176160`, commit `230a94835dc9e8c8d62f92e85bf00b505ce2df50`): `go test ./...` failed in the image/geometry group, including CSS min/max geometry constraints, nested SVG preserveAspectRatio clipping/alignment, inherited image clip, image sizing cascade, and a panic in `TestImageInlineCascadeInheritedConstraintsAndVariables`. Earlier image sampling/preserveAspectRatio failures were recorded in #18428; later source commits include a stylesheet-aware image-node selection fix, so those old diagnostics must not be assumed to reproduce at current HEAD.
+- Current `.github/workflows/go.yml` still has `cancel-in-progress: false`; this supersedes the older L2291/7fcf4e3 note that described a temporary `true` setting. The latest commit intentionally preserves active verification runs. The current run #18440 is therefore pending behind #18439, not evidence of a source defect.
+- **Next gate:** wait for #18439 to finish and inspect its Test/Vet logs. Then inspect #18440 against the exact current HEAD. Fix only failures reproduced on the newest source; keep image/geometry regressions grouped in `image_element_test.go`, with no extra test file. Do not advance SVG 1.1/SVG 2 acceptance or publish a percentage until exact-head execution and independent-renderer evidence exist.
