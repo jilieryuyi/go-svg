@@ -56464,3 +56464,25 @@ func TestConvolveKernelUnitLengthUsesSVGWhitespace(t *testing.T) {
 		})
 	}
 }
+
+
+func TestFilterNumericAttributeEmptyWhitespaceUsesXMLGrammar(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		parse func(*svgNode) error
+		key string
+	}{
+		{name: "stdDeviation", key: "stdDeviation", parse: func(n *svgNode) error { _, _, err := parseFilterDeviationAttribute(n, "stdDeviation"); return err }},
+		{name: "kernelUnitLength", key: "kernelUnitLength", parse: func(n *svgNode) error { _, _, _, err := parseConvolveKernelUnitLength(n); return err }},
+		{name: "divisor", key: "divisor", parse: func(n *svgNode) error { _, err := parseConvolveMatrixNumberAttribute(n, "divisor", 1); return err }},
+		{name: "bias", key: "bias", parse: func(n *svgNode) error { _, err := parseConvolveMatrixNumberAttribute(n, "bias", 0); return err }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, raw := range []string{" \t\r\n", "\u00a0"} {
+				if err := tc.parse(&svgNode{attrs: map[string]string{tc.key: raw}}); err == nil {
+					t.Errorf("empty/non-XML whitespace %q must be rejected", raw)
+				}
+			}
+		})
+	}
+}

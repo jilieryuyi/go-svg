@@ -19,3 +19,11 @@
 - Aligned the empty-value guard with trimConvolveSVGWhitespace and added grouped parser tests to the existing filter_test.go for NBSP prefix/suffix, inter-value and post-comma NBSP, NBSP-only input, and valid XML whitespace.
 - This locks down rejection behavior; it does not claim a previously accepted non-empty NBSP numeric token (the strict number parser already rejected those).
 - Source/test authored on main; gofmt, go test, go vet and exact-HEAD Actions execution remain unverified. No SVG coverage percentage advanced.
+
+
+## L2362 — Shared SVG/XML whitespace trimming for Filter numeric attributes (2026-12-20)
+
+- Generalized the existing feConvolveMatrix XML-whitespace trimming helper to trimSVGWhitespace and reused it for stdDeviation, kernelUnitLength, divisor, and bias empty-token guards.
+- Added one grouped test in filter_test.go: XML-whitespace-only and NBSP-only attribute values are rejected consistently across the four numeric attribute paths.
+- This is parser-boundary consistency hardening; the underlying numeric parsers already reject non-XML whitespace in non-empty tokens. No protocol coverage percentage advanced.
+- Source/test authored on main; gofmt, go test, go vet and exact-HEAD Actions execution remain unverified.

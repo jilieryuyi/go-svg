@@ -3594,7 +3594,7 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	}
 }
 
-func trimConvolveSVGWhitespace(raw string) string {
+func trimSVGWhitespace(raw string) string {
 	start := skipSVGWhitespace(raw, 0)
 	end := len(raw)
 	for end > start && isSVGWhitespaceByte(raw[end-1]) {
@@ -3604,7 +3604,7 @@ func trimConvolveSVGWhitespace(raw string) string {
 }
 
 func parseConvolveMatrixNumber(raw string, fallback float64) (float64, error) {
-	raw = trimConvolveSVGWhitespace(raw)
+	raw = trimSVGWhitespace(raw)
 	if raw == "" {
 		return fallback, nil
 	}
@@ -3618,7 +3618,7 @@ func parseConvolveMatrixNumber(raw string, fallback float64) (float64, error) {
 func parseConvolveMatrixNumberAttribute(node *svgNode, key string, fallback float64) (float64, error) {
 	raw, specified := node.attrs[key]
 	if !specified { return fallback, nil }
-	if strings.TrimSpace(raw) == "" { return 0, fmt.Errorf("invalid empty SVG feConvolveMatrix %s", key) }
+	if trimSVGWhitespace(raw) == "" { return 0, fmt.Errorf("invalid empty SVG feConvolveMatrix %s", key) }
 	return parseConvolveMatrixNumber(raw, fallback)
 }
 
@@ -3626,7 +3626,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	parseOrder := func() (int, int, error) {
 		raw, specified := node.attrs["order"]
 		if !specified { return 3, 3, nil }
-		raw = trimConvolveSVGWhitespace(raw)
+		raw = trimSVGWhitespace(raw)
 		if raw == "" { return 0, 0, fmt.Errorf("invalid empty SVG feConvolveMatrix order") }
 		invalid := func() (int, int, error) {
 			return 0, 0, fmt.Errorf("invalid SVG feConvolveMatrix order")
@@ -3684,7 +3684,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	}
 	columns,rows,err:=parseOrder();if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	if columns*rows>81{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel exceeds limit")}
-	raw := trimConvolveSVGWhitespace(node.attrs["kernelMatrix"])
+	raw := trimSVGWhitespace(node.attrs["kernelMatrix"])
 	if raw == "" {
 		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix")
 	}
@@ -3747,11 +3747,11 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	}
 	divisor := divisorValue
 	bias,err:=parseConvolveMatrixNumberAttribute(node,"bias",0);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	parseTarget:=func(key string,fallback,limit int)(int,error){raw,specified:=node.attrs[key];if !specified{return fallback,nil};raw=trimConvolveSVGWhitespace(raw);if raw==""{return 0,fmt.Errorf("invalid empty SVG feConvolveMatrix %s",key)};v,e:=strconv.Atoi(raw);if e!=nil||v<0||v>=limit{return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key)};return v,nil}
+	parseTarget:=func(key string,fallback,limit int)(int,error){raw,specified:=node.attrs[key];if !specified{return fallback,nil};raw=trimSVGWhitespace(raw);if raw==""{return 0,fmt.Errorf("invalid empty SVG feConvolveMatrix %s",key)};v,e:=strconv.Atoi(raw);if e!=nil||v<0||v>=limit{return 0,fmt.Errorf("invalid SVG feConvolveMatrix %s",key)};return v,nil}
 	targetX,err:=parseTarget("targetX",columns/2,columns);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	targetY,err:=parseTarget("targetY",rows/2,rows);if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
-	edgeRaw,edgeSpecified:=node.attrs["edgeMode"];edge:=trimConvolveSVGWhitespace(edgeRaw);if !edgeSpecified{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="mirror"&&edge!="none"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q",edge)}
-	preserveRaw,preserveSpecified:=node.attrs["preserveAlpha"];preserve:=trimConvolveSVGWhitespace(preserveRaw);if preserveSpecified&&preserve!="true"&&preserve!="false"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")}
+	edgeRaw,edgeSpecified:=node.attrs["edgeMode"];edge:=trimSVGWhitespace(edgeRaw);if !edgeSpecified{edge="duplicate"};if edge!="duplicate"&&edge!="wrap"&&edge!="mirror"&&edge!="none"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("unsupported SVG feConvolveMatrix edgeMode %q",edge)}
+	preserveRaw,preserveSpecified:=node.attrs["preserveAlpha"];preserve:=trimSVGWhitespace(preserveRaw);if preserveSpecified&&preserve!="true"&&preserve!="false"{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("invalid SVG feConvolveMatrix preserveAlpha")}
 	return kernel,columns,rows,divisor,bias,targetX,targetY,edge,preserve=="true",nil
 }
 
@@ -3761,7 +3761,7 @@ func parseConvolveKernelUnitLength(node *svgNode) (float64, float64, bool, error
 	if !specified {
 		return 1, 1, false, nil
 	}
-	if trimConvolveSVGWhitespace(raw) == "" {
+	if trimSVGWhitespace(raw) == "" {
 		return 0, 0, true, fmt.Errorf("invalid SVG feConvolveMatrix kernelUnitLength")
 	}
 	x, y, err := parseFilterDeviation(raw)
@@ -4748,7 +4748,7 @@ func parseFilterDeviationAttribute(node *svgNode, key string) (float64, float64,
 	if !specified {
 		return 0, 0, nil
 	}
-	if strings.TrimSpace(raw) == "" {
+	if trimSVGWhitespace(raw) == "" {
 		return 0, 0, fmt.Errorf("invalid empty SVG filter %s", key)
 	}
 	return parseFilterDeviation(raw)

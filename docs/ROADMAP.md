@@ -448,3 +448,10 @@
 - Standardized the kernelUnitLength empty-token check on SVG/XML whitespace and added grouped positive/negative parser regressions, including NBSP around numbers and valid XML whitespace.
 - The number parser already rejected non-XML whitespace inside non-empty values; this change makes the guard consistent and documents that behavior rather than claiming a newly fixed accepted-token bug.
 - Status: authored, not executed. Exact-head CI remains blocked; no clause acceptance or global coverage percentage is advanced.
+
+
+## L2362 — Filter numeric whitespace helper consolidation (2026-12-20)
+
+- Consolidated Filter's SVG/XML whitespace trimming into trimSVGWhitespace; retained existing strict number parsing and applied the helper to the empty-value guards for stdDeviation, kernelUnitLength, divisor, and bias.
+- Added grouped tests to filter_test.go for XML-whitespace-only and NBSP-only values across all four attributes.
+- Status: authored, not executed; no coverage percentage or clause acceptance advanced.
