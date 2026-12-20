@@ -288,3 +288,9 @@
 - Added two-case public-Render tables to existing Gradient and Pattern test files for same-document and changed-document relative XML Base identities.
 - Verified by source inspection that both modules route href lookup through svgNodeLocalFragmentReference; the tests now exercise those consumers end-to-end.
 - No local Go test execution is available; CI and independent-renderer evidence remain outstanding. Coverage percentages and clause acceptance are unchanged.
+
+## L2353 — Marker XML Base reference regression (2026-12-20)
+
+- Added same-document and changed-document relative XML Base cases to existing marker_test.go using public Render.
+- The regression verifies marker-end reference selection and fail-closed behavior when the effective base identifies an external resource.
+- No local Go execution or CI pass is claimed; protocol coverage percentages remain unchanged.

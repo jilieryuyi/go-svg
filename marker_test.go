@@ -15034,3 +15034,30 @@ func TestMarkerChildClipPathReferenceUsesDocumentURIContext(t *testing.T) {
 		})
 	}
 }
+
+func TestMarkerReferenceUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
+	tests := []struct {
+		name, xmlBase string
+		wantMarker bool
+	}{
+		{name: "relative base remains current document", xmlBase: "drawing.svg", wantMarker: true},
+		{name: "relative base points to another resource", xmlBase: "assets/", wantMarker: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"8\" xml:base=\"" + tc.xmlBase + "\">" +
+				"<defs><marker id=\"arrow\" markerUnits=\"userSpaceOnUse\" markerWidth=\"4\" markerHeight=\"4\" refX=\"0\" refY=\"2\" orient=\"0\"><rect width=\"4\" height=\"4\" fill=\"blue\"/></marker></defs>" +
+				"<path d=\"M1 4 L5 4\" fill=\"none\" stroke=\"none\" marker-end=\"url(#arrow)\"/></svg>")
+			img, err := Render(source, Options{Width: 12, Height: 8, BaseURI: "https://example.test/drawing.svg"})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			got := img.RGBAAt(7, 4)
+			if tc.wantMarker {
+				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
+					t.Fatalf("same-document Marker reference pixel = %#v, want opaque blue", got)
+				}
+			} else if got.A != 0 {
+				t.Fatalf("external-resource Marker reference painted local content: %#v, want transparent", got)
+			}
+		})
+	}
+}

@@ -377,3 +377,9 @@
 - Each module now covers a relative XML Base that normalizes back to the current SVG document (drawing.svg) and a relative XML Base that changes resource identity (assets/). Gradient checks template stop inheritance versus its own fallback stops; Pattern checks inherited content versus fail-closed transparency.
 - These cases exercise the module-specific href consumers, not just the shared URI classifier. Tests are authored only; no local Go execution or CI pass is claimed.
 - Keep exact-head CI as a hard gate; do not advance protocol coverage percentages until execution and normative/independent comparison evidence exist.
+
+## L2353 — Marker XML Base reference consumer regression (2026-12-20)
+
+- Added a public-Render regression table to the existing marker_test.go; no new test file.
+- Covers relative xml:base resolving to the current SVG document (Marker renders) and to another resource (local Marker is not incorrectly selected).
+- The shared CSS url() URI identity helper is exercised through the actual marker-end rendering path. Test source is authored only; local Go execution and exact-head CI evidence are still outstanding.
