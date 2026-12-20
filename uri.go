@@ -169,7 +169,6 @@ func uriDocumentIdentityKey(u *url.URL) string {
 // effective base. Only references to the current document may address its ID
 // map; external resources are classified but never loaded.
 func classifyURIReference(raw, effectiveBase, documentBase string) resolvedURIReference {
-	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return resolvedURIReference{kind: uriReferenceEmpty}
 	}
@@ -239,6 +238,24 @@ func svgNodeLocalFragmentReference(node *svgNode, raw string) string {
 	for root.parent != nil {
 		root = root.parent
 	}
+	return svgNodeLocalFragmentReferenceExact(node, trimXMLURIWhitespace(raw))
+}
+
+func trimXMLURIWhitespace(raw string) string {
+	return strings.Trim(raw, " \\t\\r\\n")
+}
+
+// svgNodeLocalFragmentReferenceExact resolves a URI without changing the
+// authored URI-reference token. CSS quoted url() values use this path because
+// whitespace inside the quoted string is part of its URL token.
+func svgNodeLocalFragmentReferenceExact(node *svgNode, raw string) string {
+	if node == nil {
+		return ""
+	}
+	root := node
+	for root.parent != nil {
+		root = root.parent
+	}
 	resolved := classifyURIReference(raw, node.effectiveBaseURI, root.documentBaseURI)
 	if resolved.kind != uriReferenceLocalFragment {
 		return ""
@@ -259,13 +276,13 @@ func svgNodeCSSURLPaintReference(node *svgNode, raw string) string {
 	if !ok {
 		return ""
 	}
-	return svgNodeLocalFragmentReference(node, strings.TrimSpace(target))
+	return svgNodeLocalFragmentReferenceExact(node, target)
 }
 
 // svgNodeCSSURLReference accepts a URL-only CSS value. Callers that support
 // SVG2 paint fallbacks use svgNodeCSSURLPaintReference instead.
 func svgNodeCSSURLReference(node *svgNode, raw string) string {
-	if _, rest, ok := parseCSSURLFunction(raw); !ok || strings.TrimSpace(rest) != "" {
+	if _, rest, ok := parseCSSURLFunction(raw); !ok || strings.Trim(rest, " \\t\\n\\r\\f") != "" {
 		return ""
 	}
 	return svgNodeCSSURLPaintReference(node, raw)

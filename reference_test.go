@@ -1127,3 +1127,24 @@ func TestClassifyURIReferenceNormalizesDocumentIdentity(t *testing.T) {
 		})
 	}
 }
+
+
+// URI references preserve the distinction between XML attribute whitespace
+// and whitespace inside quoted CSS url() strings.
+func TestSVGReferenceWhitespaceContexts(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="base"><stop offset="0" stop-color="red"/></linearGradient><linearGradient id="nbsp" href="&#160;#base"><stop offset="0" stop-color="blue"/></linearGradient></defs></svg>`))
+	if err != nil { t.Fatal(err) }
+	gradients := parseGradients(root)
+	if got := gradients["nbsp"]; got == nil || len(got.stops) != 1 || got.stops[0].col.B < 240 {
+		t.Fatalf("NBSP-prefixed href unexpectedly resolved a template: %#v", got)
+	}
+	if got := svgNodeLocalFragmentReference(root.children[0].children[0], "\\u00a0#base"); got != "" {
+		t.Fatalf("NBSP-prefixed XML URI reference = %q, want invalid", got)
+	}
+	if got := svgNodeLocalFragmentReference(root.children[0].children[0], " \\t#base\\r\\n"); got != "base" {
+		t.Fatalf("XML-whitespace-wrapped URI reference = %q, want base", got)
+	}
+	if got := svgNodeCSSURLPaintReference(root, `url("#base ")`); got != "base " {
+		t.Fatalf("quoted CSS URL whitespace was trimmed: %q", got)
+	}
+}

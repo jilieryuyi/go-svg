@@ -672,7 +672,6 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 		if !hasHref {
 			href = n.attrs["xlink:href"]
 		}
-		href = strings.TrimSpace(href)
 		parentID:=svgNodeLocalFragmentReference(n, href)
 		if parentID!="" && parentID!=href { parent=resolve(parentID,depth+1); if nodes[parentID]!=nil && parent==nil { return nil } }
 
