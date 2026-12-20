@@ -1261,3 +1261,10 @@
 - Fixed userSpaceOnUse em/ex lengths when the computed font size is zero: a valid length resolves to zero rather than the fallback.
 - Implementation 93c9e868f73e72f58b3cd59693f3ffeb818d64ff; regression c0ce5180e14cf68e84a374828cdd70f7d24397fd in existing gradient_test.go.
 - P2 remains in progress, pending CI and full specification review. No verified coverage increase. Earlier run #18658 was queued at last check.
+
+
+## L2504 — CSS URL token whitespace boundary
+
+- Fixed unquoted CSS URL tokens incorrectly accepting escaped content after whitespace (fae6e1f948513aef5f817db409f6154b564caae8).
+- Added positive and negative cases in gradient_test.go (5c3c0e8aa23ff3418949c3abe6c362bff91b4bfd).
+- Previous HEAD 6311e15: CI #18661 queued at last check. P2 remains in progress; no verified coverage increase.
