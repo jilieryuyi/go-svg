@@ -680,3 +680,10 @@ Last updated: 2026-12-20
 - Run #18548 failed the existing marker unit regression: 72pt resolved to 72 instead of 96 CSS px. Source inspection found integer constant division in the scale table (`96/72`), so the scale became 1 before conversion to float64.
 - Changed the expression to `96.0/72.0` in marker.go. Existing marker_test.go already asserts 72pt → 96; no new test file.
 - Commit 011d560ab355747196900845a1a0302c60b4dcca. Test execution and exact-head CI are pending. Other Background/Filter/Pattern/Marker/Viewport/Use failures remain separate work; this one-line correction does not resolve or explain the entire 3,602-entry failure set.
+
+
+## 2026-12-21 — Shared CSS pt conversion fix
+
+- Follow-up inspection after the Marker 72pt regression found the same integer division in the shared engine.go helper `parseCSSAbsoluteLength` (scale `96/72`), which affects more SVG length consumers than Marker alone.
+- Changed to `96.0/72.0`; added a direct regression test `TestCSSAbsoluteLengthConvertsPointsToCSSPixels` to the existing `marker_test.go` (72pt must equal 96 CSS px). No extra test file.
+- Source commit: a307fe9f4086000cc00c3cdd4ef4f33fbec94249. Execution/CI pending; this is a targeted fix, not evidence that other Marker, Filter, Background, Pattern or Viewport failures are resolved.

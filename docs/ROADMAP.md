@@ -1213,3 +1213,10 @@
 - Run #18548 exposed `markerReferenceCoordinate("72pt", 12) = 72` instead of 96 CSS px. The unit table used the constant expression `96/72`, which is evaluated as integer division before conversion to float64, yielding 1.
 - Changed the scale to `96.0/72.0`. The existing grouped marker test already covers 72pt → 96px; no new test file was added.
 - This is a concrete SVG/CSS absolute-unit bug fix. Execution and exact-HEAD CI remain pending; no coverage acceptance is advanced until the existing test and relevant suite pass.
+
+
+## L2459 — Shared CSS absolute-length point conversion (2026-12-21)
+
+- The Marker fix exposed the same integer-division defect in the shared `parseCSSAbsoluteLength` helper: its `pt` scale was `96/72`, evaluated as integer 1. This helper feeds additional SVG length-valued properties, so fixing only Marker-specific parsing would leave the defect in other modules.
+- Changed the shared scale to `96.0/72.0` and added `TestCSSAbsoluteLengthConvertsPointsToCSSPixels` to the existing `marker_test.go`; no new test file was created.
+- Source commit: `a307fe9f4086000cc00c3cdd4ef4f33fbec94249`. Focused test, full suite, Vet and exact-HEAD CI are pending; do not mark protocol clauses verified until all gates pass.
