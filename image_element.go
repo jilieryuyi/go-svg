@@ -752,7 +752,7 @@ func nearestNeighborImageColor(src image.Image, x, y float64) color.Color {
 func bilinearImageColor(src image.Image, x, y float64) color.Color {
 	b := src.Bounds()
 	if b.Empty() || math.IsNaN(x) || math.IsNaN(y) {
-		return color.RGBA{}
+		return color.RGBA64{}
 	}
 	// Coordinates are expressed in the source image's absolute pixel space.
 	// Clamp before integer conversion so finite but extreme SVG coordinates
@@ -771,15 +771,15 @@ func bilinearImageColor(src image.Image, x, y float64) color.Color {
 	}
 	c00, c10 := sample(x0, y0), sample(x0+1, y0)
 	c01, c11 := sample(x0, y0+1), sample(x0+1, y0+1)
-	var out [4]uint8
+	var out [4]uint16
 	for i := 0; i < 4; i++ {
 		top := c00[i]*(1-fx) + c10[i]*fx
 		bottom := c01[i]*(1-fx) + c11[i]*fx
-		v := (top*(1-fy) + bottom*fy) / 257
-		if v < 0 { v = 0 }; if v > 255 { v = 255 }
-		out[i] = uint8(v + 0.5)
+		v := top*(1-fy) + bottom*fy
+		if v < 0 { v = 0 }; if v > 65535 { v = 65535 }
+		out[i] = uint16(v + 0.5)
 	}
-	return color.RGBA{R: out[0], G: out[1], B: out[2], A: out[3]}
+	return color.RGBA64{R: out[0], G: out[1], B: out[2], A: out[3]}
 }
 
 // svgImageSVG11ClipBounds resolves the legacy SVG clip property against
