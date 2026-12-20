@@ -180,11 +180,6 @@ func TestMakeBackgroundAlphaSurfacePreservesTransparentAndOpaqueCoverage(t *test
 	backdrop.SetRGBA(4, 4, color.RGBA{R: 80, G: 30, B: 10, A: 96})
 	backdrop.SetRGBA(5, 4, color.RGBA{R: 255, G: 255, B: 255, A: 255})
 
-	frame := &backgroundContext{
-		mode:      enableBackgroundNew,
-		available: true,
-		surface:   backdrop,
-	}
 	budget := &temporarySurfaceBudget{}
 	alpha, release, err := makeBackgroundAlphaSurface(budget, bounds, backdrop)
 	if err != nil {
@@ -955,8 +950,7 @@ func TestNestedSnapshotFromAccumulateChildRetainsTransformedRegionIsolation(t *t
 		mode: enableBackgroundAccumulate,
 		regionValid: true,
 	})
-	accumulate := budget.background
-	if accumulate == outer || accumulate.surface != outer.surface {
+		if accumulate == outer || accumulate.surface != outer.surface {
 		t.Fatal("accumulate child must share the outer snapshot surface")
 	}
 
@@ -2449,9 +2443,6 @@ func TestMakeBackgroundAlphaSurfaceClipsOffsetBackdropBounds(t *testing.T) {
 func TestMakeBackgroundAlphaSurfaceWithDisjointOffsetBoundsIsTransparent(t *testing.T) {
 	backdrop := image.NewRGBA(image.Rect(4, 5, 7, 8))
 	backdrop.SetRGBA(4, 5, color.RGBA{R: 255, A: 255})
-	frame := &backgroundContext{
-		mode: enableBackgroundNew, available: true, surface: backdrop,
-	}
 	requestedBounds := image.Rect(-3, -2, -1, 0)
 	budget := &temporarySurfaceBudget{}
 
@@ -4230,13 +4221,8 @@ func TestBackgroundAlphaSnapshotDoesNotTrackLaterBackdropMutation(t *testing.T) 
 	backdrop := image.NewRGBA(bounds)
 	backdrop.SetRGBA(3, 4, color.RGBA{R: 220, G: 80, B: 40, A: 96})
 	backdrop.SetRGBA(4, 4, color.RGBA{B: 200, A: 192})
-	frame := &backgroundContext{
-		mode: enableBackgroundNew,
-		available: true,
-		surface: backdrop,
-	}
 	budget := &temporarySurfaceBudget{}
-	snapshot, release, err := makeBackgroundAlphaSurface(budget, bounds, surface)
+	snapshot, release, err := makeBackgroundAlphaSurface(budget, bounds, backdrop)
 	if err != nil {
 		t.Fatalf("materialize BackgroundAlpha snapshot: %v", err)
 	}
@@ -4250,7 +4236,7 @@ func TestBackgroundAlphaSnapshotDoesNotTrackLaterBackdropMutation(t *testing.T) 
 	if got, want := snapshot.RGBAAt(4, 4), (color.RGBA{A: 192}); got != want {
 		t.Errorf("second cached alpha pixel changed with backdrop mutation: got=%#v want=%#v", got, want)
 	}
-	if got, want := budget.usedPixels, 2; got != want {
+	if got, want := budget.usedPixels, int64(2); got != want {
 		t.Fatalf("snapshot reservation after source mutation = %d, want %d", got, want)
 	}
 }
@@ -8645,7 +8631,7 @@ func TestNestedMaskDualBackgroundFilterFailurePreservesContextualPatternCacheFor
 		t.Fatalf("scope state after nested Filter failure: mask=%v filter=%v use=%v clip=%v",
 			budget.maskStack, budget.filterStack, useStack, clipStack)
 	}
-	if budget.usedPixels != cache.pixels {
+	if budget.usedPixels != int64(cache.pixels) {
 		t.Fatalf("temporary pixels after nested Filter failure = %d, cache owns %d",
 			budget.usedPixels, cache.pixels)
 	}
@@ -8659,7 +8645,7 @@ func TestNestedMaskDualBackgroundFilterFailurePreservesContextualPatternCacheFor
 		t.Fatalf("nested Mask dual-background Filter retry = %v", err)
 	}
 	if budget.patternContexts != cache || len(cache.entries) != 1 ||
-		budget.usedPixels != cache.pixels {
+		budget.usedPixels != int64(cache.pixels) {
 		t.Fatalf("successful retry changed render-scoped Pattern cache ownership: cache=%p entries=%d pixels=%d budget=%d",
 			budget.patternContexts, len(cache.entries), cache.pixels, budget.usedPixels)
 	}
@@ -8695,7 +8681,7 @@ func TestNestedMaskDualBackgroundFilterFailurePreservesContextualPatternCacheFor
 			}
 		}
 		if budget.patternContexts != cache || len(cache.entries) != 1 ||
-			budget.usedPixels != cache.pixels || cache.entries[func() patternContextKey {
+			budget.usedPixels != int64(cache.pixels) || cache.entries[func() patternContextKey {
 				for key := range cache.entries { return key }
 				return patternContextKey{}
 			}()].tile != cacheTile {
@@ -8718,7 +8704,7 @@ func TestNestedMaskDualBackgroundFilterFailurePreservesContextualPatternCacheFor
 				attempt, dst.Pix, successPixels)
 		}
 		if budget.patternContexts != cache || len(cache.entries) != 1 ||
-			budget.usedPixels != cache.pixels || cache.entries[func() patternContextKey {
+			budget.usedPixels != int64(cache.pixels) || cache.entries[func() patternContextKey {
 				for key := range cache.entries { return key }
 				return patternContextKey{}
 			}()].tile != cacheTile {
@@ -11990,7 +11976,7 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 	}
 
 	releasePressure()
-	if budget.usedPixels != cache.pixels {
+	if budget.usedPixels != int64(cache.pixels) {
 		t.Fatalf("budget after pressure release = %d, want cache reservation %d", budget.usedPixels, cache.pixels)
 	}
 	if err := render(); err != nil {
@@ -12008,7 +11994,7 @@ func TestNestedViewportDualBackgroundFilterBudgetFailurePreservesContextualPatte
 			t.Fatalf("successful retry replaced or mutated nested contextual Pattern tile %q", key.definitionID)
 		}
 	}
-	if budget.usedPixels != cache.pixels {
+	if budget.usedPixels != int64(cache.pixels) {
 		t.Fatalf("budget after successful retry = %d, want retained cache pixels %d", budget.usedPixels, cache.pixels)
 	}
 	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
@@ -16609,7 +16595,7 @@ func TestTransformedNestedSVGFilterBudgetFailurePreservesContextualPatternCache(
 	}
 
 	releasePressure()
-	if budget.usedPixels != cache.pixels {
+	if budget.usedPixels != int64(cache.pixels) {
 		t.Fatalf("budget after pressure release = %d, want cache reservation %d", budget.usedPixels, cache.pixels)
 	}
 	if err := render(); err != nil {
@@ -16619,7 +16605,7 @@ func TestTransformedNestedSVGFilterBudgetFailurePreservesContextualPatternCache(
 		cache.entries[cacheKey].tile != cacheTile || cache.entries[nestedCacheKey].tile != nestedCacheTile {
 		t.Fatal("successful retry replaced or discarded the completed contextual Pattern tile")
 	}
-	if budget.usedPixels != cache.pixels {
+	if budget.usedPixels != int64(cache.pixels) {
 		t.Fatalf("budget after successful retry = %d, want retained cache pixels %d", budget.usedPixels, cache.pixels)
 	}
 	if budget.background != background || !bytes.Equal(backdrop.Pix, backdropPixels) {
