@@ -10539,7 +10539,7 @@ func nodeTransform(n *svgNode) (matrix,error) {
 	m:=identity()
 	// SVG 2 maps patternTransform and gradientTransform to the CSS transform
 	// property; styleProperty also resolves stylesheet and inline declarations.
-	if raw:=strings.TrimSpace(nodeProperty(n, "transform"));raw!="" { return parseTransformList(raw) }
+	if raw:=strings.TrimSpace(nodeProperty(n, "transform"));raw!="" { return parseSVGTransformOrCSS(raw) }
 	return m,nil
 }
 
