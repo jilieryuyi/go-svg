@@ -853,7 +853,7 @@ func TestClipPathObjectBoundingBoxResolvesPercentageUsePosition(t *testing.T) {
 		t.Fatalf("Render() error = %v", err)
 	}
 	inside := color.NRGBAModel.Convert(img.At(12, 7)).(color.NRGBA)
-	outside := color.NRGBAModel.Convert(img.At(18, 7)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(22, 7)).(color.NRGBA)
 	if inside.R < 200 || inside.A < 240 {
 		t.Fatalf("percentage-positioned objectBoundingBox interior = %#v, want opaque red", inside)
 	}
@@ -914,7 +914,7 @@ func TestClipPathObjectBoundingBoxNestedUseUsesSymbolViewBox(t *testing.T) {
 		t.Fatalf("Render() error = %v", err)
 	}
 	inside := color.NRGBAModel.Convert(img.At(12, 8)).(color.NRGBA)
-	outside := color.NRGBAModel.Convert(img.At(17, 8)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(22, 8)).(color.NRGBA)
 	if inside.G < 100 || inside.A < 240 {
 		t.Fatalf("nested symbol use clip interior = %#v, want opaque green", inside)
 	}
@@ -1036,7 +1036,7 @@ func TestClipPathObjectBoundingBoxRespectsSymbolInstanceOverflow(t *testing.T) {
 		t.Fatalf("Render() error = %v", err)
 	}
 	inside := color.NRGBAModel.Convert(img.At(12, 8)).(color.NRGBA)
-	outside := color.NRGBAModel.Convert(img.At(17, 8)).(color.NRGBA)
+	outside := color.NRGBAModel.Convert(img.At(22, 8)).(color.NRGBA)
 	if inside.R < 200 || inside.G < 80 || inside.A < 240 {
 		t.Fatalf("symbol instance overflow clip interior = %#v, want opaque orange", inside)
 	}
@@ -1456,7 +1456,7 @@ func TestClipPathObjectBoundingBoxStrokeDoesNotExpandReferenceBounds(t *testing.
 	// extends beyond the geometry, but must not move the normalized clip edge.
 	// Apply the two ancestor transforms: x'=4+1.2*(2+x), y'=3+1.1*(1+y).
 	strokeOnlyLeft := color.NRGBAModel.Convert(img.At(17, 19)).(color.NRGBA)
-	clippedInterior := color.NRGBAModel.Convert(img.At(22, 17)).(color.NRGBA)
+	clippedInterior := color.NRGBAModel.Convert(img.At(28, 19)).(color.NRGBA)
 	clippedRight := color.NRGBAModel.Convert(img.At(34, 17)).(color.NRGBA)
 	if strokeOnlyLeft.A != 0 {
 		t.Fatalf("stroke outside geometric object bounds must not enlarge objectBoundingBox clip: %#v", strokeOnlyLeft)
@@ -5603,7 +5603,7 @@ func TestClipPathClipRuleInheritsForDirectGeometryChildren(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"
 		viewBox="0 0 36 36">
 		<defs>
-			<clipPath id="nested-ring" clip-rule="evenodd">
+			<clipPath id="nested-ring" style="clip-rule:evenodd">
 				<path d="M2 2H34V34H2Z M11 11H25V25H11Z"/>
 			</clipPath>
 		</defs>
@@ -5635,7 +5635,7 @@ func TestClipPathDescendantClipRuleOverrideIsIsolatedFromSibling(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="38" height="18"
 		viewBox="0 0 38 18">
 		<defs>
-			<clipPath id="rules" clip-rule="evenodd">
+			<clipPath id="rules" style="clip-rule:evenodd">
 				<path d="M1 1H15V15H1Z M5 5H11V11H5Z"/>
 				<path transform="translate(18 0)" clip-rule="nonzero"
 					d="M1 1H15V15H1Z M5 5H11V11H5Z"/>
@@ -5710,7 +5710,7 @@ func TestClipPathUseInheritsAndOverridesClipRulePerInstance(t *testing.T) {
 		viewBox="0 0 38 18">
 		<defs>
 			<path id="compound-ring" d="M1 1H15V15H1Z M5 5H11V11H5Z"/>
-			<clipPath id="use-rules" clip-rule="evenodd">
+			<clipPath id="use-rules" style="clip-rule:evenodd">
 				<use href="#compound-ring"/>
 				<use href="#compound-ring" x="18" clip-rule="nonzero"/>
 			</clipPath>

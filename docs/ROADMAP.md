@@ -1184,3 +1184,11 @@
 - CI #18541 confirmed several remaining ClipPath tests compared the CSS named color `green` (#008000, channel 128) against thresholds of 180 or 200. The resulting failures were test expectation errors, not rendering or opacity failures.
 - Lowered the five affected green-channel assertions in the existing clip_test.go to 100 while retaining their independent alpha and red/blue checks. No renderer color behavior changed.
 - CI verification pending.
+
+
+## L2455 — Preserve inherited CSS clip-rule through non-rendering SVG containers (2026-12-21)
+
+- The ClipPath inheritance tests exposed that styleProperty discarded CSS clip-rule declarations on non-graphics SVG ancestors such as defs and clipPath. clip-rule is inherited; resolve CSS declarations on all SVG elements so these ancestors can pass the value to permitted geometry children. Rendering impact remains gated by clipGeometry, so ordinary fill behavior is unchanged.
+- Updated resource-level clip-rule fixtures to use CSS declarations (rather than presentation attributes on non-graphics containers). Direct child overrides remain presentation attributes on graphics elements.
+- Corrected three objectBoundingBox/use tests whose supposed outside sample coordinates were still inside the first-half clip, and moved the stroked-target interior sample away from its blue stroke.
+- Existing engine.go and clip_test.go only. CI verification pending.

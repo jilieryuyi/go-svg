@@ -886,3 +886,11 @@
 
 - Adjusted five ClipPath assertions that incorrectly treated CSS named color `green` as lime/full-intensity green. Opacity and channel-isolation checks remain.
 - CI verification pending; no coverage percentage claimed.
+
+
+## L2455 — Preserve inherited CSS clip-rule and correct ClipPath sample points (2026-12-21)
+
+- Allow inherited CSS clip-rule declarations on non-rendering SVG ancestors to reach descendant clip geometry; actual fill-rule effect remains limited to clipping geometry.
+- Use CSS style declarations for resource-level clip-rule fixtures; retain valid graphics-child overrides.
+- Corrected four ClipPath test sample coordinates that were inside the clip or on the target stroke rather than at the intended outside/interior points.
+- CI verification pending; no coverage percentage claimed.

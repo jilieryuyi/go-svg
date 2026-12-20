@@ -6703,7 +6703,11 @@ func styleProperty(n *svgNode,key string)(string,bool){
  if key == "path-length" && !svgPathLengthPropertyAppliesTo(n) {
   return "", false
  }
- if !svg11PropertyAppliesTo(n, key) {
+ // clip-rule is inherited. Resolve its CSS declarations on every SVG
+ // element so non-rendering containers (for example defs and clipPath) can
+ // pass the computed value to descendant geometry. Its visual effect remains
+ // limited to clipping geometry by svgStyle.clipGeometry in styleFor.
+ if !svg11PropertyAppliesTo(n, key) && key != "clip-rule" {
 	return "", false
  }
  attributeName := key
