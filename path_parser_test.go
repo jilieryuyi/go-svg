@@ -1239,15 +1239,15 @@ func TestCubicExtremaBoundsContainSampledCurve(t *testing.T) {
 				t.Fatal("addCubicExtremaBounds returned false")
 			}
 			for i := 0; i <= 1000; i++ {
-				t := float64(i) / 1000
-				u := 1 - t
+				paramT := float64(i) / 1000
+				u := 1 - paramT
 				point := pathPoint{
-					x: u*u*u*tc.p0.x + 3*u*u*t*tc.p1.x + 3*u*t*t*tc.p2.x + t*t*t*tc.p3.x,
-					y: u*u*u*tc.p0.y + 3*u*u*t*tc.p1.y + 3*u*t*t*tc.p2.y + t*t*t*tc.p3.y,
+					x: u*u*u*tc.p0.x + 3*u*u*paramT*tc.p1.x + 3*u*paramT*paramT*tc.p2.x + paramT*paramT*paramT*tc.p3.x,
+					y: u*u*u*tc.p0.y + 3*u*u*paramT*tc.p1.y + 3*u*paramT*paramT*tc.p2.y + paramT*paramT*paramT*tc.p3.y,
 				}
 				if point.x < bounds.minX-1e-9 || point.x > bounds.maxX+1e-9 ||
 					point.y < bounds.minY-1e-9 || point.y > bounds.maxY+1e-9 {
-					t.Fatalf("sample at t=%g outside analytic bounds: point=%#v bounds=%#v", t, point, bounds)
+					t.Fatalf("sample at t=%g outside analytic bounds: point=%#v bounds=%#v", paramT, point, bounds)
 				}
 			}
 		})
@@ -4362,7 +4362,7 @@ func TestSVGPathGeometryCustomPropertyCSSWideKeywords(t *testing.T) {
 
 
 func TestSVGPathGeometryCustomPropertyRevertLayerAndRevert(t *testing.T) {
- tests := []struct { name, style, stylesheet, want string }{
+ tests := []struct { name, style, stylesheet, parentStyle, want string }{
   {
    name:"revert-layer reveals previous normal layer",
    style:"d: path(var(--shape))",
@@ -4486,7 +4486,7 @@ func TestStylesheetPropertyCascadeLayerOrdering(t *testing.T) {
    style := &svgNode{name: "style", text: tc.stylesheet, parent: root}
    root.children = append(root.children, style)
    n := &svgNode{name: "path", parent: root, attrs: map[string]string{"class": "shape", "id": "target"}}
-   got, ok, important, _, _, _, _ := stylesheetProperty(n, "fill")
+   got, ok, important, _, _, _, _, _ := stylesheetProperty(n, "fill")
    if !ok { t.Fatal("stylesheetProperty did not find fill") }
    if got != tc.want { t.Fatalf("fill = %q, want %q", got, tc.want) }
    if important != tc.important { t.Fatalf("important = %v, want %v", important, tc.important) }
@@ -4501,7 +4501,7 @@ func TestStylesheetPropertyCascadeRollback(t *testing.T) {
   {name:"revert removes stylesheet author declaration", stylesheet:".shape { fill: red; } .shape { fill: revert; }", want:"revert", wantOK:true},
   {name:"revert-layer on unlayered declaration removes unlayered layer", stylesheet:"@layer base { .shape { fill: red; } } .shape { fill: revert-layer; }", want:"red", wantOK:true},
  }
- for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};style:=&svgNode{name:"style",text:tc.stylesheet,parent:root};root.children=append(root.children,style);n:=&svgNode{name:"path",parent:root,attrs:map[string]string{"class":"shape"}};got,ok,_,_,_,_,_:=stylesheetProperty(n,"fill");if ok!=tc.wantOK{t.Fatalf("found=%v want %v",ok,tc.wantOK)};if got!=tc.want{t.Fatalf("fill=%q want %q",got,tc.want)}})}
+ for _,tc:=range tests{t.Run(tc.name,func(t *testing.T){root:=&svgNode{name:"svg",attrs:map[string]string{},children:[]*svgNode{}};style:=&svgNode{name:"style",text:tc.stylesheet,parent:root};root.children=append(root.children,style);n:=&svgNode{name:"path",parent:root,attrs:map[string]string{"class":"shape"}};got,ok,_,_,_,_,_,_:=stylesheetProperty(n,"fill");if ok!=tc.wantOK{t.Fatalf("found=%v want %v",ok,tc.wantOK)};if got!=tc.want{t.Fatalf("fill=%q want %q",got,tc.want)}})}
 }
 
 func TestSVGStyleOpacityCSSWideInheritance(t *testing.T) {
