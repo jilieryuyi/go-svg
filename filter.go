@@ -1461,6 +1461,31 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		if img := paintInputs[name]; img != nil { return img, nil }
 		paintSurface, releasePaint, allocErr := budget.allocate(dst.Bounds())
 		if allocErr != nil { return nil, allocErr }
+		// A solid FillPaint/StrokePaint is conceptually infinite: its value is
+		// independent of the target geometry. Materialize that constant over
+		// the filter input region instead of rasterizing only covered geometry.
+		// Paint servers and context paints retain the geometry-aware renderer
+		// path below because their sampling context is spatially dependent.
+		computedPaint := styleFor(n, parent)
+		var solidPaint color.Color
+		var solidOpacity float64
+		var hasSolidPaint bool
+		if name == "FillPaint" && computedPaint.fillRef == "" && !computedPaint.fillPaintContext && computedPaint.fill != nil {
+			solidPaint, solidOpacity, hasSolidPaint = computedPaint.fill, computedPaint.fillOpacity, true
+		} else if name == "StrokePaint" && computedPaint.strokeRef == "" && !computedPaint.strokePaintContext && computedPaint.stroke != nil {
+			solidPaint, solidOpacity, hasSolidPaint = computedPaint.stroke, computedPaint.strokeOpacity, true
+		}
+		if hasSolidPaint {
+			nrgba := color.NRGBAModel.Convert(solidPaint).(color.NRGBA)
+			nrgba.A = uint8(math.Round(float64(nrgba.A) * math.Max(0, math.Min(1, solidOpacity))))
+			draw.Draw(paintSurface, paintSurface.Bounds(), &image.Uniform{C: nrgba}, image.Point{}, draw.Src)
+			clipFilterSurface(paintSurface, region)
+			rasterPaint, materializeErr := invocation.materializeDeviceInput(paintSurface)
+			releasePaint()
+			if materializeErr != nil { return nil, materializeErr }
+			paintInputs[name] = rasterPaint
+			return rasterPaint, nil
+		}
 		paintNode := *n
 		paintNode.attrs = make(map[string]string, len(n.attrs))
 		for key, value := range n.attrs {
