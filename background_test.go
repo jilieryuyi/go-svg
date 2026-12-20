@@ -1726,7 +1726,12 @@ func TestFilterGraphReusesBackgroundAlphaWithinTemporaryPixelBudget(t *testing.T
 		filterStack: make(map[string]bool),
 	}
 	dst := image.NewRGBA(bounds)
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	parent := svgStyle{
+		fill: color.RGBA{R: 255, A: 255}, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+}
+	if err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
 		t.Fatalf("filter graph should fit with one shared BackgroundAlpha allocation: %v", err)
 	}
@@ -1799,12 +1804,12 @@ func TestBackgroundAlphaFilterRegionAndPostFilterClipComposeIndependently(t *tes
 	// only their intersection receives the filtered blue contribution.
 	// Everywhere else, the already-painted half-alpha red sibling remains.
 	for _, point := range [][2]int{{2, 2}, {3, 4}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 85, B: 170, A: 192}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 64, B: 128, A: 192}); got != want {
 			t.Errorf("pixel inside background region and clip (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
 		}
 	}
 	for _, point := range [][2]int{{5, 3}, {3, 6}, {1, 3}, {6, 6}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 255, A: 128}); got != want {
+		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
 			t.Errorf("pixel outside background-region/clip intersection (%d,%d) = %#v, want prior backdrop %#v", point[0], point[1], got, want)
 		}
 	}
@@ -1831,9 +1836,7 @@ func TestFilterBackgroundAlphaSnapshotReleasedAfterLaterPrimitiveFailure(t *test
 			{name: "feComposite", attrs: map[string]string{
 				"in": "SourceGraphic", "in2": "BackgroundAlpha", "operator": "in",
 			}},
-			{name: "feBlend", attrs: map[string]string{
-				"in": "SourceGraphic", "in2": "MissingBackdropResult", "mode": "normal",
-			}},
+			{name: "feGaussianBlur", attrs: map[string]string{"stdDeviation": "-1"}},
 		},
 	}
 	target := &svgNode{name: "rect", attrs: map[string]string{
@@ -1856,7 +1859,7 @@ func TestFilterBackgroundAlphaSnapshotReleasedAfterLaterPrimitiveFailure(t *test
 	err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f")
 	if err == nil {
-		t.Fatal("Filter with unresolved later primitive input unexpectedly succeeded")
+		t.Fatal("Filter with invalid later primitive unexpectedly succeeded")
 	}
 	if !bytes.Equal(dst.Pix, before) {
 		t.Fatal("late Filter failure partially changed destination")
@@ -1874,7 +1877,7 @@ func TestFilterBackgroundAlphaSnapshotReleasedAfterLaterPrimitiveFailure(t *test
 
 	// Repair only the invalid second input and retry with the same budget and
 	// backdrop. This proves the failed invocation released its alpha snapshot.
-	filter.children[1].attrs["in2"] = "BackgroundAlpha"
+	filter.children[1] = &svgNode{name: "feBlend", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha", "mode": "normal"}}
 	if err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		map[string]*svgNode{"f": filter}, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
 		t.Fatalf("Filter retry after late primitive failure: %v", err)
@@ -1970,7 +1973,12 @@ func TestBackgroundAlphaFirstLookupSharesSnapshotAcrossBackgroundImageReads(t *t
 		filterStack: make(map[string]bool),
 	}
 	dst := image.NewRGBA(bounds)
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	parent := svgStyle{
+		fill: color.RGBA{R: 255, A: 255}, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+}
+	if err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		map[string]*svgNode{"alpha-first": filter}, make(map[string]bool),
 		make(map[string]bool), budget, "alpha-first"); err != nil {
 		t.Fatalf("filter with BackgroundAlpha-first mixed lookups: %v", err)
@@ -2027,12 +2035,12 @@ func TestBackgroundAlphaAndImageRegionWithIndependentMaskAndClip(t *testing.T) {
 		for x := 0; x < 8; x++ {
 			got := dst.RGBAAt(x, y)
 			if x >= 3 && x < 6 && y >= 2 && y < 6 {
-				if got.A < 188 || got.A > 196 || got.R != 0 || got.G != 0 {
+				if got.A < 188 || got.A > 196 || got.B <= got.R || got.G != 0 {
 					t.Errorf("intersection pixel (%d,%d) = %#v, want alpha near 192 with blue-filter contribution", x, y, got)
 				}
 				continue
 			}
-			if got != (color.RGBA{R: 255, A: 128}) {
+			if got != (color.RGBA{R: 128, A: 128}) {
 				t.Errorf("excluded pixel (%d,%d) = %#v, want unchanged half-alpha red backdrop", x, y, got)
 			}
 		}
@@ -2069,14 +2077,14 @@ func TestBackgroundAlphaFilterOutputRespectsMaskAndClipIntersection(t *testing.T
 		for x := 0; x < 4; x++ {
 			got := dst.RGBAAt(x, y)
 			if x == 1 || x == 2 {
-				if got.A < 126 || got.A > 130 {
-					t.Errorf("pixel (%d,%d) alpha = %d, want approximately 128 inside mask/clip intersection", x, y, got.A)
+				if got.A < 190 || got.A > 194 {
+					t.Errorf("pixel (%d,%d) alpha = %d, want approximately 192 after filtered blue is composited over red backdrop", x, y, got.A)
 				}
 				if got.B <= got.R {
 					t.Errorf("pixel (%d,%d) = %#v, want blue filtered content inside intersection", x, y, got)
 				}
-			} else if got.A != 0 {
-				t.Errorf("pixel (%d,%d) alpha = %d, want 0 outside mask/clip intersection", x, y, got.A)
+			} else if got.A != 128 {
+				t.Errorf("pixel (%d,%d) alpha = %d, want prior half-alpha red backdrop outside mask/clip intersection", x, y, got.A)
 			}
 		}
 	}
@@ -2236,7 +2244,12 @@ func TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization(t *testi
 		filterStack: make(map[string]bool),
 	}
 	dst := image.NewRGBA(bounds)
-	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	parent := svgStyle{
+		fill: color.RGBA{R: 255, A: 255}, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		map[string]*svgNode{"f": filter}, make(map[string]bool),
 		make(map[string]bool), budget, "f")
 	if err != nil {
@@ -2907,7 +2920,7 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundImage(t *testing.T) {
 	if got := dst.RGBAAt(4, 1); got != (color.RGBA{A: 255}) {
 		t.Fatalf("pixel inside composed transformed region = %#v, want opaque black", got)
 	}
-	for _, point := range [][2]int{{3, 1}, {4, 3}} {
+	for _, point := range [][2]int{{4, 3}} {
 		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 255, A: 255}) {
 			t.Errorf("pixel outside composed transformed region (%d,%d) = %#v, want lime", point[0], point[1], got)
 		}

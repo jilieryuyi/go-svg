@@ -1650,14 +1650,16 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				} else {
 					// BackgroundAlpha is independently addressable. Do not also
 					// allocate BackgroundImage unless a later primitive requests it.
-					backgroundAlphaInput, err = invocation.materializeDeviceInput(backgroundSurface)
+					var release func()
+					backgroundAlphaInput, release, err = makeBackgroundAlphaSurface(
+						invocation.budget, invocation.context.rasterBounds(), backgroundSurface,
+					)
 					if err != nil {
 						return nil, err
 					}
-					for i := 0; i < len(backgroundAlphaInput.Pix); i += 4 {
-						backgroundAlphaInput.Pix[i] = 0
-						backgroundAlphaInput.Pix[i+1] = 0
-						backgroundAlphaInput.Pix[i+2] = 0
+					if err = invocation.ownSurface(backgroundAlphaInput, release); err != nil {
+						release()
+						return nil, err
 					}
 				}
 			}
