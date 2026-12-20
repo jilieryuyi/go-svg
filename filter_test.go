@@ -13580,6 +13580,27 @@ func TestSVGConvolveKernelUnitLengthUsesNonUniformTargetScale(t *testing.T) {
 	}
 }
 
+func TestConvolveMatrixKernelUnitLengthInterpolatesShearedSample(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 4; x++ {
+			value := uint8(20 * (x + y))
+			src.SetRGBA(x, y, color.RGBA{R: value, G: value, B: value, A: 255})
+		}
+	}
+	dst := image.NewRGBA(src.Bounds())
+	// The two primitive-space kernel axes become non-axis-aligned raster
+	// vectors. Their sum is (1.5, 1.5), so bilinear sampling averages the
+	// four surrounding source pixels at (1,1), (2,1), (1,2), and (2,2).
+	convolveMatrixRGBAWithUnitLength(
+		dst, src, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "none", false,
+		matrix{a: 1, b: 0.5}, matrix{a: 0.5, d: 1},
+	)
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 60, G: 60, B: 60, A: 255}); got != want {
+		t.Fatalf("sheared fractional kernel sample = %#v, want bilinear average %#v", got, want)
+	}
+}
+
 func TestSVGConvolveKernelUnitLengthUsesTargetTransformOnce(t *testing.T) {
 	render := func(filtered bool) *image.RGBA {
 		filter := ""
