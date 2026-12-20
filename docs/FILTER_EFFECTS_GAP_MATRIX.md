@@ -123,3 +123,9 @@
 ## L2384 — Test harness compile follow-up
 
 - Run #18322 reported remaining compile errors outside the first batch of helper calls. Corrected those test call sites; no SVG runtime behavior or coverage percentage changed. New exact-head CI run required.
+
+
+## L2385 — Filter test harness API alignment
+
+- Updated tests to match the current filter-region and turbulence-noise APIs; retained grouped coverage in `filter_test.go` and `engine_viewport_test.go`.
+- No protocol implementation changes; CI compile and behavioral validation pending.

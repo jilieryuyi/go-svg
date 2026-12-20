@@ -11291,7 +11291,7 @@ func TestResolveForeignObjectDeviceFontMetricsAffineBasis(t *testing.T) {
   {name:"identity",transform:identity(),size:16,x:16,y:16,min:16,max:16},
   {name:"non-uniform",transform:matrix{a:2,d:3},size:10,x:20,y:30,min:20,max:30},
   {name:"rotation",transform:matrix{a:0,b:1,c:-1,d:0},size:12,x:12,y:12,min:12,max:12},
-  {name:"shear",transform:matrix{a:1,b:0,c:1,d:1},size:10,x:10,y:math.Sqrt2*10,min:(math.Sqrt5-1)/2*10,max:(math.Sqrt5+1)/2*10},
+  {name:"shear",transform:matrix{a:1,b:0,c:1,d:1},size:10,x:10,y:math.Sqrt2*10,min:(math.Sqrt(5)-1)/2*10,max:(math.Sqrt(5)+1)/2*10},
  }
  for _,tt:=range tests {t.Run(tt.name,func(t *testing.T){
   got,err:=resolveForeignObjectDeviceFontMetrics(tt.transform,tt.size);if err!=nil {t.Fatalf("metrics: %v",err)}
@@ -11771,7 +11771,7 @@ func TestForeignObjectNestedSVGLayoutPlansFixedViewportInMixedContent(t *testing
 	if nestedItem.box.width != 8 || nestedItem.box.height != 6 || nestedItem.box.y <= divBox.y {
 		t.Fatalf("nested SVG planned viewport = %#v, want 8x6 after preceding text",nestedItem.box)
 	}
-	if _, err := foreignNestedSVGFixedViewport(&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"width":"50%","height":"6"}}); !errors.Is(err,ErrUnsupportedElement) {
+	if _, _, err := foreignNestedSVGFixedViewport(&svgNode{name:"svg",namespaceURI:svgNamespaceURI,attrs:map[string]string{"width":"50%","height":"6"}}); !errors.Is(err,ErrUnsupportedElement) {
 		t.Fatalf("percentage nested SVG viewport error = %v, want ErrUnsupportedElement",err)
 	}
 }
@@ -18910,8 +18910,8 @@ func TestSVGNonScalingStrokeUsesScopedViewportLengthAndTransform(t *testing.T) {
 	ordinary.nonScalingStroke = false
 	scaledWidth := strokePixels(ordinary, transform)
 	hostWidth := style.strokeWidth
-	if math.Abs(scaledWidth-hostWidth*math.Sqrt6) > 1e-9 {
-		t.Fatalf("ordinary stroke width under transform = %v, want %v", scaledWidth, hostWidth*math.Sqrt6)
+	if math.Abs(scaledWidth-hostWidth*math.Sqrt(6)) > 1e-9 {
+		t.Fatalf("ordinary stroke width under transform = %v, want %v", scaledWidth, hostWidth*math.Sqrt(6))
 	}
 	if math.Abs(hostWidth-style.strokeWidth) > 1e-9 {
 		t.Fatalf("non-scaling stroke width changed under transform: %v", hostWidth)

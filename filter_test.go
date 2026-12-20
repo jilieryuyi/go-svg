@@ -904,7 +904,7 @@ func TestSVGFilterRegionValidatesAttributesForEmptyGeometry(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			filter := &svgNode{name: "filter", attrs: tc.attrs}
-			_, err := svgFilterRegion(image.Rect(0, 0, 8, 8), target, filter, identity(), nil, 8, 8, 0, 0)
+			_, err := svgFilterRegion(image.Rect(0, 0, 8, 8), target, filter, identity(), nil, 8, 8)
 			if err == nil {
 				t.Fatal("invalid filter region attributes should be rejected for empty target geometry")
 			}
@@ -918,7 +918,7 @@ func TestSVGFilterPrimitiveRegionRejectsInvalidNumbersForEmptyRegion(t *testing.
 	for _, value := range []string{"invalid", "%", "NaN"} {
 		t.Run(value, func(t *testing.T) {
 			primitive := &svgNode{name: "feFlood", attrs: map[string]string{"width": value}}
-			_, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 8, 8), image.Rectangle{}, target, filter, primitive, identity(), nil)
+			_, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 8, 8), image.Rectangle{}, image.Rect(0, 0, 8, 8), target, filter, primitive, identity(), nil, 8, 8)
 			if err == nil {
 				t.Fatalf("invalid primitive width %q should be rejected for an empty filter region", value)
 			}
@@ -930,7 +930,7 @@ func TestSVGFilterPrimitiveRegionRejectsUnsupportedUnitsForEmptyRegion(t *testin
 	target := &svgNode{name: "rect", attrs: map[string]string{}}
 	filter := &svgNode{name: "filter", attrs: map[string]string{"primitiveUnits": "screenPixels"}}
 	primitive := &svgNode{name: "feFlood", attrs: map[string]string{}}
-	_, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 8, 8), image.Rectangle{}, target, filter, primitive, identity(), nil)
+	_, err := svgFilterPrimitiveRegion(image.Rect(0, 0, 8, 8), image.Rectangle{}, image.Rect(0, 0, 8, 8), target, filter, primitive, identity(), nil, 8, 8)
 	if err == nil {
 		t.Fatal("unsupported primitiveUnits should be rejected for an empty filter region")
 	}
@@ -1720,8 +1720,7 @@ func TestSVGFilterTurbulenceIsDeterministic(t *testing.T) {
 		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><defs><filter id="f"><feTurbulence type="fractalNoise" baseFrequency="0.08 0.12" numOctaves="3" seed="17"/></filter></defs><rect width="24" height="24" fill="white" filter="url(#f)"/></svg>`)
 		opts:=DefaultOptions();opts.Width,opts.Height=24,24
 		img,err:=Render(src,opts);if err!=nil{t.Fatal(err)}
-		rgba,ok:=img.(*image.RGBA);if !ok{t.Fatalf("unexpected image type %T",img)}
-		return rgba
+		return img
 	}
 	a,b:=render(),render()
 	if !bytes.Equal(a.Pix,b.Pix){t.Fatal("same turbulence seed must produce identical pixels")}
@@ -1976,11 +1975,14 @@ func TestSVGFilterImageRasterUsesPrimitiveRegionAndPreserveAspectRatio(t *testin
 
 
 func TestSVGFilterTurbulenceStitchTilesRepeatsNoisePeriod(t *testing.T) {
-	permutation := turbulencePermutation(23)
+	table := newTurbulenceNoiseTable(23)
+	stitch := &turbulenceStitchInfo{width: 4, height: 3, wrapX: turbulencePerlinN + 4, wrapY: turbulencePerlinN + 3}
 	for _, point := range []struct{x,y float64}{{0.25,0.75},{1.5,2.25},{3.9,1.1}} {
-		got := turbulenceNoise(point.x, point.y, &permutation, 4, 3)
-		want := turbulenceNoise(point.x+4, point.y+3, &permutation, 4, 3)
-		if math.Abs(got-want) > 1e-12 { t.Fatalf("stitched noise does not repeat at tile period: got %v, want %v", got, want) }
+		for channel := 0; channel < 4; channel++ {
+			got := turbulenceNoise(point.x, point.y, &table, channel, stitch)
+			want := turbulenceNoise(point.x+4, point.y+3, &table, channel, stitch)
+			if math.Abs(got-want) > 1e-12 { t.Fatalf("stitched noise channel %d does not repeat at tile period: got %v, want %v", channel, got, want) }
+		}
 	}
 }
 

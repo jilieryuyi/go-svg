@@ -551,3 +551,9 @@
 
 - Run #18322 exposed further stale test code in `engine_viewport_test.go`; corrected the remaining helper arguments, namespace constant, concrete Render return handling, point-in-rectangle test, and foreign-layout metrics budget arguments.
 - Test-only repair; awaiting new CI compile and full suite. No local Go test/vet result available.
+
+
+## L2385 — Filter/viewport test API synchronization (2026-12-20)
+
+- Fixed the next compile errors reported by Run #18324: unavailable math constants, nested SVG helper return arity, filter region and primitive region signatures, concrete `Render` return type, and turbulence noise table/stitch arguments.
+- No production behavior changed. Exact-head test and vet validation pending.
