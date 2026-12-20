@@ -20606,7 +20606,7 @@ func TestNestedSVGViewportOverflowClipsAfterScaleAndSkew(t *testing.T) {
 // clipping constraints. The clipPath admits a strip that crosses the viewport
 // edge; visible overflow keeps its exterior part, hidden overflow intersects
 // it with the viewport, and both modes still honor the clipPath boundary.
-func TestNestedSVGViewportOverflowIntersectsChildClipPath(t *testing.T) {
+func TestNestedSVGViewportOverflowIntersectsChildClipPathUnits(t *testing.T) {
 	for _, tc := range []struct {
 		name, units, clipRect string
 	}{
