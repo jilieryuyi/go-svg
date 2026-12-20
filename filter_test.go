@@ -1348,6 +1348,36 @@ func TestSVGFilterMorphologyDisabledRadiusIsEditionSpecific(t *testing.T) {
 	}
 }
 
+func TestSVGFilterMorphologyFractionalRadiusRoundsToNearestDevicePixel(t *testing.T) {
+	render := func(operator, radius string) []byte {
+		t.Helper()
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">
+			<defs><filter id="m" filterUnits="userSpaceOnUse" x="0" y="0" width="9" height="9">
+				<feMorphology operator="` + operator + `" radius="` + radius + `"/>
+			</filter></defs>
+			<rect x="3" y="3" width="3" height="3" fill="#804020" filter="url(#m)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 9, Height: 9, SVGVersion: SVGVersion2})
+		if err != nil { t.Fatalf("Render(operator=%q, radius=%q): %v", operator, radius, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	for _, operator := range []string{"erode", "dilate"} {
+		t.Run(operator, func(t *testing.T) {
+			for _, pair := range [][2]string{
+				{"0.49", "0"},
+				{"0.5", "1"},
+				{"1.49", "1"},
+				{"1.5", "2"},
+			} {
+				got, want := render(operator, pair[0]), render(operator, pair[1])
+				if !bytes.Equal(got, want) {
+					t.Errorf("radius %s should quantize to the same device-pixel kernel as radius %s", pair[0], pair[1])
+				}
+			}
+		})
+	}
+}
+
 func TestSVGFilterMorphologyNegativeRadiusIsEditionSpecific(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="5">
 		<defs><filter id="m"><feMorphology radius="-1"/></filter></defs>

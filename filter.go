@@ -2117,7 +2117,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
-			rx, ry := int(math.Ceil(radiusX)), int(math.Ceil(radiusY))
+			// Morphology radii are quantized to the nearest device pixel.
+			// Keep the bounds calculation conservative (ceil) independently.
+			rx, ry := int(math.Round(radiusX)), int(math.Round(radiusY))
 			morphologyInput := in1
 			var releaseInput func()
 			if colorSpace == "linearRGB" && (rx != 0 || ry != 0) {

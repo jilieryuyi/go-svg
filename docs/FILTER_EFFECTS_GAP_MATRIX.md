@@ -99,3 +99,11 @@
 - Filter Effects Level 1 §9.12 defines the initial `stdDeviation` as `2`; omitted value must not be treated as zero.
 - Validation, execution, and dependency-bound analysis now share the same default-aware parser. Regression compares omitted vs explicit `2` and explicit `0`.
 - CI/runtime verification pending; protocol coverage percentage unchanged.
+
+
+## L2381 — Morphology fractional radius interop
+
+- Renderer quantizes positive fractional radii to nearest device pixel (`math.Round`) after coordinate mapping, based on established resvg interoperability behavior; Filter Effects Level 1 does not specify a fractional rounding algorithm.
+- Bounds analysis intentionally retains `ceil` as a conservative dependency footprint, not as the applied morphology radius.
+- Grouped erode/dilate tests cover 0.49, 0.5, 1.49 and 1.5 against equivalent integer radii.
+- Cross-renderer parity and exact-head CI pending.

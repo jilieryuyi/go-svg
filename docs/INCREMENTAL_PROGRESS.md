@@ -523,3 +523,11 @@
 - Added a drop-shadow-only default-aware parser and used it consistently in preflight validation, execution, and required-input bounds. Explicit values still use the strict shared parser; negative values remain rejected.
 - Added a grouped regression asserting omitted `stdDeviation` equals explicit `2` and differs from explicit `0`.
 - Exact-head Actions and local Go test/vet remain pending; no coverage percentage advanced.
+
+
+## L2381 — feMorphology fractional device-radius quantization (2026-12-20)
+
+- Audit found the renderer rounded positive fractional morphology radii upward with `ceil`, while the resvg implementation history records nearest-device-pixel rounding for fractional radii. The Filter Effects Level 1 prose defines the rectangular kernel but does not prescribe a fractional quantization rule; this is recorded as an interop strategy, not a normative MUST.
+- Changed execution quantization to `math.Round` after mapping radii into raster/device coordinates. Kept input-dependency bounds rounded upward as a conservative support estimate, independent of kernel quantization.
+- Added grouped erode/dilate regressions: 0.49→0, 0.5→1, 1.49→1, 1.5→2.
+- Current-head Actions still queued without jobs; local Go test/vet unavailable. No protocol coverage percentage advanced.
