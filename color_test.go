@@ -1122,7 +1122,7 @@ func TestCSSLangPseudoClassSpecificityAndValidation(t *testing.T) {
 		}
 	}
 	for _, selector := range []string{`rect:lang()`, `rect:lang(en,)`, `rect:lang("unterminated)`} {
-		if _, ok := cssSpecificity(selector); ok { t.Errorf("malformed selector %q accepted", selector) }
+		if _, _, _, ok := cssSpecificity(selector); ok { t.Errorf("malformed selector %q accepted", selector) }
 	}
 }
 
@@ -1483,7 +1483,7 @@ func TestCSSNamespaceQualifiedUniversalTypeSelectors(t *testing.T) {
 		{"{*}\x00circle", custom, false},
 	}
 	for _, tc := range cases {
-		if got := matchCSSCompound(tc.node, tc.selector); got != tc.want {
+		if got := matchCSSCompoundWithin(tc.node, tc.selector, nil); got != tc.want {
 			t.Errorf("matchCSSCompound(%q, %q) = %v; want %v", tc.selector, tc.node.name, got, tc.want)
 		}
 	}
@@ -1613,8 +1613,8 @@ func TestCSSUniversalNamespaceSelectorsRespectRemainingCompoundAndValue(t *testi
 		"{urn:foreign}role": "presentation",
 		"{urn:other}title": "target",
 	}}
-	if !matchCSSCompound(node, `{*}*.shape`) { t.Error("wildcard namespace type selector should continue checking class constraints") }
-	if matchCSSCompound(node, `{*}*.missing`) { t.Error("wildcard namespace type selector bypassed a failing class constraint") }
+	if !matchCSSCompoundWithin(node, `{*}*.shape`, nil) { t.Error("wildcard namespace type selector should continue checking class constraints") }
+	if matchCSSCompoundWithin(node, `{*}*.missing`, nil) { t.Error("wildcard namespace type selector bypassed a failing class constraint") }
 	if !matchCSSAttribute(node, `[{*}*="target"]`) { t.Error("universal namespace attribute selector failed to find matching value") }
 	if matchCSSAttribute(node, `[{*}*="absent"]`) { t.Error("universal namespace attribute selector matched without a matching value") }
 	if !matchCSSAttribute(node, `[{*}*]`) { t.Error("universal namespace attribute presence selector failed") }
