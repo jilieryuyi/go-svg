@@ -1147,6 +1147,12 @@ func TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop(t *testing.T
 }
 
 
+func markBackgroundTestSVGNamespaces(node *svgNode) {
+	if node == nil { return }
+	node.namespaceURI = svgNamespaceURI
+	for _, child := range node.children { markBackgroundTestSVGNamespaces(child) }
+}
+
 func TestContainerHasDescendantBackgroundFilterFollowsUseReference(t *testing.T) {
 	filter := &svgNode{name: "filter", children: []*svgNode{
 		{name: "feComposite", attrs: map[string]string{"in": "SourceGraphic", "in2": "BackgroundAlpha"}},
@@ -1157,6 +1163,7 @@ func TestContainerHasDescendantBackgroundFilterFollowsUseReference(t *testing.T)
 	container := &svgNode{name: "g", children: []*svgNode{
 		{name: "use", attrs: map[string]string{"href": "#reused-content"}},
 	}}
+	for _, node := range []*svgNode{filter, definition, container} { markBackgroundTestSVGNamespaces(node) }
 	ids := map[string]*svgNode{
 		"backdrop-filter": filter,
 		"reused-content":  definition,
@@ -1178,6 +1185,7 @@ func TestContainerHasDescendantBackgroundFilterIgnoresUninstantiatedDefs(t *test
 			}},
 		{name: "rect", attrs: map[string]string{"fill": "red"}},
 	}}
+	for _, node := range []*svgNode{filter, container} { markBackgroundTestSVGNamespaces(node) }
 	if containerHasDescendantBackgroundFilter(container, map[string]*svgNode{
 		"unused-backdrop-filter": filter,
 	}) {
@@ -1194,6 +1202,7 @@ func TestContainerHasDescendantBackgroundFilterIgnoresUnusedSymbol(t *testing.T)
 		{name: "rect", attrs: map[string]string{"filter": "url(#backdrop-filter)"}},
 	}}
 	container := &svgNode{name: "g", children: []*svgNode{symbol}}
+	for _, node := range []*svgNode{filter, symbol, container} { markBackgroundTestSVGNamespaces(node) }
 	if containerHasDescendantBackgroundFilter(container, map[string]*svgNode{
 		"backdrop-filter": filter,
 	}) {
@@ -1211,6 +1220,7 @@ func TestContainerHasDescendantBackgroundFilterFollowsUseIntoSymbol(t *testing.T
 	container := &svgNode{name: "g", children: []*svgNode{
 		{name: "use", attrs: map[string]string{"href": "#reusable-symbol"}},
 	}}
+	for _, node := range []*svgNode{filter, symbol, container} { markBackgroundTestSVGNamespaces(node) }
 	if !containerHasDescendantBackgroundFilter(container, map[string]*svgNode{
 		"backdrop-filter": filter,
 		"reusable-symbol": symbol,
@@ -1303,6 +1313,7 @@ func TestContainerHasDescendantBackgroundFilterRecognizesAllPrimitiveInputSlots(
 			container := &svgNode{name: "g", children: []*svgNode{
 				{name: "rect", attrs: map[string]string{"filter": "url(#f)"}},
 			}}
+			for _, node := range []*svgNode{filter, tt.primitive, container} { markBackgroundTestSVGNamespaces(node) }
 			got := containerHasDescendantBackgroundFilter(container, map[string]*svgNode{"f": filter})
 			if got != tt.want {
 				t.Fatalf("containerHasDescendantBackgroundFilter() = %t, want %t", got, tt.want)
