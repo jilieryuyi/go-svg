@@ -554,3 +554,6 @@
 - [x] Update legacy fixtures whose asymmetric kernels encoded forward correlation.
 - [x] Preserve the intended edge, alpha, affine, and public-render sample locations after coefficient reversal.
 - [ ] Confirm the migrated expectations with exact-head CI and independent renderer comparisons.
+
+
+- [x] Align the public-render 2D edge-mode fixture with the rotated kernel coefficient mapping.

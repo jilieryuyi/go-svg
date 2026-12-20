@@ -13182,7 +13182,7 @@ func TestSVGConvolveMatrixTwoDimensionalEdgeModesPublicRender(t *testing.T) {
 		t.Run(tc.mode, func(t *testing.T) {
 			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
 				<defs><filter id="f" color-interpolation-filters="sRGB">
-					<feConvolveMatrix order="2 2" kernelMatrix="1 0 0 0"
+					<feConvolveMatrix order="2 2" kernelMatrix="0 0 0 1"
 						targetX="1" targetY="1" edgeMode="` + tc.mode + `"/>
 				</filter></defs>
 				<g filter="url(#f)">

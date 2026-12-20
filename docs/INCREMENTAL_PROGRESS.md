@@ -461,3 +461,9 @@
 - Migrated existing grouped edge-mode, non-zero-origin, 2D, preserveAlpha, color-interpolation, transformed-kernel, and public-render fixtures to mirrored coefficient arrays so each continues to exercise its intended source taps after the normative 180-degree rotation.
 - Retained the explicit asymmetric 2D orientation regression as a separate positive proof for both ordinary and `kernelUnitLength` execution.
 - **Status:** test-source migration committed; exact-head Go test/vet and independent renderer results remain pending.
+
+
+## L2372 — Public-render 2D edge-mode fixture alignment (2026-12-20)
+
+- Corrected the public-render 2D edge-mode fixture to place its non-zero coefficient at the bottom-right matrix cell when testing the upper-left source neighbor with target (1,1). This preserves the test's intended wrap/none/duplicate boundary probe under the normative coefficient reversal.
+- Runtime remains unverified; no acceptance or coverage percentage is advanced.
