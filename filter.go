@@ -1630,19 +1630,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						return nil, err
 					}
 				}
-				if backgroundAlphaInput == nil {
-					var release func()
-					backgroundAlphaInput, release, err = makeBackgroundAlphaSurface(
-						invocation.budget, invocation.context.rasterBounds(), backgroundRasterInput,
-					)
-					if err != nil {
-						return nil, err
-					}
-					if err = invocation.ownSurface(backgroundAlphaInput, release); err != nil {
-						release()
-						return nil, err
-					}
-				}
+				// Keep BackgroundImage independent: BackgroundAlpha is allocated
+				// only if a primitive actually requests that input later.
 				return backgroundRasterInput, nil
 			}
 			if backgroundAlphaInput == nil {
