@@ -1170,3 +1170,10 @@
 - CI #18537 showed TestClipPathSupportsTransformAndCSSProperty had a target rect beginning at local x=10 but a userSpaceOnUse clip rect spanning x=0..5. Those regions do not intersect in the target's local user coordinate system, so the test's expected painted pixel was invalid.
 - Moved the clip rect to x=10..15 while preserving the target transform and CSS clip-path declaration. The test now checks that the clip and transformed target overlap as specified; renderer behavior is unchanged.
 - Existing clip_test.go retained. CI verification pending.
+
+
+## L2453 — Preserve SVG AST parent links in ClipPath retry fixtures (2026-12-21)
+
+- CI #18537 still showed retry-only ClipPath tests failing after namespace corrections. Review found these hand-built ASTs omitted parent pointers on direct resource children; the retry fixture also had an unqualified synthetic ClipPath tree in TestClipPathDescendantFailureReleasesScopeAndAllowsRetry.
+- Set parent links for synthetic direct children in the existing nested-error, allocation-retry, and descendant-transform tests; added SVG namespace declarations to the remaining direct-AST retry test. This restores parser-equivalent tree invariants without changing runtime code.
+- Existing clip_test.go retained. CI verification pending.

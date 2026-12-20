@@ -874,3 +874,9 @@
 
 - Corrected a transform/CSS ClipPath test whose userSpaceOnUse clip rectangle did not intersect the target's local geometry. The test now overlaps the target at x=10..15 before the target transform.
 - CI verification pending; no coverage percentage claimed.
+
+
+## L2453 — Preserve SVG AST parent links in ClipPath retry fixtures (2026-12-21)
+
+- Corrected hand-built ClipPath AST fixtures to set parent pointers on resource children and SVG namespaces on the remaining unqualified test nodes. Runtime code unchanged.
+- CI verification pending; no coverage percentage claimed.

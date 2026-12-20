@@ -389,6 +389,8 @@ func TestNestedClipPathStacksRestoreAfterDescendantRenderError(t *testing.T) {
 			},
 		}},
 	}
+	inner.children[0].parent = inner
+	outer.children[0].parent = outer
 	ids := map[string]*svgNode{"outer": outer, "inner": inner}
 	clipStack := make(map[string]bool)
 	budget := &temporarySurfaceBudget{}
@@ -411,6 +413,7 @@ func TestNestedClipPathStacksRestoreAfterDescendantRenderError(t *testing.T) {
 		name: "rect",
 		attrs: map[string]string{"width": "1", "height": "1"},
 	}}
+	inner.children[0].parent = inner
 	if err := renderNode(dst, target, svgStyle{}, identity(), nil, nil, ids, nil, clipStack, budget); err != nil {
 		t.Fatalf("nested clip retry after descendant error failed: %v", err)
 	}
@@ -526,6 +529,7 @@ func TestClipPathStackRestoredWhenMaskSurfaceAllocationFails(t *testing.T) {
 			},
 		}},
 	}
+	clip.children[0].parent = clip
 	ids := map[string]*svgNode{"clip": clip}
 	clipStack := make(map[string]bool)
 	budget := &temporarySurfaceBudget{}
@@ -600,6 +604,8 @@ func TestNestedClipPathStacksRestoreAfterInnerMaskBudgetFailure(t *testing.T) {
 			},
 		}},
 	}
+	inner.children[0].parent = inner
+	outer.children[0].parent = outer
 	ids := map[string]*svgNode{"outer": outer, "inner": inner}
 	clipStack := make(map[string]bool)
 	budget := &temporarySurfaceBudget{}
@@ -1160,17 +1166,20 @@ func TestClipPathDescendantFailureReleasesScopeAndAllowsRetry(t *testing.T) {
 	bounds := image.Rect(0, 0, 4, 4)
 	dst := image.NewRGBA(bounds)
 	clip := &svgNode{
+		namespaceURI: svgNamespaceURI,
 		name: "clipPath",
 		children: []*svgNode{{
+			namespaceURI: svgNamespaceURI,
 			name: "rect",
 			attrs: map[string]string{
 				"width": "4", "height": "4", "transform": "translate(NaN 0)",
 			},
 		}},
 	}
-	target := &svgNode{name: "rect", attrs: map[string]string{
+	target := &svgNode{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{
 		"width": "4", "height": "4", "fill": "red", "clip-path": "url(#retry-clip)",
 	}}
+	clip.children[0].parent = clip
 	ids := map[string]*svgNode{"retry-clip": clip}
 	useStack, clipStack := make(map[string]bool), make(map[string]bool)
 	useStack["caller-scope"] = true
