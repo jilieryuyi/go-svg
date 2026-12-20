@@ -164,3 +164,11 @@
 - Added strict-parser cases for XML whitespace, NBSP, and separated number/unit tokens; malformed-render coverage includes NBSP prefix/suffix.
 - Reused pattern.go and pattern_test.go; no new test files.
 - **Status:** source and regression edits authored; gofmt, compilation, focused/full tests, Vet, and exact-HEAD CI remain unverified. No SVG coverage percentage is advanced.
+
+
+## Pattern viewBox / preserveAspectRatio XML whitespace audit (2026-12-20)
+
+- Replaced Unicode-wide whitespace splitting/removal in Pattern viewBox parsing and preserveAspectRatio tokenization with XML whitespace only (space, tab, CR, LF).
+- This prevents NBSP and other Unicode separators from being silently accepted as SVG number-list or keyword separators.
+- Added malformed/valid boundary cases to the existing Pattern viewBox and preserveAspectRatio test groups; no new test files.
+- **Status:** source/test edits authored; gofmt, compile, focused/full tests and CI are not yet verified. Pattern conformance remains unmeasured; no coverage percentage advanced.

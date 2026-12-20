@@ -7,7 +7,6 @@ import (
 	"math"
 	"strconv"
 	"strings"
-	"unicode"
 )
 
 
@@ -911,8 +910,16 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 }
 
 
+func isPatternXMLWhitespace(r rune) bool {
+	return r == ' ' || r == '\t' || r == '\r' || r == '\n'
+}
+
+func splitPatternXMLWhitespace(raw string) []string {
+	return strings.FieldsFunc(raw, isPatternXMLWhitespace)
+}
+
 func patternViewBoxHasNegativeExtent(rawViewBox string) bool {
-	fields := strings.Fields(strings.ReplaceAll(rawViewBox, ",", " "))
+	fields := splitPatternXMLWhitespace(strings.ReplaceAll(rawViewBox, ",", " "))
 	if len(fields) != 4 {
 		return false
 	}
@@ -926,7 +933,7 @@ func patternViewBoxHasNegativeExtent(rawViewBox string) bool {
 
 func parsePatternPreserveAspectRatio(raw string) (string, string) {
 	const defaultAlign, defaultMode = "xMidYMid", "meet"
-	fields := strings.Fields(raw)
+	fields := splitPatternXMLWhitespace(raw)
 	if len(fields) == 0 || len(fields) > 2 {
 		return defaultAlign, defaultMode
 	}
@@ -955,7 +962,7 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 	// before normalizing separators; strings.Fields alone would otherwise
 	// accept malformed forms such as "0,,0 4 4" and trailing commas.
 	compact := strings.Map(func(r rune) rune {
-		if unicode.IsSpace(r) {
+		if isPatternXMLWhitespace(r) {
 			return -1
 		}
 		return r
@@ -963,7 +970,7 @@ func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matr
 	if strings.HasPrefix(compact, ",") || strings.HasSuffix(compact, ",") || strings.Contains(compact, ",,") {
 		return matrix{}, false
 	}
-	fields := strings.Fields(strings.ReplaceAll(rawViewBox, ",", " "))
+	fields := splitPatternXMLWhitespace(strings.ReplaceAll(rawViewBox, ",", " "))
 	if len(fields) != 4 {
 		return matrix{}, false
 	}

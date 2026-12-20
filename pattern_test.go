@@ -15330,6 +15330,8 @@ func TestPatternViewBoxTransformRejectsEmptyCommaSeparatedComponents(t *testing.
 		"0,,0 4 4",
 		"0, ,0,4,4",
 		"0 , , 0 4 4",
+		"0\u00a00 4 4",
+		"0 0\u00a04 4",
 	} {
 		t.Run(viewBox, func(t *testing.T) {
 			if got, ok := patternViewBoxTransform(viewBox, "none", 16, 16); ok {
@@ -15345,6 +15347,8 @@ func TestPatternViewBoxTransformAcceptsCommaWhitespaceSeparators(t *testing.T) {
 		"0 , 0 , 4 , 4",
 		"0 0,4 4",
 		"0\t,\t0\n4\r4",
+		"0\u00a00 4 4",
+		"0 0 4\u00a04",
 	} {
 		t.Run(viewBox, func(t *testing.T) {
 			if got, ok := patternViewBoxTransform(viewBox, "none", 16, 16); !ok || !got.finite() {
@@ -15376,6 +15380,8 @@ func TestPatternViewBoxTransformValidatesPreserveAspectRatioGrammar(t *testing.T
 		{name: "extra token", value: "xMidYMid meet extra", valid: false},
 		{name: "leading defer repeated", value: "defer defer xMidYMid", valid: false},
 		{name: "case-sensitive keyword", value: "XMidYMid meet", valid: false},
+		{name: "reject NBSP between tokens", value: "xMidYMid\u00a0meet", valid: false},
+		{name: "reject NBSP prefix", value: "\u00a0xMidYMid meet", valid: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

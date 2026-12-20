@@ -238,3 +238,10 @@
 - Pattern numeric/percentage attributes now use XML whitespace boundaries, reject NBSP, and do not accept whitespace between a number and its unit or percent suffix.
 - Stale tests using the removed five-argument viewport resolver were aligned with the current extent-only API and current viewBox transform semantics. Fuzz seeds/signature updated.
 - **Status:** implementation and tests authored; formatting/compile/runtime and exact-HEAD CI pending. Pattern conformance percentage is unchanged.
+
+
+### L2336 — Pattern viewBox XML whitespace grammar
+
+- Pattern viewBox number-list splitting and preserveAspectRatio tokenization now use XML whitespace rather than Go's Unicode-wide whitespace classification.
+- NBSP is explicitly rejected as a separator in viewBox and preserveAspectRatio values; XML whitespace and comma-wsp forms remain covered.
+- **Status:** authored in pattern.go/pattern_test.go; runtime validation and exact-HEAD CI pending. No protocol coverage percentage advanced.
