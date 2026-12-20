@@ -1506,6 +1506,8 @@ func TestConvolveMatrixNumberListsUseSVGWhitespace(t *testing.T) {
 		{name: "kernel-trailing-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1\u00a0"}},
 		{name: "divisor-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "divisor": "\u00a01"}},
 		{name: "target-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "targetX": "\u00a00"}},
+		{name: "edge-mode-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "edgeMode": "\u00a0wrap"}},
+		{name: "preserve-alpha-nbsp", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "preserveAlpha": "true\u00a0"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err == nil {
@@ -1519,6 +1521,8 @@ func TestConvolveMatrixNumberListsUseSVGWhitespace(t *testing.T) {
 	}{
 		{name: "order-xml-whitespace", attrs: map[string]string{"order": "\t1\r", "kernelMatrix": "1"}},
 		{name: "kernel-xml-whitespace", attrs: map[string]string{"order": "1", "kernelMatrix": "\n1\t"}},
+		{name: "edge-mode-xml-whitespace", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "edgeMode": "\twrap\r"}},
+		{name: "preserve-alpha-xml-whitespace", attrs: map[string]string{"order": "1", "kernelMatrix": "1", "preserveAlpha": "\ntrue\t"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(&svgNode{attrs: tc.attrs}); err != nil {
