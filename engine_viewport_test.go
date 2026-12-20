@@ -3880,7 +3880,7 @@ func TestSVGGeometryMinMaxSizingConstraints(t *testing.T) {
 }
 
 func TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts(t *testing.T) {
-	parent := &svgNode{name:"svg", namespaceURI:svgNamespaceURI}
+	parent := &svgNode{name:"svg", namespaceURI:svgNamespaceURI, attrs:map[string]string{}}
 	nested := &svgNode{name:"svg", namespaceURI:svgNamespaceURI, parent:parent,
 		attrs:map[string]string{"width":"30", "height":"20", "style":"width:90px; min-width:100px; max-width:120px"}}
 	use := &svgNode{name:"use", namespaceURI:svgNamespaceURI,
