@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"math"
 	"mime"
 	"net/url"
@@ -1207,7 +1208,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			if operator == "arithmetic" {
 				for _, key := range []string{"k1", "k2", "k3", "k4"} {
-					value, err := parseCompositeCoefficientAttribute(primitive,key)
+					_, err := parseCompositeCoefficientAttribute(primitive,key)
 					if err != nil { return err }
 				}
 			}
@@ -1760,7 +1761,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := svgFilterRasterTileInputRegion(invocation.context, p.attrs["in"], invocation.currentRegion, region, invocation.resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2 := source
+			in2, err := lookup("SourceGraphic")
+			if err != nil { return err }
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -2083,7 +2085,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			opRaw,opSpecified:=p.attrs["operator"];op:=strings.TrimSpace(opRaw);if !opSpecified{op="over"}else if op==""{return fmt.Errorf("invalid empty SVG feComposite operator")}
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="lighter"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
-			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{ks[i],e=parseCompositeCoefficientAttribute(p,key);if e!=nil{return e}}}
+			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{coefficient,parseErr:=parseCompositeCoefficientAttribute(p,key);if parseErr!=nil{return parseErr};ks[i]=coefficient}}
 			compositeA,compositeB:=in1,in2
 			var releaseA,releaseB func()
 			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}
@@ -5240,18 +5242,18 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 	if output.Empty() {
 		return image.Rectangle{}, true, nil
 	}
-	expand := func(x, y float64) (image.Rectangle, bool) {
+	expand := func(x, y float64) (image.Rectangle, bool, error) {
 		if !finiteMatrixValue(x) || !finiteMatrixValue(y) || x < 0 || y < 0 {
-			return image.Rectangle{}, false
+			return image.Rectangle{}, false, nil
 		}
 		minX, minY := math.Floor(float64(output.Min.X)-x), math.Floor(float64(output.Min.Y)-y)
 		maxX, maxY := math.Ceil(float64(output.Max.X)+x), math.Ceil(float64(output.Max.Y)+y)
 		if !finiteMatrixValue(minX) || !finiteMatrixValue(minY) || !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
 			minX < float64(-int(^uint(0)>>1)) || minY < float64(-int(^uint(0)>>1)) ||
 			maxX > float64(int(^uint(0)>>1)) || maxY > float64(int(^uint(0)>>1)) {
-			return image.Rectangle{}, false
+			return image.Rectangle{}, false, nil
 		}
-		return image.Rect(int(minX), int(minY), int(maxX), int(maxY)), true
+		return image.Rect(int(minX), int(minY), int(maxX), int(maxY)), true, nil
 	}
 	switch primitive.name {
 	case "feOffset":
