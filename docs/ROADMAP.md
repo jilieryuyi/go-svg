@@ -926,3 +926,13 @@
 - Existing tests remain colocated in marker_test.go; no additional test file is created.
 - Status: implementation committed; Run #18469 for the preceding panic fix was still pending behind #18468 when this change was pushed, so the new exact-HEAD CI run is the required validation for both changes. SVG protocol coverage is not marked complete.
 - Next: validate exact HEAD; then isolate remaining Marker raster/placement failures separately from tangent math.
+
+
+## L2424 — Run #18470 audit and image sampling repair (2026-12-20)
+
+- Exact HEAD `e8d386c3115c3bc68a9fc09c91204397f5e096d1` (Run #18470 / `50639763508`) completed **Test FAIL / Vet PASS**. The marker tangent changes no longer produced the earlier closed-path panic in the reported failures; remaining failures span Use instance clipping/viewport transforms, viewBox and preserveAspectRatio expectations, XML namespace/base resolution, and image sampling.
+- The image sampling failure group was isolated to two independent defects in `image_element.go`: SVG-local sampling coordinates were incorrectly treated as absolute `image.Image` coordinates for non-zero Bounds.Min, and the interpolator quantized 16-bit premultiplied channel values through 8-bit `color.RGBA`.
+- Fixed the coordinate convention for nearest-neighbor and bilinear sampling: clamp local coordinates to [0,Dx) × [0,Dy), and apply Bounds.Min only when calling `src.At`. Bilinear output now uses `color.RGBA64` to preserve full 16-bit channel precision.
+- Added `TestBilinearImageColorPreservesRGBA64PrecisionAndNonZeroBounds` and retained the existing fuzz seed coverage in `image_element_test.go`. No new test file.
+- Commits: `4d7cce4` (16-bit precision), `97e6440` (local coordinate mapping), `33e10f1` (regression coverage). Exact-head CI for these follow-up commits is pending; do not mark this group complete until its fuzz seeds and full suite pass.
+- **Next:** verify the image fix on exact HEAD; then isolate XML namespace/base failures from SVG viewport parser expectation conflicts, and continue Use clip-instance state debugging. SVG 1.1/SVG 2 clause acceptance and verified coverage percentages remain frozen.
