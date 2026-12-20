@@ -1342,3 +1342,10 @@
 - The latest Filter implementation commit defines omitted `in2` for `feBlend`, `feComposite` and `feDisplacementMap` as `SourceGraphic`. Existing public-render tests in `filter_test.go` had comments describing that rule but assertions comparing against the preceding primitive result.
 - Corrected the grouped tests to compare omitted input with explicit `SourceGraphic` and ensure the fixture differs from explicit preceding-result input. No new test file and no production-code change.
 - Exact-head validation is pending; no Filter clause acceptance or protocol coverage percentage is advanced by the authored test correction.
+
+
+## L2473 — Runtime implementation of omitted two-input Filter defaults (2026-12-21)
+
+- Root cause confirmed in `filter.go`: dependency planning and inferred primitive subregions already defaulted omitted `in2` to `SourceGraphic`, but execution still used `invocation.current` for `feBlend`, `feComposite` and `feDisplacementMap`.
+- Added shared secondary-input lookup and applied it to all three primitive branches. Empty/whitespace `in2` now resolves to invocation SourceGraphic; explicit inputs retain the existing lookup semantics.
+- Exact-head CI is pending. The #18589 run targets the pre-fix SHA and is not evidence for this change. No Filter clause is accepted until exact-head tests pass.
