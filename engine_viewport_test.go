@@ -9799,6 +9799,8 @@ func TestForeignObjectLayoutWhitespaceAndLengthValidation(t *testing.T) {
 	root,err:=parseSVG(strings.NewReader(src));if err!=nil{t.Fatalf("parseSVG: %v",err)}
 	tree,err:=buildForeignLayoutTree(root.children[0]);if err!=nil{t.Fatalf("build tree: %v",err)}
 	box,err:=layoutForeignObject(tree,200,100);if err!=nil{t.Fatalf("layout: %v",err)}
+	if len(box.children) != 1 { t.Fatalf("root boxes=%d, want one before reading whitespace line", len(box.children)) }
+	if len(box.children[0].lines) == 0 { t.Fatal("foreignObject whitespace box has no text lines") }
 	line:=box.children[0].lines[0]
 	if line.text!="a b" {t.Fatalf("collapsed whitespace=%q, want %q",line.text,"a b")}
 	if got,ok:=parseForeignCSSLength("12em",false);!ok||got!=192 {t.Fatalf("default em length=(%v,%v), want 192px",got,ok)}
