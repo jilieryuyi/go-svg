@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18460（HEAD `6057e7245253a8b44c05b4d9e816f6fb2991ffcd`）已完成，Test FAIL（172.847s）/ Vet PASS，诊断 artifact `17370577998`。测试日志有 2,121 个顶层失败项，集中在 Background/Filter/ClipPath/Pattern/Gradient/Use/Viewport 等模块；`TestUseXMLGeometryCustomPropertiesAbsoluteLengthsAndTransformedBounds` 在 `use_test.go:5518` 再次因错误的根节点 children 索引触发 panic。已在 `dd4c2cf` 修正该测试夹具（`defs` 为 `root.children[0]`、`use` 为 `root.children[1]`）；该提交的 push workflow 查询暂未返回新 run，故仍待精确 HEAD 验证。P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18460（HEAD `6057e7245253a8b44c05b4d9e816f6fb2991ffcd`）Test FAIL（172.847s）/ Vet PASS，artifact `17370577998`，记录 2,121 个顶层失败项及 Background/Filter/ClipPath/Pattern/Gradient/Use/Viewport 失败簇。Use 夹具索引 panic 已在 `dd4c2cf` 修复，精确 HEAD Run #18461 仍在执行；随后 `7a7414b` 增加裸 `<svg>` 根元素缺省 SVG namespace 的兼容解析，并扩展现有 `xml_test.go` 覆盖解析身份与实际渲染。Run #18463 对 `7a7414b` 已创建但仍排队，故新解析修复尚未验证。P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -877,3 +877,13 @@
 - Corrected the grouped test in the existing `use_test.go`; commit: `dd4c2cf95a3188885704f2e98f135312c179df86`. No new test file was added.
 - Exact-HEAD push workflow lookup for `dd4c2cf` has not yet returned a run. This repair is authored, not CI-verified. All other failure clusters remain open; do not treat this fixture repair as a product-code fix or advance protocol coverage.
 - **Next:** obtain exact-head Test/Vet results; use the diagnostics to triage the highest-impact common failure roots (especially Filter/Background scope and ClipPath geometry) before adding further feature scope. Keep tests grouped in existing module files.
+
+
+## L2419 — Restore legacy bare-root SVG namespace compatibility (2026-12-20)
+
+- Failure triage found that many existing render fixtures intentionally use the library's legacy shorthand `<svg>...</svg>` without an `xmlns` declaration. The parser retained empty `namespaceURI` for those unqualified nodes; namespace-sensitive geometry/resource helpers then treated them as non-SVG, contributing to broad rasterization failures (for example, the basic-shape regression).
+- Updated `parseSVG` to synthesize the SVG default namespace only when the root is an unqualified `svg` element and no default namespace declaration exists. Explicit `xmlns=""` remains a namespace reset; foreign-prefixed elements retain their expanded namespace identity.
+- Extended the existing `TestParseSVGRetainsLegacyNoNamespaceDocumentCompatibility` in `xml_test.go` to assert normalized namespace identity and a successful rendered pixel. No new test file was added.
+- Commit: `7a7414b2088545547cf82401fb91aba729d6c42e`. Run #18463 targets this exact HEAD but is currently pending behind Run #18461; runtime result is not yet available.
+- This is a compatibility fix, not a declaration of SVG conformance. No protocol coverage percentage is advanced until exact-head tests/vet and independent reference comparisons pass.
+- **Next:** inspect Run #18461 and #18463, verify the Use panic is gone and quantify which namespace-sensitive failures are resolved; then isolate remaining common failure roots (Background/Filter, ClipPath, CSS color/transform, path geometry) one module at a time.
