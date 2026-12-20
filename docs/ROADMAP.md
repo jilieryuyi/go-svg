@@ -964,3 +964,13 @@
 - No production URI resolver change was made: the current implementation delegates URI-reference resolution to Go's `net/url` `ResolveReference`; this test records the expected behavior before considering any production adjustment.
 - **Status:** regression coverage committed as `b77e8de`; exact-head CI pending. Protocol acceptance and coverage percentages remain unchanged.
 - **Next:** await exact-head CI, then use actual failing XML Base and namespace cases to guide production fixes; continue Background/Filter and Use failure triage.
+
+
+## L2428 — CI #18475 failure triage and XML Base follow-up (2026-12-20)
+
+- Run #18475 (`50640867969`, code HEAD `146aa59`) completed **Test FAIL / Vet PASS**. This run predates the XML Base regression matrix commit `b77e8de`; it cannot validate that new test.
+- The test log exposes multiple independent failure clusters, not one shared failure: BackgroundAlpha/BackgroundImage scope publication, snapshot/cache lifetime and allocation rollback; composed nested-SVG background-region mapping; Filter input/result and mask/clip composition; ClipPath transforms and Use-instance geometry; Pattern/feImage contextual rendering.
+- Example diagnostics include transformed-region pixels leaking outside the expected region, missing or stale BackgroundAlpha values across siblings, incorrect completed-group backdrop publication, and allocation-failure paths unexpectedly succeeding. These are implementation failures and remain open; do not weaken the expected tests to silence them.
+- Added XML Base query/fragment/empty-reference regression coverage in `xml_test.go` (`b77e8de`). Its workflow `50641163096` was still running when inspected. The latest documentation HEAD workflow `50641188915` was pending without jobs.
+- **Status:** no new protocol clause accepted and no coverage percentage advanced. Vet passed on the older run; package tests failed.
+- **Next:** obtain exact-head CI for `75afe4f`; then isolate the first BackgroundAlpha region/publication failure using the smallest failing fixture before touching scope ownership, and separately track ClipPath/Use geometry. Avoid broad refactors until one reproducible root cause is established.
