@@ -13,6 +13,35 @@ import (
 )
 
 // Consolidated from clip_test.go
+func TestClipGeometryNodePreservesXMLContext(t *testing.T) {
+	ancestor := &svgNode{name: "g", namespaceURI: svgNamespaceURI, effectiveBaseURI: "assets/", documentBaseURI: "docs/main.svg"}
+	source := &svgNode{
+		name: "rect", namespaceURI: svgNamespaceURI, effectiveBaseURI: "assets/icons/",
+		documentBaseURI: "docs/main.svg", parent: ancestor,
+		attrs: map[string]string{"fill": "red", "stroke": "blue", "style": "fill:green; stroke:orange"},
+		children: []*svgNode{{name: "title", namespaceURI: svgNamespaceURI, text: "clip", hasText: true}},
+	}
+	clone := clipGeometryNode(source)
+	if clone == source || clone.namespaceURI != source.namespaceURI || clone.foreignNamespace != source.foreignNamespace {
+		t.Fatalf("clone must preserve SVG namespace identity: %#v", clone)
+	}
+	if clone.effectiveBaseURI != source.effectiveBaseURI || clone.documentBaseURI != source.documentBaseURI {
+		t.Fatalf("clone must preserve base URI context: effective=%q document=%q", clone.effectiveBaseURI, clone.documentBaseURI)
+	}
+	if clone.parent != ancestor {
+		t.Fatal("root clone must retain its original ancestry for inherited context")
+	}
+	if _, ok := clone.attrs["stroke"]; ok || strings.Contains(clone.attrs["style"], "stroke") {
+		t.Fatalf("clip geometry must exclude stroke: %#v", clone.attrs)
+	}
+	if len(clone.children) != 1 || clone.children[0] == source.children[0] || clone.children[0].parent != clone {
+		t.Fatal("cloned descendants must be independent and point to their cloned parent")
+	}
+	if clone.children[0].text != "clip" || !clone.children[0].hasText {
+		t.Fatal("clone must preserve descendant text state")
+	}
+}
+
 func TestClipPathCircleClipsRectangle(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
 	<defs><clipPath id="round"><circle cx="20" cy="20" r="10"/></clipPath></defs>
