@@ -3541,7 +3541,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 			for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
 				offset++
 			}
-		} else if offset == separatorStart && raw[offset] != '+' && raw[offset] != '-' {
+		} else if offset == separatorStart {
 			return invalid()
 		}
 		y, end, err := parseInteger(offset)
@@ -3595,7 +3595,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 			if offset == len(raw) || raw[offset] == ',' {
 				return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix list")
 			}
-		} else if offset < len(raw) && !hasWhitespace && raw[offset] != '+' && raw[offset] != '-' {
+		} else if offset < len(raw) && !hasWhitespace {
 			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix separator")
 		}
 		if len(kernel) > columns*rows {
