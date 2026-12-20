@@ -16105,3 +16105,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Added grouped tests for absolute base URIs, relative path inheritance, query-only and fragment-only references, and empty `xml:base` inheritance in the existing XML test file.
 - This is coverage expansion only; no implementation behavior or verified protocol percentage is being claimed as complete.
 - Await exact-head CI before accepting the new cases.
+
+
+## 2026-12-20 — CI #18475 failure cluster recorded
+
+- Run `50640867969` (`146aa59`) is **Test FAIL / Vet PASS**. Its failure diagnostics span BackgroundAlpha/BackgroundImage scope publication and cache lifetime, transformed nested-SVG region mapping, Filter input and region composition, ClipPath, Use, Pattern, and feImage.
+- These are distinct conformance gaps; the log does not justify a single-root-cause claim. New XML Base query/fragment/empty-reference cases are committed separately in `xml_test.go` and await their own CI.
+- Coverage acceptance remains frozen. No SVG 1.1 or SVG 2 percentage is raised on this evidence.
