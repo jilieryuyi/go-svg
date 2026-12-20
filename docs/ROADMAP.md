@@ -21207,3 +21207,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Grouped public-Render regression added to `filter_test.go` for both paint inputs passing through `feMorphology`. Existing finite named-result morphology-to-feTile tests remain unchanged as controls.
 - Status: source/test authored, runtime-unverified. No protocol clause accepted and no SVG coverage percentage advanced. The Actions run for the immediately preceding documentation/source head #18113 was pending with a queued test job; no run has yet been surfaced for the new test commit. Formatting, compile, full tests, Vet, race/resource checks, and independent renderer comparison are still gates.
 - Next: add translucent solid paint alpha coverage, verify output extent and compositing against normative behavior/reference renderer, then implement explicit finite/infinite extent tracking and periodic morphology sampling only for infinite morphology results consumed by feTile. Continue grouping related cases in filter_test.go.
+
+## L2302 — Spatial paint-field implementation design (2026-12-20)
+
+- Audited the non-solid `FillPaint`/`StrokePaint` fallback: it still calls geometry-clipped `renderNode`, so Gradient/Pattern paint servers are not yet materialized as fields over the filter input region.
+- Next code slice must preserve target local object bounds, computed fill/stroke paint, viewport/font/use-instance context, and composed local-to-device transform; resolve the actual paint sampler and sample at device pixel centers across the clipped filter input region. Pattern's sampler explicitly consumes object bounds and transform; a flat-color shortcut or missing bounds is invalid.
+- Tests stay in `filter_test.go`: gradient units, gradient transform/spread, pattern units/content, fill/stroke, alpha, and target transforms. Verify against an independent renderer before marking paint-server clauses accepted.
+- Exact-main CI run #18120 is pending with its only test job queued; no runner or steps yet. Existing source/tests remain unverified; no coverage percentage changes.
