@@ -812,3 +812,9 @@
 
 - Numeric-reference validation now supports arbitrary leading-zero length using constant-memory scalar accumulation and canonical forwarding; rejects malformed syntax, overflow, forbidden XML 1.0 code points.
 - Added long decimal/hex leading-zero regression cases in existing xml_test.go. Commit dc9bf72532ee88fe928618464a96afb31d4ab602 on main. CI pending.
+
+
+## L2443 — CI triage checkpoint (2026-12-21)
+
+- Recovery HEAD 15be284 CI Run #18520: Test FAIL, Vet PASS. Logs show XML surrogate numeric reference regression and unresolved rendering clusters in BackgroundAlpha/Filter and Use nested viewport/overflow/clipping. The XML case has been addressed in subsequent main commits dc9bf72/e8ac871 but awaits exact-HEAD CI.
+- Current main exact-head Run #18527 is pending. Rendering clusters remain open; no pass or coverage percentage claimed.

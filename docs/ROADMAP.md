@@ -1094,3 +1094,11 @@
 - Removed the arbitrary maximum-length restriction on numeric references. XML permits leading-zero numeric references of arbitrary lexical length; the validator now accumulates the scalar value with constant memory, checks overflow and XML 1.0 character validity, then forwards a canonical equivalent reference to encoding/xml.
 - Added regression coverage for long decimal and hexadecimal references with leading zeroes in the existing xml_test.go. This preserves streaming memory bounds without narrowing valid XML input.
 - Commit: dc9bf72532ee88fe928618464a96afb31d4ab602 on main. Await CI; no coverage percentage increase claimed.
+
+
+## L2443 — CI triage checkpoint (2026-12-21)
+
+- Retrieved the completed recovery validation Run #18520 for HEAD 15be284: Test FAILED after 203.084s; Vet PASSED. The log confirms the previously tracked XML surrogate-reference regression (TestParseSVGRejectsInvalidEntityAndCharacterReferences/surrogate_character_reference) and multiple existing rendering regressions in BackgroundAlpha/Filter and Use nested viewport/clip behavior.
+- The XML regression is addressed by commits dc9bf72/e8ac871 with a pre-decoder numeric-reference validator; the exact latest-head run #18527 is queued, so this fix is not yet CI-verified.
+- Existing rendering failures remain open and are not masked or marked complete. Priority clusters: (1) Use nested SVG viewport/overflow and preserveAspectRatio; (2) per-instance userSpaceOnUse clip transform isolation; (3) BackgroundAlpha sibling snapshots and transformed region bounds; (4) Filter composition.
+- No SVG coverage percentage increase claimed. Continue fixing the smallest reproducible cluster and run focused tests plus full go test ./... and go vet ./... before closure.
