@@ -249,3 +249,11 @@
 - Follow-up: NBSP tokenizer behavior is tested directly; malformed viewBox cases test end-to-end rejection. Invalid preserveAspectRatio values retain the renderer's current default-value recovery behavior.
 
 - Regression review correction: NBSP-containing viewBox values are classified as invalid inputs; the shared tokenizer test exercises actual Unicode NBSP and XML tab separators.
+
+
+## L2337 — Verify Pattern viewBox precedence over patternContentUnits (2026-12-20)
+
+- Extended the existing `TestPatternViewBoxOverridesPatternContentUnits` into a grouped table covering `userSpaceOnUse`, `objectBoundingBox`, and an unrecognized token. Each case verifies that a valid Pattern `viewBox` establishes the child content coordinate system and the `patternContentUnits` value does not alter rendering.
+- Reused `pattern_test.go`; no new test file and no production behavior change. The invalid-token case is scoped specifically to the viewBox override rule; it does not assert general invalid-enumeration recovery semantics.
+- **Status:** regression committed; gofmt, compilation, focused/full tests, Vet, and exact-HEAD CI remain unverified. No Pattern or overall SVG coverage percentage is advanced.
+- **Next:** establish executable CI for the exact main HEAD; separately audit invalid `patternUnits` / `patternContentUnits` fallback semantics before changing parser behavior.
