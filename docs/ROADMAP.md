@@ -503,3 +503,7 @@
 - Push-triggered Go workflow Run #18298 / ID `50606292940` is still reported as `pending`; the Jobs endpoint returns an empty list. There are no test or vet logs to inspect yet. This is not a pass or a failure result.
 - The previous ten compile-error fixes have been rechecked against the current source signatures: `cssSpecificity` returns four values; `matchCSSCompoundWithin` accepts the boundary argument; nested viewport helpers require parent dimensions plus font/root-font sizes; the SVG 1.1 clip parser returns `svg11ClipRect`. Source-level signature review is not a substitute for compilation.
 - **P0 remains IN PROGRESS / CI QUEUED.** Continue to monitor the exact-head run; when a job starts, inspect its complete compiler diagnostics and iterate. No SVG protocol coverage percentage advances until tests execute.
+
+## CI cancellation follow-up (2026-12-20)
+
+- Run #18298 / ID `50606292940` has now completed with conclusion `cancelled` (not `success` or `failure`). Its Jobs endpoint still returns no jobs, so there are no Go test/vet logs. GitHub rejected the retry request with HTTP 403: `This workflow run cannot be retried`. No workflow-dispatch action is exposed by the connected GitHub tools. Do not treat this run as validation; P0 remains blocked pending a fresh executable CI run.
