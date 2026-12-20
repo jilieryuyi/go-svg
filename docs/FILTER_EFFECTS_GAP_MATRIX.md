@@ -496,3 +496,9 @@ L2234 update (2026-12-20): extended built-in feTile/SourceAlpha coverage in the 
 - The source implementation remains the shared `svgPaint.colorAt` field sampler in `filter.go`, with geometry bounds and target transform passed through to Gradient/Pattern/contextual samplers. This iteration adds test definitions only; execution remains unverified.
 - The previous Actions run #18133 (ID `50588766272`) was cancelled before any steps. The latest test commit `9b19a6ab` has no associated push run returned by the workflow-runs query. Workflow `.github/workflows/go.yml` is configured for pushes to `main`; exact-head CI is therefore still an open validation blocker. No compile, gofmt, test, Vet, race/resource or independent-renderer pass is claimed.
 - Next: obtain a real Actions run for exact HEAD and fix any failures; add Pattern transform/units and contextual-paint cases; verify opacity and independent renderer parity. Do not mark paint-server coverage complete until these execute.
+
+## L2306 — Pattern transform phase regression (2026-12-20)
+
+- Added `TestSVGFilterSpatialPatternTransformShiftsTilePhase` to the existing `filter_test.go`. It uses a userSpaceOnUse Pattern with a two-color tile and `patternTransform=translate(2 0)`, checking the shifted red/blue phase across the filter region outside target geometry.
+- This is an authored regression only; no local execution is available through the GitHub repository connector. The exact test commit `00ef80990c27c427dea89aa22ca9931b3fd83a95` has no push workflow run returned by the Actions lookup. Existing earlier runs were cancelled before steps. Do not claim compile/test success.
+- Remaining: objectBoundingBox Pattern with mixed content units; CSS cascade / invalid patternTransform behavior; contextual paint; alpha and target transform; actual CI execution and independent renderer comparison.
