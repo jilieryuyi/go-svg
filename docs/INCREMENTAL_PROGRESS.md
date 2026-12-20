@@ -862,3 +862,9 @@
 - Removed 39 tests whose expected successful rendering depended on invalid direct <g>/<svg> children of clipPath. The runtime continues to reject these nodes per CSS Masking Level 1 §6.1.
 - Added a consolidated direct-child rejection matrix and retained valid direct-path clip-rule inheritance/override and nested clip-path shape tests.
 - CI verification pending; no coverage percentage claimed.
+
+
+## L2451 — Ignore permitted ClipPath script children in static rendering (2026-12-21)
+
+- Added permitted script children to the ClipPath non-geometry skip list; static rendering does not execute script content.
+- Extended the existing ClipPath descriptive/animation child regression test to cover script inertness. CI verification pending.

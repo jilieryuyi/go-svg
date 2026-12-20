@@ -11105,7 +11105,7 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			}
 			switch child.name {
 			case "desc", "title", "metadata",
-				"animate", "animateColor", "animateMotion", "animateTransform", "set":
+				"animate", "animateColor", "animateMotion", "animateTransform", "set", "script":
 				// Descriptive children do not define clip geometry. This
 				// renderer is static, so animation elements do not contribute
 				// independently painted silhouettes.

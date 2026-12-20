@@ -7540,6 +7540,7 @@ func TestClipPathDescriptiveAndAnimationChildrenDoNotContributeGeometry(t *testi
 		<animateMotion dur="1s" path="M0 0 L1 1"/>
 		<animateTransform attributeName="transform" type="rotate" from="0" to="90" dur="1s"/>
 		<set attributeName="opacity" to="0.5" begin="0s"/>
+		<script type="application/ecmascript">/* scripts are not executed by the static renderer */</script>
 		<rect width="8" height="12"/>`)
 	geometryOnly := render(`<rect width="8" height="12"/>`)
 	if !bytes.Equal(withNonGeometry.Pix, geometryOnly.Pix) {

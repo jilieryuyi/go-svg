@@ -1156,3 +1156,10 @@
 - Removed those unsupported nested-viewport test cases rather than weakening the runtime content-model guard. Replaced the prior single nested-SVG rejection test with a consolidated rejection matrix for both direct g and svg children.
 - Retained and corrected clip-rule inheritance/override tests by placing permitted path elements directly under clipPath. The legal nested clip-path-on-direct-shape regression test remains.
 - Existing clip_test.go retained; no new test files. CI verification pending.
+
+
+## L2451 — Ignore permitted ClipPath script children in static rendering (2026-12-21)
+
+- CSS Masking Level 1 §6.1 includes script among permitted clipPath children. The static renderer must not execute scripts, and script elements do not define clip geometry.
+- Added script to the existing non-geometry ClipPath child skip list and extended the existing descriptive/animation equivalence test with a script child. The test asserts script has no effect on the generated silhouette and is never executed.
+- No new test file. CI verification pending.
