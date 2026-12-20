@@ -985,3 +985,11 @@
 - Commits: `9d48690` (relative XML Base resolution), `c3a9c9a` (correct inherited-base expectation), `00e44c0` (namespace reset rendering guard), `d0f500a` (namespace identity test alignment), plus the default-namespace render regression.
 - **Status:** source/test changes committed; exact-head CI pending. No protocol coverage percentage advanced.
 - **Next:** verify these XML fixes at one exact HEAD, then isolate BackgroundAlpha publication/region failures and ClipPath's first failing geometry case.
+
+
+## L2430 — Fix XML Base resolver build break (2026-12-20)
+
+- Exact-head CI for `66a5436` (`50641774739`) failed before running package tests because `resolveXMLBaseReference` used `path.Clean` / `path.Join` without importing the standard-library `path` package. The same compile error caused `go vet` to fail.
+- Added the missing `path` import in `uri.go` (`841e7cd`). This is a compile fix only; it does not establish XML Base conformance.
+- **Status:** fix committed to `main`; exact-head CI pending. The previous run's test/vet failure was a build failure, not a runtime regression result.
+- **Next:** verify the new HEAD builds, then inspect actual XML Base, namespace, BackgroundAlpha and ClipPath test failures independently.
