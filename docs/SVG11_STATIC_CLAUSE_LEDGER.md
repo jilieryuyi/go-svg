@@ -5350,3 +5350,11 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 
 
 | GRA-009 | §13.2.2–§13.2.3 | Coordinate value grammar by gradientUnits: userSpaceOnUse lengths versus objectBoundingBox numbers/percentages; malformed units and font-metric fallback | `parseGradientLength` | `gradient_test.go`: physical units, normalized values, invalid dimensions, em/ex fallback | Authored — unverified | Confirm percentage bases and absolute-unit conversion against SVG 1.1/SVG 2 text and independent renderers |
+
+
+## Radial radius sign and edition boundary addendum (2026-12-20)
+
+- SVG 1.1 Second Edition §13.2.3: radial `r` is a length; negative values are errors. Zero `r` paints the final stop color (including stop opacity).
+- SVG 2 §14.2.3 adds `fr` as the focal-circle radius; negative `r` and negative `fr` are errors. SVG 2's focal-circle containment/cone rules are tracked under `EXT-GRA-001`, not counted as SVG 1.1 coverage.
+- Grouped regression: `gradient_test.go::TestParsedZeroRadiusRadialGradientBoundary` now exercises parsed `r=0/fr=0`, `r=0/fr>0`, equal positive concentric radii, negative `r`, and negative `fr`.
+- Evidence: SVG 1.1 Second Edition §13.2.3 and SVG 2 §14.2.3; implementation/test commit `9aebc322`. Execution remains unverified until CI jobs run.
