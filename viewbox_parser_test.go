@@ -60,7 +60,7 @@ func TestParsePreserveAspectRatioValidValues(t *testing.T) {
 	}
 }
 
-func TestParsePreserveAspectRatioRejectsMalformedValues(t *testing.T) {
+func TestViewboxParserRejectsMalformedPreserveAspectRatioValues(t *testing.T) {
 	invalid := []string{
 		"defer", "defer xMinYMid", "defer xMaxYMin slice", "xmidYMid", "xMidYMidBogus", "xMidYMid meet extra",
 		"xMidYMid stretch", "none meet", "xMinYMin slice meet",
