@@ -4079,3 +4079,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Latest visible Actions run #17983 is pending; no runner logs are available. The omitted-operator regression and all existing tests remain unverified on this exact main head.
 - **Progress:** source/test inventory audit completed; runtime, Vet, and independent-renderer comparison pending. No global coverage percentage change.
 - **Next:** obtain a runnable CI baseline, then run the existing `feComposite` public pixel matrix against an independent SVG renderer and investigate only reproducible discrepancies.
+
+## 2026-12-20 — SVG 1.1 filter primitive handler inventory
+
+- Audited the filter execution switch: all 16 SVG 1.1 filter primitive names have handlers; the additional `feDropShadow` handler is an SVG 2 feature. Unknown names return `ErrUnsupportedElement`.
+- This only confirms handler presence. Attribute grammar, defaults, algorithmic details, rendering fidelity, and edge-case acceptance remain to be audited per primitive. Recorded the inventory and explicit non-acceptance caveat in ledger L2265.
+- Existing primitive-region/input-dependency tests are already extensive; no duplicate test or new file was added.
+- Latest known Actions run #17985 remains pending with no job evidence; Test/Vet have not been observed executing. No coverage percentage change.
+- **Next:** obtain a runnable CI baseline; then perform per-primitive normative audits, starting with convolution, lighting, displacement mapping, and turbulence, using independent renderer comparisons for pixel behavior.
