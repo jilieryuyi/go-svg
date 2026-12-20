@@ -21221,3 +21221,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added a grouped public-`Render` regression in existing `filter_test.go` for userSpaceOnUse linear Gradient fields through both FillPaint and StrokePaint. Pattern, objectBoundingBox, radial, gradientTransform, contextual paint, and independent renderer comparisons remain open.
 - Exact test commit CI run #18125 is queued with no runner/steps. Prior source run #18124 was cancelled. No runtime validation is claimed.
 - Next: validate exact-head CI; expand paint-server tests; then implement explicit finite/infinite extent and constantness metadata and periodic morphology sampling for infinite morphology results consumed by feTile. Preserve finite named-result semantics.
+
+## L2304 — Gradient/Pattern paint-server regression expansion (2026-12-20)
+
+- Added grouped public-`Render` cases in existing `filter_test.go` for objectBoundingBox gradients through FillPaint/StrokePaint with target translation, and a repeating userSpaceOnUse Pattern through FillPaint outside target geometry.
+- Refined the spatial paint sampler's viewport handling to mirror `renderNodeContent`, including computed x-height, parent-vs-nested SVG viewport dimensions, and `nestedSVGViewportMatrix` for nested SVG targets.
+- Exact production HEAD `97eedd8868d3af33b6b94996897cc9536cd8bac8` has Actions run #18130 pending with its only test job queued and no runner/steps. The previous test-only run #18125 was cancelled. No runtime verification is claimed.
+- Next: run and repair CI; verify these regressions; cover radial/gradientTransform/spread, pattern transform/units, contextual paint and alpha; then implement explicit extent/constantness metadata and periodic morphology input for infinite results consumed by feTile.
