@@ -5301,3 +5301,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - **Status:** SVG 1.1 divisor distinction and alpha-scaled bias corrected at source level; runtime verification pending.
 - **Compatibility note:** current parser accepts the SVG 2 mirror edgeMode extension as well as SVG 1.1 values. Keep the SVG 1.1 baseline and SVG 2 extensions explicitly distinguished in future clause audits.
 - **Next:** inspect order/kernelMatrix error handling and the SVG 1.1 versus Filter Effects invalid-value behavior; audit alpha/color-space edge cases with independent fixtures.
+## L2269 — feConvolveMatrix numeric whitespace grammar (2026-12-20)
+
+- SVG 1.1 defines `order` as number-optional-number and `kernelMatrix` as a list of numbers separated by SVG whitespace and/or commas. Numeric tokens use the SVG whitespace set (space, tab, CR, LF), not Go's broader Unicode whitespace classification.
+- Source audit found `strings.TrimSpace` at the convolution parser boundary, which could silently strip non-ASCII whitespace from `order` and `kernelMatrix`; the shared number and target parsing paths also needed the same constraint.
+- Added `trimConvolveSVGWhitespace` and applied it to order, kernelMatrix, scalar numeric attributes and targetX/targetY. Added grouped parser tests for NBSP rejection and XML whitespace acceptance.
+- Source commits: 926eba5234bf2809fe3cd708820740549378cdf2 and a17e5ae026deff274df08f717738f7c590c8496c; test commits: be808765de162e32c68f3d0426c6b9b1e88f6ecb and 828bddf71b98ac85ef420c9ce86437e703879f42.
+- Actions runs #18003–#18005 were cancelled; no job logs are available. Tests are authored but not executed.
+- **Status:** parser whitespace handling corrected at source level; runtime verification pending.
+- **Next:** continue testing number-optional-number token boundaries and kernelMatrix list separators; retain explicit security limits for kernel dimensions and coefficient magnitude as implementation limits, not normative SVG constraints.
