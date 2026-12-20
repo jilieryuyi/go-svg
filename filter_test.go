@@ -55875,3 +55875,46 @@ func TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes(t *testing.T) {
 		t.Fatalf("anisotropic filterRes convolution sample = %#v, want source pixel at (4,9): %#v", got, want)
 	}
 }
+
+
+// L2288: explicit kernelUnitLength must preserve SVG edgeMode behavior on
+// the independent convolution lattice, not only on direct raster sampling.
+func TestConvolveMatrixKernelUnitLengthLatticeEdgeModes(t *testing.T) {
+	bounds := image.Rect(-2, 4, 1, 5)
+	source := image.NewRGBA(bounds)
+	for x, value := range []uint8{10, 20, 30} {
+		source.SetRGBA(bounds.Min.X+x, bounds.Min.Y, color.RGBA{R: value, G: value, B: value, A: 255})
+	}
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 1, 1)
+	if err != nil {
+		t.Fatalf("create identity KUL lattice: %v", err)
+	}
+	latticeInput := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterConvolveInput(latticeInput, source, lattice); err != nil {
+		t.Fatalf("resample source to KUL lattice: %v", err)
+	}
+
+	for _, tc := range []struct {
+		mode string
+		want uint8
+	}{
+		{mode: "none", want: 0},
+		{mode: "duplicate", want: 30},
+		{mode: "wrap", want: 10},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			latticeOutput := image.NewRGBA(lattice.bounds)
+			// The second tap reads one lattice pixel to the right. At the
+			// final column this exercises the selected edge extension rule.
+			convolveMatrixRGBA(latticeOutput, latticeInput, []float64{0, 1},
+				2, 1, 1, 0, 0, 0, tc.mode, false)
+			restored := image.NewRGBA(bounds)
+			if err := resampleSVGFilterConvolveOutput(restored, latticeOutput, lattice); err != nil {
+				t.Fatalf("restore KUL output: %v", err)
+			}
+			if got := restored.RGBAAt(bounds.Max.X-1, bounds.Min.Y); got != (color.RGBA{R: tc.want, G: tc.want, B: tc.want, A: tc.want}) {
+				t.Fatalf("last KUL lattice pixel with edgeMode=%q = %#v, want channel %d", tc.mode, got, tc.want)
+			}
+		})
+	}
+}
