@@ -16139,3 +16139,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - CI caught an incorrect assumption about the types of `svgNode.effectiveBaseURI` and `documentBaseURI`; both are strings.
 - The clone now copies these values directly. Namespace preservation remains in place. Exact-head CI is pending; coverage remains unchanged.
+
+
+## 2026-12-21 — Filter input XML whitespace token boundary
+
+- Filter input-name trimming now uses the XML/SVG whitespace set rather than Unicode-wide whitespace trimming. NBSP is retained as part of an input name and must not be mistaken for an omitted `in`/`in2`.
+- Dependency planning, runtime lookup, default-input detection and primitive input-region inference share the same whitespace rule.
+- Grouped public-render regressions are in `filter_test.go` for `feBlend`, `feComposite`, and `feDisplacementMap`, distinguishing XML whitespace from NBSP.
+- **Evidence state:** implementation and tests authored; exact-head Go Test/Vet and independent renderer checks pending. This lexical sub-rule is not yet accepted and does not advance global SVG coverage.
