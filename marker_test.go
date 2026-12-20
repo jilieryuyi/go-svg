@@ -3952,7 +3952,7 @@ func TestRenderSVGBasicShapeMarkerOrientationMatchesEquivalentPath(t *testing.T)
 				viewBox="0 0 6 6" refX="1" refY="3" orient="auto">
 				<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
 			</marker></defs>
-			` + geometry + ` fill="none" stroke="none" ` + markerProperty + `="url(#m)"/>
+			` + geometry + ` fill="none" stroke="none" ` + markerAttribute + `/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 28, Height: 24})
 		if err != nil {
@@ -12313,9 +12313,7 @@ func TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone(t *testing.T) 
 	</svg>`)
 	stylesheetImage, err := Render(stylesheetSrc, Options{Width: 24, Height: 12})
 	if err != nil { t.Fatalf("Render(stylesheet-hidden Marker ancestor): %v", err) }
-	stylesheetRGBA, ok := stylesheetImage.(*image.RGBA)
-	if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", stylesheetImage) }
-	if !bytes.Equal(stylesheetRGBA.Pix, visible) {
+	if !bytes.Equal(stylesheetImage.Pix, visible) {
 		t.Fatal("referenced marker beneath a stylesheet display:none ancestor must remain available")
 	}
 }
