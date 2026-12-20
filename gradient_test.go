@@ -5780,6 +5780,7 @@ func TestGradientCoordinateLengthGrammar(t *testing.T) {
 		{name:"user-space millimeters", raw:"25.4mm", units:"userSpaceOnUse", fallback:-7, want:96},
 		{name:"user-space points", raw:"72pt", units:"userSpaceOnUse", fallback:-7, want:96},
 		{name:"user-space picas", raw:"6pc", units:"userSpaceOnUse", fallback:-7, want:96},
+		{name:"user-space percentage", raw:"50%", units:"userSpaceOnUse", fallback:-7, want:0.5},
 		{name:"object-box number", raw:"0.25", units:"objectBoundingBox", fallback:-7, want:0.25},
 		{name:"object-box percentage", raw:"25%", units:"objectBoundingBox", fallback:-7, want:0.25},
 		{name:"object-box rejects pixels", raw:"12px", units:"objectBoundingBox", fallback:-7, want:-7},
