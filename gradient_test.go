@@ -5808,3 +5808,42 @@ func TestGradientFontRelativeLengthFallbacks(t *testing.T) {
 		t.Fatalf("invalid font-size fallback = %g, want -1", got)
 	}
 }
+
+// User-space gradient percentages resolve against the viewport axis selected
+// by each coordinate; radial radii use the normalized viewport diagonal.
+func TestGradientViewportPercentageCoordinateBases(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<defs>
+			<linearGradient id="linear" gradientUnits="userSpaceOnUse" x1="25%" y1="50%" x2="75%" y2="100%"/>
+			<radialGradient id="radial" gradientUnits="userSpaceOnUse" cx="25%" cy="50%" r="50%" fx="75%" fy="100%" fr="25%"/>
+			<linearGradient id="object-box" gradientUnits="objectBoundingBox" x1="25%" y1="50%" x2="75%" y2="100%"/>
+		</defs>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const viewportWidth, viewportHeight = 200.0, 100.0
+	gradients := parseGradientsWithViewport(root, viewportWidth, viewportHeight)
+	linear, radial, objectBox := gradients["linear"], gradients["radial"], gradients["object-box"]
+	if linear == nil || radial == nil || objectBox == nil {
+		t.Fatalf("gradient resolution failed: linear=%v radial=%v object-box=%v", linear != nil, radial != nil, objectBox != nil)
+	}
+
+	if linear.x1 != 50 || linear.y1 != 50 || linear.x2 != 150 || linear.y2 != 100 {
+		t.Fatalf("linear viewport percentages = (%g,%g)-(%g,%g), want (50,50)-(150,100)", linear.x1, linear.y1, linear.x2, linear.y2)
+	}
+
+	diagonal := math.Hypot(viewportWidth, viewportHeight) / math.Sqrt2
+	if radial.cx != 50 || radial.cy != 50 || radial.fx != 150 || radial.fy != 100 ||
+		math.Abs(radial.r-diagonal*0.5) > 1e-9 || math.Abs(radial.fr-diagonal*0.25) > 1e-9 {
+		t.Fatalf("radial viewport percentages = cx:%g cy:%g fx:%g fy:%g r:%g fr:%g, want 50,50,150,100,%g,%g",
+			radial.cx, radial.cy, radial.fx, radial.fy, radial.r, radial.fr, diagonal*0.5, diagonal*0.25)
+	}
+
+	if objectBox.x1 != .25 || objectBox.y1 != .5 || objectBox.x2 != .75 || objectBox.y2 != 1 {
+		t.Fatalf("objectBoundingBox percentages were viewport-scaled: (%g,%g)-(%g,%g), want (.25,.5)-(.75,1)",
+			objectBox.x1, objectBox.y1, objectBox.x2, objectBox.y2)
+	}
+}
+
