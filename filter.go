@@ -3774,7 +3774,7 @@ func writeConvolvePixel(dst, src *image.RGBA, x, y int, sums [4]float64, divisor
 	for channel := 0; channel < 3; channel++ {
 		dst.Pix[destinationOffset+channel] = filterByte(sums[channel]/divisor + bias*centerAlpha)
 	}
-	dst.Pix[destinationOffset+3] = filterByte(sums[3]/divisor + bias*centerAlpha)
+	dst.Pix[destinationOffset+3] = filterByte(sums[3]/divisor + bias*255)
 	// image.RGBA stores premultiplied colors; keep channels within alpha.
 	for channel := 0; channel < 3; channel++ {
 		if dst.Pix[destinationOffset+channel] > dst.Pix[destinationOffset+3] {

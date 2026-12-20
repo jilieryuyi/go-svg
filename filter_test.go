@@ -1474,7 +1474,7 @@ func TestConvolveMatrixBiasScalesWithSourceAlpha(t *testing.T) {
 		want color.RGBA
 	}{
 		{name: "preserved", preserveAlpha: true, want: color.RGBA{R: 16, A: 128}},
-		{name: "convolved", preserveAlpha: false, want: color.RGBA{R: 32, A: 32}},
+		{name: "convolved", preserveAlpha: false, want: color.RGBA{R: 32, A: 64}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dst := image.NewRGBA(src.Bounds())

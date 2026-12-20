@@ -12736,3 +12736,13 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - Fixed `renderMarkers` to resolve CSS URL references against its `node` parameter.
 - Removed the unused `mime` import from `filter.go` (the shared data-URI parser lives in `image_element.go`).
 - These are compile fixes identified from the available Go 1.23 CI log for an earlier queued commit; exact-head CI for the current main SHA is still required. No conformance percentage is advanced.
+
+
+## L2290 — feConvolveMatrix alpha-channel bias correction (2026-12-20)
+
+- Normative audit: SVG 1.1 Second Edition §15.13 defines the ordinary color-channel result as convolution/divisor plus bias multiplied by the center pixel alpha. It separately defines the alpha-channel result as convolution/divisor plus bias (without multiplying by center alpha). With the renderer's 8-bit channel representation, the alpha bias term is therefore `bias * 255`.
+- Confirmed defect: `writeConvolvePixel` applied `bias * centerAlpha` to the alpha channel as well as RGB. This under-applied alpha bias for partially transparent pixels.
+- Corrected only the non-`preserveAlpha` alpha output formula to add `bias * 255`. RGB behavior and `preserveAlpha` behavior remain unchanged; the latter retains the source alpha as required.
+- Updated the existing grouped `TestConvolveMatrixBiasScalesWithSourceAlpha` expectation: a half-transparent source with zero kernel and bias 0.25 now expects premultiplied red 32 and alpha 64. No new test file.
+- **Status:** source and regression expectation committed; runtime, full tests, vet, race, and independent-renderer checks remain unverified until a runner executes this exact HEAD. No protocol acceptance percentage is advanced.
+- **Next:** verify this fix in exact-head CI; then add grouped public-render cases for alpha bias at multiple source alpha levels and continue the remaining `feConvolveMatrix` affine/subregion comparison matrix.

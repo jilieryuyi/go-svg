@@ -595,3 +595,13 @@ Last updated: 2026-12-20
 - Exact-main push run #18084 (ID `50584149044`) is still queued; its single Test job has no runner, steps, or logs. The workflow remains unchanged and still runs `go test ./...` and `go vet ./...`. This is an infrastructure scheduling block, not a source pass/failure.
 - No new test file or speculative production patch was added. No SVG 1.1 clause acceptance or coverage percentage is increased.
 - **Next:** obtain runner-backed results for the exact current main SHA. If queued for an extended period, investigate repository Actions runner availability/concurrency before producing more commits. Once CI runs, fix only reproduced diagnostics; then perform reference-renderer pixel comparisons for affine KUL, edgeMode, primitive clipping, and LinearRGB.
+
+
+## L2290 — feConvolveMatrix alpha-channel bias correction (2026-12-20)
+
+- Normative audit: SVG 1.1 Second Edition §15.13 defines the ordinary color-channel result as convolution/divisor plus bias multiplied by the center pixel alpha. It separately defines the alpha-channel result as convolution/divisor plus bias (without multiplying by center alpha). With the renderer's 8-bit channel representation, the alpha bias term is therefore `bias * 255`.
+- Confirmed defect: `writeConvolvePixel` applied `bias * centerAlpha` to the alpha channel as well as RGB. This under-applied alpha bias for partially transparent pixels.
+- Corrected only the non-`preserveAlpha` alpha output formula to add `bias * 255`. RGB behavior and `preserveAlpha` behavior remain unchanged; the latter retains the source alpha as required.
+- Updated the existing grouped `TestConvolveMatrixBiasScalesWithSourceAlpha` expectation: a half-transparent source with zero kernel and bias 0.25 now expects premultiplied red 32 and alpha 64. No new test file.
+- **Status:** source and regression expectation committed; runtime, full tests, vet, race, and independent-renderer checks remain unverified until a runner executes this exact HEAD. No protocol acceptance percentage is advanced.
+- **Next:** verify this fix in exact-head CI; then add grouped public-render cases for alpha bias at multiple source alpha levels and continue the remaining `feConvolveMatrix` affine/subregion comparison matrix.
