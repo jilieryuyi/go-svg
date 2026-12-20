@@ -785,3 +785,10 @@
 - The targeted `TestUseViewportDimensionOverrideCSSMath` test is absent from the failure headings, including its regular clamp and three `none` boundary cases. These focused parser regression cases therefore passed in this run, while the complete suite remains failing.
 - XML remains demonstrably failing: `TestParseSVGRejectsInvalidEntityAndCharacterReferences/surrogate_character_reference` accepts `&#xD800;`. No implementation fix or coverage credit is claimed.
 - Next: fix one independently reproducible root cause at a time; do not relax assertions, add excessive test files, or claim 100% SVG protocol coverage. P0 remains open.
+
+
+## L2439 — Restore project tree after destructive commit (2026-12-21)
+
+- Recovered the complete project tree deleted by `8dcdb81` by basing a new tree on its verified parent commit and overlaying the latest roadmap/progress document blobs. Recovery commit `15be2844228f7b3ebb34863fa27af2d53cd48052` is now `main`.
+- Confirmed source, tests, README, LICENSE and `.github/workflows/go.yml` are present again (150 tracked tree entries). Actions Run #18520 is queued for this exact HEAD; no pass is claimed.
+- The immediately preceding code/test validation Run #18519 (`7452039`) had Test FAIL / Vet PASS. Continue with exact-head CI triage; keep protocol coverage frozen until failures are fixed and verified.

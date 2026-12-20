@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：最新代码 HEAD `eddfece8c55460ec2956762007929c5c6fdef314` 已移除将 `preserveAspectRatio` 错当 CSS 属性的旧级联测试，改为验证 SVG 2 XML 属性语义；Run #18511 排队中。前一 HEAD `129beb5` 的 Run #18510：Test FAIL、Vet PASS，3,881 个失败标题；其中旧测试明确要求 preserveAspectRatio 参与 CSS cascade，与 SVG 2 §8.7 冲突。其余 Background/Filter、Marker、ClipPath、Viewport 等故障仍需独立分类，协议覆盖率冻结。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：恢复后的最新 HEAD `15be2844228f7b3ebb34863fa27af2d53cd48052` 已恢复完整项目树及最新路线图；Run #18520 queued，尚无精确 HEAD 的测试结果。此前 `7452039` 的 Run #18519 为 Test FAIL / Vet PASS。前一 HEAD `129beb5` 的 Run #18510：Test FAIL、Vet PASS，3,881 个失败标题；其中旧测试明确要求 preserveAspectRatio 参与 CSS cascade，与 SVG 2 §8.7 冲突。其余 Background/Filter、Marker、ClipPath、Viewport 等故障仍需独立分类，协议覆盖率冻结。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -1063,3 +1063,11 @@
 - The targeted `TestUseViewportDimensionOverrideCSSMath` table (ordinary clamp and all three `none` boundary forms) does not appear in the failed test headings. This is evidence that those specific parser regression cases passed in Run #18519, but the full Test job failed and the fix is not an overall CI pass.
 - The XML failure is explicit: `TestParseSVGRejectsInvalidEntityAndCharacterReferences/surrogate_character_reference` accepts `<svg id="&#xD800;"/>`. No XML scanner patch is claimed.
 - Next: select one independent failure cluster, reproduce and fix its smallest root cause, keep regression tests grouped in existing module test files, then rerun exact-head CI. P0 remains open; do not advance protocol coverage percentages.
+
+
+## L2439 — Restore project tree after destructive commit (2026-12-21)
+
+- Detected that commit `8dcdb81e2ef93789bc8a74543de2abe7c4b0fc45` removed 279,561 lines, including all Go source/tests, the Actions workflow, README and LICENSE; its tree contained only `docs/`.
+- Restored the complete tracked project tree from its verified parent tree `320d154c776394c817f918d97d63db5c650b1972`, while retaining the latest `docs/ROADMAP.md` and `docs/INCREMENTAL_PROGRESS.md` blobs. Recovery commit: `15be2844228f7b3ebb34863fa27af2d53cd48052`, pushed to `main` with an expected-HEAD lease.
+- Verified the restored tree contains 150 entries, including Go source/tests, `.github/workflows/go.yml`, README and LICENSE. GitHub Actions Run #18520 targets the recovery HEAD and is queued; exact-HEAD validation is not yet complete.
+- The prior Run #18519 (`7452039`) remains Test FAIL / Vet PASS, with 3,818 failure headings. Do not mistake tree restoration for a test pass. Resume by obtaining Run #18520 results, then fix the first isolated failing cluster and keep tests grouped in existing module files.
