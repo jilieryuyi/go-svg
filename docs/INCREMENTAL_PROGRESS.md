@@ -184,3 +184,12 @@
 - Reused `pattern_test.go`; no new test file and no production behavior change. The invalid-token case is scoped specifically to the viewBox override rule; it does not assert general invalid-enumeration recovery semantics.
 - **Status:** regression committed; gofmt, compilation, focused/full tests, Vet, and exact-HEAD CI remain unverified. No Pattern or overall SVG coverage percentage is advanced.
 - **Next:** establish executable CI for the exact main HEAD; separately audit invalid `patternUnits` / `patternContentUnits` fallback semantics before changing parser behavior.
+
+
+## L2338 — Invalid Pattern coordinate-unit recovery (2026-12-20)
+
+- Normalized unsupported `patternUnits` values to `objectBoundingBox` and unsupported `patternContentUnits` values to `userSpaceOnUse`, matching the SVG 2 initial values.
+- Added one grouped regression in `pattern_test.go` comparing invalid values (individually and together) against omitted-attribute rendering.
+- Commits: `53a9e2f0` (implementation), `cd5bf00f` (regression).
+- **Status:** source and tests committed on `main`; formatting, compilation, focused/full test execution, Vet, and exact-HEAD CI are not yet verified. Coverage percentage unchanged.
+- **Next:** validate test compilation and exact-HEAD Actions; then audit href template copying and invalid-value precedence.
