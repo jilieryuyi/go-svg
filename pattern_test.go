@@ -15378,12 +15378,12 @@ func TestPatternViewBoxTransformValidatesPreserveAspectRatioGrammar(t *testing.T
 	}{
 		{name: "omitted uses default", value: "", valid: true},
 		{name: "none", value: "none", valid: true},
-		{name: "none with defer", value: "defer none", valid: true},
-		{name: "deferred alignment", value: "defer xMidYMid meet", valid: true},
+		{name: "defer prefix before none falls back", value: "defer none", valid: true},
+		{name: "defer prefix before alignment falls back", value: "defer xMidYMid meet", valid: true},
 		{name: "alignment with default meet", value: "xMaxYMin", valid: true},
 		{name: "slice", value: "xMinYMax slice", valid: true},
-		{name: "unknown alignment", value: "xCenterYMid", valid: false},
-		{name: "unknown mode", value: "xMidYMid stretch", valid: false},
+		{name: "unknown alignment falls back", value: "xCenterYMid", valid: true},
+		{name: "unknown mode falls back", value: "xMidYMid stretch", valid: true},
 		// Invalid attribute values use the SVG initial value, so they still
 		// produce a valid transform. SVG 2 also ignores meetOrSlice for none.
 		{name: "none with meet ignored", value: "none meet", valid: true},
@@ -15393,7 +15393,7 @@ func TestPatternViewBoxTransformValidatesPreserveAspectRatioGrammar(t *testing.T
 		{name: "defer with extra token falls back", value: "defer xMidYMid meet extra", valid: true},
 		{name: "extra token falls back", value: "xMidYMid meet extra", valid: true},
 		{name: "leading defer repeated falls back", value: "defer defer xMidYMid", valid: true},
-		{name: "case-sensitive keyword", value: "XMidYMid meet", valid: false},
+		{name: "case-sensitive keyword falls back", value: "XMidYMid meet", valid: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
