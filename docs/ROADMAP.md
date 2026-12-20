@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 测试编译失败**：当前 HEAD 为 `fe299fe14186c955d9a7cd59b89dd0dde6114343`；Run #18325（ID `50611550059`）失败。第三批错误集中在旧 filter 测试：render 多返回值、RGBA 写入方法、URI fragment helper 改名/签名变化，以及字符串替换误用 bytes API；L2386 已同步修复。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 待精确 HEAD CI**：代码基线 `15eef38e754148b9d132fb66646a04deee663438`；Run #18325（ID `50611550059`）针对修复前代码失败。L2386 修复已在当前 `main` 源码中逐项核实：测试改用 `svgNodeLocalFragmentReference`，并使用 `strings.ReplaceAll`；但修复后的精确 HEAD 尚无成功 Test/Vet 证据。Run #18298（ID `50606292940`）已取消，不能作为验证。
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -26,7 +26,7 @@
 
 ## 本轮执行顺序
 
-1. 当前代码修复基线为 `15eef38e754148b9d132fb66646a04deee663438`；最新 main 文档 HEAD 为 `6e8451d4dc95d3ef6bb5398c15944fa93edc52e6`。优先观察 Run #18302（ID `50606466980`）是否分配 Test/Vet jobs；该文档提交未改变代码，仍可为当前代码状态提供验证。
+1. 当前代码修复基线仍记录为 `15eef38e754148b9d132fb66646a04deee663438`；L2386 修复已做源码核对，但尚未得到修复后精确 HEAD 的 runner 证据。Run #18298（ID `50606292940`）已取消且无可用 jobs/logs；Run #18325 是修复前失败记录。下一步只接受修复后精确 HEAD 的实际 Test/Vet 结果。
 2. Workflow 已配置 `workflow_dispatch` 且处于 active，但当前连接器只有读取与 retry 工具，没有 workflow-dispatch 写入工具；Run #18298 retry 已被 GitHub 以 HTTP 403 拒绝。Run #18302 仍为 pending 且 Jobs 为空。不要通过无意义代码变更制造重复 run，也不要推测 runner 排队原因。Test/Vet 一旦启动，读取完整日志；若有编译或断言失败，先修复并重新验证。
 3. 编译与全套测试通过后，继续 P2 径向渐变 SVG 1.1/SVG 2 零半径与 focal-circle edition 边界，并与独立 SVG 渲染器比较。
 4. 随后按规范条款推进 P1 Pattern 与 P3 Filter Effects；同一模块测试继续放入既有测试文件。
@@ -643,3 +643,11 @@
 
 - Run #18325 exposed remaining compile errors in consolidated `filter_test.go`: a local render helper returned four scalars but callers expected one value; `*image.RGBA` has `Set` rather than `SetNRGBA`; URI fragment parsing is now node/base-aware via `svgNodeLocalFragmentReference` and returns an ID string rather than `(string,bool)`; and two SVG snippets are strings, so use `strings.ReplaceAll` instead of `bytes.ReplaceAll`.
 - Updated existing tests to the current APIs, preserving grouped tests and avoiding new files. Production code unchanged. Exact-head CI remains pending.
+
+
+## L2387 — L2386 修复回查与 CI 验收状态（2026-12-20）
+
+- 回查 Run #18325（ID `50611550059`）完整日志：失败点为 `filter_test.go` 仍引用已移除的 `svgSameDocumentFragmentID`，以及对字符串变量调用 `bytes.ReplaceAll` 后赋值类型不匹配。
+- 对照当前 `main`：相关用例已改用 `svgNodeLocalFragmentReference`；相关 SVG 片段替换已改用 `strings.ReplaceAll`；`engine.go` 中存在新 helper，未发现旧 helper 的残留引用。修复源码已核实，但这不是编译或测试通过证据。
+- 当前 `main` 仍只有 `main` 分支。已知针对代码基线 `15eef38e754148b9d132fb66646a04deee663438` 的 Run #18298 已取消，未提供 Test/Vet 结果。Run #18325 属于修复前失败，不可用于判定修复后的状态。
+- **状态：P0 待 CI；L2386 源码修复已回查、运行未验证。** 不推进协议覆盖率，不扩展新功能以免叠加在未验证基线上；下一步取得修复后精确 HEAD 的 Test/Vet 结果，按新日志继续修复。
