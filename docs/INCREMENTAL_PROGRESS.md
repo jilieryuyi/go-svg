@@ -4315,3 +4315,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Updated the gap matrix to explicitly distinguish the SVG 1.1 baseline from the current editor's draft. L2297's draft-fallback implementation note is superseded by this correction.
 - Sources: https://www.w3.org/TR/SVG11/filters.html and https://drafts.csswg.org/filter-effects-1/#element-attrdef-feconvolvematrix-kernelunitlength.
 - **Status:** source/tests/docs authored; gofmt, compile, focused/full tests, vet, race, and independent renderer comparisons remain unverified.
+
+
+## L2299 — Repair exact-head CI syntax blocker in gradient regression (2026-12-20)
+
+- Inspected the diagnostics artifact from Actions run #18107 (run ID 50587198235; head db2275414bb0ef1229c8a39f0d8c1398e570d318). Both `go test ./...` and `go vet ./...` failed during package setup on the same parser error: `gradient_test.go:2480:39: illegal character U+005C '\\'`.
+- The failing regression used escaped backticks (\\`) around a Go raw string literal. Removed the unnecessary backslashes so the SVG fixture is a valid raw string; no test semantics or production code changed.
+- Fix commit: d209189d4da00b36f227bacc51de5e285bc9a821 (`fix: repair gradient custom property test syntax`).
+- **Status:** syntax repair committed to `main`; new exact-head CI validation is required. The failed run does not indicate a filter behavior regression; it never reached test execution because package parsing failed. No conformance percentage change.
+- **Next:** inspect the new run's Test and Vet steps and diagnostics. If parsing succeeds, continue with the KUL affine edge/order/kernel/divisor/bias matrix and keep related tests in `filter_test.go`.
