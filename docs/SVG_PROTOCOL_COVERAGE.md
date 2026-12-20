@@ -16112,3 +16112,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Run `50640867969` (`146aa59`) is **Test FAIL / Vet PASS**. Its failure diagnostics span BackgroundAlpha/BackgroundImage scope publication and cache lifetime, transformed nested-SVG region mapping, Filter input and region composition, ClipPath, Use, Pattern, and feImage.
 - These are distinct conformance gaps; the log does not justify a single-root-cause claim. New XML Base query/fragment/empty-reference cases are committed separately in `xml_test.go` and await their own CI.
 - Coverage acceptance remains frozen. No SVG 1.1 or SVG 2 percentage is raised on this evidence.
+
+
+## 2026-12-20 — XML Base and namespace reset corrections awaiting CI
+
+- Relative-only XML Base inheritance now preserves relative URI paths rather than converting a normalized relative path to an absolute-path-looking value. Absolute-base resolution remains delegated to `net/url`.
+- XML namespace tests now distinguish renderer-local element names from namespace identity. Unqualified descendants of an SVG document after `xmlns=""` are marked non-SVG and ignored by rendering.
+- The preceding CI run showed XML namespace expectation failures and two XML Base inheritance failures; fixes are committed but not yet validated on the current HEAD.
+- SVG protocol coverage acceptance remains unchanged until exact-head CI and broader conformance checks pass.
