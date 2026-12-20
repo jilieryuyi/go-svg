@@ -9954,7 +9954,7 @@ func TestParseColorMatrixValuesUsesSVG11NumericDomains(t *testing.T) {
 	if got, err := parseColorMatrixValues("matrix", matrix); err != nil {
 		t.Fatalf("matrix coefficients outside [-16,16] must be accepted: %v", err)
 	} else if got[0] != 100 || got[6] != -100 {
-		t.Fatalf("matrix coefficients = %v, want 100 and -100", got[0], got[6])
+		t.Fatalf("matrix coefficients = %v, %v; want 100 and -100", got[0], got[6])
 	}
 	if got, err := parseColorMatrixValues("hueRotate", "100000"); err != nil || len(got) != 1 || got[0] != 100000 {
 		t.Fatalf("large hueRotate angle = %v, err %v; want 100000", got, err)
