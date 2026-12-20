@@ -10812,7 +10812,7 @@ func TestMarkerShorthandPresentationAttributeSurvivesUnlayeredRevertLayer(t *tes
 }
 
 
-func TestMarkerOpacityCompositesOverlappingChildrenOnce(t *testing.T) {
+func TestMarkerOpacityCompositesOverlappingChildrenOnceWithViewBox(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
 		<defs>
 			<marker id="m" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10"
