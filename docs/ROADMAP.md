@@ -581,3 +581,9 @@
 - Confirmed SVG number-optional-number requires comma-wsp between values. The erroneous L2374 acceptance of adjacent signed order tokens was reverted and regression coverage added.
 - SVG 2 fractional truncation and SVG 1.1 integer-only behavior remain.
 - Exact-head CI pending.
+
+
+## L2377 — feGaussianBlur mirror edition gate
+
+- `mirror` is a current editor-draft extension, not part of the published Filter Effects Level 1 Recommendation value set. Validation is now SVG 2 profile-only; SVG 1.1 accepts only `duplicate`, `wrap`, and `none`.
+- Regression tests grouped in `filter_test.go`; exact-head CI pending.

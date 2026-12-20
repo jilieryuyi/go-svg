@@ -71,3 +71,11 @@
 - SVG 1.1 basic data types define `number-optional-number` as `number` or `number comma-wsp number`; no-separator signed adjacency is not valid. Reverted L2374's erroneous acceptance of `3+2` and added a regression.
 - SVG 2 fractional truncation remains; SVG 1.1 integer-only handling remains.
 - Exact-head CI pending.
+
+
+## L2377 — feGaussianBlur edgeMode edition coverage
+
+- Published Filter Effects Level 1 Recommendation values: `duplicate`, `wrap`, `none`; current CSSWG editor's draft additionally lists `mirror`.
+- Renderer validation now edition-gates `mirror`: accepted for SVG 2 profile, rejected for SVG 1.1. Existing mirror pixel implementation remains shared.
+- Grouped Render regression added for SVG 2 mirror, SVG 1.1 mirror rejection, and SVG 1.1 duplicate acceptance.
+- Runtime/CI pending; no conformance percentage advanced.

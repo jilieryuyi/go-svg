@@ -492,3 +492,11 @@
 - Corrected L2374 after checking the SVG 1.1 basic data-type grammar: `number-optional-number` is `number` or `number comma-wsp number`; a sign alone is not a separator. The earlier L2374 adjacent-signed acceptance was incorrect and has been reverted.
 - Kept SVG 2 fractional truncation and SVG 1.1 integer-only handling. Added an explicit regression rejecting `order="3+2"`; kernelMatrix list entries also continue to require comma-wsp. Removed the conflicting positive-case row from the table.
 - Runtime/CI remain pending; no protocol coverage is accepted until exact-head tests pass.
+
+
+## L2377 — feGaussianBlur mirror edgeMode edition gate (2026-12-20)
+
+- Audited the published Filter Effects Level 1 Recommendation against the current CSSWG editor's draft. The Recommendation defines `duplicate | wrap | none`; the current editor's draft additionally defines `mirror`.
+- `feGaussianBlur` previously accepted `mirror` in every SVG profile. Validation now accepts the editor-draft extension in the SVG 2 profile and rejects it in SVG 1.1, while preserving the renderer's mirror sampling implementation.
+- Extended the existing grouped Gaussian-blur Render regression to assert SVG 2 acceptance, SVG 1.1 rejection, and SVG 1.1 acceptance of `duplicate`.
+- Authored source/tests only; exact-head Actions, go test and go vet remain unverified. No coverage percentage advanced.

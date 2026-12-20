@@ -1132,8 +1132,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if primitive.name == "feGaussianBlur" {
 				edgeMode := strings.TrimSpace(primitive.attrs["edgeMode"])
 				if edgeMode == "" { edgeMode = "none" }
-				if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "mirror" && edgeMode != "none" {
-					return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q", edgeMode)
+				if edgeMode != "duplicate" && edgeMode != "wrap" && edgeMode != "none" &&
+					!(edgeMode == "mirror" && budget.svgVersion != SVGVersion11) {
+					return fmt.Errorf("unsupported SVG feGaussianBlur edgeMode %q for SVG version", edgeMode)
 				}
 			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {

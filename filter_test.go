@@ -39092,6 +39092,14 @@ func TestSVGFilterGaussianBlurMirrorEdgeModeAndInvalidValue(t *testing.T) {
 	if _,err:=Render([]byte(fmt.Sprintf(base,"invalid")),opts); err==nil {
 		t.Fatal("invalid feGaussianBlur edgeMode should fail")
 	}
+	legacyOpts := opts
+	legacyOpts.SVGVersion = SVGVersion11
+	if _,err:=Render([]byte(fmt.Sprintf(base,"mirror")),legacyOpts); err==nil {
+		t.Fatal("SVG 1.1 must reject the editor-draft mirror edgeMode extension")
+	}
+	if _,err:=Render([]byte(fmt.Sprintf(base,"duplicate")),legacyOpts); err!=nil {
+		t.Fatalf("SVG 1.1 must retain Recommendation edgeMode values: %v",err)
+	}
 }
 
 
