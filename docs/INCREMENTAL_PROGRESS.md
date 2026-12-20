@@ -923,3 +923,12 @@
 - Run #18563 logs exposed a false failure in `TestBackgroundAlphaSiblingSnapshotsAdvanceAfterEachCompletedFilter`: `want+2` overflowed uint8 when `want == 255`, so a valid alpha of 254 was rejected.
 - Converted only the assertion operands to `int`; the original ±2 tolerance and expected alpha sequence remain unchanged. No renderer behavior changed and no test was weakened.
 - **Status:** regression-test correction committed on `main`; focused test, full suite and exact-HEAD CI pending. Other BackgroundAlpha/Filter failures remain independently open.
+
+
+## L2463 — Allow newer main validation to supersede stale queued CI (2026-12-21)
+
+- Re-read the actual `.github/workflows/go.yml` after current main CI run #18566 remained pending behind run #18564. The checked-in workflow still had `cancel-in-progress: false`, contrary to an earlier progress note claiming it had been changed.
+- Changed only the same-branch validation concurrency policy to `cancel-in-progress: true`. The workflow has no deploy/release side effects; it only checks out source, runs `go test ./...` and `go vet ./...`, and uploads diagnostics.
+- Triggers, concurrency group, test commands, timeout, permissions and diagnostics remain unchanged. This does not suppress test failures; it allows the newest main SHA to obtain the validation slot.
+- **Status:** configuration committed; queue recovery and exact-HEAD Test/Vet are pending confirmation from the next Actions run. No protocol coverage or acceptance status is advanced.
+- **Next:** confirm stale run cancellation and runner allocation, then triage the first reproducible BackgroundAlpha/Filter runtime failure from the new exact-HEAD log.
