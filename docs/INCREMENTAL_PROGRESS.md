@@ -201,3 +201,12 @@
 - Added a grouped regression proving explicit invalid `patternUnits` / `patternContentUnits` on an href-derived Pattern resolve to their SVG initial values rather than inherited template values; includes both-invalid case.
 - Commit: `dc7a7b38`.
 - **Status:** authored and committed on `main`; tests and CI not yet verified. Coverage percentage unchanged.
+
+
+## L2340 — Invalid negative Pattern viewBox must not fall back (2026-12-20)
+
+- Fixed both shared and contextual Pattern tile paths so a present viewBox is always validated by `patternViewBoxTransform`; negative extents now invalidate the Pattern rather than being treated as an absent viewBox and falling back to `patternContentUnits`.
+- Removed obsolete `patternViewBoxHasNegativeExtent` helper.
+- Added four grouped cases to `pattern_test.go`: negative width/height × shared/contextual tile.
+- Commits: `abb759c0` (behavior), `fd2c7860` (regression), `53236a02` (dead helper removal).
+- **Status:** committed on `main`; formatting, compilation, focused/full tests, Vet, and CI not yet verified. Coverage percentage unchanged.
