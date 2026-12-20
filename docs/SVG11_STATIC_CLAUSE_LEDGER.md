@@ -5291,3 +5291,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Latest observed Actions executions for earlier commits were cancelled or pending without job logs; the current main head must still be verified by CI. Tests are authored, not claimed executed.
 - **Status:** source-level preserveAlpha and bias corrections committed; runtime verification pending.
 - **Next:** inspect edgeMode=none fractional sampling and the SVG 1.1 order/kernelMatrix/divisor invalid-value rules, then continue remaining feConvolveMatrix clauses.
+## L2268 — feConvolveMatrix SVG 1.1 divisor and alpha-bias semantics (2026-12-20)
+
+- Rechecked the SVG 1.1 Second Edition attribute definition and convolution formula. An explicitly specified divisor of zero is an error; only an omitted divisor whose kernel sum is zero defaults to 1. The parser previously collapsed both cases to divisor=1.
+- Corrected the parser to reject explicit divisor=0 while retaining the zero-sum omitted-divisor fallback. Added a focused parser regression and included explicit zero in the public invalid-parameter cases.
+- The SVG 1.1 convolution formula adds bias multiplied by the center pixel alpha. Corrected the convolved alpha output to use centerAlpha rather than a constant 255, and updated the translucent-pixel regression expectation.
+- Source commit: 92595a124c861a48c67d125cb6045f9f05b25b90; tests commit: 984be85b674e079999527db4e5bd237f97a62879.
+- Actions run #17999 for the source commit completed as cancelled; the current main test commit has no executable job logs. Tests are authored but not executed.
+- **Status:** SVG 1.1 divisor distinction and alpha-scaled bias corrected at source level; runtime verification pending.
+- **Compatibility note:** current parser accepts the SVG 2 mirror edgeMode extension as well as SVG 1.1 values. Keep the SVG 1.1 baseline and SVG 2 extensions explicitly distinguished in future clause audits.
+- **Next:** inspect order/kernelMatrix error handling and the SVG 1.1 versus Filter Effects invalid-value behavior; audit alpha/color-space edge cases with independent fixtures.
