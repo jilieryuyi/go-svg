@@ -799,3 +799,10 @@
 - Implemented pre-decoder streaming validation for XML numeric character references in `engine.go`, preventing `encoding/xml` from masking invalid surrogate references as U+FFFD.
 - Added regression cases to existing `xml_test.go` for surrogate values, values above U+10FFFF, BMP noncharacters, and valid tab/space/supplementary code points. Kept tests grouped in the existing XML test file.
 - Commit `e1a8152fae109aff9d4397d238e35e9d93fa90db` pushed to `main`. No CI pass or coverage increase claimed until exact-HEAD workflow completes.
+
+
+## L2441 — Bound XML numeric-reference scanning (2026-12-21)
+
+- Reworked XML numeric-reference reader to bound retained reference data and correctly validate references across bufio chunk boundaries; ordinary input is emitted in caller-sized chunks.
+- Added cross-boundary valid/invalid reference tests to existing xml_test.go. Commit 483149face7fa5fe321de35b98cfeef0b95cb99e pushed to main.
+- CI and full test results pending; no coverage increase claimed.

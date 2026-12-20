@@ -1079,3 +1079,11 @@
 - Added a bounded-lookahead streaming reader in `engine.go` that validates numeric character references before passing decoded UTF-8 to `encoding/xml`. Invalid XML 1.0 code points are rejected; valid tab, space and supplementary-plane references remain accepted.
 - Added grouped regression tests in the existing `xml_test.go` for surrogate, out-of-range, BMP noncharacter rejection and valid reference acceptance. No new test file was created.
 - Commit: `e1a8152fae109aff9d4397d238e35e9d93fa90db` on `main`. Local test execution is not available in this session; exact-HEAD GitHub Actions has not yet reported a result. Coverage percentages remain unchanged pending CI and broader conformance verification.
+
+
+## L2441 — Bound XML numeric-reference scanning (2026-12-21)
+
+- Follow-up review found the first streaming validator could accumulate a buffer proportional to the caller's requested read size and handled chunk boundaries less explicitly than intended.
+- Reworked the reader to emit ordinary bytes in caller-sized chunks, retain only a bounded numeric reference (maximum 21 bytes), and validate the complete reference before forwarding it to encoding/xml.
+- Added grouped tests in existing xml_test.go for valid and invalid references straddling the internal 4096-byte bufio boundary. No additional test file created.
+- Commit: 483149face7fa5fe321de35b98cfeef0b95cb99e on main. Await exact-HEAD CI before marking validated. Coverage percentage unchanged.
