@@ -4015,3 +4015,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Added grouped rendered-output tests to existing `image_element_test.go`: presentation attribute, inline style, inherited group value, auto/quality behavior, non-zero source bounds, and extreme-coordinate clamping.
 - Status: partially implemented-unverified. Tests have not executed; no independent renderer or one-device-pixel visual acceptance is claimed. `optimizeQuality` remains bounded by the current bilinear implementation.
 - Next: run actual CI Test/Vet jobs when a runner is assigned, then continue XML 1.0/DTD secure-profile and G.8 image-format context audits.
+
+
+## 2026-12-20 — XML 1.0 UTF-16 input (incremental progress)
+
+- `parseSVG` now decodes UTF-16BE/LE streams with BOM using a bounded-memory reader and rejects malformed surrogate pairs, odd trailing bytes and conflicting XML declarations.
+- Added tests in the existing `xml_test.go` for both encodings and malformed inputs.
+- Status: source and test authoring complete, execution pending. DTD/declared general entities remain excluded; this is not a complete XML 1.0 conformance claim.

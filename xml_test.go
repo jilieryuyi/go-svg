@@ -2,12 +2,14 @@ package svg2image
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"image/color"
 	"strconv"
 	"strings"
 	"testing"
+	"unicode/utf16"
 )
 
 // Consolidated from xml_namespace_attribute_filter_test.go
@@ -1587,5 +1589,55 @@ func TestRenderValidatesBaseURIAndXMLBase(t *testing.T) {
 	}
 	if _, err := Render([]byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), Options{Width: 2, Height: 2}); err != nil {
 		t.Errorf("Render() with empty BaseURI = %v, want compatibility success", err)
+	}
+}
+
+
+// TestParseSVGSupportsUTF16ByteOrderMarks verifies the XML-required UTF-16
+// encodings are decoded before token parsing and retain non-ASCII attribute data.
+func TestParseSVGSupportsUTF16ByteOrderMarks(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		order binary.ByteOrder
+		bom []byte
+	}{
+		{name: "big endian", order: binary.BigEndian, bom: []byte{0xFE, 0xFF}},
+		{name: "little endian", order: binary.LittleEndian, bom: []byte{0xFF, 0xFE}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []rune(`<?xml version="1.0" encoding="UTF-16"?><svg title="雪😀"/>`)
+			data := append([]byte(nil), tc.bom...)
+			for _, r := range source {
+				for _, unit := range utf16.Encode([]rune{r}) {
+					var pair [2]byte
+					tc.order.PutUint16(pair[:], unit)
+					data = append(data, pair[:]...)
+				}
+			}
+			root, err := parseSVG(bytes.NewReader(data))
+			if err != nil { t.Fatalf("parseSVG(UTF-16) error = %v", err) }
+			if got, want := root.attrs["title"], "雪😀"; got != want { t.Fatalf("title = %q, want %q", got, want) }
+		})
+	}
+}
+
+// TestParseSVGRejectsMalformedUTF16AndEncodingMismatch ensures malformed
+// code-unit sequences and contradictory declarations fail closed.
+func TestParseSVGRejectsMalformedUTF16AndEncodingMismatch(t *testing.T) {
+	for _, tc := range []struct { name string; data []byte }{
+		{name: "odd trailing byte", data: []byte{0xFE, 0xFF, 0x00, 0x3C, 0x00}},
+		{name: "unpaired high surrogate", data: []byte{0xFE, 0xFF, 0xD8, 0x00}},
+		{name: "unpaired low surrogate", data: []byte{0xFF, 0xFE, 0x00, 0xDC}},
+		{name: "declaration mismatch", data: func() []byte {
+			var out []byte
+			for _, r := range []rune(`<?xml version="1.0" encoding="UTF-8"?><svg/>`) {
+				out = append(out, 0xFE, 0xFF, byte(r>>8), byte(r))
+			}
+			return out
+		}()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := parseSVG(bytes.NewReader(tc.data)); err == nil { t.Fatal("parseSVG() accepted malformed or mismatched UTF-16 input") }
+		})
 	}
 }

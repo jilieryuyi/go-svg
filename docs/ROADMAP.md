@@ -21155,3 +21155,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added grouped tests in `image_element_test.go` for presentation attribute, inline style, group inheritance, auto/quality interpolation, absolute source bounds, and coordinate clamping. No new test file.
 - Status: implementation and regression authoring complete; gofmt/compiler, focused/full Go tests, Vet, and independent viewer comparison remain unverified. Do not promote G.8 or global visual-accuracy acceptance.
 - Next: runner-backed validation, then continue XML 1.0 secure-profile and G.8 JPEG/PNG context audit.
+
+
+## 2026-12-20 — XML 1.0 required UTF-16 support
+
+- Added incremental BOM-selected UTF-16BE/LE decoding in `engine.go`; validates code-unit length and surrogate pairs and checks the XML declaration against the detected encoding.
+- Added grouped regressions to existing `xml_test.go` for both byte orders, non-ASCII/supplementary Unicode, malformed sequences and encoding mismatch. No new test file or dependency.
+- Status: implemented-unverified; focused/full tests and Vet have not run. This closes the mandatory UTF-16 decoding gap only; DTD/general entity handling remains an explicit secure-profile exclusion, so full XML 1.0 conformance is not claimed.

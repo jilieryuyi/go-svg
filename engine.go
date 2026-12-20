@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"bufio"
+	"encoding/binary"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -2693,10 +2694,88 @@ func isXMLWhitespace(data []byte) bool {
 	return true
 }
 
+
+type utf16XMLReader struct {
+	r io.Reader
+	order binary.ByteOrder
+	pending []byte
+}
+
+func (r *utf16XMLReader) readUnit() (uint16, error) {
+	var b [2]byte
+	n, err := io.ReadFull(r.r, b[:])
+	if err != nil {
+		if err == io.EOF && n == 0 { return 0, io.EOF }
+		if err == io.ErrUnexpectedEOF || err == io.EOF { return 0, errors.New("invalid UTF-16 XML byte length") }
+		return 0, err
+	}
+	return r.order.Uint16(b[:]), nil
+}
+
+func (r *utf16XMLReader) Read(p []byte) (int, error) {
+	if len(p) == 0 { return 0, nil }
+	written := 0
+	for written < len(p) {
+		if len(r.pending) == 0 {
+			u, err := r.readUnit()
+			if err != nil {
+				if written > 0 { return written, nil }
+				return 0, err
+			}
+			var runeValue rune
+			switch {
+			case u >= 0xD800 && u <= 0xDBFF:
+				v, err := r.readUnit()
+				if err != nil { return written, errors.New("unpaired UTF-16 high surrogate in XML") }
+				if v < 0xDC00 || v > 0xDFFF { return written, errors.New("invalid UTF-16 surrogate pair in XML") }
+				runeValue = 0x10000 + (rune(u-0xD800) << 10) + rune(v-0xDC00)
+			case u >= 0xDC00 && u <= 0xDFFF:
+				return written, errors.New("unpaired UTF-16 low surrogate in XML")
+			default:
+				runeValue = rune(u)
+			}
+			r.pending = utf8.AppendRune(r.pending[:0], runeValue)
+		}
+		n := copy(p[written:], r.pending)
+		written += n
+		r.pending = r.pending[n:]
+	}
+	return written, nil
+}
+
+var xmlDeclaredEncodingPattern = regexp.MustCompile(`(?i)(?:^|[ \t\r\n])encoding[ \t\r\n]*=[ \t\r\n]*["']([^"']+)["']`)
+
+func validateXMLInputEncoding(declaration []byte, detected string) error {
+	match := xmlDeclaredEncodingPattern.FindSubmatch(declaration)
+	if len(match) == 0 { return nil }
+	declared := strings.ToUpper(string(match[1]))
+	if detected == "UTF-16" {
+		if declared != "UTF-16" { return fmt.Errorf("XML encoding %q does not match UTF-16 byte-order mark", declared) }
+		return nil
+	}
+	if declared != "UTF-8" { return fmt.Errorf("XML encoding %q is unsupported without a matching decoder", declared) }
+	return nil
+}
+
 func parseSVG(r io.Reader) (*svgNode,error) {
 	input := bufio.NewReader(r)
-	if prefix, _ := input.Peek(3); len(prefix) == 3 && prefix[0] == 0xEF && prefix[1] == 0xBB && prefix[2] == 0xBF {
-		_, _ = input.Discard(3)
+	inputEncoding := "UTF-8"
+	if prefix, _ := input.Peek(2); len(prefix) == 2 {
+		switch {
+		case prefix[0] == 0xFE && prefix[1] == 0xFF:
+			_, _ = input.Discard(2)
+			inputEncoding = "UTF-16"
+			input = bufio.NewReader(&utf16XMLReader{r: input, order: binary.BigEndian})
+		case prefix[0] == 0xFF && prefix[1] == 0xFE:
+			_, _ = input.Discard(2)
+			inputEncoding = "UTF-16"
+			input = bufio.NewReader(&utf16XMLReader{r: input, order: binary.LittleEndian})
+		}
+	}
+	if inputEncoding == "UTF-8" {
+		if prefix, _ := input.Peek(3); len(prefix) == 3 && prefix[0] == 0xEF && prefix[1] == 0xBB && prefix[2] == 0xBF {
+			_, _ = input.Discard(3)
+		}
 	}
 	dec:=xml.NewDecoder(input)
 	var root *svgNode
@@ -2716,6 +2795,9 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 				return nil, errors.New("XML declaration must appear exactly once at the start of the document")
 			}
 			if err := validateXMLDeclaration(instruction.Inst); err != nil {
+				return nil, err
+			}
+			if err := validateXMLInputEncoding(instruction.Inst, inputEncoding); err != nil {
 				return nil, err
 			}
 		}
