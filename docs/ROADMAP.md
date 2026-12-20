@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：最新完整结果 Run #18446（代码 HEAD `7088575b9f125f8e8d2f142b513d8c3c19c5a43b`）Test FAIL（115.997s）/ Vet PASS；失败簇包括 Background Inputs/Backdrop 发布、ClipPath、nested SVG/viewport、Pattern、Gradient 与 use。测试夹具 panic 已在 `aebdc3f` 修正；Run #18447 正在执行，尚无结果。`cancel-in-progress: false` 保留运行中的完整验证。P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18447（HEAD `aebdc3f97222a6253423a572bc8f255eb1ce87da`）已完成，Test FAIL（176.877s）/ Vet PASS；百分比 Use 夹具的原 panic 消失，但 `TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds` 又暴露同类根节点索引 panic，已在 `9c7b86c` 修复并记录 L2417。该 run 还存在 Background、ClipPath、Filter、Gradient、CSS custom properties/transform、Geometry、conditional processing、gzip/zlib 与 Use/Pattern/viewport 等失败簇。Run #18447 诊断 artifact `17367677213`。最新代码修复及进度文档提交后仍需检查精确 HEAD CI；P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
