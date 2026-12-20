@@ -961,3 +961,11 @@
 - **Geometry/region group:** composed affine nested-SVG background sampling, half-open region edges, and final nested viewport backdrop contribution remain open. Do not change expected sample pixels without tracing device/raster transforms and pixel-center rules.
 - **Status:** triage only. #18573 is the exact-head workflow for `25d7634` and is still running at the time of this entry (Test in progress; Vet pending). No coverage percentage is advanced, and no Filter/Background clause is marked complete.
 - **Next:** read #18573 logs when available; verify the two repaired cleanup tests first, then isolate the highest-impact nested `feImage`/Pattern scope defect and the premultiplied compositing mismatches. Recalculate only those allocation tests whose expected budget is demonstrably stale.
+
+## L2467 — Late-allocation fixture follows actual surface liveness (2026-12-21)
+
+- Exact-head run #18575 for `afdefaa` completed with Test failure and Vet success. In particular, `TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure` still returned nil: the dependent Gaussian blur did not exceed the temporary-pixel budget because invocation liveness releases inputs once the named producer result is retained. A named dependency alone does not guarantee a later allocation failure.
+- Commit `d62307b` changes that test's second primitive to `feDiffuseLighting` consuming the named `masked` result. Lighting allocates its output and additional sampling-lattice auxiliary surfaces, making the intended later-stage allocation pressure explicit while the prior named result remains live.
+- Exact-head CI #18576 for `d62307b` is queued/pending. This is a fixture correction only; it is not yet validated by CI.
+- Other failures from #18575 remain open, including BackgroundAlpha budget/output behavior, nested feImage/Pattern backdrop isolation, compositing/region pixels, and broader filter regressions. No normative clause or coverage percentage is advanced.
+- Next: verify #18576's targeted cleanup test and full Test/Vet results; only then adjust the remaining budget thresholds from observed allocation lifetimes.

@@ -1310,3 +1310,9 @@
 - **Geometry/region group:** composed affine nested-SVG background sampling, half-open region edges, and final nested viewport backdrop contribution remain open. Do not change expected sample pixels without tracing device/raster transforms and pixel-center rules.
 - **Status:** triage only. #18573 is the exact-head workflow for `25d7634` and is still running at the time of this entry (Test in progress; Vet pending). No coverage percentage is advanced, and no Filter/Background clause is marked complete.
 - **Next:** read #18573 logs when available; verify the two repaired cleanup tests first, then isolate the highest-impact nested `feImage`/Pattern scope defect and the premultiplied compositing mismatches. Recalculate only those allocation tests whose expected budget is demonstrably stale.
+
+## L2467 — Allocation-liveness regression fixture (2026-12-21)
+
+- #18575 (`afdefaa`): Test failed, Vet passed. The later GaussianBlur in `TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure` did not trigger budget exhaustion because earlier inputs were released after their last use.
+- `d62307b` changes the later consumer to `feDiffuseLighting` on the retained named result, exercising output plus lighting-lattice auxiliary allocation pressure. #18576 is queued for the exact HEAD.
+- Status: pending verification; BackgroundAlpha, nested feImage/Pattern, compositing, and region correctness remain open. Do not mark related SVG clauses complete or raise protocol coverage.
