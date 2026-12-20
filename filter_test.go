@@ -4126,7 +4126,7 @@ func TestSVGConvolveMatrixUsesTargetAndNoneEdgeMode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for x, want := range []uint8{0, 10, 20} {
+	for x, want := range []uint8{20, 30, 0} {
 		got := img.RGBAAt(x, 0)
 		if got.R != want || got.G != want || got.B != want {
 			t.Errorf("pixel at x=%d = %#v, want grayscale %d", x, got, want)
@@ -4160,7 +4160,7 @@ func TestSVGConvolveKernelUnitLengthFractionalSpacingAtViewportEdge(t *testing.T
 	render := func(edgeMode string) byte {
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
 			<defs><filter id="f">
-				<feConvolveMatrix order="2 1" kernelMatrix="0 1"
+				<feConvolveMatrix order="2 1" kernelMatrix="1 0"
 					targetX="0" targetY="0" kernelUnitLength="1.5"
 					edgeMode="` + edgeMode + `"/>
 			</filter></defs>
@@ -4522,7 +4522,7 @@ func TestSVGConvolveMatrixPreserveAlphaThroughFilterPipeline(t *testing.T) {
 	}
 
 	got := img.RGBAAt(1, 0)
-	want := [4]uint8{128, 128, 0, 255}
+	want := [4]uint8{0, 128, 128, 255}
 	if got.R != want[0] || got.G != want[1] || got.B != want[2] || got.A != want[3] {
 		t.Fatalf("preserveAlpha filter pipeline center pixel = %#v, want RGBA%v", got, want)
 	}
@@ -13376,7 +13376,7 @@ func TestSVGConvolveMatrixKernelUnitLengthChangesRenderedSampling(t *testing.T) 
 		}
 		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="5" height="1">
 			<defs><filter id="f">
-				<feConvolveMatrix order="2 1" kernelMatrix="0 1" targetX="0" targetY="0" edgeMode="none"` + unit + `/>
+				<feConvolveMatrix order="2 1" kernelMatrix="1 0" targetX="0" targetY="0" edgeMode="none"` + unit + `/>
 			</filter></defs>
 			<g filter="url(#f)">
 				<rect x="0" width="1" height="1" fill="#101010"/>
@@ -13406,7 +13406,7 @@ func TestSVGConvolveKernelUnitLengthUsesTargetTransformOnce(t *testing.T) {
 		groupOpen, groupClose := "", ""
 		if filtered {
 			filter = `<defs><filter id="f" primitiveUnits="userSpaceOnUse">
-				<feConvolveMatrix order="2 1" kernelMatrix="0 1" targetX="0" targetY="0" edgeMode="none" kernelUnitLength="1"/>
+				<feConvolveMatrix order="2 1" kernelMatrix="1 0" targetX="0" targetY="0" edgeMode="none" kernelUnitLength="1"/>
 			</filter></defs>`
 			groupOpen, groupClose = `<g transform="scale(2)" filter="url(#f)">`, `</g>`
 		} else {
@@ -38650,8 +38650,8 @@ func TestSVGFilterConvolveMatrixMirrorEdgeModeRenders(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render(edgeMode=mirror): %v", err)
 	}
-	if got := img.RGBAAt(2, 0); got.R != 20 || got.G != 20 || got.B != 20 {
-		t.Fatalf("rightmost mirror pixel = %#v, want #141414", got)
+	if got := img.RGBAAt(2, 0); got.R != 30 || got.G != 30 || got.B != 30 {
+		t.Fatalf("rightmost mirror pixel = %#v, want #1e1e1e", got)
 	}
 }
 
