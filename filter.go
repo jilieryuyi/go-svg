@@ -1768,7 +1768,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if useStack == nil { useStack = make(map[string]bool) }
 				stackKey := "feImage:" + id
 				if useStack[stackKey] { return fmt.Errorf("cyclic SVG feImage reference %q", href) }
-				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth { return ErrDocumentTooComplex }				out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
+				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth {
+					return ErrDocumentTooComplex
+				}
 				instance := target
 				if target.name == "symbol" {
 					// A symbol is a reusable template. feImage's use-like
@@ -1809,7 +1811,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				}
 			}
 		case "feTile":
-			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
+			out, release, err = allocatePrimitiveSurface()
+			if err != nil {
+				return err
+			}
 			tileInputRegion := svgFilterRasterTileInputRegion(invocation.context, p.attrs["in"], invocation.currentRegion, region, invocation.resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
@@ -1944,7 +1949,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
-			out, release, err = allocatePrimitiveSurface(); if err != nil { return err }
+			out, release, err = allocatePrimitiveSurface()
+			if err != nil {
+				return err
+			}
 			cfg.stitch = strings.TrimSpace(p.attrs["stitchTiles"]) == "stitch"
 			cfg.tile = primitiveRegion
 			renderTurbulence(out, cfg)
