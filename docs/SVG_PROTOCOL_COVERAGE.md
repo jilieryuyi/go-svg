@@ -16082,3 +16082,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - The terminal panic in `TestLinearGradientSampleAvoidsSquaredLengthOverflowAndUnderflow` was traced to a directly constructed test gradient whose `transform` field was left as the zero-value singular matrix. The test fixture now explicitly supplies `identity()` in `gradient_test.go` (commit `a797b361015a3347ccc614468bc0313fbbcaed3c`). This is a test-fixture correction only; it does not prove the production behavior or any other failure group.
 - Documentation/plan commit `e68f3bf5c724f20b4f26aec35728cba776b485d1` records the exact CI result and the next validation gate. The latest main HEAD must be rerun before classifying the fixture repair.
 - **Evidence state:** Run #18421 is Test FAIL / Vet PASS. SVG 1.1 and SVG 2 clause acceptance and verified coverage percentages remain unchanged. Do not infer 100% protocol coverage from authored tests or unexecuted fixes.
+
+
+## 2026-12-20 — Run #18470 findings and image sampler correction
+
+- Run #18470 (exact HEAD `e8d386c`) is **Test FAIL / Vet PASS**. Failure evidence includes Use sibling/nested instance clipping and viewport mapping, viewBox/PAR parser tests, XML namespace and XML Base resolution, and non-zero image Bounds sampling.
+- The image sampler defect has been corrected in `image_element.go`: sample coordinates are image-local, non-zero `Bounds.Min` is applied only at source pixel access, and bilinear interpolation retains 16-bit premultiplied channels through `color.RGBA64`.
+- A grouped regression was added to the existing `image_element_test.go`; the existing fuzz target remains the primary non-zero-bounds matrix.
+- **Acceptance:** pending exact-head CI. No SVG protocol clause or coverage percentage is advanced from source edits alone. Keep image coordinate semantics, alpha/premultiplication behavior, and interpolation precision in the Image element conformance audit.
