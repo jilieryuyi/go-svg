@@ -4956,8 +4956,12 @@ func TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds(t *testing.T)
 			if err != nil {
 				t.Fatalf("parseSVG(): %v", err)
 			}
-			target := root.children[1].children[0]
-			use := root.children[2]
+			if len(root.children) != 2 || root.children[0].name != "defs" ||
+				len(root.children[0].children) != 1 || root.children[1].name != "use" {
+				t.Fatalf("unexpected font-relative use document structure: %#v", root.children)
+			}
+			target := root.children[0].children[0]
+			use := root.children[1]
 			bounds, err := nodeGeometryBoundsForUseInstance(use,
 				map[string]*svgNode{"font-target": target}, make(map[string]bool),
 				100, 60, tc.fontSize, tc.rootFontSize, nil)
