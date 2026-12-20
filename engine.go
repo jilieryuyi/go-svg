@@ -13083,7 +13083,6 @@ func applyGradientSVGVersion(gradients map[string]*svgGradient, version SVGVersi
 	for _, gradient := range gradients {
 		if gradient != nil && gradient.kind == "radialGradient" {
 			gradient.svg11FocalPointRelocation = true
-			gradient.fr = 0
 		}
 	}
 }
