@@ -790,3 +790,12 @@
 - `activeSVGReferenceDepth` 会合并 use、clipPath、mask、filter 和 contextual Pattern 的活动层数。Mask 分支此前未登记活动引用，导致跨类型组合时 ClipPath/Filter 检查看到的深度偏小；`7ce4e4e` 修复该公共计数输入后，应优先重新验证相关历史失败用例，而不是重复改写已有正确的 ClipPath/Filter 作用域。
 - 当前精确 HEAD `41f0a30f34eddd676a4b82e8cb8d2c8d247af92a` 的 Run #18403（ID `50621391242`）仍为 `pending` 且 Jobs 为空；没有新的 Test/Vet 证据。本地运行也受执行环境 DNS/网络限制，未能完成。
 - **状态：源码审计完成；Mask 修复、共享深度边界及交替引用链仍待可执行 CI 验证。** 在取得结果前不标记 P0 关闭，不宣称协议覆盖率 100%。
+
+
+## L2403 — Mask 引用统一作用域前移（2026-12-20）
+
+- 二次检查 `renderNode` 的 Mask 分支时发现：Mask ref 在分支入口先通过手动 `maskStack[ref]` 登记；随后到真正渲染目标子树时，又调用 `enterSVGReferenceStackWithBudget` 对同一 ref 再登记一次。虽然 map 键不会重复计数，但活动作用域分散在两个位置，且 bounds / transform 解析阶段没有纳入 helper 的 `activeReferenceScopes` 统一计数。
+- 已将 `enterSVGReferenceStackWithBudget(budget.maskStack, ref, budget)` 前移到 Mask 分支入口，覆盖循环检查之后的 bounds 计算、transform 解析、临时图层分配及目标/Mask 内容渲染；移除原来靠近 `renderNode(layer, ...)` 的重复登记。defer 在整个 Mask 处理返回时统一释放。
+- 沿用 `engine_viewport_test.go` 中的共享深度边界、Mask 栈回滚、交替 use/ClipPath/Mask/Filter/Pattern 引用链和逐层失败回滚测试，没有新建测试文件。
+- 代码提交：`18137d8`（`fix: scope mask references across resource processing`）。
+- **状态：作用域统一修复已提交，待精确 HEAD Test/Vet 验证。** 上一轮精确 HEAD `8b554d30e318f0e04dc2a70c6a2f40e629fc9f2e` 的 Run #18404（ID `50621640807`）仍为 pending 且 Jobs 为空；本轮代码提交后的 CI 尚待查询。SVG 协议覆盖率仍不得标记为 100%。
