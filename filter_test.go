@@ -47157,7 +47157,7 @@ func TestAllocateSVGFilterRasterSurfaceUsesTemporaryBudget(t *testing.T) {
 	context, err := newSVGFilterSurfaceContext(image.Rect(-10, 0, 30, 40), space)
 	if err != nil { t.Fatal(err) }
 	budget := &temporarySurfaceBudget{}
-	_, release, err := allocateSVGFilterRasterSurface(context, budget)
+	surface, release, err := allocateSVGFilterRasterSurface(context, budget)
 	if err != nil { t.Fatal(err) }
 	if got, want := surface.Bounds(), image.Rect(0, 0, 12, 9); got != want {
 		t.Fatalf("allocated bounds = %v, want %v", got, want)
@@ -51638,7 +51638,7 @@ func TestSVGFilterDisplacementMapFractionalSamplingPremultipliesSourceAlpha(t *t
 	// half opaque red and half 50%-alpha blue. Premultiplied interpolation
 	// yields premultiplied (R,B,A) approximately (128,64,191).
 	got := img.RGBAAt(4, 1)
-	for channel, check := range []struct {
+	for _, check := range []struct {
 		name string
 		got  uint8
 		want int
@@ -53661,9 +53661,9 @@ func TestSVGFilterFeImageFragmentPreservesQueryAndInteriorWhitespace(t *testing.
 		{name: "encoded question mark decodes as fragment data", href: "#shape%3Fview%3Dfull", want: "shape?view=full"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, ok := svgNodeLocalFragmentReference(&svgNode{}, tc.href)
-			if !ok || got != tc.want {
-				t.Fatalf("svgNodeLocalFragmentReference(&svgNode{}, %q) = (%q, %v), want (%q, true)", tc.href, got, ok, tc.want)
+			got := svgNodeLocalFragmentReference(&svgNode{}, tc.href)
+			if got != tc.want {
+				t.Fatalf("svgNodeLocalFragmentReference(&svgNode{}, %q) = %q, want %q", tc.href, got, tc.want)
 			}
 		})
 	}
