@@ -350,6 +350,7 @@ type svgPattern struct {
 	dynamicViewportCoordinates bool
 	rawX, rawY, rawWidth, rawHeight string
 	rawViewBox, rawPreserveAspectRatio string
+	transformOrigin string
 }
 
 // contentTransformForRaster maps pattern child coordinates into a
@@ -843,7 +844,25 @@ func (p *svgPattern) sampleWithBounds(x, y float64, bounds floatBounds, m matrix
 		return fail()
 	}
 	if !base.finite() { return fail() }
-	base = base.mul(p.transform)
+	// CSS Transforms defines a special reference-box rule for SVG Pattern:
+	// the Pattern has no own geometry box, so transform-origin percentages
+	// resolve against the painted element's bounds supplied to this sampler.
+	// Apply the pivot around the complete implicit-units + pattern transform.
+	local := identity()
+	if p.units == "objectBoundingBox" {
+		local = matrix{a: bounds.width(), d: bounds.height(), e: bounds.minX, f: bounds.minY}
+	}
+	local = local.mul(p.transform)
+	originX, originY, originErr := parseTransformOrigin(p.transformOrigin, bounds,
+		p.contentStyle.fontSize, p.contentStyle.rootFontSize)
+	if originErr != nil {
+		// Invalid-at-computed-value transform-origin uses the SVG initial
+		// origin (0, 0), rather than invalidating the paint server.
+		originX, originY = 0, 0
+	}
+	local, originErr = composeTransformOrigin(local, originX, originY)
+	if originErr != nil { return fail() }
+	base = m.mul(local)
 	if !base.finite() { return fail() }
 	inv, ok := base.inverse()
 	if !ok {
@@ -1139,6 +1158,7 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		rawX: node.attrs["x"], rawY: node.attrs["y"],
 		rawWidth: node.attrs["width"], rawHeight: node.attrs["height"],
 		rawViewBox: node.attrs["viewBox"], rawPreserveAspectRatio: node.attrs["preserveAspectRatio"],
+		transformOrigin: computedSVGTransformOrigin(node, 0),
 	}
 	// patternTransform is the SVG presentation-attribute spelling of
 	// CSS transform. Resolve it through the shared cascade so stylesheet

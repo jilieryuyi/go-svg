@@ -25,3 +25,11 @@
 - `resolvePatternDefinition` now carries `node.parent` onto its resolved template node so CSS `inherit` resolves against the referencing Pattern's real parent chain.
 - Added `TestPatternTransformInheritUsesOriginalParentComputedValue` and `TestHrefDerivedPatternKeepsOwnComputedTransform` to existing `pattern_test.go`; no new test file.
 - Exact-head Go Test/Vet and CI are pending; no pass claim or conformance percentage increase until runner-backed results are available.
+
+
+## L2311 — Pattern transform-origin reference box (2026-12-20)
+
+- Pattern sampling now resolves CSS `transform-origin` against the referencing painted element's bounds, following CSS Transforms Level 1's SVG paint-server rule.
+- The origin pivot is composed around the Pattern-units mapping and Pattern transform; invalid computed origin falls back to the SVG initial origin (0, 0).
+- Added `TestPatternTransformOriginUsesReferencingElementBounds` to existing `pattern_test.go`; no new test file.
+- Exact-HEAD Go Test/Vet and CI are pending. `transform-box` reference-box variants remain open; no protocol coverage percentage is advanced.

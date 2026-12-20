@@ -18461,3 +18461,35 @@ func TestHrefDerivedPatternKeepsOwnComputedTransform(t *testing.T) {
 		t.Fatalf("href-derived Pattern transform pixels: first=%#v shifted=%#v, want transparent then opaque red", first, shifted)
 	}
 }
+
+
+// L2311: Pattern transform-origin percentages resolve against the referencing
+// graphics element's bounds, not the Pattern's absent own geometry box.
+func TestPatternTransformOriginUsesReferencingElementBounds(t *testing.T) {
+	render := func(origin string) *image.RGBA {
+		src := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+			<defs><pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4"
+				style="transform: rotate(90deg); transform-origin: ` + origin + `">
+				<rect width="2" height="4" fill="red"/>
+			</pattern></defs>
+			<rect width="8" height="4" fill="url(#p)"/>
+		</svg>`
+		img, err := Render([]byte(src), Options{Width: 8, Height: 4})
+		if err != nil { t.Fatalf("Render(Pattern transform-origin %q): %v", origin, err) }
+		return img
+	}
+	originAtZero := render("0 0")
+	originAtCenter := render("50% 50%")
+	different := false
+	for y := 0; y < 4 && !different; y++ {
+		for x := 0; x < 8; x++ {
+			if originAtZero.RGBAAt(x,y) != originAtCenter.RGBAAt(x,y) {
+				different = true
+				break
+			}
+		}
+	}
+	if !different {
+		t.Fatal("Pattern transform-origin: 50% 50% had no effect relative to 0 0; expected pivot at the referencing rect bounds center")
+	}
+}

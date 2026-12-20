@@ -26,3 +26,11 @@
 - Added two grouped public-render tests in the existing `pattern_test.go`: inherited CSS transform from the original parent, and a derived Pattern's own CSS transform while inheriting tile content/geometry from its href template.
 - **Status:** implementation and regressions committed; exact-HEAD CI execution pending. This is not yet counted as verified protocol coverage.
 - **Next:** inspect exact-HEAD CI. If green, continue CSS transform-origin/transform-box applicability and mixed-unit transform combinations; if red, fix the failing path before adding scope.
+
+
+## L2311 — Pattern transform-origin reference box (2026-12-20)
+
+- CSS Transforms Level 1 explicitly includes SVG paint servers among transformable elements and specifies that a Pattern has no own bounding box; percentage `transform-origin` resolves against the referencing graphics element's reference box.
+- Updated Pattern sampling to resolve the origin against the target bounds already passed through the shared paint pipeline, then compose the pivot around the implicit Pattern-units conversion and Pattern transform.
+- Added a public-render regression to existing `pattern_test.go` comparing `0 0` with `50% 50%` on a rotated Pattern; no new test file.
+- **Status:** implementation and regression committed; exact-HEAD CI pending. `transform-box` keyword-specific reference-box selection remains a separate follow-up and is not claimed complete.
