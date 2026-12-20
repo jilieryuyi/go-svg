@@ -593,3 +593,9 @@
 
 - Implemented distinct SVG 1.1 vs SVG 2 / Filter Effects Level 1 behavior for non-positive `feMorphology` radius values, with grouped profile regressions.
 - Runtime verification remains blocked by the pending Actions runner; Go test/vet not independently executed.
+
+
+## L2379 — Morphology disabled-path validation
+
+- Independent `operator` and color-interpolation validation remains active when non-positive radius disables morphology.
+- Exact-head Actions pending; Go test/vet not yet verified.

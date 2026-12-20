@@ -1216,15 +1216,15 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feMorphology":
 			rx, ry, err := parseFilterMorphologyRadiusAttribute(primitive, budget.svgVersion)
 			if err != nil { return err }
-			if rx <= 0 || ry <= 0 {
-				// A disabled primitive needs no expanded input neighborhood.
-				break
+			if rx > 0 && ry > 0 {
+				primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
+				if unitErr != nil { return unitErr }
+				rx, ry, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, rx, ry, false)
+				if err != nil { return err }
+				if rx > 32 || ry > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
 			}
-			primitiveUnitsTransform, unitErr := convolvePrimitiveUnitMatrix(n, filter, filterMatrix, ids, budget)
-			if unitErr != nil { return unitErr }
-			rx, ry, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, rx, ry, false)
-			if err != nil { return err }
-			if rx > 32 || ry > 32 { return fmt.Errorf("SVG filter morphology radius exceeds limit") }
+			// Even when the radius disables the primitive, malformed operator
+			// and color-interpolation values remain invalid attributes.
 			operator, err := parseFilterEnumAttribute(primitive,"operator","erode")
 			if err != nil { return err }
 			if operator != "erode" && operator != "dilate" { return fmt.Errorf("unsupported SVG feMorphology operator %q", operator) }

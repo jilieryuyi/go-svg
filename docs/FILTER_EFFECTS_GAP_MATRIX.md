@@ -86,3 +86,9 @@
 - SVG 1.1 §15.20: negative radius is an error; zero radius disables the primitive to transparent black. Filter Effects Level 1: negative or zero radius disables the primitive with the input image as result.
 - Implementation and grouped tests now dispatch by SVG profile; one non-positive axis disables the entire primitive. This corrects the previous unconditional SVG 1.1 behavior.
 - Exact-head test/vet and independent renderer parity pending.
+
+
+## L2379 — Disabled morphology still validates independent attributes
+
+- Non-positive radius skips only neighborhood work; `operator` and color-interpolation attributes are still validated. Regression covers invalid operator with SVG 2 negative radius.
+- Exact-head CI pending.

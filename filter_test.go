@@ -1361,6 +1361,10 @@ func TestSVGFilterMorphologyNegativeRadiusIsEditionSpecific(t *testing.T) {
 	if _, err := Render(src, Options{Width: 5, Height: 5, SVGVersion: SVGVersion11}); err == nil {
 		t.Fatal("SVG 1.1 negative radius must be rejected")
 	}
+	invalidOperator := []byte(strings.Replace(string(src), `<feMorphology radius="-1"/>`, `<feMorphology radius="-1" operator="open"/>`, 1))
+	if _, err := Render(invalidOperator, Options{Width: 5, Height: 5, SVGVersion: SVGVersion2}); err == nil {
+		t.Fatal("a disabled SVG 2 morphology primitive must still reject an invalid operator")
+	}
 }
 
 func TestSVGFilterMorphologyDilatesAlphaAndColor(t *testing.T) {

@@ -508,3 +508,10 @@
 - Implemented profile-specific behavior: SVG 1.1 radius zero disables the primitive to transparent black and negative radius is an error; Filter Effects Level 1 / SVG 2 treats any non-positive radius as a disabled primitive whose result is the input image. A single non-positive axis disables the whole morphology primitive per the attribute definition.
 - Kept `parseFilterDeviation` strict for Gaussian blur and other callers; added a morphology-only signed-number parser so SVG 2 negative values can be handled without weakening unrelated attributes.
 - Added grouped tests in `filter_test.go` for omitted/zero/one-axis-zero values across both profiles, and negative-radius acceptance/rejection. Runtime and exact-head CI remain pending; no coverage percentage advanced.
+
+
+## L2379 — Retain morphology attribute validation when disabled (2026-12-20)
+
+- Follow-up review found that the new disabled-radius fast path could skip validation of `operator` and `color-interpolation-filters`. Kept those attribute checks active for non-positive radii while bypassing only the transform/radius-work calculation.
+- Added a regression proving an SVG 2 negative radius does not mask an invalid `operator` value. This is validation hardening, not an additional protocol feature.
+- Exact-head CI pending; no coverage percentage advanced.
