@@ -762,4 +762,6 @@
 - Run #18377 / #18389 的 viewport 与 CSS transform 回归中，`resolveSVGTransform` 和旧 `nodeTransform` 仍将统一计算后的 `transform` 值直接交给 SVG 专用 `parseTransformList`；该解析器只接受无单位数字，因此合法 CSS `rotate(45deg)` / `translate(10px, 0)` 被误报为 number separator 错误。
 - 复用现有 `parseCSSPatternTransform`，新增 `parseSVGTransformOrCSS`：优先解析 CSS 2D 角度/长度单位，失败后回退 SVG 传统无单位参数语法，保留 `translate(10 20)`、`rotate(45)` 等既有 SVG 属性输入。
 - 在既有 `transform_test.go` 增加 CSS 单位与传统 SVG 语法的成组回归；未新增测试文件。此修复只针对一个明确复现的解析缺陷，不代表其余 viewport/use/ClipPath/Mask/foreignObject 失败已解决。
-- **状态：代码与测试已提交；等待精确 HEAD CI。** 不推进 SVG 协议覆盖率；继续先处理 P0。
+- **状态：代码与测试已提交；等待精确 HEAD CI。**
+- 实际提交：`1d9bda4`（CSS/SVG transform 双语法解析）、`e2c74fe`（`transform_test.go` 分组回归）、`74ff0ba`（旧 `nodeTransform` 调用点同步改用新解析器）。代码 HEAD `74ff0ba5ce88eb6efe9d291ed51931b35a37c95b` 的 Run #18396（ID `50621075100`）已创建，当前 `pending` 且 Jobs 为空；Test/Vet 尚未执行，不得标记通过。
+ 不推进 SVG 协议覆盖率；继续先处理 P0。
