@@ -2170,23 +2170,23 @@ func TestSVG11ViewportPropertyApplicability(t *testing.T) {
 		property string
 		wantOK bool
 	}{
-		{"overflow on svg viewport", &svgNode{name: "svg", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
-		{"overflow on pattern", &svgNode{name: "pattern", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
-		{"overflow on marker", &svgNode{name: "marker", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
+		{"overflow on svg viewport", &svgNode{name: "svg", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, "overflow", true},
+		{"overflow on pattern", &svgNode{name: "pattern", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, "overflow", true},
+		{"overflow on marker", &svgNode{name: "marker", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, "overflow", true},
 
-		{"overflow on symbol viewport", &svgNode{name: "symbol", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
-		{"overflow on image viewport", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
-		{"overflow on foreignObject viewport", &svgNode{name: "foreignObject", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, true},
-		{"clip on symbol viewport", &svgNode{name: "symbol", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
-		{"clip on image viewport", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
-		{"clip on foreignObject viewport", &svgNode{name: "foreignObject", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
-		{"overflow not on rect", &svgNode{name: "rect", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, false},
-		{"clip on svg viewport", &svgNode{name: "svg", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
-		{"clip on pattern", &svgNode{name: "pattern", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
-		{"clip on marker", &svgNode{name: "marker", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, true},
-		{"clip not on mask in SVG 1.1", &svgNode{name: "mask", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, false},
-		{"clip not on path", &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, false},
-		{"color-profile image element remains resource-dependent", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"color-profile": "sRGB"}}, true},
+		{"overflow on symbol viewport", &svgNode{name: "symbol", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, "overflow", true},
+		{"overflow on image viewport", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, "overflow", true},
+		{"overflow on foreignObject viewport", &svgNode{name: "foreignObject", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, "overflow", true},
+		{"clip on symbol viewport", &svgNode{name: "symbol", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, "clip", true},
+		{"clip on image viewport", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, "clip", true},
+		{"clip on foreignObject viewport", &svgNode{name: "foreignObject", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, "clip", true},
+		{"overflow not on rect", &svgNode{name: "rect", namespaceURI: svgNS, attrs: map[string]string{"overflow": "hidden"}}, "overflow", false},
+		{"clip on svg viewport", &svgNode{name: "svg", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, "clip", true},
+		{"clip on pattern", &svgNode{name: "pattern", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, "clip", true},
+		{"clip on marker", &svgNode{name: "marker", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, "clip", true},
+		{"clip not on mask in SVG 1.1", &svgNode{name: "mask", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, "clip", false},
+		{"clip not on path", &svgNode{name: "path", namespaceURI: svgNS, attrs: map[string]string{"clip": "auto"}}, "clip", false},
+		{"color-profile image element remains resource-dependent", &svgNode{name: "image", namespaceURI: svgNS, attrs: map[string]string{"color-profile": "sRGB"}}, "color-profile", true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
