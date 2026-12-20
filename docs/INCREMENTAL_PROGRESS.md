@@ -4303,3 +4303,5 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - A zero/negative component now returns the implicit default (1,1) and disables the explicit KUL resampling path; if either axis is non-positive, the pair falls back together. Empty/whitespace-only values, malformed separators, unit suffixes, non-finite numbers, and overflow remain errors.
 - Updated parser table coverage for zero, negative, and mixed-axis fallback. Existing positive grammar cases remain unchanged.
 - **Status:** authored only; gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. No conformance percentage change.
+
+- Follow-up parser-table correction: `2 -3` is syntactically a valid number-optional-number pair separated by XML whitespace; its negative second component must trigger the default fallback, not a syntax error. The test now asserts that behavior.

@@ -13654,7 +13654,7 @@ func TestParseConvolveKernelUnitLength(t *testing.T) {
 		{name: "XML tab separator", raw: "2\t3", wantX: 2, wantY: 3, wantPresent: true},
 		{name: "XML line break separator", raw: "2\r\n3", wantX: 2, wantY: 3, wantPresent: true},
 		{name: "sign without comma-wsp", raw: "2-3", wantErr: true},
-		{name: "sign with whitespace separator", raw: "2 -3", wantErr: true},
+		{name: "negative second value with whitespace separator uses default", raw: "2 -3", wantX: 1, wantY: 1},
 		{name: "leading comma", raw: ",2", wantErr: true},
 		{name: "trailing comma", raw: "2,", wantErr: true},
 		{name: "duplicate comma", raw: "2,,3", wantErr: true},
