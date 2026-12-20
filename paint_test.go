@@ -5528,7 +5528,7 @@ func TestSVGPathLengthDashFallbackMultipleClosedSubpaths(t *testing.T) {
 
 // L1453: each SVG subpath starts its dash pattern at the subpath origin;
 // zero-length subpaths must not advance the next subpath's dash phase.
-func TestSVGStrokeDashPhaseRestartsForEachSubpath(t *testing.T) {
+func TestSVGStrokeDashPhaseRestartsForEachSubpathCompoundAndZeroLength(t *testing.T) {
 	render := func(paths string) *image.RGBA {
 		t.Helper()
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32">
