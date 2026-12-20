@@ -989,3 +989,13 @@
 - Tests remain in `filter_test.go`; no new test file and no production-code change. This is a regression-oracle correction for the SVG filter default-input rule, not a claim of runtime acceptance.
 - **Status:** test correction committed on `main`; focused tests, full Test/Vet and exact-head CI are pending. Do not advance the Filter clause or global SVG coverage until the exact commit passes.
 - **Next:** inspect the exact-head run for this commit. If these tests pass, continue with the first BackgroundAlpha allocation failure in `background_test.go`; do not conflate the corrected default-input assertions with the independent Background/Filter runtime failures.
+
+
+## L2473 — Fix runtime omitted secondary-input lookup (2026-12-21)
+
+- Exact-main source inspection found the production mismatch behind the corrected Filter regression oracle: `filterPrimitiveInputRegion` and the dependency plan already treated omitted `in2` as `SourceGraphic`, but the execution branches for `feBlend`, `feComposite` and `feDisplacementMap` still initialized the omitted slot from `invocation.current`.
+- Added one shared `lookupSecondaryInput` resolver in the existing `filter.go` execution path. Empty/whitespace `in2` now resolves through the invocation's `SourceGraphic` lookup; explicit named and built-in inputs continue through the existing lookup closure (including invocation-pinned BackgroundImage/BackgroundAlpha).
+- Applied the same resolver to all three two-input primitives. Removed stale `if err != nil` checks that ran before a new secondary lookup and could only observe an unrelated previous error.
+- Existing grouped public-render tests in `filter_test.go` cover omitted-vs-explicit SourceGraphic and distinguish the preceding result. No new files and no expected-pixel weakening.
+- **Status:** production fix committed on `main`; exact-head Test/Vet/CI pending. The older #18589 workflow was still running on the pre-fix documentation HEAD when checked; it cannot validate this commit. Do not mark the clause complete until a run for the exact fix SHA passes.
+- **Next:** inspect the new exact-head run; if it exposes any regressions, repair them without changing the SVG default. Then continue BackgroundAlpha allocation/retry and the remaining independent scope/geometry clusters.
