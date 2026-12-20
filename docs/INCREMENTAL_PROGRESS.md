@@ -999,3 +999,12 @@
 - Existing grouped public-render tests in `filter_test.go` cover omitted-vs-explicit SourceGraphic and distinguish the preceding result. No new files and no expected-pixel weakening.
 - **Status:** production fix committed on `main`; exact-head Test/Vet/CI pending. The older #18589 workflow was still running on the pre-fix documentation HEAD when checked; it cannot validate this commit. Do not mark the clause complete until a run for the exact fix SHA passes.
 - **Next:** inspect the new exact-head run; if it exposes any regressions, repair them without changing the SVG default. Then continue BackgroundAlpha allocation/retry and the remaining independent scope/geometry clusters.
+
+
+## L2474 — Cover whitespace-only Filter secondary inputs (2026-12-21)
+
+- Extended the existing grouped `filter_test.go` public-render regressions for `feBlend`, `feComposite` and `feDisplacementMap`.
+- In addition to omitted `in2`, whitespace-only `in2` must produce the same output as explicit `in2="SourceGraphic"`; the fixtures still distinguish the preceding named primitive result.
+- Kept the cases in the existing Filter test file. No new files, no production behavior change, and no pixel expectation relaxation.
+- **Status:** test coverage committed on `main`; full Test/Vet for the exact final HEAD is pending. Earlier #18593 is for the prior production-fix SHA and cannot validate the added whitespace cases.
+- **Next:** wait for the exact current HEAD Actions run; resolve any test failure and continue the independent BackgroundAlpha/Filter resource-lifecycle and remaining SVG 1.1 coverage work.
