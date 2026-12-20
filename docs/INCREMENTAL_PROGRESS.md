@@ -210,3 +210,12 @@
 - Added four grouped cases to `pattern_test.go`: negative width/height × shared/contextual tile.
 - Commits: `abb759c0` (behavior), `fd2c7860` (regression), `53236a02` (dead helper removal).
 - **Status:** committed on `main`; formatting, compilation, focused/full tests, Vet, and CI not yet verified. Coverage percentage unchanged.
+
+
+## L2341 — Pattern preserveAspectRatio grammar/fallback (2026-12-20)
+
+- Applied SVG 2 §8.7 behavior: `defer` is not in the SVG 2 Pattern grammar; initial value is `xMidYMid meet`; optional meet/slice is ignored for `none`.
+- Fixed malformed `none <unknown>` handling and ensured invalid values fall back to the initial transform.
+- Updated the existing grouped test matrix and added transform equivalence checks for invalid-value fallback and `none meet/slice`.
+- Commits: `ddb6551a` (implementation), `aad6c7c4` (tests).
+- **Status:** authored and committed on `main`; formatting, compilation, focused/full tests, Vet, and exact-HEAD CI unverified. Coverage percentage unchanged.
