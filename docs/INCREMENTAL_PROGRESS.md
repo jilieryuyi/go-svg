@@ -880,3 +880,9 @@
 
 - Corrected hand-built ClipPath AST fixtures to set parent pointers on resource children and SVG namespaces on the remaining unqualified test nodes. Runtime code unchanged.
 - CI verification pending; no coverage percentage claimed.
+
+
+## L2454 — Correct remaining CSS green thresholds in ClipPath tests (2026-12-21)
+
+- Adjusted five ClipPath assertions that incorrectly treated CSS named color `green` as lime/full-intensity green. Opacity and channel-isolation checks remain.
+- CI verification pending; no coverage percentage claimed.

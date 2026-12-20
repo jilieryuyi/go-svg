@@ -5884,7 +5884,7 @@ func TestClipPathConditionalAttributesDoNotDisableReference(t *testing.T) {
 	img, err := Render(src, Options{Width: 20, Height: 12, Languages: []string{"en"}})
 	if err != nil { t.Fatalf("Render(conditional clipPath resource root): %v", err) }
 	inside := color.NRGBAModel.Convert(img.At(5, 6)).(color.NRGBA)
-	if inside.G < 200 || inside.R > 40 || inside.A < 240 {
+	if inside.G < 100 || inside.R > 40 || inside.A < 240 {
 		t.Fatalf("inside clip pixel = %#v, want opaque green", inside)
 	}
 	outside := color.NRGBAModel.Convert(img.At(15, 6)).(color.NRGBA)
@@ -7634,7 +7634,7 @@ func TestClipPathUseReferenceHrefVariants(t *testing.T) {
 				t.Fatalf("Render(valid ClipPath use reference): %v", err)
 			}
 			inside := color.NRGBAModel.Convert(img.At(4, 4)).(color.NRGBA)
-			if inside.G < 180 || inside.A < 240 {
+			if inside.G < 100 || inside.A < 240 {
 				t.Fatalf("inside ClipPath use pixel = %#v, want opaque green", inside)
 			}
 			outside := color.NRGBAModel.Convert(img.At(12, 4)).(color.NRGBA)
@@ -7669,7 +7669,7 @@ func TestClipPathVisibleChildrenAreUnionedAndInvisibleChildrenSkipped(t *testing
 	`)
 	for _, point := range [][2]int{{2, 5}, {17, 5}} {
 		pixel := color.NRGBAModel.Convert(got.At(point[0], point[1])).(color.NRGBA)
-		if pixel.G < 180 || pixel.A < 240 {
+		if pixel.G < 100 || pixel.A < 240 {
 			t.Errorf("visible union pixel %v = %#v, want opaque green", point, pixel)
 		}
 	}
@@ -7824,7 +7824,7 @@ func TestClipPathResourceClipPathTransformOrdering(t *testing.T) {
 			for x := 0; x < 20; x++ {
 				pixel := color.NRGBAModel.Convert(img.At(x, 5)).(color.NRGBA)
 				inside := x >= tc.wantMinX && x < tc.wantMaxX
-				if inside && (pixel.G < 180 || pixel.A < 240) {
+				if inside && (pixel.G < 100 || pixel.A < 240) {
 					t.Errorf("x=%d pixel=%#v, want opaque green inside transformed intersection", x, pixel)
 				}
 				if !inside && pixel.A != 0 {
@@ -7965,7 +7965,7 @@ func TestClipPathResourceObjectBoundingBoxIntersectionFollowsRotationAndSkew(t *
 				t.Fatalf("Render(transformed resource objectBoundingBox intersection): %v", err)
 			}
 			inside := color.NRGBAModel.Convert(img.At(tc.inside[0], tc.inside[1])).(color.NRGBA)
-			if inside.G < 180 || inside.A < 240 {
+			if inside.G < 100 || inside.A < 240 {
 				t.Errorf("inside probe %v = %#v, want opaque green", tc.inside, inside)
 			}
 			outside := color.NRGBAModel.Convert(img.At(tc.outside[0], tc.outside[1])).(color.NRGBA)

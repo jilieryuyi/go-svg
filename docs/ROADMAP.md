@@ -1177,3 +1177,10 @@
 - CI #18537 still showed retry-only ClipPath tests failing after namespace corrections. Review found these hand-built ASTs omitted parent pointers on direct resource children; the retry fixture also had an unqualified synthetic ClipPath tree in TestClipPathDescendantFailureReleasesScopeAndAllowsRetry.
 - Set parent links for synthetic direct children in the existing nested-error, allocation-retry, and descendant-transform tests; added SVG namespace declarations to the remaining direct-AST retry test. This restores parser-equivalent tree invariants without changing runtime code.
 - Existing clip_test.go retained. CI verification pending.
+
+
+## L2454 — Correct remaining CSS green thresholds in ClipPath tests (2026-12-21)
+
+- CI #18541 confirmed several remaining ClipPath tests compared the CSS named color `green` (#008000, channel 128) against thresholds of 180 or 200. The resulting failures were test expectation errors, not rendering or opacity failures.
+- Lowered the five affected green-channel assertions in the existing clip_test.go to 100 while retaining their independent alpha and red/blue checks. No renderer color behavior changed.
+- CI verification pending.
