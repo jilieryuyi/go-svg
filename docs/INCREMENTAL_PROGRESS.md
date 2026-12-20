@@ -4294,3 +4294,12 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Re-evaluated the lattice constructor's pixel-center anchoring: for an identity transform and a raster rectangle with non-zero origin, the lattice coordinate origin is anchored at the first raster pixel center, so the expected lattice bounds are `image.Rect(0, 0, width, height)`, not the original raster coordinates.
 - Corrected the identity-grid case in `TestConvolveMatrixKernelUnitLengthLatticeFractionalBounds` to expect `image.Rect(0, 0, 11, 8)` for the 11-by-8 raster.
 - This is a test expectation correction based on the constructor's affine mapping; runtime verification is still pending.
+
+
+## L2297 — Match kernelUnitLength non-positive fallback semantics (2026-12-20)
+
+- The current CSSWG Filter Effects editor's draft states that a zero or negative `kernelUnitLength` value uses the default instead of making the filter invalid: https://drafts.csswg.org/filter-effects-1/#element-attrdef-feconvolvematrix-kernelunitlength.
+- Replaced the positive-only deviation parser for this attribute with a dedicated SVG number-optional-number parser that preserves signed values long enough to apply the specified fallback.
+- A zero/negative component now returns the implicit default (1,1) and disables the explicit KUL resampling path; if either axis is non-positive, the pair falls back together. Empty/whitespace-only values, malformed separators, unit suffixes, non-finite numbers, and overflow remain errors.
+- Updated parser table coverage for zero, negative, and mixed-axis fallback. Existing positive grammar cases remain unchanged.
+- **Status:** authored only; gofmt, compile, focused/full tests, vet, race, and independent renderer comparison remain unverified. No conformance percentage change.
