@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18447（HEAD `aebdc3f97222a6253423a572bc8f255eb1ce87da`）已完成，Test FAIL（176.877s）/ Vet PASS；百分比 Use 夹具的原 panic 消失，但 `TestUseReferencedSVGFontRelativeDimensionsMatchGeometryBounds` 又暴露同类根节点索引 panic，已在 `9c7b86c` 修复并记录 L2417。该 run 还存在 Background、ClipPath、Filter、Gradient、CSS custom properties/transform、Geometry、conditional processing、gzip/zlib 与 Use/Pattern/viewport 等失败簇。Run #18447 诊断 artifact `17367677213`。最新代码修复及进度文档提交后仍需检查精确 HEAD CI；P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18460（HEAD `6057e7245253a8b44c05b4d9e816f6fb2991ffcd`）已完成，Test FAIL（172.847s）/ Vet PASS，诊断 artifact `17370577998`。测试日志有 2,121 个顶层失败项，集中在 Background/Filter/ClipPath/Pattern/Gradient/Use/Viewport 等模块；`TestUseXMLGeometryCustomPropertiesAbsoluteLengthsAndTransformedBounds` 在 `use_test.go:5518` 再次因错误的根节点 children 索引触发 panic。已在 `dd4c2cf` 修正该测试夹具（`defs` 为 `root.children[0]`、`use` 为 `root.children[1]`）；该提交的 push workflow 查询暂未返回新 run，故仍待精确 HEAD 验证。P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -868,3 +868,12 @@
 - Fixed a test-only panic in the existing `use_test.go`: the percentage-dimension fixture contains `defs` and `use` as its two root children, but indexed them as if a leading style element existed. The test now asserts the tree shape and uses the correct child indices. Commit `aebdc3f97222a6253423a572bc8f255eb1ce87da`; Run #18447 is queued and not yet evidence of success.
 - P0 remains blocked. This fixture correction does not resolve the renderer failure clusters and does not increase SVG 1.1/SVG 2 coverage or verified-coverage percentages.
 - Next: await exact-HEAD #18447, verify panic removal, inspect all remaining failure groups and fix one confirmed module-level cause at a time. Keep tests consolidated in existing module files.
+
+
+## L2418 — Repair absolute-length Use fixture indexing after Run #18460 (2026-12-20)
+
+- Run #18460 (HEAD `6057e7245253a8b44c05b4d9e816f6fb2991ffcd`) completed with Test FAIL / Vet PASS. Its test log reports 2,121 top-level failure headings across Background, Filter, ClipPath, Pattern, Gradient, Use, and Viewport areas, followed by a panic in `TestUseXMLGeometryCustomPropertiesAbsoluteLengthsAndTransformedBounds` at `use_test.go:5518`.
+- The panic was a fixture-indexing defect: the parsed root has `defs` at `root.children[0]` and the referencing `use` at `root.children[1]`; the test incorrectly indexed `root.children[1].children[0]` and `root.children[2]`.
+- Corrected the grouped test in the existing `use_test.go`; commit: `dd4c2cf95a3188885704f2e98f135312c179df86`. No new test file was added.
+- Exact-HEAD push workflow lookup for `dd4c2cf` has not yet returned a run. This repair is authored, not CI-verified. All other failure clusters remain open; do not treat this fixture repair as a product-code fix or advance protocol coverage.
+- **Next:** obtain exact-head Test/Vet results; use the diagnostics to triage the highest-impact common failure roots (especially Filter/Background scope and ClipPath geometry) before adding further feature scope. Keep tests grouped in existing module files.
