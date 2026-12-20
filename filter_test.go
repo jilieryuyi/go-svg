@@ -56358,3 +56358,37 @@ func TestSVGFilterSpatialPatternTransformShiftsTilePhase(t *testing.T) {
 		}
 	}
 }
+
+
+// L2307: objectBoundingBox tile placement with userSpaceOnUse content keeps
+// the tile period and child geometry in their distinct coordinate systems.
+func TestSVGFilterSpatialPatternObjectBoundingBoxMixedContentUnits(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+		<defs>
+			<pattern id="p" patternUnits="objectBoundingBox" patternContentUnits="userSpaceOnUse"
+				x="0" y="0" width="0.5" height="1">
+				<rect x="0" y="0" width="1" height="4" fill="red"/>
+				<rect x="1" y="0" width="1" height="4" fill="blue"/>
+			</pattern>
+			<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"
+				primitiveUnits="userSpaceOnUse"><feOffset in="FillPaint" dx="0" dy="0"/></filter>
+		</defs>
+		<rect x="4" y="4" width="4" height="4" fill="url(#p)" filter="url(#f)"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 12, Height: 12})
+	if err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+	for _, tc := range []struct {
+		x int
+		wantRed bool
+	}{{x: 0, wantRed: true}, {x: 1, wantRed: false}, {x: 2, wantRed: true}, {x: 3, wantRed: false}, {x: 4, wantRed: true}, {x: 5, wantRed: false}, {x: 6, wantRed: true}, {x: 7, wantRed: false}, {x: 8, wantRed: true}, {x: 9, wantRed: false}} {
+		got := img.RGBAAt(tc.x, 5)
+		if got.A == 0 {
+			t.Fatalf("mixed-unit Pattern FillPaint at (%d,5) = %#v, want repeated tile coverage", tc.x, got)
+		}
+		if tc.wantRed && got.R <= got.B || !tc.wantRed && got.B <= got.R {
+			t.Fatalf("mixed-unit Pattern FillPaint at x=%d = %#v, want %s", tc.x, got, map[bool]string{true: "red", false: "blue"}[tc.wantRed])
+		}
+	}
+}
