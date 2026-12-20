@@ -55643,6 +55643,40 @@ func TestConvolveMatrixKernelUnitLengthUsesIndependentAffineLattice(t *testing.T
 	}
 }
 
+func TestConvolveMatrixKernelUnitLengthOutputResamplingPreservesSubimageNeighbors(t *testing.T) {
+	parent := image.NewRGBA(image.Rect(0, 0, 6, 6))
+	for i := range parent.Pix {
+		parent.Pix[i] = 0x5a
+	}
+	bounds := image.Rect(2, 2, 4, 4)
+	destination := parent.SubImage(bounds).(*image.RGBA)
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, identity(), 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := image.NewRGBA(lattice.bounds)
+	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
+		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
+			source.SetRGBA(x, y, color.RGBA{R: 20, G: 10, B: 5, A: 255})
+		}
+	}
+	if err := resampleSVGFilterConvolveOutput(destination, source, lattice); err != nil {
+		t.Fatalf("restore into subimage: %v", err)
+	}
+	for y := parent.Bounds().Min.Y; y < parent.Bounds().Max.Y; y++ {
+		for x := parent.Bounds().Min.X; x < parent.Bounds().Max.X; x++ {
+			got := parent.RGBAAt(x, y)
+			if image.Pt(x, y).In(bounds) {
+				if got != (color.RGBA{R: 20, G: 10, B: 5, A: 255}) {
+					t.Fatalf("restored subimage pixel (%d,%d) = %#v", x, y, got)
+				}
+			} else if got != (color.RGBA{R: 0x5a, G: 0x5a, B: 0x5a, A: 0x5a}) {
+				t.Fatalf("pixel outside restored subimage changed at (%d,%d): %#v", x, y, got)
+			}
+		}
+	}
+}
+
 func TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes(t *testing.T) {
 	render := func(filtered bool) *image.RGBA {
 		var body strings.Builder
