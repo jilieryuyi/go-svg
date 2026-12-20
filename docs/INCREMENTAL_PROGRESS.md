@@ -818,3 +818,9 @@
 
 - Recovery HEAD 15be284 CI Run #18520: Test FAIL, Vet PASS. Logs show XML surrogate numeric reference regression and unresolved rendering clusters in BackgroundAlpha/Filter and Use nested viewport/overflow/clipping. The XML case has been addressed in subsequent main commits dc9bf72/e8ac871 but awaits exact-HEAD CI.
 - Current main exact-head Run #18527 is pending. Rendering clusters remain open; no pass or coverage percentage claimed.
+
+
+## L2444 — Standalone geometry bounds resolve use references (2026-12-21)
+
+- Fixed nil-ID-index handling in nodeGeometryBoundsWithViewport: standalone geometry queries now index IDs from the supplied subtree, allowing nested <use> references to resolve; recursive queries reuse the same index and explicit caller-provided maps are unchanged.
+- Existing regression cases in engine_viewport_test.go cover use target transforms, viewport mappings, preserveAspectRatio and overflow. Commit e8692264bb3e066be430b9bf0f39037afe74085f on main. Exact-head CI pending; other rendering clusters remain open.

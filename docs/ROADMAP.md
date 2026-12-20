@@ -1102,3 +1102,11 @@
 - The XML regression is addressed by commits dc9bf72/e8ac871 with a pre-decoder numeric-reference validator; the exact latest-head run #18527 is queued, so this fix is not yet CI-verified.
 - Existing rendering failures remain open and are not masked or marked complete. Priority clusters: (1) Use nested SVG viewport/overflow and preserveAspectRatio; (2) per-instance userSpaceOnUse clip transform isolation; (3) BackgroundAlpha sibling snapshots and transformed region bounds; (4) Filter composition.
 - No SVG coverage percentage increase claimed. Continue fixing the smallest reproducible cluster and run focused tests plus full go test ./... and go vet ./... before closure.
+
+
+## L2444 — Standalone geometry bounds resolve use references (2026-12-21)
+
+- CI failure triage exposed a deterministic defect in direct geometry queries: nodeGeometryBoundsWithViewport accepted a nil ID index, then <use href="#..."> instances silently measured as empty even when the referenced target existed in the supplied SVG subtree.
+- When the index is omitted, the geometry entry point now builds the document-local ID map once from the supplied subtree. Recursive calls share the map; callers that provide an explicit index retain their existing behavior. Duplicate IDs follow the existing renderer convention: the last traversed element wins.
+- Existing grouped regression coverage in engine_viewport_test.go includes referenced SVG affine transforms, preserveAspectRatio, overflow and use viewport geometry. No new test file created. The exact-head CI run is queued; full renderer and BackgroundAlpha/Filter failures remain separate open clusters.
+- Commit: e8692264bb3e066be430b9bf0f39037afe74085f on main. No SVG coverage percentage increase claimed.
