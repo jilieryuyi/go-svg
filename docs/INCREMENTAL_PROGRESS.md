@@ -1078,3 +1078,10 @@
 - The workflow previously grouped all pushes to the same branch and used `cancel-in-progress: true`; every subsequent main push could cancel the prior commit's Test/Vet evidence before it started.
 - Changed the concurrency group to include `github.sha` and disabled cancellation. Different commits now have independent concurrency groups, so a new main commit will not cancel the existing SHA's queued/running validation. This favors auditable per-commit evidence over silently discarding runs.
 - No SVG protocol clause or coverage percentage is advanced by this CI configuration change. Keep #18621 visible as queued and validate the new exact HEAD separately.
+
+
+## L2484 — BackgroundAlpha allocation rollback regression (2026-12-21)
+
+- Added a grouped regression to existing `filter_test.go` for `makeBackgroundAlphaRasterSurface`: a non-finite raster-to-user mapping must fail after allocation and return the temporary-pixel reservation to zero; a backdrop whose bounds do not match the invocation device bounds must fail before retaining any allocation.
+- The test reuses the existing filter test file and the existing `math` import; no new test file is added.
+- Exact-head CI is pending under the SHA-specific concurrency policy introduced in L2483. This test does not advance protocol coverage until it passes on the exact commit.

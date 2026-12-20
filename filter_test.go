@@ -56833,3 +56833,44 @@ func TestMakeBackgroundAlphaRasterSurfaceResamplesOnlyAlpha(t *testing.T) {
 	release()
 	if budget.usedPixels != 0 { t.Fatalf("reserved pixels after release = %d, want 0",budget.usedPixels) }
 }
+
+
+// Invalid BackgroundAlpha mappings must release their reserved raster surface.
+func TestMakeBackgroundAlphaRasterSurfaceReleasesOnInvalidInput(t *testing.T) {
+	userBounds := image.Rect(10, 20, 14, 22)
+	space, err := newSVGFilterRasterSpace(userBounds, 8, 6)
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(image.Rect(0, 0, 40, 40), space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	backdrop := image.NewRGBA(context.deviceBounds)
+	budget := &temporarySurfaceBudget{}
+
+	invalidContext := context
+	invalidContext.rasterSpace.rasterToUser.a = math.NaN()
+	got, release, err := makeBackgroundAlphaRasterSurface(invalidContext, budget, backdrop)
+	if err == nil {
+		t.Fatal("non-finite raster mapping must fail")
+	}
+	if got != nil || release != nil {
+		t.Fatalf("invalid mapping returned surface %v and release %v", got, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after invalid mapping = %d, want 0", budget.usedPixels)
+	}
+
+	mismatchedBackdrop := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	got, release, err = makeBackgroundAlphaRasterSurface(context, budget, mismatchedBackdrop)
+	if err == nil {
+		t.Fatal("backdrop with mismatched device bounds must fail")
+	}
+	if got != nil || release != nil {
+		t.Fatalf("mismatched bounds returned surface %v and release %v", got, release != nil)
+	}
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after mismatched bounds = %d, want 0", budget.usedPixels)
+	}
+}
