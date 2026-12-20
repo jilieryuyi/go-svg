@@ -50,3 +50,10 @@
 - Corrected the L2312 regression input from a unit translation to 0.125 normalized units for an 8-unit-wide target, which yields the intended one-user-unit displacement.
 - Reused the existing Pattern test file. This corrects the prior L2312 implementation/order statement; no coverage percentage is claimed.
 - **Status:** committed; exact-HEAD CI pending.
+
+
+## L2314 — Align objectBoundingBox transform fixture with SVG units (2026-12-20)
+
+- Corrected the L2312 pixel fixture: a normalized Pattern translation of 0.125 on an 8-unit-wide objectBoundingBox maps to one user unit after the implicit bounding-box conversion.
+- The implementation's affine order remains `objectBox * patternTransform`, matching SVG 2's post-multiplication wording.
+- Test remains grouped in `pattern_test.go`; exact-HEAD CI pending.

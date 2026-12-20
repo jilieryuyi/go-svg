@@ -47,3 +47,9 @@
 - Corrected the affine order to `implicit objectBoundingBox mapping * patternTransform`, matching SVG 2's explicit post-multiplication wording and this codebase's column-vector matrix convention.
 - Adjusted the objectBoundingBox translation regression to `translate(0.125 0)` for a target width of 8, producing a one-user-unit shift.
 - Existing test file reused; exact-HEAD CI pending. Prior L2312 order was incorrect and is superseded by this correction.
+
+
+## L2314 — Align objectBoundingBox transform fixture with SVG units (2026-12-20)
+
+- Corrected the regression input to `translate(0.125 0)` for an 8-unit-wide target, so the expected one-user-unit shift matches objectBoundingBox coordinate conversion.
+- No new test file; exact-HEAD CI pending.

@@ -3313,7 +3313,7 @@ func TestPatternCSSInlineTransformNoneImportantOverridesPresentationAttribute(t 
 		svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4" viewBox="0 0 8 4">
 			<defs>
 				<pattern id="p" patternUnits="userSpaceOnUse" width="2" height="2"
-					patternTransform="translate(1 0)" style="STYLE">
+					patternTransform="translate(0.125 0)" style="STYLE">
 					<rect width="1" height="2" fill="red"/>
 				</pattern>
 			</defs>
