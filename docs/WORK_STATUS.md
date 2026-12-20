@@ -8,6 +8,7 @@ Last updated: 2026-12-21
 - README now accurately describes BackgroundImage/BackgroundAlpha as partially implemented rather than wholly unsupported. Nested feImage/Pattern isolation, transformed-region behavior, failure recovery, full-suite execution, and independent renderer comparison remain open.
 - Runs #18621 (554c7695), #18622 (d1692a0e), and #18623 (c3f25c9) completed Test FAIL / Vet PASS; #18623 recorded 3,563 failure records. Failures span Background/Filter, nested feImage/Pattern, ClipPath, Marker, Geometry and Use/viewport groups. No clause or coverage percentage is advanced.
 - The README reconciliation commit 8a26eb1 is queued as Run #18625; it is not implementation validation.
+- Exact failure signatures have now been extracted from #18623: BackgroundAlpha output alpha is zero where 64/32 is expected, budget-limit paths return nil, independent mask exclusion is violated; Use viewport tests show transparent overflow, missing use geometry attributes, and undersized bounds. Separate root-cause investigations are required.
 
 
 ## Current main checkpoint — L2331
