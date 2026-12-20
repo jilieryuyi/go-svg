@@ -2778,6 +2778,15 @@ func parseSVG(r io.Reader) (*svgNode,error) {
 		}
 	}
 	dec:=xml.NewDecoder(input)
+	// The UTF-16 stream has already been decoded to UTF-8 above. encoding/xml
+	// still consults CharsetReader for a UTF-16 declaration, so pass through
+	// only that already-decoded stream and reject every unsupported charset.
+	dec.CharsetReader = func(charset string, decoded io.Reader) (io.Reader, error) {
+		if inputEncoding == "UTF-16" && strings.EqualFold(charset, "UTF-16") {
+			return decoded, nil
+		}
+		return nil, fmt.Errorf("unsupported XML encoding %q", charset)
+	}
 	var root *svgNode
 	stack:=make([]*svgNode,0,16)
 	elementNames := make([]xml.Name, 0, 16)
