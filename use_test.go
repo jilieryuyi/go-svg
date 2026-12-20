@@ -3299,7 +3299,7 @@ func TestUseNestedReferenceGeometryBoundsMatchInstancePlacement(t *testing.T) {
 		"geometry-leaf": root.children[0].children[0],
 		"geometry-wrapper": root.children[0].children[1],
 	}
-	bounds, err := nodeGeometryBoundsForUseInstance(root.children[1], ids, make(map[string]bool), 100, 100, 16, 16)
+	bounds, err := nodeGeometryBoundsForUseInstance(root.children[1], ids, make(map[string]bool), 100, 100, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err)
 	}
@@ -3329,7 +3329,7 @@ func TestUseResourceTargetsDoNotContributeGeometryOrPaint(t *testing.T) {
 		"resource-defs": root.children[0].children[1],
 	}
 	for i, use := range root.children[1:] {
-		bounds, boundsErr := nodeGeometryBoundsWithViewport(use, ids, make(map[string]bool), 8, 4, 16, 16)
+		bounds, boundsErr := nodeGeometryBoundsWithViewport(use, ids, make(map[string]bool), 8, 4, 16, 16, nil)
 		if boundsErr != nil {
 			t.Fatalf("geometry bounds for resource use %d: %v", i, boundsErr)
 		}
@@ -3366,7 +3366,7 @@ func TestUseSymbolViewportGeometryMatchesNonUniformInstanceScale(t *testing.T) {
 	}
 	symbol := root.children[0].children[0]
 	ids := map[string]*svgNode{"scaled-symbol": symbol}
-	bounds, err := nodeGeometryBoundsForUseInstance(root.children[1], ids, make(map[string]bool), 40, 24, 16, 16)
+	bounds, err := nodeGeometryBoundsForUseInstance(root.children[1], ids, make(map[string]bool), 40, 24, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err)
 	}
@@ -3410,7 +3410,7 @@ func TestUseCycleUnwindsBeforeSiblingInstances(t *testing.T) {
 	ids := map[string]*svgNode{"partially-cyclic": target}
 	useStack := make(map[string]bool)
 	for i, use := range root.children[1:] {
-		bounds, boundsErr := nodeGeometryBoundsForUseInstance(use, ids, useStack, 12, 4, 16, 16)
+		bounds, boundsErr := nodeGeometryBoundsForUseInstance(use, ids, useStack, 12, 4, 16, 16, nil)
 		if boundsErr != nil {
 			t.Fatalf("geometry bounds for sibling %d: %v", i, boundsErr)
 		}
@@ -3455,7 +3455,7 @@ func TestUseGeometryDepthFailureUnwindsReferenceStackForShallowRetry(t *testing.
 		}
 	}
 	stack := make(map[string]bool)
-	_, err = nodeGeometryBoundsForUseInstance(root.children[1], ids, stack, 2, 2, 16, 16)
+	_, err = nodeGeometryBoundsForUseInstance(root.children[1], ids, stack, 2, 2, 16, 16, nil)
 	if !errors.Is(err, ErrDocumentTooComplex) {
 		t.Fatalf("deep geometry reference error = %v, want ErrDocumentTooComplex", err)
 	}
@@ -3471,7 +3471,7 @@ func TestUseGeometryDepthFailureUnwindsReferenceStackForShallowRetry(t *testing.
 		t.Fatalf("parse shallow SVG: %v", err)
 	}
 	shallowIDs := map[string]*svgNode{"shallow": shallowRoot.children[0].children[0]}
-	bounds, err := nodeGeometryBoundsForUseInstance(shallowRoot.children[1], shallowIDs, stack, 2, 2, 16, 16)
+	bounds, err := nodeGeometryBoundsForUseInstance(shallowRoot.children[1], shallowIDs, stack, 2, 2, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("shallow geometry retry after depth failure: %v", err)
 	}
@@ -3534,7 +3534,7 @@ func TestUseNestedNonCommutingTransformsMatchGeometryAndRaster(t *testing.T) {
 	target := root.children[0].children[0]
 	ids := map[string]*svgNode{"transformed-target": target}
 
-	bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 40, 35, 16, 16)
+	bounds, err := nodeGeometryBoundsWithViewport(root, ids, make(map[string]bool), 40, 35, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsWithViewport() error = %v", err)
 	}
@@ -3579,7 +3579,7 @@ func TestUseSymbolViewportResolvesCSSCustomProperties(t *testing.T) {
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	ids := map[string]*svgNode{"variable-symbol": root.children[0].children[0]}
 	use := root.children[1].children[0]
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err) }
 	if !bounds.valid || bounds.minX != 20 || bounds.minY != 6 || bounds.maxX != 70 || bounds.maxY != 36 {
 		t.Fatalf("use symbol custom-property bounds = %#v, want [20,6]-[70,36]", bounds)
@@ -3611,7 +3611,7 @@ func TestUseInvalidCustomPropertyCoordinatesUseInitialValues(t *testing.T) {
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	ids := map[string]*svgNode{"invalid-use-target": root.children[0].children[0]}
 	use := root.children[1]
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 60, 30, 16, 16)
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 60, 30, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err) }
 	if !bounds.valid || bounds.minX != 0 || bounds.minY != 0 || bounds.maxX != 4 || bounds.maxY != 4 {
 		t.Fatalf("invalid use custom-property bounds = %#v, want [0,0]-[4,4]", bounds)
@@ -3724,7 +3724,7 @@ func TestUseSymbolInvalidCustomPropertyDimensionsMatchInitialViewport(t *testing
 	if err != nil { t.Fatalf("parseSVG() error = %v", err) }
 	ids := map[string]*svgNode{"invalid-size-symbol": root.children[0].children[0]}
 	use := root.children[1]
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 80, 40, 16, 16)
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 80, 40, 16, 16, nil)
 	if err != nil { t.Fatalf("nodeGeometryBoundsForUseInstance() error = %v", err) }
 	wantBounds := floatBounds{minX: 0, minY: 0, maxX: 80, maxY: 40, valid: true}
 	if bounds != wantBounds { t.Fatalf("invalid custom-property geometry bounds = %#v, want %#v", bounds, wantBounds) }
@@ -4848,7 +4848,7 @@ func TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds(t *testing.T) {
 	}
 
 	use, ids, _ := parseCase("40px", "30px")
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
 	}
@@ -4881,7 +4881,7 @@ func TestUseReferencedSVGStylesheetDimensionsMatchGeometryBounds(t *testing.T) {
 	}
 
 	zeroUse, zeroIDs, _ := parseCase("0px", "30px")
-	zeroBounds, err := nodeGeometryBoundsForUseInstance(zeroUse, zeroIDs, make(map[string]bool), 100, 60, 16, 16)
+	zeroBounds, err := nodeGeometryBoundsForUseInstance(zeroUse, zeroIDs, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsForUseInstance(zero width): %v", err)
 	}
@@ -4906,7 +4906,7 @@ func TestUseReferencedSVGPercentageDimensionsMatchGeometryBounds(t *testing.T) {
 	target := root.children[1].children[0]
 	use := root.children[2]
 	ids := map[string]*svgNode{"percentage-target": target}
-	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16)
+	bounds, err := nodeGeometryBoundsForUseInstance(use, ids, make(map[string]bool), 100, 60, 16, 16, nil)
 	if err != nil {
 		t.Fatalf("nodeGeometryBoundsForUseInstance(): %v", err)
 	}
