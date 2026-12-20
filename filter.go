@@ -2036,7 +2036,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2 := source
+			in2, err := lookup("SourceGraphic")
+			if err != nil { return err }
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
@@ -2077,7 +2078,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2 := source
+			in2, err := lookup("SourceGraphic")
+			if err != nil { return err }
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
 				if err != nil { return err }
