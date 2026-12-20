@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18460（HEAD `6057e7245253a8b44c05b4d9e816f6fb2991ffcd`）Test FAIL（172.847s）/ Vet PASS，artifact `17370577998`，记录 2,121 个顶层失败项及 Background/Filter/ClipPath/Pattern/Gradient/Use/Viewport 失败簇。Use 夹具索引 panic 已在 `dd4c2cf` 修复，精确 HEAD Run #18461 仍在执行；随后 `7a7414b` 增加裸 `<svg>` 根元素缺省 SVG namespace 的兼容解析，并扩展现有 `xml_test.go` 覆盖解析身份与实际渲染。Run #18463 对 `7a7414b` 已创建但仍排队，故新解析修复尚未验证。P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18460（HEAD `6057e7245253a8b44c05b4d9e816f6fb2991ffcd`）Test FAIL（172.847s）/ Vet PASS，artifact `17370577998`，记录 2,121 个顶层失败项及 Background/Filter/ClipPath/Pattern/Gradient/Use/Viewport 失败簇。Use 夹具索引 panic 已在 `dd4c2cf` 修复；精确 HEAD Run #18461（`dd4c2cf`）现已完成，Test FAIL / Vet PASS，日志有 4,240 条 `--- FAIL: Test...` 标题，另有 Marker 渲染 panic（`marker_test.go:1082`、`4379`）及闭合路径/零长度段方向失败。`7a7414b` 增加裸 `<svg>` 根元素缺省 SVG namespace 兼容解析，Run #18463 被更新提交取消；当前最新代码文档提交 `a65dfac` 触发 Run #18464，仍在 Test 阶段执行，尚无可读取日志。Marker panic 根因待定位，不做猜测式修补。P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -887,3 +887,12 @@
 - Commit: `7a7414b2088545547cf82401fb91aba729d6c42e`. Run #18463 targets this exact HEAD but is currently pending behind Run #18461; runtime result is not yet available.
 - This is a compatibility fix, not a declaration of SVG conformance. No protocol coverage percentage is advanced until exact-head tests/vet and independent reference comparisons pass.
 - **Next:** inspect Run #18461 and #18463, verify the Use panic is gone and quantify which namespace-sensitive failures are resolved; then isolate remaining common failure roots (Background/Filter, ClipPath, CSS color/transform, path geometry) one module at a time.
+
+
+## L2420 — Re-triage exact-head CI and isolate Marker crash (2026-12-20)
+
+- Run #18461 exact HEAD `dd4c2cf95a3188885704f2e98f135312c179df86`: Test FAIL, Vet PASS. The captured log contains 4,240 top-level/subtest `--- FAIL: Test...` headings; the largest clusters include Background/Filter and Marker/Path. Three Marker test cases report renderer panics with `index out of range [0] with length 0`, including `TestPolygonMarkerEndUsesClosingVertex` (`marker_test.go:1082`) and two cases around `marker_test.go:4379`. Artifact: `17371107933`.
+- The prior Use fixture panic is no longer present in the extracted Run #18461 panic lines; do not infer that all Use behavior is fixed.
+- Marker code audit confirms the polygon path intentionally appends its first point to model the implicit closing segment and supplies nil analytic tangent arrays; `renderMarkers` has fallback geometric tangent logic. The exact panic site is not exposed by the public error wrapper, so no speculative code change was made. Next diagnosis must capture a stack or isolate the minimal failing marker fixture before modifying the algorithm.
+- Run #18463 for `7a7414b` was cancelled by a newer push. Run #18464 for `a65dfac52e820b49915acd87b8c3d4d9cb13665d` was observed still in Test at last poll; its live job log endpoint was not yet available. Await exact-head evidence before evaluating the namespace compatibility patch.
+- **Next:** obtain Run #18464 completion and compare its failure clusters against #18461; isolate Marker polygon panic separately from orientation correctness; then address common Background/Filter failures. Keep all Marker regression cases in `marker_test.go`; no protocol coverage is advanced from failed runs.
