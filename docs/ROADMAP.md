@@ -1134,3 +1134,10 @@
 - Reverted direct <g> acceptance in svgClipPathChildIsGeometry. Preserved the valid nested clipping feature by moving the nested clip-path property onto the direct <rect> child, as explicitly allowed by CSS Masking §6.1. Direct <use> reference restrictions remain unchanged.
 - Updated the existing clip_test.go regression in place; no new test file. This is a specification-conformance correction, not a coverage-completion claim. W3C references: https://www.w3.org/TR/css-masking-1/#ClipPathElement and https://www.w3.org/TR/2026/CR-SVG2-20261006/single-page.html.
 - The exact-head CI for the preceding XML fix was still running when this correction was prepared; the new commit will require its own CI run.
+
+
+## L2448 — Correct synthetic SVG namespaces and ClipPath fixture conformance (2026-12-21)
+
+- CI #18534/#18535 showed that several direct-AST tests in engine_viewport_test.go and clip_test.go constructed SVG nodes without namespaceURI. Production applicability checks correctly ignore attributes/children outside the SVG namespace; the fixtures therefore exercised no geometry or clip content. Added SVG namespace declarations to the affected synthetic node trees without weakening runtime namespace checks.
+- The ClipPath objectBoundingBox transform test also used a direct <g> child, which CSS Masking §6.1 does not permit. Moved the same transform onto its direct <rect> child, preserving the normalized transform assertion while making the fixture conformant.
+- Existing test files only; no new test files. These are test-fixture/spec-conformance corrections. Exact-head CI verification remains required; no coverage percentage claimed.

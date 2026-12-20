@@ -842,3 +842,10 @@
 
 - Corrected the previous L2445 assumption: CSS Masking Level 1 §6.1 does not include <g> in the clipPath child content model. Reverted direct group acceptance and retained nested clip-path coverage on a valid direct shape child.
 - Updated the existing clip_test.go case in place. No new test file. Specification conformance correction; no coverage percentage claim.
+
+
+## L2448 — Correct synthetic SVG namespaces and ClipPath fixture conformance (2026-12-21)
+
+- Added SVG namespace declarations to affected synthetic AST fixtures in existing engine_viewport_test.go and clip_test.go. Production namespace validation remains strict.
+- Moved a ClipPath test transform from an invalid direct <g> child onto the direct <rect> child, preserving the same objectBoundingBox transform case while conforming to CSS Masking §6.1.
+- CI verification pending; no coverage percentage claim.

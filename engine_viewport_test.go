@@ -55,7 +55,7 @@ func TestAddBoundsCheckedRejectsInvalidSourceBounds(t *testing.T) {
 
 
 func TestNodeGeometryBoundsWithViewportKeepsGeometryOnlyByDefault(t *testing.T) {
-	node := &svgNode{name: "rect", attrs: map[string]string{
+	node := &svgNode{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{
 		"width": "10", "height": "4", "stroke": "black", "stroke-width": "2",
 	}}
 	got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 100, 16, 16, nil)
@@ -70,10 +70,10 @@ func TestNodeGeometryBoundsWithViewportKeepsGeometryOnlyByDefault(t *testing.T) 
 
 
 func TestNodeGeometryBoundsWithViewportIncludesUseInstanceStroke(t *testing.T) {
-	target := &svgNode{name: "rect", attrs: map[string]string{
+	target := &svgNode{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{
 		"id": "shape", "width": "10", "height": "4",
 	}}
-	use := &svgNode{name: "use", attrs: map[string]string{
+	use := &svgNode{namespaceURI: svgNamespaceURI, name: "use", attrs: map[string]string{
 		"href": "#shape", "x": "5", "y": "7", "stroke": "black", "stroke-width": "2",
 	}}
 	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
@@ -89,8 +89,8 @@ func TestNodeGeometryBoundsWithViewportIncludesUseInstanceStroke(t *testing.T) {
 }
 
 func TestNodeGeometryBoundsWithViewportUseInheritsStrokeFromParent(t *testing.T) {
-	target := &svgNode{name: "rect", attrs: map[string]string{"id": "shape", "width": "10", "height": "4"}}
-	use := &svgNode{name: "use", attrs: map[string]string{"href": "#shape", "x": "3"}}
+	target := &svgNode{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{"id": "shape", "width": "10", "height": "4"}}
+	use := &svgNode{namespaceURI: svgNamespaceURI, name: "use", attrs: map[string]string{"href": "#shape", "x": "3"}}
 	parent := svgStyle{fill: color.Black, visibility: "visible", stroke: color.Black, strokeWidth: 4, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
 	got, err := nodeGeometryBoundsWithViewport(use, map[string]*svgNode{"shape": target}, nil, 100, 100, 16, 16, nil,
 		svgBoundsOptions{parentStyle: parent, includeStroke: true})
@@ -104,11 +104,11 @@ func TestNodeGeometryBoundsWithViewportUseInheritsStrokeFromParent(t *testing.T)
 }
 
 func TestNodeGeometryBoundsWithViewportIncludesNestedUseStroke(t *testing.T) {
-	shape := &svgNode{name: "rect", attrs: map[string]string{"id": "shape", "width": "10", "height": "4"}}
-	group := &svgNode{name: "g", attrs: map[string]string{"id": "group"}, children: []*svgNode{
-		{name: "use", attrs: map[string]string{"href": "#shape", "x": "2", "y": "3"}},
+	shape := &svgNode{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{"id": "shape", "width": "10", "height": "4"}}
+	group := &svgNode{namespaceURI: svgNamespaceURI, name: "g", attrs: map[string]string{"id": "group"}, children: []*svgNode{
+		{namespaceURI: svgNamespaceURI, name: "use", attrs: map[string]string{"href": "#shape", "x": "2", "y": "3"}},
 	}}
-	outerUse := &svgNode{name: "use", attrs: map[string]string{
+	outerUse := &svgNode{namespaceURI: svgNamespaceURI, name: "use", attrs: map[string]string{
 		"href": "#group", "x": "10", "y": "20", "stroke": "black", "stroke-width": "2",
 	}}
 	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
@@ -124,10 +124,10 @@ func TestNodeGeometryBoundsWithViewportIncludesNestedUseStroke(t *testing.T) {
 }
 
 func TestNodeGeometryBoundsWithViewportUseTargetTransformPrecedesUsePlacement(t *testing.T) {
-	target := &svgNode{name: "rect", attrs: map[string]string{
+	target := &svgNode{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{
 		"id": "shape", "width": "10", "height": "4", "transform": "translate(4 6)",
 	}}
-	use := &svgNode{name: "use", attrs: map[string]string{
+	use := &svgNode{namespaceURI: svgNamespaceURI, name: "use", attrs: map[string]string{
 		"href": "#shape", "x": "5", "y": "7", "stroke": "black", "stroke-width": "2",
 	}}
 	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
@@ -143,10 +143,10 @@ func TestNodeGeometryBoundsWithViewportUseTargetTransformPrecedesUsePlacement(t 
 }
 
 func TestNodeGeometryBoundsWithViewportUseStrokeNoneOverridesInheritedStroke(t *testing.T) {
-	target := &svgNode{name: "rect", attrs: map[string]string{
+	target := &svgNode{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{
 		"id": "shape", "width": "10", "height": "4",
 	}}
-	use := &svgNode{name: "use", attrs: map[string]string{"href": "#shape", "stroke": "none"}}
+	use := &svgNode{namespaceURI: svgNamespaceURI, name: "use", attrs: map[string]string{"href": "#shape", "stroke": "none"}}
 	parent := svgStyle{fill: color.Black, visibility: "visible", stroke: color.Black, strokeWidth: 4, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
 	got, err := nodeGeometryBoundsWithViewport(use, map[string]*svgNode{"shape": target}, nil, 100, 100, 16, 16, nil,
 		svgBoundsOptions{parentStyle: parent, includeStroke: true})
@@ -161,8 +161,8 @@ func TestNodeGeometryBoundsWithViewportUseStrokeNoneOverridesInheritedStroke(t *
 
 func TestNodeGeometryBoundsWithViewportIncludesInheritedStroke(t *testing.T) {
 	parent := svgStyle{fill: color.Black, visibility: "visible", stroke: color.Black, strokeWidth: 4, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
-	node := &svgNode{name: "g", children: []*svgNode{
-		{name: "rect", attrs: map[string]string{"x": "2", "y": "3", "width": "10", "height": "8"}},
+	node := &svgNode{namespaceURI: svgNamespaceURI, name: "g", children: []*svgNode{
+		{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{"x": "2", "y": "3", "width": "10", "height": "8"}},
 	}}
 	got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 100, 16, 16, nil, svgBoundsOptions{parentStyle: parent, includeStroke: true})
 	if err != nil {
@@ -176,8 +176,8 @@ func TestNodeGeometryBoundsWithViewportIncludesInheritedStroke(t *testing.T) {
 
 func TestNodeGeometryBoundsWithViewportIncludesLeafStrokeBeforeParentTransform(t *testing.T) {
 	parent := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 1, lineCap: "butt", lineJoin: "round", miterLimit: 4, fontSize: 16}
-	node := &svgNode{name: "g", children: []*svgNode{
-		{name: "rect", attrs: map[string]string{"width": "10", "height": "4", "stroke": "black", "stroke-width": "2", "transform": "rotate(90)"}},
+	node := &svgNode{namespaceURI: svgNamespaceURI, name: "g", children: []*svgNode{
+		{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{"width": "10", "height": "4", "stroke": "black", "stroke-width": "2", "transform": "rotate(90)"}},
 	}}
 	got, err := nodeGeometryBoundsWithViewport(node, nil, nil, 100, 100, 16, 16, nil, svgBoundsOptions{parentStyle: parent, includeStroke: true})
 	if err != nil {
@@ -192,7 +192,7 @@ func TestNodeGeometryBoundsWithViewportIncludesLeafStrokeBeforeParentTransform(t
 func TestSVGNodeTransformStrokeBounds(t *testing.T) {
 	base := svgStyle{fill: color.Black, visibility: "visible", strokeWidth: 2, lineCap: "butt", lineJoin: "miter", miterLimit: 4, fontSize: 16}
 	geometry := floatBounds{minX: 0, minY: 0, maxX: 10, maxY: 4, valid: true}
-	node := &svgNode{name: "rect", attrs: map[string]string{
+	node := &svgNode{namespaceURI: svgNamespaceURI, name: "rect", attrs: map[string]string{
 		"stroke": "black", "stroke-width": "2", "transform": "rotate(90)",
 	}}
 	got, err := svgNodeTransformStrokeBounds(node, base, geometry)
@@ -212,7 +212,7 @@ func TestSVGNodeTransformStrokeBoundsFailsClosedForUnsupportedPaint(t *testing.T
 		{"stroke": "black", "vector-effect": "non-scaling-stroke"},
 		{"stroke": "black", "marker-end": "url(#arrow)"},
 	} {
-		node := &svgNode{name: "path", attrs: attrs}
+		node := &svgNode{namespaceURI: svgNamespaceURI, name: "path", attrs: attrs}
 		if _, err := svgNodeTransformStrokeBounds(node, base, geometry); err == nil {
 			t.Fatalf("svgNodeTransformStrokeBounds(%v) error = nil, want unsupported paint error", attrs)
 		}

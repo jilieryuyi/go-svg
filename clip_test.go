@@ -294,9 +294,7 @@ func TestObjectBoundingBoxClipPathAppliesNestedGroupTransformInNormalizedSpace(t
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
 		<defs>
 			<clipPath id="shifted" clipPathUnits="objectBoundingBox">
-				<g transform="translate(0.25 0) scale(0.5 1)">
-					<rect width="0.5" height="1"/>
-				</g>
+				<rect width="0.5" height="1" transform="translate(0.25 0) scale(0.5 1)"/>
 			</clipPath>
 		</defs>
 		<rect x="10" y="5" width="20" height="10" fill="red" clip-path="url(#shifted)"/>
@@ -362,6 +360,7 @@ func TestObjectBoundingBoxClipPathRestrictsPatternOnSkewedTarget(t *testing.T) {
 func TestNestedClipPathStacksRestoreAfterDescendantRenderError(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	target := &svgNode{
+		namespaceURI: svgNamespaceURI,
 		name: "rect",
 		attrs: map[string]string{
 			"width": "1", "height": "1", "fill": "red",
@@ -369,14 +368,18 @@ func TestNestedClipPathStacksRestoreAfterDescendantRenderError(t *testing.T) {
 		},
 	}
 	inner := &svgNode{
+		namespaceURI: svgNamespaceURI,
 		name: "clipPath",
 		children: []*svgNode{{
+			namespaceURI: svgNamespaceURI,
 			name: "foreignObject",
 		}},
 	}
 	outer := &svgNode{
+		namespaceURI: svgNamespaceURI,
 		name: "clipPath",
 		children: []*svgNode{{
+			namespaceURI: svgNamespaceURI,
 			name: "rect",
 			attrs: map[string]string{
 				"width": "1", "height": "1",
@@ -499,6 +502,7 @@ func TestClipPathObjectBoundingBoxUsesEllipticalArcExtrema(t *testing.T) {
 func TestClipPathStackRestoredWhenMaskSurfaceAllocationFails(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	target := &svgNode{
+		namespaceURI: svgNamespaceURI,
 		name: "rect",
 		attrs: map[string]string{
 			"width":     "1",
@@ -508,8 +512,10 @@ func TestClipPathStackRestoredWhenMaskSurfaceAllocationFails(t *testing.T) {
 		},
 	}
 	clip := &svgNode{
+		namespaceURI: svgNamespaceURI,
 		name: "clipPath",
 		children: []*svgNode{{
+			namespaceURI: svgNamespaceURI,
 			name: "rect",
 			attrs: map[string]string{
 				"width":  "1",
@@ -563,6 +569,7 @@ func TestClipPathStackRestoredWhenMaskSurfaceAllocationFails(t *testing.T) {
 func TestNestedClipPathStacksRestoreAfterInnerMaskBudgetFailure(t *testing.T) {
 	dst := image.NewRGBA(image.Rect(0, 0, 1, 1))
 	target := &svgNode{
+		namespaceURI: svgNamespaceURI,
 		name: "rect",
 		attrs: map[string]string{
 			"width": "1", "height": "1", "fill": "red",
@@ -570,15 +577,19 @@ func TestNestedClipPathStacksRestoreAfterInnerMaskBudgetFailure(t *testing.T) {
 		},
 	}
 	inner := &svgNode{
+		namespaceURI: svgNamespaceURI,
 		name: "clipPath",
 		children: []*svgNode{{
+			namespaceURI: svgNamespaceURI,
 			name: "rect",
 			attrs: map[string]string{"width": "1", "height": "1"},
 		}},
 	}
 	outer := &svgNode{
+		namespaceURI: svgNamespaceURI,
 		name: "clipPath",
 		children: []*svgNode{{
+			namespaceURI: svgNamespaceURI,
 			name: "rect",
 			attrs: map[string]string{
 				"width": "1", "height": "1",
