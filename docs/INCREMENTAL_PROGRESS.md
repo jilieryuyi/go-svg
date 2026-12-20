@@ -610,3 +610,11 @@
 - 提交：`7ce4e4e`（`fix: track active SVG mask reference scopes`）。
 - **状态：明确代码缺陷已修复，待最新 HEAD CI 验证。** 不把历史 #18389 的失败直接当作当前结果；下一步检查同一提交的 Test/Vet，重点观察 `TestMaskReferenceRejectsDepthAtSharedBoundary`、`TestNestedMaskReferenceStackUnwindsAfterDescendantFailure` 与交替引用链测试。
 - SVG 协议覆盖率暂不增加；P0 的其余 viewport/use、ClipPath、foreignObject 问题仍未关闭。继续在 `engine_viewport_test.go` 中按模块归并测试。
+
+
+## L2402 — 共享引用深度计数二次审计（2026-12-20）
+
+- 已检查当前 ClipPath 与 Filter 的引用作用域：ClipPath 在资源子树渲染期间登记 `clipStack` 并 defer 清理；Filter 在 `filter.go` 中登记 `budget.filterStack` 并 defer 清理。当前源码未发现这两类作用域完全漏登记的问题。
+- 两者都依赖 `activeSVGReferenceDepth` 汇总各类型引用层数。Mask 之前未登记活动作用域，会使跨类型组合深度少算；因此先验证 `7ce4e4e` 的 Mask 修复，再决定是否需要 ClipPath/Filter 后续改动。
+- 精确 HEAD `41f0a30f34eddd676a4b82e8cb8d2c8d247af92a` 的 Run #18403（ID `50621391242`）仍为 pending，Jobs 为空；没有可用 Test/Vet 结果。当前环境无法通过 DNS 克隆仓库，未完成本地测试。
+- **状态：审计完成，验证阻塞；P0 未关闭，SVG 协议覆盖率不得标记为 100%。**
