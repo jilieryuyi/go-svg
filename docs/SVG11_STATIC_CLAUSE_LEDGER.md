@@ -5366,3 +5366,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - SVG 2 §14.2.3.2 instead permits the focal circle/cone and leaves regions outside it untouched. SVG 2 also says fully overlapping start/end circles produce no gradient; SVG 1.1 §13.2.3 says a zero-radius radial gradient paints the last stop.
 - This is an edition-dispatch gap, not a missing isolated test. Do not count the shared implementation as full coverage for both editions until an explicit compatibility profile is defined and paired tests are added.
 - Status: **open / authored implementation not yet verified**. See ROADMAP L2329.
+
+
+## Edition compatibility policy — radial-gradient focal point (2026-12-20)
+
+- SVG 1.1 Second Edition §13.2.3 mandates relocating `(fx, fy)` to the intersection of the center-to-focus ray and the outer circle whenever the focus lies outside that circle.
+- SVG 2 §14.2.3.2 intentionally changes this behavior: an external start circle may form a cone; outside-cone areas remain transparent black. This is not an accidental implementation variation.
+- The public `svg2image.Options` API currently exposes no edition/profile selector, while README documents SVG 2 `fr`. Therefore the renderer cannot currently offer a caller-selectable SVG 1.1 contract for this changed rule.
+- Coverage status: **SVG 1.1 focal relocation remains open**. Do not mark complete based on SVG 2 behavior or by changing default behavior without an explicit compatibility policy.
+- Planned acceptance: add a backward-compatible edition selector (current default preserved), route the selected profile through radial paint sampling, and assert paired SVG 1.1/SVG 2 output using public Render tests in `gradient_test.go`. See ROADMAP L2330.
+- Normative references: https://www.w3.org/TR/SVG11/painting.html#RadialGradients and https://www.w3.org/TR/SVG2/pservers.html#RadialGradients.
