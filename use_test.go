@@ -4994,7 +4994,7 @@ func TestNestedUsePercentageDimensionsFollowContainingViewport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parseSVG(): %v", err)
 	}
-	target := root.children[1].children[0]
+	target := root.children[0].children[0]
 	nestedUse := root.children[2].children[0]
 	rootUse := root.children[3]
 	ids := map[string]*svgNode{"nested-percentage-target": target}
