@@ -2313,7 +2313,7 @@ func buildForeignLayoutTree(root *svgNode) (*foreignLayoutNode, error) {
 			return nil, fmt.Errorf("%w: foreignObject namespace %q", ErrUnsupportedElement, node.namespaceURI)
 		}
 		if node.name == "" { return nil, errors.New("empty XHTML element name") }
-		tag := strings.ToLower(node.name)
+		tag := strings.ToLower(strings.TrimPrefix(node.name, "{"+node.namespaceURI+"}"))
 		if foreignUnsupportedElements[tag] {
 			return nil, fmt.Errorf("%w: XHTML element %s inside foreignObject", ErrUnsupportedElement, tag)
 		}
