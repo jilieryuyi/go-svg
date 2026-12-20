@@ -572,3 +572,14 @@
 - 本轮没有新增协议实现，也没有把源代码或测试数量折算为覆盖率。当前优先级保持 P0：等待并读取 #18377 的完整 Test/Vet 结果，再检查当前精确 HEAD #18388；针对可复现失败逐项修复，避免在验证门未闭合时继续叠加 Pattern、Filter、Viewport 等新范围。
 - 继续复用现有模块测试文件；仅当新的测试域具有独立依赖/运行方式时才允许新增文件。
 - **状态：P0 阻塞；SVG 1.1 / SVG 2 协议覆盖率不更新。**
+
+
+## L2398 — Run #18377 / #18389 失败诊断与 P0 阻塞更新（2026-12-20）
+
+- 精确复核：Run #18377（ID `50617203770`，代码 HEAD `f31330c5fb6bf8b079c267a4045058eb53f79de7`）已结束为 `failure`；Test job 执行失败，Vet 步骤成功。已下载并检查 `go-ci-diagnostics`，测试在 10 分钟后触发 timeout。
+- Run #18388（ID `50617992777`，HEAD `5d4d2681fb7e7e021279f297e8dbb3bb530c451c`）实际结论为 `cancelled`，Jobs 为空；先前记录的 pending 已过期，不能作为当前状态。
+- 最新文档提交 HEAD `aeb9e011365b01a6ce0ddf601341917b8e226916` 对应 Run #18389（ID `50618238025`），Test job 再次失败、Vet 成功。该提交只修改文档，代码基线仍是 `5d4d2681fb7e7e021279f297e8dbb3bb530c451c`，因此 #18389 是对当前代码的有效复验，不是新代码验证。
+- #18389 的主要失败簇：nested SVG / `<use>` viewport 尺寸与 preserveAspectRatio/overflow 几何；CSS transform cascade、transform-origin/transform-box 与 SVG transform 单位/语法；ClipPath/Mask 变换与裁剪边界；SVG 1.1 `clip:auto`；foreignObject/XHTML namespace、ordered mixed content、layout/clip/font-provider fail-closed 行为；跨引用类型深度限制。测试最终在 `TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary` 附近超时。
+- #18377 还明确复现 CSS `rotate(...deg)` 被错误解析为 invalid number separator；foreignObject layout source identity / paint order / nested SVG delegation 以及错误回滚断言也失败。不能把所有失败简单归因于一个 parser 问题，必须按模块逐项缩小。
+- **当前状态：P0 = Test FAIL / Vet PASS / Actions FAIL；SVG 1.1 与 SVG 2 已验证覆盖率不增加。** 本轮没有修改生产代码，也不以失败的旧日志推断当前代码中每个问题仍然存在。
+- 下一步顺序：先把超时引用链用例改成有界、快速的边界验证并定位共享深度计数；然后按既有 `engine_viewport_test.go` 分组修复 viewport/use/preserveAspectRatio 与 CSS transform；再处理 ClipPath/Mask 与 foreignObject 的可复现问题。每批修复后只以最新精确 HEAD 的 CI 日志决定下一批；继续复用现有测试文件，不拆成大量新文件。独立渲染器对照仍是最终验收门槛。
