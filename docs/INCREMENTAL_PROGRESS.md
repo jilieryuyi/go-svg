@@ -234,3 +234,10 @@
 - Updated the existing Pattern test matrix: invalid alignment/mode tokens and legacy `defer` values expect fallback to the initial transform rather than transform rejection.
 - Commit: `ae7837aa`.
 - No production change; no new test file. Formatting, focused/full tests, Vet, and CI remain unverified.
+
+
+## L2344 — Pattern viewBox non-finite input tests (2026-12-20)
+
+- Strengthened the existing non-finite transform regression: NaN, ±Inf spellings, and derived-scale overflow must all be rejected.
+- Commit: `f172941b`.
+- Test-only change in `pattern_test.go`; formatting, focused/full tests, Vet, and CI unverified.
