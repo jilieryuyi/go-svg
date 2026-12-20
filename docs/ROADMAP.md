@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新修复等待 CI**：Run #18329（ID `50612444239`，提交 `9b4d47bcffb6d6fafe80438a80c608586d9c09c1`）仍因 baseline 注释、1 处 helper 调用和 turbulence 测试常量转换编译失败。已在 `033812be6fc4a3ffa4b55fc8426acf74215610da` 修复这些诊断项；Run #18331（ID `50612600929`）正在该精确代码提交上执行，Test in_progress，Vet pending。
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新修复待 CI**：Run #18342（ID `50613603564`，精确 HEAD `04e6b90de00a284c8d961a0dc84ee6527bc55548`）Test 正在执行、Vet pending。Run #18339–#18341 先后暴露 Image fixture 动态字符串常量、Marker 测试过期的 Render 类型断言、marker 属性拼接变量及 `Color.RGBA()` 四返回值使用错误；已在 `5e16dd0`、`9f36e0e`、`04e6b90` 修复。不得将此前失败或当前 in_progress 视为通过。
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -668,3 +668,12 @@
 - 已在 `filter_test.go` 统一修复：拆开注释与 baseline 声明；为该测试调用补充 viewport default region；以 `int(math.Floor(value+0.5))` 进行最近整数周期取整。
 - 提交：`033812be6fc4a3ffa4b55fc8426acf74215610da`。
 - Run #18331（ID `50612600929`）对应上述精确源码提交；本次记录时 `Test` 正在执行，`Vet` 尚 pending。**不得据此宣称 P0 通过。**
+
+
+## L2390 — 修复 Run #18339–#18341 暴露的 Image / Marker 测试编译错误（2026-12-20）
+
+- Run #18339（ID `50613335126`）的诊断 artifact 显示：`image_element_test.go` 五处把含动态 `href` 拼接的 SVG 字符串声明为 `const`；`marker_test.go` 仍有对 `Render` 返回值 `*image.RGBA` 的类型断言、未定义的 `markerAttribute`，以及把 `Color.RGBA()` 的四返回值当作结构体字段读取。
+- 已修复 Image 测试中的动态 fixture 声明；修复 Marker 测试以直接使用 `Render` 返回值，并以 `markerProperty="url(#m)"` 构造 marker 属性。
+- Run #18340（ID `50613494868`）进一步确认 Marker 测试剩余错误；Run #18341（ID `50613502158`）对应 Marker 属性修复前的提交，诊断仍显示 `Color.RGBA()` 用法错误。已改为通过 `color.RGBAModel.Convert(...).(color.RGBA)` 读取 alpha。
+- 提交：`5e16dd0b18e009f653f5296b8a7405900cdc0fb9`、`9f36e0e50962eebb8f54c8807b6539797875cf26`、`04e6b90de00a284c8d961a0dc84ee6527bc55548`。
+- 最新精确 HEAD 的 Run #18342（ID `50613603564`）已启动；本记录时 Test in_progress、Vet pending。**P0 仍未通过，不得推进已验证覆盖率。** 下一步以 Run #18342 的完整诊断为准继续处理。
