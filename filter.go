@@ -3468,8 +3468,17 @@ func renderTurbulence(dst *image.RGBA, cfg turbulenceConfig) {
 	}
 }
 
+func trimConvolveSVGWhitespace(raw string) string {
+	start := skipSVGWhitespace(raw, 0)
+	end := len(raw)
+	for end > start && isSVGWhitespaceByte(raw[end-1]) {
+		end--
+	}
+	return raw[start:end]
+}
+
 func parseConvolveMatrixNumber(raw string, fallback float64) (float64, error) {
-	raw = strings.TrimSpace(raw)
+	raw = trimConvolveSVGWhitespace(raw)
 	if raw == "" {
 		return fallback, nil
 	}
@@ -3491,7 +3500,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	parseOrder := func() (int, int, error) {
 		raw, specified := node.attrs["order"]
 		if !specified { return 3, 3, nil }
-		raw = strings.TrimSpace(raw)
+		raw = trimConvolveSVGWhitespace(raw)
 		if raw == "" { return 0, 0, fmt.Errorf("invalid empty SVG feConvolveMatrix order") }
 		invalid := func() (int, int, error) {
 			return 0, 0, fmt.Errorf("invalid SVG feConvolveMatrix order")
@@ -3549,7 +3558,7 @@ func parseConvolveMatrix(node *svgNode) ([]float64, int, int, float64, float64, 
 	}
 	columns,rows,err:=parseOrder();if err!=nil{return nil,0,0,0,0,0,0,"",false,err}
 	if columns*rows>81{return nil,0,0,0,0,0,0,"",false,fmt.Errorf("SVG feConvolveMatrix kernel exceeds limit")}
-	raw := strings.TrimSpace(node.attrs["kernelMatrix"])
+	raw := trimConvolveSVGWhitespace(node.attrs["kernelMatrix"])
 	if raw == "" {
 		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix requires kernelMatrix")
 	}
