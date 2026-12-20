@@ -9885,8 +9885,11 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 		if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
 			svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) ||
 			svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) {
-			href := strings.TrimSpace(n.attrs["href"])
-			if href == "" { href = strings.TrimSpace(n.attrs["xlink:href"]) }
+			href, hasHref := n.attrs["href"]
+			if !hasHref {
+				href = n.attrs["xlink:href"]
+			}
+			href = strings.TrimSpace(href)
 			if href != "" {
 				imageBudget := budget
 				if imageBudget == nil { imageBudget = &temporarySurfaceBudget{} }
@@ -9906,7 +9909,7 @@ func nodeGeometryBoundsWithViewport(n *svgNode, ids map[string]*svgNode, useStac
 			if svgImageDimensionIsAuto(svgGeometryProperty(n, "width")) || svgImageDimensionIsAuto(svgGeometryProperty(n, "height")) ||
 				svgDimensionIsNegative(svgGeometryProperty(n, "width"), viewportWidth, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) ||
 				svgDimensionIsNegative(svgGeometryProperty(n, "height"), viewportHeight, shapeStyle.fontSize, rootFontSize,shapeStyle.xHeight) {
-				if strings.TrimSpace(n.attrs["href"]) == "" && strings.TrimSpace(n.attrs["xlink:href"]) == "" { return floatBounds{}, nil }
+				if href == "" { return floatBounds{}, nil }
 			}
 			return floatBounds{}, sizeErr
 		}
