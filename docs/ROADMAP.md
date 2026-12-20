@@ -312,3 +312,10 @@
 - Corrected the existing grammar matrix, which incorrectly expected the transform call to fail for unknown alignment, unknown mode, and case-mismatched keywords. Renamed legacy `defer` cases to explicitly assert fallback semantics.
 - No production change and no new test file. This is a test expectation correction; no coverage percentage increase.
 - Status: committed on `main`; gofmt, focused/full tests, Vet, and exact-HEAD CI pending.
+
+
+## L2344 — Strengthen Pattern viewBox non-finite numeric regressions (2026-12-20)
+
+- Expanded the existing Pattern viewBox transform test to reject `NaN`, positive/negative infinity spellings, and a finite lexical input whose derived scale overflows to infinity.
+- Replaced the previous weak conditional assertion (which could pass if an invalid transform was returned finite) with an explicit rejection assertion for every case.
+- No production change and no new test file. Test execution, gofmt, Vet, and exact-HEAD CI remain pending; no coverage percentage increase until verified.
