@@ -10609,7 +10609,10 @@ func svgClipPathChildIsGeometry(n *svgNode) bool {
 		return false
 	}
 	switch n.name {
-	case "path", "text", "rect", "circle", "ellipse", "line", "polygon", "polyline":
+	case "path", "text", "rect", "circle", "ellipse", "line", "polygon", "polyline", "g":
+		// SVG 2 permits container graphics elements in a clipPath subtree.
+		// Rendering the group preserves inherited clip-rule, transforms, and
+		// nested clip-path composition for its descendant geometry.
 		return true
 	case "use":
 		return true
