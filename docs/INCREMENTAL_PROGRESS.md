@@ -4071,3 +4071,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Source audit confirms the preflight and execution paths both currently choose `over` when the operator attribute is absent; an explicitly present empty value remains rejected.
 - **Status:** test authored and committed; not executed because the current GitHub Actions run remains queued with no jobs. No acceptance or coverage percentage change.
 - **Next:** once CI obtains a runner, inspect Test/Vet output; then continue feComposite normative review for all Porter–Duff operators, arithmetic component bounds, input ordering, color space, and primitive subregions.
+
+## 2026-12-20 — feComposite matrix audit
+
+- Audited the current `feComposite` dispatch and the existing grouped tests. The repository already has broad pixel-level coverage for Porter–Duff operators, overlap/disjoint regions, omitted inputs, arithmetic coefficients, and linearRGB/sRGB behavior.
+- Avoided adding duplicate cases. Recorded the source-level audit and validation gaps in `docs/SVG11_STATIC_CLAUSE_LEDGER.md` (L2264).
+- Latest visible Actions run #17983 is pending; no runner logs are available. The omitted-operator regression and all existing tests remain unverified on this exact main head.
+- **Progress:** source/test inventory audit completed; runtime, Vet, and independent-renderer comparison pending. No global coverage percentage change.
+- **Next:** obtain a runnable CI baseline, then run the existing `feComposite` public pixel matrix against an independent SVG renderer and investigate only reproducible discrepancies.
