@@ -12630,3 +12630,13 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 **Progress:** source audit and fix authoring 100%; regression authoring 100%; gofmt/compile/runtime 0%; focused/full tests/vet/race 0%; reference-renderer comparison 0%; protocol acceptance 0%. Fix commit: d2229d3; test commits: ce2f381, c9ba3ec. These are not validated until an exact-head CI job runs.
 
 **Next:** obtain a runner-backed exact-head CI result. Fix the first reproducible failure before further expanding the convolve transform matrix. Keep all related filter tests in filter_test.go.
+
+
+## L2279 — feDisplacementMap clause audit (2026-12-20)
+
+- Audited the execution path, parser defaults, transform composition, color-space handling, input-region propagation, and existing grouped tests for SVG 1.1 Second Edition §15.15 / corresponding Filter Effects displacement-map requirements.
+- Source behavior: scale is expressed in primitiveUnits; x/y selectors default to alpha; map channels are unpremultiplied before displacement calculation; the source image remains in its existing color space; color-interpolation-filters is applied only to in2; displacement vectors are transformed without applying affine translation; output sampling uses premultiplied source pixels with bilinear interpolation.
+- Existing filter_test.go coverage includes selector validation, alpha and RGB selectors, transparent map pixels, partial-alpha map unpremultiplication, fractional source sampling, affine scale/shear/rotation/reflection, target transform composition, map/source subregion boundaries, viewport crop equivalence, LinearRGB map-only conversion, and allocation rollback.
+- No new production defect was confirmed in this source-level pass. Status: implemented with broad authored regression coverage, but **unverified** because focused/full Go tests, vet/race, and independent renderer comparison have not run successfully. Do not count as accepted or increase verified coverage.
+- CI run #18049 (ID 50578016211) remains pending with zero jobs; previous runs #18043–#18048 were cancelled before execution. This is runner scheduling blockage, not a code failure or pass.
+- Next workstream: clause-audit feConvolveMatrix, especially kernelUnitLength under affine transforms, edgeMode sampling, preserveAlpha, bias/divisor ordering, and combined filterRes behavior. Keep related cases in filter_test.go.
