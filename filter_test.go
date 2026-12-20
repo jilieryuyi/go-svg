@@ -55918,3 +55918,43 @@ func TestConvolveMatrixKernelUnitLengthLatticeEdgeModes(t *testing.T) {
 		})
 	}
 }
+
+// L2290: explicit KUL lattice execution must preserve feConvolveMatrix
+// color-interpolation-filters behavior for both linearRGB and sRGB.
+func TestConvolveMatrixKernelUnitLengthPreservesColorInterpolation(t *testing.T) {
+	render := func(colorSpace, kernelUnitLength string) []byte {
+		t.Helper()
+		unit := ""
+		if kernelUnitLength != "" {
+			unit = ` kernelUnitLength="` + kernelUnitLength + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="1">
+			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="2" height="1"
+				primitiveUnits="userSpaceOnUse" color-interpolation-filters="` + colorSpace + `">
+				<feConvolveMatrix order="2 1" kernelMatrix="0.5 0.5" targetX="0" targetY="0"
+					edgeMode="duplicate"` + unit + `/>
+			</filter></defs>
+			<g filter="url(#f)">
+				<rect x="0" y="0" width="1" height="1" fill="black"/>
+				<rect x="1" y="0" width="1" height="1" fill="white"/>
+			</g>
+		</svg>`)
+		img, err := Render(source, Options{Width: 2, Height: 1})
+		if err != nil {
+			t.Fatalf("Render(color-interpolation-filters=%q, kernelUnitLength=%q): %v", colorSpace, kernelUnitLength, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	for _, colorSpace := range []string{"linearRGB", "sRGB"} {
+		t.Run(colorSpace, func(t *testing.T) {
+			implicit := render(colorSpace, "")
+			explicit := render(colorSpace, "1")
+			if !bytes.Equal(implicit, explicit) {
+				t.Fatalf("explicit KUL changed %s convolution color interpolation", colorSpace)
+			}
+		})
+	}
+	if linear, srgb := render("linearRGB", "1"), render("sRGB", "1"); bytes.Equal(linear, srgb) {
+		t.Fatal("linearRGB and sRGB KUL convolution fixtures must produce different output")
+	}
+}
