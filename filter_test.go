@@ -38607,7 +38607,7 @@ func TestConvolveSampleRGBAMirrorFractionalAndOnePixelBounds(t *testing.T) {
 }
 
 func TestSVGFilterConvolveMatrixMirrorEdgeModeRenders(t *testing.T) {
-	source := []byte(\`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
 		<defs><filter id="mirror" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="1" color-interpolation-filters="sRGB">
 			<feConvolveMatrix order="3 1" kernelMatrix="0 0 1" targetX="0" targetY="0" edgeMode="mirror"/>
 		</filter></defs>
@@ -38616,7 +38616,7 @@ func TestSVGFilterConvolveMatrixMirrorEdgeModeRenders(t *testing.T) {
 			<rect x="1" y="0" width="1" height="1" fill="#141414"/>
 			<rect x="2" y="0" width="1" height="1" fill="#1e1e1e"/>
 		</g>
-	</svg>\`)
+	</svg>`)
 	img, err := Render(source, Options{Width: 3, Height: 1})
 	if err != nil {
 		t.Fatalf("Render(edgeMode=mirror): %v", err)

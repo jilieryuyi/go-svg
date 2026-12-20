@@ -2681,7 +2681,13 @@ func drawFilterRaster(dst *image.RGBA, src image.Image, region image.Rectangle, 
 		cy := float64(y) + 0.5
 		if cy < top || cy >= contentBottom { continue }
 		sy := bounds.Min.Y + int((cy-top)/scaleY)
-		if sy < bounds.Min.Y { sy = bounds.Min.Y }; if sy >= bounds.Max.Y { sy = bounds.Max.Y-1 }		for x := region.Min.X; x < region.Max.X; x++ {
+		if sy < bounds.Min.Y {
+			sy = bounds.Min.Y
+		}
+		if sy >= bounds.Max.Y {
+			sy = bounds.Max.Y - 1
+		}
+		for x := region.Min.X; x < region.Max.X; x++ {
 			cx := float64(x) + 0.5
 			if cx < left || cx >= contentRight { continue }
 			sx := bounds.Min.X + int((cx-left)/scaleX)
