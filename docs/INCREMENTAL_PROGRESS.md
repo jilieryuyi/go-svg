@@ -381,3 +381,11 @@
 - `parseConvolveMatrix` now accepts mirror in the SVG 2 profile and rejects it in the SVG 1.1 profile; the existing implementation's edge-inclusive reflection behavior is retained.
 - Reworked the grouped parser regression to assert both edition outcomes and corrected the implementation comment to distinguish published Recommendation text from the live draft.
 - This is a profile-aware implementation choice, not a claim that mirror is part of SVG 1.1. Tests and vet remain unexecuted; no coverage percentage advanced.
+
+## P0 — Exact-HEAD CI compile failures triaged (2026-12-20)
+
+- Inspected the full job log for Actions Run #18286 / ID `50603594727` at exact HEAD `0e2deeaf732f803909bde83734d61f65443c2ac5`. Checkout and Go 1.23.0 setup succeeded; the test job executed and failed compiling the root test package.
+- First diagnostics: `background_test.go` int64/int mismatch (L12196), assignment arity mismatch (L14252), unused local (L14904); `clip_test.go` wrong comparison type (L1220); `color_test.go` stale `cssSpecificity` result arity (L1125) and missing `matchCSSCompound` helper (L1486, L1616-L1617); `engine_viewport_test.go` stale nested viewport helper call signatures (L876, L880). The compiler truncated the diagnostic list after additional errors.
+- `go vet ./...` exits on the same compile failure and provides no separate vet finding.
+- Status: P0 remains blocked; no code repair or passing validation is claimed in this checkpoint. Next action is repair the test compile errors in their existing module files, rerun Actions on the new exact main HEAD, and continue iteratively until `go test ./...` and `go vet ./...` pass.
+- No SVG protocol coverage percentage advanced; the L2361-L2365 Filter Effects work remains authored/unverified.
