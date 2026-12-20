@@ -219,3 +219,11 @@
 - Updated the existing grouped test matrix and added transform equivalence checks for invalid-value fallback and `none meet/slice`.
 - Commits: `ddb6551a` (implementation), `aad6c7c4` (tests).
 - **Status:** authored and committed on `main`; formatting, compilation, focused/full tests, Vet, and exact-HEAD CI unverified. Coverage percentage unchanged.
+
+
+## L2342 — Pattern viewBox whitespace test consistency (2026-12-20)
+
+- Removed NBSP-containing inputs from the valid comma/whitespace list while retaining them in malformed-input cases.
+- This resolves contradictory expectations without changing production parsing behavior or adding test files.
+- Commit: 22cf63bb.
+- Status: committed on main; gofmt, focused/full tests, Vet, and exact-HEAD CI unverified.
