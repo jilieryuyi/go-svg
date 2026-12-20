@@ -12567,3 +12567,10 @@ Added a public-render regression for a half-opacity fractional map producer. It 
 The regression set now covers each selected channel independently with partial-alpha map pixels and verifies the public default selector against explicit Alpha. The fixture keeps multiple source rows identical to isolate horizontal sampling from vertical displacement.
 
 Verification remains pending: formatting, compile, focused test, full suite, and independent browser/reference-renderer comparison. The current CI failure is confirmed to be a CLI module-path mismatch before package tests execute.
+
+
+## L2270 — feConvolveMatrix enum whitespace grammar
+
+Updated the existing `filter.go` parser to apply SVG XML whitespace trimming consistently to `edgeMode` and `preserveAlpha`, and extended the existing grouped `filter_test.go` parser matrix to reject NBSP while accepting XML whitespace. No new test file was introduced.
+
+**Progress:** source correction 100%; regression authoring 100%; gofmt/compile/runtime 0%; independent renderer comparison 0%; acceptance 0%. Runtime-unverified. Next audit `order` and `kernelMatrix` token boundaries, then `kernelUnitLength` parsing.
