@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 最新 CI 排队**：Run #18357（ID `50614470838`，HEAD `0bff5a6a28f29f447bff263648993e384a1aa4b7`）失败，进一步暴露 Pattern cache 测试的 int/int64 比较、变量声明顺序、残留 releases 字段引用、缺少 reflect import，以及 Rounded Rect 测试缺少 bytes import。已在 `f2207f6`、`a9c9ea6` 修复。Run #18360（ID `50614761839`）对应最新代码提交，当前 pending，尚无 Test/Vet 结果。
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：截至 2026-12-20，main HEAD `5d4d2681fb7e7e021279f297e8dbb3bb530c451c` 对应 Run #18388（ID `50617992777`）仍为 pending 且 Jobs 为空；不得视为通过。Run #18376（ID `50616998461`，HEAD `198ed6537de9b0f23ec8213599430f9678355578`）已执行但 `go test ./...` 失败、`go vet ./...` 成功，暴露 viewport/use 几何边界、CSS transform `rotate(...deg)` 解析、clip:auto 像素预期，以及 foreignObject 有序内容/XHTML 布局与空节点 panic 等回归。其后 `f31330c` 修正 XHTML local-name 处理，Run #18377（HEAD `f31330c5fb6bf8b079c267a4045058eb53f79de7`）最近检查仍在 Test 阶段运行；Run #18378–#18386 多个中间 push run 被取消，不能计为通过。必须先取得 #18377 结果，再验证当前精确 HEAD #18388；若失败，按日志修复，不扩展新协议范围。
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -735,3 +735,12 @@
 - 已修复：移动 cache 获取位置；增加 `patternContextReleaseCount` 测试辅助函数，遍历 entry.release；补齐 imports 和数值类型转换。测试仍集中在既有文件。
 - 提交：`f2207f69555c87a28864f9d9b885b16082a33e8a`、`a9c9ea67849a79f73f432af1201160fca1604946`。
 - Run #18360（ID `50614761839`）已为最新 HEAD 创建，目前 pending。**P0 未通过，等待精确 HEAD 的 Test/Vet 结果。**
+
+## L2397 — 更新精确 HEAD 的 CI 基线并冻结功能扩张（2026-12-20）
+
+- 当前 `main` HEAD：`5d4d2681fb7e7e021279f297e8dbb3bb530c451c`；对应 GitHub Actions Run #18388（ID `50617992777`），状态 `pending`，Jobs 为空。该状态仅表示排队/尚未分配任务，不是通过。
+- Run #18376（ID `50616998461`，HEAD `198ed6537de9b0f23ec8213599430f9678355578`）已执行：`go test ./...` 失败，`go vet ./...` 成功。测试失败集中在 nested SVG / use viewport bounds 与百分比几何、CSS transform 的 `rotate(...deg)` 解析、`clip:auto` 的像素断言，以及 foreignObject 有序混合内容、XHTML layout tree 和空 children panic。
+- 后续已出现对应修订：`f31330c` 修正 foreignObject XHTML local-name；Run #18377（ID `50617203770`，HEAD `f31330c5fb6bf8b079c267a4045058eb53f79de7`）最近查询仍在 Test 阶段运行，暂时没有可下载日志。随后 #18378–#18386 的中间 push runs 多数被取消；取消不等于成功。
+- 本轮没有新增协议实现，也没有把源代码或测试数量折算为覆盖率。当前优先级保持 P0：等待并读取 #18377 的完整 Test/Vet 结果，再检查当前精确 HEAD #18388；针对可复现失败逐项修复，避免在验证门未闭合时继续叠加 Pattern、Filter、Viewport 等新范围。
+- 继续复用现有模块测试文件；仅当新的测试域具有独立依赖/运行方式时才允许新增文件。
+- **状态：P0 阻塞；SVG 1.1 / SVG 2 协议覆盖率不更新。**

@@ -563,3 +563,12 @@
 
 - Fixed Run #18325 compile blockers: render helper return contract, RGBA Set API, node-aware URI fragment helper calls/return values, and string replacement API.
 - Kept all related tests in `filter_test.go`; production code unchanged. Awaiting exact-head CI.
+
+## L2397 — 更新精确 HEAD 的 CI 基线并冻结功能扩张（2026-12-20）
+
+- 当前 `main` HEAD：`5d4d2681fb7e7e021279f297e8dbb3bb530c451c`；对应 GitHub Actions Run #18388（ID `50617992777`），状态 `pending`，Jobs 为空。该状态仅表示排队/尚未分配任务，不是通过。
+- Run #18376（ID `50616998461`，HEAD `198ed6537de9b0f23ec8213599430f9678355578`）已执行：`go test ./...` 失败，`go vet ./...` 成功。测试失败集中在 nested SVG / use viewport bounds 与百分比几何、CSS transform 的 `rotate(...deg)` 解析、`clip:auto` 的像素断言，以及 foreignObject 有序混合内容、XHTML layout tree 和空 children panic。
+- 后续已出现对应修订：`f31330c` 修正 foreignObject XHTML local-name；Run #18377（ID `50617203770`，HEAD `f31330c5fb6bf8b079c267a4045058eb53f79de7`）最近查询仍在 Test 阶段运行，暂时没有可下载日志。随后 #18378–#18386 的中间 push runs 多数被取消；取消不等于成功。
+- 本轮没有新增协议实现，也没有把源代码或测试数量折算为覆盖率。当前优先级保持 P0：等待并读取 #18377 的完整 Test/Vet 结果，再检查当前精确 HEAD #18388；针对可复现失败逐项修复，避免在验证门未闭合时继续叠加 Pattern、Filter、Viewport 等新范围。
+- 继续复用现有模块测试文件；仅当新的测试域具有独立依赖/运行方式时才允许新增文件。
+- **状态：P0 阻塞；SVG 1.1 / SVG 2 协议覆盖率不更新。**
