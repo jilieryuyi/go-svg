@@ -4257,3 +4257,14 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - **Status:** test and inventory updates authored; gofmt, compile, focused/full tests, vet, race, and independent-renderer comparison remain unverified. No conformance percentage or accepted-clause count changes.
 - **CI:** previous exact-head run #18091 remains pending with no jobs exposed. This grouped update is intended to be the next single validation head; inspect its Test/Vet jobs before further commits.
 - Next: obtain runner-backed results, then compare fractional affine edge behavior with an independent renderer and complete the remaining order/kernel/divisor/bias cross-product.
+
+
+## L2293 — Correct feConvolveMatrix edgeMode vocabulary to the normative set (2026-12-20)
+
+- Rechecked W3C SVG 1.1 and Filter Effects Module Level 1: `feConvolveMatrix edgeMode` is exactly `duplicate | wrap | none`; `mirror` is not a permitted value. Sources: https://www.w3.org/TR/2011/WD-SVG11-20110512/ and https://www.w3.org/TR/filter-effects-1/#element-attrdef-feconvolvematrix-edgemode.
+- Removed `mirror` from feConvolveMatrix parsing and convolution sampling paths. Kept the shared edge-inclusive reflection helper for feGaussianBlur's separate implementation path; it is not accepted as feConvolveMatrix syntax.
+- Replaced prior tests that incorrectly accepted/rendered `edgeMode="mirror"` with parser-level and public Render rejection regressions. Removed mirror-only convolution unit cases and the mirror row from KUL lattice coverage; normative duplicate/wrap/none cases remain.
+- Updated the Filter Effects gap matrix to list only normative values and explicitly track invalid mirror rejection.
+- **Status:** source/docs authored; gofmt, compile, focused/full tests, vet, race, and browser/reference-renderer comparison remain unverified. No verified conformance percentage change.
+- **CI:** previous latest-head run #18092 remained pending with no jobs exposed; check the exact new-head run before further changes.
+- Next: obtain runner-backed results, then test KUL affine edge rounding and the normative three edge modes against a browser/reference renderer.
