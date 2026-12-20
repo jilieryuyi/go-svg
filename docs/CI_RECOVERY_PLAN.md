@@ -174,3 +174,14 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - The first failure cluster is concentrated in BackgroundAlpha/BackgroundImage and Filter allocation/snapshot behavior; subsequent clusters include nested feImage/Pattern, ClipPath, Marker, geometry, and Use/viewport behavior. Exact representative diagnostics are recorded in the evidence snapshot above.
 - No production change is made from symptoms alone. Next work is a focused reproduction of the first BackgroundAlpha budget failure, then a verified implementation fix and same-file regression test; unrelated module failures remain separately tracked.
 - SVG protocol coverage and acceptance percentages remain unchanged until exact-head CI and interoperability evidence pass.
+
+
+## 2026-12-21 — Exact-main Run #18582 result and refreshed baseline
+
+- Current inspected branch: `main` only; exact HEAD `d11e20351a79dcdb0d6bed3ffc4ae32c0a849cfd`.
+- Latest exact-head push run: #18582 (ID `50662984723`), conclusion **failure**. Job `test`: `go test ./...` failed; the subsequent `go vet ./...` step passed. The diagnostics artifact was uploaded (ID `17381615361`).
+- The Test log contains 3,570 `--- FAIL:` records, including nested subtests. Do not treat this as a count of unique defects or protocol clauses.
+- First failures are in the BackgroundAlpha/Filter group: later primitive allocation unexpectedly succeeds, BackgroundAlpha composites produce zero alpha, failed Filter retries do not publish output, and backdrop region/compositing assertions fail. Further failures span nested `feImage`/Pattern scope ownership, ClipPath, Marker, geometry and Use/viewport behavior. These are separate observed symptoms; no shared root cause is assumed.
+- Latest source commit `d11e203` changes the dependency graph's omitted `in2` handling to SourceGraphic for `feBlend`, `feComposite` and `feDisplacementMap`. Run #18582 tests that exact SHA and remains red, so this source change is not validated.
+- **Updated gate:** CI-0 complete; CI-1 remains in progress/blocked (no green full-suite baseline); CI-3 Background/Filter and other module clusters remain open. Continue development on `main`; do not wait for CI to become green before investigating the next isolated defect, but do require focused and exact-head evidence before marking a fix accepted.
+- **Next:** trace `TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure` from the dependency/liveness graph through `applySVGFilter` input lookup and invocation-owned surface allocation. Keep regressions in `background_test.go`; preserve pixel assertions and budget semantics. After a demonstrated fix, run focused tests, full `go test ./...`, and `go vet ./...`, then refresh this evidence snapshot.
