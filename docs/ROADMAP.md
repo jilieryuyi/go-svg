@@ -1046,3 +1046,11 @@
 - Representative assertions include TestComposedAffineNestedSVGRegionScopesBackgroundAlpha leaking alpha outside its transformed region; TestAccumulateNestedGroupChildFilterSeesEarlierSiblingBackdrop producing a different pixel result from the explicit-opacity reference; TestUseNestedSVGViewportOverflowDefaultAndCSSOverrides not painting expected visible overflow; and TestParseSVGRejectsInvalidEntityAndCharacterReferences accepting &#xD800;.
 - These observations identify triage targets, not proven common root causes. No broad code change was made from the log alone; avoid speculative changes to complex rendering scopes. The next code pass should reproduce one smallest failing case, inspect its call path, and add/retain its regression in the existing module test file.
 - At inspection, Run #18511 (eddfece) remained in progress and Run #18513 for exact current HEAD 5348775 was pending with no jobs. Thus no exact-current-HEAD CI result exists yet. P0 stays **in progress / not passed**; protocol coverage percentages remain frozen.
+
+
+## L2437 — CSS clamp() viewport override parser fix (2026-12-20)
+
+- Run #18511 (commit eddfece) reproduced `TestUseViewportDimensionOverrideCSSMath/clamp`: valid `clamp(2px, 50%, 12px)` was rejected. Root cause was confirmed in `svgCSSMathParser.primary`: `readBound` returned `(value, ok, false)` while callers destructured `(value, hasBound, ok)`, so every ordinary clamp bound marked the parse invalid. Changed it to return `(value, true, ok)`; the `none` sentinel continues to return `(zero, false, true)`.
+- Added adjacent table cases in the existing `use_test.go` for ordinary clamp bounds, missing lower bound, missing upper bound, and both bounds `none`. No new test file.
+- Commits: `4b8cb56` implementation; `f6dabe0` regression coverage. CI for these commits is queued/pending at this checkpoint; do not mark the fix verified until the matching test job completes.
+- This is one isolated failure only. The broader BackgroundAlpha/BackgroundImage, ClipPath/viewport, nested Use and XML failure clusters remain open. P0 remains **in progress / not passed**; protocol coverage percentages remain unchanged.
