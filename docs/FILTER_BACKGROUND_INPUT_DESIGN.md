@@ -105,3 +105,9 @@ Run focused tests and go test ./... from a complete Go checkout after each incre
 BackgroundImage and BackgroundAlpha are independently materialized on first use. A BackgroundImage-only filter must not pay for an unused alpha raster; an Alpha-only filter must not pay for an unused full-color image raster. If both are requested, the later input is derived/materialized from the same pinned device-space backdrop snapshot. Both allocations are owned by the filter invocation and released on success or failure.
 
 The grouped regressions in `background_test.go` cover Alpha reuse, Image-only budget use, snapshot stability, allocation failure, and retry behavior. These tests remain unaccepted until the exact commit's CI executes successfully and the normative SVG clause audit is complete.
+
+## CI regression triage addendum (2026-12-21)
+
+Run #18572 (`667b9e8`) exposed distinct classes: stale temporary-pixel thresholds after lazy input materialization; fixtures whose later primitive did not consume the earlier result or whose invalid operation was not rejected; source paint/dependency setup yielding transparent SourceGraphic; premultiplied RGBA expectations; and independent nested feImage/Pattern, backdrop-isolation, Mask/ClipPath, and affine-region failures.
+
+Commit `25d7634` updates two late-failure cleanup fixtures so the later primitive consumes the prior named result, and the second path uses a mode explicitly rejected by the current feBlend validator. Exact-head run #18573 remains pending. This note records diagnosis, not acceptance; all affected normative clauses remain open until exact-head tests and clause-level evidence pass.
