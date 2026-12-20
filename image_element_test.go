@@ -10028,8 +10028,15 @@ func TestSVGImageAutoSizingHonorsPresentEmptyHref(t *testing.T) {
 	// The SVG 2 href attribute is authoritative by presence. A malformed
 	// legacy XLink value must not be decoded during intrinsic-size preflight.
 	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2" height="2"><image href="" xlink:href="data:image/png;base64,AA==" width="auto" height="2"/></svg>`)
-	_, err := Render(svg, Options{Width: 2, Height: 2})
-	if err == nil || !strings.Contains(err.Error(), "external SVG image references are not supported") {
-		t.Fatalf("present empty href must not decode or fall back to malformed xlink:href; Render() error = %v", err)
+	img, err := Render(svg, Options{Width: 2, Height: 2})
+	if err != nil {
+		t.Fatalf("present empty href must remain an empty image without decoding xlink:href; Render() error = %v", err)
+	}
+	for y := 0; y < img.Bounds().Dy(); y++ {
+		for x := 0; x < img.Bounds().Dx(); x++ {
+			if got := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA); got.A != 0 {
+				t.Fatalf("pixel (%d,%d) = %#v, want transparent; present empty href used xlink:href", x, y, got)
+			}
+		}
 	}
 }
