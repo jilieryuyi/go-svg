@@ -1212,7 +1212,7 @@ func TestNestedSVGOwnTransformComposesWithViewBoxSlice(t *testing.T) {
 }
 
 
-func TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignments(t *testing.T) {
+func TestNestedSVGViewportMatrixAllPreserveAspectRatioAlignmentsDirectMatrix(t *testing.T) {
 	alignments := []string{
 		"xMinYMin", "xMidYMin", "xMaxYMin",
 		"xMinYMid", "xMidYMid", "xMaxYMid",
