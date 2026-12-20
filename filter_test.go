@@ -40270,8 +40270,7 @@ func TestSVGFilterGaussianEdgeModesOnePixelAxisMatchSamplingAndBounds(t *testing
 			if err != nil || !supported || got != wantBounds {
 				t.Fatalf("%s reverse bound = %v supported=%v err=%v; want %v", mode, got, supported, err, wantBounds)
 			}
-		}
-		)
+		})
 	}
 }
 
@@ -42516,7 +42515,7 @@ func TestSVGFilterFeImageAnimationContentModel(t *testing.T) {
 	}
 }
 
-func TestSVGFilterFeImageRejectsUnsupportedAnimationChild(t *testing.T) {
+func TestSVGFilterFeImageDataURIRejectsUnsupportedAnimationChild(t *testing.T) {
 	var encoded bytes.Buffer
 	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
 		t.Fatalf("encode feImage fixture: %v", err)
