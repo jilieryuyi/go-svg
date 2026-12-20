@@ -1771,6 +1771,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if activeSVGReferenceDepth(useStack, clipStack, budget) >= maxSVGReferenceDepth {
 					return ErrDocumentTooComplex
 				}
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil {
+					return err
+				}
 				instance := target
 				if target.name == "symbol" {
 					// A symbol is a reusable template. feImage's use-like
