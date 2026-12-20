@@ -4063,3 +4063,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - The repository tree currently keeps tests grouped by feature (for example `image_element_test.go`, `xml_test.go`, `filter_test.go`); preserve this layout and add no new test files until the existing suite can execute.
 - **Status:** CI infrastructure/queue is blocking runtime evidence; this is not a source-level test failure. No pass/fail result, protocol clause acceptance, or coverage percentage is inferred.
 - **Next:** monitor the same run until the `test` job is assigned; then inspect step results and logs, fix only reproducible source/test failures, and run the full suite and Vet. After a green baseline, resume clause-by-clause Filter Effects and image-rendering verification with grouped regression tests and independent-renderer comparisons.
+
+## 2026-12-20 — feComposite default operator regression
+
+- Added a grouped regression to `filter_test.go` comparing an omitted `feComposite@operator` with explicit `operator="over"` using identical translucent SourceGraphic and backdrop inputs.
+- The test checks pixel-for-pixel equivalence across the full output surface; it complements existing tests for omitted arithmetic coefficients (k1–k4 default to zero) and omitted first-primitive `in2` (defaults to SourceGraphic).
+- Source audit confirms the preflight and execution paths both currently choose `over` when the operator attribute is absent; an explicitly present empty value remains rejected.
+- **Status:** test authored and committed; not executed because the current GitHub Actions run remains queued with no jobs. No acceptance or coverage percentage change.
+- **Next:** once CI obtains a runner, inspect Test/Vet output; then continue feComposite normative review for all Porter–Duff operators, arithmetic component bounds, input ordering, color space, and primitive subregions.
