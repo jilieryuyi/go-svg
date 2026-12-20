@@ -4087,3 +4087,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Existing primitive-region/input-dependency tests are already extensive; no duplicate test or new file was added.
 - Latest known Actions run #17985 remains pending with no job evidence; Test/Vet have not been observed executing. No coverage percentage change.
 - **Next:** obtain a runnable CI baseline; then perform per-primitive normative audits, starting with convolution, lighting, displacement mapping, and turbulence, using independent renderer comparisons for pixel behavior.
+## 2026-12-20 — feConvolveMatrix 180-degree kernel orientation
+
+- Normative source review found a real mismatch: Filter Effects defines the convolution kernel rotated 180 degrees relative to the input image. The public renderer had been sampling with the un-reversed row-major kernel, affecting asymmetric kernels.
+- Corrected the renderer to reverse kernel values only for execution, leaving parser output in source order. Both ordinary and kernelUnitLength paths use the corrected orientation.
+- Added an asymmetric public-render regression and aligned existing render fixtures for target offsets, mirror edge sampling, preserveAlpha output, and kernelUnitLength sampling.
+- Recorded the clause-level correction in ledger L2266. CI run #17990 was pending with no logs; no test or Vet execution is claimed.
+- **Progress:** one concrete normative defect corrected at source level; tests authored/adjusted but runtime-unverified. No percentage change.
+- **Next:** wait for executable CI and validate preserveAlpha's unpremultiply/re-premultiply steps, alpha bias, and fractional kernelUnitLength sampling against an independent SVG renderer.
