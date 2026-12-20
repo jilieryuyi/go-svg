@@ -378,7 +378,7 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 			}
 		case "feBlend", "feComposite", "feDisplacementMap":
 			resolve(index, primitive.attrs["in"], true, "in")
-			resolve(index, primitive.attrs["in2"], false, "in2")
+			resolve(index, primitive.attrs["in2"], true, "in2")
 		default:
 			resolve(index, primitive.attrs["in"], true, "in")
 		}
@@ -1761,7 +1761,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			tileInputRegion := svgFilterRasterTileInputRegion(invocation.context, p.attrs["in"], invocation.currentRegion, region, invocation.resultRegions)
 			tileFilterSurface(out, in1, tileInputRegion)
 		case "feDisplacementMap":
-			in2, err := lookup("SourceGraphic")
+			in2 := invocation.current
 			if err != nil { return err }
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
@@ -2036,7 +2036,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			nrgba:=color.NRGBAModel.Convert(col).(color.NRGBA);nrgba.A=uint8(math.Round(float64(nrgba.A)*alpha))
 			for y:=out.Bounds().Min.Y;y<out.Bounds().Max.Y;y++{for x:=out.Bounds().Min.X;x<out.Bounds().Max.X;x++{blend(out,x,y,nrgba)}}
 		case "feBlend":
-			in2, err := lookup("SourceGraphic")
+			in2 := invocation.current
 			if err != nil { return err }
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
@@ -2078,7 +2078,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				convertFilterSurfaceColorSpace(out, out, false)
 			}
 		case "feComposite":
-			in2, err := lookup("SourceGraphic")
+			in2 := invocation.current
 			if err != nil { return err }
 			if strings.TrimSpace(p.attrs["in2"]) != "" {
 				in2, err = lookup(p.attrs["in2"])
