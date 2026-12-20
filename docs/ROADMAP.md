@@ -183,3 +183,14 @@
 - Official references: W3C SVG 1.1 Second Edition radial-gradient focal-point rule; W3C SVG 2 §14.2.3.2 focal-circle notes.
 - **Status:** specification gap identified; no behavior change made pending profile decision. Local `git clone`/test attempt was unavailable because the execution environment could not resolve github.com; GitHub Actions Run #18190 remained pending with no jobs. No Go Test/Vet pass is claimed.
 - **Next:** define SVG 1.1 vs SVG 2 compatibility selection, add paired tests in `gradient_test.go`, then run Test/Vet on an executable CI runner.
+
+
+## L2330 — Lock the SVG edition compatibility policy before radial-gradient dispatch (2026-12-20)
+
+- Repository API audit: `svg2image.Options` currently has no SVG edition/profile selector. README explicitly advertises SVG 2 focal-circle `fr` support; the renderer is therefore an SVG 2-capable hybrid, not an exposed SVG 1.1-only mode.
+- Normative confirmation: SVG 1.1 Second Edition §13.2.3 requires relocating an out-of-circle focal point to the end-circle perimeter. SVG 2 §14.2.3.2 explicitly records this as a changed rule and permits the focal point/start circle outside the end circle, leaving the exterior of the cone untouched.
+- Decision for coverage accounting: keep the SVG 1.1 focal-point clause **open** until the package exposes a selectable compatibility profile and tests both behaviors through the public Render API. Do not silently change the default renderer to SVG 1.1 or infer edition from `fr` presence.
+- Implementation scope for the next increment: add an explicit edition enum to `Options` (default remains current SVG 2-compatible behavior for backward compatibility); thread it through render-scoped gradient sampling; implement SVG 1.1 focal-point relocation only in that profile; keep SVG 2 focal-circle/cone behavior unchanged. Reject unknown profile values explicitly.
+- Tests must cover focal point inside, exactly on, and outside the end circle; a positive `fr` case; zero radius; and public `Render` pixels in both profiles. Keep cases in `gradient_test.go`.
+- **Status:** policy and acceptance matrix authored; implementation 0%, tests 0%, execution 0%, independent-renderer comparison 0%. This is a plan checkpoint, not a completed conformance claim.
+- Normative sources: W3C SVG 1.1 Second Edition §13.2.3 and SVG 2 §14.2.3.2.
