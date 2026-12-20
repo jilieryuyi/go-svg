@@ -13543,6 +13543,43 @@ func TestSVGConvolveMatrixKernelUnitLengthChangesRenderedSampling(t *testing.T) 
 	}
 }
 
+func TestSVGConvolveKernelUnitLengthUsesNonUniformTargetScale(t *testing.T) {
+	render := func(filtered bool) *image.RGBA {
+		var body strings.Builder
+		for y := 0; y < 6; y++ {
+			for x := 0; x < 5; x++ {
+				value := uint8(16 + y*24 + x*3)
+				fmt.Fprintf(&body, `<rect x="%d" y="%d" width="1" height="1" fill="#%02x%02x%02x"/>`, x, y, value, value, value)
+			}
+		}
+		filter := ""
+		if filtered {
+			filter = `<defs><filter id="f" primitiveUnits="userSpaceOnUse">
+				<feConvolveMatrix order="2 2" kernelMatrix="0 0 0 1" targetX="0" targetY="0"
+					edgeMode="none" kernelUnitLength="1 2"/>
+			</filter></defs>`
+		}
+		filterAttr := ""
+		if filtered { filterAttr = ` filter="url(#f)"` }
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="18" viewBox="0 0 5 6">` +
+			filter + `<g transform="scale(2 3)"` + filterAttr + `>` + body.String() + `</g></svg>`)
+		opts := DefaultOptions()
+		opts.Width, opts.Height = 10, 18
+		img, err := Render(src, opts)
+		if err != nil { t.Fatalf("Render(filtered=%t): %v", filtered, err) }
+		return img
+	}
+
+	plain := render(false)
+	filtered := render(true)
+	// The target transform maps one user unit to 2x3 device pixels.
+	// kernelUnitLength=(1,2) therefore samples at (+2,+6), not (+2,+2)
+	// and not (+4,+6). Compare a pixel well inside the source bounds.
+	if got, want := filtered.RGBAAt(2, 3), plain.RGBAAt(4, 9); got != want {
+		t.Fatalf("non-uniform transformed convolution sample = %#v, want source pixel at (4,9): %#v", got, want)
+	}
+}
+
 func TestSVGConvolveKernelUnitLengthUsesTargetTransformOnce(t *testing.T) {
 	render := func(filtered bool) *image.RGBA {
 		filter := ""
