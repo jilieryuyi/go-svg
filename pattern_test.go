@@ -837,6 +837,18 @@ func TestUserSpacePatternPercentagesResolveInsideUseInNestedViewport(t *testing.
 
 
 
+
+// patternContextReleaseCount counts the release callbacks retained by live
+// cache entries. The cache no longer maintains a separate releases slice.
+func patternContextReleaseCount(cache *patternContextCache) int {
+	if cache == nil { return 0 }
+	count := 0
+	for _, entry := range cache.entries {
+		if entry.release != nil { count++ }
+	}
+	return count
+}
+
 func TestPatternContextCacheFailedBuildRollsBackReservation(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	cache := &patternContextCache{}
@@ -852,8 +864,8 @@ func TestPatternContextCacheFailedBuildRollsBackReservation(t *testing.T) {
 	if budget.usedPixels != 0 {
 		t.Fatalf("failed build retained %d reserved pixels, want 0", budget.usedPixels)
 	}
-	if cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
-		t.Fatalf("failed build left cache state: pixels=%d entries=%d releases=%d", cache.pixels, len(cache.entries), len(cache.releases))
+	if cache.pixels != 0 || len(cache.entries) != 0 || patternContextReleaseCount(cache) != 0 {
+		t.Fatalf("failed build left cache state: pixels=%d entries=%d releases=%d", cache.pixels, len(cache.entries), patternContextReleaseCount(cache))
 	}
 
 	tile, ok := cache.getOrBuild(key, bounds, budget, func(dst *image.RGBA) error {
@@ -1174,7 +1186,7 @@ func TestPatternOpacityIsAppliedAtEachCompositionLevel(t *testing.T) {
 			if got.R < 240 || got.G > 20 || got.B > 20 {
 				t.Fatalf("expected red Pattern sample, got %#v", got)
 			}
-			if got.A < tt.wantAlpha-8 || got.A > tt.wantAlpha+8 {
+			if int(got.A) < tt.wantAlpha-8 || int(got.A) > tt.wantAlpha+8 {
 				t.Fatalf("Pattern opacity alpha=%d, want approximately %d: %#v", got.A, tt.wantAlpha, got)
 			}
 		})
@@ -1225,7 +1237,7 @@ func TestPatternHrefInheritsAndOverridesOpacity(t *testing.T) {
 			if got.R < 240 || got.G > 20 || got.B > 20 {
 				t.Fatalf("expected red inherited Pattern content, got %#v", got)
 			}
-			if got.A < tt.wantAlpha-8 || got.A > tt.wantAlpha+8 {
+			if int(got.A) < tt.wantAlpha-8 || int(got.A) > tt.wantAlpha+8 {
 				t.Fatalf("derived Pattern alpha=%d, want approximately %d: %#v", got.A, tt.wantAlpha, got)
 			}
 		})
@@ -7319,9 +7331,9 @@ func TestContextualPatternBuildDepthIsBounded(t *testing.T) {
 			t.Fatalf("rejected build changed active ancestors: got %d, want %d",
 				len(cache.buildingDefinitions), maxSVGReferenceDepth)
 		}
-		if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 || len(cache.releases) != 0 {
+		if len(cache.entries) != 0 || cache.pixels != 0 || budget.usedPixels != 0 || patternContextReleaseCount(cache) != 0 {
 			t.Fatalf("depth rejection allocated or published resources: entries=%d cachePixels=%d budget=%d releases=%d",
-				len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+				len(cache.entries), cache.pixels, budget.usedPixels, patternContextReleaseCount(cache))
 		}
 		budget.closePatternContextCache()
 		if budget.usedPixels != 0 {
@@ -7360,9 +7372,9 @@ func TestContextualPatternBuildDepthIsBounded(t *testing.T) {
 				budget.activeReferenceScopes, maxSVGReferenceDepth)
 		}
 		if cache := budget.patternContexts; cache != nil &&
-			(len(cache.buildingDefinitions) != 0 || len(cache.entries) != 0 || cache.pixels != 0 || len(cache.releases) != 0) {
+			(len(cache.buildingDefinitions) != 0 || len(cache.entries) != 0 || cache.pixels != 0 || patternContextReleaseCount(cache) != 0) {
 			t.Fatalf("over-limit build retained Pattern cache state: definitions=%d entries=%d pixels=%d releases=%d",
-				len(cache.buildingDefinitions), len(cache.entries), cache.pixels, len(cache.releases))
+				len(cache.buildingDefinitions), len(cache.entries), cache.pixels, patternContextReleaseCount(cache))
 		}
 		if budget.usedPixels != 0 {
 			t.Fatalf("over-limit build reserved %d temporary pixels", budget.usedPixels)
@@ -7814,9 +7826,9 @@ func TestContextualPatternParentDoesNotPublishAfterNestedCycleFailure(t *testing
 	}
 	cache := budget.patternContextCacheForRender()
 	if len(cache.entries) != 0 || cache.pixels != 0 ||
-		budget.usedPixels != 0 || len(cache.releases) != 0 {
+		budget.usedPixels != 0 || patternContextReleaseCount(cache) != 0 {
 		t.Fatalf("nested cycle left partial cache state: entries=%d cachePixels=%d budget=%d releases=%d",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+			len(cache.entries), cache.pixels, budget.usedPixels, patternContextReleaseCount(cache))
 	}
 
 	// Repair the nested definition and retry without replacing the render cache.
@@ -7831,9 +7843,9 @@ func TestContextualPatternParentDoesNotPublishAfterNestedCycleFailure(t *testing
 		t.Fatalf("recovered parent pixel = %#v, want opaque blue", got)
 	}
 	if len(cache.entries) != 2 || cache.pixels != 32 ||
-		budget.usedPixels != 32 || len(cache.releases) != 2 {
+		budget.usedPixels != 32 || patternContextReleaseCount(cache) != 2 {
 		t.Fatalf("recovered cache accounting: entries=%d cachePixels=%d budget=%d releases=%d; want 2/32/32/2",
-			len(cache.entries), cache.pixels, budget.usedPixels, len(cache.releases))
+			len(cache.entries), cache.pixels, budget.usedPixels, patternContextReleaseCount(cache))
 	}
 
 	budget.closePatternContextCache()
@@ -8037,9 +8049,9 @@ func TestPatternContextCacheReleasesReservationWhenBuilderPanics(t *testing.T) {
 	if recovered == nil {
 		t.Fatal("builder panic was not propagated")
 	}
-	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || len(cache.releases) != 0 {
+	if budget.usedPixels != 0 || cache.pixels != 0 || len(cache.entries) != 0 || patternContextReleaseCount(cache) != 0 {
 		t.Fatalf("builder panic leaked cache resources: reserved=%d cachePixels=%d entries=%d releases=%d",
-			budget.usedPixels, cache.pixels, len(cache.entries), len(cache.releases))
+			budget.usedPixels, cache.pixels, len(cache.entries), patternContextReleaseCount(cache))
 	}
 
 	tile, ok := cache.getOrBuild(key, bounds, budget, func(tile *image.RGBA) error {
@@ -9637,9 +9649,9 @@ func TestContextualPatternCacheRetriesAfterNestedFilterValidationError(t *testin
 		t.Fatalf("filter recursion stack was not restored after validation error: %v", budget.filterStack)
 	}
 	if cache := budget.patternContexts; cache != nil &&
-		(len(cache.entries) != 0 || cache.pixels != 0 || len(cache.releases) != 0) {
+		(len(cache.entries) != 0 || cache.pixels != 0 || patternContextReleaseCount(cache) != 0) {
 		t.Fatalf("failed nested filter build polluted Pattern cache: entries=%d pixels=%d releases=%d",
-			len(cache.entries), cache.pixels, len(cache.releases))
+			len(cache.entries), cache.pixels, patternContextReleaseCount(cache))
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("failed nested filter build retained %d temporary pixels", budget.usedPixels)
@@ -9716,9 +9728,9 @@ func TestContextualPatternCacheRetriesAfterNestedMaskClipError(t *testing.T) {
 		t.Fatal("contextual Pattern tile was published after nested Mask render error")
 	}
 	if cache := budget.patternContexts; cache != nil &&
-		(len(cache.entries) != 0 || cache.pixels != 0 || len(cache.releases) != 0) {
+		(len(cache.entries) != 0 || cache.pixels != 0 || patternContextReleaseCount(cache) != 0) {
 		t.Fatalf("failed Mask/ClipPath build polluted Pattern cache: entries=%d pixels=%d releases=%d",
-			len(cache.entries), cache.pixels, len(cache.releases))
+			len(cache.entries), cache.pixels, patternContextReleaseCount(cache))
 	}
 	if budget.usedPixels != 0 {
 		t.Fatalf("failed Mask/ClipPath build retained %d temporary pixels", budget.usedPixels)
@@ -18339,7 +18351,7 @@ func TestPatternHrefDerivedOpacityUsesComputedCSSCascade(t *testing.T) {
 			if got.R < 240 || got.G > 20 || got.B > 20 {
 				t.Fatalf("expected red href-derived Pattern sample, got %#v", got)
 			}
-			if got.A < tt.wantAlpha-8 || got.A > tt.wantAlpha+8 {
+			if int(got.A) < tt.wantAlpha-8 || int(got.A) > tt.wantAlpha+8 {
 				t.Fatalf("derived Pattern alpha=%d, want approximately %d", got.A, tt.wantAlpha)
 			}
 		})
