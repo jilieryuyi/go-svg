@@ -758,7 +758,7 @@ func parseGradientsWithViewportAndFallbackAndIDsAndStyle(root *svgNode, viewport
 		for key,target:=range map[string]*float64{"x1":&g.x1,"y1":&g.y1,"x2":&g.x2,"y2":&g.y2,"cx":&g.cx,"cy":&g.cy,"r":&g.r,"fx":&g.fx,"fy":&g.fy,"fr":&g.fr} {
 			if v,ok:=n.attrs[key];ok {
 				*target=parseGradientLength(v,*target,g.units,gradientStyle.fontSize,gradientStyle.xHeight)
-				g.coordinateValues[key]=strings.TrimSpace(v)
+				g.coordinateValues[key]=trimGradientSVGWhitespace(v)
 			}
 		}
 		if _,ok:=n.attrs["cx"];ok { if _,hasFX:=n.attrs["fx"];!hasFX {g.fx=g.cx;g.coordinateValues["fx"]=g.coordinateValues["cx"]} }
