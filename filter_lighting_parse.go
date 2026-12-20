@@ -265,13 +265,16 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 	var light *svgNode
 	for _, child := range primitive.children {
 		switch child.name {
-		case "title", "desc", "metadata", "script":
-			// Descriptive content and script elements are inert in this static
-			// renderer. In particular, metadata may contain arbitrary nested XML.
+		case "title", "desc", "metadata":
+			// SVG 1.1 permits descriptive elements on the lighting primitive.
+			// They are inert here; metadata may contain arbitrary nested XML.
 		case "feDistantLight", "fePointLight", "feSpotLight":
 			if light != nil { return result, fmt.Errorf("SVG lighting primitive must contain exactly one light source") }
 			for _, nested := range child.children {
-				if !isSVGFilterAnimationChildElement(nested.name) {
+				// SVG 1.1 light-source content models permit only animate and set.
+				// Keep them inert in this static renderer; do not broaden this
+				// position to the generic descriptive/script child allowance.
+				if nested.name != "animate" && nested.name != "set" {
 					return result, fmt.Errorf("SVG light source %s must not contain child %s", child.name, nested.name)
 				}
 			}

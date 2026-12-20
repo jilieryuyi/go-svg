@@ -431,3 +431,11 @@
 - Run #18297 (ID `50606214823`) still has a single `test` job in `queued` state with no steps/logs. Run #18304 (ID `50606775450`) remains `pending` with no jobs. Current HEAD has no completed Test/Vet evidence. The observed state is runner/job queue blockage, not a newly demonstrated code failure.
 - Earlier compile-repair source signatures were rechecked, but compilation is still unverified. P0 remains BLOCKED. No protocol coverage percentage or clause acceptance advances; Filter Effects L2361–L2365 remain authored/unverified.
 - Next: monitor the queued Test job; once assigned, inspect full logs and fix only reproducible diagnostics. Do not create more documentation-only pushes or change CI concurrency merely to provoke another run. After a green exact-head Test/Vet baseline, resume grouped Filter Effects and remaining SVG 1.1/SVG 2 clause audits.
+
+
+## L2368 — Lighting child content-model conformance correction (2026-12-20)
+
+- Compared the Lighting child parser with SVG 1.1 Second Edition §15.14 and §15.22.
+- Corrected the content-model distinction: `feDiffuseLighting` / `feSpecularLighting` accept descriptive `title`, `desc`, and `metadata` children plus exactly one light source; `feDistantLight`, `fePointLight`, and `feSpotLight` accept only inert `animate` / `set` children. Removed incorrect acceptance of `script` on the primitive and descriptive/script children nested inside a light source.
+- Updated the consolidated `filter_test.go` cases to cover all three light-source types, valid descriptive placement, valid inert animation children, invalid nested descriptive/script children, invalid primitive script, and pixel invariance for valid primitive descriptions.
+- **Status:** source and regression changes committed; Go execution, vet, and independent-renderer validation remain pending. Do not mark Lighting acceptance complete.

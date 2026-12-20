@@ -525,3 +525,10 @@
 - Run #18297 (ID `50606214823`) still has a single `test` job in `queued` state with no steps/logs. Run #18304 (ID `50606775450`) remains `pending` with no jobs. Current HEAD has no completed Test/Vet evidence. The observed state is runner/job queue blockage, not a newly demonstrated code failure.
 - Earlier compile-repair source signatures were rechecked, but compilation is still unverified. P0 remains BLOCKED. No protocol coverage percentage or clause acceptance advances; Filter Effects L2361–L2365 remain authored/unverified.
 - Next: monitor the queued Test job; once assigned, inspect full logs and fix only reproducible diagnostics. Do not create more documentation-only pushes or change CI concurrency merely to provoke another run. After a green exact-head Test/Vet baseline, resume grouped Filter Effects and remaining SVG 1.1/SVG 2 clause audits.
+
+
+### Lighting child content-model conformance (2026-12-20)
+
+- [x] Align Lighting primitive and light-source child acceptance with SVG 1.1 §15.14 / §15.22.
+- [x] Keep related parser regressions consolidated in `filter_test.go`.
+- [ ] Obtain runner-backed `go test ./...` and `go vet ./...` results; compare valid Lighting fixtures against an independent SVG renderer.
