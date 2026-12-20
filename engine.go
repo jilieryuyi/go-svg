@@ -5059,7 +5059,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 		case '#','.' :
 			marker:=s[i];i++;st:=i;end,valid:=cssIdentifierEnd(s,i);if !valid{return 0,0,0,false};i=end;if _,valid=decodeCSSIdentifierWithinBudget(s[st:i],budget);!valid{return 0,0,0,false};if marker=='#'{ids++}else{classes++}
 		case '[':
-			j,valid:=cssAttributeSelectorEndWithinBudget(s,i,budget);if !valid{return 0,0,0,false};if _,_,_,valid:=parseCSSAttributeFlagsWithinBudget(s[i:j],budget);!valid{return 0,0,0,false};classes++;i=j
+			j,valid:=cssAttributeSelectorEndWithinBudget(s,i,budget);if !valid{return 0,0,0,false};if _,_,_,_,valid:=parseCSSAttributeFlagsWithinBudget(s[i:j],budget);!valid{return 0,0,0,false};classes++;i=j
 		case ':':
 			name,arg,next,valid:=parseCSSPseudoAtWithinBudget(s,i,budget);if !valid{return 0,0,0,false};i=next
 			switch name {
@@ -5068,7 +5068,7 @@ func cssCompoundSpecificityWithinBudget(s string,budget *int)(ids,classes,types 
 			case "not":
 				a,b,c,valid:=cssMaxSpecificityWithinBudget(arg,false,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "is":
-				a,b,c,valid:=cssMaxSpecificityWithinBudget(arg,true,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
+				a,b,c,valid:=cssMaxSpecificityWithinBudget(arg,true,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "has":
 				a,b,c,valid:=cssHasMaxSpecificityWithinBudget(arg,budget);if !valid{return 0,0,0,false};ids,valid=addCSSSpecificity(ids,a);if !valid{return 0,0,0,false};classes,valid=addCSSSpecificity(classes,b);if !valid{return 0,0,0,false};types,valid=addCSSSpecificity(types,c);if !valid{return 0,0,0,false}
 			case "nth-child","nth-last-child":
@@ -10417,8 +10417,6 @@ func nodeGeometryBoundsWithStyle(n *svgNode, ids map[string]*svgNode, useStack m
 		pathBounds,err:=exactPathBounds(pathData);if err!=nil{return b,fmt.Errorf("invalid path data: %w",err)}
 		b=pathBounds
 	case "use":
-		viewportWidth, viewportHeight := 0.0, 0.0
-		if budget != nil { viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight }
 		href, hasHref := n.attrs["href"]
 		if !hasHref {
 			href = n.attrs["xlink:href"]
@@ -11279,7 +11277,7 @@ type svgCSSMathDimension uint8
 
 const (
 	svgCSSMathNumber svgCSSMathDimension = iota
-	svgCSSMathLength
+	svgCSSMathLengthDimension
 	svgCSSMathPercentage
 	svgCSSMathLengthPercentage
 )
@@ -11513,7 +11511,7 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	var scale float64
 	switch unit {
 	case "%":
-		return svgCSSMathValue{percentage: n, length: true, dimension:svgCSSMathPercentage}, true
+		return svgCSSMathValue{percentage: n, dimension:svgCSSMathPercentage}, true
 	case "px": scale = 1
 	case "in": scale = 96
 	case "cm": scale = 96 / 2.54
@@ -11529,7 +11527,7 @@ func (p *svgCSSMathParser) primary() (svgCSSMathValue, bool) {
 	}
 	value := n * scale
 	if !finiteMatrixValue(value) { return svgCSSMathValue{}, false }
-	return svgCSSMathValue{value:value, dimension:svgCSSMathLength}, true
+	return svgCSSMathValue{value:value, dimension:svgCSSMathLengthDimension}, true
 }
 
 // svgCSSMathLengthPercentagePart returns the percentage-derived contribution
@@ -11555,20 +11553,6 @@ func parseSVGCSSMathValue(raw string, reference, fontSize, rootFontSize float64,
 
 // parseSVGCSSMathValue parses a CSS length-percentage math expression once
 // and returns its typed components for both resolution and pathLength splitting.
-func parseSVGCSSMathValue(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (svgCSSMathValue, bool) {
- raw = strings.ToLower(strings.TrimSpace(raw))
- var commentsOK bool
- raw, commentsOK = stripSVGMathComments(raw)
- if !commentsOK { return svgCSSMathValue{}, false }
- raw = strings.TrimSpace(raw)
- if !strings.HasPrefix(raw, "calc(") && !strings.HasPrefix(raw, "min(") && !strings.HasPrefix(raw, "max(") && !strings.HasPrefix(raw, "clamp(") { return svgCSSMathValue{}, false }
- usedXHeight := 0.0
- if len(xHeight)>0 && validateForeignFontXHeight(xHeight[0],fontSize)==nil { usedXHeight=xHeight[0] }
- p:=svgCSSMathParser{raw:raw,reference:reference,fontSize:fontSize,rootFontSize:rootFontSize,xHeight:usedXHeight}
- v,ok:=p.expression(); p.spaces()
- if !ok || p.pos!=len(p.raw) || v.dimension==svgCSSMathNumber || !finiteMatrixValue(v.value) || !finiteMatrixValue(v.percentage) { return svgCSSMathValue{},false }
- return v,true
-}
 
 func svgCSSMathLengthPercentagePart(raw string, reference, fontSize, rootFontSize float64, xHeight ...float64) (float64, bool) {
  v,ok:=parseSVGCSSMathValue(raw,reference,fontSize,rootFontSize,xHeight...)
