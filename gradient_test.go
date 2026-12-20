@@ -2,6 +2,7 @@ package svg2image
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -5947,3 +5948,27 @@ func TestSVG11RadialGradientProfileIgnoresFocalCircleRadius(t *testing.T) {
 		t.Fatalf("profile application mutated parsed fr = %g, want original 4", gradient.fr)
 	}
 }
+
+
+func TestRenderRadialGradientSVG11ProfileRelocatesOutsideFocalPoint(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+		<defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="10" cy="10" r="5" fx="20" fy="10">
+			<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+		</radialGradient></defs>
+		<rect width="20" height="20" fill="url(#g)"/>
+	</svg>`)
+	v2 := DefaultOptions()
+	v2.Width, v2.Height = 20, 20
+	img2, err := Render(src, v2)
+	if err != nil { t.Fatal(err) }
+	v11 := v2
+	v11.SVGVersion = SVGVersion11
+	img11, err := Render(src, v11)
+	if err != nil { t.Fatal(err) }
+	p2 := color.NRGBAModel.Convert(img2.At(10, 10)).(color.NRGBA)
+	p11 := color.NRGBAModel.Convert(img11.At(10, 10)).(color.NRGBA)
+	if p2.A == p11.A && p2.R == p11.R && p2.G == p11.G && p2.B == p11.B {
+		t.Fatalf("SVG 1.1 focal relocation produced same center pixel as SVG 2: v2=%#v v11=%#v", p2, p11)
+	}
+}
+
