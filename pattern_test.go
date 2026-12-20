@@ -15188,9 +15188,18 @@ func TestPatternXMLWhitespaceTokenizerDoesNotSplitUnicodeSpaces(t *testing.T) {
 }
 
 func TestPatternViewBoxTransformRejectsNonFiniteResults(t *testing.T) {
-	got, ok := patternViewBoxTransform("1e308 0 1e-308 1", "xMinYMin meet", 8, 8)
-	if ok && (math.IsInf(got.e, 0) || math.IsNaN(got.e)) {
-		t.Fatalf("non-finite transform returned as valid: %#v", got)
+	for _, raw := range []string{
+		"NaN 0 4 4",
+		"Inf 0 4 4",
+		"0 0 +Inf 4",
+		"0 0 4 -Inf",
+		"1e308 0 1e-308 1",
+	} {
+		t.Run(raw, func(t *testing.T) {
+			if got, ok := patternViewBoxTransform(raw, "xMinYMin meet", 8, 8); ok {
+				t.Fatalf("non-finite viewBox %q returned a valid transform: %#v", raw, got)
+			}
+		})
 	}
 }
 
