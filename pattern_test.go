@@ -18675,7 +18675,7 @@ func TestPatternNegativeViewBoxExtentDoesNotFallBackToContentUnits(t *testing.T)
 }
 
 
-func TestPatternInvalidPreserveAspectRatioUsesInitialValue(t *testing.T) {
+func TestPatternInvalidPreserveAspectRatioUsesInitialValueTransform(t *testing.T) {
 	defaultTransform, ok := patternViewBoxTransform("0 0 4 2", "", 8, 8)
 	if !ok {
 		t.Fatal("default preserveAspectRatio should produce a transform")

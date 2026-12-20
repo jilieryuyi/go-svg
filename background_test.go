@@ -950,7 +950,8 @@ func TestNestedSnapshotFromAccumulateChildRetainsTransformedRegionIsolation(t *t
 		mode: enableBackgroundAccumulate,
 		regionValid: true,
 	})
-		if accumulate == outer || accumulate.surface != outer.surface {
+	accumulate := budget.background
+	if accumulate == outer || accumulate.surface != outer.surface {
 		t.Fatal("accumulate child must share the outer snapshot surface")
 	}
 
@@ -1340,7 +1341,6 @@ func TestAccumulatePublicationInvalidatesOnlyStalePatternGeneration(t *testing.T
 	restoreAccumulate := budget.pushBackgroundScope(enableBackground{
 		mode: enableBackgroundAccumulate, regionValid: true,
 	})
-	accumulate := budget.background
 	layer := image.NewRGBA(bounds)
 	layer.SetRGBA(0, 0, color.RGBA{R: 190, G: 80, B: 30, A: 255})
 	budget.accumulateBackgroundSurface(layer, 1)
@@ -10830,6 +10830,7 @@ func TestNestedSnapshotAllocationFailurePreservesPublishedAccumulateGenerationFo
 	outer := budget.background
 	initialGeneration := outer.generation
 	restoreAccumulate := budget.pushBackgroundScope(enableBackground{mode: enableBackgroundAccumulate, regionValid: true})
+	accumulate := budget.background
 	layer := image.NewRGBA(bounds)
 	layer.SetRGBA(1, 1, color.RGBA{R: 180, G: 70, B: 20, A: 255})
 	budget.accumulateBackgroundSurface(layer, 1)

@@ -410,3 +410,11 @@
 - Added grouped regressions in the existing `gradient_test.go` for NBSP prefix/suffix, NBSP before units, invalid inter-token whitespace, valid XML whitespace, percentages, and absolute units. No new test file.
 - **Status:** source and tests authored on main; not yet gofmt/test/vet/CI executed. GRA-009 remains open until executable validation and normative review. No coverage percentage advanced.
 - **Next:** obtain an executable exact-HEAD CI run; fix any compile/test/Vet failures, then continue the SVG 1.1/SVG 2 clause audit.
+
+
+## P0 — repair compile failures exposed by executable CI (2026-12-20)
+
+- Retrieved the complete failed job log from Actions run #18258 (`3c06f346`). `go test ./...` and `go vet ./...` both failed before test execution because `pattern_test.go` declared `TestPatternInvalidPreserveAspectRatioUsesInitialValue` twice, while `background_test.go` referenced an out-of-scope `accumulate` variable in two consolidated snapshot tests and declared an unused one in another test.
+- Renamed the second Pattern helper-level regression to distinguish it from the render-level regression. Added the missing local frame aliases immediately after `pushBackgroundScope` in the two Background tests, corrected the malformed indentation, and removed the unused alias.
+- These fixes target test compilation only; no protocol behavior or coverage percentage is claimed as improved. Await exact-HEAD CI before closing P0.
+- The failed historical run used an earlier commit; current `main` retained the same compile defects, confirmed by source inspection before this repair.
