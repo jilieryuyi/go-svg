@@ -5320,3 +5320,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - CI has not yet supplied a runnable job; formatting, compile, focused tests, full suite, Vet, and independent renderer comparison remain unverified.
 - **Status:** source/test authored and committed; acceptance 0% pending executable evidence. No global SVG coverage percentage change.
 - **Next:** continue `feConvolveMatrix` number-optional-number order boundaries and comma-wsp/kernelMatrix separator grammar; audit kernelUnitLength and invalid-value behavior separately.
+
+
+## L2271 — feConvolveMatrix comma-wsp token boundaries (2026-12-20)
+
+- W3C SVG 1.1 defines `number-optional-number` as one number or two numbers separated by `comma-wsp`; the kernel matrix is a list of numbers with the same comma/whitespace separator family. An adjacent sign is part of a number token, not a substitute separator.
+- Corrected `order` and `kernelMatrix` parsing to reject sign-adjacent values such as `3+2` and `1-1` without comma-wsp. Added grouped negative and positive cases for comma and whitespace separators in the existing `filter_test.go`.
+- Source commit: `f1fef048f81907f4cdc4c97602624ce5d9be1361`; regression commit: `5bcb0726f11f15ed0f3523354b1c7101db124f22`.
+- Actions runs for recent source/test commits are cancelled before job assignment; no Go test/Vet result is available. Runtime and independent-renderer verification remain pending.
+- **Status:** parser correction and regression authored; acceptance 0%. No global SVG coverage percentage change.
+- **Next:** audit `kernelUnitLength` grammar, fractional sampling/edgeMode behavior and SVG 1.1 versus current Filter Effects invalid-value semantics.
