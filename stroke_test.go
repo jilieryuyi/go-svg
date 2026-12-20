@@ -575,7 +575,7 @@ func renderVectorEffectTest(t *testing.T, source string) *image.RGBA {
 	return img
 }
 
-func alphaAt(img image.Image, x, y int) uint8 {
+func strokeAlphaAt(img image.Image, x, y int) uint8 {
 	return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A
 }
 
@@ -585,13 +585,13 @@ func TestNonScalingStrokeDashPatternUsesTransformedPathLength(t *testing.T) {
 			stroke-width="2" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>
 	</svg>`)
 
-	if got := alphaAt(img, 5, 30); got < 200 {
+	if got := strokeAlphaAt(img, 5, 30); got < 200 {
 		t.Fatalf("first dash alpha = %d, want >=200", got)
 	}
-	if got := alphaAt(img, 7, 30); got != 0 {
+	if got := strokeAlphaAt(img, 7, 30); got != 0 {
 		t.Fatalf("dash gap alpha = %d, want 0", got)
 	}
-	if got := alphaAt(img, 9, 30); got < 200 {
+	if got := strokeAlphaAt(img, 9, 30); got < 200 {
 		t.Fatalf("second dash alpha = %d, want >=200", got)
 	}
 }
@@ -604,10 +604,10 @@ func TestNonScalingStrokeSquareCapUsesHostCoordinateWidth(t *testing.T) {
 			stroke-width="2" stroke-linecap="square"/>
 	</svg>`)
 
-	if got := alphaAt(img, 6, 12); got != 0 {
+	if got := strokeAlphaAt(img, 6, 12); got != 0 {
 		t.Fatalf("non-scaling square cap extended too far: alpha = %d, want 0", got)
 	}
-	if got := alphaAt(img, 6, 24); got < 200 {
+	if got := strokeAlphaAt(img, 6, 24); got < 200 {
 		t.Fatalf("ordinary square cap alpha = %d, want >=200", got)
 	}
 }
@@ -727,20 +727,6 @@ func TestPathLengthCalibrationOnTransformedPathAndNonScalingStroke(t *testing.T)
  assertSame("non-scaling transformed path",
   render("non-scaling-stroke", "5", "2 2", "1"),
   render("non-scaling-stroke", "", "8 8", "4"))
-}
-
-func TestParseSVGCSSMathValueSharesResolvedAndPercentageComponents(t *testing.T) {
- cases:=[]struct{name,raw string;reference,wantValue,wantPercentage float64}{
-  {"mixed calc","calc(10% + 2px)",20,4,10},
-  {"selected min","min(5%, 2px)",20,1,5},
-  {"selected max","max(20%, 2px)",20,4,20},
-  {"selected clamp bound","clamp(1px, 20%, 3px)",20,3,0},
- }
- for _,tc:=range cases { t.Run(tc.name,func(t *testing.T){
-  v,ok:=parseSVGCSSMathValue(tc.raw,tc.reference,16,16); if !ok { t.Fatalf("parse failed: %q",tc.raw) }
-  if got:=v.resolved(tc.reference); math.Abs(got-tc.wantValue)>1e-9 { t.Fatalf("resolved=%g want=%g",got,tc.wantValue) }
-  if math.Abs(v.percentage-tc.wantPercentage)>1e-9 { t.Fatalf("percentage=%g want=%g",v.percentage,tc.wantPercentage) }
- }) }
 }
 
 func TestParseSVGCSSMathValueSharesResolvedAndPercentageComponents(t *testing.T) {
