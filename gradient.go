@@ -815,10 +815,6 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	if len(g.stops)==0{return nil}
 	if g.kind=="radialGradient" {
 		if g.r < 0 || g.fr < 0 { return nil }
-		if g.svg11FocalPointRelocation {
-			fx, fy := relocateSVG11RadialFocalPoint(g.cx, g.cy, g.fx, g.fy, g.r)
-			g.fx, g.fy = fx, fy
-		}
 		// SVG defines a zero-radius radial gradient as the final stop color
 		// when the focal circle is also zero; a larger focal circle contains
 		// the end circle and therefore produces no gradient.
@@ -853,11 +849,17 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 		// when a zero-radius focal point lies exactly on the end circle.
 		// Samples in the outward half-plane have a degenerate zero-length
 		// repeating interval; they use the offset-weighted stop average.
-		if g.spread == "repeat" && radialGradientFocalPointOnEndCircle(g) &&
-			((lx-g.fx)*(g.fx-g.cx)+(ly-g.fy)*(g.fy-g.cy)) > 0 {
+		fx, fy, fr := g.fx, g.fy, g.fr
+		if g.svg11FocalPointRelocation {
+			fx, fy = relocateSVG11RadialFocalPoint(g.cx, g.cy, fx, fy, g.r)
+			fr = 0
+		}
+		if g.spread == "repeat" && fr == 0 && g.r > 0 &&
+			math.Abs(math.Hypot(fx-g.cx, fy-g.cy)-g.r) <= 8*(math.Nextafter(1, 2)-1)*math.Max(g.r, math.Hypot(fx-g.cx, fy-g.cy)) &&
+			((lx-fx)*(fx-g.cx)+(ly-fy)*(fy-g.cy)) > 0 {
 			return radialGradientRepeatBoundaryAverage(g.stops)
 		}
-		parameter, ok := radialGradientFocalCircleParameter(lx, ly, g.cx, g.cy, g.fx, g.fy, g.r, g.fr)
+		parameter, ok := radialGradientFocalCircleParameter(lx, ly, g.cx, g.cy, fx, fy, g.r, fr)
 		if !ok {
 			return nil
 		}
