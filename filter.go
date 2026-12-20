@@ -1909,6 +1909,12 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feConvolveMatrix":
 			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p)
 			if e != nil { return e }
+			// SVG defines the convolution with the kernel rotated 180 degrees
+			// relative to the input image. Keep parseConvolveMatrix's result in
+			// source-attribute order; reverse only for execution.
+			for left, right := 0, len(kernel)-1; left < right; left, right = left+1, right-1 {
+				kernel[left], kernel[right] = kernel[right], kernel[left]
+			}
 			colorSpace, e := filterColorInterpolation(p, filter, inheritedInterpolation)
 			if e != nil { return e }
 			convolveInput := in1
