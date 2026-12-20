@@ -1226,3 +1226,9 @@
 
 - Run #18548 reported `TestStyleForResolvesMarkerContextPaint` returning the inherited fill instead of context-stroke. Inspection showed the direct `svgNode` fixture omitted `namespaceURI`; SVG presentation-property applicability intentionally rejects non-SVG namespace nodes, so this test was not exercising an SVG path.
 - Added `namespaceURI: svgNamespaceURI` to the existing fixture. This is a test-fixture correction only; it does not claim that rendered Marker context-paint failures are fixed. Full tests and exact-HEAD CI remain pending.
+
+
+## 2026-12-21 — Verification correction: shared CSS pt conversion
+
+- A fresh read of the current main source showed `parseCSSAbsoluteLength` still contained `96/72`; the earlier commit record overstated the applied change. The previous edit had not changed this helper in the committed tree. Corrected the exact function now to `96.0/72.0` in commit `63164adcba7a9e65ed31d92d6f527137b538c332`.
+- The existing direct regression test `TestCSSAbsoluteLengthConvertsPointsToCSSPixels` is present in `marker_test.go`. This correction is not considered validated until exact-HEAD CI runs successfully.
