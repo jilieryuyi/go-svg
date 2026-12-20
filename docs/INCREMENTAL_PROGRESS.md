@@ -84,3 +84,12 @@
 - Replaced the invalid slice expression with explicit four-byte stepping over the RGBA pixel buffer.
 - Restored the full original `pattern_test.go` blob after detecting that an oversized Contents API update had truncated the file; the viewport-origin regression is kept in the small dedicated Pattern test file.
 - **Status:** source repair committed in `88cd1704`; Run #18164 is queued. Do not mark P0/P1 verified until a non-cancelled exact-HEAD run completes.
+
+
+## L2319 — Make main CI runs non-cancelling (2026-12-20)
+
+- Changed the GitHub Actions concurrency policy from `cancel-in-progress: true` to `false`.
+- Rationale: consecutive documentation and implementation commits on the single `main` branch were cancelling the exact-HEAD Go test run before its test step could execute. This made validation evidence unavailable and encouraged unnecessary reruns.
+- The workflow now lets an in-progress run finish; GitHub may still replace a pending run in the same concurrency group, so avoid pushing extra commits while the validation run is queued or executing.
+- This is a CI scheduling correction, not a test success. Latest pre-change run #18165 (HEAD `b17e477c`) was queued with no steps started.
+- **Status:** workflow change committed; wait for its own exact-HEAD Actions run and inspect both Test and Vet results.
