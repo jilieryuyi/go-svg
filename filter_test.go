@@ -55579,32 +55579,37 @@ func TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel(t *testing.T)
 
 // L2281: explicit anisotropic kernelUnitLength must be composed with the
 // filterRes raster scale and the target transform exactly once.
+// L2281: explicit anisotropic kernelUnitLength must be composed with the
+// filterRes raster scale and the target transform exactly once.
 func TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes(t *testing.T) {
-	var body strings.Builder
-	for y := 0; y < 6; y++ {
-		for x := 0; x < 5; x++ {
-			value := uint8(16 + y*24 + x*3)
-			fmt.Fprintf(&body, `<rect x="%d" y="%d" width="1" height="1" fill="#%02x%02x%02x"/>`, x, y, value, value, value)
+	render := func(filtered bool) *image.RGBA {
+		var body strings.Builder
+		for y := 0; y < 6; y++ {
+			for x := 0; x < 5; x++ {
+				value := uint8(16 + y*24 + x*3)
+				fmt.Fprintf(&body, `<rect x="%d" y="%d" width="1" height="1" fill="#%02x%02x%02x"/>`, x, y, value, value, value)
+			}
 		}
+		defs, groupFilter := "", ""
+		if filtered {
+			defs = `<defs><filter id="f" primitiveUnits="userSpaceOnUse" filterRes="20 54">
+				<feConvolveMatrix order="2 2" kernelMatrix="0 0 0 1" targetX="0" targetY="0"
+					edgeMode="none" kernelUnitLength="1 2"/>
+			</filter></defs>`
+			groupFilter = ` filter="url(#f)"`
+		}
+		svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="18" viewBox="0 0 5 6">` +
+			defs + `<g transform="scale(2 3)"` + groupFilter + `>` + body.String() + `</g></svg>`)
+		img, err := Render(svg, Options{Width: 10, Height: 18})
+		if err != nil {
+			t.Fatalf("Render(filtered=%t): %v", filtered, err)
+		}
+		return img
 	}
-	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="18" viewBox="0 0 5 6">
-		<defs><filter id="f" primitiveUnits="userSpaceOnUse" filterRes="20 54">
-			<feConvolveMatrix order="2 2" kernelMatrix="0 0 0 1" targetX="0" targetY="0"
-				edgeMode="none" kernelUnitLength="1 2"/>
-		</filter></defs>
-		<g transform="scale(2 3)" filter="url(#f)">` + body.String() + `</g>
-	</svg>`)
-	img, err := Render(svg, Options{Width: 10, Height: 18})
-	if err != nil {
-		t.Fatalf("Render anisotropic filterRes convolution: %v", err)
-	}
+	plain, filtered := render(false), render(true)
 	// Target scale=(2,3), filterRes scale=(2,3), and KUL=(1,2).
-	// In device space the kernel's second tap is therefore (+2,+6).
-	// This is the same source location exercised by the non-filterRes
-	// anisotropic transform regression.
-	plain := make([]byte, 3)
-	_ = plain
-	if got := img.RGBAAt(2, 3); got.R == 0 || got.A == 0 {
-		t.Fatalf("anisotropic filterRes convolution sample = %#v, want visible source sample", got)
+	// The second kernel tap is (+2,+6) in device space.
+	if got, want := filtered.RGBAAt(2, 3), plain.RGBAAt(4, 9); got != want {
+		t.Fatalf("anisotropic filterRes convolution sample = %#v, want source pixel at (4,9): %#v", got, want)
 	}
 }
