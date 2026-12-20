@@ -1109,11 +1109,13 @@ func buildPatternTile(node *svgNode, gradients map[string]*svgGradient, patterns
 		return nil, nil
 	}
 	units := node.attrs["patternUnits"]
-	if units == "" {
+	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
+		// SVG 2 enumerated attributes use their initial value when the
+		// supplied keyword is not recognized.
 		units = "objectBoundingBox"
 	}
 	contentUnits := node.attrs["patternContentUnits"]
-	if contentUnits == "" {
+	if contentUnits != "userSpaceOnUse" && contentUnits != "objectBoundingBox" {
 		contentUnits = "userSpaceOnUse"
 	}
 	// Matching coordinate modes can use one shared pre-rasterized tile. Mixed
