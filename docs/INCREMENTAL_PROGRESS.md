@@ -4128,3 +4128,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Latest known Actions run #18008 is pending with no jobs assigned. No gofmt, compile, test, Vet, or renderer-comparison success is claimed.
 - **Progress:** one additional lexical conformance gap corrected at source level; runtime verification and clause acceptance pending.
 - **Next:** audit `order` number-optional-number boundaries and `kernelMatrix` comma-wsp/sign-delimited token boundaries, then inspect `kernelUnitLength` whitespace/invalid values.
+
+
+## 2026-12-20 — feConvolveMatrix comma-wsp boundary correction
+
+- W3C SVG 1.1 grammar review found that the `order` pair and `kernelMatrix` list require comma-wsp between numbers; a leading sign on the next number does not replace that separator.
+- Updated `filter.go` to reject `order="3+2"` and kernel lists such as `1-1`; added grouped accepted/rejected cases to `filter_test.go` for comma and whitespace forms.
+- Commits: source `f1fef04`, tests `5bcb072`.
+- Actions continue to be cancelled before job assignment; formatting, compilation, focused/full tests, Vet and renderer comparison are unverified.
+- **Progress:** one additional SVG lexical grammar gap corrected at source level; runtime verification pending.
+- **Next:** audit `kernelUnitLength`, then resume edgeMode sampling boundaries and version-specific invalid-value behavior.
