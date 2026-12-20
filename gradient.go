@@ -1124,7 +1124,7 @@ func fillFloatSubpathsGradient(dst *image.RGBA, paths [][]pathPoint, g *svgGradi
 // distinguishes quoted strings from unquoted URL tokens, and returns any value
 // following the closing parenthesis (used by SVG2 paint fallbacks).
 func parseCSSURLFunction(raw string) (target, rest string, ok bool) {
-	value := strings.TrimSpace(raw)
+	value := strings.Trim(raw, " \\t\\n\\r\\f")
 	if len(value) < 5 || !strings.EqualFold(value[:4], "url(") {
 		return "", "", false
 	}
@@ -1215,7 +1215,7 @@ func parseCSSURLFunction(raw string) (target, rest string, ok bool) {
 			return "", "", false
 		}
 	}
-	return decoded.String(), strings.TrimSpace(value[i+1:]), true
+	return decoded.String(), strings.Trim(value[i+1:], " \\t\\n\\r\\f"), true
 }
 
 func isCSSURLWhitespace(value byte) bool {
@@ -1281,7 +1281,7 @@ func decodeSVGFragmentIdentifier(raw string) (string, bool) {
 // attribute (such as href or xlink:href). It intentionally does not accept
 // CSS url() syntax or external document URLs.
 func parseSVGLocalFragmentReference(raw string) string {
-	value := strings.TrimSpace(raw)
+	value := trimGradientSVGWhitespace(raw)
 
 	if len(value) < 2 || value[0] != '#' {
 		return ""
@@ -1298,7 +1298,6 @@ func parseGradientReference(raw string) string {
 	if !ok || rest != "" {
 		return ""
 	}
-	target = strings.TrimSpace(target)
 	if !strings.HasPrefix(target, "#") || len(target) == 1 {
 		return ""
 	}
