@@ -490,3 +490,9 @@
 - Four code commits, all directly on `main`; latest exact HEAD `6e576d723192c14bd5e43736852387b81286fcf6`.
 - Actions Run #18293 (ID `50606086287`) was created for that exact HEAD and is currently `pending`; no test or vet result is available yet.
 - **P0 status: IN PROGRESS / CI pending.** These edits address the ten known compiler diagnostics from Run #18286; they are not yet verified, and further compiler diagnostics may appear after the initial batch is cleared. Do not resume Filter coverage or claim CI green until the run completes and any newly exposed errors are repaired.
+
+## CI follow-up — Run #18293 cancelled before job creation (2026-12-20)
+
+- The workflow run for code HEAD `6e576d723192c14bd5e43736852387b81286fcf6` (`50606086287`, Run #18293) later reached `completed/cancelled`; the jobs endpoint returned an empty job list. There are no test/vet logs for this run, so it provides no evidence that the compile repairs pass or fail.
+- The workflow definition `.github/workflows/go.yml` runs on pushes to `main`, pull requests to `main`, and manual dispatch. The GitHub integration exposed no workflow-dispatch action; retrying the cancelled run was rejected by GitHub because it was not retryable.
+- Current documentation commits are later than the tested code HEAD; no run was returned for the latest docs-only HEAD. **P0 remains unverified.** Do not mark compile repair complete. Obtain a fresh push-triggered CI run on the final code HEAD before Filter Effects work resumes.
