@@ -2483,11 +2483,11 @@ func TestGradientCustomPropertiesUseStylesheetCascade(t *testing.T) {
 		t.Fatal(err)
 	}
 	gradient := root.children[1].children[0]
-	got, ok := resolveCSSVariables(gradient, "var(--Brand)", 0)
-	if !ok || got != "color(srgb 0.4 0.5 0.6 / 0.7)" {
-		t.Fatalf("cascaded custom property = %q, %v", got, ok)
+	got, err := resolveCSSVariables(gradient, "var(--Brand)")
+	if err != nil || got != "color(srgb 0.4 0.5 0.6 / 0.7)" {
+		t.Fatalf("cascaded custom property = %q, %v", got, err)
 	}
-	if _, ok := resolveGradientCSSVariables(gradient, "var(--brand)", 0); ok {
+	if _, err := resolveCSSVariables(gradient, "var(--brand)"); err == nil {
 		t.Fatal("custom property names must remain case-sensitive")
 	}
 }
@@ -3760,10 +3760,10 @@ func TestCSSSelectorAndAttributeSelectorPreserveNonASCIIWhitespace(t *testing.T)
 	}
 
 	node := &svgNode{attrs: map[string]string{"class": "a" + nbsp + "b", "data-x": "foo" + nbsp + "bar"}}
-	if matchCSSCompoundWithin(node, ".a") || matchCSSCompound(node, ".b") {
+	if matchCSSCompoundWithin(node, ".a", nil) || matchCSSCompoundWithin(node, ".b", nil) {
 		t.Fatal("NBSP must not split an SVG class attribute into two class tokens")
 	}
-	if !matchCSSCompound(node, ".a" + nbsp + "b") {
+	if !matchCSSCompoundWithin(node, ".a" + nbsp + "b", nil) {
 		t.Fatal("class identifier containing NBSP should match as one token")
 	}
 	if matchCSSAttribute(node, "[data-x~=foo]") {
