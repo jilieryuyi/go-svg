@@ -950,26 +950,84 @@ func parsePatternPreserveAspectRatio(raw string) (string, string) {
 	return align, fields[1]
 }
 
-func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matrix, bool) {
-	// A viewBox number list permits a single comma separator, optionally
-	// surrounded by whitespace. Reject empty comma-separated components
-	// before normalizing separators; strings.Fields alone would otherwise
-	// accept malformed forms such as "0,,0 4 4" and trailing commas.
-	compact := strings.Map(func(r rune) rune {
-		if isPatternXMLWhitespace(r) {
-			return -1
+func parsePatternViewBoxNumbers(raw string) ([4]float64, bool) {
+	var values [4]float64
+	i := 0
+	for n := range values {
+		for i < len(raw) && isPatternXMLWhitespace(rune(raw[i])) {
+			i++
 		}
-		return r
-	}, rawViewBox)
-	if strings.HasPrefix(compact, ",") || strings.HasSuffix(compact, ",") || strings.Contains(compact, ",,") {
+		start := i
+		if i < len(raw) && (raw[i] == '+' || raw[i] == '-') {
+			i++
+		}
+		digits := 0
+		for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {
+			i++
+			digits++
+		}
+		if i < len(raw) && raw[i] == '.' {
+			i++
+			for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {
+				i++
+				digits++
+			}
+		}
+		if digits == 0 {
+			return [4]float64{}, false
+		}
+		if i < len(raw) && (raw[i] == 'e' || raw[i] == 'E') {
+			i++
+			if i < len(raw) && (raw[i] == '+' || raw[i] == '-') {
+				i++
+			}
+			exponentDigits := 0
+			for i < len(raw) && raw[i] >= '0' && raw[i] <= '9' {
+				i++
+				exponentDigits++
+			}
+			if exponentDigits == 0 {
+				return [4]float64{}, false
+			}
+		}
+		value, err := strconv.ParseFloat(raw[start:i], 64)
+		if err != nil || !finiteMatrixValue(value) {
+			return [4]float64{}, false
+		}
+		values[n] = value
+		if n == len(values)-1 {
+			for i < len(raw) && isPatternXMLWhitespace(rune(raw[i])) {
+				i++
+			}
+			return values, i == len(raw)
+		}
+
+		hadWhitespace := false
+		for i < len(raw) && isPatternXMLWhitespace(rune(raw[i])) {
+			i++
+			hadWhitespace = true
+		}
+		if i < len(raw) && raw[i] == ',' {
+			i++
+			for i < len(raw) && isPatternXMLWhitespace(rune(raw[i])) {
+				i++
+			}
+			if i == len(raw) || raw[i] == ',' {
+				return [4]float64{}, false
+			}
+		} else if !hadWhitespace && i < len(raw) && raw[i] != '+' && raw[i] != '-' {
+			return [4]float64{}, false
+		}
+	}
+	return values, true
+}
+
+func patternViewBoxTransform(rawViewBox, rawPAR string, width, height int) (matrix, bool) {
+	values, ok := parsePatternViewBoxNumbers(rawViewBox)
+	if !ok {
 		return matrix{}, false
 	}
-	fields := splitPatternXMLWhitespace(strings.ReplaceAll(rawViewBox, ",", " "))
-	if len(fields) != 4 {
-		return matrix{}, false
-	}
-	vx, vy := number(fields[0], math.NaN()), number(fields[1], math.NaN())
-	vw, vh := number(fields[2], math.NaN()), number(fields[3], math.NaN())
+	vx, vy, vw, vh := values[0], values[1], values[2], values[3]
 	if math.IsNaN(vx) || math.IsNaN(vy) || math.IsNaN(vw) || math.IsNaN(vh) ||
 		math.IsInf(vx, 0) || math.IsInf(vy, 0) || math.IsInf(vw, 0) || math.IsInf(vh, 0) ||
 		vw <= 0 || vh <= 0 || width <= 0 || height <= 0 {
