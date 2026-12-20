@@ -536,3 +536,12 @@ Last updated: 2026-12-20
 - **Status:** implementation and regression source committed; execution remains unverified. This is not a claim of full feConvolveMatrix conformance. Follow-up must validate lattice edge semantics at non-rectangular affine bounds, primitive subregion interactions, preserveAlpha and LinearRGB on the new lattice, and temporary-budget rollback on each allocation failure.
 - **CI:** earlier exact-head runs were cancelled before jobs started. The latest run for HEAD cddd2f5e49dd74c867100bc51c168d439eb31ccf was pending at the time of this entry. Check exact-head jobs/logs before claiming any test or vet result; race and independent-renderer comparisons remain unverified.
 - Next: add allocation rollback coverage for the two new lattice surfaces, run focused and full tests plus vet/race on a functioning runner, then review edgeMode behavior for affine lattice bounds and compare with an independent renderer.
+
+
+## 2026-12-20 — Filter affine-lattice validation checkpoint
+
+- Current `main` HEAD at this checkpoint: `23146da8850bd4e4707394e4d59b1a146a094244`.
+- L2282 affine `kernelUnitLength` lattice implementation is present; L2283 adds a grouped subimage-boundary regression in `filter_test.go`.
+- Exact-head Actions run #18074 (ID `50579592071`) is pending with no jobs assigned. The workflow still runs `go test ./...` and `go vet ./...`; no workflow weakening or speculative failure patch is warranted.
+- Runtime validation, race/budget checks, and independent renderer comparison remain outstanding. The protocol coverage percentage and accepted-clause count are unchanged.
+- Next: inspect runner-backed Test/Vet diagnostics; then add grouped affine-lattice edgeMode, preserveAlpha, primitive-subregion, and allocation-rollback coverage in `filter_test.go`.

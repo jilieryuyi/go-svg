@@ -16034,3 +16034,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Fixed the Mask raster-bound local and restored computed style/x-height resolution in `renderNode`. Replaced the helper's copied, context-dependent logic with a bounded analysis-only propagation path; full-region `feTile`/wrapped-blur dependencies conservatively return unsupported/fallback.
 - Latest source head `92988f6` is awaiting Actions execution. No successful test/vet evidence is available and no SVG coverage percentage or clause acceptance changes.
 - **Next:** verify the exact source head with CI, then resume clause-level work only after the compile/test baseline is restored.
+
+
+## 2026-12-20 — feConvolveMatrix affine lattice subimage guard
+
+- The current main head `23146da8850bd4e4707394e4d59b1a146a094244` includes a grouped regression in `filter_test.go` for restoring an affine kernelUnitLength lattice into an RGBA subimage with non-zero parent origin. It asserts that pixels outside the destination subimage remain unchanged.
+- This is regression authoring only; no Go test/vet/race or independent-renderer success is claimed. Exact-head Actions run #18074 (ID `50579592071`) is pending with zero jobs assigned at inspection.
+- Continue the feConvolveMatrix L2282 follow-up: edgeMode behavior on the independent lattice, preserveAlpha, non-central kernel targets, primitive-subregion clipping, and allocation rollback. Keep tests grouped in `filter_test.go`; do not create a separate test file.
+- No protocol coverage percentage or clause acceptance is advanced until exact-head runtime and independent-reference evidence is recorded.
