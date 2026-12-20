@@ -5223,5 +5223,5 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 
 - Run #17962 was an intermediate engine-only snapshot; its diagnostics additionally exposed a Mask raster-bound name collision, missing `containerStyle` in `renderNode`, and a malformed reverse-filter helper with out-of-scope filter-region variables.
 - Repaired the Mask raster-bound variable, resolved group style/x-height within `renderNode`, and replaced the helper with conservative local-bound propagation. Full-region `feTile` and wrapped-blur inputs correctly request fallback when the simplified helper lacks the resolved producer/filter region.
-- Existing regression tests remain grouped in `filter_test.go`; no new test file. Latest source head `92988f6` has run #17968 pending without an exposed job. No green CI result is claimed.
+- Existing regression tests remain grouped in `filter_test.go`; no new test file. Latest source head `92988f6` has run #17968 queued with one `test` job and no runner assigned yet. No green CI result is claimed.
 - **Next:** validate exact-head Test/Vet, then continue Filter Effects conformance work with executed evidence.

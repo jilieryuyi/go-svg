@@ -415,4 +415,4 @@ Last updated: 2026-12-20
 
 - Fixed additional errors identified by intermediate CI run #17962: Mask raster-bound variable shadowing, the out-of-scope `containerStyle` reference in `renderNode`, and invalid context references in the lightweight reverse-filter dependency helper.
 - The helper now computes only local bounds it can prove and requests conservative fallback for `feTile`/wrapped blur when full producer regions are unavailable. Existing tests stay in `filter_test.go`; no new file.
-- Latest source head `92988f6` is pending Actions run #17968 with no job exposed. No test/vet success is reported.
+- Latest source head `92988f6` has Actions run #17968 queued with one `test` job and no runner assigned yet. No test/vet success is reported.
