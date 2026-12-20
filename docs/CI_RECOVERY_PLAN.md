@@ -9,7 +9,7 @@ the conformance denominator or mark any feature accepted.
 ## Current baseline
 
 - Branch: `main` only.
-- Inspected HEAD: `95a3839148d70064538bc765888d1355c7f7b2a3`.
+- Inspected HEAD: `a5ac5c50787c173116bd056ccb2a6af6b7f17433`.
 - Run #18375 (`50616871603`) failed: `go test ./...` produced 877
   `--- FAIL` records (including nested subtests); `go vet ./...` was still
   running when the test job failed. The nil-map assignment panic from the
@@ -34,7 +34,8 @@ the conformance denominator or mark any feature accepted.
 - The `style` dispatch fix is supported by Run #18374: all
   `unsupported SVG element: style` failures disappeared from that run.
 - Run #18375 also exposed two `svgSubtreeHasGeometryOnlyPaintBounds` fixture failures: the `filter` and `display:none` nodes lacked `namespaceURI`, so the SVG presentation-attribute applicability rules correctly ignored their attributes. Commit `95a3839148d70064538bc765888d1355c7f7b2a3` supplies the SVG namespace on those fixture nodes (and their child), preserving the assertions and modeling actual SVG input. Awaiting CI.
-- Run #18377 (`50617203770`, commit `f31330c`) was still executing when inspected; its job logs were not yet available. Run #18382 (`50617359931`, commit `d1c89b9`) had not started any jobs when inspected. New commits after those runs will trigger validation for the updated HEAD.
+- Run #18377 (`50617203770`, commit `f31330c`) did not yield accessible job logs during this pass. Runs #18382–#18384 were cancelled as newer pushes superseded them. Run #18385 (`50617581435`, commit `abf09d4`) is pending for the latest code; no jobs/results are available yet.
+- The background dependency-discovery tests also constructed synthetic SVG trees without SVG namespace URIs. This made presentation-attribute lookup ignore `filter` and caused valid `use` / `href` traversal fixtures to fail before exercising the intended behavior. Commits `abf09d480d21f1fa8703f88fec9eae60609fa59c` and `a5ac5c50787c173116bd056ccb2a6af6b7f17433` add a shared test-only namespace initializer and apply it to the use-reference, symbol, primitive-input-slot, and href-precedence fixtures. These changes preserve the assertions and correct the test ASTs to represent actual SVG elements; exact-head CI verification is pending.
 - No exact-head successful full test run, race run, or independent-renderer
   acceptance is available. Protocol coverage remains unaccepted; no percentage
   is advanced.
