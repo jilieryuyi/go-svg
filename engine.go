@@ -12533,7 +12533,7 @@ func renderNodeContent(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradi
 	drawVisible:=s.visibility!="hidden"&&s.visibility!="collapse"
 	switch n.name {
 	case "svg","g","a","switch":
-	case "title","desc","metadata","defs":
+	case "title","desc","metadata","defs","style":
 		return nil
 	case "rect":
 		if !drawVisible { break }
