@@ -55958,3 +55958,44 @@ func TestConvolveMatrixKernelUnitLengthPreservesColorInterpolation(t *testing.T)
 		t.Fatal("linearRGB and sRGB KUL convolution fixtures must produce different output")
 	}
 }
+
+// L2291: KUL convolution output remains clipped to the explicit primitive subregion.
+func TestSVGConvolveMatrixKernelUnitLengthClipsToPrimitiveSubregion(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="3">
+		<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="3"
+			primitiveUnits="userSpaceOnUse">
+			<feConvolveMatrix order="2 1" kernelMatrix="0.5 0.5" targetX="0" targetY="0"
+				edgeMode="duplicate" kernelUnitLength="1.5 1" x="3" y="0" width="2" height="3"/>
+		</filter></defs>
+		<g filter="url(#f)">
+			<rect x="0" y="0" width="1" height="3" fill="#202020"/>
+			<rect x="1" y="0" width="1" height="3" fill="#404040"/>
+			<rect x="2" y="0" width="1" height="3" fill="#606060"/>
+			<rect x="3" y="0" width="1" height="3" fill="#808080"/>
+			<rect x="4" y="0" width="1" height="3" fill="#a0a0a0"/>
+			<rect x="5" y="0" width="1" height="3" fill="#c0c0c0"/>
+			<rect x="6" y="0" width="1" height="3" fill="#e0e0e0"/>
+			<rect x="7" y="0" width="1" height="3" fill="#ffffff"/>
+		</g>
+	</svg>`)
+	img, err := Render(source, Options{Width: 8, Height: 3})
+	if err != nil {
+		t.Fatalf("Render KUL convolution with explicit primitive subregion: %v", err)
+	}
+	insideHasOutput := false
+	for y := 0; y < 3; y++ {
+		for x := 0; x < 8; x++ {
+			got := img.RGBAAt(x, y)
+			if x >= 3 && x < 5 {
+				if got.A != 0 { insideHasOutput = true }
+				continue
+			}
+			if got.A != 0 {
+				t.Fatalf("pixel outside KUL convolution primitive subregion at (%d,%d) = %#v, want transparent", x, y, got)
+			}
+		}
+	}
+	if !insideHasOutput {
+		t.Fatal("KUL convolution produced no pixels inside its explicit primitive subregion")
+	}
+}
