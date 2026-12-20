@@ -4111,3 +4111,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Actions for the source commit were cancelled and the latest test commit has no job logs. Do not treat the tests as executed or passed.
 - **Progress:** two further SVG 1.1 convolve semantics corrected at source level; verification pending.
 - **Next:** audit order/kernelMatrix invalid-value behavior and version-specific SVG 1.1 versus Filter Effects rules.
+## 2026-12-20 — feConvolveMatrix SVG whitespace grammar
+
+- Replaced broad Unicode trimming in convolution numeric parsing with SVG XML whitespace trimming for order, kernelMatrix, divisor/bias and targetX/targetY.
+- Added grouped regression cases rejecting NBSP around numeric tokens while accepting XML whitespace.
+- Source/test commits: 926eba5, be80876, a17e5ae, 828bddf.
+- CI runs #18003–#18005 cancelled with no job logs; no test or vet pass is claimed.
+- **Progress:** one more lexical conformance gap closed; verification pending.
