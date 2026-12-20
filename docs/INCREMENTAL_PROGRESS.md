@@ -4103,3 +4103,11 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Clause-level details recorded in ledger L2267. No Go test/Vet pass is claimed because Actions jobs have not supplied execution logs.
 - **Progress:** one additional normative feConvolveMatrix semantic gap corrected at source level; test verification pending.
 - **Next:** validate fractional edgeMode=none behavior and parser handling of order, kernelMatrix, and divisor edge cases.
+## 2026-12-20 — feConvolveMatrix divisor and alpha-scaled bias
+
+- Corrected explicit divisor=0: SVG 1.1 treats it as an error. The fallback divisor 1 applies only when divisor is omitted and the kernel sum is zero.
+- Corrected the alpha output bias term to use the destination pixel's original center alpha, consistent with the SVG 1.1 convolution formula; updated the translucent-pixel expected result.
+- Added parser coverage distinguishing omitted zero-sum divisor from explicit zero, and public invalid-parameter coverage for divisor=0.
+- Actions for the source commit were cancelled and the latest test commit has no job logs. Do not treat the tests as executed or passed.
+- **Progress:** two further SVG 1.1 convolve semantics corrected at source level; verification pending.
+- **Next:** audit order/kernelMatrix invalid-value behavior and version-specific SVG 1.1 versus Filter Effects rules.
