@@ -55686,58 +55686,64 @@ func TestSVGCompositeOmittedOperatorDefaultsToOver(t *testing.T) {
 	}
 }
 
-// L2276: omitted in2 on two-input filter primitives resolves to SourceGraphic,
-// not the current primitive result. Distinct source/current pixels make both
-// default-input paths observable through the public renderer.
-func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesPreviousPrimitive(t *testing.T) {
+// L2276: omitted in2 on two-input filter primitives defaults to SourceGraphic,
+// not the immediately preceding primitive result.
+func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *testing.T) {
 	tests := []struct {
 		name      string
 		target    string
 		primitive string
-		point     image.Point
-		want      color.RGBA
 	}{
 		{
-			name:      "blend omitted in2 uses preceding flood result",
+			name:      "blend omitted in2 uses SourceGraphic",
 			target:    `<rect x="0" y="0" width="8" height="4" fill="red" filter="url(#f)"/>`,
 			primitive: `<feBlend in="SourceGraphic" mode="multiply"/>`,
-			point:     image.Pt(4, 2),
-			want:      color.RGBA{A: 255},
 		},
 		{
-			name:      "composite omitted in2 uses preceding flood result",
+			name:      "composite omitted in2 uses SourceGraphic",
 			target:    `<rect x="0" y="0" width="4" height="4" fill="lime" filter="url(#f)"/>`,
 			primitive: `<feComposite operator="out"/>`,
-			point:     image.Pt(6, 2),
-			want:      color.RGBA{},
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
-				<defs>
-					<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
-						x="0" y="0" width="8" height="4">
-						<feFlood x="0" y="0" width="8" height="4" flood-color="blue"/>
-						` + tc.primitive + `
-					</filter>
-				</defs>
-				` + tc.target + `
-			</svg>`)
-			img, err := Render(svg, Options{Width: 8, Height: 4})
-			if err != nil {
-				t.Fatalf("Render filter with omitted in2: %v", err)
+			render := func(in2 string) []byte {
+				primitive := tc.primitive
+				if in2 != "" {
+					primitive = primitive[:len(primitive)-2] + ` in2="` + in2 + `"/>`
+				}
+				svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+					<defs>
+						<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
+							x="0" y="0" width="8" height="4">
+							<feFlood x="0" y="0" width="8" height="4" flood-color="blue" result="previous"/>
+							` + primitive + `
+						</filter>
+					</defs>
+					` + tc.target + `
+				</svg>`)
+				img, err := Render(svg, Options{Width: 8, Height: 4})
+				if err != nil {
+					t.Fatalf("Render filter with in2=%q: %v", in2, err)
+				}
+				return append([]byte(nil), img.Pix...)
 			}
-			if got := img.RGBAAt(tc.point.X, tc.point.Y); got != tc.want {
-				t.Fatalf("pixel at %v = %#v, want %#v", tc.point, got, tc.want)
+			omitted := render("")
+			explicitSource := render("SourceGraphic")
+			explicitPrevious := render("previous")
+			if !bytes.Equal(omitted, explicitSource) {
+				t.Fatal("omitted in2 differs from explicit in2=SourceGraphic")
+			}
+			if bytes.Equal(omitted, explicitPrevious) {
+				t.Fatal("fixture does not distinguish SourceGraphic from the preceding result")
 			}
 		})
 	}
 }
 
-// L2277: omitted feDisplacementMap in2 follows the common "in" default rule:
-// it uses the preceding primitive result, not SourceGraphic.
-func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesPreviousPrimitive(t *testing.T) {
+// L2277: omitted feDisplacementMap in2 also defaults to SourceGraphic, not
+// the preceding primitive result.
+func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testing.T) {
 	render := func(in2 string) *image.RGBA {
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
@@ -55757,21 +55763,21 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesPreviousPrimitive(t *t
 	omitted := render("")
 	previous := render(`in2="previous"`)
 	explicitSource := render(`in2="SourceGraphic"`)
-	differsFromSource := false
+	differsFromPrevious := false
 	for y := 0; y < 8; y++ {
 		for x := 0; x < 8; x++ {
 			got := omitted.RGBAAt(x, y)
-			if want := previous.RGBAAt(x, y); got != want {
-				t.Fatalf("pixel (%d,%d) with omitted in2 = %#v, explicit previous result = %#v",
+			if want := explicitSource.RGBAAt(x, y); got != want {
+				t.Fatalf("pixel (%d,%d) with omitted in2 = %#v, explicit SourceGraphic = %#v",
 					x, y, got, want)
 			}
-			if got != explicitSource.RGBAAt(x, y) {
-				differsFromSource = true
+			if got != previous.RGBAAt(x, y) {
+				differsFromPrevious = true
 			}
 		}
 	}
-	if !differsFromSource {
-		t.Fatal("fixture does not distinguish preceding result from SourceGraphic as the secondary input")
+	if !differsFromPrevious {
+		t.Fatal("fixture does not distinguish SourceGraphic from the preceding result as the secondary input")
 	}
 }
 
