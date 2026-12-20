@@ -4,7 +4,7 @@ This roadmap reflects the implementation recorded in `README.md`, `docs/ENGINE_D
 
 ## Development validation policy
 
-GitHub Actions has experienced hosted-runner queueing. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. At the latest inspected main HEAD before this increment, `f47387c1e056ac3eb2c28e0b9aecaab07490679c`, push run #17949 (`50556732230`) is pending with zero jobs exposed. Earlier run #17945 (`50556419971`) remains queued without an assigned runner or logs. No Test/Vet step has executed. This is unverified, not passing and not a reproduced source failure. Inspect the exact-head run and its Test/Vet steps before claiming any result. Do not weaken or bypass workflows.
+GitHub Actions has exposed intermittent runner allocation and real source failures. The earlier CLI module-path mismatch was corrected on 2026-12-19; do not repeat that diagnosis unless a current job log reproduces it. Latest source checkpoint: `6e59fc5547bb6e504a7dc93e69b9122063df8b9b`; latest documentation HEAD: `894c25e7892861a7fc83571faf71532da24db6a1`. Run #17954 (`50558066407`) failed Test and Vet with an illegal backslash in `filter_test.go:38610` and syntax errors in `filter.go:1771` and `filter.go:2684`. These were repaired across `787b46b`, `03d32bc`, and `6e59fc5`; the follow-up run #17956 (`50558332531`) is queued without a runner, while #17957 (`50558387543`) was cancelled before exposing jobs. The documentation-only current HEAD has no reported checks yet. No successful Test/Vet result exists for the repaired source. Treat this as unverified, not passing; inspect actual Test/Vet logs before claiming a result. Do not weaken or bypass workflows.
 
 Current execution policy:
 - Continue implementation directly on `main`; do not create branches or pull requests.
@@ -17,13 +17,11 @@ Current execution policy:
 
 ## Current-main validation checkpoint (2026-12-20)
 
-- The branch inventory contains only `main`; development and documentation updates are committed directly to it.
-- Latest inspected main HEAD before this increment: `f47387c1e056ac3eb2c28e0b9aecaab07490679c`; exact-head push Actions run #17949 (`50556732230`) is pending with zero jobs exposed. Earlier run #17945 (`50556419971`) is queued without an assigned runner or steps. Neither run provides Test/Vet evidence. This is unverified, not passing and not a reproduced code failure.
-- Recent grouped Filter Effects additions in `filter_test.go` cover 2D morphology finite-surface corners and non-origin bounds, periodic `feTile` phase for negative destination bounds and clipped source regions, morphology named-result tiling, non-square tile periods, output-subregion phase, and partial alpha through `SourceAlpha`. No separate test files were added.
-- Morphology's rotated/sheared rectangular-kernel behavior remains explicitly fail-closed (`ErrUnsupportedTransform`); this is a bounded implementation limitation, not full primitive conformance. Infinite constant/tile inputs and broader primitive-region interactions remain open.
-- Lighting Diffuse/Specular production dispatch uses the affine sampling-lattice path. Runtime Go tests, vet/race, and independent renderer comparisons remain outstanding.
-- The Lighting `kernelUnitLength` edition conflict remains as recorded below; no profile expansion is assumed.
-- Immediate action: obtain runner-backed Test/Vet results for the latest main HEAD, inspect logs, and fix reproduced defects. Do not add another batch of source-only regressions while no runner executes; keep same-module tests consolidated.
+- The branch inventory contains only `main`; development and documentation updates are committed directly to it. Latest documentation HEAD: `894c25e7892861a7fc83571faf71532da24db6a1`; latest source change: `6e59fc5547bb6e504a7dc93e69b9122063df8b9b`.
+- CI run #17954 failed both Test and Vet with concrete syntax errors; the invalid test literal and filter source syntax were repaired in commits `787b46b`, `03d32bc`, and `6e59fc5`. The repaired source has not yet received a successful runner-backed result. Follow-up #17956 is queued without a runner; #17957 was cancelled before jobs appeared. The documentation-only latest HEAD has no reported checks.
+- Existing grouped `filter_test.go` regressions cover morphology finite-surface corners and non-origin bounds; `feTile` phase, clipped source regions, named results and output subregions; plus `feImage` fragment, symbol viewport, nested `use`, cycle, primitive-region and cleanup paths. No new test file was added in this checkpoint.
+- Morphology's rotated/sheared rectangular-kernel behavior remains explicitly fail-closed (`ErrUnsupportedTransform`); infinite constant/tile inputs and broader primitive-region interactions remain open. Lighting `kernelUnitLength` edition conflict remains as recorded below.
+- **Immediate action:** obtain a real runner for the repaired main source, inspect Test/Vet logs, fix only reproduced defects, then execute focused Filter tests, full tests, Vet, race/resource checks, and independent renderer comparisons. Do not treat queue/cancel state as a pass; keep same-module tests consolidated.
 
 ## Phase 1 — Complete Pattern paint servers
 
@@ -21165,3 +21163,10 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 
 
 - XML Appendix F autodetection follow-up (2026-12-20): UTF-16BE/LE are now also detected from the initial byte signatures without a BOM (`00 3C 00 3F` / `3C 00 3F 00`). Existing grouped XML tests cover both BOM and no-BOM forms. Status remains implemented-unverified pending CI execution.
+
+
+## L2257 — feImage allocation restoration and CI repair checkpoint (2026-12-20)
+
+- Source audit confirmed the latest feImage fragment path allocates its primitive surface before nested rendering. The existing `renderFeImageFragment` helper retains it on success and releases it on render failure or panic; the enclosing primitive scope releases it on earlier error returns.
+- Existing tests already cover symbol viewport setup, nested `use`, symbol cycles, fragment clipping, and allocation/stack cleanup. No duplicate tests or new files were added.
+- CI failure and repairs are recorded in `docs/SVG11_STATIC_CLAUSE_LEDGER.md` L2257. Source and regression authoring are not yet runtime-verified. No clause acceptance or global coverage percentage changes.
