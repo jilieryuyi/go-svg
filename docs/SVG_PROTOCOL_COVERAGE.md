@@ -16120,3 +16120,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - XML namespace tests now distinguish renderer-local element names from namespace identity. Unqualified descendants of an SVG document after `xmlns=""` are marked non-SVG and ignored by rendering.
 - The preceding CI run showed XML namespace expectation failures and two XML Base inheritance failures; fixes are committed but not yet validated on the current HEAD.
 - SVG protocol coverage acceptance remains unchanged until exact-head CI and broader conformance checks pass.
+
+
+## 2026-12-20 — XML Base resolver compile correction
+
+- CI for `66a5436` failed compilation and vet because the relative XML Base helper referenced `path` without importing the package.
+- Added the missing standard-library import in `uri.go` (`841e7cd`). This is a build correction only; protocol acceptance and coverage remain unchanged pending a new exact-head CI run.
