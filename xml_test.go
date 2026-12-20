@@ -1553,6 +1553,36 @@ func TestAssignEffectiveBaseURIsInheritsXMLBaseWithoutMutatingAttributes(t *test
 	if _, ok := root.children[0].children[0].attrs[xmlBaseAttribute]; ok { t.Fatal("inherited xml:base was synthesized into authored attributes") }
 }
 
+func TestAssignEffectiveBaseURIsResolvesAbsoluteAndQueryReferences(t *testing.T) {
+	source := `<svg xml:base="https://example.test/a/b.svg?old#document"><g xml:base="../assets/"><rect xml:base="?v=2"/><circle xml:base="#shape"/></g><path xml:base=""/></svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected XML Base URI references: %v", err)
+	}
+	if err := assignEffectiveBaseURIs(root, nil); err != nil {
+		t.Fatalf("assignEffectiveBaseURIs() error = %v", err)
+	}
+
+	cases := []struct {
+		name string
+		node *svgNode
+		want string
+	}{
+		{"absolute root", root, "https://example.test/a/b.svg?old#document"},
+		{"relative path", root.children[0], "https://example.test/assets/"},
+		{"query-only reference", root.children[0].children[0], "https://example.test/assets/?v=2"},
+		{"fragment-only reference", root.children[0].children[1], "https://example.test/assets/#shape"},
+		{"empty reference inherits", root.children[1], "https://example.test/a/b.svg?old#document"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.node.effectiveBaseURI; got != tc.want {
+				t.Errorf("effectiveBaseURI = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestAssignEffectiveBaseURIsPreservesRelativeBaseWithoutDocumentBase(t *testing.T) {
 	root, err := parseSVG(strings.NewReader(`<svg xml:base="assets/"><g xml:base="../shared/"/></svg>`))
 	if err != nil { t.Fatal(err) }
