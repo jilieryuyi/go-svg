@@ -980,3 +980,12 @@
 - Do not change expected pixels or temporary-pixel thresholds to make the suite green. First isolate `TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure` and `TestFilterGraphReusesBackgroundAlphaWithinTemporaryPixelBudget` against the active invocation lookup, dependency/liveness plan and allocation ownership. Keep all related tests in `background_test.go` and implementation in the existing filter/background files.
 - **Status:** CI-0 complete; CI-1 (green full-suite baseline) remains blocked; Background/Filter and other conformance groups remain open. No SVG 1.1/SVG 2 clause acceptance or protocol coverage percentage is advanced.
 - **Next:** reproduce the first BackgroundAlpha allocation failure with a minimal exact-path trace; correct only a demonstrated production or fixture root cause; run focused tests, then full Test/Vet on the new exact `main` HEAD. CI failure does not stop the next development increment.
+
+
+## L2472 — Align omitted filter secondary-input regressions with SVG defaults (2026-12-21)
+
+- Reviewed the exact Run #18582 diagnostics and the latest `d11e203` source change. The existing grouped tests in `filter_test.go` contained an internal contradiction: their comments stated that omitted `in2` defaults to `SourceGraphic`, while the test names and pixel/reference assertions required the preceding primitive result.
+- Corrected the existing `feBlend`, `feComposite`, and `feDisplacementMap` public-render tests to compare omitted `in2` against explicit `in2="SourceGraphic"`, and to prove the fixtures distinguish that result from explicit `in2="previous"`.
+- Tests remain in `filter_test.go`; no new test file and no production-code change. This is a regression-oracle correction for the SVG filter default-input rule, not a claim of runtime acceptance.
+- **Status:** test correction committed on `main`; focused tests, full Test/Vet and exact-head CI are pending. Do not advance the Filter clause or global SVG coverage until the exact commit passes.
+- **Next:** inspect the exact-head run for this commit. If these tests pass, continue with the first BackgroundAlpha allocation failure in `background_test.go`; do not conflate the corrected default-input assertions with the independent Background/Filter runtime failures.
