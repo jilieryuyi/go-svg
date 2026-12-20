@@ -2477,14 +2477,19 @@ func TestGradientAncestorCustomPropertiesAndCurrentColor(t *testing.T) {
 
 
 func TestGradientCustomPropertiesUseStylesheetCascade(t *testing.T) {
- root,err:=parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>.scope { --Brand: color(srgb 0.4 0.5 0.6 / 0.7) }</style><g class="scope"><linearGradient id="g"><stop offset="0" stop-color="var(--Brand)"/><stop offset="1" stop-color="black"/></linearGradient></g></svg>`))
- if err!=nil{t.Fatal(err)}
- gradient:=root.children[1].children[0]
- got,ok:=resolveGradientCSSVariables(gradient,"var(--Brand)",0)
- if !ok||got!="color(srgb 0.4 0.5 0.6 / 0.7)"{t.Fatalf("cascaded custom property = %q, %v",got,ok)}
- if _,ok:=resolveGradientCSSVariables(gradient,"var(--brand)",0);ok{t.Fatal("custom property names must remain case-sensitive")}
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg"><style>.scope { --Brand: color(srgb 0.4 0.5 0.6 / 0.7) }</style><g class="scope"><linearGradient id="g"><stop offset="0" stop-color="var(--Brand)"/><stop offset="1" stop-color="black"/></linearGradient></g></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gradient := root.children[1].children[0]
+	got, ok := resolveGradientCSSVariables(gradient, "var(--Brand)", 0)
+	if !ok || got != "color(srgb 0.4 0.5 0.6 / 0.7)" {
+		t.Fatalf("cascaded custom property = %q, %v", got, ok)
+	}
+	if _, ok := resolveGradientCSSVariables(gradient, "var(--brand)", 0); ok {
+		t.Fatal("custom property names must remain case-sensitive")
+	}
 }
-
 
 // L560: same-document href parsing is shared by Gradient, Pattern, and use.
 // URI fragment decoding must preserve literal plus signs, decode percent
