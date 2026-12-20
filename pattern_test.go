@@ -15170,10 +15170,27 @@ func TestPatternViewBoxRejectsMalformedCommaSeparators(t *testing.T) {
 			}
 		})
 	}
-	for _, raw := range []string{"0 0 4 4", "0,0 4 4", "0 0,4 4", "0, 0, 4, 4"} {
+	for _, raw := range []string{"0 0 4 4", "0,0 4 4", "0 0,4 4", "0, 0, 4, 4", "0-1 4 4", "0 0 4-4", "+0-.5 4. 4e0", "0,0-4,4"} {
 		t.Run("valid_"+raw, func(t *testing.T) {
 			if _, ok := patternViewBoxTransform(raw, "xMidYMid meet", 8, 8); !ok {
 				t.Fatalf("valid viewBox number list %q rejected", raw)
+			}
+		})
+	}
+}
+
+func TestPatternViewBoxRejectsNonSVGNumberSyntax(t *testing.T) {
+	for _, raw := range []string{
+		"0x1p2 0 4 4",
+		"0 0 4 4 trailing",
+		"0 0 4e 4",
+		"0 0 --4 4",
+		"0 0 4 4 5",
+		"0 0, ,4 4",
+	} {
+		t.Run(raw, func(t *testing.T) {
+			if _, ok := patternViewBoxTransform(raw, "xMidYMid meet", 8, 8); ok {
+				t.Fatalf("invalid SVG viewBox number list %q accepted", raw)
 			}
 		})
 	}
