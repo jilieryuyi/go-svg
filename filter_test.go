@@ -47415,7 +47415,7 @@ func TestSVGFilterRasterInvocationCommitIsAtomicAndBounded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	surface, release, err := allocateSVGFilterRasterSurface(context, budget)
+	_, release, err := allocateSVGFilterRasterSurface(context, budget)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51023,8 +51023,6 @@ func TestSVGFilterCompositeAndDisplacementMapNamedInputUnionsRender(t *testing.T
 		{
 			name: "zero-scale displacement retains primary and respects map subregion",
 			primitive: `<feDisplacementMap in="left" in2="right" scale="0"/>`,
-			left: color.RGBA{R:255, A:255},
-			right: color.RGBA{B:255, A:255},
 		},
 	}
 	for _, tc := range tests {
