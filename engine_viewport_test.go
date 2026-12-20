@@ -873,11 +873,11 @@ func TestNestedSVGViewportSizeAndOriginResolveAbsoluteUnits(t *testing.T) {
 	n := &svgNode{name: "svg", attrs: map[string]string{
 		"x": "1in", "y": "25.4mm", "width": "2.54cm", "height": "72pt",
 	}}
-	width, height := nestedSVGViewportSizeInParent(n, 300, 200)
+	width, height := nestedSVGViewportSizeInParent(n, 300, 200, 16, 16)
 	if math.Abs(width-96) > 1e-10 || math.Abs(height-96) > 1e-10 {
 		t.Fatalf("viewport size = (%g,%g), want (96,96)", width, height)
 	}
-	x, y := nestedSVGViewportOrigin(n, 300, 200)
+	x, y := nestedSVGViewportOrigin(n, 300, 200, 16, 16)
 	if math.Abs(x-96) > 1e-10 || math.Abs(y-96) > 1e-10 {
 		t.Fatalf("viewport origin = (%g,%g), want (96,96)", x, y)
 	}
