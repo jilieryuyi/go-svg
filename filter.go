@@ -382,7 +382,7 @@ func svgFilterDependencyPlan(filter *svgNode) ([]svgFilterDependency, error) {
 		default:
 			resolve(index, primitive.attrs["in"], true, "in")
 		}
-		if result := strings.TrimSpace(primitive.attrs["result"]); result != "" {
+		if result := trimSVGWhitespace(primitive.attrs["result"]); result != "" {
 			resultProducer[result] = index
 		}
 		previousPrimitive = index
@@ -577,7 +577,7 @@ func svgFilterRequiredPrimitiveInputRegionsClipped(viewport, requested image.Rec
 		}
 		primitiveRegions[index] = resolved
 		currentRegion = resolved
-		if name := strings.TrimSpace(primitive.attrs["result"]); name != "" {
+		if name := trimSVGWhitespace(primitive.attrs["result"]); name != "" {
 			namedRegions[name] = resolved
 		}
 		index++
@@ -2317,7 +2317,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if child.name!="feMergeNode"{release();return fmt.Errorf("%w: feMerge child %s",ErrUnsupportedElement,child.name)}
 				mergeNodes++;if mergeNodes>32{release();return ErrDocumentTooComplex}
 				input:=invocation.current
-				if strings.TrimSpace(child.attrs["in"])!="" {input,err=lookup(child.attrs["in"]);if err!=nil{release();return err}}
+				if trimSVGWhitespace(child.attrs["in"])!="" {input,err=lookup(child.attrs["in"]);if err!=nil{release();return err}}
 				if mergeInputScratch != nil {
 					convertFilterSurfaceColorSpace(mergeInputScratch, input, true)
 					input = mergeInputScratch
@@ -2330,7 +2330,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		default:
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
-			resultName := strings.TrimSpace(p.attrs["result"])
+			resultName := trimSVGWhitespace(p.attrs["result"])
 			if commitErr := invocation.commitPrimitive(out, primitiveRegion, resultName, release); commitErr != nil { return commitErr }
 			pendingRelease = nil
 			return nil
@@ -2519,7 +2519,7 @@ func filterPrimitiveInputRegion(primitive *svgNode, current image.Rectangle, fil
 		inputs = inputs[:0]
 		for _, child := range primitive.children {
 			if child.name == "feMergeNode" {
-				if strings.TrimSpace(child.attrs["in"]) == "" {
+				if trimSVGWhitespace(child.attrs["in"]) == "" {
 					inputs = append(inputs, "CURRENT")
 				} else {
 					addInput(child.attrs["in"])
@@ -3091,7 +3091,7 @@ func renderFeImageFragment(out *image.RGBA, region image.Rectangle, useStack map
 // filter inputs are scoped to the filter region; named results retain the
 // subregion declared by the primitive that produced them.
 func filterTileInputRegion(inputName string, currentRegion, filterRegion image.Rectangle, resultRegions map[string]image.Rectangle) image.Rectangle {
-	inputName = strings.TrimSpace(inputName)
+	inputName = trimSVGWhitespace(inputName)
 	if inputName == "" {
 		return currentRegion
 	}
@@ -6131,7 +6131,7 @@ func (invocation *svgFilterRasterInvocation) lookup(name string) (*image.RGBA, e
 	if invocation == nil || invocation.closed {
 		return nil, fmt.Errorf("SVG filter raster invocation is closed")
 	}
-	name = strings.TrimSpace(name)
+	name = trimSVGWhitespace(name)
 	if name == "" {
 		return invocation.current, nil
 	}
@@ -6208,7 +6208,7 @@ func (invocation *svgFilterRasterInvocation) commitPrimitive(surface *image.RGBA
 	invocation.current = surface
 	invocation.currentRegion = region
 	invocation.primitiveCount++
-	if resultName = strings.TrimSpace(resultName); resultName != "" {
+	if resultName = trimSVGWhitespace(resultName); resultName != "" {
 		invocation.results[resultName] = surface
 		invocation.resultRegions[resultName] = region
 	}
