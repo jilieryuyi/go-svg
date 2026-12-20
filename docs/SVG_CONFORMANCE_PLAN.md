@@ -12746,3 +12746,13 @@ Added TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic to th
 - Updated the existing grouped `TestConvolveMatrixBiasScalesWithSourceAlpha` expectation: a half-transparent source with zero kernel and bias 0.25 now expects premultiplied red 32 and alpha 64. No new test file.
 - **Status:** source and regression expectation committed; runtime, full tests, vet, race, and independent-renderer checks remain unverified until a runner executes this exact HEAD. No protocol acceptance percentage is advanced.
 - **Next:** verify this fix in exact-head CI; then add grouped public-render cases for alpha bias at multiple source alpha levels and continue the remaining `feConvolveMatrix` affine/subregion comparison matrix.
+
+
+## L2291 — prevent stale main CI runs from blocking current validation (2026-12-20)
+
+- Inspected the active `.github/workflows/go.yml`: workflow-level concurrency group is `${{ github.workflow }}-${{ github.ref }}` with `cancel-in-progress: false`.
+- Exact run evidence: older main run #18084 (ID `50584149044`) still has a queued `test` job without runner/logs; newer run #18103 (ID `50586591228`) is pending with zero jobs. Intermediate pending run #18102 was cancelled when #18103 replaced it. This is consistent with the stale same-group run holding the workflow concurrency slot, rather than a Go test failure.
+- Changed CI concurrency to `cancel-in-progress: true`. This workflow only runs validation (`go test ./...`, `go vet ./...`) and has no deployment or release side effects, so a newer main commit should supersede an older validation run. The actual effect on the existing stuck run must be confirmed from the next Actions run; no assumption of recovery is made.
+- Kept the same concurrency group, triggers, Test/Vet commands, and artifact diagnostics. No production code or tests changed; no new test files.
+- **Status:** workflow change committed; exact-head Test/Vet still pending. No SVG protocol acceptance percentage is advanced.
+- **Next:** inspect whether the new run cancels/unblocks #18084 and creates a runner-backed Test job. If the old run remains stuck and the new run still has zero jobs, document the GitHub-side queue issue and do not keep pushing commits. Resume Filter Effects implementation only after obtaining a trustworthy validation path.
