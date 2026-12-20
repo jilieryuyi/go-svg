@@ -18,3 +18,10 @@
 - Public rendering assertions verify both the unshifted tile origin and the translated tile location. No new test file.
 - Runtime execution, gofmt, full `go test ./...`, `go vet ./...`, race/resource checks and independent-renderer parity remain unverified until the exact HEAD receives a runner-backed CI result.
 - **Status:** test authored; no conformance percentage advanced.
+
+
+## L2310 — Preserve Pattern parent context through href resolution (2026-12-20)
+
+- `resolvePatternDefinition` now carries `node.parent` onto its resolved template node so CSS `inherit` resolves against the referencing Pattern's real parent chain.
+- Added `TestPatternTransformInheritUsesOriginalParentComputedValue` and `TestHrefDerivedPatternKeepsOwnComputedTransform` to existing `pattern_test.go`; no new test file.
+- Exact-head Go Test/Vet and CI are pending; no pass claim or conformance percentage increase until runner-backed results are available.

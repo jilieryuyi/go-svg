@@ -18,3 +18,11 @@
 - No new test file. This commit is intentionally a single checkpoint across test and progress documents to avoid producing several competing Actions runs.
 - **Status:** authored and committed; exact-HEAD execution is pending. No SVG protocol acceptance percentage is advanced.
 - **Next:** obtain exact-HEAD Go Test/Vet results; then cover explicit `inherit` and href-derived Pattern transform behavior, followed by transform-origin/transform-box applicability and mixed-unit filter paint combinations.
+
+
+## L2310 — Preserve Pattern parent context through href resolution (2026-12-20)
+
+- Updated the resolved Pattern template node to retain the referencing element's original parent pointer. This keeps CSS computed-value inheritance (notably `transform: inherit`) anchored to the real parent chain instead of an artificial detached clone.
+- Added two grouped public-render tests in the existing `pattern_test.go`: inherited CSS transform from the original parent, and a derived Pattern's own CSS transform while inheriting tile content/geometry from its href template.
+- **Status:** implementation and regressions committed; exact-HEAD CI execution pending. This is not yet counted as verified protocol coverage.
+- **Next:** inspect exact-HEAD CI. If green, continue CSS transform-origin/transform-box applicability and mixed-unit transform combinations; if red, fix the failing path before adding scope.

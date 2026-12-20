@@ -18415,3 +18415,49 @@ func TestPatternTransformUsesComputedCSSCascade(t *testing.T) {
 		})
 	}
 }
+
+
+// L2310: href resolution must preserve the original parent chain for CSS
+// computed-value inheritance. The resolved Pattern is a template clone, but
+// CSS inherit still reads the referencing Pattern's actual parent context.
+func TestPatternTransformInheritUsesOriginalParentComputedValue(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs style="transform: translate(2px, 0px)">
+			<pattern id="p" patternUnits="userSpaceOnUse" width="4" height="4" transform="inherit">
+				<rect width="2" height="4" fill="red"/>
+			</pattern>
+		</defs>
+		<rect width="8" height="4" fill="url(#p)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(Pattern transform:inherit from original parent): %v", err)
+	}
+	first, shifted := img.RGBAAt(0, 2), img.RGBAAt(2, 2)
+	if first.A != 0 || shifted.R < 240 || shifted.A < 240 {
+		t.Fatalf("Pattern transform:inherit pixels: first=%#v shifted=%#v, want transparent then opaque red", first, shifted)
+	}
+}
+
+// A CSS transform on a Pattern is not an SVG pattern template attribute.
+// The derived Pattern keeps the referenced tile definition, but its own CSS
+// transform is resolved in the derived element's original parent context.
+func TestHrefDerivedPatternKeepsOwnComputedTransform(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
+		<defs>
+			<pattern id="base" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="translate(0 0)">
+				<rect width="2" height="4" fill="red"/>
+			</pattern>
+			<pattern id="derived" href="#base" style="transform: translate(2px, 0px)"/>
+		</defs>
+		<rect width="8" height="4" fill="url(#derived)"/>
+	</svg>`)
+	img, err := Render(src, Options{Width: 8, Height: 4})
+	if err != nil {
+		t.Fatalf("Render(href-derived Pattern computed transform): %v", err)
+	}
+	first, shifted := img.RGBAAt(0, 2), img.RGBAAt(2, 2)
+	if first.A != 0 || shifted.R < 240 || shifted.A < 240 {
+		t.Fatalf("href-derived Pattern transform pixels: first=%#v shifted=%#v, want transparent then opaque red", first, shifted)
+	}
+}
