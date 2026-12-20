@@ -29,6 +29,18 @@ var (
 	ErrRenderPanic = errors.New("svg2image: renderer panicked")
 	ErrNilReader = errors.New("svg2image: nil input reader")
 	ErrInvalidBaseURI = errors.New("svg2image: BaseURI must be a valid absolute URI")
+	ErrInvalidSVGVersion = errors.New("svg2image: unsupported SVG compatibility version")
+)
+
+// SVGVersion selects the static-rendering compatibility edition.
+type SVGVersion uint8
+
+const (
+	// SVGVersion2 preserves the renderer's existing SVG 2-capable behavior.
+	SVGVersion2 SVGVersion = iota
+	// SVGVersion11 applies SVG 1.1 radial-gradient focal-point relocation and
+	// ignores the SVG 2-only radialGradient fr attribute.
+	SVGVersion11
 )
 
 // Options controls the raster surface produced by Render. Width and Height
@@ -48,6 +60,9 @@ type Options struct {
 	FontProvider FontProvider
 	// BaseURI is the absolute URI identifying the input SVG document. It is used only for URI resolution; Render never fetches external resources.
 	BaseURI string
+	// SVGVersion selects SVG 1.1 or SVG 2 compatibility for edition-specific behavior.
+	// The zero value preserves the existing SVG 2-capable renderer behavior.
+	SVGVersion SVGVersion
 }
 
 func DefaultOptions() Options { return Options{Width:256,Height:256,MaxInputBytes:16<<20,MaxPixels:64<<20} }
@@ -254,6 +269,7 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	src, e := decodeSVGInput(src, opts.MaxInputBytes)
 	if e != nil { return nil, e }
 	if opts.Width<0||opts.Height<0{return nil,ErrInvalidSize}
+	if opts.SVGVersion != SVGVersion2 && opts.SVGVersion != SVGVersion11 { return nil, ErrInvalidSVGVersion }
 	baseURI, baseErr := parseDocumentBaseURI(opts.BaseURI)
 	if baseErr != nil { return nil, baseErr }
 	w,h:=opts.Width,opts.Height
@@ -277,7 +293,7 @@ func Render(src []byte, opts Options) (img *image.RGBA, err error) {
 	if int64(w) > limit/int64(h) { return nil, ErrPixelLimit }
 	dst := image.NewRGBA(image.Rect(0, 0, w, h))
 	if opts.Background != nil { draw.Draw(dst, dst.Bounds(), &image.Uniform{C: opts.Background}, image.Point{}, draw.Src) }
-	languageBudget := &temporarySurfaceBudget{preferredLanguages: append([]string(nil), opts.Languages...)}
+	languageBudget := &temporarySurfaceBudget{preferredLanguages: append([]string(nil), opts.Languages...), svgVersion: opts.SVGVersion}
 	if opts.FontProvider != nil { languageBudget.fontProvider = foreignFontProviderAdapter{provider:opts.FontProvider,budget:languageBudget} }
 	defer func() {
 		if closeErr := languageBudget.closeForeignFontFaces(); closeErr != nil {
