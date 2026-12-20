@@ -3816,12 +3816,19 @@ func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[stri
 func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,divisor,bias float64,targetX,targetY int,edgeMode string,preserveAlpha bool) {
 	bounds:=src.Bounds()
 	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
-		di:=dst.PixOffset(x,y);var sums [4]float64
+		var sums [4]float64
 		for ky:=0;ky<rows;ky++ { for kx:=0;kx<columns;kx++ {
 			sx,sy:=x+kx-targetX,y+ky-targetY
 			if edgeMode=="wrap" { sx=bounds.Min.X+((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx();sy=bounds.Min.Y+((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy() } else if edgeMode=="mirror" { sx=mirrorConvolveIndex(sx,bounds.Min.X,bounds.Max.X);sy=mirrorConvolveIndex(sy,bounds.Min.Y,bounds.Max.Y) } else if edgeMode=="duplicate" { sx=max(bounds.Min.X,min(bounds.Max.X-1,sx));sy=max(bounds.Min.Y,min(bounds.Max.Y-1,sy)) } else if !image.Pt(sx,sy).In(bounds) { continue }
 			si:=src.PixOffset(sx,sy);weight:=kernel[ky*columns+kx]
-			for ch:=0;ch<4;ch++ { sums[ch]+=float64(src.Pix[si+ch])*weight }
+			alpha:=float64(src.Pix[si+3])
+			for ch:=0;ch<4;ch++ {
+				value:=float64(src.Pix[si+ch])
+				if preserveAlpha && ch<3 {
+					if alpha==0 { value=0 } else { value=value*255/alpha }
+				}
+				sums[ch]+=value*weight
+			}
 		} }
 		writeConvolvePixel(dst, src, x, y, sums, divisor, bias, preserveAlpha)
 	} }
