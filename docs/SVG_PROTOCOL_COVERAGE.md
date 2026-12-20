@@ -16133,3 +16133,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - ClipPath shadow-geometry cloning previously dropped XML namespace identity. The renderer's SVG geometry/presentation-attribute applicability checks consequently rejected cloned geometry and produced empty clip masks.
 - `clipGeometryNode` now preserves namespace and base-URI identity plus parent relationships in the cloned subtree. Existing `clip_test.go` cases cover basic geometry, transforms, objectBoundingBox, and nested clips.
 - Fix is pending exact-head CI; protocol coverage percentage remains unchanged.
+
+
+## 2026-12-20 — ClipPath clone compile correction
+
+- CI caught an incorrect assumption about the types of `svgNode.effectiveBaseURI` and `documentBaseURI`; both are strings.
+- The clone now copies these values directly. Namespace preservation remains in place. Exact-head CI is pending; coverage remains unchanged.
