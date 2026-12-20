@@ -16126,3 +16126,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - CI for `66a5436` failed compilation and vet because the relative XML Base helper referenced `path` without importing the package.
 - Added the missing standard-library import in `uri.go` (`841e7cd`). This is a build correction only; protocol acceptance and coverage remain unchanged pending a new exact-head CI run.
+
+
+## 2026-12-20 — ClipPath clone namespace preservation pending CI
+
+- ClipPath shadow-geometry cloning previously dropped XML namespace identity. The renderer's SVG geometry/presentation-attribute applicability checks consequently rejected cloned geometry and produced empty clip masks.
+- `clipGeometryNode` now preserves namespace and base-URI identity plus parent relationships in the cloned subtree. Existing `clip_test.go` cases cover basic geometry, transforms, objectBoundingBox, and nested clips.
+- Fix is pending exact-head CI; protocol coverage percentage remains unchanged.
