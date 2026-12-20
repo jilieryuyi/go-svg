@@ -3311,9 +3311,7 @@ func renderMarkerIntegrationFixture(t *testing.T, markerUnits, strokeWidth, over
 	</svg>`)
 	img, err := Render(source, Options{Width: 40, Height: 20})
 	if err != nil { t.Fatalf("Render() Marker fixture error = %v", err) }
-	rgba, ok := img.(*image.RGBA)
-	if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
-	return rgba
+	return img
 }
 
 func countMarkerRedPixels(img image.Image) int {
@@ -3374,9 +3372,7 @@ func renderMarkerOverflowFixture(t *testing.T, overflow string) *image.RGBA {
 	</svg>`)
 	img, err := Render(source, Options{Width: 40, Height: 20})
 	if err != nil { t.Fatalf("Render() Marker overflow fixture error = %v", err) }
-	rgba, ok := img.(*image.RGBA)
-	if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
-	return rgba
+	return img
 }
 
 
@@ -3956,7 +3952,7 @@ func TestRenderSVGBasicShapeMarkerOrientationMatchesEquivalentPath(t *testing.T)
 				viewBox="0 0 6 6" refX="1" refY="3" orient="auto">
 				<path d="M0 0 L6 3 L0 6 Z" fill="red"/>
 			</marker></defs>
-			` + geometry + ` fill="none" stroke="none" ` + markerAttribute + `/>
+			` + geometry + ` fill="none" stroke="none" ` + markerProperty + `="url(#m)"/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 28, Height: 24})
 		if err != nil {
@@ -4460,7 +4456,7 @@ func TestRenderMarkerMidIgnoresCurveSubdivisionSamples(t *testing.T) {
 				viewBox="0 0 6 6" refX="3" refY="3" orient="0">
 				<rect width="6" height="6" fill="red"/>
 			</marker></defs>
-			<path d="M4 26 C8 2 30 2 36 26" fill="none" stroke="none" ` + markerAttribute + `/>
+			<path d="M4 26 C8 2 30 2 36 26" fill="none" stroke="none" ` + markerProperty + `="url(#m)"/>
 		</svg>`)
 		img, err := Render(src, Options{Width: 40, Height: 32})
 		if err != nil {
@@ -11957,9 +11953,7 @@ func TestMarkerViewportPercentagesUseActiveViewBoxBeforeElementTransforms(t *tes
 		if err != nil {
 			t.Fatalf("Render(markerWidth=%q, markerHeight=%q): %v", width, height, err)
 		}
-		rgba, ok := img.(*image.RGBA)
-		if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
-		return append([]byte(nil), rgba.Pix...)
+		return append([]byte(nil), img.Pix...)
 	}
 	// The nested SVG's active viewBox is 80×40, so 25%×75% is
 	// equivalent to 20×30 user units. The outer canvas is 160×120.
@@ -11987,9 +11981,7 @@ func TestMarkerStrokeWidthScalingComposesWithViewBoxMeetAndClipping(t *testing.T
 		</svg>`)
 		img, err := Render(src, Options{Width: 40, Height: 24})
 		if err != nil { t.Fatalf("Render(units=%q width=%q height=%q): %v", units, width, height, err) }
-		rgba, ok := img.(*image.RGBA)
-		if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
-		return append([]byte(nil), rgba.Pix...)
+		return append([]byte(nil), img.Pix...)
 	}
 	// A 4×4 marker viewport scaled by strokeWidth=2 must be raster-identical
 	// to an 8×8 userSpaceOnUse viewport with the same marker content.
@@ -12014,9 +12006,7 @@ func TestMarkerLegacyClipInteractsWithOverflowVisibility(t *testing.T) {
 		</svg>`)
 		img, err := Render(src, Options{Width: 16, Height: 8})
 		if err != nil { t.Fatalf("Render(overflow=%q clip=%q): %v", overflow, clip, err) }
-		rgba, ok := img.(*image.RGBA)
-		if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
-		return append([]byte(nil), rgba.Pix...)
+		return append([]byte(nil), img.Pix...)
 	}
 	autoVisible := render("visible", "auto")
 	autoHidden := render("hidden", "auto")
@@ -12298,9 +12288,7 @@ func TestReferencedMarkerRendersWhenMarkerOrAncestorIsDisplayNone(t *testing.T) 
 		</svg>`)
 		img, err := Render(src, Options{Width: 24, Height: 12})
 		if err != nil { t.Fatalf("Render(marker definition %q): %v", definition, err) }
-		rgba, ok := img.(*image.RGBA)
-		if !ok { t.Fatalf("Render() returned %T, want *image.RGBA", img) }
-		return append([]byte(nil), rgba.Pix...)
+		return append([]byte(nil), img.Pix...)
 	}
 	marker := `<marker id="m" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="0" refY="3" orient="0"><rect width="6" height="6" fill="red"/></marker>`
 	visible := render(marker)
