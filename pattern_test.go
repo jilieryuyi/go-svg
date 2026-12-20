@@ -18608,3 +18608,40 @@ func TestHrefDerivedPatternInvalidCoordinateUnitsOverrideTemplate(t *testing.T) 
 		})
 	}
 }
+
+
+// L2340: a present but invalid negative-extent viewBox must invalidate the
+// Pattern; it must not be treated as if no viewBox were specified.
+func TestPatternNegativeViewBoxExtentDoesNotFallBackToContentUnits(t *testing.T) {
+	for _, tc := range []struct {
+		name, viewBox, contentUnits string
+	}{
+		{name: "negative width shared tile", viewBox: "0 0 -2 2", contentUnits: "userSpaceOnUse"},
+		{name: "negative height shared tile", viewBox: "0 0 2 -2", contentUnits: "userSpaceOnUse"},
+		{name: "negative width contextual tile", viewBox: "0 0 -2 2", contentUnits: "objectBoundingBox"},
+		{name: "negative height contextual tile", viewBox: "0 0 2 -2", contentUnits: "objectBoundingBox"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
+				<defs>
+					<pattern id="p" patternUnits="userSpaceOnUse" patternContentUnits="` + tc.contentUnits + `"
+						width="4" height="4" viewBox="` + tc.viewBox + `">
+						<rect width="4" height="4" fill="red"/>
+					</pattern>
+				</defs>
+				<rect width="8" height="8" fill="url(#p)"/>
+			</svg>`)
+			img, err := Render(src, Options{Width: 8, Height: 8})
+			if err != nil {
+				t.Fatalf("Render(Pattern negative viewBox %q): %v", tc.viewBox, err)
+			}
+			for y := 0; y < img.Bounds().Dy(); y++ {
+				for x := 0; x < img.Bounds().Dx(); x++ {
+					if got := img.RGBAAt(x, y); got.A != 0 {
+						t.Fatalf("invalid negative-extent viewBox must not fall back to patternContentUnits; pixel (%d,%d) = %#v", x, y, got)
+					}
+				}
+			}
+		})
+	}
+}
