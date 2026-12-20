@@ -13035,9 +13035,8 @@ func parseViewBox(raw string) (x, y, width, height float64, present bool, err er
 	return values[0], values[1], values[2], values[3], true, nil
 }
 
-// computedPreserveAspectRatio resolves the CSS-wide keywords for the SVG
-// viewport property. The property is not inherited by default, but an explicit
-// inherit keyword requests the parent's computed value.
+// computedPreserveAspectRatio reads the SVG 2 preserveAspectRatio attribute.
+// It is not a CSS property and therefore does not participate in the CSS cascade.
 func computedPreserveAspectRatio(n *svgNode) (string, error) {
 	const initial = "xMidYMid meet"
 	if n == nil {
