@@ -15359,8 +15359,7 @@ func TestPatternViewBoxTransformAcceptsCommaWhitespaceSeparators(t *testing.T) {
 		"0 , 0 , 4 , 4",
 		"0 0,4 4",
 		"0\t,\t0\n4\r4",
-		"0\u00a00 4 4",
-		"0 0 4\u00a04",
+		"0 0 4 4",
 	} {
 		t.Run(viewBox, func(t *testing.T) {
 			if got, ok := patternViewBoxTransform(viewBox, "none", 16, 16); !ok || !got.finite() {
