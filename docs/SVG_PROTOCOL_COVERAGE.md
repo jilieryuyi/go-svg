@@ -16098,3 +16098,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Found two contradictory tests that instead treated `xmlns:meta="http://www.w3.org/XML/1998/namespace"` as valid. Corrected the XML namespace test to assert rejection, and changed the XML Base inheritance fixture to use the mandated `xml:base` prefix.
 - This is a conformance-fixture correction, not a production-code feature addition. It does not resolve remaining namespace-scope, XML Base, Use, Background, or Filter failures, and it does not increase verified protocol coverage.
 - Run `50640867969` tests commit `146aa59`, not this fixture correction; exact-head validation for the current main commit remains pending.
+
+
+## 2026-12-20 — XML Base query/fragment regression matrix
+
+- Added grouped tests for absolute base URIs, relative path inheritance, query-only and fragment-only references, and empty `xml:base` inheritance in the existing XML test file.
+- This is coverage expansion only; no implementation behavior or verified protocol percentage is being claimed as complete.
+- Await exact-head CI before accepting the new cases.
