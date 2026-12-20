@@ -699,3 +699,9 @@ Last updated: 2026-12-20
 
 - A fresh read of the current main source showed `parseCSSAbsoluteLength` still contained `96/72`; the earlier commit record overstated the applied change. The previous edit had not changed this helper in the committed tree. Corrected the exact function now to `96.0/72.0` in commit `63164adcba7a9e65ed31d92d6f527137b538c332`.
 - The existing direct regression test `TestCSSAbsoluteLengthConvertsPointsToCSSPixels` is present in `marker_test.go`. This correction is not considered validated until exact-HEAD CI runs successfully.
+
+
+## 2026-12-21 — CSS absolute-unit regression matrix expanded
+
+- Expanded the existing shared-length regression test in `marker_test.go` to cover px, in, cm, mm, pt, pc and invalid-input fallback. The physical-unit cases normalize to 96 CSS px; this protects against future integer-division regressions and fallback changes.
+- Test commit: `a73c686c0acc3cb50b0bf236a78162f2a1a735d1`. Await exact-HEAD CI; this is test coverage, not a claim of full SVG length grammar coverage.
