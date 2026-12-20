@@ -232,7 +232,8 @@ func resolveSVGFilterInheritance(filter *svgNode, ids map[string]*svgNode) (*svg
 	for _, candidate := range chain {
 		hasPrimitives := false
 		for _, child := range candidate.children {
-			if child != nil && svgFilterPrimitiveElement(child.name) {
+			if child != nil && !isSVGFilterInertChildElement(child.name) &&
+				child.name != "animate" && child.name != "set" {
 				hasPrimitives = true
 				break
 			}
@@ -6103,7 +6104,10 @@ func (invocation *svgFilterRasterInvocation) lookup(name string) (*image.RGBA, e
 		return nil, fmt.Errorf("SVG filter raster invocation is closed")
 	}
 	name = strings.TrimSpace(name)
-	if name == "" || name == "SourceGraphic" {
+	if name == "" {
+		return invocation.current, nil
+	}
+	if name == "SourceGraphic" {
 		return invocation.source, nil
 	}
 	if name == "SourceAlpha" {

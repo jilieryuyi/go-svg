@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：精确 HEAD `e736c57aece4a1da0e767bc749a1c34c4f2a9b3b` 的 Run #18419（ID `50623996014`）已结束为 failure；`go test ./...` 在 600.018 秒后因 Pattern 交替引用链测试超时，`go vet ./...` 通过。已定位 Pattern 深度错误在像素采样中被透明化并重复尝试的问题；修复提交后必须重新验证完整 CI。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：HEAD `32b1a09d3b45713a8c3ff5cba270ab95cce262a7` 的 Run #18420（ID `50625853680`）已结束为 failure；Pattern 交替引用链超时已不再出现，但 `go test ./...` 仍在 Filter Effects/Lighting 多个测试簇失败，并在 Lighting identity-resampling 测试中触发 slice panic；`go vet ./...` 通过。当前修复 Filter 默认输入与未知 primitive 继承预检，并修正测试坐标夹具；仍需精确 HEAD CI 验证。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |

@@ -64,7 +64,7 @@ func TestSVGFilterPrimitivesChainInDocumentOrder(t *testing.T) {
 
 func TestSVGFilterRejectsUnsupportedPrimitives(t *testing.T) {
 	src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
-		<defs><filter id="f"><feTurbulence/></filter></defs>
+		<defs><filter id="f"><feUnsupported/></filter></defs>
 		<rect width="8" height="8" filter="url(#f)"/>
 	</svg>`)
 	opts:=DefaultOptions();opts.Width,opts.Height=8,8
@@ -23901,7 +23901,8 @@ func TestSVGFilterLightingResultResamplingPreservesIdentityPixels(t *testing.T) 
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			got := destination.Pix[destination.PixOffset(x, y):]
-			want := source.Pix[source.PixOffset(x, y):]
+			sourceX, sourceY := x-bounds.Min.X, y-bounds.Min.Y
+			want := source.Pix[source.PixOffset(sourceX, sourceY):]
 			for channel := 0; channel < 4; channel++ {
 				if got[channel] != want[channel] {
 					t.Fatalf("identity resample pixel (%d,%d) channel %d = %d, want %d", x, y, channel, got[channel], want[channel])

@@ -643,4 +643,14 @@
 - 根因：Pattern 深度守卫将失败转成透明 Paint；Pattern cache 丢弃 builder 的具体错误；像素采样没有错误通道，失败后仍遍历后续像素，反复触发未缓存的深层 Pattern 构建，且 `ErrDocumentTooComplex` 无法回传顶层 Render。
 - 修复：新增错误感知的 `rasterizeFloatPaintWithError`，保留原采样入口；`fillShape` 检查 render budget 的 Pattern 失败代数并立即终止深度错误；Pattern cache 与 Pattern 自身深度守卫保存原始 `ErrDocumentTooComplex`。
 - 测试：在既有 `paint_test.go` 增加首个采样错误立即停止测试；在既有 `engine_viewport_test.go` 增加 Pattern 深度拒绝原因断言。删除重复且昂贵的精确边界 Render 二分测试；保留真实浅层成功、超深拒绝、拒绝后重试和各引用类型的边界/回滚测试。未新增测试文件。
-- **状态：修复已准备提交；新 HEAD 的 Test/Vet 尚未执行。** P0 未关闭，SVG 1.1 / SVG 2 条款覆盖率不增加。
+- **状态：已提交**（`32b1a09d3b45713a8c3ff5cba270ab95cce262a7`）；Run #18420 已完成但全套 Test 仍失败，Vet 通过。 P0 未关闭，SVG 1.1 / SVG 2 条款覆盖率不增加。
+
+
+## L2408 — Filter primitive 默认输入、继承预检与 Lighting 测试夹具修正（2026-12-20）
+
+- Run #18420（ID `50625853680`，HEAD `32b1a09d3b45713a8c3ff5cba270ab95cce262a7`）在 27.081 秒结束：`go test ./...` 失败，`go vet ./...` 通过；诊断 artifact ID `17366380262`。此前交替 Pattern 引用链的 600 秒超时不再出现，但全套 Filter 测试暴露了长期未闭环的多个失败簇。
+- 定位并修复 Filter invocation 的默认 `in`：省略 `in` 应读取前一个 primitive 的 `CURRENT`，只有显式 `SourceGraphic` 才读取原始图像；此前空字符串错误地回到 SourceGraphic，导致连续 `feOffset` 等链式 primitive 丢失前一结果。
+- 修复 Filter href 继承预检：未知子元素此前不被 `svgFilterPrimitiveElement` 识别，继承解析会把它当作“无 primitive”丢弃，导致未知 primitive 被静默忽略，尤其使空区域目标绕过错误检查。现按“非描述/非静态动画子节点”保留候选 primitive，让后续规范预检明确拒绝未知元素。
+- 修正测试夹具：原“unsupported primitive”测试误把已实现的 `feTurbulence` 当成不支持，改为真正未知的 `feUnsupported`；Lighting identity-resampling 测试以负原点设备坐标直接索引从零起始的 lattice 图像导致 slice panic，现先转换为 lattice 坐标。
+- **仍待处理：** Run #18420 还暴露 Filter Lighting 的透明度、法线/仿射变换、非法参数和 Background 输入区域测试失败。此批仅修复已确认的默认输入、未知节点丢失和测试坐标错误；不将其他 Lighting 失败视为已解决。
+- **状态：修复已准备提交；新 HEAD Test/Vet 尚未执行。** P0 仍阻塞，SVG 1.1 / SVG 2 条款覆盖率不增加。
