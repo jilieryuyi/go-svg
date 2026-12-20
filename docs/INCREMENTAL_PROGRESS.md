@@ -467,3 +467,12 @@
 
 - Corrected the public-render 2D edge-mode fixture to place its non-zero coefficient at the bottom-right matrix cell when testing the upper-left source neighbor with target (1,1). This preserves the test's intended wrap/none/duplicate boundary probe under the normative coefficient reversal.
 - Runtime remains unverified; no acceptance or coverage percentage is advanced.
+
+
+## L2373 — feConvolveMatrix normative formula and edgeMode audit (2026-12-20)
+
+- Rechecked Filter Effects Module Level 1 §9.9 against the current `filter.go` implementation. The normative convolution samples source coordinates `(x-targetX+j, y-targetY+i)` and applies `kernelMatrix[orderX-j-1, orderY-i-1]`, i.e. a 180-degree kernel rotation. Both the ordinary raster loop and the `kernelUnitLength` lattice loop use the reversed row/column coefficient indices.
+- Confirmed the published Recommendation's normative `edgeMode` values are `duplicate`, `wrap`, and `none`, with initial value `duplicate`. The parser defaults omitted values to `duplicate`; SVG 2's newer editor-draft `mirror` extension remains version-gated and is rejected under the SVG 1.1 profile.
+- Existing grouped regressions in `filter_test.go` cover default edge mode, non-zero-origin boundary sampling, asymmetric kernel orientation, and the SVG 1.1/SVG 2 mirror distinction. No additional test file is warranted for this same module.
+- **Status:** source and test mapping reviewed against the published normative text; runtime, exact-HEAD `go test ./...` / `go vet ./...`, and independent-renderer parity remain **待 CI / 待对照**. No conformance percentage or clause acceptance is advanced.
+- **Next:** restore executable exact-HEAD CI, inspect the full test/vet result, then compare the asymmetric convolution and boundary fixtures with an independent renderer before closing §15.13 / Filter Effects §9.9.

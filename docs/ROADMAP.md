@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / runner 分配阻塞，未验收**：Run #18286 暴露的 10 项编译诊断已在 `background_test.go`、`clip_test.go`、`color_test.go`、`engine_viewport_test.go` 修复；最近代码提交为 `15eef38e754148b9d132fb66646a04deee663438`。该代码 HEAD 的 Run #18298（ID `50606292940`）已 `completed/cancelled` 且无 jobs。随后文档提交触发 Run #18302（ID `50606466980`），其 head SHA 为 `6e8451d4dc95d3ef6bb5398c15944fa93edc52e6`，当前 `pending`、Jobs 为空；该提交未改变代码。Workflow 已启用且配置 `workflow_dispatch`，但当前连接器没有 dispatch 写入工具；此前 retry 请求被 GitHub 以 HTTP 403 拒绝。尚无 runner 执行、`go test ./...` 或 `go vet ./...` 证据。不得将 pending/cancelled 视为通过。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / runner 队列阻塞，未验收**：当前 `main` HEAD 为 `5d32c12d105fddd4bb4354a67579ef0a5a7f2634`（L2372）。Run #18311（ID `50608381980`）精确对应当前 HEAD，但仍为 `pending` 且 Jobs 为空；Run #18297（ID `50606214823`）仍只有一个 Queued Test Job。Run #18287 曾在较早 SHA `15538ae` 上真实失败，暴露 Background/Clip/CSS selector/viewport 测试编译错误；其后 24 个 main 提交包含相关修正，但没有当前 HEAD 的测试日志证明这些修正已通过。不得将 pending/cancelled/queued 视为通过；本地 clone 也因当前环境无法解析 github.com 而不可执行。Workflow 配置了 `workflow_dispatch`，但当前连接器无 dispatch 写入工具。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -557,3 +557,12 @@
 
 
 - [x] Align the public-render 2D edge-mode fixture with the rotated kernel coefficient mapping.
+
+
+## L2373 — feConvolveMatrix normative formula and edgeMode audit (2026-12-20)
+
+- Compared current ordinary and kernelUnitLength convolution loops with Filter Effects Module Level 1 §9.9: source sampling offsets are target-relative and kernel coefficients are rotated 180 degrees. Both code paths currently reverse the row and column coefficient indices.
+- Confirmed the published Recommendation defines edgeMode as duplicate/wrap/none with initial value duplicate. The parser defaults to duplicate; the SVG 2 editor-draft mirror extension is separately version-gated and rejected in the SVG 1.1 profile.
+- Existing grouped regressions in filter_test.go cover default edgeMode, non-zero-origin boundaries, asymmetric kernel orientation, and the mirror edition gate. No extra test file is needed.
+- **Status:** source/test mapping reviewed; exact-head Go test, vet, and independent renderer comparison remain pending. No coverage percentage or clause acceptance advances.
+- **Next:** restore an executable exact-head CI run; then compare asymmetric convolution and edge fixtures with an independent renderer before accepting §15.13 / Filter Effects §9.9.
