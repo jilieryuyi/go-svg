@@ -5761,3 +5761,49 @@ func TestUserSpaceGradientCoordinatesResolveFontRelativeLengths(t *testing.T) {
 		t.Fatalf("radial coordinates = cx:%g cy:%g r:%g fx:%g fy:%g fr:%g, want 20,20,60,80,50,10", radial.cx, radial.cy, radial.r, radial.fx, radial.fy, radial.fr)
 	}
 }
+
+
+// Gradient coordinate grammar depends on gradientUnits: user space accepts
+// lengths, while objectBoundingBox accepts only normalized numbers/percentages.
+func TestGradientCoordinateLengthGrammar(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		raw string
+		units string
+		fontSize float64
+		xHeight float64
+		fallback float64
+		want float64
+	}{
+		{name:"user-space inches", raw:"1in", units:"userSpaceOnUse", fallback:-7, want:96},
+		{name:"user-space centimeters", raw:"2.54cm", units:"userSpaceOnUse", fallback:-7, want:96},
+		{name:"user-space millimeters", raw:"25.4mm", units:"userSpaceOnUse", fallback:-7, want:96},
+		{name:"user-space points", raw:"72pt", units:"userSpaceOnUse", fallback:-7, want:96},
+		{name:"user-space picas", raw:"6pc", units:"userSpaceOnUse", fallback:-7, want:96},
+		{name:"object-box number", raw:"0.25", units:"objectBoundingBox", fallback:-7, want:0.25},
+		{name:"object-box percentage", raw:"25%", units:"objectBoundingBox", fallback:-7, want:0.25},
+		{name:"object-box rejects pixels", raw:"12px", units:"objectBoundingBox", fallback:-7, want:-7},
+		{name:"object-box rejects em", raw:"2em", units:"objectBoundingBox", fontSize:20, fallback:-7, want:-7},
+		{name:"user-space rejects unknown unit", raw:"2qu", units:"userSpaceOnUse", fallback:-7, want:-7},
+		{name:"user-space rejects malformed em", raw:"2emx", units:"userSpaceOnUse", fontSize:20, fallback:-7, want:-7},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := parseGradientLength(tc.raw, tc.fallback, tc.units, tc.fontSize, tc.xHeight)
+			if got != tc.want {
+				t.Fatalf("parseGradientLength(%q, %q) = %g, want %g", tc.raw, tc.units, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestGradientFontRelativeLengthFallbacks(t *testing.T) {
+	if got := parseGradientLength("2ex", -1, "userSpaceOnUse", 20, 0); got != 20 {
+		t.Fatalf("missing x-height fallback = %g, want 20 (1em)", got)
+	}
+	if got := parseGradientLength("2ex", -1, "userSpaceOnUse", 20, math.NaN()); got != 20 {
+		t.Fatalf("non-finite x-height fallback = %g, want 20 (1em)", got)
+	}
+	if got := parseGradientLength("2em", -1, "userSpaceOnUse", 0, 10); got != -1 {
+		t.Fatalf("invalid font-size fallback = %g, want -1", got)
+	}
+}
