@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / CI 排队**：当前 HEAD 为 `0756c5f26ac22c72862c02121f4f983466f62ca3`；Run #18322（ID `50610603593`）queued，Test job 仍排队。上一轮 Run #18321 的 viewport 测试参数错误已修正并进入新一轮验证；尚无新 HEAD 的通过证据。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 测试编译失败**：当前 HEAD 为 `a9c6fbaf80e17ed7293ec228c5ce32c3e63ac6a1`；Run #18322（ID `50610603593`）失败。日志暴露 viewport 测试残留参数错误、SVG namespace 常量、Render 返回类型断言、Rectangle/Point API 误用及 foreignNodeMetrics 缺参；L2384 正在修复。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -623,3 +623,10 @@
 
 - Filter Effects Level 1 §9.12 defines `dx` and `dy` initial values as 2, alongside `stdDeviation` 2. Existing execution and preflight parsing already default both offsets to 2; added a grouped rendering regression that compares omitted offsets with explicit `(2,2)` and ensures explicit `(0,0)` differs.
 - This is a regression guard, not a runtime behavior change. Current CI remains queued; no exact-HEAD Go test/vet success is claimed.
+
+
+## L2384 — Resolve remaining viewport test compile errors (2026-12-20)
+
+- Run #18322 logs identified remaining compile blockers in `engine_viewport_test.go`: `validUseViewportDimensionOverride` missing viewport/font arguments; missing SVG namespace constant references; invalid type assertion on `Render`'s concrete `*image.RGBA`; `Rectangle.In` passed a Point instead of using `Point.In(Rectangle)`; and `foreignNodeMetrics` calls missing the temporary-surface budget argument.
+- Updated these test call sites using the existing `svgNamespaceURI`, explicit viewport context, concrete return type, correct geometry containment API, and nil budget where no temporary allocations are exercised.
+- This is test-only compile repair; exact-head CI is required to reveal any further issues. No local test/vet success is claimed.

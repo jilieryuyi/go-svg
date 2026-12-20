@@ -118,3 +118,8 @@
 
 - §9.12 initial values: `dx=2`, `dy=2`; current validation, execution and dependency-bound paths already apply these defaults.
 - Added a rendering regression comparing omitted offsets against explicit `(2,2)` and `(0,0)`. No runtime change; exact-head CI pending.
+
+
+## L2384 — Test harness compile follow-up
+
+- Run #18322 reported remaining compile errors outside the first batch of helper calls. Corrected those test call sites; no SVG runtime behavior or coverage percentage changed. New exact-head CI run required.

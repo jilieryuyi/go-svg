@@ -545,3 +545,9 @@
 - Confirmed Filter Effects Level 1 §9.12 initial values for `dx` and `dy` are both 2. Existing validation/execution/bounds paths already parse these defaults.
 - Added one grouped regression in `filter_test.go`: omitted offsets equal explicit `dx=2 dy=2`, and differ from explicit zero offsets. No new test file and no runtime change.
 - Refreshed ROADMAP P0 to the current pre-commit HEAD / Run #18322 queued state. CI verification of this new regression is pending.
+
+
+## L2384 — Second viewport test compile repair (2026-12-20)
+
+- Run #18322 exposed further stale test code in `engine_viewport_test.go`; corrected the remaining helper arguments, namespace constant, concrete Render return handling, point-in-rectangle test, and foreign-layout metrics budget arguments.
+- Test-only repair; awaiting new CI compile and full suite. No local Go test/vet result available.

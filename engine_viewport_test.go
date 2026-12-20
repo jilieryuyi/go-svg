@@ -1167,7 +1167,7 @@ func TestUseViewportDimensionOverrideValidation(t *testing.T) {
 		{"12p x", false},
 	} {
 		t.Run(tc.value, func(t *testing.T) {
-			if got := validUseViewportDimensionOverride(tc.value); got != tc.want {
+			if got := validUseViewportDimensionOverride(tc.value, 100, 16, 16); got != tc.want {
 				t.Fatalf("validUseViewportDimensionOverride(%q) = %v, want %v", tc.value, got, tc.want)
 			}
 		})
@@ -3880,10 +3880,10 @@ func TestSVGGeometryMinMaxSizingConstraints(t *testing.T) {
 }
 
 func TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts(t *testing.T) {
-	parent := &svgNode{name:"svg", namespaceURI:svgNS}
-	nested := &svgNode{name:"svg", namespaceURI:svgNS, parent:parent,
+	parent := &svgNode{name:"svg", namespaceURI:svgNamespaceURI}
+	nested := &svgNode{name:"svg", namespaceURI:svgNamespaceURI, parent:parent,
 		attrs:map[string]string{"width":"30", "height":"20", "style":"width:90px; min-width:100px; max-width:120px"}}
-	use := &svgNode{name:"use", namespaceURI:svgNS,
+	use := &svgNode{name:"use", namespaceURI:svgNamespaceURI,
 		attrs:map[string]string{"width":"30", "height":"20", "style":"width:90px; min-width:100px"}}
 	for _, node := range []*svgNode{nested, use} {
 		if got := svgConstrainGeometrySize(node, "width", 30, 200, 16, 16); got != 30 {
@@ -3891,18 +3891,18 @@ func TestSVGGeometryMinMaxConstraintsIgnoreUnsupportedCSSHosts(t *testing.T) {
 		}
 	}
 	parent.attrs["style"] = "min-width:55px"
-	child := &svgNode{name:"rect", namespaceURI:svgNS, parent:parent,
+	child := &svgNode{name:"rect", namespaceURI:svgNamespaceURI, parent:parent,
 		attrs:map[string]string{"style":"min-width:inherit"}}
 	if got := svgConstrainGeometrySize(child, "width", 30, 200, 16, 16); got != 55 {
 		t.Errorf("inherited min-width = %g, want 55", got)
 	}
 	for _, name := range []string{"rect", "image", "foreignObject", "svg"} {
-		node := &svgNode{name:name, namespaceURI:svgNS, attrs:map[string]string{"style":"min-width:40px"}}
+		node := &svgNode{name:name, namespaceURI:svgNamespaceURI, attrs:map[string]string{"style":"min-width:40px"}}
 		if got := svgConstrainGeometrySize(node, "width", 30, 200, 16, 16); got != 40 {
 			t.Errorf("%s min-width = %g, want 40 on a CSS sizing host", name, got)
 		}
 	}
-	symbol := &svgNode{name:"symbol", namespaceURI:svgNS, attrs:map[string]string{"style":"min-width:40px"}}
+	symbol := &svgNode{name:"symbol", namespaceURI:svgNamespaceURI, attrs:map[string]string{"style":"min-width:40px"}}
 	if got := svgConstrainGeometrySize(symbol, "width", 30, 200, 16, 16); got != 30 {
 		t.Errorf("symbol min-width changed XML-only sizing: got %g, want 30", got)
 	}
@@ -5478,9 +5478,7 @@ func TestNonScalingStrokeUsesFillBoxForStrokeBoxTransform(t *testing.T) {
 		if err != nil { return floatBounds{}, nil, err }
 		img, err := Render([]byte(markup), Options{Width: 50, Height: 50})
 		if err != nil { return floatBounds{}, nil, err }
-		rgba, ok := img.(*image.RGBA)
-		if !ok { return floatBounds{}, nil, fmt.Errorf("Render() returned %T, want *image.RGBA", img) }
-		return bounds, rgba, nil
+		return bounds, img, nil
 	}
 	fillBounds, fillImage, err := render("fill-box")
 	if err != nil { t.Fatalf("fill-box render: %v", err) }
@@ -10372,7 +10370,7 @@ func TestForeignObjectClipMaskRasterization(t *testing.T) {
 	if budget.usedPixels!=16{t.Fatalf("budget used = %d, want 16",budget.usedPixels)}
 	for y:=0;y<8;y++{for x:=0;x<8;x++{
 		want:=uint8(0);if x>=1&&x<5&&y>=1&&y<5{want=255}
-		got:=uint8(0);if mask.Bounds().In(image.Pt(x,y)){got=mask.Pix[mask.PixOffset(x,y)]}
+		got:=uint8(0);if image.Pt(x,y).In(mask.Bounds()){got=mask.Pix[mask.PixOffset(x,y)]}
 		if got!=want{t.Fatalf("mask(%d,%d) = %d, want %d",x,y,got,want)}
 	}}
 }
@@ -10656,11 +10654,11 @@ func TestPaintForeignLayoutTreeRejectsInvalidClipBeforeCommit(t *testing.T) {
 func TestForeignLayoutTextRunsPreserveInlineStyleAndOrder(t *testing.T) {
 	parent, err := foreignNodeMetrics(&foreignLayoutNode{style:map[string]string{
 		"font-size":"18px", "color":"#123456", "white-space":"pre-wrap",
-	}}, foreignLayoutMetrics{fontSize:16,lineHeight:19.2,whiteSpace:"normal"})
+	}}, foreignLayoutMetrics{fontSize:16,lineHeight:19.2,whiteSpace:"normal"}, nil)
 	if err != nil { t.Fatalf("parent metrics: %v",err) }
 	child, err := foreignNodeMetrics(&foreignLayoutNode{style:map[string]string{
 		"font-size":"12px", "font-weight":"bold",
-	}}, parent)
+	}}, parent, nil)
 	if err != nil { t.Fatalf("child metrics: %v",err) }
 	line := foreignLayoutLine{}
 	runCount := 0
@@ -10702,7 +10700,7 @@ func TestForeignInlineStylePreservesFontFamilyForDeferredGlyphResolution(t *test
 	}
 	metrics,err:=foreignNodeMetrics(&foreignLayoutNode{style:style},foreignLayoutMetrics{
 		fontSize:16,lineHeight:19.2,whiteSpace:"normal",
-	})
+	}, nil)
 	if err!=nil { t.Fatal(err) }
 	line:=foreignLayoutLine{}
 	count:=0
