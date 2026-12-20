@@ -15158,7 +15158,7 @@ func TestPatternViewBoxTransformSliceAndNoneGeometry(t *testing.T) {
 
 func TestPatternViewBoxRejectsMalformedCommaSeparators(t *testing.T) {
 	for _, raw := range []string{
-		",0 0 4 4", "0 0 4 4,", "0,,0 4 4", "0, ,0 4 4",
+		",0 0 4 4", "0 0 4 4,", "0,,0 4 4", "0, ,0 4 4", "0\u00a00 4 4", "0 0\u00a04 4",
 	} {
 		t.Run(raw, func(t *testing.T) {
 			if _, ok := patternViewBoxTransform(raw, "xMidYMid meet", 8, 8); ok {
@@ -15166,7 +15166,7 @@ func TestPatternViewBoxRejectsMalformedCommaSeparators(t *testing.T) {
 			}
 		})
 	}
-	for _, raw := range []string{"0 0 4 4", "0,0 4 4", "0 0,4 4", "0, 0, 4, 4", "0\u00a00 4 4", "0 0\u00a04 4"} {
+	for _, raw := range []string{"0 0 4 4", "0,0 4 4", "0 0,4 4", "0, 0, 4, 4"} {
 		t.Run("valid_"+raw, func(t *testing.T) {
 			if _, ok := patternViewBoxTransform(raw, "xMidYMid meet", 8, 8); !ok {
 				t.Fatalf("valid viewBox number list %q rejected", raw)
@@ -15176,8 +15176,8 @@ func TestPatternViewBoxRejectsMalformedCommaSeparators(t *testing.T) {
 }
 
 func TestPatternXMLWhitespaceTokenizerDoesNotSplitUnicodeSpaces(t *testing.T) {
-	got := splitPatternXMLWhitespace("xMidYMid\\u00a0meet\\t slice")
-	want := []string{"xMidYMid\\u00a0meet", "slice"}
+	got := splitPatternXMLWhitespace("xMidYMid\u00a0meet\t slice")
+	want := []string{"xMidYMid\u00a0meet", "slice"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("splitPatternXMLWhitespace() = %#v, want %#v", got, want)
 	}

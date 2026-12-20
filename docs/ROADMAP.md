@@ -247,3 +247,5 @@
 - **Status:** authored in pattern.go/pattern_test.go; runtime validation and exact-HEAD CI pending. No protocol coverage percentage advanced.
 
 - Follow-up: NBSP tokenizer behavior is tested directly; malformed viewBox cases test end-to-end rejection. Invalid preserveAspectRatio values retain the renderer's current default-value recovery behavior.
+
+- Regression review correction: NBSP-containing viewBox values are classified as invalid inputs; the shared tokenizer test exercises actual Unicode NBSP and XML tab separators.

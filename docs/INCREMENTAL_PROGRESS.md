@@ -174,3 +174,5 @@
 - **Status:** source/test edits authored; gofmt, compile, focused/full tests and CI are not yet verified. Pattern conformance remains unmeasured; no coverage percentage advanced.
 
 - Follow-up test review: NBSP is asserted directly against the shared XML-whitespace tokenizer, while malformed viewBox NBSP cases assert full parser rejection. Avoided asserting invalid preserveAspectRatio values are fatal because the current parser intentionally falls back to the SVG default for unsupported values.
+
+- Corrected the new NBSP regression placement: NBSP viewBox inputs are malformed cases (not valid comma-wsp cases), and the tokenizer regression uses actual Go Unicode/tab escapes.
