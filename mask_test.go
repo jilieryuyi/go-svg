@@ -2113,3 +2113,30 @@ func TestMaskCSSReferenceRespectsDocumentURIIdentity(t *testing.T) {
 		t.Fatalf("Mask fragment under external XML Base = %q, want unresolved", got)
 	}
 }
+
+func TestMaskReferenceUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
+	tests := []struct {
+		name, xmlBase string
+		wantMask bool
+	}{
+		{name: "relative base remains current document", xmlBase: "drawing.svg", wantMask: true},
+		{name: "relative base points to another resource", xmlBase: "assets/", wantMask: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"4\" xml:base=\"" + tc.xmlBase + "\">" +
+				"<defs><mask id=\"half\" mask-type=\"alpha\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"8\" height=\"4\" maskContentUnits=\"userSpaceOnUse\">" +
+				"<rect width=\"4\" height=\"4\" fill=\"white\"/></mask></defs>" +
+				"<rect width=\"8\" height=\"4\" fill=\"lime\" mask=\"url(#half)\"/></svg>")
+			img, err := Render(source, Options{Width: 8, Height: 4, BaseURI: "https://example.test/drawing.svg"})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			left, right := img.RGBAAt(1, 2), img.RGBAAt(6, 2)
+			if left.G < 240 || left.R > 15 || left.A < 240 { t.Fatalf("Mask interior = %#v, want opaque lime", left) }
+			if tc.wantMask {
+				if right.A != 0 { t.Fatalf("same-document Mask outside pixel = %#v, want transparent", right) }
+			} else if right.G < 240 || right.R > 15 || right.A < 240 {
+				t.Fatalf("external-resource Mask incorrectly selected local content: %#v, want opaque lime", right)
+			}
+		})
+	}
+}

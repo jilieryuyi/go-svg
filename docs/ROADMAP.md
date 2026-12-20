@@ -383,3 +383,9 @@
 - Added a public-Render regression table to the existing marker_test.go; no new test file.
 - Covers relative xml:base resolving to the current SVG document (Marker renders) and to another resource (local Marker is not incorrectly selected).
 - The shared CSS url() URI identity helper is exercised through the actual marker-end rendering path. Test source is authored only; local Go execution and exact-head CI evidence are still outstanding.
+
+## L2354 — ClipPath and Mask XML Base reference consumer regressions (2026-12-20)
+
+- Added public-Render pixel regressions to the existing clip_test.go and mask_test.go; no new test files.
+- Both cover relative xml:base resolving to the current document (local half-region applies) and changing resource identity (local resource is not selected; target remains fully painted).
+- Tests exercise CSS url() consumers end-to-end. Source is authored only; local Go execution and exact-head CI success are not claimed.

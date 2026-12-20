@@ -10770,3 +10770,29 @@ func TestDuplicateClipPathIDUsesFinalResource(t *testing.T) {
 		t.Fatalf("earlier/wrong clipPath geometry used beyond final clip: %#v, want transparent", got)
 	}
 }
+
+func TestClipPathReferenceUsesEffectiveXMLBaseDocumentIdentity(t *testing.T) {
+	tests := []struct {
+		name, xmlBase string
+		wantClip bool
+	}{
+		{name: "relative base remains current document", xmlBase: "drawing.svg", wantClip: true},
+		{name: "relative base points to another resource", xmlBase: "assets/", wantClip: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"4\" xml:base=\"" + tc.xmlBase + "\">" +
+				"<defs><clipPath id=\"half\"><rect width=\"4\" height=\"4\"/></clipPath></defs>" +
+				"<rect width=\"8\" height=\"4\" fill=\"lime\" clip-path=\"url(#half)\"/></svg>")
+			img, err := Render(source, Options{Width: 8, Height: 4, BaseURI: "https://example.test/drawing.svg"})
+			if err != nil { t.Fatalf("Render() error = %v", err) }
+			left, right := img.RGBAAt(1, 2), img.RGBAAt(6, 2)
+			if left.G < 240 || left.R > 15 || left.A < 240 { t.Fatalf("ClipPath interior = %#v, want opaque lime", left) }
+			if tc.wantClip {
+				if right.A != 0 { t.Fatalf("same-document ClipPath outside pixel = %#v, want transparent", right) }
+			} else if right.G < 240 || right.R > 15 || right.A < 240 {
+				t.Fatalf("external-resource ClipPath incorrectly selected local geometry: %#v, want opaque lime", right)
+			}
+		})
+	}
+}

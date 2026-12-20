@@ -294,3 +294,8 @@
 - Added same-document and changed-document relative XML Base cases to existing marker_test.go using public Render.
 - The regression verifies marker-end reference selection and fail-closed behavior when the effective base identifies an external resource.
 - No local Go execution or CI pass is claimed; protocol coverage percentages remain unchanged.
+
+## L2354 — ClipPath and Mask XML Base reference regressions (2026-12-20)
+
+- Added same-document and changed-document relative XML Base cases to existing ClipPath and Mask test files using public Render and pixel assertions.
+- Coverage percentages and protocol acceptance remain unchanged pending test execution, normative checks, and independent-renderer comparison.
