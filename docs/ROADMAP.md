@@ -1326,3 +1326,12 @@
 - Run #18578 for `e3479b6` was cancelled after the next main push superseded it. Run #18579 targets `63d3c26` and remains Test-in-progress at this update; no Test/Vet pass is claimed.
 - The current P0 gate remains blocked. No SVG 1.1 or SVG 2 clause is newly accepted and no coverage percentage is advanced. Continue with exact-HEAD failure logs, preserve strict pixel/resource assertions, and keep same-module tests grouped in existing files.
 - Next: retrieve Run #18579 Test/Vet result; classify only failures reproduced on that SHA. Fix the first isolated production root cause, run focused regressions, then full Test/Vet. Do not make speculative code edits while the exact-head suite is still running.
+
+
+## L2471 — Exact-main CI #18582 triage (2026-12-21)
+
+- Current inspected `main` HEAD: `d11e20351a79dcdb0d6bed3ffc4ae32c0a849cfd`.
+- Exact-head Actions Run #18582 (`50662984723`) completed with `go test ./...` **FAIL** and `go vet ./...` **PASS**. The Test log contains 3,570 failure records, including nested subtests.
+- First-order diagnostics continue to include BackgroundAlpha/Filter allocation, snapshot and retry failures; additional independent groups include nested feImage/Pattern backdrop ownership, transformed background regions, ClipPath, Marker, geometry and Use/viewport behavior.
+- The latest source commit changes only the dependency plan for omitted secondary filter inputs. It must not be considered verified because the exact-head suite still fails. No protocol clause or coverage percentage is accepted by this run.
+- Next work: trace the first BackgroundAlpha allocation failure from dependency planning through filter invocation lookup and surface ownership; add/adjust regressions only in existing `background_test.go`. Keep unrelated module failures separately tracked and preserve strict pixel/resource assertions.
