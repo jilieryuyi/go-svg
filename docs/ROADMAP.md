@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的 `stroke_test.go:1024` 语法错误已修复；Run #18168 仍 queued，Run #18169/#18170/#18171 已 cancelled。最新 HEAD `b4907e1` 对应 Run #18172，当前 pending 且尚无 jobs，尚无精确 HEAD Test/Vet 结果 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | 进行中：Run #18167 的 `stroke_test.go:1024` 语法错误已修复；Run #18168 仍 queued，Run #18169/#18170/#18171 已 cancelled。最新代码/测试 HEAD `b4907e1` 对应 Run #18172，现已 cancelled 且无 jobs；其后的 main 仅有计划文档提交 `f554c4c`，该提交没有对应 status checks，尚无精确代码 HEAD 的 Test/Vet 通过证据 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已提交；补充 userSpaceOnUse viewport 与 objectBoundingBox 引用框差异；精确 HEAD CI 待验证 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：新增 SVG 1.1 §13.2 条款矩阵；userSpaceOnUse 的线性/径向全部坐标统一解析 em/ex，补充 grouped 回归；新 HEAD 的 CI 与独立渲染对照待验证 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；不得仅按已存在基元名称判定完成 |
@@ -132,5 +132,5 @@
 - Extended the existing Gradient length resolver from radial `r`/`fr` to all coordinate attributes: linear `x1/y1/x2/y2` and radial `cx/cy/fx/fy/r/fr`.
 - For `gradientUnits="userSpaceOnUse"`, `em` and `ex` now resolve against the computed font metrics of the Gradient definition; existing absolute CSS length and percentage handling remains in the shared coordinate path. `objectBoundingBox` keeps normalized number/percentage behavior.
 - Added one grouped regression to the existing `gradient_test.go` covering both linear and radial coordinates; no new test file.
-- Commits: implementation `78e5b548`; regression `b4907e1c`. Exact latest HEAD Run #18172 is pending with no jobs; the previous Run #18171 was cancelled, so the new test is authored but not CI-verified.
+- Commits: implementation `78e5b548`; regression `b4907e1c`. Code/test HEAD `b4907e1` Run #18172 is now cancelled with no jobs; the subsequent `f554c4c` commit only updates this roadmap and has no status checks. The new test is authored but not CI-verified.
 - **Next:** obtain exact-HEAD Test/Vet results; then add negative/boundary cases for malformed and negative font-relative lengths, and verify percentage/physical-unit behavior against an independent SVG renderer.
