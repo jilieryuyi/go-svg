@@ -33,6 +33,7 @@ type svgGradient struct {
 	stops []gradientStop
 	stopNodes []*svgNode
 	stopSourceRoot *svgNode
+	svg11FocalPointRelocation bool
 }
 
 // computedSVGColorInterpolation resolves the inherited SVG color-interpolation
@@ -814,6 +815,10 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	if len(g.stops)==0{return nil}
 	if g.kind=="radialGradient" {
 		if g.r < 0 || g.fr < 0 { return nil }
+		if g.svg11FocalPointRelocation {
+			fx, fy := relocateSVG11RadialFocalPoint(g.cx, g.cy, g.fx, g.fy, g.r)
+			g.fx, g.fy = fx, fy
+		}
 		// SVG defines a zero-radius radial gradient as the final stop color
 		// when the focal circle is also zero; a larger focal circle contains
 		// the end circle and therefore produces no gradient.
@@ -883,6 +888,25 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 }
 
  
+
+// relocateSVG11RadialFocalPoint applies SVG 1.1 Second Edition §13.2.3:
+// a focal point outside the end circle is moved to the circle along the
+// ray from the center through the authored focal point.
+func relocateSVG11RadialFocalPoint(cx, cy, fx, fy, r float64) (float64, float64) {
+	if !finiteMatrixValue(cx) || !finiteMatrixValue(cy) ||
+		!finiteMatrixValue(fx) || !finiteMatrixValue(fy) ||
+		!finiteMatrixValue(r) || r < 0 {
+		return fx, fy
+	}
+	dx, dy := fx-cx, fy-cy
+	distance := math.Hypot(dx, dy)
+	if distance <= r || distance == 0 {
+		return fx, fy
+	}
+	scale := r / distance
+	return cx + dx*scale, cy + dy*scale
+}
+
 // radialGradientFocalPointOnEndCircle reports the SVG 2 degenerate case
 // where the zero-radius focal point lies on the perimeter of the end circle.
 func radialGradientFocalPointOnEndCircle(g *svgGradient) bool {
