@@ -4155,3 +4155,13 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Validation: authored/committed only. gofmt, compile, focused/full tests, vet, race, and independent-renderer comparison are not verified. No acceptance or verified coverage percentage is increased.
 - CI: latest query did not yet return a push run for the test commit; previous run #18038 remains pending with zero jobs exposed. This is not evidence of pass or failure.
 - Next: secure runner-backed validation, then audit feDisplacementMap scale/channel sampling, affine transforms, and region clipping against SVG 1.1 / applicable Filter Effects requirements. Keep related cases grouped in filter_test.go.
+
+
+## 2026-12-20 — L2278 normative correction: in2 defaults like in
+
+- Re-read Filter Effects Module Level 1 §9.2: in2 refers to the common in attribute definition. Omitted in2 therefore means SourceGraphic on the first active primitive and the preceding primitive result on later primitives.
+- Corrected feBlend, feComposite, and feDisplacementMap execution defaults to invocation.current; corrected the dependency planner's in2 edge to defaultPrevious=true so execution, graph planning, and region analysis agree.
+- Corrected the grouped public-Render regression oracles in filter_test.go. The displacement-map case now distinguishes the preceding named result from SourceGraphic; first-primitive default coverage remains a separate valid case.
+- Commits: source 621a51240ddb7b71e2d96befe14581a2915568c8; test 0ee3bf66eb3a8b9e75acc30694e3d8e872ce9d51; oracle correction 3359e13118e36cffbcb01680dd496630239743b8.
+- Validation remains pending: no gofmt, compile, focused/full tests, vet, race, or independent-renderer pass is verified. Previous Actions runs #18038–#18042 were cancelled before jobs started; newest exact-head run must provide actual jobs/logs.
+- Next: validate the corrected defaults on a runner, then continue Filter Effects clause auditing without treating authored tests as passing evidence.
