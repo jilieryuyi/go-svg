@@ -5225,3 +5225,14 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Repaired the Mask raster-bound variable, resolved group style/x-height within `renderNode`, and replaced the helper with conservative local-bound propagation. Full-region `feTile` and wrapped-blur inputs correctly request fallback when the simplified helper lacks the resolved producer/filter region.
 - Existing regression tests remain grouped in `filter_test.go`; no new test file. Latest source head `92988f6` has run #17968 queued with one `test` job and no runner assigned yet. No green CI result is claimed.
 - **Next:** validate exact-head Test/Vet, then continue Filter Effects conformance work with executed evidence.
+
+
+## L2261 — XML secure-profile and exact-main CI checkpoint (2026-12-20)
+
+- Current inspected main HEAD: 7d8cfdbf5396ef8c8e1259fbd7c50417a73dd02e; only main is in the active branch inventory.
+- Exact-head Actions run #17967 (ID 50572194283) is pending and currently exposes zero jobs. Intermediate runs are cancelled or have no executable jobs; there is no Test/Vet result to classify as pass or failure.
+- Source audit confirms the parser explicitly bounds document depth, element count, per-element attributes, style text, and foreignObject text; validates XML 1.0 characters and expanded names; rejects duplicate expanded attributes, undeclared prefixes, invalid reserved namespace bindings, malformed declarations, unsupported encodings, and all DTD/directive tokens. UTF-16BE/LE BOM and Appendix F signature paths are present. These are source-level findings, not executed conformance evidence.
+- DTDs, declared general entities, non-UTF-8/UTF-16 encodings, and external entity/resource loading remain deliberate secure-profile exclusions. Do not count excluded XML capabilities as supported SVG protocol coverage.
+- Latest source increments also cover SVG 2 image href presence during intrinsic sizing, including the empty-present case; related tests remain grouped in image_element_test.go.
+- Status: audited source paths; authored tests; runtime execution, Vet, race/resource checks, independent-renderer comparison, and clause acceptance remain unverified. No coverage percentage changes.
+- Next: obtain exact-head Test/Vet evidence before expanding the XML/image matrix. Once executable, validate UTF-16 malformed-input cases, namespace-reserved binding boundaries, image intrinsic sizing and image-rendering sampling, then record L2262 against the precise normative clause and test evidence.
