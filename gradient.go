@@ -180,6 +180,11 @@ func parseGradientLength(raw string, fallback float64, units string, fontSize, x
 			}
 			return n * unit
 		}
+		// Percentages are retained as normalized values here and resolved
+		// against the appropriate viewport axis/diagonal in the viewport pass.
+		if strings.HasSuffix(trimmed, "%") {
+			return parseGradientNumber(trimmed, fallback)
+		}
 		// In user space, coordinates are SVG lengths and accept CSS absolute units.
 		return number(trimmed, fallback)
 	}
