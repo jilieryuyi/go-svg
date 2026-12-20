@@ -55174,3 +55174,32 @@ func TestSVGFilterMorphologyNamedResultTileHonorsOutputSubregionPhase(t *testing
 		}
 	}
 }
+
+// TestSVGCompositeOmittedOperatorDefaultsToOver verifies the SVG feComposite
+// default operator by comparing omitted operator with the explicit "over" value.
+func TestSVGCompositeOmittedOperatorDefaultsToOver(t *testing.T) {
+	render := func(operator string) []byte {
+		operatorAttribute := ""
+		if operator != "" {
+			operatorAttribute = ` operator="` + operator + `"`
+		}
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+			<defs><filter id="composite-default" x="0" y="0" width="4" height="4" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+				<feFlood flood-color="blue" flood-opacity="0.5" result="backdrop"/>
+				<feComposite in="SourceGraphic" in2="backdrop"` + operatorAttribute + `/>
+			</filter></defs>
+			<rect width="4" height="4" fill="red" fill-opacity="0.5" filter="url(#composite-default)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 4, Height: 4})
+		if err != nil {
+			t.Fatalf("Render(operator=%q): %v", operator, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+
+	omitted := render("")
+	explicit := render("over")
+	if !bytes.Equal(omitted, explicit) {
+		t.Fatal("omitted feComposite operator differs from explicit operator=\"over\"")
+	}
+}
