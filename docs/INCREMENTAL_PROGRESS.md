@@ -389,3 +389,11 @@
 - `go vet ./...` exits on the same compile failure and provides no separate vet finding.
 - Status: P0 remains blocked; no code repair or passing validation is claimed in this checkpoint. Next action is repair the test compile errors in their existing module files, rerun Actions on the new exact main HEAD, and continue iteratively until `go test ./...` and `go vet ./...` pass.
 - No SVG protocol coverage percentage advanced; the L2361-L2365 Filter Effects work remains authored/unverified.
+
+## P0 — First test compile-repair pass (2026-12-20)
+
+- Submitted four sequential commits directly to `main`, latest `6e576d723192c14bd5e43736852387b81286fcf6`.
+- Fixed the ten known diagnostics from Run #18286: int64/int arithmetic, malformed two-variable string declaration in sibling fixture, unused `ownerPixels`, clip parser result struct mismatch, CSS specificity result arity, three missing `matchCSSCompound` references (replaced by the existing `matchCSSCompoundWithin` API), and nested viewport helper argument counts.
+- The sibling test now uses two separate `<g>` fixtures so reverse-order testing continues to operate on independent scopes; this is a test-fixture correction, not a production behavior change.
+- Actions Run #18293 / ID `50606086287` is pending for exact HEAD `6e576d723192c14bd5e43736852387b81286fcf6`; no new compiler/test/vet result is available yet.
+- Status: P0 in progress. The fixes remain unverified until CI completes. Next: inspect Run #18293 logs, repair any newly revealed compile errors, and continue until `go test ./...` and `go vet ./...` pass.
