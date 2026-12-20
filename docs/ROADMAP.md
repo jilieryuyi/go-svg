@@ -946,3 +946,12 @@
 - Latest known exact-HEAD workflow `50640653293` (HEAD `a7afd2b`) remained queued/pending without jobs when inspected; earlier workflow `50640546565` was still running an older commit and cannot validate the later commits. New nearest-neighbor regression commit `146aa59` has its own CI pending.
 - **Status:** sampler changes are committed but not accepted until the newest HEAD's complete test, vet, and race jobs finish. XML namespace/XML Base and Use/Background/Filter failures remain open; no coverage percentage is advanced.
 - **Next:** inspect exact-head CI for `146aa59`; use the failing XML fixtures to isolate namespace-scope resolution and XML Base behavior; then address Use instance viewport/clip state and Background/Filter scope lifecycle. Do not rewrite parser expectations to mask production failures.
+
+
+## L2426 — XML reserved-prefix conformance fixture repair (2026-12-20)
+
+- Corrected `xml_test.go`: XML namespace URI cannot be rebound to an alias prefix, so the former alternate-prefix acceptance test now asserts rejection.
+- Corrected the XML Base inheritance fixture to use the reserved `xml:base` spelling rather than an illegal alias.
+- No production parser change was necessary: `validateXMLAttributes` already enforces this reserved namespace rule.
+- **Status:** fixture correction committed; exact-head CI pending. No coverage percentage change.
+- **Next:** inspect the running Image sampler workflow and the current HEAD workflow, then continue XML Base URI-reference edge cases and Use/Background/Filter failure clusters.
