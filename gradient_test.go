@@ -433,7 +433,7 @@ func TestLinearGradientSampleAvoidsSquaredLengthOverflowAndUnderflow(t *testing.
 	}
 	for _, scale := range []float64{1e-200, 1, 1e200} {
 		g := &svgGradient{
-			kind: "linearGradient", units: "userSpaceOnUse", spread: "pad",
+			kind: "linearGradient", units: "userSpaceOnUse", spread: "pad", transform: identity(),
 			x1: 0, y1: 0, x2: scale, y2: 0, stops: stops,
 		}
 		got := color.NRGBAModel.Convert(g.sample(scale/2, 0, image.Rect(0, 0, 1, 1), identity())).(color.NRGBA)
