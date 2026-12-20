@@ -12601,3 +12601,12 @@ Added cases to the existing `TestParseConvolveKernelUnitLength` table in `filter
 **Progress:** normative clause review 100%; parser source audit 100%; regression authoring 100%; formatting/compile/runtime 0%; full tests/vet/race 0%; independent renderer comparison 0%; acceptance 0%. Commits: `0be6565`, `ef4b4e6`. Runtime-unverified.
 
 **Next:** first obtain a runner-backed green exact-head baseline. Then add render-level non-uniform dx/dy sampling tests across translated/scaled target transforms and compare output with a reference renderer. Keep all cases grouped in `filter_test.go`. SVG 2-only `mirror` edgeMode remains outside the SVG 1.1 denominator.
+
+
+## L2274 — Public-render non-uniform transformed kernelUnitLength
+
+Added one public `Render` regression to the existing `filter_test.go`: `TestSVGConvolveKernelUnitLengthUsesNonUniformTargetScale`. It renders a 5×6 user-space pixel grid under `scale(2 3)`, with `primitiveUnits="userSpaceOnUse"`, a 2×2 kernel whose active tap is at (+1,+1), and `kernelUnitLength="1 2"`. The expected raster sample offset is (+2,+6), verified by comparing output pixel (2,3) with the unfiltered source pixel (4,9). This catches collapsed dx/dy, missing target transform, and double-applied transform errors.
+
+**Progress:** regression design/source authoring/commit 100%; gofmt/compile/runtime 0%; full tests/vet/race 0%; reference-renderer comparison 0%; protocol acceptance 0%. Commit: `991e040`. No new test file. Current Actions runs have been cancelled before job execution, so no test result is inferred.
+
+**Next:** obtain a runner-backed green result for the exact main SHA. Then cover rotated/sheared and objectBoundingBox transforms only after validating the SVG 1.1 coordinate mapping and renderer behavior. Fix any reproducible CI failure before expanding the matrix.
