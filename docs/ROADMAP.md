@@ -1199,3 +1199,10 @@
 - CI #18543 confirmed that three ClipPath allocation/nested-error retry tests and the descendant-transform retry test reached their successful retry but produced a transparent target. Their direct renderNode calls supplied a zero-value svgStyle{}, whose fillOpacity/strokeOpacity defaults are zero; parser-driven SVG rendering starts from the SVG initial style instead.
 - Updated these four existing tests to use inheritedSVGStyleForNode(nil), which supplies the renderer's actual initial SVG style (including visible visibility and unit fill/stroke opacity). No runtime rendering code changed.
 - CI verification pending.
+
+
+## L2457 — Choose interior pixels outside the transformed Background region (2026-12-21)
+
+- Rechecked the first BackgroundAlpha failure in Run #18547. In the composed affine fixture, device pixel (3,1) maps back to the nested SVG's local x=0 edge, where the target rectangle is also on its geometry boundary; it is not a clean outside-region sample. The antialiased alpha value therefore cannot establish a Background-region leak.
+- Replaced that sample with (2,3), whose pixel center maps inside the target rectangle but outside the explicit Background region. Retained (4,3) as the second outside-region sample.
+- This is a test-fixture correction only; no renderer behavior changed and no coverage acceptance is advanced. Focused execution and exact-HEAD CI are still required.
