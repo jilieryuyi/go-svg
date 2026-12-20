@@ -56160,3 +56160,42 @@ func TestSVGFilterMorphologyPreservesInfiniteSolidPaintInputs(t *testing.T) {
 		})
 	}
 }
+
+
+// L2303: spatial FillPaint/StrokePaint inputs sample their paint server across
+// the filter region while retaining the target's user-space paint transform.
+func TestSVGFilterSpatialPaintInputsPreserveGradientField(t *testing.T) {
+	for _, tc := range []struct {
+		name, paint, fill, stroke string
+	}{
+		{name: "fill-gradient", paint: "FillPaint", fill: "url(#g)", stroke: "none"},
+		{name: "stroke-gradient", paint: "StrokePaint", fill: "none", stroke: "url(#g)"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12">
+				<defs>
+					<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="12" y2="0">
+						<stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>
+					</linearGradient>
+					<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"
+						primitiveUnits="userSpaceOnUse">
+						<feOffset in="` + tc.paint + `" dx="0" dy="0"/>
+					</filter>
+				</defs>
+				<rect x="5" y="5" width="2" height="2" fill="` + tc.fill + `" stroke="` + tc.stroke + `"
+					stroke-width="1" filter="url(#f)"/>
+			</svg>`)
+			img, err := Render(source, Options{Width: 12, Height: 12})
+			if err != nil {
+				t.Fatalf("Render() error = %v", err)
+			}
+			left, right := img.RGBAAt(1, 6), img.RGBAAt(10, 6)
+			if left.A == 0 || right.A == 0 {
+				t.Fatalf("spatial %s did not cover filter region outside target: left=%#v right=%#v", tc.paint, left, right)
+			}
+			if left.R <= left.B || right.B <= right.R {
+				t.Fatalf("spatial %s lost gradient sampling context: left=%#v right=%#v, want red-to-blue variation", tc.paint, left, right)
+			}
+		})
+	}
+}
