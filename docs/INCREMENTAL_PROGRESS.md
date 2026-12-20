@@ -713,3 +713,12 @@
 - Filter：按规范将未知/前向 result 名称测试改为验证默认输入回退；双 feOffset 链显式设置足够大的 userSpaceOnUse filter region；ConvolveMatrix order=2 fixture 提供完整 2×2 kernel。
 - Gradient：href 继承测试直接检查 stops，零半径渐变按 NRGBA 比较，repeat boundary average 断言使用实际 16-bit 到 8-bit 颜色模型转换值。
 - **状态：修复与测试调整已准备提交；新 HEAD CI 尚未执行。** FillPaint/StrokePaint 无限输入、BackgroundAlpha 区域、Geometry transform overflow、Gradient CSS cascade 和 Use-instance paint server 等仍未关闭。P0 未通过，SVG 1.1 / SVG 2 条款覆盖率不增加。
+
+
+## L2416 — Exact-head CI failure triage and percentage-use fixture repair (2026-12-20)
+
+- Exact main HEAD `7088575b9f125f8e8d2f142b513d8c3c19c5a43b` completed Actions Run #18446 (ID `50629837100`): `go test ./...` failed after 115.997s; `go vet ./...` passed. The job log contains broad failing groups across Filter BackgroundImage/BackgroundAlpha and backdrop publication, ClipPath, nested SVG/viewport, Pattern, Gradient, and `use` rendering. This is an actual failing baseline, not a runner-allocation issue.
+- The run ended in a panic in `TestUseReferencedSVGPercentageDimensionsMatchGeometryBounds`: the fixture has exactly two root children (`defs`, `use`) but indexed them as though a leading `style` node existed. Corrected the test in the existing `use_test.go`: assert the expected document shape, then read the referenced SVG from `root.children[0].children[0]` and the use node from `root.children[1]`. No new test file and no production renderer change.
+- Fixture correction commit: `aebdc3f97222a6253423a572bc8f255eb1ce87da`. Exact-HEAD Run #18447 (ID `50630225119`) is queued; no Test/Vet result exists yet.
+- **Status:** the test panic is corrected in source but not yet verified; P0 remains Test FAIL / Vet PASS on the preceding HEAD. The other failure groups remain open. SVG 1.1/SVG 2 verified coverage and acceptance percentages do not increase.
+- **Next:** inspect Run #18447 after it completes; first confirm the fixture no longer panics, then choose one reproducible module-level failure from the full log and fix only its confirmed cause. Keep module tests grouped in existing files and avoid changing workflow concurrency while this run is active.
