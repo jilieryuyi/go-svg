@@ -429,12 +429,12 @@ func TestSequentialFilteredSiblingsObserveUpdatedBackdropSnapshots(t *testing.T)
 		t.Fatalf("render sequential filtered siblings: %v", err)
 	}
 
-	// The first filtered sibling sees the original half-alpha red backdrop.
-	// Its output is then part of the backdrop observed by the next sibling.
-	// Thus the second mask is based on the updated ~160-alpha backdrop, not
-	// the stale ~128-alpha snapshot captured before the first filtered sibling.
-	if got := dst.RGBAAt(0, 0).A; got < 218 || got > 222 {
-		t.Fatalf("sequential filtered siblings alpha = %d, want approximately 220", got)
+	// The first filtered sibling sees alpha 128 and contributes alpha 128,
+	// producing an accumulated backdrop alpha of 192. The second sibling
+	// therefore receives alpha 192 as BackgroundAlpha; its alpha-192 result
+	// is composited over alpha 192, yielding approximately 240.
+	if got := dst.RGBAAt(0, 0).A; got < 238 || got > 242 {
+		t.Fatalf("sequential filtered siblings alpha = %d, want approximately 240", got)
 	}
 }
 
