@@ -4138,3 +4138,10 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - Actions continue to be cancelled before job assignment; formatting, compilation, focused/full tests, Vet and renderer comparison are unverified.
 - **Progress:** one additional SVG lexical grammar gap corrected at source level; runtime verification pending.
 - **Next:** audit `kernelUnitLength`, then resume edgeMode sampling boundaries and version-specific invalid-value behavior.
+
+
+## 2026-12-20 — Convolve grammar CI reconciliation
+
+- Rechecked source run #18014 (ID `50573701431`) and regression run #18015 (ID `50573717161`): both were cancelled; the latest run's Jobs endpoint is empty and combined commit status has no checks.
+- This is an Actions scheduling/cancellation gap, not evidence of a Go test failure or success. No logs exist to diagnose a source error. Do not mark gofmt, compilation, tests, Vet, or protocol acceptance complete.
+- Avoided triggering additional duplicate runs with documentation-only commits. Continue source-level audit while preserving the explicit verification gate; resume execution as soon as GitHub assigns a job.
