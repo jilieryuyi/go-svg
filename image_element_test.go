@@ -818,7 +818,7 @@ func TestDecodeEmbeddedSVGDocumentRejectsInvalidXMLAndBudgetOverflow(t *testing.
 			budget := &temporarySurfaceBudget{usedEmbeddedSVGBytes: maxEmbeddedSVGResourceBytes-tc.budget}
 			img, release, err := decodeEmbeddedSVGImage(uri, budget, 10, 10)
 			if err == nil || !strings.Contains(err.Error(), tc.want) { t.Fatalf("error = %v, want %q", err, tc.want) }
-			if img != nil || release != nil { t.Fatalf("image/release = %v/%v, want nil", img, release) }
+			if img != nil || release != nil { t.Fatalf("image/release nil flags = %v/%v, want true/true", img == nil, release == nil) }
 		})
 	}
 }
