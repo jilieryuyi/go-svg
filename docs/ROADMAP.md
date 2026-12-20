@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：恢复后的最新 HEAD `15be2844228f7b3ebb34863fa27af2d53cd48052` 已恢复完整项目树及最新路线图；Run #18520 queued，尚无精确 HEAD 的测试结果。此前 `7452039` 的 Run #18519 为 Test FAIL / Vet PASS。前一 HEAD `129beb5` 的 Run #18510：Test FAIL、Vet PASS，3,881 个失败标题；其中旧测试明确要求 preserveAspectRatio 参与 CSS cascade，与 SVG 2 §8.7 冲突。其余 Background/Filter、Marker、ClipPath、Viewport 等故障仍需独立分类，协议覆盖率冻结。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：当前实现 HEAD `6a508bc231b2993de691c254779f9345ca0bee6c` 的 Run #18547（`50653197135`）Test FAIL（3,602 个失败测试/子测试条目），Vet PASS；失败集中在 BackgroundImage/BackgroundAlpha 与 Filter scopes、ClipPath/viewport geometry/resource cleanup、nested `use`/SVG viewport composition。此前 Run #18544 在更早 SHA 上同样失败（3,619 个失败条目），且出现相同的首批 BackgroundAlpha 故障，因此不能将回归简单归因于最新 clip-rule 单行修改。协议覆盖率冻结，逐项定位共因后再恢复功能开发验收。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |

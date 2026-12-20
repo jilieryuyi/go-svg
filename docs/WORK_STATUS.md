@@ -655,3 +655,14 @@ Last updated: 2026-12-20
 - Updated the conformance plan/ledger to distinguish normative SVG 1.1/Filter Effects Level 1 values from optional implementation extensions.
 - **Status:** source comments and audit documentation committed. No runtime behavior changed, no new tests/files. CI remains queued; this documentation correction does not count as a test pass or protocol coverage increase.
 - **Next:** review all accepted enum values against normative grammar; retain extensions only when clearly documented and ensure invalid normative values follow the specified error/default processing. Then resume the remaining Filter Effects audit after runner validation is available.
+
+
+## Current main checkpoint — CI failure triage (2026-12-21)
+
+- Active branch: `main`; implementation HEAD inspected: `6a508bc231b2993de691c254779f9345ca0bee6c`.
+- Latest exact-HEAD Actions run #18547 (run ID `50653197135`) completed **failure**. Test job executed `go test ./...` and reported 3,602 failing test/subtest entries; `go vet ./...` completed successfully. The run log includes broad failure clusters in BackgroundImage/BackgroundAlpha and filter-scope behavior, ClipPath/viewport geometry and resource cleanup, and nested `use`/SVG viewport composition. This is not a single isolated assertion and must be triaged by shared implementation path.
+- The immediately preceding Run #18544 on an earlier SHA also failed with 3,619 failing test/subtest entries and the same initial BackgroundAlpha failure cluster. Therefore the one-line clip-rule scope adjustment in `6a508bc` is not established as the cause; do not blindly revert it.
+- Latest source change `6a508bc` narrows the inherited `clip-rule` exception to SVG-namespace nodes. It has source-level rationale but remains unaccepted pending focused regression and full CI.
+- CI failure does not stop development. Do not weaken tests/workflow, do not mark any protocol clause verified from source presence, and do not increase coverage percentages from failed runs.
+- Next triage: compare the earliest common failing test against the parent implementation path; isolate the shared root cause across BackgroundAlpha/Filter, ClipPath, and nested viewport/use. Add/fix tests in existing `background_test.go`, `filter_test.go`, `clip_test.go`, or `use_test.go` as appropriate. Re-run focused tests and exact-HEAD CI after a coherent repair batch.
+
