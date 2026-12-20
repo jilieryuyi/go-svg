@@ -916,3 +916,13 @@
 - Run #18467 still has 4,214 test failure headings; this targeted fix addresses the demonstrated panic only. The remaining Marker orientation/raster assertions and Background/Filter/ClipPath/Pattern/Gradient/Use failures remain open.
 - Status: code + focused regression committed; exact-HEAD CI is pending. No SVG protocol coverage percentage is advanced.
 - Next: verify the panic regression on exact HEAD; then fix the independent closed-seam tangent selection and marker placement failures one proven group at a time. Keep Marker tests in marker_test.go.
+
+
+## L2423 — Use the SVG vertex tangent bisector for closed endpoint markers (2026-12-20)
+
+- Audit of the existing Marker regression suite found an independent logic defect after the panic fix: markerOrientation selected only the outgoing tangent for marker-start and only the incoming tangent for marker-end, even when both tangents exist at a closed subpath seam.
+- Existing regression cases in marker_test.go (including L468/L469 and closed-seam wrap tests) specify the bisector of incoming and outgoing unit tangents for a vertex with both directions. Open endpoints remain correct because they naturally have only one available tangent.
+- Removed the position-specific tangent selection and consistently compute the bisector when both tangents are available; opposite directions retain the existing incoming-tangent fallback.
+- Existing tests remain colocated in marker_test.go; no additional test file is created.
+- Status: implementation committed; Run #18469 for the preceding panic fix was still pending behind #18468 when this change was pushed, so the new exact-HEAD CI run is the required validation for both changes. SVG protocol coverage is not marked complete.
+- Next: validate exact HEAD; then isolate remaining Marker raster/placement failures separately from tangent math.

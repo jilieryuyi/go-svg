@@ -60,19 +60,12 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 			inLen,outLen:=math.Hypot(inX,inY),math.Hypot(outX,outY)
 			if inLen>0 {inX/=inLen;inY/=inLen}
 			if outLen>0 {outX/=outLen;outY/=outLen}
-			// At a closed subpath seam, marker-start follows the first
-			// segment and marker-end follows the closing segment. Only
-			// marker-mid uses the join bisector.
-			var dx,dy float64
-			switch position {
-			case 0:
-				dx,dy=outX,outY
-			case 2:
-				dx,dy=inX,inY
-			default:
-				dx,dy=inX+outX,inY+outY
-				if dx == 0 && dy == 0 {dx,dy=inX,inY}
-			}
+			// A vertex with both incoming and outgoing tangents uses their
+			// direction bisector for start, mid, and end markers alike. Open
+			// endpoints naturally have only one tangent and use the fallback
+			// below; closed seams wrap to the other side of the same subpath.
+			dx,dy:=inX+outX,inY+outY
+			if dx == 0 && dy == 0 {dx,dy=inX,inY}
 			angle:=math.Atan2(dy,dx)*180/math.Pi
 			if position==0 && strings.EqualFold(value,"auto-start-reverse") {angle+=180}
 			return angle
