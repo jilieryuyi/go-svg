@@ -5310,3 +5310,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Actions runs #18003–#18005 were cancelled; no job logs are available. Tests are authored but not executed.
 - **Status:** parser whitespace handling corrected at source level; runtime verification pending.
 - **Next:** continue testing number-optional-number token boundaries and kernelMatrix list separators; retain explicit security limits for kernel dimensions and coefficient magnitude as implementation limits, not normative SVG constraints.
+
+
+## L2270 — feConvolveMatrix enum whitespace grammar (2026-12-20)
+
+- Extended the SVG XML whitespace rule from numeric fields to the `edgeMode` and `preserveAlpha` enumerated/boolean attributes. These tokens now trim only XML whitespace (space, tab, CR, LF), not broader Unicode whitespace.
+- Added grouped parser cases proving NBSP is rejected for both attributes while XML whitespace remains accepted. Kept the cases in the existing `filter_test.go` module suite.
+- Source commit: `61f4a9f780e3431239b14059608a616ab742f610`; regression commit: `f642209f123eb5ec8dee85540219ec4eb144c11e`.
+- CI has not yet supplied a runnable job; formatting, compile, focused tests, full suite, Vet, and independent renderer comparison remain unverified.
+- **Status:** source/test authored and committed; acceptance 0% pending executable evidence. No global SVG coverage percentage change.
+- **Next:** continue `feConvolveMatrix` number-optional-number order boundaries and comma-wsp/kernelMatrix separator grammar; audit kernelUnitLength and invalid-value behavior separately.
