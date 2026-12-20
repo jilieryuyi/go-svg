@@ -15166,12 +15166,20 @@ func TestPatternViewBoxRejectsMalformedCommaSeparators(t *testing.T) {
 			}
 		})
 	}
-	for _, raw := range []string{"0 0 4 4", "0,0 4 4", "0 0,4 4", "0, 0, 4, 4"} {
+	for _, raw := range []string{"0 0 4 4", "0,0 4 4", "0 0,4 4", "0, 0, 4, 4", "0\u00a00 4 4", "0 0\u00a04 4"} {
 		t.Run("valid_"+raw, func(t *testing.T) {
 			if _, ok := patternViewBoxTransform(raw, "xMidYMid meet", 8, 8); !ok {
 				t.Fatalf("valid viewBox number list %q rejected", raw)
 			}
 		})
+	}
+}
+
+func TestPatternXMLWhitespaceTokenizerDoesNotSplitUnicodeSpaces(t *testing.T) {
+	got := splitPatternXMLWhitespace("xMidYMid\\u00a0meet\\t slice")
+	want := []string{"xMidYMid\\u00a0meet", "slice"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("splitPatternXMLWhitespace() = %#v, want %#v", got, want)
 	}
 }
 
@@ -15380,8 +15388,6 @@ func TestPatternViewBoxTransformValidatesPreserveAspectRatioGrammar(t *testing.T
 		{name: "extra token", value: "xMidYMid meet extra", valid: false},
 		{name: "leading defer repeated", value: "defer defer xMidYMid", valid: false},
 		{name: "case-sensitive keyword", value: "XMidYMid meet", valid: false},
-		{name: "reject NBSP between tokens", value: "xMidYMid\u00a0meet", valid: false},
-		{name: "reject NBSP prefix", value: "\u00a0xMidYMid meet", valid: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

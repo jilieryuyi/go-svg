@@ -172,3 +172,5 @@
 - This prevents NBSP and other Unicode separators from being silently accepted as SVG number-list or keyword separators.
 - Added malformed/valid boundary cases to the existing Pattern viewBox and preserveAspectRatio test groups; no new test files.
 - **Status:** source/test edits authored; gofmt, compile, focused/full tests and CI are not yet verified. Pattern conformance remains unmeasured; no coverage percentage advanced.
+
+- Follow-up test review: NBSP is asserted directly against the shared XML-whitespace tokenizer, while malformed viewBox NBSP cases assert full parser rejection. Avoided asserting invalid preserveAspectRatio values are fatal because the current parser intentionally falls back to the SVG default for unsupported values.
