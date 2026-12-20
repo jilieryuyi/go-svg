@@ -5254,3 +5254,12 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 - Latest known exact-main Actions run #17980 remains pending with no job IDs; inspect it before attempting any CI repair.
 - **Status:** authored — unverified. Coverage percentage unchanged.
 - **Next:** verify this test on CI; then audit all Porter–Duff operators, arithmetic channel/alpha semantics, input ordering, color interpolation, and primitive subregions.
+
+## L2264 — feComposite operator matrix source audit (2026-12-20)
+
+- Re-audited `filter.go`'s `feComposite` dispatch and `compositeFilterSurfaces`: absent `operator` defaults to `over`; accepted values are SVG 1.1 Porter–Duff operators plus `arithmetic`, with SVG 2 `lighter` also accepted. Arithmetic coefficients are parsed only for `arithmetic`; Porter–Duff channels use premultiplied factors and are clamped to alpha, while arithmetic channels are clamped independently.
+- Existing grouped `filter_test.go` already contains direct Porter–Duff pixel matrices, overlap/disjoint alpha cases, public-render operator matrix, omitted-input/default behavior, linearRGB vs sRGB cases, arithmetic coefficient/default/constant/intermediate cases, and resource-allocation cleanup tests. Avoid duplicating these matrices or creating another test file.
+- The new omitted-operator equivalence regression remains authored but unexecuted. This source audit does not establish browser interoperability or clause acceptance.
+- Latest visible Actions run #17983 (ID 50572532472; head feaa034) is pending; Jobs endpoint for the preceding run #17982 returned no jobs. No Test/Vet logs are available.
+- **Status:** implementation/test inventory audited; runtime and independent-renderer verification pending. Coverage percentage unchanged.
+- **Next:** restore a runnable CI baseline, then compare the existing public-render matrix against an independent SVG implementation and resolve any observed pixel differences. After that, continue clause-by-clause checks of primitive subregions, input defaults, and color-space inheritance rather than adding duplicate tests.
