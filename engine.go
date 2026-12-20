@@ -7381,7 +7381,7 @@ func inheritedSVGStyleForNode(n *svgNode) svgStyle {
 func parseCSSAbsoluteLength(value string, fallback float64) float64 {
 	value = strings.TrimSpace(strings.ToLower(value))
 	for _, unit := range []struct { suffix string; scale float64 }{
-		{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96/72}, {"pc",16},
+		{"px",1}, {"in",96}, {"cm",96/2.54}, {"mm",96/25.4}, {"pt",96.0/72.0}, {"pc",16},
 	} {
 		if strings.HasSuffix(value, unit.suffix) {
 			n, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(value, unit.suffix)),64)
