@@ -5699,7 +5699,9 @@ func TestSVGPaintRevertLayerRestoresPresentationHints(t *testing.T) {
 				}
 			}
 			painted := 0
-			for _, alpha := range baseline.Pix[3::4] { if alpha != 0 { painted++ } }
+			for i := 3; i < len(baseline.Pix); i += 4 {
+				if baseline.Pix[i] != 0 { painted++ }
+			}
 			if painted == 0 { t.Fatal("baseline presentation hint produced no visible pixels") }
 		})
 	}
