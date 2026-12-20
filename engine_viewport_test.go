@@ -327,10 +327,10 @@ func TestSVGSubtreeHasGeometryOnlyPaintBounds(t *testing.T) {
 		}}, want: true},
 		{name: "stroke", node: &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "8", "stroke": "black"}}, want: false},
 		{name: "marker", node: &svgNode{name: "path", attrs: map[string]string{"d": "M0 0 L4 4", "marker-end": "url(#arrow)"}}, want: false},
-		{name: "filter", node: &svgNode{name: "rect", attrs: map[string]string{"width": "10", "height": "8", "filter": "url(#blur)"}}, want: false},
+		{name: "filter", node: &svgNode{name: "rect", namespaceURI: svgNamespaceURI, attrs: map[string]string{"width": "10", "height": "8", "filter": "url(#blur)"}}, want: false},
 		{name: "text", node: &svgNode{name: "text", text: "label"}, want: false},
 		{name: "use", node: &svgNode{name: "use", attrs: map[string]string{"href": "#shape"}}, want: false},
-		{name: "display none subtree", node: &svgNode{name: "g", attrs: map[string]string{"display": "none"}, children: []*svgNode{{name: "text", text: "hidden"}}}, want: true},
+		{name: "display none subtree", node: &svgNode{name: "g", namespaceURI: svgNamespaceURI, attrs: map[string]string{"display": "none"}, children: []*svgNode{{name: "text", namespaceURI: svgNamespaceURI, text: "hidden"}}}, want: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
