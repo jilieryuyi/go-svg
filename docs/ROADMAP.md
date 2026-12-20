@@ -599,3 +599,9 @@
 
 - Independent `operator` and color-interpolation validation remains active when non-positive radius disables morphology.
 - Exact-head Actions pending; Go test/vet not yet verified.
+
+
+## L2380 — Drop-shadow default deviation
+
+- Corrected omitted `feDropShadow stdDeviation` to the normative initial value 2 in validation, execution and dependency bounds; added omitted-vs-explicit regression.
+- Exact-head Actions pending; Go test/vet not independently verified.

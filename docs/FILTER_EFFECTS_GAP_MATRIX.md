@@ -92,3 +92,10 @@
 
 - Non-positive radius skips only neighborhood work; `operator` and color-interpolation attributes are still validated. Regression covers invalid operator with SVG 2 negative radius.
 - Exact-head CI pending.
+
+
+## L2380 — feDropShadow default deviation correction
+
+- Filter Effects Level 1 §9.12 defines the initial `stdDeviation` as `2`; omitted value must not be treated as zero.
+- Validation, execution, and dependency-bound analysis now share the same default-aware parser. Regression compares omitted vs explicit `2` and explicit `0`.
+- CI/runtime verification pending; protocol coverage percentage unchanged.

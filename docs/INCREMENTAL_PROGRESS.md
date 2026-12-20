@@ -515,3 +515,11 @@
 - Follow-up review found that the new disabled-radius fast path could skip validation of `operator` and `color-interpolation-filters`. Kept those attribute checks active for non-positive radii while bypassing only the transform/radius-work calculation.
 - Added a regression proving an SVG 2 negative radius does not mask an invalid `operator` value. This is validation hardening, not an additional protocol feature.
 - Exact-head CI pending; no coverage percentage advanced.
+
+
+## L2380 — feDropShadow default stdDeviation (2026-12-20)
+
+- Normative audit found a real default-value mismatch: Filter Effects Level 1 §9.12 sets `feDropShadow stdDeviation` initial value to 2, while the generic deviation parser returned 0 when omitted.
+- Added a drop-shadow-only default-aware parser and used it consistently in preflight validation, execution, and required-input bounds. Explicit values still use the strict shared parser; negative values remain rejected.
+- Added a grouped regression asserting omitted `stdDeviation` equals explicit `2` and differs from explicit `0`.
+- Exact-head Actions and local Go test/vet remain pending; no coverage percentage advanced.

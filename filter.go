@@ -1242,7 +1242,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				math.Abs(deviceDX) > float64(dst.Bounds().Dx())*4 || math.Abs(deviceDY) > float64(dst.Bounds().Dy())*4 {
 				return fmt.Errorf("SVG feDropShadow offset exceeds viewport limit")
 			}
-			sx, sy, err := parseFilterDeviationAttribute(primitive, "stdDeviation")
+			sx, sy, err := parseFilterDeviationAttributeDefault(primitive, "stdDeviation", 2)
 			if err != nil { return err }
 			sx, sy, err = filterPrimitiveDeviceRadii(primitiveUnitsTransform, sx, sy, true)
 			if err != nil { return err }
@@ -1913,7 +1913,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			}
 			dx, dy, e = svgFilterRasterPrimitiveVector(invocation.context, primitiveUnitsTransform, dx, dy)
 			if e != nil { return e }
-			sx, sy, e := parseFilterDeviationAttribute(p, "stdDeviation")
+			sx, sy, e := parseFilterDeviationAttributeDefault(p, "stdDeviation", 2)
 			if e != nil { return e }
 			sx, sy, e = svgFilterRasterPrimitiveRadii(invocation.context, primitiveUnitsTransform, sx, sy, true)
 			if e != nil { return e }
@@ -4776,6 +4776,16 @@ func parseFilterDeviationAttribute(node *svgNode, key string) (float64, float64,
 	return parseFilterDeviation(raw)
 }
 
+func parseFilterDeviationAttributeDefault(node *svgNode, key string, defaultValue float64) (float64, float64, error) {
+	if node == nil {
+		return 0, 0, fmt.Errorf("missing SVG filter node for %s", key)
+	}
+	if _, specified := node.attrs[key]; !specified {
+		return defaultValue, defaultValue, nil
+	}
+	return parseFilterDeviationAttribute(node, key)
+}
+
 func parseFilterDeviation(raw string) (float64, float64, error) {
 	return parseFilterDeviationWithNegative(raw, false)
 }
@@ -5592,7 +5602,7 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 		if err != nil { return image.Rectangle{}, false, err }
 		dy, err := parseFilterNumberAttribute(primitive,"dy",2)
 		if err != nil { return image.Rectangle{}, false, err }
-		sx, sy, err := parseFilterDeviationAttribute(primitive, "stdDeviation")
+		sx, sy, err := parseFilterDeviationAttributeDefault(primitive, "stdDeviation", 2)
 		if err != nil { return image.Rectangle{}, false, err }
 		if sx > 64 || sy > 64 { return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow blur deviation exceeds limit") }
 		if math.Abs(dx) > 1e9 || math.Abs(dy) > 1e9 { return image.Rectangle{}, false, fmt.Errorf("SVG drop shadow offset exceeds analysis limit") }

@@ -2617,6 +2617,34 @@ func TestSVGFilterDropShadowRendersOffsetShadowAndSource(t *testing.T) {
 	}
 }
 
+func TestSVGFilterDropShadowDefaultDeviationIsTwo(t *testing.T) {
+	render := func(deviation string) []byte {
+		t.Helper()
+		attribute := ""
+		if deviation != "" {
+			attribute = ` stdDeviation="` + deviation + `"`
+		}
+		src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+			<defs><filter id="shadow" filterUnits="userSpaceOnUse" x="0" y="0" width="16" height="16">
+				<feDropShadow dx="3" dy="2" flood-color="blue" flood-opacity="0.75"` + attribute + `/>
+			</filter></defs>
+			<rect x="5" y="5" width="3" height="3" fill="red" filter="url(#shadow)"/>
+		</svg>`)
+		img, err := Render(src, Options{Width: 16, Height: 16})
+		if err != nil { t.Fatalf("Render(stdDeviation=%q): %v", deviation, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	omitted := render("")
+	explicitTwo := render("2")
+	if !bytes.Equal(omitted, explicitTwo) {
+		t.Fatal("omitted feDropShadow stdDeviation must match the specified initial value 2")
+	}
+	zero := render("0")
+	if bytes.Equal(omitted, zero) {
+		t.Fatal("omitted feDropShadow stdDeviation must blur by the default radius, unlike explicit zero")
+	}
+}
+
 func TestSVGFilterDropShadowSupportsBlurAndFloodOpacity(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><defs><filter id="f"><feDropShadow dx="1" dy="1" stdDeviation="1" flood-color="blue" flood-opacity="0.5"/></filter></defs><rect x="4" y="4" width="2" height="2" fill="white" filter="url(#f)"/></svg>`)
 	opts := DefaultOptions()
