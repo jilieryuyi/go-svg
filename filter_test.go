@@ -55581,6 +55581,68 @@ func TestSVGConvolveFilterResDefaultsKernelUnitLengthToRasterPixel(t *testing.T)
 // filterRes raster scale and the target transform exactly once.
 // L2281: explicit anisotropic kernelUnitLength must be composed with the
 // filterRes raster scale and the target transform exactly once.
+func TestConvolveMatrixKernelUnitLengthUsesIndependentAffineLattice(t *testing.T) {
+	bounds := image.Rect(-3, 4, 9, 12)
+	source := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			value := uint8(12 + 7*(x-bounds.Min.X) + 11*(y-bounds.Min.Y))
+			source.SetRGBA(x, y, color.RGBA{R: value, G: value, B: value, A: 255})
+		}
+	}
+	transform := matrix{a: 0.8, b: 0.25, c: -0.15, d: 0.9, e: 2.5, f: -1.75}
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, transform, 0.75, 1.3)
+	if err != nil {
+		t.Fatalf("create affine KUL lattice: %v", err)
+	}
+	latticeInput := image.NewRGBA(lattice.bounds)
+	if err := resampleSVGFilterConvolveInput(latticeInput, source, lattice); err != nil {
+		t.Fatalf("resample input to KUL lattice: %v", err)
+	}
+	latticeOutput := image.NewRGBA(lattice.bounds)
+	convolveMatrixRGBA(latticeOutput, latticeInput, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "none", false)
+	restored := image.NewRGBA(bounds)
+	if err := resampleSVGFilterConvolveOutput(restored, latticeOutput, lattice); err != nil {
+		t.Fatalf("restore KUL result to filter raster: %v", err)
+	}
+
+	// Independently evaluate the output interpolation at a pixel center.
+	// The point is deliberately chosen away from the raster edge so all four
+	// lattice neighbors participate in the bilinear reconstruction.
+	x, y := 1, 8
+	latticeX, latticeY := lattice.rasterToLattice.point(float64(x)+0.5, float64(y)+0.5)
+	px, py := latticeX-0.5, latticeY-0.5
+	x0, y0 := int(math.Floor(px)), int(math.Floor(py))
+	fx, fy := px-float64(x0), py-float64(y0)
+	var want float64
+	for oy := 0; oy <= 1; oy++ {
+		for ox := 0; ox <= 1; ox++ {
+			sx, sy := x0+ox, y0+oy
+			if !image.Pt(sx, sy).In(latticeOutput.Bounds()) {
+				continue
+			}
+			wx, wy := 1-fx, 1-fy
+			if ox == 1 { wx = fx }
+			if oy == 1 { wy = fy }
+			want += float64(latticeOutput.Pix[latticeOutput.PixOffset(sx, sy)]) * wx * wy
+		}
+	}
+	if got := restored.RGBAAt(x, y).R; got != filterByte(want) {
+		t.Fatalf("restored affine KUL sample = %d, want independently interpolated %d", got, filterByte(want))
+	}
+
+	// A direct fractional tap on the original raster is not the same operation
+	// as resampling the complete input, convolving on the KUL lattice, and
+	// resampling the result back.
+	direct := image.NewRGBA(bounds)
+	stepX := matrix{a: transform.a * 0.75, b: transform.b * 0.75}
+	stepY := matrix{a: transform.c * 1.3, b: transform.d * 1.3}
+	convolveMatrixRGBAWithUnitLength(direct, source, []float64{0, 0, 0, 1}, 2, 2, 1, 0, 0, 0, "none", false, stepX, stepY)
+	if got, old := restored.RGBAAt(x, y).R, direct.RGBAAt(x, y).R; got == old {
+		t.Fatalf("affine KUL output %d unexpectedly matches direct-tap result %d; fixture does not distinguish the two-stage resampling path", got, old)
+	}
+}
+
 func TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes(t *testing.T) {
 	render := func(filtered bool) *image.RGBA {
 		var body strings.Builder
