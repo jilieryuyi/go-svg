@@ -12575,33 +12575,39 @@ func TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary(t *testing
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 8, 8
 
-	lastAccepted := 0
-	firstRejected := 0
-	for layers := 1; layers <= maxSVGReferenceDepth; layers++ {
-		_, err := Render(buildAlternatingSVGReferenceChain(layers), opts)
-		if errors.Is(err, ErrDocumentTooComplex) {
-			firstRejected = layers
-			break
-		}
-		if err != nil {
-			t.Fatalf("Render() for %d alternating layers returned unexpected error: %v", layers, err)
-		}
-		lastAccepted = layers
+	// Establish a known accepted lower bound and a known rejected upper bound.
+	// The neighboring test also covers a shallow positive control and the
+	// configured maximum; keep this test self-contained for focused execution.
+	low := 1
+	high := maxSVGReferenceDepth
+	if _, err := Render(buildAlternatingSVGReferenceChain(low), opts); err != nil {
+		t.Fatalf("Render() for accepted lower bound %d returned error: %v", low, err)
 	}
-	if lastAccepted == 0 || firstRejected == 0 {
-		t.Fatalf("failed to observe both sides of reference-depth boundary: last accepted=%d first rejected=%d (limit=%d)",
-			lastAccepted, firstRejected, maxSVGReferenceDepth)
+	if _, err := Render(buildAlternatingSVGReferenceChain(high), opts); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("Render() for rejected upper bound %d returned error = %v, want %v", high, err, ErrDocumentTooComplex)
 	}
-	if firstRejected != lastAccepted+1 {
-		t.Fatalf("reference-depth transition is not adjacent: last accepted=%d first rejected=%d",
-			lastAccepted, firstRejected)
+
+	// The accepted/rejected transition is monotonic with chain length. Binary
+	// search finds its adjacent boundary in O(log N) real renders instead of
+	// rendering every length from 1 through the global depth limit.
+	for high-low > 1 {
+		middle := low + (high-low)/2
+		_, err := Render(buildAlternatingSVGReferenceChain(middle), opts)
+		switch {
+		case errors.Is(err, ErrDocumentTooComplex):
+			high = middle
+		case err != nil:
+			t.Fatalf("Render() for %d alternating layers returned unexpected error: %v", middle, err)
+		default:
+			low = middle
+		}
 	}
 
 	// The deepest accepted chain must still paint its terminal geometry; a nil
 	// error with a transparent result would be a false-positive boundary pass.
-	accepted, err := Render(buildAlternatingSVGReferenceChain(lastAccepted), opts)
+	accepted, err := Render(buildAlternatingSVGReferenceChain(low), opts)
 	if err != nil {
-		t.Fatalf("boundary-adjacent accepted render: %v", err)
+		t.Fatalf("boundary-adjacent accepted render at %d layers: %v", low, err)
 	}
 	got := color.NRGBAModel.Convert(accepted.At(1, 1)).(color.NRGBA)
 	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
@@ -12610,12 +12616,12 @@ func TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary(t *testing
 
 	// Re-run the exact boundary pair to ensure rejection does not leave shared
 	// state behind or make the immediately valid document fail on a fresh render.
-	if _, err := Render(buildAlternatingSVGReferenceChain(firstRejected), opts); !errors.Is(err, ErrDocumentTooComplex) {
-		t.Fatalf("boundary rejection error = %v, want ErrDocumentTooComplex", err)
+	if _, err := Render(buildAlternatingSVGReferenceChain(high), opts); !errors.Is(err, ErrDocumentTooComplex) {
+		t.Fatalf("boundary rejection at %d layers returned error = %v, want %v", high, err, ErrDocumentTooComplex)
 	}
-	again, err := Render(buildAlternatingSVGReferenceChain(lastAccepted), opts)
+	again, err := Render(buildAlternatingSVGReferenceChain(low), opts)
 	if err != nil {
-		t.Fatalf("boundary-adjacent accepted render after rejection: %v", err)
+		t.Fatalf("accepted %d-layer render after rejection: %v", low, err)
 	}
 	got = color.NRGBAModel.Convert(again.At(1, 1)).(color.NRGBA)
 	if got.R < 200 || got.G > 30 || got.B > 30 || got.A < 240 {
@@ -12623,9 +12629,6 @@ func TestAlternatingSVGReferenceChainRejectsImmediatelyBeyondBoundary(t *testing
 	}
 }
 
-
-// L996 boundary matrix: fail at each nesting level, not only at the deepest
-// callback, and preserve the caller-owned reference scope in every case.
 func TestSVGReferenceScopesUnwindAtEveryFailureDepth(t *testing.T) {
 	for failAt := 1; failAt <= 4; failAt++ {
 		t.Run(fmt.Sprintf("failure-depth-%d", failAt), func(t *testing.T) {
