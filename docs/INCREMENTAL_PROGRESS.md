@@ -414,3 +414,11 @@
 ## CI cancellation follow-up (2026-12-20)
 
 - Follow-up: Run #18298 / ID `50606292940` is now `completed/cancelled`, with an empty Jobs list. A retry was attempted and GitHub returned HTTP 403 (`This workflow run cannot be retried`). There are still no test/vet logs. The available GitHub integration does not expose workflow dispatch. P0 stays unverified; no SVG coverage progress is claimed.
+
+
+## P0 — Exact-main-head CI status (2026-12-20)
+
+- Current main HEAD: `74c3fe1fc3e0a4726aed810874987883ade5f960`. Latest source changes include the first compile-repair pass and L2361–L2365 Filter Effects edits; the latest commit is docs-only.
+- Actions Run #18303 / ID `50606638905` targets this exact HEAD, status `pending`, with no jobs assigned. Nearby runs #18294–#18302 are cancelled or pending without executable jobs; no Test/Vet logs are available.
+- Local clone/test is unavailable because this environment cannot resolve `github.com`. No local validation is claimed.
+- P0 remains blocked. Do not treat pending/cancelled as pass, do not increase verified SVG protocol coverage, and do not claim L2361–L2365 accepted. Next: wait for an executable runner and repair only reproduced diagnostics.

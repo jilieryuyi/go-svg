@@ -507,3 +507,12 @@
 ## CI cancellation follow-up (2026-12-20)
 
 - Run #18298 / ID `50606292940` has now completed with conclusion `cancelled` (not `success` or `failure`). Its Jobs endpoint still returns no jobs, so there are no Go test/vet logs. GitHub rejected the retry request with HTTP 403: `This workflow run cannot be retried`. No workflow-dispatch action is exposed by the connected GitHub tools. Do not treat this run as validation; P0 remains blocked pending a fresh executable CI run.
+
+
+## L2366 — Exact-main-head CI recheck after compile-repair pass (2026-12-20)
+
+- Inspected current main HEAD `74c3fe1fc3e0a4726aed810874987883ade5f960`; the latest source tree contains the P0 test-compile repair pass and subsequent P3 Filter Effects authoring checkpoints L2361–L2365. The latest commit is documentation-only and does not alter Go source.
+- Actions Run #18303 (ID `50606638905`) targets this exact HEAD and remains `pending`; the Jobs endpoint returns an empty list. Earlier nearby runs #18294–#18302 are cancelled or pending without an executable job. No Test/Vet logs exist for the current HEAD.
+- A local clone/test attempt could not resolve `github.com` in this execution environment, so no local Go execution is available either. This is an environment/network limitation, not evidence of a source pass or failure.
+- **P0 remains BLOCKED / unverified.** Do not mark compile repairs complete, accept L2361–L2365, or advance any protocol coverage percentage until an actual runner executes `go test ./...` and `go vet ./...` on the exact source HEAD. If CI starts, inspect complete logs and fix concrete diagnostics before expanding scope.
+- Next: recheck Run #18303; if it remains pending with no jobs, preserve the blocker and avoid creating no-op commits merely to generate more runs. Resume P3 only after Test/Vet evidence is available.
