@@ -15,7 +15,6 @@ import (
 	"image/png"
 	"io"
 	"math"
-	"runtime/debug"
 	"strconv"
 	"strings"
 )
@@ -263,7 +262,7 @@ func rootSVGIntrinsicSize(root *svgNode, fallbackWidth, fallbackHeight float64) 
 }
 
 func Render(src []byte, opts Options) (img *image.RGBA, err error) {
-	defer func(){if v:=recover();v!=nil{img=nil;err=fmt.Errorf("%w: %v\n%s",ErrRenderPanic,v,debug.Stack())}}()
+	defer func(){if v:=recover();v!=nil{img=nil;err=fmt.Errorf("%w: %v",ErrRenderPanic,v)}}()
 	if len(bytes.TrimSpace(src))==0{return nil,ErrEmptySVG}
 	if opts.MaxInputBytes<=0{opts.MaxInputBytes=16<<20}
 	if int64(len(src))>opts.MaxInputBytes{return nil,ErrInputTooLarge}

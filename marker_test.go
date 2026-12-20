@@ -1431,6 +1431,16 @@ func TestClosedPathMarkerOrientationWrapsAcrossZeroLengthClose(t *testing.T) {
 }
 
 
+// L427 — a closed endpoint may have analytic points but no tangent arrays
+// (for example, basic shapes that use the geometric fallback).
+func TestClosedMarkerOrientationWithMissingOutgoingTangentsDoesNotPanic(t *testing.T) {
+	points := []pathPoint{{x: 0, y: 0}, {x: 10, y: 0}, {x: 10, y: 0}}
+	if got := markerOrientation("auto", points, nil, nil, 2, true, 2); math.Abs(got) > 1e-9 {
+		t.Fatalf("closed marker-end angle with missing tangents = %v, want 0 degrees", got)
+	}
+}
+
+
 // L425 — closed paths made entirely of zero-length line or curve segments
 // have no defined tangent and use the positive X-axis fallback.
 func TestClosedAllZeroLengthPathMarkerOrientationFallback(t *testing.T) {

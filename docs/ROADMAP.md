@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18460（HEAD `6057e7245253a8b44c05b4d9e816f6fb2991ffcd`）Test FAIL（172.847s）/ Vet PASS，artifact `17370577998`，记录 2,121 个顶层失败项及 Background/Filter/ClipPath/Pattern/Gradient/Use/Viewport 失败簇。Use 夹具索引 panic 已在 `dd4c2cf` 修复；精确 HEAD Run #18461（`dd4c2cf`）Test FAIL / Vet PASS，日志有 4,240 条失败标题，并出现 Marker 渲染 panic（`marker_test.go:1082`、`4379`）及闭合路径/零长度段方向失败。`7a7414b` 的裸 `<svg>` namespace 兼容修复未获得独立完成 run（#18463 被取消）。文档提交 HEAD `a65dfac` 对应 Run #18464 长时间停留 Test；为获取真实 panic 栈，`56e08b9` 临时将 `debug.Stack()` 附加到 `ErrRenderPanic`，对应 Run #18466 已排队。该诊断改动仅用于定位，必须在修复后移除，不作为最终产品行为。P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18460（HEAD `6057e7245253a8b44c05b4d9e816f6fb2991ffcd`）Test FAIL（172.847s）/ Vet PASS，artifact `17370577998`，记录 2,121 个顶层失败项及 Background/Filter/ClipPath/Pattern/Gradient/Use/Viewport 失败簇。Use 夹具索引 panic 已在 `dd4c2cf` 修复；精确 HEAD Run #18461（`dd4c2cf`）Test FAIL / Vet PASS，日志有 4,240 条失败标题，并出现 Marker 渲染 panic（`marker_test.go:1082`、`4379`）及闭合路径/零长度段方向失败。`7a7414b` 的裸 `<svg>` namespace 兼容修改已在 `bb51ca3` 撤销（#18464 Test FAIL，4,214 条失败标题，namespace 回归证据）。诊断版精确 HEAD Run #18467（含 `56e08b9`）Test FAIL / Vet PASS；调用栈已定位 `marker.go:54`：闭合路径 outgoing tangent wrap 循环按 `index` 遍历，却未限制 `len(outgoing)`，在 Polygon/Rect 等 nil tangent 数组路径越界。已在本提交加边界保护和 `marker_test.go` 回归测试，并移除临时 `debug.Stack()` 公共错误输出。当前 `main` 的 #18468 仍排队；本修复精确 HEAD CI 尚待触发/验证。P0 未关闭，SVG 1.1/2 验证覆盖率不增加。|
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；按规范属性/默认值/错误恢复/资源预算逐条推进，运行证据与独立渲染对照仍是验收门槛。 |
@@ -905,3 +905,14 @@
 - **Temporary diagnostic only:** do not retain stack traces in public errors. Once the failing frame is identified, fix the underlying indexing/geometry defect, add a regression in `marker_test.go`, then remove the `runtime/debug` import and stack output in a follow-up commit.
 - Run #18464 (namespace patch HEAD `a65dfac`) remained in progress at the last poll; Run #18465 (roadmap-only HEAD `8e7ad26`) was pending. Their results must be checked separately; a newer push may cancel them.
 - **Next:** inspect #18466's exact-head test output and stack; correct only the demonstrated root cause; rerun Marker tests and full CI; then audit closed-path start/end tangents and zero-length segments. Do not advance SVG protocol coverage until exact-head CI and reference comparisons pass.
+
+
+## L2422 — Fix closed Marker tangent fallback bounds panic (2026-12-20)
+
+- Run #18467 exact source (diagnostic ancestor 56e08b9, HEAD 3d19ed4a136ca8b816e0563dde806dcc776cfb62) completed Test FAIL / Vet PASS. The captured stack proves the panic at marker.go:54 in markerOrientation, reached by TestPolygonMarkerEndUsesClosingVertex and the closed basic-shape marker-end cases.
+- Root cause: when a closed endpoint has no analytic outgoing tangent array (Polygon/Rect fallback path), the wraparound loop used i < index but indexed outgoing[i] without also requiring i < len(outgoing). With nil/empty tangents this panicked.
+- Fixed the loop bound to i < index && i < len(outgoing) and added TestClosedMarkerOrientationWithMissingOutgoingTangentsDoesNotPanic to the existing marker_test.go. No new test file.
+- Removed temporary runtime/debug.Stack() output and restored the stable public ErrRenderPanic message format in the same change.
+- Run #18467 still has 4,214 test failure headings; this targeted fix addresses the demonstrated panic only. The remaining Marker orientation/raster assertions and Background/Filter/ClipPath/Pattern/Gradient/Use failures remain open.
+- Status: code + focused regression committed; exact-HEAD CI is pending. No SVG protocol coverage percentage is advanced.
+- Next: verify the panic regression on exact HEAD; then fix the independent closed-seam tangent selection and marker placement failures one proven group at a time. Keep Marker tests in marker_test.go.

@@ -50,7 +50,7 @@ func markerOrientation(raw string, points []pathPoint, incoming,outgoing []pathP
 			if outgoing[i]!=(pathPoint{}) { outX,outY=outgoing[i].x,outgoing[i].y;hasOut=true }
 		}
 		if closed && !hasOut {
-			for i:=0;i<index && !hasOut;i++ {
+			for i:=0;i<index && i<len(outgoing) && !hasOut;i++ {
 				if outgoing[i]!=(pathPoint{}) { outX,outY=outgoing[i].x,outgoing[i].y;hasOut=true }
 			}
 		}
