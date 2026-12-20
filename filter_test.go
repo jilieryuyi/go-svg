@@ -55716,7 +55716,8 @@ func TestSVGFilterBlendAndCompositeDefaultSecondaryInputUsesSourceGraphic(t *tes
 					<defs>
 						<filter id="f" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse"
 							x="0" y="0" width="8" height="4">
-							<feFlood x="0" y="0" width="8" height="4" flood-color="blue" result="previous"/>
+							<feFlood x="0" y="0" width="8" height="4" flood-color="blue" result=" "/>
+							<feFlood x="0" y="0" width="8" height="4" flood-color="lime" result="previous"/>
 							` + primitive + `
 						</filter>
 					</defs>
@@ -55755,7 +55756,8 @@ func TestSVGFilterDisplacementMapDefaultSecondaryInputUsesSourceGraphic(t *testi
 	render := func(in2 string) *image.RGBA {
 		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 			<defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="8">
-				<feFlood flood-color="blue" result="previous"/>
+				<feFlood flood-color="blue" result=" "/>
+				<feFlood flood-color="lime" result="previous"/>
 				<feDisplacementMap in="SourceGraphic" ` + in2 + ` scale="4"
 					xChannelSelector="R" yChannelSelector="G"/>
 			</filter></defs>
