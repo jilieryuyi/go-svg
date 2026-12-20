@@ -687,3 +687,9 @@ Last updated: 2026-12-20
 - Follow-up inspection after the Marker 72pt regression found the same integer division in the shared engine.go helper `parseCSSAbsoluteLength` (scale `96/72`), which affects more SVG length consumers than Marker alone.
 - Changed to `96.0/72.0`; added a direct regression test `TestCSSAbsoluteLengthConvertsPointsToCSSPixels` to the existing `marker_test.go` (72pt must equal 96 CSS px). No extra test file.
 - Source commit: a307fe9f4086000cc00c3cdd4ef4f33fbec94249. Execution/CI pending; this is a targeted fix, not evidence that other Marker, Filter, Background, Pattern or Viewport failures are resolved.
+
+
+## 2026-12-21 — Correct Marker context-paint unit fixture namespace
+
+- Run #18548 reported `TestStyleForResolvesMarkerContextPaint` returning the inherited fill instead of context-stroke. Inspection showed the direct `svgNode` fixture omitted `namespaceURI`; SVG presentation-property applicability intentionally rejects non-SVG namespace nodes, so this test was not exercising an SVG path.
+- Added `namespaceURI: svgNamespaceURI` to the existing fixture. This is a test-fixture correction only; it does not claim that rendered Marker context-paint failures are fixed. Full tests and exact-HEAD CI remain pending.

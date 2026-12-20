@@ -120,7 +120,7 @@ func TestStyleForResolvesMarkerContextPaint(t *testing.T) {
 		contextFill:red,
 		contextStroke:blue,
 	}
-	node:=&svgNode{name:"path",attrs:map[string]string{"fill":"context-stroke","stroke":"context-fill"}}
+	node:=&svgNode{name:"path",namespaceURI:svgNamespaceURI,attrs:map[string]string{"fill":"context-stroke","stroke":"context-fill"}}
 	got:=styleFor(node,parent)
 	if got.fill!=blue {t.Fatalf("fill=context-stroke resolved to %#v, want %#v",got.fill,blue)}
 	if got.stroke!=red {t.Fatalf("stroke=context-fill resolved to %#v, want %#v",got.stroke,red)}
