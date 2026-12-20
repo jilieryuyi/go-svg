@@ -814,12 +814,14 @@ func (g *svgGradient) sampleWithBounds(x, y float64, bounds floatBounds, m matri
 	if g==nil{return nil}
 	if len(g.stops)==0{return nil}
 	if g.kind=="radialGradient" {
-		if g.r < 0 || g.fr < 0 { return nil }
+		effectiveFR := g.fr
+		if g.svg11FocalPointRelocation { effectiveFR = 0 }
+		if g.r < 0 || effectiveFR < 0 { return nil }
 		// SVG defines a zero-radius radial gradient as the final stop color
 		// when the focal circle is also zero; a larger focal circle contains
 		// the end circle and therefore produces no gradient.
 		if g.r == 0 {
-			if g.fr > 0 { return nil }
+			if effectiveFR > 0 { return nil }
 			return gradientColorFromRGBA(gradientStopRGBA(g.stops[len(g.stops)-1]))
 		}
 	}
