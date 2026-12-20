@@ -1887,7 +1887,7 @@ func TestTileFilterSurfaceCopiesRowsAcrossNegativeDestinationBounds(t *testing.T
 	src.SetRGBA(5, 5, color.RGBA{R:255, B:255, A:255})
 	destBounds := image.Rect(-4, -3, 9, 8)
 	got := image.NewRGBA(destBounds)
-	tileFilterSurface(got, src)
+	tileFilterSurface(got, src, src.Bounds())
 	for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
 		for x := destBounds.Min.X; x < destBounds.Max.X; x++ {
 			sx := 3 + ((x-3)%3+3)%3
@@ -1904,7 +1904,7 @@ func TestTileFilterSurfaceEmptyInputClearsDestination(t *testing.T) {
 	bounds := image.Rect(0, 0, 4, 4)
 	src, dst := image.NewRGBA(bounds), image.NewRGBA(bounds)
 	for i := range dst.Pix { dst.Pix[i] = 0xff }
-	tileFilterSurface(dst, src)
+	tileFilterSurface(dst, src, src.Bounds())
 	for i, value := range dst.Pix {
 		if value != 0 { t.Fatalf("destination byte %d = %d, want transparent zero", i, value) }
 	}
