@@ -1147,3 +1147,15 @@
 - Updated the P0 roadmap with the exact queued job and the concrete failure signatures. Protocol coverage remains frozen; this entry is diagnostic progress, not a coverage completion.
 - **Next:** obtain an executable current-HEAD CI run or a local checkout/test environment; isolate the smallest BackgroundAlpha alpha fixture first, then the budget lifetime and independent-mask fixtures. Keep tests in the existing `background_test.go` / `filter_test.go` files. After the first proven fix, run focused tests, full `go test ./...`, `go vet ./...`, and exact-SHA Actions before proceeding to Use/viewport and ClipPath.
 
+
+
+
+## L2491 — Bound Actions concurrency to the latest ref (2026-12-21)
+
+- Current main before the workflow change was `689bb48b8e407ccb50fb2013c67dc9b5df1d0963`. Runs #18625–#18633 had accumulated as separate queued runs; the workflow's concurrency key included `github.sha`, so every push received a distinct concurrency group and `cancel-in-progress: false` could not coalesce superseded pushes.
+- Updated `.github/workflows/go.yml` to use `group: ${{ github.workflow }}-${{ github.ref }}` and `cancel-in-progress: true`. This keeps only the newest validation active/pending per branch/ref and cancels superseded runs for that same ref. Pull-request refs remain isolated from main and from other PRs.
+- Workflow change committed directly to `main` as `3ff7656283185537066f57f713db59b6d6773b38` (`ci: prioritize latest commit per ref`). This is a queue-control improvement, not proof that GitHub runner capacity has recovered. Previously queued runs were created under the old SHA-specific groups and are not retroactively coalesced by this change.
+- At the first post-commit check, the Actions API had not yet listed a run for `3ff7656`; the latest visible run was still #18633 on `689bb48`, queued. Do not report the new workflow or Go tests as passed until an exact-HEAD run starts and completes.
+- No production SVG behavior was changed in this checkpoint. The concrete BackgroundAlpha failures remain separate work items: alpha-only sampling/output, temporary-pixel allocation/lifetime, and post-filter mask exclusion. Keep regressions consolidated in the existing module test files and preserve all strict assertions.
+- **Next:** recheck whether the workflow change creates an exact-HEAD run and whether it begins execution. If it does, inspect the exact-SHA diagnostics; if it remains queued, treat runner scheduling as an external blocker and continue code-level root-cause isolation without claiming test success.
+
