@@ -2760,17 +2760,23 @@ func validateXMLInputEncoding(declaration []byte, detected string) error {
 func parseSVG(r io.Reader) (*svgNode,error) {
 	input := bufio.NewReader(r)
 	inputEncoding := "UTF-8"
-	if prefix, _ := input.Peek(2); len(prefix) == 2 {
+	var utf16Order binary.ByteOrder
+	if prefix, _ := input.Peek(4); len(prefix) >= 2 {
 		switch {
-		case prefix[0] == 0xFE && prefix[1] == 0xFF:
+		case len(prefix) >= 2 && prefix[0] == 0xFE && prefix[1] == 0xFF:
 			_, _ = input.Discard(2)
-			inputEncoding = "UTF-16"
-			input = bufio.NewReader(&utf16XMLReader{r: input, order: binary.BigEndian})
-		case prefix[0] == 0xFF && prefix[1] == 0xFE:
+			inputEncoding, utf16Order = "UTF-16", binary.BigEndian
+		case len(prefix) >= 2 && prefix[0] == 0xFF && prefix[1] == 0xFE:
 			_, _ = input.Discard(2)
-			inputEncoding = "UTF-16"
-			input = bufio.NewReader(&utf16XMLReader{r: input, order: binary.LittleEndian})
+			inputEncoding, utf16Order = "UTF-16", binary.LittleEndian
+		case len(prefix) >= 4 && prefix[0] == 0x00 && prefix[1] == 0x3C && prefix[2] == 0x00 && prefix[3] == 0x3F:
+			inputEncoding, utf16Order = "UTF-16", binary.BigEndian
+		case len(prefix) >= 4 && prefix[0] == 0x3C && prefix[1] == 0x00 && prefix[2] == 0x3F && prefix[3] == 0x00:
+			inputEncoding, utf16Order = "UTF-16", binary.LittleEndian
 		}
+	}
+	if utf16Order != nil {
+		input = bufio.NewReader(&utf16XMLReader{r: input, order: utf16Order})
 	}
 	if inputEncoding == "UTF-8" {
 		if prefix, _ := input.Peek(3); len(prefix) == 3 && prefix[0] == 0xEF && prefix[1] == 0xBB && prefix[2] == 0xBF {

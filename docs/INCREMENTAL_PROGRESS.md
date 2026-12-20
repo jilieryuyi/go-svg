@@ -4022,3 +4022,6 @@ Performed a source-level inventory of existing parser, helper, and Render-level 
 - `parseSVG` now decodes UTF-16BE/LE streams with BOM using a bounded-memory reader and rejects malformed surrogate pairs, odd trailing bytes and conflicting XML declarations.
 - Added tests in the existing `xml_test.go` for both encodings and malformed inputs.
 - Status: source and test authoring complete, execution pending. DTD/declared general entities remain excluded; this is not a complete XML 1.0 conformance claim.
+
+
+- XML Appendix F autodetection follow-up (2026-12-20): UTF-16BE/LE are now also detected from the initial byte signatures without a BOM (`00 3C 00 3F` / `3C 00 3F 00`). Existing grouped XML tests cover both BOM and no-BOM forms. Status remains implemented-unverified pending CI execution.

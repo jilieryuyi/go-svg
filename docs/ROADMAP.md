@@ -21162,3 +21162,6 @@ L1914 follow-up: `resolveSVGColorInterpolationFiltersCascade` now also treats th
 - Added incremental BOM-selected UTF-16BE/LE decoding in `engine.go`; validates code-unit length and surrogate pairs and checks the XML declaration against the detected encoding.
 - Added grouped regressions to existing `xml_test.go` for both byte orders, non-ASCII/supplementary Unicode, malformed sequences and encoding mismatch. No new test file or dependency.
 - Status: implemented-unverified; focused/full tests and Vet have not run. This closes the mandatory UTF-16 decoding gap only; DTD/general entity handling remains an explicit secure-profile exclusion, so full XML 1.0 conformance is not claimed.
+
+
+- XML Appendix F autodetection follow-up (2026-12-20): UTF-16BE/LE are now also detected from the initial byte signatures without a BOM (`00 3C 00 3F` / `3C 00 3F 00`). Existing grouped XML tests cover both BOM and no-BOM forms. Status remains implemented-unverified pending CI execution.

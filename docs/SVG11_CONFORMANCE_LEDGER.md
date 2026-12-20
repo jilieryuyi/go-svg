@@ -383,3 +383,6 @@ Validation status: source inspection and test-authoring evidence only. The L2224
 - XML declaration encoding is checked against the detected byte encoding. UTF-16 BOM input requires `encoding="UTF-16"`; UTF-8 input continues to accept UTF-8 declarations only. Optional encodings such as ISO-8859-1 remain unsupported without a registered decoder.
 - Added grouped `xml_test.go` coverage for both byte orders, non-ASCII BMP and supplementary-plane characters, malformed byte lengths, unpaired surrogates and declaration mismatch.
 - Classification: **implemented-unverified** for mandatory UTF-16 encoding paths. Full XML 1.0 conformance remains unsupported as a claim because DTD/general entity processing is deliberately excluded and the complete XML grammar/encoding matrix is not closed.
+
+
+- XML Appendix F autodetection follow-up (2026-12-20): UTF-16BE/LE are now also detected from the initial byte signatures without a BOM (`00 3C 00 3F` / `3C 00 3F 00`). Existing grouped XML tests cover both BOM and no-BOM forms. Status remains implemented-unverified pending CI execution.

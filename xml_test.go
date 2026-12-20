@@ -1593,7 +1593,7 @@ func TestRenderValidatesBaseURIAndXMLBase(t *testing.T) {
 }
 
 
-// TestParseSVGSupportsUTF16ByteOrderMarks verifies the XML-required UTF-16
+// TestParseSVGSupportsUTF16BOMAndSignatureAutodetection verifies the XML-required UTF-16
 // encodings are decoded before token parsing and retain non-ASCII attribute data.
 func TestParseSVGSupportsUTF16ByteOrderMarks(t *testing.T) {
 	for _, tc := range []struct {
