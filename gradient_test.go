@@ -5729,3 +5729,35 @@ func TestUserSpaceRadialGradientFontRelativeRadii(t *testing.T) {
 		t.Fatalf("font-relative radii = r:%g fr:%g, want r:40 fr:10", got.r, got.fr)
 	}
 }
+
+
+// SVG userSpaceOnUse gradient coordinates are lengths, not just unitless
+// numbers. Font-relative units apply to linear and radial coordinates alike.
+func TestUserSpaceGradientCoordinatesResolveFontRelativeLengths(t *testing.T) {
+	root, err := parseSVG(strings.NewReader(`<svg xmlns="http://www.w3.org/2000/svg">
+		<g style="font-size:20px">
+			<defs>
+				<linearGradient id="linear" gradientUnits="userSpaceOnUse" x1="1em" y1="2ex" x2="3em" y2="4ex">
+					<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+				</linearGradient>
+				<radialGradient id="radial" gradientUnits="userSpaceOnUse" cx="1em" cy="2ex" r="3em" fx="4em" fy="5ex" fr="1ex">
+					<stop stop-color="red"/><stop offset="1" stop-color="blue"/>
+				</radialGradient>
+			</defs>
+		</g>
+	</svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gradients := parseGradientsWithViewport(root, 100, 100)
+	linear, radial := gradients["linear"], gradients["radial"]
+	if linear == nil || radial == nil {
+		t.Fatalf("gradients not resolved: linear=%v radial=%v", linear != nil, radial != nil)
+	}
+	if linear.x1 != 20 || linear.y1 != 20 || linear.x2 != 60 || linear.y2 != 40 {
+		t.Fatalf("linear coordinates = (%g,%g)-(%g,%g), want (20,20)-(60,40)", linear.x1, linear.y1, linear.x2, linear.y2)
+	}
+	if radial.cx != 20 || radial.cy != 20 || radial.r != 60 || radial.fx != 80 || radial.fy != 50 || radial.fr != 10 {
+		t.Fatalf("radial coordinates = cx:%g cy:%g r:%g fx:%g fy:%g fr:%g, want 20,20,60,80,50,10", radial.cx, radial.cy, radial.r, radial.fx, radial.fy, radial.fr)
+	}
+}
