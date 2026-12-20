@@ -185,7 +185,7 @@
 - **Next:** define SVG 1.1 vs SVG 2 compatibility selection, add paired tests in `gradient_test.go`, then run Test/Vet on an executable CI runner.
 
 
-## L2330 — Lock the SVG edition compatibility policy before radial-gradient dispatch (2026-12-20)
+## L2330 — Implement the first selectable radial-gradient edition boundary (2026-12-20)
 
 - Repository API audit: `svg2image.Options` currently has no SVG edition/profile selector. README explicitly advertises SVG 2 focal-circle `fr` support; the renderer is therefore an SVG 2-capable hybrid, not an exposed SVG 1.1-only mode.
 - Normative confirmation: SVG 1.1 Second Edition §13.2.3 requires relocating an out-of-circle focal point to the end-circle perimeter. SVG 2 §14.2.3.2 explicitly records this as a changed rule and permits the focal point/start circle outside the end circle, leaving the exterior of the cone untouched.
@@ -194,3 +194,13 @@
 - Tests must cover focal point inside, exactly on, and outside the end circle; a positive `fr` case; zero radius; and public `Render` pixels in both profiles. Keep cases in `gradient_test.go`.
 - **Status:** policy and acceptance matrix authored; implementation 0%, tests 0%, execution 0%, independent-renderer comparison 0%. This is a plan checkpoint, not a completed conformance claim.
 - Normative sources: W3C SVG 1.1 Second Edition §13.2.3 and SVG 2 §14.2.3.2.
+
+
+### L2330 implementation checkpoint (2026-12-20)
+
+- Added public `SVGVersion` with `SVGVersion2` as the zero/default value and `SVGVersion11` as an explicit opt-in through `Options.SVGVersion`. Unknown values return `ErrInvalidSVGVersion`.
+- Threaded the selected version through the render-scoped resource budget so root gradients, nested SVG gradients, `<use>` shadow-tree gradients, and embedded SVG documents use the same selected compatibility profile.
+- SVG 1.1 radial sampling now projects an out-of-circle focal point onto the end-circle perimeter without mutating shared gradient state. The SVG 2-only `fr` radius is ignored in the SVG 1.1 profile.
+- Added grouped regressions in the existing `gradient_test.go`: focal-point inside/on/outside projection, invalid option validation, profile metadata, and a public Render comparison.
+- README now documents the limited scope of the selector. It must not be described as a complete SVG edition switch: edition-specific differences elsewhere in the renderer remain outside this increment.
+- **Status:** API and first radial focal-point behavior implemented; tests authored; formatting/compile/runtime execution 0%; full SVG 1.1 radial boundary acceptance 0%; independent-renderer comparison 0%. In particular, zero-radius edition semantics remain a separate open item and are not claimed complete.
