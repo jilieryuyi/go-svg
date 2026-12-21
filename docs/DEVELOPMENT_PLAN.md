@@ -652,3 +652,11 @@
 - SVG 1.1 §15.24 的规范 C 参考实现明确是每个梯度分量各调用一次 `random()`，随后直接按长度归一化；并没有拒绝单位圆外向量后重采样。
 - 因此原 `TestTurbulenceReferenceVectorsForSeed17` 中由旧拒绝采样算法生成的 lattice、gradient、noise 黄金值已替换为直接归一化算法的独立计算值；同时更新 `TestRenderTurbulenceReferencePixel` 的 turbulence/fractalNoise 输出值。
 - 测试提交：57881ede3aca3e4d729c9fd2aefa410aa50506d3。参考值由独立脚本按规范随机数/梯度/lattice/noise 公式计算，仍需当前 Go CI 执行确认；未声称 Go 测试已通过。
+
+
+#### DEV-030 seed=17 黄金测试与 CI checkpoint（2026-12-22）
+
+- 已将 seed=17 的旧拒绝采样黄金值替换为 SVG 1.1 参考 C 算法直接归一化后的 lattice、四通道梯度、noise 值；同步更新单像素 turbulence/fractalNoise RGBA 黄金值。独立计算交叉检查：旧拒绝采样算法会精确重现原测试旧值，新算法产生新值，证明本次黄金变更确实来自 PRNG 序列差异，而非随意刷新。
+- 测试提交：`57881ede3aca3e4d729c9fd2aefa410aa50506d3`。
+- 对应 Run #19258（ID `50916488830`），检查时 Pending、Jobs 尚未返回；Focused/full tests、Vet 均无 CI 通过证据。
+- Run #19257（旧测试 SHA `ce60c81`）已被新测试提交触发取消。当前以 #19258 精确测试 SHA 为验收入口。
