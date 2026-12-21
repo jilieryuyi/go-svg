@@ -56328,6 +56328,28 @@ func TestMorphologyAffineExtentsIncludeFilterResRasterScale(t *testing.T) {
 }
 
 
+func TestSVGFilterMorphologyRequiredInputBoundsUseTransformedRadius(t *testing.T) {
+	primitive := &svgNode{name: "feMorphology", attrs: map[string]string{"radius": "33"}}
+	output := image.Rect(10, 10, 20, 20)
+	transform := matrix{a: 0.1, d: 0.1}
+	got, ok, err := filterPrimitiveRequiredInputBounds(primitive, output, transform)
+	if err != nil { t.Fatalf("required input bounds: %v", err) }
+	if !ok { t.Fatal("transformed morphology dependency bounds unexpectedly unavailable") }
+	want := image.Rect(6, 6, 24, 24)
+	if got != want {
+		t.Fatalf("required input bounds = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterMorphologyFilterResAffineEndToEnd(t *testing.T) {
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><defs><filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="24" height="24" filterRes="8 12"><feMorphology operator="dilate" radius="2 1"/></filter></defs><rect x="7" y="7" width="5" height="5" fill="red" transform="matrix(1 0.25 0.5 1 0 0)" filter="url(#f)"/></svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 24, 24
+	if _, err := Render(src, options); err != nil {
+		t.Fatalf("Render() with affine morphology and filterRes: %v", err)
+	}
+}
+
 func TestSVGFilterMorphologySupportsAxisAlignedTargetScale(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><defs><filter id="f"><feMorphology operator="dilate" radius="1"/></filter></defs><rect x="2" y="2" width="2" height="2" fill="red" transform="scale(2)" filter="url(#f)"/></svg>`)
 	opts := DefaultOptions()

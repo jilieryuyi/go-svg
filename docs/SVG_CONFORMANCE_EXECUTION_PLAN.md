@@ -815,3 +815,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added grouped `filter_test.go` regressions for affine erosion, transparent exterior samples, reflected/non-uniform transforms with fractional radii, and the composed filterRes raster extent.
 - **Status:** implementation and tests committed; CI for this exact commit pending. These tests have not yet been reported as passing.
 - **Next:** inspect CI; add end-to-end SVG 1.1 filterRes Morphology coverage and compare affine results against an independent reference; continue displacement-map transform auditing.
+
+
+## L2607 — Morphology dependency bounds and filterRes integration (2026-12-21)
+
+- Removed the incorrect primitive-space `radius > 32` rejection from reverse dependency-bound calculation. That function expands a device-space input rectangle using the supplied transform; the 32-pixel work limit belongs to execution after the complete filterRes-to-raster transform has been composed.
+- Retained finite/overflow checks in the dependency expansion helper and retained the actual raster-space 32-pixel cap in the Morphology execution path.
+- Added grouped tests for a large primitive-space radius under a small target transform and an end-to-end affine Morphology render using anisotropic `filterRes`.
+- **Status:** code and tests committed; exact-HEAD CI pending. The earlier L2606 note about reduced filterRes radii is now backed by removing the remaining raw-radius cap in dependency propagation.
+- **Next:** inspect CI; add a pixel-exact independent affine morphology oracle and verify both SVG 1.1 and SVG2 behavior with filterRes; then resume the displacement-map conformance audit.
