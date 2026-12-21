@@ -2181,3 +2181,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `0cae99f4190b40ce652ff8ad4d85c06116dfa0ab`.
 - **Plan status:** invalid-coordinate regression authored and committed; exact-head Test/Vet validation pending. Previous Run #18892 was still executing its Test step at the time of this incremental commit, so it cannot validate this new head. New exact-head CI run is required. SVG-wide conformance remains OPEN.
 - **Next:** inspect the exact-head workflow; fix concrete failures, then continue auditing Filter Effects primitive-region and color/alpha semantics.
+
+
+## L2545 — feConvolveMatrix KUL sampling across primitive subregion boundaries (2026-12-21)
+
+- Added `TestSVGConvolveMatrixKernelUnitLengthPrimitiveRegionDoesNotClipInputSampling` to the existing filter integration test file. It renders identical KUL convolution twice (wide and explicit narrow primitive region), asserts pixels retained by the narrow region match the wide result, and asserts pixels outside the narrow region are transparent.
+- This distinguishes output clipping from input dependency sampling: the primitive subregion must constrain the produced result without truncating source samples needed by the convolution kernel.
+- Commit: `7a9ea61516c98813b56bb0c403b8057e18275c24`.
+- **Plan status:** integration regression authored and committed; exact-head Test/Vet validation pending. Run #18892 was cancelled by a subsequent push after Test had started; Vet succeeded, but Test did not complete. Run #18893 was queued when last checked and may also be superseded by this new commit. Neither is a passing validation for this head.
+- **Next:** inspect the exact-head CI run; repair concrete failures. Then extend the same comparison to transformed/objectBoundingBox primitiveUnits and verify filter-region clipping separately from primitive-region clipping.
