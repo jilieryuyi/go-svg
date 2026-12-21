@@ -1598,3 +1598,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Implemented required `in2` checks for `feBlend`, `feComposite`, and `feDisplacementMap` in `filter.go`. This fixes runtime acceptance of missing required secondary inputs, including empty-region filters.
 - Updated existing `filter_test.go` in place: added missing feComposite input coverage and corrected the invalid blend-mode fixture (`overlay` was valid; now uses `not-a-blend-mode`).
 - Commits: `8592bfc4` and `09d59113`. CI for exact HEAD is run `50764357103` (queued). Background scope run `50763808174` is also still queued. Await both; do not mark Filter or Background acceptance complete.
+
+
+## 2026-12-21 — Current main checkpoint after BackgroundAlpha control-test correction
+
+- Active branch: `main`; current HEAD after incremental plan records: `f26c4f95ab5ddcdb69aa422feb4d2277f0f25158`. The code change is `07ecfd0091fa90c0a6c1b555a0d37a5118d50611`; subsequent commits only update Markdown plan/status records.
+- Corrected L2600's temporary-budget assertion in the existing `background_test.go`: both release callbacks are now invoked before checking `usedPixels == 0`, with idempotent `t.Cleanup` fallbacks for early exits. No production code or pixel oracle changed.
+- Exact code-head GitHub Actions run #50815879082 targets `07ecfd0` and is **queued**. The immediately preceding run #50815363230 for `0fa88c9` was cancelled before execution. No current-head Test/Vet pass is available.
+- Historical runs #50812247344 (`41431c6`), #50810165366 (`1aeb15e`), and #50809226052 (`65f32a1`) completed with Test failure and Vet success. Their failure logs contain broad Background/Pattern/feImage/Mask and transformed-region assertions; these older SHAs do not establish a failure in `07ecfd0` and must not be represented as current-head results.
+- **Plan status:** (P0) exact-head CI — queued, 0% validated for `07ecfd0`; (P1) BackgroundAlpha filterRes — uniform square/anisotropic control authored, its release assertion corrected, affine sharp-edge 164-vs-192 discrepancy unresolved; (P2) BackgroundImage/Alpha snapshot and nested feImage/Pattern/Mask isolation — open; (P3) remaining Filter Effects clauses — ongoing; (P4) ClipPath/Use/viewport and other SVG 1.1/2 inventory — open. Global SVG protocol coverage remains unquantified; no 100% claim.
+- **Next:** inspect #50815879082 once it starts/completes; fix actual Test/Vet errors without weakening assertions. Then add an alpha step-edge stage test to compare the device backdrop, filterRes intermediate and restored output in the same non-zero-origin region. Keep related tests in `background_test.go` and `filter_test.go`; no new one-case test files.
