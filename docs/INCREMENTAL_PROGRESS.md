@@ -3753,3 +3753,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added a grouped affine Stitch render test to the existing `filter_test.go`: translated anisotropic raster-to-primitive mapping, fractional primitive tile bounds, five octaves, and pixel-exact checks of both horizontal and vertical rendered RGBA seams.
 - No production code changed; no new test file created. Test execution and exact-head CI are not yet verified.
 - Status: implementation audit 100%; test design/authorship 100%; source fix 0% (no proven defect yet); focused/full/vet/CI 0%; conformance acceptance pending.
+
+
+#### CI 状态补记（2026-12-22）
+
+- DEV-019 测试 SHA `6ef4ada6086c0724adbd0296a0c94065f015ad36`：Run `50906988275` pending / Jobs 为空。
+- DEV-018 测试 SHA `464b43e92df674538a43d01648aa3723b400f1b7`：Run `50906392182` in_progress，Test 步骤执行中。
+- 更早 Run `50903700920` 的 Test 日志含 Use、clipPath、nested SVG viewport 多个失败簇；Vet 成功。此日志仅代表旧 SHA，待拆分复现。
+- 新增接缝用例尚未执行；CI 通过率/协议验收不作推断。
