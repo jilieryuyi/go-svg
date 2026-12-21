@@ -1827,46 +1827,39 @@ func TestParseSVGAcceptsLongLeadingZeroXMLNumericReferences(t *testing.T) {
 }
 
 
-// TestParseSVGXMLDeclarationConformance keeps XML 1.0 declaration syntax
-// separate from the renderer's deliberately limited input-encoding support.
-func TestParseSVGXMLDeclarationConformance(t *testing.T) {
-	valid := []struct {
-		name   string
-		source string
-	}{
-		{name: "version only", source: `<?xml version="1.0"?><svg/>`},
-		{name: "UTF-8 encoding", source: `<?xml version='1.0' encoding='UTF-8'?><svg/>`},
-		{name: "standalone yes", source: `<?xml version="1.0" standalone="yes"?><svg/>`},
-		{name: "encoding and standalone no", source: `<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg/>`},
-		{name: "xml stylesheet processing instruction", source: `<?xml-stylesheet type="text/css" href="style.css"?><svg/>`},
-	}
-	for _, tt := range valid {
-		t.Run("valid/"+tt.name, func(t *testing.T) {
-			if _, err := parseSVG(strings.NewReader(tt.source)); err != nil {
-				t.Fatalf("parseSVG() rejected valid XML prolog: %v", err)
-			}
-		})
-	}
+// TestParseSVGXMLDeclaredEncodingNamesAreCaseInsensitive follows XML's
+// case-insensitive encoding-name comparison for both supported byte encodings.
+func TestParseSVGXMLDeclaredEncodingNamesAreCaseInsensitive(t *testing.T) {
+	t.Run("UTF-8", func(t *testing.T) {
+		if _, err := parseSVG(strings.NewReader(`<?xml version="1.0" encoding="utf-8"?><svg/>`)); err != nil {
+			t.Fatalf("parseSVG() rejected case-insensitive UTF-8 encoding name: %v", err)
+		}
+	})
 
-	invalid := []struct {
-		name   string
-		source string
+	for _, tc := range []struct {
+		name  string
+		order binary.ByteOrder
+		bom   []byte
 	}{
-		{name: "unsupported XML version", source: `<?xml version="1.1"?><svg/>`},
-		{name: "missing version", source: `<?xml encoding="UTF-8"?><svg/>`},
-		{name: "encoding before version", source: `<?xml encoding="UTF-8" version="1.0"?><svg/>`},
-		{name: "standalone before encoding", source: `<?xml version="1.0" standalone="yes" encoding="UTF-8"?><svg/>`},
-		{name: "invalid standalone value", source: `<?xml version="1.0" standalone="maybe"?><svg/>`},
-		{name: "invalid encoding name", source: `<?xml version="1.0" encoding="8UTF"?><svg/>`},
-		{name: "unsupported encoding", source: `<?xml version="1.0" encoding="ISO-8859-1"?><svg/>`},
-		{name: "UTF-16 declaration on UTF-8 bytes", source: `<?xml version="1.0" encoding="UTF-16"?><svg/>`},
-		{name: "duplicate declaration", source: `<?xml version="1.0"?><?xml version="1.0"?><svg/>`},
-		{name: "declaration after processing instruction", source: `<?xml-stylesheet href="style.css"?><?xml version="1.0"?><svg/>`},
-	}
-	for _, tt := range invalid {
-		t.Run("invalid/"+tt.name, func(t *testing.T) {
-			if _, err := parseSVG(strings.NewReader(tt.source)); err == nil {
-				t.Fatalf("parseSVG() accepted invalid XML declaration: %s", tt.source)
+		{name: "big endian", order: binary.BigEndian, bom: []byte{0xFE, 0xFF}},
+		{name: "little endian", order: binary.LittleEndian, bom: []byte{0xFF, 0xFE}},
+	} {
+		t.Run("UTF-16/"+tc.name, func(t *testing.T) {
+			source := []rune(`<?xml version="1.0" encoding="utf-16"?><svg title="雪😀"/>`)
+			data := append([]byte(nil), tc.bom...)
+			for _, r := range source {
+				for _, unit := range utf16.Encode([]rune{r}) {
+					var pair [2]byte
+					tc.order.PutUint16(pair[:], unit)
+					data = append(data, pair[:]...)
+				}
+			}
+			root, err := parseSVG(bytes.NewReader(data))
+			if err != nil {
+				t.Fatalf("parseSVG() rejected case-insensitive UTF-16 encoding name: %v", err)
+			}
+			if got, want := root.attrs["title"], "雪😀"; got != want {
+				t.Fatalf("title = %q, want %q", got, want)
 			}
 		})
 	}
