@@ -1752,6 +1752,19 @@ func TestParseSVGRejectsMalformedUTF16AndEncodingMismatch(t *testing.T) {
 
 
 // XML 1.0 forbids numeric references to surrogate code points and noncharacters.
+func TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals(t *testing.T) {
+	// XML character references are recognized in text and attribute values,
+	// but remain literal in comments, CDATA sections, and processing instructions.
+	source := `<?probe value="&#X41;"?><svg id="&#65;"><!-- &#X41; --><![CDATA[&#X41;]]><?inside &#X41;?></svg>`
+	root, err := parseSVG(strings.NewReader(source))
+	if err != nil {
+		t.Fatalf("parseSVG() rejected character-reference-looking text in markup literals: %v", err)
+	}
+	if got := root.attrs["id"]; got != "A" {
+		t.Fatalf("attribute id = %q, want A", got)
+	}
+}
+
 func TestParseSVGRejectsInvalidXMLNumericCharacterReferences(t *testing.T) {
 	for _, source := range []string{
 		`<svg id="&#xD800;"/>`,
