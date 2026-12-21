@@ -16765,3 +16765,8 @@ Existing rotated snapshot test now checks half-alpha backdrop preservation and h
 ### Full premultiplied snapshot pixel check (2026-12-21)
 
 The transformed half-alpha snapshot regression now asserts exact RGBA byte preservation within the region and transparent exterior pixels (**implemented-unverified**). The nested SVG end-to-end case remains open.
+
+
+### Composed-affine BackgroundAlpha output color assertions (2026-12-21)
+
+The existing three-mode integration fixture now checks full premultiplied RGBA inside and outside the transformed region (**implemented-unverified**). The previously observed 164/192 discrepancy remains open pending execution evidence and stage-level diagnosis.
