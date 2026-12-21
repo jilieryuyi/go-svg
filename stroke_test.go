@@ -222,7 +222,7 @@ func TestSplitDashRunsKeepsNegativeOffsetClosedIntervalsSeparate(t *testing.T) {
 	want := [][]pathPoint{
 		{{0, 0}, {8, 0}},
 		{{8, 5}, {8, 8}, {1, 8}},
-		{{0, 3}, {0, 0}},
+		{{0, 4}, {0, 0}},
 	}
 	if len(runs) != len(want) {
 		t.Fatalf("got %d closed dash intervals for negative offset, want %d: %#v", len(runs), len(want), runs)
