@@ -1792,3 +1792,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - #19018 remains queued on test SHA `12d80f35754645b85e2994e1a6a870ede9140526`, which includes the additional `surfaceScale` reference corrections. Await that exact run before accepting the test-only corrections.
 - Next implementation order: (1) inspect #19018 exact-head result; (2) select one deterministic, high-frequency shared root in the Background/feImage region and trace its ownership/coordinate path; (3) add/fix tests within existing `background_test.go` or `filter_test.go`; (4) then tackle independent ClipPath and nested viewport/<use> clusters. Do not add a test file per case, weaken assertions, or mark any cluster complete without focused and full-suite evidence.
 - No production source changed in this checkpoint. Current main HEAD is documentation-only and is not covered by #19017 or #19018. SVG protocol coverage remains unquantified; no global 100% claim.
+
+
+## L2607 — Reuse device-space BackgroundImage input (2026-12-21)
+
+- Production change committed on `main`: `49f18d84c958a6354ade52d85e1e915483dd5231` (`fix: reuse device-space BackgroundImage snapshot`).
+- In the no-`filterRes` path, the filter invocation raster is already the device-space raster. The renderer now borrows the pinned BackgroundImage surface instead of materializing an identical full-size copy. The explicit-`filterRes` path still materializes/resamples into its invocation raster.
+- This directly addresses the existing consolidated regression `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop`, whose pixel budget explicitly excludes an extra BackgroundImage copy. No new test file was added; the regression remains grouped in `background_test.go`.
+- Validation status: source change is committed, but no exact-HEAD test result is available yet. Run #19018 remains queued on its earlier test-only SHA `12d80f35754645b85e2994e1a6a870ede9140526`; it does not validate this source commit. Do not mark the fix as test-passing until the exact HEAD test and vet results are available.
+- Plan status: BackgroundImage identity-raster copy elimination — implemented, CI pending. Next, verify the focused regression and full suite; then continue the separate nested Background capture/publication failures without conflating them with this allocation issue.
