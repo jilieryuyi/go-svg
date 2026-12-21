@@ -1563,3 +1563,12 @@
 - Run #18757 (workflow/concurrency commit `57b8e3a`) also completed with Test failure while Vet passed. Its failure log contains broad pre-existing failures across BackgroundAlpha/BackgroundImage caching, Filter primitive validation/rendering, nested feImage/Pattern, Use/ClipPath, and transformed viewport cases; this is not a feTile-only failure and predates L2557.
 - The failed runs #18754 and #18757 demonstrate that the repository currently has a substantial red baseline. They must not be silently treated as cancelled or green. Keep the full failing test inventory and prioritize root-cause clusters; exact-head tests for L2557 are still queued (#18764 at last poll).
 - L2557 implementation is committed but has no executed evidence yet. Next verification: run #18764; if it exposes a compile/test regression from the declared-region path, fix that first. In parallel, create a separate CI remediation track for the earliest shared Filter/Background failures, then Use/ClipPath failures. Do not conflate baseline failures with this feTile change.
+
+
+## L2558 — Initialize declared tile metadata for SourceGraphic publication (2026-12-21)
+
+- Follow-up audit of every SourceGraphic publication path found that the invocation constructor initialized `currentTileRegion`, but the later `setSourceDeviceInput` and `allocateSource` paths updated only `currentRegion`. This could leave `feTile` with stale declared-source metadata when SourceGraphic was published after invocation construction.
+- Both publication paths now set `currentTileRegion = currentRegion`. Extended the existing invocation tests in `filter_test.go` to assert the invariant; no extra test file.
+- Commits: `0eb127168a107b9003feb7bfb99b6ea8fde79530` (fix); `d7cf0e2b9b6db3c0e171d062610d0755e583b54b` (test).
+- L2558 implementation and assertions: authored; exact-SHA Go Test/Vet pending. Do not mark complete before CI result. Run #18765 covers the implementation; the test commit's run should be checked as soon as it appears.
+- This is a consistency fix within L2557's declared-region work, not a new conformance credit. Continue auditing all SourceGraphic/CURRENT lifecycle transitions and non-identity `filterRes` coordinate mappings.
