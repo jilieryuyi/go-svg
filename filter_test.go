@@ -58410,3 +58410,76 @@ func TestSVGFilterPrimitiveRegionPartialDefaultsUnderRotation(t *testing.T) {
 		t.Fatalf("rotated partial-default primitive region = %v, want %v", got, want)
 	}
 }
+
+
+// L2549: empty/degenerate input subregions do not require inverse mapping,
+// while non-empty inherited defaults must reject a singular transform.
+func TestSVGFilterPrimitiveRegionDegenerateInputAndSingularTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "20", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	singular := matrix{a: 1, d: 0}
+	cases := []struct {
+		name        string
+		input       image.Rectangle
+		attrs       map[string]string
+		want        image.Rectangle
+		wantErr     bool
+	}{
+		{
+			name: "zero width input with omitted defaults",
+			input: image.Rect(10, 10, 10, 20),
+			attrs: map[string]string{},
+			want: image.Rectangle{},
+		},
+		{
+			name: "zero height input with omitted defaults",
+			input: image.Rect(10, 10, 20, 10),
+			attrs: map[string]string{},
+			want: image.Rectangle{},
+		},
+		{
+			name: "empty input with singular transform",
+			input: image.Rectangle{},
+			attrs: map[string]string{"x": "0"},
+			want: image.Rectangle{},
+		},
+		{
+			name: "non-empty input with singular transform and omitted defaults",
+			input: image.Rect(10, 10, 20, 20),
+			attrs: map[string]string{"x": "0"},
+			wantErr: true,
+		},
+		{
+			name: "all explicit components avoid inverse mapping",
+			input: image.Rect(10, 10, 20, 20),
+			attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
+			want: image.Rectangle{},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, tc.input, target, filter, primitive,
+				singular, nil, 100, 100,
+			)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("expected non-invertible inherited-default error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("degenerate primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
