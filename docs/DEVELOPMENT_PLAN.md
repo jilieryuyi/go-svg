@@ -935,3 +935,14 @@
 - Run #19285 (ID `50925408083`, intermediate test SHA `b1b1615...`) was cancelled as a newer pending run replaced it. Run #19286 (ID `50925656595`) is `pending` for the latest code SHA `748ed642...`; no runner job has started.
 - Current code verification is therefore pending on #19286. No test/Vet pass is claimed, and protocol coverage percentages remain unchanged.
 - Avoid further source pushes until #19284 completes and #19286 starts; workflow concurrency keeps one active run and one latest pending run.
+
+
+## 2026-12-22 — 本轮 CI 复核与下一增量（DEV-034）
+
+- 分支：main；本轮复核时最新代码提交仍为 748ed6421e960d4a9f9970e6d78d5dc04f15f12e，其后仅有文档提交 d9974e3225d1a10094922960be24f9dd8a10f50a。
+- Run #19284（ID 50924341544，代码 SHA 651890792cc8a7ebd1f17bf4cebf44442cbb3cfc）已完成：Go Test FAIL，Go Vet PASS。该 SHA 早于当前最新的 use host-level Mask parity 测试，因此不能验收该测试。
+- Run #19286（ID 50925656595，SHA 748ed6421e960d4a9f9970e6d78d5dc04f15f12e）已创建但仍 queued，尚无 job steps；当前 HEAD 没有可用的全量测试结论。
+- #19284 日志确认失败不是单一测试：首批集中在 BackgroundAlpha/BackgroundImage 的 nested SVG + filterRes/仿射区域、嵌套 feImage 与背景快照/预算回滚；随后出现 ClipPath 几何/像素边界、Mask、Marker、Gradient、Use/viewport 及 XML markup-literal 测试失败。Vet 成功只说明静态检查通过，不能抵消测试失败。
+- 首个具体差异：TestComposedAffineNestedSVGRegionScopesBackgroundAlpha 的两个 filterRes 子场景像素为 RGBA(72,92,0,164)，期望 RGBA(128,64,0,192)；device-raster 子场景未失败。对应 BackgroundImage 用例的 filterRes 子场景也有不同像素。这提示优先审计 filterRes raster 与嵌套仿射背景快照的坐标/采样链路，但目前尚未确认共同根因，禁止直接改期望值。
+- DEV-034 状态：诊断已记录；实现修复未开始（0%）。下一步先等待/检查 #19286 对当前代码 SHA 的结果；对上述首个 filterRes 差异定位 raster-to-user 坐标映射、背景快照裁剪和重采样顺序，并用同一测试组增加最小可区分回归。随后分开处理预算/生命周期、Clip/Mask/Use/XML 等独立失败簇，避免把多个症状合并成未经证实的单一根因。
+- 验证约束：本轮没有在本地执行 Go 测试；不得将源文件检查、Vet PASS 或 queued/cancelled run 标记为通过。所有测试继续留在既有模块文件（背景模块 background_test.go、Filter Effects filter_test.go、Clip/viewport/Use 对应现有测试文件）。
