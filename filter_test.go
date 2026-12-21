@@ -58849,3 +58849,68 @@ func TestSVGFilterRasterInvocationCommitPreservesDeclaredTileRegionForNamedResul
 		t.Fatalf("named feTile input region = %v, want declared %v", got, declaredRegion)
 	}
 }
+
+// A repeated result name replaces both the pixel surface and its declared
+// feTile period. The clipped raster region is intentionally narrower than
+// each declared region so the test catches metadata that accidentally follows
+// the clipped output bounds.
+func TestSVGFilterRasterInvocationCommitReplacesDeclaredTileRegionForDuplicateNamedResult(t *testing.T) {
+	bounds := image.Rect(0, 0, 12, 8)
+	space, err := newSVGFilterRasterSpace(bounds, bounds.Dx(), bounds.Dy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(bounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer invocation.Close()
+
+	first, releaseFirst, err := invocation.allocateSurface()
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.SetRGBA(1, 1, color.RGBA{R: 10, A: 255})
+	firstClipped := image.Rect(0, 1, 3, 4)
+	firstDeclared := image.Rect(-2, 1, 3, 4)
+	if err := invocation.commitPrimitiveWithDeclaredRegion(first, firstClipped, firstDeclared, "tile-source", releaseFirst); err != nil {
+		releaseFirst()
+		t.Fatal(err)
+	}
+
+	second, releaseSecond, err := invocation.allocateSurface()
+	if err != nil {
+		t.Fatal(err)
+	}
+	second.SetRGBA(2, 2, color.RGBA{B: 20, A: 255})
+	secondClipped := image.Rect(1, 2, 5, 6)
+	secondDeclared := image.Rect(-4, 2, 5, 6)
+	if err := invocation.commitPrimitiveWithDeclaredRegion(second, secondClipped, secondDeclared, "tile-source", releaseSecond); err != nil {
+		releaseSecond()
+		t.Fatal(err)
+	}
+
+	if got := invocation.resultTileRegions["tile-source"]; got != secondDeclared {
+		t.Fatalf("duplicate named result declared tile region = %v, want latest %v", got, secondDeclared)
+	}
+	if got := invocation.currentTileRegion; got != secondDeclared {
+		t.Fatalf("CURRENT declared tile region = %v, want latest %v", got, secondDeclared)
+	}
+	if got := svgFilterRasterTileInputRegion(context, "tile-source", invocation.currentTileRegion, bounds, invocation.resultTileRegions); got != secondDeclared {
+		t.Fatalf("feTile input region after duplicate result = %v, want latest declared %v", got, secondDeclared)
+	}
+	got, err := invocation.lookup("tile-source")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != second {
+		t.Fatal("duplicate named result did not replace the previous raster surface")
+	}
+	if got := got.RGBAAt(2, 2); got != (color.RGBA{B: 20, A: 255}) {
+		t.Fatalf("duplicate named result pixel = %#v, want latest surface pixel", got)
+	}
+}
