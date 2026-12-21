@@ -2607,3 +2607,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commits: `f03ef3e` (test), `5e21b90` (correct opaque composite expectation).
 - **Status:** committed, exact-head CI pending. This exercises the snapshot boundary but does not yet prove the nested SVG end-to-end alpha discrepancy is resolved.
 - **Next:** run exact-head CI; then correlate snapshot stage with nested filter input and final composite.
+
+
+## L2609 — Exercise half-alpha transformed snapshot composition (2026-12-21)
+
+- Extended `TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation` to use a premultiplied half-alpha green backdrop and a half-alpha red sibling. It now checks snapshot alpha preservation (128) and the expected in-region source-over result (RGBA 128,64,0,192), while out-of-region pixels remain transparent.
+- This models the alpha arithmetic relevant to the nested SVG fixture without claiming to reproduce its full renderer path. No production code change and no new test file.
+- Commits: `b77d7c2` (half-alpha scenario), `04fe547` (premultiplied pixel expectations).
+- **Status:** committed, CI pending. End-to-end 164/192 discrepancy remains open.
