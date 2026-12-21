@@ -61654,3 +61654,40 @@ func TestSVGFilterTurbulenceStitchSupportsAffineTargetAndFilterRes(t *testing.T)
 		}
 	}
 }
+
+func TestTurbulenceStitchWrapsAtShiftedPrimitiveTileOriginAcrossOctaves(t *testing.T) {
+	table := newTurbulenceNoiseTable(37)
+	tile := image.Rect(-11, 5, 53, 45)
+	frequencyX := stitchedTurbulenceFrequency(0.117, tile.Dx())
+	frequencyY := stitchedTurbulenceFrequency(0.083, tile.Dy())
+	stitch := turbulenceStitchInfo{
+		width: int(frequencyX*float64(tile.Dx()) + 0.5),
+		height: int(frequencyY*float64(tile.Dy()) + 0.5),
+		wrapX: int(float64(tile.Min.X)*frequencyX + turbulencePerlinN + float64(int(frequencyX*float64(tile.Dx())+0.5))),
+		wrapY: int(float64(tile.Min.Y)*frequencyY + turbulencePerlinN + float64(int(frequencyY*float64(tile.Dy())+0.5))),
+	}
+	for octave := 0; octave < 4; octave++ {
+		for channel := 0; channel < 4; channel++ {
+			for _, y := range []float64{float64(tile.Min.Y) + 0.25, 13.5, 31.75} {
+				left := turbulenceNoise(float64(tile.Min.X)*frequencyX, y*frequencyY, &table, channel, &stitch)
+				right := turbulenceNoise((float64(tile.Min.X)+float64(tile.Dx()))*frequencyX, y*frequencyY, &table, channel, &stitch)
+				if math.Abs(left-right) > 1e-12 {
+					t.Fatalf("octave %d channel %d horizontal period mismatch: %g != %g", octave, channel, left, right)
+				}
+			}
+			for _, x := range []float64{float64(tile.Min.X) + 0.5, 12.25, 39.5} {
+				top := turbulenceNoise(x*frequencyX, float64(tile.Min.Y)*frequencyY, &table, channel, &stitch)
+				bottom := turbulenceNoise(x*frequencyX, (float64(tile.Min.Y)+float64(tile.Dy()))*frequencyY, &table, channel, &stitch)
+				if math.Abs(top-bottom) > 1e-12 {
+					t.Fatalf("octave %d channel %d vertical period mismatch: %g != %g", octave, channel, top, bottom)
+				}
+			}
+		}
+		frequencyX *= 2
+		frequencyY *= 2
+		stitch.width *= 2
+		stitch.height *= 2
+		stitch.wrapX = 2*stitch.wrapX - turbulencePerlinN
+		stitch.wrapY = 2*stitch.wrapY - turbulencePerlinN
+	}
+}
