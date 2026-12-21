@@ -3108,3 +3108,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit `5e57f8f211950b2c02a53ff946dadcbb995189d5`; CI #19041 (`50852802324`) is pending for this exact source SHA.
 - Rechecked the current CI queue: #19040 (nested viewport publication fix) was cancelled when #19041 superseded it; #19038 remains in progress on an older SHA. Neither has a usable green result. #19041 includes the viewport fix and affine parity fixture plus this test correction.
 - Other nested feImage failures remain unresolved, including failure/retry of static Pattern rendering, cache ownership across nested background generations, and filter subregion preservation. The `renderFeImageFragment` path still releases failed output surfaces correctly, but a separate reproducer is needed to determine why the successful retry does not publish the static Pattern tile. No speculative cache mutation was made.
+
+
+
+## L2647 — Older SourceGraphic CI failure confirmed; latest head still queued (2026-12-22)
+
+- Run #19038 (`50849856995`) completed with **failure** on older source SHA `ba286ef86ac025c027ffb867e78af42fba38a56d`. Its log still reports the affine BackgroundImage/BackgroundAlpha filterRes mismatches, nested feImage/Pattern retry and snapshot failures, and the nested viewport publication regression. This run does not include the later viewport isolation fix (`d1526cd9`) or the latest test expectation correction (`5e57f8f2`), so it cannot validate either change.
+- Run #19041 (`50852802324`) for source SHA `5e57f8f211950b2c02a53ff946dadcbb995189d5` remains **pending** with no jobs created yet. It is the first run containing all current source changes.
+- REC-01 is no longer merely queued: the old SourceGraphic fixture's exact-head run failed, but its diagnostics still include many unrelated background/filter cases. Need separate failure signatures before changing that test again. No claim of test or vet success.
