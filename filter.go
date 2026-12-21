@@ -6412,6 +6412,7 @@ func (invocation *svgFilterRasterInvocation) setSourceDeviceInput(sourceDevice *
 	invocation.releases = append(invocation.releases, release)
 	invocation.current = source
 	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
+	invocation.currentTileRegion = invocation.currentRegion
 	return source, nil
 }
 
@@ -6430,6 +6431,7 @@ func (invocation *svgFilterRasterInvocation) allocateSource() (*image.RGBA, erro
 	invocation.sourceRelease = release
 	invocation.current = surface
 	invocation.currentRegion = invocation.context.deviceRectToRaster(invocation.context.deviceBounds)
+	invocation.currentTileRegion = invocation.currentRegion
 	invocation.releases = append(invocation.releases, release)
 	return surface, nil
 }
