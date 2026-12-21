@@ -39923,6 +39923,46 @@ func TestParseConvolveMatrixKernelListSVGNumberGrammar(t *testing.T) {
 	}
 }
 
+func TestParseConvolveMatrixKernelCountMismatchBySVGVersion(t *testing.T) {
+	tests := []struct {
+		name       string
+		version    SVGVersion
+		kernel     string
+		wantErr    bool
+		invalidAttr map[string]string
+	}{
+		{name: "SVG 1.1 rejects short kernel", version: SVGVersion11, kernel: "1 2 3", wantErr: true},
+		{name: "SVG 1.1 rejects excess kernel", version: SVGVersion11, kernel: "1 2 3 4 5", wantErr: true},
+		{name: "SVG 2 short kernel is pass-through", version: SVGVersion2, kernel: "1 2 3"},
+		{name: "SVG 2 excess kernel is pass-through", version: SVGVersion2, kernel: "1 2 3 4 5"},
+		{name: "SVG 2 still validates target with short kernel", version: SVGVersion2, kernel: "1 2 3", wantErr: true, invalidAttr: map[string]string{"targetX": "2"}},
+		{name: "SVG 2 still validates edgeMode with excess kernel", version: SVGVersion2, kernel: "1 2 3 4 5", wantErr: true, invalidAttr: map[string]string{"edgeMode": "reflect"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			attrs := map[string]string{"order": "2 2", "kernelMatrix": tc.kernel}
+			for key, value := range tc.invalidAttr {
+				attrs[key] = value
+			}
+			kernel, columns, rows, divisor, bias, targetX, targetY, edge, preserve, err :=
+				parseConvolveMatrix(&svgNode{name: "feConvolveMatrix", attrs: attrs}, tc.version)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("parseConvolveMatrix() error = nil, want error")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("parseConvolveMatrix() error = %v", err)
+			}
+			if kernel != nil || columns != 0 || rows != 0 || divisor != 0 || bias != 0 ||
+				targetX != 0 || targetY != 0 || edge != "" || preserve {
+				t.Fatalf("mismatched SVG 2 kernel result = (%v,%d,%d,%v,%v,%d,%d,%q,%v), want zero-value pass-through result", kernel, columns, rows, divisor, bias, targetX, targetY, edge, preserve)
+			}
+		})
+	}
+}
+
 func TestParseConvolveMatrixDefaultsAndExplicitValues(t *testing.T) {
 	tests := []struct {
 		name string
