@@ -2205,3 +2205,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added a public-render comparison of omitted versus explicit normalized Stitch geometry on a rotated target with fractional bounds.
 - Commit: `3a982efbc40744327ea65619e07e9e1703b88981`.
 - Status: awaiting runner-backed Test/Vet result; use this oracle to guide exact primitive-space inherited-bound handling.
+
+## L2569 — align objectBoundingBox filter and primitive fixture units (2026-12-22)
+
+- Corrected objectBoundingBox Stitch regression fixtures to set both `filterUnits` and `primitiveUnits` to `objectBoundingBox`, with normalized filter region bounds. This makes explicit normalized tile references comparable to omitted inherited geometry.
+- Commit: `53d2d875d226b6f66216eb70af4790d8f8ecd85c`.
+- Status: awaiting CI; fractional pre-raster geometry propagation and reflection coverage remain open.
