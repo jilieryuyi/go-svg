@@ -16735,3 +16735,8 @@ Normative references: [SVG 1.1 Second Edition](https://www.w3.org/TR/SVG11/) (DT
 ### BackgroundAlpha sharp-edge diagnostic update (2026-12-21)
 
 The consolidated regression in `background_test.go` now checks both intermediate filterRes samples and the final device-space edge profile for square and anisotropic raster dimensions. This is **implemented-unverified** diagnostic coverage only: exact-head CI and independent-renderer comparison are still required. It does not close Filter Background Inputs C5 or advance a protocol coverage percentage.
+
+
+### BackgroundAlpha invocation-path parity regression (2026-12-21)
+
+Added `TestBackgroundAlphaInvocationMatchesDirectFilterResSampling` as **implemented-unverified** coverage. It compares the invocation's BackgroundImage-derived alpha with the direct alpha-only sampler over every pixel for square and anisotropic filterRes. This verifies source-level parity only after execution; it does not close the transformed-region, scope-capture, or final compositing requirements.
