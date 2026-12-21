@@ -61088,3 +61088,33 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsWithNonOriginFilterClip(t *tes
 		t.Fatalf("objectBoundingBox primitive region = %v, want %v", got, want)
 	}
 }
+
+func TestSVGFilterObjectBoundingBoxPartialDefaultsUnderAnisotropicTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "40", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	viewport := image.Rect(0, 0, 200, 200)
+	filterRegion := image.Rect(45, 75, 85, 95)
+	inputRegion := image.Rect(50, 80, 90, 110)
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"y": "25%", "width": "50%",
+	}}
+	// Device mapping: x = 5 + 2*(10 + 40*u), y = 7 + 3*(20 + 20*v).
+	// The clipped input defaults map back to u=[5/16, 3/4],
+	// v=[13/60, 7/12]. Explicit y/width replace only those components.
+	transform := matrix{a: 2, d: 3, e: 5, f: 7}
+	got, err := svgFilterPrimitiveRegion(
+		viewport, filterRegion, inputRegion, target, filter, primitive,
+		transform, nil, 200, 200,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	want := image.Rect(50, 82, 85, 95)
+	if got != want {
+		t.Fatalf("anisotropic objectBoundingBox primitive region = %v, want %v", got, want)
+	}
+}
