@@ -1348,3 +1348,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Code review confirms the alias is limited to the no-`filterRes` identity raster, whose device bounds match the invocation context. Explicit `filterRes` continues to materialize into its own raster. The BackgroundAlpha-only branch remains independently allocated.
 - Status remains **implemented, exact-head CI pending**. Do not treat #19018 as validation of the source fix or claim the regression passed until #19019 Test and Vet complete.
 - Continue reviewing the separate nested Background capture/publication and rollback cluster while Actions runs; do not mix that lifecycle issue with this allocation optimization.
+
+
+## L2609 — Nested SVG clip:auto / overflow separation (2026-12-21)
+
+- CI #19017 failure evidence included nested SVG and referenced-SVG overflow-visible cases painting transparent pixels outside the viewport. Source inspection found that the nested viewport compositor treated `clip:auto` as an independent viewport clip, even when computed `overflow:visible`.
+- CSS `clip:auto` contributes no clipping region. The viewport overflow policy is a separate rule: `overflow:hidden` clips; `overflow:visible` does not. Removed the synthetic `clipAutoViewport` condition from the nested-SVG layer decision. Explicit `clip:rect(...)` and overflow-driven viewport clipping remain independent and unchanged.
+- Added `TestNestedSVGClipAutoDoesNotOverrideOverflowVisible` to the existing `clip_test.go`, checking both outside edges for `overflow:visible` and `overflow:hidden`. No new test file was created.
+- Production commit: `644d469913c3d98cbd86f9ac04b06f05f7ff8fd1`; focused regression commit: `09c9e42820249832fe68f11a650b6ecff2c3fc90`.
+- Status: **implemented, exact-head CI pending**. The earlier #19017 run is diagnostic evidence only and does not validate this correction. Do not mark nested SVG/use overflow coverage complete until focused tests and exact-head full CI pass.
+- Next: inspect the #19018/#19019 Background/Lighting outcomes, then validate this change on its exact source SHA. If the focused regression fails, inspect viewport clip compositing rather than relaxing pixel expectations.
