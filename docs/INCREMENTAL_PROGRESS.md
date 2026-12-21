@@ -1268,3 +1268,12 @@
 - Fixed unquoted CSS URL tokens incorrectly accepting escaped content after whitespace (fae6e1f948513aef5f817db409f6154b564caae8).
 - Added positive and negative cases in gradient_test.go (5c3c0e8aa23ff3418949c3abe6c362bff91b4bfd).
 - Previous HEAD 6311e15: CI #18661 queued at last check. P2 remains in progress; no verified coverage increase.
+
+
+## 2026-12-21 — L2514 current-main CI evidence and Filter triage
+
+- Inspected `main` HEAD `69a17291aa8180506429bf9ac6d472d79fa9ced5`. Exact-head Actions Run #18689 (`50704419026`) is pending; Test job `156460562655` is queued with no steps. No current-head test or vet result is available.
+- Retrieved historical Run #18686 logs: Test failed, Vet passed, 3,537 failure markers. Dominant groups include BackgroundAlpha output/allocation/retry, nested feImage/Pattern backdrop isolation, transformed nested-SVG background regions, and ClipPath geometry. Do not project historical failures onto current HEAD.
+- Reviewed the current BackgroundAlpha resolver and alpha-only raster path. It pins one nearest available `enable-background:new` frame and derives BackgroundAlpha either from the invocation's BackgroundImage raster or through a direct alpha-only resample. Static review has not proven the defect; no production change or assertion relaxation was made.
+- Plan progress: exact-head CI triage in progress; BackgroundAlpha root-cause isolation in progress; Filter Effects clause audit ongoing. Runtime validation and independent renderer acceptance remain 0% for this increment. No protocol coverage percentage is claimed.
+- Next: inspect Run #18689 after runner startup; add a discriminating regression to existing `background_test.go` for the first reproducible alpha-output defect; keep pixel-budget/lifetime issues separate from alpha sampling; continue normative Filter Effects audit while CI is queued.
