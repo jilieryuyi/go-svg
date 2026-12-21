@@ -1647,3 +1647,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - #19025 failed on 2,886 test failure records; failures begin with BackgroundAlpha/BackgroundImage transformed-region/filterRes and nested feImage/Pattern behaviors, and extend to ClipPath and Use/nested SVG viewport cases.
 - #19026 is validating the staged BackgroundImage checkpoints but remains in progress. Keep protocol completion percentages conservative; no Background or filter-effects conformance milestone is complete while these tests fail.
 - Priority remains to isolate and fix the Background/filter input chain first, then transformed raster regions, nested resource/cache ownership, rollback, and then broader ClipPath/Use and other SVG protocol gaps. CI failure does not block independent work, but exact-head Test and Vet success are required before closure.
+
+
+## L2622 — Incremental conformance update
+
+- Regression coverage now explicitly checks nearest-new-scope shadowing when that inner scope is unavailable, and nested backdrop seeding across an unavailable intermediate new scope. Tests remain grouped in `background_test.go`; no production behavior was changed.
+- Commit `e3a9440` is awaiting CI #19027 (`50842695024`, pending). #19026 remains unresolved in Actions. BackgroundImage/Alpha rendering, filterRes sampling, nested resource isolation, and rollback remain incomplete.
