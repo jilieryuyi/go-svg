@@ -3586,3 +3586,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - These cases exercise the inherited input-tile fallback component-by-component and percentage resolution through the public `Render` path.
 - **Validation:** committed as `9fcd56671c0f48349cb1ba1c90d91ea9482fe04c`. Actions Run #19160 (`50888877605`) is pending with no reported job result yet. No Test/Vet pass is claimed.
 - **Next:** check Run #19160; then cover objectBoundingBox inherited components and affine-transformed input subregions, followed by external renderer parity.
+
+## L2867 — objectBoundingBox Stitch inheritance regression coverage (2026-12-22)
+
+- Added `TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsInheritInputRegion` to the existing filter test group.
+- The public `Render` cases use a fractional-position/fractional-size target with `primitiveUnits="objectBoundingBox"`; they compare omitted, partially omitted, and percentage primitive geometry against normalized explicit tile coordinates.
+- This is regression coverage for the inherited-tile coordinate-space conversion. It does not yet prove fractional geometry is preserved exactly: the current path starts from rasterized `defaultPrimitiveRegion` bounds, so subpixel loss remains an explicit follow-up risk to investigate.
+- **Validation:** commit `fe2e2f241ba1365bbd1c8c470735cb4a213e4aef`; the exact-head Actions lookup has not returned a run yet. Run #19160 remains pending with no jobs. No Test/Vet pass is claimed.
+- **Next:** verify the regression; trace the source of default input subregion geometry before rasterization and retain float bounds through the turbulence tile calculation. Then test affine transforms and external renderer parity.
