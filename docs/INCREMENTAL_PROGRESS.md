@@ -2313,3 +2313,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The parser now detects the SVG 2 zero-divisor fallback before deciding whether the coefficient sum needs normalization. SVG 1.1's explicit-zero rejection remains unchanged.
 - Added a regression using `order="2 1"`, coefficients `1e308 1e308`, and explicit `divisor="0"` to the existing `filter_test.go`.
 - **Status:** parser fix and regression committed; CI pending. The broader explicit-divisor and pixel-output numerical audit remains open.
+
+## L2561 — Stabilize per-pixel convolution accumulation for extreme finite kernels (2026-12-21)
+
+- Audited both the regular raster path and the explicit `kernelUnitLength` lattice path. Finite coefficients can still overflow during `sample * weight` and channel accumulation even when parser-level divisor normalization is correct.
+- Both convolution renderers now divide kernel weights by their maximum absolute magnitude before accumulation and divide the divisor by the same scale. This preserves the convolution ratio while bounding each normalized weight to [-1, 1]; the existing output conversion continues to clamp out-of-range channel values.
+- Added one consolidated pixel-level regression covering both render paths with a coefficient and divisor of `1e308`, asserting that the normalized convolution preserves the source pixel.
+- **Status:** implementation and regression committed; CI pending. More cancellation/underflow and preserveAlpha numerical cases remain to audit.
