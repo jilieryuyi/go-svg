@@ -2256,3 +2256,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Cases cover rotation, reflection and shear with non-identity uniform/nonuniform filterRes. All fixtures keep filterUnits and primitiveUnits consistently objectBoundingBox.
 - This is regression coverage only; it does not remove the integer-raster source limitation for inherited bounds and earns no protocol completion credit until exact-head CI and independent renderer checks pass.
 - **Status:** authored 100%; exact-head Test/Vet pending; exact pre-raster float region propagation remains open.
+
+
+## L2576 — current-head CI handoff (2026-12-22)
+
+- The earlier exact-head run #50891285556 for `a704091` was cancelled before receiving a job; it did not validate or fail the test.
+- The expanded partial-inheritance regression is now on main at `abd7b78495518131d68a85c3cc1733cccb52d8e5`. Its push-triggered Actions Run #50891975909 is Pending; the Jobs endpoint currently returns no jobs.
+- Avoid additional source pushes until this runner is assigned, so the expanded matrix can receive a stable exact-head execution. Documentation-only updates do not trigger the configured Go workflow (`paths-ignore: **/*.md`).
+- Acceptance remains open: Test, Vet, independent renderer parity, and exact pre-raster float-bound propagation are not complete.

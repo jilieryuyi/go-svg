@@ -3656,4 +3656,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Expanded `TestSVGFilterTurbulenceObjectBoundingBoxStitchDefaultsWithAffineFilterRes` in the existing `filter_test.go`; no new test file.
 - Added partial omission cases (x, y, height, and percentage width) under rotation/reflection/shear and non-identity filterRes. Each compares public Render output against the equivalent fully explicit normalized tile.
-- Commit: pending at documentation preparation; no Test/Vet result is claimed. This remains an oracle extension, not proof of exact pre-raster geometry.
+- Commit: `abd7b78495518131d68a85c3cc1733cccb52d8e5`; exact-head Actions Run #50891975909 is pending with no jobs yet, so no Test/Vet result is claimed. This remains an oracle extension, not proof of exact pre-raster geometry.
+
