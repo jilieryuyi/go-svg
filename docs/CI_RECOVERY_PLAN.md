@@ -490,3 +490,19 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Run #19030 (ID `50845248263`) targets the fixture correction commit `08dd7d65dddf1e3e2806792614d6c7858e55309c`; Actions reports **queued**, with no job steps executed yet.
 - The earlier Run #19029 result is **Test FAIL / Vet PASS**; its independent SourceGraphic probe failure is explained by the missing SVG namespace on the synthetic test node and is corrected in `08dd7d6`.
 - Do not mark the fixture correction verified until #19030 completes. Continue source-level diagnosis separately; no SVG protocol percentage is advanced.
+
+
+## 2026-12-22 — CI #19029 failure-family triage and #19030 queue stall
+
+- Exact-head Run #19030 (`50845248263`, commit `08dd7d65dddf1e3e2806792614d6c7858e55309c`) remains **queued**; its job has not started. Repeated polling shows no updated timestamp or job steps. The namespace fixture correction is committed but not CI-verified.
+- Re-read #19029 logs and separated the observed failures into independent groups:
+  1. Background scope publication / SourceGraphic test-fixture namespace (the latter is corrected in #19030).
+  2. Composed affine and fractional `filterRes` sampling for BackgroundImage/BackgroundAlpha.
+  3. Transactional budget/failure-retry expectations where several tests report success instead of the expected allocation/error boundary.
+  4. Nested `feImage` / contextual Pattern isolation and caller-surface mutation.
+  5. Nested SVG viewport clipping/publication and transformed region mapping.
+  6. Pattern cache generation / invalidation ownership.
+  7. Independent ClipPath geometry, reference-depth, and temporary-surface rollback failures.
+- Do not apply a broad Background/Filter rewrite: the failures do not share one demonstrated cause. Preserve the namespace fixture fix and keep each family independently testable.
+- Next implementation order: (a) get exact #19030 Test/Vet result; (b) isolate one minimal affine `filterRes` mismatch and correct the raster pixel-center mapping with direct helper tests; (c) address nested viewport publication; (d) then nested feImage/Pattern snapshot ownership; (e) return to ClipPath failures. Re-run the exact main SHA after each source batch.
+- Status: fixture correction committed / CI pending; Background/Filter C5 acceptance open; ClipPath acceptance open; SVG protocol coverage percentage remains deliberately unreported.
