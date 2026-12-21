@@ -16502,3 +16502,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Existing focused tests in `feimage_reference_target_type_test.go` cover gradient and clipPath targets remaining transparent, while separate cases cover symbol and graphics-container rendering.
 - Corrected the href-precedence fixture's primary paint from CSS `green` (#008000) to `lime` (#00ff00), aligning the expected threshold with the intended full-intensity color. `filterImageHref` already honors attribute-presence precedence, including empty href.
 - Implementation commit `474c62d9b51c5d784a1435fbf873fb74d1e89e7b`; fixture commit `c8a89988b5ffc4ed0cc4e8f4ad0c01c88fa11e57`. Fresh Test/Vet pending; do not award conformance completion before CI and independent renderer comparison.
+
+## L2571 — feImage non-graphics target coverage expansion (2026-12-21)
+
+- Extended the existing feImage non-renderable fragment test table with Mask, Pattern, Marker, Filter, Defs, Metadata, and Title targets. Gradient and ClipPath remain covered.
+- Kept the regression matrix in `feimage_reference_target_type_test.go` to avoid test-file proliferation.
+- Commit: `e57aa6baa032776c67efae8ee09e017ab9f447f1`. CI pending; these are targeted regression additions, not a declaration of complete SVG feImage conformance.
