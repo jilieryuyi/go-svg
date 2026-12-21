@@ -3808,3 +3808,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - For the 3×1 viewport at (1,1), rotated 90° about (2.5,1.5), the device-space bounds are [2,3)×[0,3); pixel center (2.5,0.5) is inside.
 - Moved (2,0) into the inside contribution assertions in two existing tests. Commits `bf7f60e6e4b5fb836db54a99cc675c5bab05cc4f` and `bd57e9f8412d3cbb285e7fe9b4e6642e23ae72a2`.
 - No production change; validation pending.
+
+
+## 2026-12-22 — nested feImage BackgroundImage alpha expectation
+
+- Corrected the expected final alpha in `TestNestedFeImageBackgroundImageReadDoesNotMutateCallerBackdrop` from ~160 to ~192.
+- With backdrop alpha 128 and a second alpha-128 source-over layer, the final alpha is 128 + round(128×127/255) = 192.
+- Kept the control-render comparison to verify nested BackgroundImage reads do not change caller backdrop alpha.
+- Commit: `fde7c3cfd196c116e26e9e8febfdad759bdc2022`; CI validation pending.
