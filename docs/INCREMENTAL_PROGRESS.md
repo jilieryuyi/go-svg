@@ -2659,3 +2659,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` still fails only for filterRes and anisotropic fractional filterRes in this run: output RGBA `{0x47,0x5c,0x00,0xa4}`, expected `{0x80,0x40,0x00,0xc0}`. Device-raster variant did not fail. The unresolved boundary is later in filterRes processing/restoration/final composition; root cause is not yet proven.
 - `go vet ./...` passed. Full `go test ./...` remains failing across multiple modules; no broad acceptance claim.
 - Next: add stage-by-stage assertions to the existing `background_test.go` around filterRes primitive output, restore-to-device, and final composition; fix the first observed divergence only.
+
+
+## L2616 — Add a constant-output restoration diagnostic (2026-12-21)
+
+- Added `TestFilterResConstantOutputRestoresWithoutAlphaLoss` to the existing `background_test.go`. It isolates filterRes raster restoration plus device source-over composition using constant half-alpha red over half-alpha green, expecting `{R:128,G:64,A:192}` at an interior pixel and unchanged backdrop outside the filter region.
+- Commit: `72419b9ff9c86b7a166bccedecf5eb0e525e06c4` (test-only; no production behavior changed).
+- This test separates final restoration/compositing from earlier BackgroundAlpha/SourceGraphic sampling. Exact-SHA CI has not yet been evaluated.
+- Next: inspect the CI result for this commit. If this isolated case passes, instrument/reproduce the input/primitive stage; if it fails, fix restoration/compositing first.
