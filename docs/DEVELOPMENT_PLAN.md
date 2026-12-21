@@ -580,3 +580,10 @@
 - 仅补测试，不改生产实现、不新增测试文件。测试提交：bbdda7e47c08528007ff61dfe1405fd891534097。
 - 验收：测试代码已提交；本地未执行，focused/full Test、Vet、精确 SHA CI 待完成；不提升协议覆盖率。
 - 规范来源：W3C SVG 1.1 §15.24（https://www.w3.org/TR/SVG11/filters.html#feTurbulence）。
+
+
+#### DEV-029 精确 SHA CI 跟踪（2026-12-22）
+
+- 测试提交 `bbdda7e47c08528007ff61dfe1405fd891534097` 对应 Actions Run #19251（ID `50914857363`），检查时 Pending，Jobs 列表为空。
+- Run #19247（旧测试 SHA `c8e3a34`）仍在执行 Test 步骤，尚未进入 Vet；其结果不能验收 DEV-029。
+- DEV-029 当前状态：测试代码审查完成；编译/测试执行、Vet、精确 SHA CI 均未验收；协议覆盖率不变。
