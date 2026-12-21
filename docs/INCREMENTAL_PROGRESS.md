@@ -2571,3 +2571,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `ad589670d223d1c468c3924399dd3b7ee0e5eb06`. Tests remain consolidated in `background_test.go`; no production code changed.
 - **Status:** stronger stage diagnostic committed; CI pending/subject to latest push. Do not mark Background Inputs accepted.
 - **Next:** validate this exact test head, then split the historical transformed-affine case into source-mask bounds, filterRes sampling, and final clip/composite observations.
+
+
+## L2605 — Compare invocation-owned BackgroundAlpha with direct filterRes sampling (2026-12-21)
+
+- Added `TestBackgroundAlphaInvocationMatchesDirectFilterResSampling` to existing `background_test.go`. For square 8×8 and anisotropic 13×11 filterRes, it compares every intermediate pixel from the direct alpha-only sampler against the production invocation path (`BackgroundImage` materialization followed by alpha derivation), using non-zero device bounds, a non-zero filter-region origin, and varying alpha values.
+- The regression also verifies BackgroundAlpha remains alpha-only, BackgroundImage retains the same sampled alpha, and both independent temporary-surface budgets return to zero after cleanup.
+- Commit: `5098d92245a3a2519bfc3bf3e09dbc93765d4581`. No production code changed; test remains consolidated in `background_test.go`.
+- **Status:** authored and committed; exact-head CI pending. This compares the two input paths but does not establish affine region capture or final SVG compositing correctness.
+- **Next:** validate this exact commit; if parity fails, repair the demonstrated divergence between input materialization and alpha derivation. If it passes, instrument the composed-affine fixture at the backdrop snapshot and clip/composite boundary.
