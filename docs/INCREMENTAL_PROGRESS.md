@@ -3290,3 +3290,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 以上 fixture 修正提交：318f350808e99523703c30d4234a51650f24918a。此提交触发 Run #19065（ID 50864010858），当前 Pending；Run #19064（ID 50863693573，SHA 17eeec28fc77f88df76f0955e6bbbd3d56740f68）仍在运行，Test 尚未结束。Run #19065 包含本批次最新测试修正，需等其实际执行。
 - Run #19060 还显示 feImage 多层预算触发、嵌套 Pattern 缓存存活、caller backdrop 隔离等用例仍有失败。它们属于不同生命周期问题，暂不通过放宽预算或像素断言处理；需分别检查 render-wide budget 分配路径、Pattern frame invalidation 和嵌套快照是否写回 caller surface。
 - 当前最新代码 HEAD（不含后续文档提交）为 318f350808e99523703c30d4234a51650f24918a；最新文档提交会继续追加到 main。无本地 Go 测试结果。
+## L2831 — feImage 同文档片段渲染隔离调用方 Background（2026-12-22）
+
+- Run #19064（ID 50863693573，SHA 17eeec28fc77f88df76f0955e6bbbd3d56740f68）已结束：Test 失败、Vet 通过。其失败集与 Run #19060 基本一致，确认旧测试 fixture 修正尚未覆盖真正的 nested feImage caller-backdrop publication 问题。失败包括多层 feImage 嵌套后 caller backdrop 像素变化、nested Mask/Filter 的 Background pair 影响调用方 alpha、若干预算失败未触发、Pattern ancestor cache 被误失效，以及仿射 filterRes 问题。
+- 生产路径根因方向：`renderFeImageFragment` 直接执行同文档引用片段的 `renderNode`，没有建立独立的 Background frame。嵌套目标或其内部 Filter/Mask/Pattern 在绘制时可经 `accumulateBackgroundSurface` 将像素发布到调用方当前 `new` frame。feImage 应当产生一个图像结果，而不应把引用目标的内部绘制副作用写回引用者的 backdrop。
+- 已在 renderFeImageFragment 的 render callback 内使用 `temporarySurfaceBudget.pushBackgroundSnapshot`：先进入 reference stack，再为 nested fragment 建立调用方 backdrop 的设备空间快照；嵌套绘制只能写入该临时 frame；成功、错误和 panic 都 defer 恢复 frame 并释放 snapshot。成功的 feImage 输出 surface 仍保留给后续 filter pipeline；失败时仍按既有逻辑释放输出 surface。
+- 特别处理 filterRes 情况：feImage 输出可能是 origin-zero raster bounds，不能将其作为设备 backdrop 的 snapshot bounds；优先使用 owner surface 的设备 bounds，无 owner surface 时回退到预算中的 viewport 尺寸。若 snapshot 操作仅为 feImage 临时创建了原本不存在的 owner surface，则在 restore 后释放并恢复 generation，避免空的 owner surface 作为副作用遗留。
+- 新增集中测试 `TestRenderFeImageFragmentIsolatesCallerBackgroundPublication`，同一测试覆盖 success/error/panic：确认 nested render 写入隔离 snapshot、调用方 backdrop 字节及 generation 不变、frame/reference stack 恢复、预算按成功/失败路径准确释放。
+- 代码提交：724da72a936f11f15a8fac8b80f4284b417c55b9（feImage backdrop isolation）；412da7f5c6c7e114b237733999d2411eaf5c5c7b（隔离 success/error/panic 测试）；1412cf170ef2a5e8601811a7b96ca2991eb3f43a（无既有 owner surface 时回滚临时 scaffolding）。
+- Run #19068（ID 50864903557）对应 SHA 1412cf170ef2a5e8601811a7b96ca2991eb3f43a，当前 Pending 且尚无 Job；它是本轮完整隔离修复的验证基线。Run #19064 的失败日志来自旧 SHA，不包含本轮 feImage snapshot isolation，不能用来判断该修复失败。
+- 本轮未执行本地 Go 测试；新行为、预算增量与多层嵌套用例均待 Run #19068 验证。仿射 filterRes、feImage budget trigger、Pattern ancestor cache 等失败项仍分别列为未完成，不宣称已修复。
