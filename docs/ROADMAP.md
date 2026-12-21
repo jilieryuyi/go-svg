@@ -2174,3 +2174,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Commit: `3b624b88ee1bcb7acb178da2237eeccb4662de92`.
 - Status: authored; exact-head Test/Vet and independent renderer comparison pending. This complements scale coverage but does not close the affine Stitch clause.
 - Next: inspect exact-head CI; then add rotation/reflection and non-identity filterRes sample-density comparisons.
+
+## L2564 — affine Stitch CI queue follow-up (2026-12-22)
+
+- Run #19156 for the scale regression was cancelled before job creation when superseded by a newer pending push. Run #19157 for the latest scale+shear source/test head remains pending with no jobs created.
+- No Test/Vet result is available. This is not a source failure or a pass; exact-head validation remains open.
+- Continue the implementation plan independently of runner queue state, while avoiding unnecessary pushes that only replace pending validations.
