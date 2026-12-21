@@ -1765,7 +1765,7 @@ func (r *xmlTestChunkReader) Read(p []byte) (int, error) {
 }
 
 func TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals(t *testing.T) {
-	source := []rune(`<?xml version="1.0" encoding="UTF-16"?><?probe value="&#X41;"?><svg id="&#65;" data-single='&#66;'>< !-- &#X41; --><![CDATA[&#X41;]]><?inside &#X41;?></svg>`.replace("< !--", "<!--"))
+	source := []rune(`<?xml version="1.0" encoding="UTF-16"?><?probe value="&#X41;"?><svg id="&#65;" data-single='&#66;'><!-- &#X41; --><![CDATA[&#X41;]]><?inside &#X41;?></svg>`)
 	data := []byte{0xFE, 0xFF}
 	for _, r := range source {
 		for _, unit := range utf16.Encode([]rune{r}) {
@@ -1808,6 +1808,9 @@ func TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals(t *testing.T) {
 			}
 			if got := root.attrs["id"]; got != "A" {
 				t.Fatalf("attribute id = %q, want A", got)
+			}
+			if got := root.attrs["data-single"]; got != "B" {
+				t.Fatalf("single-quoted attribute = %q, want B", got)
 			}
 		})
 	}
