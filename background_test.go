@@ -18719,9 +18719,9 @@ func TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes(t *testing.T) {
 			alpha := uint8((x*29 + y*17) % 256)
 			// Keep RGB premultiplied while making all channels non-uniform.
 			layer.SetRGBA(x, y, color.RGBA{
-				R: uint8((int(alpha) * (x + 1)) % 256),
-				G: uint8((int(alpha) * (y + 3)) % 256),
-				B: uint8(int(alpha) / 3),
+				R: uint8(int(alpha) * ((x*23)%256) / 255),
+				G: uint8(int(alpha) * ((y*31)%256) / 255),
+				B: alpha / 3,
 				A: alpha,
 			})
 		}
