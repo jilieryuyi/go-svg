@@ -597,3 +597,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - 按测试组织要求，提交 `ccecca591a2ea425f7c79603a8afcbed66866226` 将 24 个卷积回归函数合并进 `filter_test.go`，删除三个仅含卷积测试的独立文件；生产代码和断言不变。
 - 精确 HEAD Actions Run #19198（ID `50900451211`）已创建，状态 pending；尚未获取 job 日志。等待其运行 Test/Vet；若失败，先确认是否为编译/格式问题，再按模块聚类复现。
 - CI-1 的全量测试基线仍未恢复；本次测试组织提交不代表任何 SVG 条款验收。继续开发不因 CI 排队或失败而停止。
+
+
+## 2026-12-22 — Run #19284 失败日志复核
+
+- Run #19284（ID 50924341544，SHA 651890792cc8a7ebd1f17bf4cebf44442cbb3cfc）已结束：Go Test failed，Go Vet passed。日志不是单点失败，首批集中在 BackgroundAlpha/BackgroundImage 的 filterRes + 嵌套仿射区域，以及嵌套 feImage 的背景快照、缓存所有权和临时 surface 预算回滚；随后覆盖 ClipPath、Mask、Marker、Gradient、Use/viewport 和 XML 测试。
+- 可直接复核的首个像素差异：TestComposedAffineNestedSVGRegionScopesBackgroundAlpha 的 filterRes 两个子场景实际 RGBA(72,92,0,164)，期望 RGBA(128,64,0,192)；device-raster 子场景通过。对应 BackgroundImage filterRes 子场景亦失败。当前将其作为优先调查线索，不预设根因，不修改规范断言。
+- Run #19286（ID 50925656595，SHA 748ed6421e960d4a9f9970e6d78d5dc04f15f12e）为最新代码测试，但当前仍 queued、没有 job steps。该 run 完成前不能判断最近 use 测试的结果。
+- 下一步：先读取 #19286 最新 job/log；若出现测试失败，按精确 SHA 提取第一个可复现失败簇；若继续排队，仍推进源代码静态审查和可验证的小步修复。CI 失败不停止开发，但不得弱化测试、关闭检查或虚报通过。
