@@ -471,3 +471,12 @@
 - Added `TestSVGFilterRasterInvocationCommitPreservesDeclaredTileRegionForNamedResult` in the existing `filter_test.go` group. It commits a clipped surface with a distinct declared region, then verifies CURRENT, the named-result metadata, and the `feTile` input-region adapter all retain the declared rectangle.
 - This guards the complete metadata path between primitive geometry evaluation, invocation ownership, named results, and the tile consumer; it complements the filterRes scaling regression.
 - Commit: `51e327c36579d406dc1a39e674cc0d061486ba60`. Exact-SHA Go Test/Vet pending. No conformance credit until the new tests pass and a renderer comparison is recorded.
+
+## L2561 — Verify duplicate named-result replacement preserves feTile phase (2026-12-21)
+
+- Extended the existing `filter_test.go` module group with `TestSVGFilterRasterInvocationCommitReplacesDeclaredTileRegionForDuplicateNamedResult`.
+- The regression commits two surfaces under the same `result` name with different clipped and declared rectangles. It asserts that CURRENT, the named-result tile metadata, the `feTile` input-region adapter, and the named surface all resolve to the latest producer.
+- This closes a specific metadata-lifecycle gap not covered by the single-publication L2560 test; no additional test file was created.
+- Test commit: `6504a63af479dd52d3995a7f081d1d6cd2be094c`.
+- Status: test authored/committed; exact-HEAD Go Test, Vet, and independent renderer comparison pending. This is not accepted SVG conformance coverage yet.
+- Next: validate this exact HEAD; then continue auditing declared-region lifecycle transitions (CURRENT, duplicate names, SourceGraphic initialization/release, empty/out-of-filter regions) and resume the broader Filter Effects clause matrix.
