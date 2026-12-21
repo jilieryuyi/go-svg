@@ -1748,3 +1748,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Kept stitch mode on the established path deliberately: exact unrounded primitive subregion and affine stitch-period propagation are not yet available, so this slice does not claim stitch conformance.
 - Added grouped renderer tests proving affine translation matches the equivalent legacy offset path and validating transformed coordinate range checks.
 - CI for this new commit has not yet started; tests are authored but unexecuted.
+
+
+## Execution checkpoint — feTurbulence stitch lattice integer-range validation (2026-12-22)
+
+- Added `turbulenceStitchParametersFit` to validate the adjusted primitive-space tile periods, wrap origins, and every octave-doubling intermediate before `renderTurbulence` performs float-to-int conversions.
+- Wired the guard into the existing transformed sample-coordinate preflight, so both explicit primitive tiles and raster-derived fallback tiles are checked before rendering. Non-stitch behavior is unchanged.
+- Added grouped tests in the existing `filter_test.go` for fractional primitive tiles, integer raster tiles, overflowing periods, overflowing wrap origins, empty tiles, and the non-stitch bypass.
+- This is a defensive arithmetic/conformance slice; it does not resolve omitted primitive-region defaults or establish pixel-level seam parity.
+- **Status:** source and tests authored; runtime and exact-head CI validation pending. Continue with omitted-component primitive-space region resolution and affine seam comparisons after validation.
