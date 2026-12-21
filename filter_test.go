@@ -58100,3 +58100,49 @@ func TestSVGFilterObjectBoundingBoxPartialDefaultsEmptyAndDegenerate(t *testing.
 		})
 	}
 }
+
+
+// L2542: zero-height objectBoundingBox geometry is degenerate in the same
+// way as zero-width geometry; neither explicit nor inherited primitive bounds
+// may create a drawable region.
+func TestSVGFilterObjectBoundingBoxZeroHeightTarget(t *testing.T) {
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "15", "y": "25", "width": "30", "height": "0",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	cases := []struct {
+		name  string
+		attrs map[string]string
+	}{
+		{
+			name: "all primitive components explicit",
+			attrs: map[string]string{"x": "0%", "y": "0%", "width": "100%", "height": "100%"},
+		},
+		{
+			name: "only x explicit and other components inherited",
+			attrs: map[string]string{"x": "25%"},
+		},
+		{
+			name: "only height explicit and other components inherited",
+			attrs: map[string]string{"height": "50%"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, image.Rect(18, 28, 35, 40),
+				target, filter, primitive, identity(), nil, 100, 100,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if !got.Empty() {
+				t.Fatalf("zero-height object produced primitive region %v, want empty", got)
+			}
+		})
+	}
+}
