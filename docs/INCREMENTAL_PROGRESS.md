@@ -2875,3 +2875,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 ### L2617 CI queue update (2026-12-21)
 
 - Run #19025 (`50840135458`) targets exact code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`; Test job `156909830014` is queued, with no steps executed. The later four documentation commits do not trigger Go CI due to Markdown path filtering. Runtime validation remains pending.
+
+
+## L2618 — Background repeated-input source trace (2026-12-22)
+
+- Re-polled exact Run #19025 (`50840135458`) for code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`: still queued; Test job `156909830014` has not started. This runner state is stale/blocked, not a pass or failure verdict for the corrected fixture.
+- Retrieved #19024's exact failure line: `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` produced fully transparent RGBA `{0,0,0,0}` instead of `{25,5,10,32}`. This is not merely a one-channel rounding mismatch.
+- Traced `background_filter_inputs.go`: `activeBackgroundFrame` correctly chooses the nearest new scope and rejects unavailable scopes; `applySVGFilter` captures the frame before SourceGraphic traversal; for the identity raster it borrows the captured BackgroundImage surface and separately allocates BackgroundAlpha. Both are pinned in closure variables for repeated primitive lookups. This narrows the defect but does not prove these pixels are populated or that primitive inputs receive them.
+- Existing grouped test already covers the precise three-step named-result graph, checks caller backdrop immutability and budget restoration. Avoid adding duplicate tests or changing expected pixels. Next isolate: (1) dependency plan and primary set for this exact graph; (2) invocation source allocation / SourceGraphic availability; (3) actual in1/in2 pixel bytes immediately before first feComposite; (4) commitPrimitive output bytes and region clipping. Add a focused assertion only at the first boundary shown to diverge.
+- No production code changed in this diagnostic pass because GitHub Actions has not executed the exact-head correction and static source inspection has not established a safe root-cause patch. SVG coverage remains unquantified; no conformance clause marked complete.
