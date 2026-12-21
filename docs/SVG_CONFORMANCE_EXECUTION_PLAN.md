@@ -1651,3 +1651,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commit: `25dd28e64480dbde98715ee7757eb994f1c786f2`.
 - **Known limitation identified for next implementation slice:** the current helper resolves a tangent by coordinate matching, not by cumulative path distance. At self-intersections, identical coordinates can occur at multiple path positions with different directions; the helper can select the wrong occurrence. A follow-up should preserve the dash event's path-distance/segment position through splitting rather than infer it from coordinates.
 - **Validation:** exact-SHA Actions run #19101 is queued; no Go test has executed in the local environment. Runtime validation pending.
+
+### Dash-event tangent identity by cumulative path distance (2026-12-22)
+
+- Removed the coordinate-only ambiguity for zero-length dash events. Added `pathTangentAtPointAfter`, which resolves a point occurrence at or after a monotonic cumulative path-distance cursor. Dash compositor loops now advance that cursor through both positive dash intervals and zero-length events, including `butt` cap events that paint no pixels. This distinguishes repeated coordinates at self-intersections and closed-path seams.
+- Normal and `non-scaling-stroke` paths both use the same ordered-distance resolution in their respective coordinate spaces.
+- Added a self-intersection regression where the same point occurs twice with different directions; the first and second occurrences must return different tangents. Existing vertex/endpoint tests remain grouped in `stroke_test.go`.
+- Commits: implementation `e01f2a23eef6781fb3fd8b151b775165c21f59ac`, butt-event cursor fix `ec9870eed359a1006508a62a9a58167c8e5516f4`, self-intersection test `2456dc8b8a1565603aba8eac4bf89257256d7bff`.
+- SVG 2 §9.4 defines directionality at cumulative path positions and endpoint-exclusive segment boundaries. This remains an SVG 2 clarification; SVG 1.1 acceptance is not inferred.
+- **Validation:** exact-SHA Actions run #19102 is queued; no local Go execution. Runtime verification pending.
