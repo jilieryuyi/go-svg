@@ -3709,3 +3709,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added two tests in existing `filter_test.go` for fractional explicit geometry and fractional inherited input defaults.
 - Remaining: pass exact float tile period/phase through feTurbulence Stitch; add end-to-end tests under filterRes and transformed primitiveUnits; wait for exact-head Actions. No local Go tests are claimed.
 - **Progress:** float dependency resolver 100%; invocation float state 100%; primitive float region calculation and execution wiring 100%; Stitch float period 0%; end-to-end filterRes tests 0%; independent renderer 0%.
+
+
+## L2881 — Stitch now consumes exact float declared input region (2026-12-22)
+
+- Commit: `38aa172d414835fb62647b7445653db84b769ff0`.
+- `feTurbulence` Stitch inherited tile now maps `defaultPrimitiveFloatRegion` directly through the raster-to-primitive transform. Fractional bounds are retained through the four-corner affine mapping and passed to the renderer's existing float `turbulenceTileBounds` lattice.
+- Added two grouped tests in `filter_test.go`: fractional tile transform and invalid/degenerate input rejection.
+- CI investigation: Run #50893559908 exposed a compile error, duplicate `intersectFloatBounds` declaration in `filter.go` vs `engine.go`. Removed the local duplicate; exact-head Run #50894541561 is pending.
+- No local test execution is claimed. The float Stitch propagation implementation is in place, but full end-to-end rendered pixel assertions under filterRes/rotation/shear are still needed before claiming protocol behavior complete.
+- **Progress:** float Stitch inherited-tile propagation 100%; end-to-end filterRes/Stitch matrix 0%; exact-head Test/Vet pending; independent renderer 0%.

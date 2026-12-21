@@ -2315,3 +2315,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added two focused cases in the existing `filter_test.go`: fractional explicit geometry and fractional input defaults with only one explicit coordinate.
 - **Remaining:** feTurbulence Stitch still consumes integer period/region information in its renderer path. The primitive float geometry stage is implemented, but full Stitch float period propagation and end-to-end rendered filterRes verification remain open.
 - **Status:** primitive float region calculation 100%; float execution-loop wiring 100%; direct Stitch float period 0%; exact-head CI pending; protocol coverage percentage unchanged pending broad conformance validation.
+
+
+## L2583 — feTurbulence Stitch float tile propagation and CI compile fix (2026-12-22)
+
+- Added `svgFilterTurbulencePrimitiveFloatTileBounds`: transforms all four corners of the exact float raster-space declared region into primitive coordinates without first converting it to `image.Rectangle`.
+- The `feTurbulence` Stitch path now derives omitted x/y/width/height inheritance from `defaultPrimitiveFloatRegion`, then passes the float tile to the existing frequency/period lattice. The renderer already consumes `turbulenceTileBounds` as float values, so this closes the previous integer round-trip at the tile-input boundary.
+- Added tests in existing `filter_test.go` for fractional edges under scale/translation and invalid/degenerate input. No new test file.
+- CI diagnosis: Run #50893559908 failed at compile time because `intersectFloatBounds` had been redeclared in `filter.go` while the package already defines it in `engine.go`. Removed the duplicate and reused the package implementation. This was a definite compile blocker, not a runtime conformance failure.
+- Commit: `38aa172d414835fb62647b7445653db84b769ff0`. Exact-head Actions Run #50894541561 is Pending; no successful test/vet result is claimed yet.
+- **Status:** float Stitch tile input propagation 100% at helper/execution-call level; full rendered filterRes + transformed Stitch end-to-end coverage remains pending; exact-head CI pending; independent renderer 0%. SVG protocol coverage percentage unchanged until conformance cases are verified.

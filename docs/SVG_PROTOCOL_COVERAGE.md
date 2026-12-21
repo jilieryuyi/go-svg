@@ -17136,3 +17136,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Primitive geometry is now calculated and clipped in float space; omitted coordinates and dimensions inherit the float input subregion after affine inverse mapping.
 - Both clipped raster allocation bounds and unclipped declared float geometry are derived from the same float calculation. The latter is retained in Invocation and named results without integer round-tripping.
 - feTurbulence Stitch period/phase has not yet been converted to consume this exact float metadata. End-to-end protocol validation remains pending; no coverage percentage is increased at this checkpoint.
+
+
+## Execution checkpoint — feTurbulence Stitch float input propagation (2026-12-22)
+
+- The Stitch inherited tile is now derived from the exact float primitive input region, transformed by all four corners into primitive space, and passed as float bounds to frequency and wrap-period calculation.
+- CI revealed and the current head fixes a duplicate package-level helper declaration that prevented compilation. Exact-head Actions is pending; no passing result is claimed.
+- Rendered end-to-end cases across filterRes, fractional offsets, rotation, reflection, and shear remain outstanding. No protocol coverage percentage increase is recorded yet.
