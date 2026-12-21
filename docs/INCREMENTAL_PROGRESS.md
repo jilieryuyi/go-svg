@@ -2725,3 +2725,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added explicit conflicting `preserveAspectRatio="xMidYMid meet"` to the referenced SVG fixture in the existing grouped slice-alignment test. The host feImage requests slice, so this catches any regression where target-root alignment overrides the host primitive.
 - Commit `b8c173b359de36eb8d87c287e53e7112376b1626`; exact-head Run #19016 pending.
 - #19015 cancelled after newer push; #19012 still running on older SHA with Test step active. No CI result claimed.
+
+## 2026-12-21 — CI failure cluster isolated: affine Lighting boundary stencils
+
+- Retrieved Run #19011 job logs: 3,061 failure records / 1,583 top-level tests. Largest clusters include affine Lighting Sobel boundary sampling (74 + 31 records in two major tests), marker/viewBox, nested `<use>` overflow, Background/Pattern, and ClipPath.
+- Identified likely flaw in affine Lighting edge-table selection: transformed kernel vectors are oblique, while the implementation selects axis-aligned Sobel corner/edge tables from four cardinal boundary flags. Large corner-normal errors confirm this needs a normative algorithm audit.
+- No code change made on this diagnosis alone; avoid speculative stencil changes. Preserve current regression assertions and review SVG 1.1 §15.14 before implementation.
