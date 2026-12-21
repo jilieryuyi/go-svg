@@ -2322,3 +2322,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 精确提交 Actions Run #19198（ID `50900451211`）已创建，状态 pending；尚未看到 jobs，不能标记 go test/vet 通过。
 - Run #19187 的 Test FAIL / Vet PASS 属于较早 SHA `9e3b18f`，包含 Background/Filter、嵌套 feImage/Pattern、ClipPath、Use/viewport 与几何等多个失败簇；仍需以新 HEAD 的运行结果判断，不能把旧失败直接归因于本次测试移动。
 - DEV-008：测试移动完成 100%；CI/格式/执行验证 0%，总体验收未完成。
+
+## 2026-12-22 — DEV-010 feConvolveMatrix 枚举语法覆盖
+
+- main 提交：`758f539d561b71ab493f40b062de34627186c31f`。
+- 在 `filter_test.go` 增加 edgeMode 与 preserveAlpha 的分版本枚举矩阵测试，覆盖默认值、规范值、XML whitespace、大小写敏感、空值与 SVG 1.1 / SVG 2 的 mirror 扩展差异。
+- 仅增加同模块测试，不新增测试文件，不修改生产代码。
+- Run #19199（ID `50900937458`）针对精确代码 SHA 创建，状态 pending；目前尚无测试执行证据。
+- DEV-010：测试编写 100%；gofmt/编译/聚焦测试/全量测试/vet/规范交叉验证均待执行，验收未完成。
+- DEV-008：测试整理已提交；CI 仍 pending，尚未验收。
