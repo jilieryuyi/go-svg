@@ -1849,3 +1849,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This is defensive parser hardening, not a new SVG protocol feature.
 - Exact code SHA Actions Run #19202 (ID `50901952501`) is pending; no jobs/result were available at the latest check. Prior Run #19201 was cancelled before job creation; #19200 remains queued.
 - Formatting, focused tests, full tests and vet remain unverified. Do not count queued, pending, or cancelled runs as passing evidence.
+
+
+## DEV-013 — feConvolveMatrix kernelMatrix count/version matrix (2026-12-22)
+
+- Added grouped coverage in existing `filter_test.go`, code commit `64bc0e9df0b0183d025975bc99da3c34ecbf519c`.
+- SVG 1.1 rejects short and excess coefficient lists; SVG 2 returns its current pass-through result for both mismatch cases.
+- Confirms SVG 2 still validates other attributes (targetX and edgeMode) before the mismatch pass-through path.
+- No production change and no new test file. Formatting and all execution gates remain pending.
