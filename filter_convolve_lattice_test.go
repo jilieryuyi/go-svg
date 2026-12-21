@@ -348,3 +348,42 @@ func TestConvolveSamplingLatticeRejectsDegenerateAndOversizedInputs(t *testing.T
 		})
 	}
 }
+
+
+func TestConvolveSamplingLatticePreservesFractionalRasterOriginPhase(t *testing.T) {
+	bounds := image.Rect(-7, 11, 9, 23)
+	transform := matrix{a: 1.25, b: 0.35, c: -0.2, d: 0.8, e: 13, f: -4}
+	lattice, err := newSVGFilterLightingSamplingLattice(bounds, transform, 1.5, 0.75)
+	if err != nil {
+		t.Fatalf("construct fractional-origin lattice: %v", err)
+	}
+
+	// The lattice origin is generally fractional after composing the
+	// transformed, anisotropic kernel basis. It must not be rounded to a
+	// device-pixel boundary; the first raster pixel center remains the
+	// exact phase anchor.
+	if math.Abs(lattice.latticeToRaster.e-math.Round(lattice.latticeToRaster.e)) < 1e-9 ||
+		math.Abs(lattice.latticeToRaster.f-math.Round(lattice.latticeToRaster.f)) < 1e-9 {
+		t.Fatalf("expected fractional lattice origin, got translation (%g,%g)",
+			lattice.latticeToRaster.e, lattice.latticeToRaster.f)
+	}
+	firstRasterX, firstRasterY := float64(bounds.Min.X)+0.5, float64(bounds.Min.Y)+0.5
+	firstLatticeX, firstLatticeY := lattice.rasterToLattice.point(firstRasterX, firstRasterY)
+	if math.Abs(firstLatticeX-0.5) > 1e-9 || math.Abs(firstLatticeY-0.5) > 1e-9 {
+		t.Fatalf("fractional origin shifted first-pixel phase: got (%g,%g), want (0.5,0.5)",
+			firstLatticeX, firstLatticeY)
+	}
+
+	for _, point := range [][2]float64{
+		{firstLatticeX, firstLatticeY},
+		{firstLatticeX + 1.25, firstLatticeY - 0.75},
+		{2.125, 3.375},
+	} {
+		rasterX, rasterY := lattice.latticeToRaster.point(point[0], point[1])
+		roundTripX, roundTripY := lattice.rasterToLattice.point(rasterX, rasterY)
+		if math.Abs(roundTripX-point[0]) > 1e-8 || math.Abs(roundTripY-point[1]) > 1e-8 {
+			t.Errorf("fractional-origin round trip (%g,%g) -> (%g,%g) -> (%g,%g)",
+				point[0], point[1], rasterX, rasterY, roundTripX, roundTripY)
+		}
+	}
+}
