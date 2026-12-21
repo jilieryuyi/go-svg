@@ -6472,8 +6472,17 @@ func stylesheetPropertyExcludingLayers(n *svgNode, key string, excludedLayers ma
 // svgGeometryPresentationAttributeApplies enforces the SVG 2 §6.6
 // element matrix for geometry attributes. CSS declarations remain independent
 // of this XML-attribute eligibility check.
+// isSVGElementNode accepts parser-resolved SVG nodes and namespace-less
+// synthetic SVG nodes used by internal adapters and focused unit tests.
+// Explicitly foreign no-namespace descendants are marked foreignNamespace
+// by the XML parser and remain excluded.
+func isSVGElementNode(n *svgNode) bool {
+	return n != nil && !n.foreignNamespace &&
+		(n.namespaceURI == "" || n.namespaceURI == svgNamespaceURI)
+}
+
 func svgGeometryPresentationAttributeApplies(n *svgNode, key string) bool {
-	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+	if !isSVGElementNode(n) {
 		return false
 	}
 	switch key {
@@ -6512,7 +6521,7 @@ func svgPathLengthPropertyAppliesTo(n *svgNode) bool {
 }
 
 func svgPresentationAttributeApplies(n *svgNode, key string) bool {
-	if n == nil || n.namespaceURI != "http://www.w3.org/2000/svg" {
+	if !isSVGElementNode(n) {
 		return false
 	}
 	if svgGeometryPresentationAttributeApplies(n, key) {
@@ -6627,7 +6636,7 @@ func svg11PropertyAppliesTo(n *svgNode, key string) bool {
 			return false
 		}
 		for ancestor := n.parent; ancestor != nil; ancestor = ancestor.parent {
-			if ancestor.namespaceURI == "http://www.w3.org/2000/svg" && ancestor.name == "clipPath" {
+			if isSVGElementNode(ancestor) && ancestor.name == "clipPath" {
 				return true
 			}
 		}
@@ -6729,7 +6738,7 @@ func styleProperty(n *svgNode,key string)(string,bool){
  // element so non-rendering containers (for example defs and clipPath) can
  // pass the computed value to descendant geometry. Its visual effect remains
  // limited to clipping geometry by svgStyle.clipGeometry in styleFor.
- if !svg11PropertyAppliesTo(n, key) && !(key == "clip-rule" && n != nil && n.namespaceURI == svgNamespaceURI) {
+ if !svg11PropertyAppliesTo(n, key) && !(key == "clip-rule" && isSVGElementNode(n)) {
 	return "", false
  }
  attributeName := key
