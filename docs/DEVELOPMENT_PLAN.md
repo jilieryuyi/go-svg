@@ -804,3 +804,12 @@
 - 测试提交：`e90744b6afe58744edf67f6d61b4b1ea44a85307`、`578cf992b49f3c392ffd7711fa65fe7ccb8d7f96`。
 - 本批之后最新测试 SHA：`578cf992b49f3c392ffd7711fa65fe7ccb8d7f96`。尚未获得该 SHA 的 Actions 运行结果；前序 #19273（SHA `a8a3acf`）仍显示 test step in_progress，#19275 与 #19276 因新 push 被取消。为避免继续取消排队运行，后续先合并一批测试/文档，再等待最新测试 SHA 的完整结果。
 - 下一步：扩展 em/ex 与百分比的边界组合；补充 use host userSpaceOnUse mask 的同类单位覆盖；旋转/缩放矩阵确认后再检查非零 viewBox 原点和嵌套 viewport；继续追踪旧 CI 中其他模块失败。
+
+
+## 2026-12-22 增量检查点：修正 userSpaceOnUse mask 的 viewBox 百分比原点
+
+- 代码审查发现 mask 的 `maskUnits="userSpaceOnUse"` 百分比 x/y 仅乘 viewport 尺寸，没有加上活动 viewBox 的 minX/minY；默认区域 x/y 也从零开始。filter 的对应路径已经按 viewport origin 处理，mask 路径不一致。
+- 生产修复提交：`74273053ccb1486d04bfa95e51090f047f774478`。mask userSpaceOnUse 百分比 x/y 现加 `budget.viewportOriginX/Y`；默认区域左上角调整为 origin 减去 10% viewport 尺寸。width/height 仍只按 viewport 尺寸计算，不添加原点。
+- 测试提交：`adeca75062faa1c262af2cf90230c5aa2b2d35f5`。新增 `TestUseUserSpaceOnUseMaskPercentageRegionIncludesViewBoxOrigin`，以非零 viewBox 原点、百分比 mask 区域和 use x/y，与显式平移 group 逐像素对照。
+- 当前最新测试 SHA：`adeca75062faa1c262af2cf90230c5aa2b2d35f5`；尚无该 SHA 的 CI 运行结果。Run #19273（SHA `a8a3acf`）仍停留在 test step in_progress，后续 #19275–#19278 因连续 push 被取消。后续先暂停代码 push，等待一批最终测试 SHA 的 workflow 真正开始并完成，避免再制造无效取消记录。
+- 下一步：检查同类 viewport-origin 处理是否在其他 userSpaceOnUse 图形效果中一致；继续补 mask 百分比/em/ex 与 objectBoundingBox 不重复定位测试；之后等待 CI 结果并按日志修复失败。
