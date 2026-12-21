@@ -60081,3 +60081,23 @@ func TestSVGFilterArithmeticConsumesNamedResultsAndFeedsNextPrimitive(t *testing
 	if got.G < 240 || got.B < 240 || got.R > 8 || got.A < 240 { t.Fatalf("arithmetic named-result chain output = %#v, want opaque cyan", got) }
 	if got := img.RGBAAt(3, 3); got.A != 0 { t.Fatalf("pre-offset arithmetic result = %#v, want transparent", got) }
 }
+
+
+func TestSVGCompositeArithmeticPrimitiveColorSpaceOverridesFilter(t *testing.T) {
+	render := func(filterSpace, primitiveSpace string) []byte {
+		t.Helper()
+		filterAttr := ""
+		if filterSpace != "" { filterAttr = ` color-interpolation-filters="` + filterSpace + `"` }
+		primitiveAttr := ""
+		if primitiveSpace != "" { primitiveAttr = ` color-interpolation-filters="` + primitiveSpace + `"` }
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs><filter id="f"` + filterAttr + `><feFlood flood-color="black" result="black"/><feComposite in="SourceGraphic" in2="black" operator="arithmetic" k2="0.5" k3="0.5"` + primitiveAttr + `/></filter></defs><rect width="4" height="4" fill="white" filter="url(#f)"/></svg>`
+		img, err := Render([]byte(source), Options{Width: 4, Height: 4})
+		if err != nil { t.Fatalf("Render(filter=%q, primitive=%q): %v", filterSpace, primitiveSpace, err) }
+		return append([]byte(nil), img.(*image.RGBA).Pix...)
+	}
+	filterSRGB := render("sRGB", "")
+	filterLinear := render("linearRGB", "")
+	primitiveLinear := render("sRGB", "linearRGB")
+	if !bytes.Equal(primitiveLinear, filterLinear) { t.Fatal("primitive-level linearRGB must override filter-level sRGB for feComposite arithmetic") }
+	if bytes.Equal(filterSRGB, filterLinear) { t.Fatal("fixture must distinguish sRGB from linearRGB arithmetic output") }
+}
