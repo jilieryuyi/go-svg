@@ -1798,3 +1798,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added grouped tests for fractional explicit origins, percentage lengths, objectBoundingBox percentages, and invalid inherited bounds. Existing no-fallback behavior remains unchanged for callers/tests that expect unresolved omitted components.
 - **Limitation:** inherited geometry still originates from the currently available raster subregion. Exact pre-rasterization geometry propagation through upstream primitives remains open.
 - **Status:** implementation and tests committed; CI validation pending.
+
+
+## Execution checkpoint — fractional Stitch edge-period tests (2026-12-22)
+
+- Added TestTurbulenceNoiseStitchWrapMatchesFractionalPrimitiveTileEdges to the existing turbulence test group.
+- Covers fractional tile origins and extents, both axes, all four noise channels, multiple interior edge samples, and octave-by-octave period doubling.
+- This verifies the noise lattice's fractional primitive-space periodicity directly. It does not prove pixel-perfect continuity after arbitrary affine rasterization or resolve the outstanding pre-rasterization input-region precision issue.
+- **Status:** test committed; CI validation pending.
