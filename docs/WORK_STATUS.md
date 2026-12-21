@@ -2231,3 +2231,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Validate affine transformed target periodicity using pixel-reference output.
 - [ ] Validate filterRes density invariance with the same primitive-space field.
 - CI: test commit SHA `956e50ee63726e200a0aab3b2b9bea32d0c01392` awaits its Actions result. No local execution or passing result is claimed.
+
+
+## L2855 — Preserve primitive Stitch tile (2026-12-22)
+
+- [x] Remove the post-mapping overwrite of the primitive-space tile with raster primitiveRegion.
+- [x] Add regression proving the primitive tile extent, not intermediate raster bounds, controls Stitch sampling.
+- [ ] Verify actual rendered edge continuity under rotation/shear against reference pixels.
+- [ ] Verify filterRes density invariance across equivalent raster resolutions.
+- [ ] Obtain a completed CI Test/Vet result and fix any failures.
+- CI: the previous periodicity test Run #50881335611 remained pending; this implementation/test batch has not yet been validated by CI.
