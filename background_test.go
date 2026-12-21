@@ -17455,26 +17455,29 @@ func TestMakeBackgroundAlphaRasterSurfaceResamplesNonZeroDeviceBounds(t *testing
 	if err != nil {
 		t.Fatalf("make BackgroundAlpha raster surface: %v", err)
 	}
+	released := false
+	defer func() {
+		if !released {
+			release()
+		}
+	}()
 	if got, want := alpha.Bounds(), context.rasterBounds(); got != want {
-		release()
 		t.Fatalf("BackgroundAlpha raster bounds = %v, want %v", got, want)
 	}
 	for x, want := range []uint8{50, 228} {
 		got := alpha.RGBAAt(x, 0)
 		if got != (color.RGBA{A: want}) {
-			release()
 			t.Errorf("BackgroundAlpha raster pixel (%d,0) = %#v, want alpha-only %#v", x, got, color.RGBA{A: want})
 		}
 	}
 	if got, want := budget.usedPixels, int64(2); got != want {
-		release()
 		t.Fatalf("reserved pixels = %d, want %d", got, want)
 	}
 	if !bytes.Equal(backdrop.Pix, before) {
-		release()
 		t.Fatal("BackgroundAlpha raster resampling mutated the immutable device backdrop")
 	}
 	release()
+	released = true
 	if budget.usedPixels != 0 {
 		t.Fatalf("released BackgroundAlpha raster left %d reserved pixels", budget.usedPixels)
 	}
