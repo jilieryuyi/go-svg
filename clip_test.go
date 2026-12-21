@@ -2410,7 +2410,7 @@ func TestNestedClipSubtreeAllocationFailureUnwindsAllReferences(t *testing.T) {
 					attrs: map[string]string{"width": "1", "height": "1"},
 				}},
 			}
-outer := &svgNode{
+			outer := &svgNode{
 				name: "clipPath",
 				children: []*svgNode{{
 					name: "rect",
@@ -2487,7 +2487,7 @@ func TestNestedClipSubtreeReuseRestoresCallerReferenceAndViewportState(t *testin
 			attrs: map[string]string{"width": "1", "height": "1"},
 		}},
 	}
-outer := &svgNode{
+	outer := &svgNode{
 		name: "clipPath",
 		children: []*svgNode{{
 			name: "rect",
@@ -2819,7 +2819,7 @@ func TestSharedNestedClipPathSecondConsumerAllocationFailuresAndRetry(t *testing
 					"width": "1", "height": "1",
 				}}},
 			}
-outer := &svgNode{
+			outer := &svgNode{
 				name: "clipPath",
 				children: []*svgNode{{
 					name: "rect",
@@ -2893,7 +2893,7 @@ func TestSharedNestedPercentageClipPathLaterConsumerFailureIsolation(t *testing.
 			"width": "1", "height": "1", "fill": "blue", "clip-path": "url(#outer)",
 		}},
 	}}
-outer := &svgNode{name: "clipPath", children: []*svgNode{{
+	outer := &svgNode{name: "clipPath", children: []*svgNode{{
 		name: "rect", attrs: map[string]string{
 			"x": "0%", "y": "0%", "width": "100%", "height": "100%",
 			"clip-path": "url(#inner)",
@@ -3067,15 +3067,15 @@ func TestClipPathMatrixSkewAndCenteredRotationTransforms(t *testing.T) {
 				<rect width="6" height="6"/>
 			</clipPath>
 			<clipPath id="skewXClip" clipPathUnits="userSpaceOnUse"
-				transform="skewX(12)">
+				transform="translate(10 1) skewX(12)">
 				<rect width="6" height="6"/>
 			</clipPath>
 			<clipPath id="skewYClip" clipPathUnits="userSpaceOnUse"
-				transform="skewY(-8)">
+				transform="translate(19 1) skewY(-8)">
 				<rect width="6" height="6"/>
 			</clipPath>
 			<clipPath id="centerRotateClip" clipPathUnits="userSpaceOnUse"
-				transform="rotate(18 3 3)">
+				transform="translate(28 1) rotate(18 3 3)">
 				<rect width="6" height="6"/>
 			</clipPath>
 		</defs>
