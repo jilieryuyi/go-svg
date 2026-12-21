@@ -2022,3 +2022,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact-HEAD Actions Run #18873 (`50780503913`) is queued; its Test job has not started. The preceding Run #18872 is also queued. No local Go toolchain execution is available in this connector workflow, so no test/Vet pass is claimed.
 - **Plan status:** P0 exact-HEAD CI execution/triage — in progress; P1 feConvolveMatrix edge sampling — boundary test authoring complete for this increment (100%), runtime validation 0%, independent renderer comparison 0%; P2 remaining Filter Effects clause audit — in progress. Global SVG protocol coverage remains unquantified and acceptance OPEN.
 - **Next:** when Run #18873 starts, inspect Test and Vet. Continue feConvolveMatrix fractional bilinear sampling at all four edges and corners, then verify preserveAlpha/color-space behavior and SVG 1.1 versus SVG 2/editor-draft edge-mode boundaries. Keep related convolution cases grouped and do not count queued runs as passes.
+
+
+## L2528 — feConvolveMatrix preserveAlpha channel semantics (2026-12-21)
+
+- Added `filter_convolve_alpha_test.go` as one focused test file for the convolution alpha contract. It verifies unpremultiplied source-color sampling when preserveAlpha is enabled, transparent-pixel handling, fractional bilinear interpolation, preservation of the destination center alpha, re-premultiplication of convolved RGB, and the ordinary alpha-convolution path when preserveAlpha is disabled.
+- This is test-only coverage; no renderer implementation or expected output was changed. The tests use non-zero/negative image origins in addition to a fractional sample coordinate.
+- Test commit: `7e39041067e626b0071073264a3c252369cfa05d`.
+- CI status at authoring time: Run #18873 (`50780503913`) still queued; earlier Run #18872 (`50779709258`) was cancelled. The new alpha-test commit requires its own exact-HEAD Actions result. No local Go test execution is available through this workflow, so runtime pass is not claimed.
+- **Plan status:** P0 exact-HEAD CI execution/triage — in progress; P1 edge-mode boundary matrix — authored, runtime validation pending; P1 preserveAlpha sampling/output matrix — authored for the listed cases, runtime validation pending; P2 color-interpolation behavior and full Filter Effects clause audit — in progress. Global SVG protocol coverage remains unquantified and acceptance OPEN.
+- **Next:** inspect the new commit's Actions run and repair any test or Vet failures without stopping feature work. Then cover `kernelUnitLength` anisotropic sampling, primitiveUnits/objectBoundingBox mapping, and color-interpolation-filters interactions; keep these cases grouped by primitive/module.
