@@ -1237,3 +1237,10 @@ Last updated: 2026-12-21
 - #18796 failure log has no failure entry for TestUseResourceTargetsDoNotContributeGeometryOrPaint or TestSymbolIsNotPaintedOutsideUse; targeted resource-root regressions appear resolved on 3c662f09.
 - Overall Test job still failed for other cases; this is not a full CI pass.
 - 0cee7a56 allocation optimization awaits #18797.
+
+
+## L2582 — ClipPath namespace consistency (2026-12-21)
+
+- Committed c033da85: use isSVGElementNode for ClipPath geometry children and direct <use> targets, preserving support for namespace-empty internal SVG nodes while skipping foreign namespace content.
+- Reuses TestCombinedBackgroundFilterFailureRestoresNestedMaskClipScopesForRetry in background_test.go.
+- Exact-SHA CI pending; #18797 for 0cee7a56 still in progress at last poll.
