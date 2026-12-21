@@ -18,6 +18,34 @@ func TestSVGFilterFeImageNonRenderableResourceTargetsStayTransparent(t *testing.
 			name: "clipPath resource",
 			target: `<clipPath id="target"><rect width="4" height="4"/></clipPath>`,
 		},
+		{
+			name: "mask resource",
+			target: `<mask id="target"><rect width="4" height="4" fill="white"/></mask>`,
+		},
+		{
+			name: "pattern resource",
+			target: `<pattern id="target" width="1" height="1"><rect width="1" height="1" fill="red"/></pattern>`,
+		},
+		{
+			name: "marker resource",
+			target: `<marker id="target"><path d="M0 0L4 2L0 4Z"/></marker>`,
+		},
+		{
+			name: "filter resource",
+			target: `<filter id="target"><feGaussianBlur stdDeviation="1"/></filter>`,
+		},
+		{
+			name: "defs container",
+			target: `<defs id="target"><rect width="4" height="4" fill="red"/></defs>`,
+		},
+		{
+			name: "metadata element",
+			target: `<metadata id="target">not graphics</metadata>`,
+		},
+		{
+			name: "descriptive title",
+			target: `<title id="target">not graphics</title>`,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
