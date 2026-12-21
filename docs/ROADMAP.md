@@ -2049,3 +2049,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | unavailable feImage lifecycle 矩阵 | 等待 exact-head CI | 95%（测试编写） | Run #19072 对 SHA 2125a863 Queued，jobs=0；未执行不得验收 |
 
 当前 exact-head 代码验证仍未开始。#19065 属于旧 SHA，仅作为失败分组和定位证据；CI 队列状态不停止计划，但本批先完成源码链路审计，不提交会替换 pending run 的新代码。
+### 2026-12-22 追加：feImage viewport snapshot 编译阻塞修复
+
+| 计划项 | 状态 | 完成度 | 说明 |
+|---|---|---:|---|
+| float64 viewport 转 image.Rectangle | 已修复，待 CI | 95% | math.Ceil 向外取整并检查有限性、正值和临时像素上限后转 int，修复 #19072 的编译错误 |
+| fractional viewport snapshot bounds | 回归测试已提交，待 CI | 90% | 2.25×1.25 viewport 应分配 3×2 snapshot；验证 unavailable 状态、lazy owner 回滚及预算释放 |
+| exact-head Test/Vet | 等待执行 | 0% | #19074 对 SHA 44b30df5 Pending，#19073 对 SHA f11a0a2a Queued；尚无 job 结果 |
+
+生产提交：f11a0a2a2398df950615705fcaf42c5e736555ca；测试提交：44b30df591720feecd935cf06672c29398696665。
