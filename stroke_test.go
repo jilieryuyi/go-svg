@@ -1314,6 +1314,30 @@ func TestZeroLengthDashEventsRespectLineCap(t *testing.T) {
 // SVG 2 §13.5.4 requires a zero-length square cap to align with the
 // effective path tangent. A diagonal path distinguishes that square from an
 // incorrectly axis-aligned fallback square.
+func TestSplitDashRunsDetailedPreservesRepeatedPointDistances(t *testing.T) {
+	path := []pathPoint{{0, 0}, {10, 10}, {0, 10}, {10, 0}}
+	firstDistance := 5 * math.Sqrt2
+	secondDistance := 10 + 10*math.Sqrt2 + firstDistance
+	runs := splitDashRunsDetailed(path, false, []float64{0, firstDistance, 0, secondDistance - firstDistance}, 0)
+	if len(runs) != 3 {
+		t.Fatalf("splitDashRunsDetailed returned %d runs, want 3 zero-length events", len(runs))
+	}
+	for i, run := range runs {
+		if len(run.points) != 2 || run.points[0] != run.points[1] {
+			t.Fatalf("run %d = %#v, want a zero-length dash event", i, run.points)
+		}
+	}
+	if math.Abs(runs[1].startDistance-firstDistance) > 1e-9 {
+		t.Fatalf("first crossing event distance = %g, want %g", runs[1].startDistance, firstDistance)
+	}
+	if math.Abs(runs[2].startDistance-secondDistance) > 1e-9 {
+		t.Fatalf("second crossing event distance = %g, want %g", runs[2].startDistance, secondDistance)
+	}
+	if runs[1].points[0] != runs[2].points[0] {
+		t.Fatalf("expected repeated coordinate at self-intersection, got %#v and %#v", runs[1].points[0], runs[2].points[0])
+	}
+}
+
 func TestPathTangentAtDistanceDisambiguatesSelfIntersection(t *testing.T) {
 	path := []pathPoint{{0, 0}, {10, 10}, {0, 10}, {10, 0}}
 	first := pathTangentAtDistance(path, 5*math.Sqrt2)
