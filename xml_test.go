@@ -1753,7 +1753,7 @@ func TestParseSVGRejectsMalformedUTF16AndEncodingMismatch(t *testing.T) {
 
 // XML 1.0 forbids numeric references to surrogate code points and noncharacters.
 type xmlTestChunkReader struct {
-	reader *strings.Reader
+	reader io.Reader
 	chunkSize int
 }
 
@@ -1762,6 +1762,32 @@ func (r *xmlTestChunkReader) Read(p []byte) (int, error) {
 		p = p[:r.chunkSize]
 	}
 	return r.reader.Read(p)
+}
+
+func TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals(t *testing.T) {
+	source := []rune(`<?xml version="1.0" encoding="UTF-16"?><?probe value="&#X41;"?><svg id="&#65;"><!-- &#X41; --><![CDATA[&#X41;]]><?inside &#X41;?></svg>`)
+	data := []byte{0xFE, 0xFF}
+	for _, r := range source {
+		for _, unit := range utf16.Encode([]rune{r}) {
+			var pair [2]byte
+			binary.BigEndian.PutUint16(pair[:], unit)
+			data = append(data, pair[:]...)
+		}
+	}
+	for _, chunkSize := range []int{1, 2, 3, 7, 64} {
+		t.Run(fmt.Sprintf("chunk-%d", chunkSize), func(t *testing.T) {
+			root, err := parseSVG(&xmlTestChunkReader{
+				reader: bytes.NewReader(data),
+				chunkSize: chunkSize,
+			})
+			if err != nil {
+				t.Fatalf("parseSVG(UTF-16) rejected character-reference-looking markup literals: %v", err)
+			}
+			if got := root.attrs["id"]; got != "A" {
+				t.Fatalf("attribute id = %q, want A", got)
+			}
+		})
+	}
 }
 
 func TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals(t *testing.T) {
