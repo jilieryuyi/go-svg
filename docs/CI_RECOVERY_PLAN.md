@@ -506,3 +506,12 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Do not apply a broad Background/Filter rewrite: the failures do not share one demonstrated cause. Preserve the namespace fixture fix and keep each family independently testable.
 - Next implementation order: (a) get exact #19030 Test/Vet result; (b) isolate one minimal affine `filterRes` mismatch and correct the raster pixel-center mapping with direct helper tests; (c) address nested viewport publication; (d) then nested feImage/Pattern snapshot ownership; (e) return to ClipPath failures. Re-run the exact main SHA after each source batch.
 - Status: fixture correction committed / CI pending; Background/Filter C5 acceptance open; ClipPath acceptance open; SVG protocol coverage percentage remains deliberately unreported.
+
+
+## 2026-12-22 — preserveAspectRatio conformance-test correction
+
+- Inspected the SVG 2 implementation contract in `engine.go`: `computedPreserveAspectRatio` reads the XML attribute only; the adjacent normative comment correctly states this is not a CSS property and does not participate in cascade.
+- The old `TestNestedClipPreserveAspectRatioComputedCSSCascadeAndFallback` asserted stylesheet, inline, `!important`, custom-property substitution, inheritance, and CSS-wide keyword behavior for a non-CSS attribute. These expectations contradicted the SVG 2 contract and produced deterministic failures.
+- Replaced that test in the existing `clip_test.go` with `TestNestedClipPreserveAspectRatioAttributeAndCSSIsolation`: valid XML attribute honored; stylesheet/inline/CSS-only declarations ignored; invalid or absent XML attributes use the initial value.
+- Source commit: `45531ac7d7b6866608794a0451ff1c4247f5711e`. Exact-head CI #19031 (`50846006023`) is pending; no test pass is claimed yet.
+- Remaining ClipPath failures are kept separate: several nested-`svg`-as-direct-clipPath-child fixtures conflict with the current SVG 1.1/CSS Masking direct-child content restriction and need spec-by-spec fixture review rather than weakening production validation. Other geometry, clipping, budget, and CSS clip-property failures remain open.
