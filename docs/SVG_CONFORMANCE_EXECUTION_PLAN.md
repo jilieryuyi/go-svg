@@ -143,3 +143,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Extended the shared applicability check to include `feDropShadow`, with a grouped regression verifying explicit red `flood-color` and 25% `flood-opacity` resolve correctly.
 - Commits: `ece4afb053cae3840f9f0129f32f5bf01611dbee` (property applicability), `f62be829e5ed966ac39722ea21b4a65fb7ed8c6c` (test), and `b9a56f1f32eae3a4232f584e824520eefed1d454` (assertion syntax correction).
 - This is an SVG/Filter Effects profile extension, not a change to the SVG 1.1 Appendix M.2 element list. Exact-head CI is pending; do not mark the workstream complete before it runs.
+
+
+## Follow-up checkpoint — flood property cascade rollback edge cases (2026-12-21)
+
+- Added focused cases to the existing `filter_test.go` for the distinction between invalid declarations discarded before cascade and invalid values discovered after `var()` substitution.
+- A syntactically invalid author declaration (e.g. `flood-opacity:Inf`) must be discarded before cascade, allowing a valid presentation attribute such as `flood-opacity="40%"` to remain effective.
+- A winning declaration that becomes invalid only after custom-property substitution (e.g. `var(--missing-flood-opacity)`) computes as unset; because `flood-opacity` is non-inherited, its computed value is the initial 1 rather than the lower-priority presentation hint.
+- Added the analogous invalid-style versus presentation-attribute fallback assertion for `flood-color`.
+- Test commit: `6aaf1748f913e1472b732e6a1d05ad3430258d9f`. Exact-head CI is pending. No local Go test execution is available in this repository session; this checkpoint is test-authored, not yet test-verified.
