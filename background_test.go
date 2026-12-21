@@ -4504,7 +4504,8 @@ func TestBackgroundImageNamedResultPreservesPrimitiveSubregion(t *testing.T) {
 		t.Fatalf("render BackgroundImage named-result subregion fixture: %v", err)
 	}
 
-	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 255, A: 192}); got != want {
+	// RGBAAt exposes premultiplied channels; fully saturated red at alpha 192 stores R=192.
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 192, A: 192}); got != want {
 		t.Fatalf("pixel inside BackgroundImage named-result subregion = %#v, want %#v", got, want)
 	}
 	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}} {
@@ -4534,7 +4535,9 @@ func TestBackgroundImageAndAlphaInputsComposeWithinPrimitiveSubregion(t *testing
 		t.Fatalf("render combined BackgroundImage/BackgroundAlpha primitive subregion: %v", err)
 	}
 
-	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 255, A: 160}); got != want {
+	// The result is composited over the existing half-alpha red backdrop;
+	// the final premultiplied red channel equals the resulting alpha.
+	if got, want := dst.RGBAAt(1, 1), (color.RGBA{R: 160, A: 160}); got != want {
 		t.Fatalf("pixel inside dual-input primitive subregion = %#v, want %#v", got, want)
 	}
 	for _, point := range [][2]int{{0, 0}, {3, 1}, {1, 3}} {
