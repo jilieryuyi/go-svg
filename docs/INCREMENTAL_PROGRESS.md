@@ -1313,3 +1313,9 @@
 - Corrected `TestSVGLightingKeepsCallerBackdropAcrossNestedPatternFilter`: nested filter now evaluates both backdrop inputs as named intermediate results, then explicitly copies `SourceGraphic` as its final output. This prevents the control comparison from conflating intended filter appearance changes with outer backdrop contamination. Commit: `5a513f25792096de3635a9697921780275e9d804`.
 - Workflow now skips Markdown-only pushes and uses latest-code ref concurrency, so plan/progress/coverage updates do not enqueue or cancel full test runs. Commit: `0a4d86dd7b42adcc190cf6253be20902016436b1`.
 - Runs #18701–#18709 had not reached Go test execution when inspected; latest workflow commit validation pending. No tests are marked passed.
+
+
+## 2026-12-21 — L2520 CI runner queue follow-up
+
+- Run #18711 for workflow commit `0a4d86dd7b42adcc190cf6253be20902016436b1` is still queued; its job has not started, so neither `go test ./...` nor `go vet ./...` has executed. Markdown-only docs pushes are now filtered and do not create further CI runs.
+- Local clone/test could not be run because this environment could not resolve `github.com`. No pass is claimed; proceed with source-level work pending hosted runner availability.
