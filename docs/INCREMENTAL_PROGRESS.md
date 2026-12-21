@@ -3056,3 +3056,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Traced both backdrop inputs through their raster conversion. The device-space `enable-background` snapshot is already clipped by `backgroundPixelInRegion` at device pixel centers; explicit `filterRes` bilinearly upsamples that clipped snapshot and later downsamples the result. At an affine region edge, this can mix captured pixels with transparent outside pixels and attenuate the expected backdrop contribution.
 - This shared edge-reconstruction mechanism is the leading hypothesis for both BackgroundImage and BackgroundAlpha failures. Still requires a narrow regression and standards check; no production change made and no conformance claim.
 - CI #19038 is still queued; no validation result available.
+
+
+## L2641 — Incremental conformance recovery plan checkpoint (2026-12-22)
+
+- Added REC-01..REC-07 to docs/ROADMAP.md in commit 69f742aa3a1a93012e2daf5f9343baee5d6bd831. The batch explicitly separates the Background SourceGraphic exact-head recheck, affine filterRes edge contract, nested viewport publication, nested feImage/Pattern snapshot ownership, remaining module failure families, CI gates, and clause-denominator reconciliation.
+- Current exact-head validation: Run #19038 (`50849856995`) for source SHA `ba286ef86ac025c027ffb867e78af42fba38a56d` remains **queued**; Test job queued, no result. Do not treat it as pass or fail. Main received the plan-only commit; it does not change the source SHA under test.
+- REC-01 remains in progress. REC-02 remains a testable hypothesis, not an accepted production diagnosis. REC-03..REC-05 are pending isolated investigation. REC-06 remains an ongoing gate; REC-07 remains blocked until the normative denominator and accepted execution evidence are reconciled.
+- Next execution: recheck #19038, then create the smallest affine filterRes edge regression in the existing background_test.go. Only after that test demonstrates the boundary behavior should the raster reconstruction path be changed. Do not add a new test file.
