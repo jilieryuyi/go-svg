@@ -1611,7 +1611,7 @@ func TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure(t *tes
 	}
 
 	filter.children = filter.children[:1]
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	if err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, "f"); err != nil {
 		t.Fatalf("retry after BackgroundAlpha cache cleanup = %v", err)
 	}
@@ -2167,7 +2167,7 @@ func TestFilterBackgroundAlphaAllocationFailureReleasesEarlierSourceAlpha(t *tes
 	// Restore capacity and retry without changing the graph. The second
 	// attempt must allocate a fresh SourceAlpha and BackgroundAlpha pair.
 	budget.usedPixels = 0
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	if err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		map[string]*svgNode{"f": filter}, make(map[string]bool),
 		make(map[string]bool), budget, "f"); err != nil {
 		t.Fatalf("filter retry after partial input allocation failure: %v", err)
@@ -2469,7 +2469,7 @@ func TestFilterSourceAlphaAllocationFailureReleasesEarlierBackgroundAlpha(t *tes
 	// Restore capacity and retry unchanged. Both lazily allocated inputs must
 	// be recreated, and the successful invocation must release them as well.
 	budget.usedPixels = 0
-	if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	if err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		map[string]*svgNode{"f": filter}, make(map[string]bool),
 		make(map[string]bool), budget, "f"); err != nil {
 		t.Fatalf("filter retry after SourceAlpha allocation failure: %v", err)
