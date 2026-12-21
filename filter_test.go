@@ -58534,3 +58534,64 @@ func TestSVGFilterPrimitiveRegionEmptyAfterNonOriginFilterClip(t *testing.T) {
 		})
 	}
 }
+
+
+// L2551: objectBoundingBox primitive defaults are derived from the input
+// subregion after clipping it to a non-origin filter region.
+func TestSVGFilterObjectBoundingBoxPartialDefaultsAfterNonOriginFilterClip(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "25%",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	filterRegion := image.Rect(25, 25, 60, 55)
+	inputRegion := image.Rect(20, 22, 40, 42)
+	got, err := svgFilterPrimitiveRegion(
+		viewport, filterRegion, inputRegion, target, filter, primitive,
+		identity(), nil, 100, 100,
+	)
+	if err != nil {
+		t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+	}
+	// The input is clipped to [25,40)x[25,42) before inverse mapping into
+	// the target box. Its normalized bounds are u=[0.5,1], v=[0.25,1.1].
+	// Explicit x=0.25 replaces only x; inherited y/width/height are retained.
+	// The resulting device bounds [17.5,32.5)x[25,42) are clipped again.
+	want := image.Rect(25, 25, 33, 42)
+	if got != want {
+		t.Fatalf("objectBoundingBox partial region after filter clipping = %v, want %v", got, want)
+	}
+}
+
+// L2551 also verifies that an input removed by a non-origin filter clip
+// remains empty in objectBoundingBox mode without attempting inverse mapping.
+func TestSVGFilterObjectBoundingBoxEmptyInputAfterNonOriginFilterClip(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	primitive := &svgNode{name: "feOffset", attrs: map[string]string{
+		"x": "25%",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	filterRegion := image.Rect(40, 35, 70, 65)
+	// A singular outer transform makes accidental inverse mapping observable.
+	singular := matrix{a: 1, d: 0}
+	got, err := svgFilterPrimitiveRegion(
+		viewport, filterRegion, image.Rect(0, 0, 10, 10),
+		target, filter, primitive, singular, nil, 100, 100,
+	)
+	if err != nil {
+		t.Fatalf("empty clipped objectBoundingBox input failed: %v", err)
+	}
+	if !got.Empty() {
+		t.Fatalf("empty clipped objectBoundingBox input = %v, want empty", got)
+	}
+}
