@@ -58809,3 +58809,43 @@ func TestSVGFilterRasterPrimitiveDeclaredRegionPreservesTilePhaseAtFilterRes(t *
 		t.Fatalf("filterRes declared tile region = %v, want (-4,2)-(4,6)", declared)
 	}
 }
+
+
+func TestSVGFilterRasterInvocationCommitPreservesDeclaredTileRegionForNamedResult(t *testing.T) {
+	bounds := image.Rect(0, 0, 10, 8)
+	space, err := newSVGFilterRasterSpace(bounds, bounds.Dx(), bounds.Dy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	context, err := newSVGFilterSurfaceContext(bounds, space)
+	if err != nil {
+		t.Fatal(err)
+	}
+	budget := &temporarySurfaceBudget{}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer invocation.Close()
+
+	surface, release, err := invocation.allocateSurface()
+	if err != nil {
+		t.Fatal(err)
+	}
+	clippedRegion := image.Rect(0, 1, 2, 3)
+	declaredRegion := image.Rect(-2, 1, 2, 3)
+	if err := invocation.commitPrimitiveWithDeclaredRegion(surface, clippedRegion, declaredRegion, "partial", release); err != nil {
+		release()
+		t.Fatal(err)
+	}
+	if got := invocation.currentTileRegion; got != declaredRegion {
+		t.Fatalf("CURRENT declared tile region = %v, want %v", got, declaredRegion)
+	}
+	if got := invocation.resultTileRegions["partial"]; got != declaredRegion {
+		t.Fatalf("named declared tile region = %v, want %v", got, declaredRegion)
+	}
+	got := svgFilterRasterTileInputRegion(context, "partial", invocation.currentTileRegion, bounds, invocation.resultTileRegions)
+	if got != declaredRegion {
+		t.Fatalf("named feTile input region = %v, want declared %v", got, declaredRegion)
+	}
+}
