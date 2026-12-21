@@ -632,3 +632,11 @@
 - Implementation commit: `0cee7a56`. Existing BackgroundAlpha budget/retry tests in `background_test.go` are the regression suite; no new test file.
 - Validation: exact-SHA CI pending. Do not mark the budget cluster complete until the retry, repeated lookup, and unused-alpha tests pass.
 - Next: inspect any remaining budget failures after this optimization; then isolate the Pattern contextual alpha/compositing defects and the SVG 1.1 ClipPath foreign-child handling.
+
+
+## L2580 — CI result update and validation boundary (2026-12-21)
+
+- CI #18795 (317ace86) and #18796 (3c662f09) both completed with Go Test failed and Go Vet passed. #18795 still reports the pre-resource-guard linearGradient rendering error; #18796 is the exact run for the resource-root guard and must be inspected separately for that test.
+- #18796 continues to show the BackgroundAlpha allocation/retry failures, as expected because it predates 0cee7a56. It also reports independent Pattern/feImage compositing and ClipPath/use viewport defects.
+- CI #18797 (0cee7a56) is currently running; this is the first exact-SHA run for direct no-filterRes SourceGraphic allocation. No result is claimed yet.
+- Validation gates: (1) resource guard requires the matching TestUseResourceTargetsDoNotContributeGeometryOrPaint result on #18796; (2) allocation optimization requires BackgroundAlpha budget/retry tests on #18797; (3) neither is considered complete until full test and vet jobs are green.
