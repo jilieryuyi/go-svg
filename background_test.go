@@ -17782,3 +17782,87 @@ func TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop(t *testing.T)
 		})
 	}
 }
+
+
+// TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters pins the
+// device-to-filterRes interpolation stage independently from final device
+// restoration. The non-zero device origin catches accidental origin-zero
+// assumptions while the sharp alpha edge makes each sample weight observable.
+func TestBackgroundAlphaFilterResSamplesSharpStepAtRasterPixelCenters(t *testing.T) {
+	deviceBounds := image.Rect(10, 20, 18, 28)
+	filterRegion := image.Rect(13, 20, 15, 24)
+	backdrop := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := 14; x < deviceBounds.Max.X; x++ {
+			backdrop.Pix[backdrop.PixOffset(x, y)+3] = 255
+		}
+	}
+
+	for _, tc := range []struct {
+		name string
+		width, height int
+		samples map[int]uint8
+	}{
+		{name: "square", width: 8, height: 8, samples: map[int]uint8{3: 96, 4: 159}},
+		{name: "anisotropic", width: 13, height: 11, samples: map[int]uint8{6: 128, 7: 167}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			context, err := newSVGFilterRasterExecutionContext(deviceBounds, filterRegion, tc.width, tc.height)
+			if err != nil {
+				t.Fatalf("create filterRes execution context: %v", err)
+			}
+			budget := &temporarySurfaceBudget{}
+			alpha, release, err := makeBackgroundAlphaRasterSurface(context, budget, backdrop)
+			if err != nil {
+				t.Fatalf("materialize sharp-step BackgroundAlpha raster: %v", err)
+			}
+			released := false
+			releaseOnce := func() {
+				if !released {
+					release()
+					released = true
+				}
+			}
+			t.Cleanup(releaseOnce)
+
+			for x, want := range tc.samples {
+				if got := alpha.RGBAAt(x, 5).A; got != want {
+					t.Errorf("filterRes alpha at raster (%d,5) = %d, want %d", x, got, want)
+				}
+			}
+			if got := alpha.RGBAAt(0, 5).A; got != 0 {
+				t.Errorf("filterRes alpha before sharp edge = %d, want 0", got)
+			}
+			if got := alpha.RGBAAt(tc.width-1, 5).A; got != 255 {
+				t.Errorf("filterRes alpha after sharp edge = %d, want 255", got)
+			}
+
+			restored, releaseRestored, err := budget.allocate(deviceBounds)
+			if err != nil {
+				t.Fatalf("allocate restored device surface: %v", err)
+			}
+			restoredReleased := false
+			releaseRestoredOnce := func() {
+				if !restoredReleased {
+					releaseRestored()
+					restoredReleased = true
+				}
+			}
+			t.Cleanup(releaseRestoredOnce)
+			if err := resampleFilterSurfaceToDevice(restored, alpha, context.rasterSpace); err != nil {
+				t.Fatalf("restore sharp-step BackgroundAlpha to device space: %v", err)
+			}
+			if got := restored.RGBAAt(12, 22).A; got != 0 {
+				t.Errorf("restored alpha outside filter region = %d, want 0", got)
+			}
+			if got := restored.RGBAAt(17, 22).A; got != 0 {
+				t.Errorf("restored alpha beyond filter region = %d, want 0", got)
+			}
+			releaseRestoredOnce()
+			releaseOnce()
+			if budget.usedPixels != 0 {
+				t.Errorf("temporary pixel budget after releases = %d, want 0", budget.usedPixels)
+			}
+		})
+	}
+}
