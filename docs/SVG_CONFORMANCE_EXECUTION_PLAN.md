@@ -670,3 +670,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This closes a parser conformance gap where non-SVG Unicode whitespace could be silently discarded and an invalid keyword accepted.
 - **Status:** implementation and regression committed; exact-HEAD CI validation pending. The preceding #18950 run was cancelled before its Test step completed by later pushes, so no pass/fail result is attributed to it.
 - **Next:** check the new CI run, then audit other filter keyword/enumeration attributes for the same whitespace normalization issue and centralize only where the SVG/XML grammar requires it.
+
+
+## L2592 — Extend SVG whitespace handling across Filter Effects enumerations (2026-12-21)
+
+- Reused `parseFilterEnumAttribute` for `feGaussianBlur/@edgeMode`, `feColorMatrix/@type`, `feComposite/@operator`, and `feComponentTransfer` function `@type`, in both validation and rendering paths where applicable.
+- Aligned the blur subregion calculation path with the same enum parser so it cannot normalize a different set of characters from the renderer.
+- Added grouped integration coverage in the existing `filter_test.go` for NBSP/EM SPACE rejection across blur, color matrix, composite, and component-transfer enums.
+- Confirmed `feTurbulence/@type` and `@stitchTiles` already use the SVG-specific whitespace helper and validate their enumerated values; no redundant code change was made there.
+- **Status:** implementation and regression tests committed; exact-HEAD CI validation pending. Prior queued CI runs cancelled when newer commits were pushed and are not counted as successful tests.
+- **Next:** validate this batch; then audit filter-level `filterUnits` / `primitiveUnits` and primitive region attributes separately, since those combine enumerations with numeric/percentage grammar and need dedicated tests rather than blanket trimming changes.
