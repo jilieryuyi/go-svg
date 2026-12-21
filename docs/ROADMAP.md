@@ -61,3 +61,10 @@
 - Validation: the prior Run #18700 was still in progress with Go setup marked cancelled and Test skipped; Vet had not completed when inspected. The new test commit has a pending run (#18701), and the workflow change plus subsequent docs commits will each queue validations under the new non-cancelling policy. No test pass is claimed yet.
 - Plan status: P1 direct BackgroundAlpha resampling and filterRes integration tests authored; P1 nested feImage backdrop isolation already has an existing regression; new nested Pattern backdrop isolation regression authored; exact CI execution pending. No production behavior change and no conformance credit awarded yet.
 - Next: let queued runs drain, inspect Test/Vet results for the test commit and workflow commit, fix any real failures, then add further Pattern/feImage shared-snapshot ordering and SVG Filter Effects semantic coverage.
+
+
+## L2518 — CI concurrency correction (2026-12-21)
+
+- Follow-up inspection showed that the ref-wide `cancel-in-progress: false` change did not prevent several newer runs from being reported cancelled while the test commit remained queued. To eliminate shared-group interference, `.github/workflows/go.yml` now keys concurrency by workflow + ref + commit SHA and keeps `cancel-in-progress: false`. Each pushed revision receives an independent validation group. Commit: `e81b56a57a2de0ffb865b40f7bd1438a318aca70`.
+- The current main validation backlog includes cancelled runs from the earlier ref-wide group policy; those results are not passes. Exact test execution for `03520a19` remains pending/queued. The SHA-isolated workflow commit and current documentation HEAD require their own CI runs.
+- Next: inspect each relevant run by exact commit SHA, confirm Test and Vet actually start, and only then record pass/failure. If GitHub still cancels them, inspect external cancellation/concurrency settings rather than treating the workflow edit as effective.
