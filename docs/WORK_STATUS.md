@@ -1005,3 +1005,5 @@ Last updated: 2026-12-21
 - Next: inspect the exact SHA's Actions run; repair any demonstrated compile/test/vet failures without pausing independent work; continue the Filter Effects normative acceptance matrix.
 
 - Follow-up test-oracle correction: the reflected subpixel X interval is `[44,45)`; corrected in `bbbace5b0dc062bef287bb1babdc48d0cdc75363`. Exact-head validation remains pending.
+
+- CI checkpoint: exact test SHA `bbbace5b0dc062bef287bb1babdc48d0cdc75363` maps to Run #18754 (`50713838792`), currently queued. Run #18753 for the pre-correction SHA was cancelled. No exact-head Test/Vet result is available yet.
