@@ -57138,51 +57138,86 @@ func TestSVGLightingKeepsCallerBackdropAcrossNestedPatternFilter(t *testing.T) {
 // SVG 1.1 Filter Effects: feImage preserveAspectRatio meet must honor every
 // x/y alignment keyword, including fractional centering on odd-sized gaps.
 func TestDrawFilterRasterPreserveAspectRatioAllMeetAlignments(t *testing.T) {
-	src := image.NewRGBA(image.Rect(0, 0, 2, 1))
-	src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
-	src.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
-
 	alignments := []struct {
 		name string
-		x, y int
+		offset int
 	}{
-		{name: "xMinYMin", x: 0, y: 0},
-		{name: "xMidYMin", x: 1, y: 0},
-		{name: "xMaxYMin", x: 2, y: 0},
-		{name: "xMinYMid", x: 0, y: 2},
-		{name: "xMidYMid", x: 1, y: 2},
-		{name: "xMaxYMid", x: 2, y: 2},
-		{name: "xMinYMax", x: 0, y: 3},
-		{name: "xMidYMax", x: 1, y: 3},
-		{name: "xMaxYMax", x: 2, y: 3},
+		{name: "Min", offset: 0},
+		{name: "Mid", offset: 1},
+		{name: "Max", offset: 2},
 	}
 
-	for _, alignment := range alignments {
-		t.Run(alignment.name, func(t *testing.T) {
-			dst := image.NewRGBA(image.Rect(0, 0, 8, 6))
-			if err := drawFilterRaster(dst, src, dst.Bounds(), alignment.name+" meet"); err != nil {
-				t.Fatalf("drawFilterRaster(%q) error = %v", alignment.name+" meet", err)
+	t.Run("vertical letterboxing", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 2, 1))
+		src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+		src.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+		for _, yAlign := range alignments {
+			for _, xAlign := range alignments {
+				name := "x" + xAlign.name + "Y" + yAlign.name
+				t.Run(name, func(t *testing.T) {
+					dst := image.NewRGBA(image.Rect(0, 0, 8, 6))
+					if err := drawFilterRaster(dst, src, dst.Bounds(), name+" meet"); err != nil {
+						t.Fatalf("drawFilterRaster(%q) error = %v", name+" meet", err)
+					}
+					for y := 0; y < 6; y++ {
+						for x := 0; x < 8; x++ {
+							got := dst.RGBAAt(x, y)
+							inside := y >= yAlign.offset && y < yAlign.offset+4
+							if inside {
+								want := color.RGBA{R: 255, A: 255}
+								if x >= 4 {
+									want = color.RGBA{B: 255, A: 255}
+								}
+								if got != want {
+									t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+								}
+							} else if got != (color.RGBA{}) {
+								t.Errorf("letterbox pixel (%d,%d) = %#v, want transparent", x, y, got)
+							}
+						}
+					}
+				})
 			}
+		}
+	})
 
-			for y := 0; y < 6; y++ {
-				for x := 0; x < 8; x++ {
-					got := dst.RGBAAt(x, y)
-					inside := x >= alignment.x && x < alignment.x+6 &&
-						y >= alignment.y && y < alignment.y+3
-					if inside {
-						sourceX := (x - alignment.x) / 3
-						want := color.RGBA{R: 255, A: 255}
-						if sourceX == 1 {
-							want = color.RGBA{B: 255, A: 255}
+	t.Run("horizontal letterboxing with fractional midpoint", func(t *testing.T) {
+		src := image.NewRGBA(image.Rect(0, 0, 1, 2))
+		src.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+		src.SetRGBA(0, 1, color.RGBA{B: 255, A: 255})
+		horizontal := []struct {
+			name string
+			offset float64
+		}{
+			{name: "xMin", offset: 0},
+			{name: "xMid", offset: 2.5},
+			{name: "xMax", offset: 5},
+		}
+		for _, alignment := range horizontal {
+			t.Run(alignment.name, func(t *testing.T) {
+				dst := image.NewRGBA(image.Rect(0, 0, 8, 6))
+				if err := drawFilterRaster(dst, src, dst.Bounds(), alignment.name+"YMid meet"); err != nil {
+					t.Fatalf("drawFilterRaster(%q) error = %v", alignment.name+"YMid meet", err)
+				}
+				for y := 0; y < 6; y++ {
+					for x := 0; x < 8; x++ {
+						got := dst.RGBAAt(x, y)
+						inside := float64(x)+0.5 >= alignment.offset &&
+							float64(x)+0.5 < alignment.offset+3
+						if inside {
+							want := color.RGBA{R: 255, A: 255}
+							if y >= 3 {
+								want = color.RGBA{B: 255, A: 255}
+							}
+							if got != want {
+								t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+							}
+						} else if got != (color.RGBA{}) {
+							t.Errorf("letterbox pixel (%d,%d) = %#v, want transparent", x, y, got)
 						}
-						if got != want {
-							t.Errorf("pixel (%d,%d) = %#v, want %#v", x, y, got, want)
-						}
-					} else if got != (color.RGBA{}) {
-						t.Errorf("letterbox pixel (%d,%d) = %#v, want transparent", x, y, got)
 					}
 				}
-			}
-		})
-	}
+			})
+		}
+	})
 }
