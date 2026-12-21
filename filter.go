@@ -1793,11 +1793,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		filterFloatRegion := floatBoundsFromRect(invocation.context.deviceRectToRaster(region))
 		defaultPrimitiveFloatRegion := filterPrimitiveInputFloatRegion(p, invocation.currentTileFloatRegion, filterFloatRegion, invocation.resultTileFloatRegions)
-		defaultPrimitiveRegion := floatBoundsOutwardRect(defaultPrimitiveFloatRegion, invocation.context.rasterBounds())
-		primitiveRegion, regionErr := svgFilterRasterPrimitiveRegion(invocation.context, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
+		primitiveFloatRegion, regionErr := svgFilterRasterPrimitiveFloatRegion(invocation.context, defaultPrimitiveFloatRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
 		if regionErr != nil { return regionErr }
-		declaredPrimitiveRegion, declaredRegionErr := svgFilterRasterPrimitiveDeclaredRegion(invocation.context, defaultPrimitiveRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
+		declaredPrimitiveFloatRegion, declaredRegionErr := svgFilterRasterPrimitiveDeclaredFloatRegion(invocation.context, defaultPrimitiveFloatRegion, n, filter, p, m, ids, viewportWidth, viewportHeight, budget)
 		if declaredRegionErr != nil { return declaredRegionErr }
+		primitiveRegion := floatBoundsOutwardRect(primitiveFloatRegion, invocation.context.rasterBounds())
 		var out *image.RGBA
 		var release func()
 			renderLightingLattice := func(parameters svgFilterLightingParameters, transform matrix, colorSpace string, specular bool) error {
@@ -2466,7 +2466,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			return fmt.Errorf("%w: filter primitive %s",ErrUnsupportedElement,p.name)
 		}
 			resultName := trimSVGWhitespace(p.attrs["result"])
-			if commitErr := invocation.commitPrimitiveWithFloatDeclaredRegion(out, primitiveRegion, floatBoundsFromRect(declaredPrimitiveRegion), resultName, release); commitErr != nil { return commitErr }
+			if commitErr := invocation.commitPrimitiveWithFloatDeclaredRegion(out, primitiveRegion, declaredPrimitiveFloatRegion, resultName, release); commitErr != nil { return commitErr }
 			pendingRelease = nil
 			return nil
 		}()
@@ -3147,6 +3147,165 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 		return rasterBounds.Intersect(viewport), nil
 	}
 	return rasterBounds, nil
+}
+
+
+func svgFilterPrimitiveFloatRegionMode(viewport, filterRegion, defaultRegion floatBounds, target, filter, primitive *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, clipToFilter bool, budgets ...*temporarySurfaceBudget) (floatBounds, error) {
+ var budget *temporarySurfaceBudget
+ if len(budgets)>0 { budget=budgets[0] }
+	if target == nil {
+		return floatBounds{}, fmt.Errorf("SVG filter primitive region requires a target node")
+	}
+	if filter == nil {
+		return floatBounds{}, fmt.Errorf("SVG filter primitive region requires a filter node")
+	}
+	if primitive == nil {
+		return floatBounds{}, fmt.Errorf("SVG filter primitive region requires a primitive node")
+	}
+	// Validate filter-level units even when clipping leaves no pixels to draw.
+	units, unitsErr := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
+	if unitsErr != nil { return floatBounds{}, unitsErr }
+	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
+		return floatBounds{}, fmt.Errorf("unsupported primitiveUnits %q", units)
+	}
+	// Validate explicit primitive-region numbers before empty clipping or
+	// geometry can short-circuit the calculation. Percentages are parsed
+	// here without resolving their axis-dependent values.
+	for _, key := range []string{"x", "y", "width", "height"} {
+		raw := trimSVGWhitespace(primitive.attrs[key])
+		if raw == "" {
+			continue
+		}
+		if strings.HasSuffix(raw, "%") {
+			raw = trimSVGWhitespace(strings.TrimSuffix(raw, "%"))
+			if raw == "" {
+				return floatBounds{}, fmt.Errorf("invalid SVG filter number %q", primitive.attrs[key])
+			}
+		}
+		if _, err := parseFilterNumber(raw, 0); err != nil {
+			return floatBounds{}, err
+		}
+	}
+	// Keep all subsequent floating-point-to-integer conversions bounded by the
+	// actual destination. Callers normally pass an already-clipped filter
+	// region, but intersect here as a defensive invariant for direct callers
+	// and future filter-region implementations.
+	clippedFilterRegion := intersectFloatBounds(filterRegion, viewport)
+	if !clippedFilterRegion.usable() {
+		return floatBounds{}, nil
+	}
+	if trimSVGWhitespace(primitive.attrs["x"]) == "" && trimSVGWhitespace(primitive.attrs["y"]) == "" && trimSVGWhitespace(primitive.attrs["width"]) == "" && trimSVGWhitespace(primitive.attrs["height"]) == "" {
+		if clipToFilter {
+			return intersectFloatBounds(defaultRegion, clippedFilterRegion), nil
+		}
+		return defaultRegion, nil
+	}
+	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
+	if err != nil { return floatBounds{}, err }
+	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return floatBounds{}, nil }
+	targetTransform, err := nodeTransform(target)
+	if err != nil { return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+	base, composeErr := multiplyFiniteMatrices(m, targetTransform)
+	if composeErr != nil {
+		return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+	}
+	if units == "objectBoundingBox" {
+		base, composeErr = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
+		if composeErr != nil {
+			return floatBounds{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
+		}
+	}
+	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
+	percentWidth, percentHeight := width, height
+	if units == "userSpaceOnUse" {
+		percentWidth, percentHeight = viewportWidth, viewportHeight
+	}
+	originX, originY := 0.0, 0.0
+	if budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
+	value := func(key string, fallback, axis float64) (float64, error) {
+		raw := trimSVGWhitespace(primitive.attrs[key])
+		if raw == "" { return fallback, nil }
+		if strings.HasSuffix(raw, "%") {
+			v, e := parseFilterNumber(trimSVGWhitespace(strings.TrimSuffix(raw, "%")), 0)
+			if e != nil { return 0, e }
+			if units == "objectBoundingBox" { return v / 100, nil }
+			// Percentage coordinates start at the active viewport origin;
+			// percentage lengths use only its extent.
+			resolved := v * axis / 100
+			if units == "userSpaceOnUse" && (key == "x" || key == "y") {
+				if key == "x" { resolved += originX } else { resolved += originY }
+			}
+			return resolved, nil
+		}
+		return parseFilterNumber(raw, 0)
+	}
+	// Omitted components inherit the input subregion, expressed in the
+	// primitive coordinate system. The input rectangle is device-space; map
+	// its four corners through the inverse target/viewport (and optional
+	// objectBoundingBox) transform before applying per-component defaults.
+	var defaultBounds floatBounds
+	needsInputDefaults := false
+	for _, key := range []string{"x", "y", "width", "height"} {
+		if trimSVGWhitespace(primitive.attrs[key]) == "" {
+			needsInputDefaults = true
+			break
+		}
+	}
+	if needsInputDefaults {
+		var inverseErr error
+		inputDefaultRegion := defaultRegion
+		if clipToFilter {
+			inputDefaultRegion = intersectFloatBounds(inputDefaultRegion, clippedFilterRegion)
+		}
+		defaultBounds, inverseErr = filterPrimitiveDefaultBoundsFromFloat(inputDefaultRegion, base)
+		if inverseErr != nil {
+			return floatBounds{}, inverseErr
+		}
+	}
+	// base includes the target object-box mapping for objectBoundingBox, so
+	// these inverse-mapped defaults are normalized coordinates in that mode.
+	xFallback, yFallback := defaultBounds.minX, defaultBounds.minY
+	wFallback, hFallback := defaultBounds.maxX-defaultBounds.minX, defaultBounds.maxY-defaultBounds.minY
+	x, e := value("x", xFallback, percentWidth); if e != nil { return floatBounds{}, e }
+	y, e := value("y", yFallback, percentHeight); if e != nil { return floatBounds{}, e }
+	w, e := value("width", wFallback, percentWidth); if e != nil { return floatBounds{}, e }
+	h, e := value("height", hFallback, percentHeight); if e != nil { return floatBounds{}, e }
+	if w <= 0 || h <= 0 { return floatBounds{}, nil }
+	b, valid := transformedFilterBounds(base, x, y, w, h)
+	if !valid { return floatBounds{}, fmt.Errorf("non-finite SVG filter primitive region") }
+	minX, minY, maxX, maxY := b.minX, b.minY, b.maxX, b.maxY
+	if clipToFilter {
+		minX = math.Max(clippedFilterRegion.minX, minX)
+		minY = math.Max(clippedFilterRegion.minY, minY)
+		maxX = math.Min(clippedFilterRegion.maxX, maxX)
+		maxY = math.Min(clippedFilterRegion.maxY, maxY)
+	}
+	if maxX <= minX || maxY <= minY { return floatBounds{}, nil }
+	result := floatBounds{minX: minX, minY: minY, maxX: maxX, maxY: maxY, valid: true}
+	if !result.usable() {
+		return floatBounds{}, fmt.Errorf("invalid SVG filter primitive float region")
+	}
+	if clipToFilter {
+		return intersectFloatBounds(result, intersectFloatBounds(clippedFilterRegion, viewport)), nil
+	}
+	return result, nil
+}
+
+
+
+func svgFilterRasterPrimitiveFloatRegionMode(context svgFilterSurfaceContext, defaultRegion floatBounds, target, filter, primitive *svgNode, userToDevice matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, clipToFilter bool, budget *temporarySurfaceBudget) (floatBounds, error) {
+	rasterMatrix, err := svgFilterRasterMatrix(context.rasterSpace, userToDevice)
+	if err != nil { return floatBounds{}, err }
+	viewport := floatBoundsFromRect(context.rasterBounds())
+	return svgFilterPrimitiveFloatRegionMode(viewport, viewport, defaultRegion, target, filter, primitive, rasterMatrix, ids, viewportWidth, viewportHeight, clipToFilter, budget)
+}
+
+func svgFilterRasterPrimitiveFloatRegion(context svgFilterSurfaceContext, defaultRegion floatBounds, target, filter, primitive *svgNode, userToDevice matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (floatBounds, error) {
+	return svgFilterRasterPrimitiveFloatRegionMode(context, defaultRegion, target, filter, primitive, userToDevice, ids, viewportWidth, viewportHeight, true, budget)
+}
+
+func svgFilterRasterPrimitiveDeclaredFloatRegion(context svgFilterSurfaceContext, defaultRegion floatBounds, target, filter, primitive *svgNode, userToDevice matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (floatBounds, error) {
+	return svgFilterRasterPrimitiveFloatRegionMode(context, defaultRegion, target, filter, primitive, userToDevice, ids, viewportWidth, viewportHeight, false, budget)
 }
 
 

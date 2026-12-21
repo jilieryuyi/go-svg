@@ -48152,6 +48152,30 @@ func TestFloatBoundsOutwardRectUnclippedPreservesDeclaredOverflow(t *testing.T) 
 	}
 }
 
+
+func TestSVGFilterPrimitiveFloatRegionModePreservesFractionalExplicitGeometry(t *testing.T) {
+	viewport := floatBounds{minX:0,minY:0,maxX:20,maxY:20,valid:true}
+	target := &svgNode{name:"rect",attrs:map[string]string{"x":"0","y":"0","width":"10","height":"10"}}
+	filter := &svgNode{name:"filter",attrs:map[string]string{"primitiveUnits":"userSpaceOnUse"}}
+	primitive := &svgNode{name:"feFlood",attrs:map[string]string{"x":"1.25","y":"2.5","width":"3.125","height":"4.75"}}
+	got,err:=svgFilterPrimitiveFloatRegionMode(viewport,viewport,viewport,target,filter,primitive,identity(),nil,20,20,false)
+	if err!=nil { t.Fatal(err) }
+	want:=floatBounds{minX:1.25,minY:2.5,maxX:4.375,maxY:7.25,valid:true}
+	if got!=want { t.Fatalf("float primitive region = %#v, want %#v",got,want) }
+}
+
+func TestSVGFilterPrimitiveFloatRegionModeUsesFractionalInputDefaults(t *testing.T) {
+	viewport:=floatBounds{minX:0,minY:0,maxX:20,maxY:20,valid:true}
+	input:=floatBounds{minX:1.25,minY:2.5,maxX:8.75,maxY:9.125,valid:true}
+	target:=&svgNode{name:"rect",attrs:map[string]string{"x":"0","y":"0","width":"10","height":"10"}}
+	filter:=&svgNode{name:"filter",attrs:map[string]string{"primitiveUnits":"userSpaceOnUse"}}
+	primitive:=&svgNode{name:"feFlood",attrs:map[string]string{"x":"-1"}}
+	got,err:=svgFilterPrimitiveFloatRegionMode(viewport,viewport,input,target,filter,primitive,identity(),nil,20,20,false)
+	if err!=nil { t.Fatal(err) }
+	want:=floatBounds{minX:-1,minY:2.5,maxX:8.75,maxY:9.125,valid:true}
+	if got!=want { t.Fatalf("float primitive region with omitted defaults = %#v, want %#v",got,want) }
+}
+
 func TestFloatBoundsOutwardRectRoundsOnlyAtRasterBoundary(t *testing.T) {
 	bounds := floatBounds{minX: -1.25, minY: 2.125, maxX: 4.01, maxY: 7.75, valid: true}
 	got := floatBoundsOutwardRect(bounds, image.Rect(0, 0, 8, 8))
