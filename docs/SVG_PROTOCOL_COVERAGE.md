@@ -16508,3 +16508,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Extended the existing feImage non-renderable fragment test table with Mask, Pattern, Marker, Filter, Defs, Metadata, and Title targets. Gradient and ClipPath remain covered.
 - Kept the regression matrix in `feimage_reference_target_type_test.go` to avoid test-file proliferation.
 - Commit: `e57aa6baa032776c67efae8ee09e017ab9f447f1`. CI pending; these are targeted regression additions, not a declaration of complete SVG feImage conformance.
+
+## L2572 — CI verification record
+
+- CI #18787 tested source SHA `c8a89988b5ffc4ed0cc4e8f4ad0c01c88fa11e57`: Go Test failed after 114.355s, Go Vet passed. Failures are broad and include Background inputs, Filter primitive/region behavior, nested feImage, Pattern, Use, CSS, geometry, and additional subsystems. The run does not establish a regression specifically caused by L2570.
+- The runner used Go 1.23.0, which matches the module directive.
+- CI #18788 tests the expanded L2571 resource-target table at `e57aa6baa032776c67efae8ee09e017ab9f447f1`; pending at this snapshot.
+- feImage resource-target behavior and its expanded tests remain implemented but **not CI-verified**. Full protocol coverage remains incomplete.
