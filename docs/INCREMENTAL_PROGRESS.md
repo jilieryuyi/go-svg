@@ -2944,3 +2944,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Extended the same grouped BackgroundImage regression test with an independent render of the target subtree into a temporary probe surface, asserting the target geometry produces opaque SourceGraphic pixels before the actual filter invocation. This adds a third diagnostic boundary after active-frame selection and dependency analysis, separating target rendering from Background input resolution and primitive execution.
 - Test-only commit `63f5f0066d2f828e568abc29d21fbc3e1622c1b8` on `main`; CI #19029 (`50844217064`) is pending. #19028 (`50843781225`) is also pending and #19027 (`50842695024`) remains in progress without a verdict. No production fix claimed.
+
+
+## L2627 — CI #19027 final result
+
+- CI #19027 (`50842695024`, tested commit `e3a9440`) completed with Test failure; Vet succeeded. The BackgroundImage repeated-read regression still returns transparent output at all three checkpoints, and the retry test still retains the previous destination pixel. Numerous independent Background/feImage/Pattern/Use and geometry suites also fail.
+- The added frame/dependency assertions were not present in #19027's tested commit; they are in subsequent commits. CI #19028 (`50843781225`) was cancelled when superseded. The latest diagnostic test commit `63f5f00` is #19029 (`50844217064`), currently pending.
+- Root cause remains unproven; do not make a speculative production patch or mark conformance complete.
