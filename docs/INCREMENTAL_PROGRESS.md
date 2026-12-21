@@ -1786,3 +1786,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Fixed a source-level boundary inconsistency in `seedCurrentBackgroundScope`: it now stops at the nearest ancestor `enable-background:new` frame even if that frame is unavailable or has no surface; it only inherits that nearest frame's canvas when available and initialized. This prevents an inner scope from reading a more distant ancestor through a nearer `new` boundary.
 - Added two table-driven cases to the existing `background_test.go` for unavailable and available-but-uninitialized nearest frames. Corrected the stale expected-pixel wording in the chained BackgroundAlpha/BackgroundImage failure message.
 - Commits: `d4359acf`, `8e79c374`, `a03e5084`. New exact-HEAD CI run `50763808174` is queued. No local Go execution is available here; do not claim these new tests pass until CI completes.
+
+
+## 2026-12-21 — Required `in2` validation for dual-input primitives
+
+- Audited Filter failures and found a consistent runtime defect: blank `in2` on `feBlend`, `feComposite`, and `feDisplacementMap` was accepted because dependency planning defaulted an absent secondary input to SourceGraphic. Added required-attribute checks to the semantic preflight, before empty-region early return.
+- Consolidated test updates in existing `filter_test.go`: retained missing feBlend and feDisplacementMap cases, added missing feComposite case, and changed the alleged unsupported blend mode from `overlay` (supported) to `not-a-blend-mode`.
+- Commits: `8592bfc4`, `09d59113`. Exact-HEAD CI `50764357103` queued. Earlier scope-boundary CI `50763808174` remains queued. No test pass is claimed until CI reports completion.
