@@ -1596,3 +1596,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Root cause from #19021: BackgroundAlpha materialization was in an `else if` branch, so filters requesting both BackgroundImage and BackgroundAlpha only received the image input. The existing repeated-lookup regression therefore produced transparent output.
 - Fixed by making alpha preparation independent; the two inputs now derive from the same backdrop frame. Commit `2b9e454287b4a118222b405598cafe6f0e3224af`.
 - Next gate is exact-head CI for this commit. If the focused test passes, continue separately with parent snapshot publication/retry and nested feImage/Pattern cache ownership; keep tests grouped in `background_test.go`.
+
+
+## L2614 — Filtered nested SVG clip:auto parity follow-up (2026-12-21)
+
+- After #19022 completes, remove the remaining clip:auto viewport clipping condition from filter.go. Align filter rendering with ordinary nested-SVG overflow behavior.
+- Update the existing post-filter clipping test to use overflow hidden, and add a filter-specific regression for clip:auto plus overflow visible in filter_test.go. Keep tests grouped; no new test file.
+- Current status: identified, not implemented; waiting for the exact-head Background dual-input CI run.
