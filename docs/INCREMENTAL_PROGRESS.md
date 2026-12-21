@@ -2712,3 +2712,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - #19011 also reports `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping` mismatches across all three alignments. Unlike the meet sample, this is not yet classified as an oracle defect: the slice transform, nested SVG viewport clipping, and source rasterization need stage-by-stage diagnosis before changing either code or expectations.
 - Test correction commit `9f23196b1fe1058ada4255d278a00a06cffff733`; exact-head Run #19014 pending. #19013 was cancelled by the newer pending run.
 - Status: fractional clip and meet test-oracle corrections committed but unverified; slice rendering remains an open implementation/conformance candidate. Global SVG coverage remains unquantified.
+
+## 2026-12-21 — feImage referenced-SVG alignment defect fixed (CI pending)
+
+- Analyzed #19011 pixel mismatches: referenced SVG root's own `preserveAspectRatio` survived the feImage viewport clone and overrode the `feImage` primitive's alignment/slice request.
+- Fixed the production clone in `filter.go` to copy the host feImage's `preserveAspectRatio`, or clear the referenced root attribute when the host omits it.
+- Commit `06eb7f913cd9e420a1b3ff3b9653d5b39468ea8f`; Run #19015 pending. No test pass claimed until exact-head CI completes.
+- Next: inspect #19015; if feImage alignment passes, move to the next persistent CI failure cluster and maintain grouped tests.
