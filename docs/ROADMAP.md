@@ -1323,3 +1323,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Repair commit: `c04fa0738a5ac7b202fd8c5682cc94e1eba04308`.
 - **Plan status:** L2540 duplicate declaration/import corrections — committed; latest run exposed this additional test-fixture API compile error. L2542 alpha fixture API issue — source correction committed (100%), exact-head Test/Vet validation pending. Fractional edge test matrix — authored; runtime validation pending. Overall SVG conformance remains OPEN.
 - **Next:** inspect the new exact-HEAD Actions run. If compilation succeeds, check numerical assertions; otherwise repair the next concrete diagnostic. Continue with the next Filter Effects clause in parallel, without treating failed CI as a stop condition.
+
+
+## L2544 — Convolution sampler invalid-coordinate and empty-source regression coverage (2026-12-21)
+
+- Added a focused table-driven test in the existing `filter_convolve_edge_test.go` module test file. It verifies NaN, positive/negative infinity, coordinates outside the safe integer conversion range, and empty source bounds all return transparent zero samples without panicking.
+- No production behavior changed; the test locks down the sampler's existing finite/range/empty-bounds guards. No new test file created.
+- Commit: `0cae99f4190b40ce652ff8ad4d85c06116dfa0ab`.
+- **Plan status:** invalid-coordinate regression authored and committed; exact-head Test/Vet validation pending. Previous Run #18892 was still executing its Test step at the time of this incremental commit, so it cannot validate this new head. New exact-head CI run is required. SVG-wide conformance remains OPEN.
+- **Next:** inspect the exact-head workflow; fix concrete failures, then continue auditing Filter Effects primitive-region and color/alpha semantics.
