@@ -520,3 +520,10 @@
 - Test commit: `fd1b9abe9059523f1a9c90e0b9dbf34961c4f5d5` (the immediately preceding test commit `3df31be9ddf2afadc2bcaa14cec3f4c001e71f32` was amended by the version-independent loop capture).
 - Status: regression authored/committed; exact-HEAD Go Test and Vet pending; CI pending; independent renderer comparison pending; full SVG conformance acceptance remains open.
 - Next: continue checking filter primitive-local scratch ownership and error exits against invocation-level ownership, then expand spec-derived coverage.
+## L2567 — Guard primitive-local auxiliary allocation ownership (2026-12-21)
+
+- Audit found `allocateFilterPrimitiveAuxiliarySurface` dereferenced a nil release-stack pointer after successfully reserving a surface, which could panic and strand the pixel reservation.
+- Added early validation for nil budget and nil release-stack arguments before allocation; added a focused regression asserting both invalid cases return errors without allocating or registering a release callback.
+- Production fix: `715f9d2fcd7b21a10c765d6c9b953a7145fcedc6`; regression: `75dc4a2e8c3717583d7e239648778de26d609bc8`.
+- Status: code and regression committed; exact-HEAD Go Test/Vet pending; CI pending; SVG filter conformance remains open.
+- Next: inspect every primitive path that manually releases its output and then returns an error, verifying idempotence and cleanup of all auxiliary resources.
