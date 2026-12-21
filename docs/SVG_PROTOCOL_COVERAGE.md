@@ -16709,3 +16709,10 @@ Existing consolidated `filter_test.go` cases cover BackgroundAlpha-only filterRe
 - CI #18817 for `e0829dbd`: full tests failed (3,084 failure records); Vet passed. Reported failures span Background/Pattern/feImage, ClipPath, CSS, geometry, and Use/viewport. The corrected blend expected-value assertions were not reported as failures, although the composed-affine Background test still has an outside-region mismatch. This run is failure evidence, not protocol acceptance.
 - Corrected `seedCurrentBackgroundScope` to honor the nearest ancestor `enable-background:new` as a hard boundary: unavailable or uninitialized nearest frames block lookup through to older ancestor surfaces. Added grouped regression coverage in `background_test.go` for both states.
 - Exact-HEAD CI for the source/test follow-up is queued as `50763808174`. Background Inputs C5 and the overall SVG protocol acceptance remain open; no coverage percentage is advanced.
+
+
+## 2026-12-21 — Filter primitive required secondary inputs
+
+- Filter preflight now rejects missing `in2` on `feBlend`, `feComposite`, and `feDisplacementMap`, including when the target/filter region is empty. This closes a protocol-validation gap where dependency planning previously supplied SourceGraphic for an absent secondary input.
+- Grouped `filter_test.go` coverage includes missing `in2` for all three primitive families. Corrected a mistaken invalid-mode fixture: `overlay` is a supported blend mode; use an actually invalid token instead.
+- Exact-HEAD CI run `50764357103` is queued. Feature validation remains pending; no SVG coverage percentage or completion status is advanced.
