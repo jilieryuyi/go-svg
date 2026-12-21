@@ -5057,7 +5057,10 @@ func parseFilterAlphaValue(raw string, fallback float64) (float64, error) {
 	raw = trimSVGWhitespace(raw)
 	if raw == "" { return fallback, nil }
 	if strings.HasSuffix(raw, "%") {
-		payload := trimSVGWhitespace(strings.TrimSuffix(raw, "%"))
+		// CSS percentage tokens do not permit whitespace between the
+		// numeric component and the percent sign. Outer SVG whitespace
+		// has already been removed from raw above.
+		payload := strings.TrimSuffix(raw, "%")
 		value, end, err := parseSVGNumberAt(payload, 0)
 		if err != nil || end != len(payload) || math.IsNaN(value) || math.IsInf(value, 0) {
 			return 0, fmt.Errorf("invalid SVG filter alpha %q", raw)
