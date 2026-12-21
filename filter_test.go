@@ -48093,6 +48093,34 @@ func TestSVGFilterInvocationMaterializeDeviceInputRejectsMismatchedAndClosed(t *
 // L1958: SourceGraphic is rendered in device space, then published in the
 // invocation raster; SourceAlpha must be derived from that materialized image.
 
+func TestSVGFilterInvocationLookupRejectsUnavailableBuiltInSourceInputs(t *testing.T) {
+	bounds := image.Rect(2, 4, 5, 7)
+	context, err := newSVGFilterRasterExecutionContext(bounds, bounds, 3, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	invocation, err := newSVGFilterRasterInvocation(context, nil, &temporarySurfaceBudget{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer invocation.Close()
+
+	if got, err := invocation.lookup("SourceGraphic"); err == nil || got != nil {
+		t.Fatalf("SourceGraphic before initialization = %p, %v; want unavailable-input error", got, err)
+	}
+	if got, err := invocation.lookup("SourceAlpha"); err == nil || got != nil {
+		t.Fatalf("SourceAlpha before initialization = %p, %v; want unavailable-input error", got, err)
+	}
+
+	if _, err := invocation.allocateSource(); err != nil {
+		t.Fatal(err)
+	}
+	invocation.releaseSourceGraphic()
+	if got, err := invocation.lookup("SourceGraphic"); err == nil || got != nil {
+		t.Fatalf("SourceGraphic after release = %p, %v; want unavailable-input error", got, err)
+	}
+}
+
 func TestSVGFilterInvocationReleasesSourceGraphicAfterLastUse(t *testing.T) {
 	bounds := image.Rect(3, 5, 7, 9)
 	context, err := newSVGFilterRasterExecutionContext(bounds, bounds, 4, 4)
