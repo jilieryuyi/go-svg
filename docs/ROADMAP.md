@@ -596,3 +596,12 @@
 - Implementation commits: `2356d6981e06a16cacdf1d94d6a3048f30272bea` (`transform.go`), `31a7eed4d04682175c7981513e4da114fc0fcc07` (`engine.go`).
 - Status: implementation **committed**; targeted tests **not yet run locally**; new exact-SHA CI **pending**. This repair does not resolve the separate `<symbol>` / `<use>` and Pattern context-paint failure clusters seen in #18792.
 - Next: inspect CI for both implementation commits; continue with the common `<symbol>` / `<use>` dispatch path (including direct Symbol non-renderability, xlink href namespace resolution, nested viewport clipping) and Pattern contextual paint isolation. Keep the full SVG protocol acceptance open.
+
+
+## L2576 — Prevent direct rendering of reusable symbol templates (2026-12-21)
+
+- The #18792 test log showed `TestSymbolIsNotPaintedOutsideUse` failing with `unsupported SVG element: symbol`. `renderNodeContent` intentionally has no direct-paint implementation for `symbol`, but the top-level dispatcher reached its unsupported-element default instead of treating a symbol as a non-rendered template.
+- Added an early SVG-namespace guard in `renderNode`: a direct `symbol` returns without painting or traversing descendants. Referenced symbols remain renderable because the `<use>` branch clones the target and promotes that instance to an `svg` viewport before calling `renderNode`.
+- Implementation commit: `317ace863d3137acba29fc01b0f0066a907fde5a`.
+- Validation: existing `TestSymbolIsNotPaintedOutsideUse` is the regression; no extra test file was created. CI for this commit is pending; no local test execution claimed.
+- Remaining #18792 failures to address separately: `<use>` overflow/viewport clipping, alternate-prefix `xlink:href` resolution, nested `context-stroke` rebasing, and unrelated BackgroundAlpha/Pattern cases.
