@@ -61291,3 +61291,31 @@ func TestFilterPrimitiveInputRegionInputIndependentPrimitivesUseFilterRegion(t *
 		})
 	}
 }
+
+// L2560: a standard input in a multi-input primitive widens the default
+// primitive subregion to the Filter region at render time, even when the
+// other operand is a much narrower named result.
+func TestSVGFilterBlendStandardInputWidensNamedInputDefaultSubregion(t *testing.T) {
+	source := `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="4">
+		<defs><filter id="blend-standard-input-region" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="10" height="4" primitiveUnits="userSpaceOnUse">
+			<feFlood flood-color="blue" x="4" y="1" width="2" height="2" result="narrow"/>
+			<feBlend in="narrow" in2="SourceGraphic" mode="normal"/>
+		</filter></defs>
+		<rect width="10" height="4" fill="red" filter="url(#blend-standard-input-region)"/>
+	</svg>`
+	img, err := Render([]byte(source), Options{Width: 10, Height: 4})
+	if err != nil {
+		t.Fatalf("Render mixed named/standard feBlend inputs: %v", err)
+	}
+	for _, point := range []struct{ x, y int }{{1, 2}, {8, 2}} {
+		got := img.RGBAAt(point.x, point.y)
+		if got.A < 250 || got.R < 250 || got.B > 5 {
+			t.Errorf("standard SourceGraphic contribution at (%d,%d) = %#v, want opaque red outside narrow named input", point.x, point.y, got)
+		}
+	}
+	center := img.RGBAAt(4, 2)
+	if center.A < 250 || center.B < 250 {
+		t.Errorf("named-result contribution at (4,2) = %#v, want opaque blue where narrow input exists", center)
+	}
+}
