@@ -1810,3 +1810,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Updated the existing `filter_test.go` test group. The fatal cases now cover invalid offsets/deviation only; added a grouped render-level success matrix for `flood-opacity="1.5"`, invalid `flood-color`, and invalid inline flood declarations on `feDropShadow`.
 - Commit: `ffee28858afd15f05346ba24ddd4a7f424909182`. No new test file and no production code change.
 - Validation: commit has been pushed to main; exact-head Actions result is pending. This is a test expectation correction, not a claim that Filter Effects or SVG protocol coverage is accepted.
+
+
+## 2026-12-21 — feTurbulence octave-count clamp
+
+- W3C Filter Effects Level 1 §9.21 says `numOctaves` is an integer, initial 1, negative unsupported, and allows UAs to clamp the specified count to 9 for 8-bit-per-channel output. Previous test incorrectly classified 9 as invalid even though the parser accepted it.
+- Changed `parseTurbulence`: reject non-integer/zero/negative/empty; clamp any positive integer above 9 to 9. Use `math/big.Int` to safely accept arbitrarily large decimal integer values without `int` overflow.
+- Extended existing `filter_test.go` turbulence tests with explicit 9 and a decimal integer beyond int64; retained zero in invalid cases. Removed duplicate zero case. No new test file.
+- Commits: `a40a88ec61dcb6cb2c8c14b0acd0f38758d6dae9`, `0f1832df3b2ef618348f071de83b43c5afa4328d`, `18498a03842e3ddc0d1e8b97b12cf2bdf6e3a924`.
+- Validation: no local Go execution in this session; exact latest-source CI result must be checked before marking this slice accepted. Remaining turbulence work includes stitch tile periodicity, seed algorithm reference vectors, high-frequency coordinate safety, filterRes mapping, and linearRGB output.
