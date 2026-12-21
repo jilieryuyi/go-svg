@@ -17143,3 +17143,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The Stitch inherited tile is now derived from the exact float primitive input region, transformed by all four corners into primitive space, and passed as float bounds to frequency and wrap-period calculation.
 - CI revealed and the current head fixes a duplicate package-level helper declaration that prevented compilation. Exact-head Actions is pending; no passing result is claimed.
 - Rendered end-to-end cases across filterRes, fractional offsets, rotation, reflection, and shear remain outstanding. No protocol coverage percentage increase is recorded yet.
+
+
+## Execution checkpoint — UTF-8 quoted-greater-than fixture alignment (2026-12-22)
+
+- Review found the UTF-8 chunked XML test asserted the decoded value of data-gt='a>b&#68;' while its source fixture omitted that attribute. The corresponding UTF-16 fixture already included it.
+- Added the missing attribute to the existing xml_test.go UTF-8 fixture; retained the assertion and all chunk sizes. No new test file and no production-code change.
+- Test commit: ec15149898351296173db2da28cc5a9945a03b7b. Development-plan tracking commit: f8e069724397b68326487be392a2cee4872e0e60.
+- This is test-fixture consistency repair only. Exact-head focused/full tests, vet, CI and SVG/XML conformance remain pending; no coverage percentage is increased.
