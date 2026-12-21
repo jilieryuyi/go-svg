@@ -330,3 +330,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - No production change; the new regression is awaiting exact-head CI.
 - Commit: `e306d3df63e14b8d8dffa769825e372ec3db3d56`.
 - Status: identity filterRes equivalence test committed; broader non-identity resampling conformance remains open.
+
+
+## feTurbulence anisotropic filterRes stitched output reference — 2026-12-21
+
+- Added `TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedReference` to the existing `filter_test.go`. It exercises a 24×18 device-space filter region with a 48×9 intermediate raster (2× horizontal and 0.5× vertical density), four-octave `fractalNoise`, and `stitchTiles="stitch"`.
+- The expected intermediate raster is generated from the independent W3C reference noise/table and stitched-frequency, lattice-wrap, and octave recurrence helpers. It is then mapped back to device pixels and compared byte-for-byte with public `Render` output.
+- The final bilinear raster-to-device sampler is shared with production; the turbulence field and stitched octave values are independently calculated. This isolates the turbulence/filterRes mapping from a duplicate resampler implementation.
+- No production change. Test commits: `84c8385986cb6c653ffcfa0f1d3761a34388f450`, `b0779269701f471dea8eaa3cc84ecdf004d98f98`.
+- Status: anisotropic stitched reference regression committed; exact-head CI pending. Additional fractional-origin and non-identity scale ratios remain to be assessed.
