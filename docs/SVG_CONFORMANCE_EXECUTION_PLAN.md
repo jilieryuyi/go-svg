@@ -997,3 +997,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commit: `8da938f`. Expected values are not accepted as validated until exact-head CI passes.
 - **Status:** diagnostic coverage expanded; CI pending; affine end-to-end 164-vs-192 discrepancy remains open.
 - **Next:** inspect exact-head Test/Vet. Use the first failing stage assertion to identify the incorrect mapping, then fix production code with a narrowly scoped regression.
+
+
+## L2627 — Assert leading and interior device samples at BackgroundAlpha edge (2026-12-21)
+
+- Added final device-space leading-edge assertions to the existing sharp-step test: 16 (8×8) and 8 (13×11), alongside the interior samples 239 and 248, intermediate raster samples, and transparent outside-region checks.
+- The fixture now checks the shape of the restored edge instead of only one point. It remains a single consolidated test in `background_test.go`.
+- Commit: `ad58967`. These are analytically derived expectations, not accepted until the exact HEAD's Test job runs successfully.
+- **Status:** test authored; exact-head validation pending. Background affine mismatch remains open.
+- **Next:** observe the latest run and use the first mismatching stage/pixel to guide a minimal implementation correction. Keep unrelated Filter Effects/ClipPath work moving while CI queues.
