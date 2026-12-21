@@ -4029,7 +4029,15 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 	// kernel and its divisor by the largest coefficient magnitude. This
 	// preserves every convolution ratio while keeping the accumulation finite.
 	_, divisorSpecified := node.attrs["divisor"]
-	if !divisorSpecified && !finiteMatrixValue(sum) {
+	divisorNeedsDefault := !divisorSpecified
+	if divisorSpecified && version != SVGVersion11 {
+		explicitDivisor, parseErr := parseConvolveMatrixNumberAttribute(node, "divisor", sum)
+		if parseErr != nil {
+			return nil, 0, 0, 0, 0, 0, 0, "", false, parseErr
+		}
+		divisorNeedsDefault = explicitDivisor == 0
+	}
+	if divisorNeedsDefault && !finiteMatrixValue(sum) {
 		scale := 0.0
 		for _, value := range kernel {
 			scale = math.Max(scale, math.Abs(value))
