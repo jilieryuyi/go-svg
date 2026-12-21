@@ -1493,20 +1493,34 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		clone.attrs["style"]="clip:none;overflow:visible"
 	}
 	if needsSource {
-		// renderNode still operates in device coordinates. Render SourceGraphic
-		// into a bounded device-space scratch surface, then materialize it once
-		// into the invocation raster. SourceAlpha is derived later from this
-		// rasterized source by invocation.lookup.
-		sourceDevice, releaseSourceDevice, allocErr := budget.allocate(surfaceContext.deviceBounds)
-		if allocErr != nil { return allocErr }
-		if renderErr := renderNode(sourceDevice, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+		if !hasFilterRes {
+			// Without filterRes the invocation raster is the device-space
+			// destination itself. Render SourceGraphic directly into its owned
+			// source surface instead of allocating a device scratch and then
+			// copying it into a second, identical-sized surface. Besides avoiding
+			// redundant work, this keeps the temporary-pixel peak to the actual
+			// live filter inputs and outputs.
+			source, allocErr := invocation.allocateSource()
+			if allocErr != nil { return allocErr }
+			if renderErr := renderNode(source, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+				return renderErr
+			}
+			clipFilterSurface(source, region)
+		} else {
+			// With filterRes, renderNode still operates in device coordinates.
+			// Render into a bounded device-space scratch surface, then
+			// materialize it once into the invocation raster.
+			sourceDevice, releaseSourceDevice, allocErr := budget.allocate(surfaceContext.deviceBounds)
+			if allocErr != nil { return allocErr }
+			if renderErr := renderNode(sourceDevice, &clone, parent, m, gradients, patterns, ids, useStack, clipStack, budget); renderErr != nil {
+				releaseSourceDevice()
+				return renderErr
+			}
+			clipFilterSurface(sourceDevice, region)
+			_, err = invocation.setSourceDeviceInput(sourceDevice)
 			releaseSourceDevice()
-			return renderErr
+			if err != nil { return err }
 		}
-		clipFilterSurface(sourceDevice, region)
-		_, err = invocation.setSourceDeviceInput(sourceDevice)
-		releaseSourceDevice()
-		if err != nil { return err }
 		invocation.currentRegion = surfaceContext.deviceRectToRaster(region)
 	}
 	// The invocation now owns all persistent filter-result surfaces. Auxiliary
