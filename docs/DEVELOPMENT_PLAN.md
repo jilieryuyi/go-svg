@@ -296,3 +296,13 @@
 - 前序 DEV-018 测试 SHA `464b43e92df674538a43d01648aa3723b400f1b7` 的 Run `50906392182` 已进入 Test 步骤，尚未结束；当前最新 main 含后续文档提交，不能将前序 SHA 的结果视为最新 HEAD 结果。
 - 复核 Run `50903700920` 的失败日志，Test 阶段包含大量 Use/嵌套 SVG/clipPath 断言失败，Vet 成功；该失败属于旧 SHA，需按模块建立可复现的失败簇，不能误归因于本轮 feTurbulence 测试。
 - CI 状态仍未通过；不得将 queued/pending/in_progress 记为验收完成。
+
+
+#### DEV-019 第二个独立采样增量（2026-12-22）
+
+- 测试提交：`cc370f4bb2b613aee7716dcb7f003c89bf12e71c`。
+- 在现有 `filter_test.go` 新增 `TestRenderTurbulenceStitchAffineSamplesAreRasterDensityInvariant`。
+- 两套不同栅格密度分别以 0.5 与 0.25 的仿射步长映射到同一 primitive-space 坐标网格；对齐采样点比较最终 RGBA，覆盖 fractional primitive tile、非零原点、双轴频率和 4 octave Stitch。
+- 与边缘 seam 测试互补：前者验证 tile 边界像素周期，新增用例验证同一 primitive 坐标不因中间栅格密度变化而改变噪声值。
+- 仍无生产代码修改；这两项是实现行为的回归证据，不等同于 SVG 规范全项验收。
+- DEV-019 测试编写：2 项 / 2 项；测试执行、全量测试、vet、精确 HEAD CI 均待验证。
