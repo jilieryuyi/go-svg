@@ -17247,3 +17247,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Loop termination fix `6193f11` triggered Run #19256, later cancelled by the subsequent golden-test commit; it has no test result to accept.
 - Latest test SHA `ce60c81e1679fb1f115b8735fccb66e73ceccd3e` maps to Run #19257 (ID `50916066689`), Pending with no jobs visible at review time.
 - Gradient loop fix and gradient/lattice golden assertions are committed. Focused/full Go tests, Vet and CI are not yet verified; wait for a run on the exact current HEAD before claiming success.
+
+
+## DEV-030 follow-up — refresh seed=17 goldens
+
+- Re-read SVG 1.1 §15.24 normative C reference: it draws exactly two values per gradient and directly normalizes the vector; it does not reject out-of-unit-circle vectors. Updated the pre-existing seed=17 lattice, gradient, and noise goldens that encoded the old rejection-sampling behavior, plus the single-pixel turbulence/fractalNoise output goldens.
+- Test commit: 57881ede3aca3e4d729c9fd2aefa410aa50506d3; plan commit: 4a1b2eb11b054356397861a560c29ffde8a9f696. Values were independently calculated from the reference PRNG/gradient/lattice/noise equations; exact Go test execution remains pending.
