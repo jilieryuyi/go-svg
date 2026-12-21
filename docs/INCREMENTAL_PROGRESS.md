@@ -2938,3 +2938,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Extended the existing `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` in `background_test.go` with explicit preconditions: `activeBackgroundFrame` must return the configured frame; the primary dependency graph must include both BackgroundImage and SourceGraphic; and `filterNeedsSourceGraphic` must request SourceGraphic. This distinguishes setup/dependency selection failures from failures deeper in filter invocation setup or primitive execution.
 - Test-only commit `4d12af2911c75063566ea4e222293862bb1b4b51` on `main`; CI #19028 (`50843781225`) is pending.
 - CI #19027 (`50842695024`, `e3a9440`) remains in progress without a fresh update. No pass/fail verdict for either newer test commit. No production code change; BackgroundImage root cause remains open.
+
+
+## L2626 — SourceGraphic isolation probe
+
+- Extended the same grouped BackgroundImage regression test with an independent render of the target subtree into a temporary probe surface, asserting the target geometry produces opaque SourceGraphic pixels before the actual filter invocation. This adds a third diagnostic boundary after active-frame selection and dependency analysis, separating target rendering from Background input resolution and primitive execution.
+- Test-only commit `63f5f0066d2f828e568abc29d21fbc3e1622c1b8` on `main`; CI #19029 (`50844217064`) is pending. #19028 (`50843781225`) is also pending and #19027 (`50842695024`) remains in progress without a verdict. No production fix claimed.
