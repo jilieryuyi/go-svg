@@ -17106,3 +17106,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Corrective design: retain a parallel floating-point region for CURRENT and named results, preserve the same input-reference resolution rules, compute partial primitive defaults from those float bounds, and convert to outward-rounded raster rectangles only for surface allocation/clipping. Pass the resolved unrounded primitive tile to feTurbulence Stitch.
 - This is an implementation audit/design checkpoint only. No source behavior changed and no protocol coverage percentage is advanced.
 - Exact-head Actions #50891975909 remains Pending without jobs; #50890473934 remains Queued. Test/Vet and independent renderer validation are still outstanding.
+
+
+## Execution checkpoint — float inverse-mapping primitive added (2026-12-22)
+
+- Added a float-space inverse mapping helper that consumes validated `floatBounds`, maps all four corners through the affine inverse, and preserves fractional coordinates.
+- Existing integer-region callers remain source-compatible through a wrapper; therefore the filterRes execution path still needs to carry the original floating subregion into this helper.
+- Regression cases were added to the existing `filter_test.go`; no new test file.
+- This is a foundational implementation increment only. No SVG clause is marked complete and no protocol coverage percentage is raised. Exact-head Test/Vet and independent renderer checks remain pending.

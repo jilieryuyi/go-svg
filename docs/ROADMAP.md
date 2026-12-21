@@ -2279,3 +2279,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Checked all 100 latest main-branch workflow runs. Run #50891975909 for source SHA `abd7b78495518131d68a85c3cc1733cccb52d8e5` remains Pending with no jobs; the preceding #50890473934 remains Queued. No main-branch run is currently in_progress.
 - The workflow already uses `cancel-in-progress: false`; therefore no evidence supports changing concurrency or treating this as a source/test failure. Keep the runner queue as an external validation blocker and continue source audit/design without repeated pushes that supersede the pending test commit.
 - **Status:** queue checked; no Test/Vet execution result.
+
+
+## L2579 — float-space primitive default-bound foundation (2026-12-22)
+
+- Added `filterPrimitiveDefaultBoundsFromFloat` in `filter.go`. It validates finite/non-empty float bounds and inverse-maps all four exact corners without first quantizing them to an `image.Rectangle`.
+- Kept `filterPrimitiveDefaultBounds(image.Rectangle, ...)` as a compatibility adapter for existing non-filterRes callers. The new float helper is the intended entry point for the upcoming invocation float-region propagation.
+- Added two grouped tests to the existing `filter_test.go`: fractional affine corner preservation and invalid/non-finite/reversed bounds rejection. No new test file.
+- **Status:** float inverse-mapping primitive 100%; invocation CURRENT/named float-state propagation 0%; end-to-end wiring 0%; CI and independent renderer validation pending.

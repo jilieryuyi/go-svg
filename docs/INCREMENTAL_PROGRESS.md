@@ -3666,3 +3666,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Next production change should introduce parallel validated floating bounds without replacing raster rectangles used by surface allocation/clipping. Propagate float bounds through invocation current/result state, resolve partial primitive defaults in float coordinates, then rasterize only for surface clipping. Stitch should consume the same unrounded resolved tile.
 - Exact-head run #50891975909 is still Pending with no jobs; #50890473934 is Queued. No tests were executed in these runs, so no pass/fail claim is made.
 - **Progress:** source trace/design 100%; float-state implementation 0%; end-to-end validation 0%; independent renderer comparison 0%.
+
+
+## L2877 — float-space inverse mapping primitive (2026-12-22)
+
+- Commit: `70f4e88f8af4844e666e59be41e0270d6bd5f33b`.
+- Implemented `filterPrimitiveDefaultBoundsFromFloat(floatBounds, matrix)` and routed the existing integer-rectangle helper through it as a compatibility adapter.
+- Added tests in existing `filter_test.go` for fractional input coordinates under affine scaling/translation and for invalid bounds (unset validity, infinity, reversed edges).
+- This isolates the geometry operation needed by filterRes, but current invocation state still supplies integer rectangles; end-to-end behavior is not fixed yet.
+- CI observation: prior exact-head run #50891975909 for `abd7b784` is now Cancelled, while #50890473934 remains Queued. Neither ran tests for `70f4e88`; no Test/Vet result is claimed.
+- **Progress:** float inverse-mapping primitive 100%; invocation float state 0%; resolver wiring 0%; exact-head Test/Vet 0%; independent renderer 0%.
