@@ -147,6 +147,8 @@
 ## L2388 — feConvolveMatrix kernelMatrix count mismatch behavior by SVG profile
 
 - Normative review found an edition-specific conformance question: SVG 1.1 §15.13 states the coefficient count must equal `orderX × orderY` but does not specify a recovery result in the cited text; Filter Effects Level 1 §9.9 explicitly says a mismatched list makes the primitive a pass-through filter.
-- Current `parseConvolveMatrix` returns a hard parse error for both too-few and too-many coefficients. The SVG 2 / Filter Effects Level 1 path therefore appears stricter than its specification; the SVG 1.1 error-handling path must be assessed separately.
-- Next: model mismatch as an explicit parser outcome, propagate pass-through semantics through validation, dependency-bound calculation, and Render, while preserving SVG 1.1 behavior only where normative text requires it. Add grouped Render tests for both profiles. Do not change this behavior until all call sites are audited.
+- Implemented on `main`: SVG 2 / Filter Effects Level 1 now treats a syntactically valid coefficient list whose count differs from `orderX × orderY` as pass-through; SVG 1.1 compatibility mode retains the prior strict parse error.
+- The mismatch is represented by a zero-dimension internal sentinel. Preflight validation skips convolution-only kernelUnitLength validation for this no-op; dependency planning requests only the output region; required-input bounds return the output rectangle; execution copies the selected primary input into the primitive's own output surface so normal subregion clipping and named-result propagation still occur.
+- Regression coverage in `filter_test.go`: too-few and too-many parser cases, SVG 2 vs SVG 1.1 parser profile, public Render identity comparison, and chained feOffset result comparison.
+- Verification remains pending: gofmt, focused tests, full tests, vet and exact-HEAD CI. The test additions have not yet been executed; no coverage percentage advanced.
 - References: https://www.w3.org/TR/SVG11/REC-SVG11-20110816.pdf#page=452 and https://www.w3.org/TR/filter-effects-1/#elementdef-feConvolveMatrix.
