@@ -966,3 +966,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `48f423ffbf5b9b657f23543d817255241a8ffbdc`. This supersedes the mutable-scope approach from `30d7f927`.
 - CI for `30d7f927` was still running at last observation; `48f423ff` workflow was queued. Do not mark either implementation validated until exact-HEAD Actions finishes.
 - Next: verify BackgroundImage/Alpha consistency, transparent-at-entry behavior, budget cleanup on early errors, nested feImage/Pattern and retries; then continue viewport isolation.
+
+
+## L2608 — Reuse filter input allocations for early backdrop capture (2026-12-21)
+
+- Refined L2607 to avoid a second full-frame copy: when the primary tree uses BackgroundImage, materialize the normal invocation-owned BackgroundImage input before SourceGraphic; for BackgroundAlpha-only graphs, materialize only the alpha raster. When both are used, BackgroundImage is captured once and BackgroundAlpha derives from that pinned raster on demand.
+- This keeps capture timing correct while preserving lazy/no-unused-alpha behavior and existing temporary-pixel accounting. Commit: `8e84dfa3bf094023c9601897b89f0ec0ac1dba3c`; unused state cleanup: `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b`.
+- CI: exact-HEAD run `50760420167` is queued at the time of this update. L2607's extra-copy version failed budget-focused tests and is superseded.
