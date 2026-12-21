@@ -796,3 +796,13 @@
 - The CI run for the L2596 SHA is still being monitored; it does not include this follow-up correction. The new correction will be validated by the workflow triggered from this commit.
 - Next: validate the five corrected tests on the exact CI SHA; then isolate the transformed nested-SVG dual-input pixel mismatch and nested Pattern/feImage transparent-gap regression.
 
+
+
+## L2598 — Apply initialized style to the retry invocation as well (2026-12-21)
+
+- Exact-SHA Run #18805 (`9ec69a85`) still failed several retry-output assertions. Reinspection of the three L2596 tests found the earlier edit had changed only the first (expected-to-fail) invocation to use `parent`; the subsequent successful retry still passed `svgStyle{}`. Therefore the previous zero-opacity diagnosis was only partially applied and could not fix the retry output. Do not mark L2596/L2597 as validated.
+- Updated all remaining `svgStyle{}` calls in `TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure`, `TestFilterBackgroundAlphaAllocationFailureReleasesEarlierSourceAlpha`, and `TestFilterSourceAlphaAllocationFailureReleasesEarlierBackgroundAlpha` to use the already initialized `parent` style. All five affected tests now consistently use the same parent style on both failure and retry invocations.
+- Run #18805 did not list the Morphology-based `TestBackgroundAlphaSnapshotIsReleasedAndRefreshedAfterFilterFailure` among failures at the initial allocation assertion; its reported failure was the retry alpha assertion. This supports that the revised late-allocation fixture is reaching the intended failure point, but the full test still failed due to the retry style omission.
+- New test commit: `3f623a66`. Its exact-SHA CI is pending. Run #18806 and #18807 are also still in progress at the latest poll; no passing status inferred.
+- Next: validate the retry-style correction; then investigate the independent nested affine BackgroundImage/BackgroundAlpha sampling mismatch and nested feImage/Pattern transparent-gap corruption. Keep those as separate production workstreams.
+
