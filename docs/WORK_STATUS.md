@@ -1863,3 +1863,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Found a second clip:auto handling site in `filter.go` at the nested SVG filter compositor. It still combines `nestedSVGViewportClipsOverflow(n)` with `clip:auto`, contradicting the ordinary render path fix.
 - `filter_test.go` has an existing post-filter clipping test with overflow visible that asserts the obsolete clip:auto behavior. Planned correction: preserve that test's post-filter clipping purpose using overflow hidden, and add a separate filtered overflow-visible regression.
 - Do not commit this code change until #19022 for Background dual-input fix commit 2b9e454 completes.
+
+
+## L2615 — Filtered clip:auto fix committed; Background dual-input diagnosis reopened (2026-12-21)
+
+- Filter path: `filter.go` no longer treats `clip:auto` as a viewport clip; only computed overflow controls nested viewport clipping. Commit `dbaac71fff36314a220993eef274dab1662076e6`.
+- Regression: existing `filter_test.go` test renamed to `TestNestedSVGClipAutoDoesNotOverrideOverflowVisibleAfterFilterEffects`; verifies visible overflow output outside nested viewport and clipping by the filter region. Commit `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`.
+- Background fix `2b9e4542` is not accepted: #19022 still failed the repeated BackgroundImage test with transparent output. Background snapshot resolution, dependency planning, and lazy input lookup need further diagnosis.
+- #19023 queued for code SHA `dbaac71fff36314a220993eef274dab1662076e6`; #19024 pending for test SHA `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`. No source test result yet.
