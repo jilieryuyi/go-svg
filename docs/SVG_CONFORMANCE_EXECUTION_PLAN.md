@@ -709,3 +709,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added grouped render-level regression cases for `feOffset/@dx`, `feComposite/@k1`, and `feComponentTransfer/feFuncR/@slope` with NBSP/EM SPACE.
 - **Status:** implementation and regression tests committed; exact-HEAD CI pending.
 - **Next:** check the CI run, then audit number-list parsers (matrix values, transfer tables, blur deviations, and turbulence frequencies) for the same grammar boundary, preserving their distinct list-separator rules.
+
+
+## L2596 — Filter number-list grammar audit (2026-12-21)
+
+- Audited the dedicated parsers for `feColorMatrix/@values`, `feComponentTransfer/feFunc*/@tableValues`, `feGaussianBlur/@stdDeviation`, and `feTurbulence/@baseFrequency`.
+- These parsers already use the SVG-specific whitespace scanner and comma-wsp / sign-adjacency rules; no broad Unicode trimming was found in their core list parsing paths, so implementation was left unchanged.
+- Added grouped render-level regression cases to protect those parser boundaries against NBSP and EM SPACE acceptance.
+- **Status:** parser audit and regression tests committed; exact-HEAD CI pending.
+- **Next:** review `feConvolveMatrix/@order`, `kernelMatrix`, `targetX/targetY`, and `kernelUnitLength` as a related numeric-list family; then inspect lighting and turbulence enum/value defaults against the applicable SVG editions.
