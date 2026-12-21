@@ -2223,3 +2223,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added a 2× filterRes regression for omitted versus explicit normalized feTurbulence primitive tile bounds, with matching objectBoundingBox units and fractional target geometry.
 - Commit: `ddb2761841cc77abee65caa0983e0ab01d4d1d6d`.
 - Status: awaiting CI; float pre-raster subregion preservation and affine filterRes support remain open.
+
+## L2572 — filterRes and partial primitive-subregion inheritance matrix (2026-12-22)
+
+- Extended the objectBoundingBox turbulence filterRes regression to cover uniform 2×, nonuniform 1.5×/2.5×, nonuniform 2.5×/1.5×, and omitted y/width attributes.
+- Commit: `ee8ce551d7fa5d0b1cba1a62d2839c9f94cb89e6`.
+- Status: test coverage expanded; awaiting CI. Float subregion propagation and affine filterRes remain incomplete.
