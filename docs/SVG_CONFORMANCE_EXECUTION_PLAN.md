@@ -1605,3 +1605,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Extended the existing table-driven `TestSplitDashRunsRejectsNonFiniteInputs` in `stroke_test.go` with negative infinity. Positive infinity and NaN were already covered. Tests remain grouped in the existing stroke test file.
 - Source fix: `2cf92acd48b5fde6617e964089e65a7154f2ba12`; negative-infinity regression: `5e24da95b72232ecb97a10002f6e31a38e952685`.
 - **Status:** source complete; positive/negative infinity regression authored; exact-SHA execution pending. This narrow validation defect is not evidence that the wider Stroke/P5 milestone is accepted.
+
+## Follow-up checkpoint — zero-length dash event semantics (2026-12-22)
+
+- Audited the existing zero-entry dash splitter against the stroke construction algorithm: zero-length dash intervals are meaningful cap events, while zero-length gaps must not create painted runs. SVG 2 §13.5.7 explicitly models each dash as an interval with start/end caps; its examples include `stroke-dasharray="0 20"` with round caps to produce dots. See https://www.w3.org/TR/SVG/single-page.html#painting-stroke-shape.
+- The previous `TestSplitDashRunsSkipsZeroLengthPatternEntries` incorrectly expected every zero-valued entry to disappear. Replaced it in the same `stroke_test.go` module with a three-event oracle: zero dash at the origin, the positive interval, and the zero dash after the trailing zero gap. Cap style is applied downstream by the stroke painter.
+- This is a test expectation correction based on the dash-interval/cap model, not a production code change. SVG 2 clarification is tracked separately from the SVG 1.1 conformance baseline; exact SVG 1.1 acceptance still requires its own clause-level review.
+- Commit: `895f580a4712e222e68919a1b3cbadff8df3d99e`. Execution remains pending; do not mark the regression as passed until exact-SHA Actions completes.
