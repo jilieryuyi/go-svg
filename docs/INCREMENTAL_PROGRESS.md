@@ -3356,3 +3356,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `1af1b0077e6b3d5a9c89de248d12996dd21dcfd6`; exact-head Actions: Run #19077 queued/pending.
 - Runtime Test/Vet and independent renderer remain unverified; no conformance percentage advanced.
 - Next: non-uniform target transforms and fractional transformed Filter Region edges, with exact-head CI follow-up.
+
+## L2553 — objectBoundingBox partial defaults under anisotropic affine mapping (2026-12-22)
+
+- Added grouped regression `TestSVGFilterObjectBoundingBoxPartialDefaultsUnderAnisotropicTransform` in existing `filter_test.go`.
+- Exercises non-origin target bounds, independent X/Y scaling and translation, non-origin Filter Region clipping, inverse mapping of clipped input defaults, and per-component explicit overrides.
+- Test commit: `5a6cee9d4d9b8033e0f933572a5f28206ea0e545`; Actions lookup returned no run, so Test/Vet remain unverified.
+- No conformance percentage advanced; independent renderer comparison remains open.
+- Next: fractional transformed Filter Region edges under rotation/skew, outward raster rounding, and exact-head CI diagnosis.
