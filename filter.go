@@ -2141,11 +2141,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget,
 				)
 				if transformErr != nil { return transformErr }
-				cfg.hasPrimitiveTile = exactTile
 				if !exactTile {
-					cfg.tile, transformErr = svgFilterTurbulencePrimitiveTile(cfg.sampleTransform, primitiveRegion)
+					cfg.primitiveTile, transformErr = svgFilterTurbulencePrimitiveTileBounds(cfg.sampleTransform, primitiveRegion)
 					if transformErr != nil { return transformErr }
 				}
+				cfg.hasPrimitiveTile = true
 			}
 			if !svgFilterTurbulenceSampleCoordinatesFit(cfg, invocation.context.rasterBounds()) {
 				return fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe transformed coordinate range")
@@ -3769,6 +3769,38 @@ func svgFilterTurbulenceDeclaredPrimitiveTile(primitive *svgNode) (image.Rectang
 		return image.Rectangle{}, false, nil
 	}
 	return tile, true, nil
+}
+
+
+ 
+// svgFilterTurbulencePrimitiveTileBounds maps the raster primitive subregion
+// back into primitive coordinates without rounding its affine-transformed
+// corners to integer pixels. This preserves fractional tile periods for
+// implicit and percentage-based primitive regions.
+func svgFilterTurbulencePrimitiveTileBounds(rasterToPrimitive matrix, rasterTile image.Rectangle) (turbulenceTileBounds, error) {
+	if rasterTile.Empty() || !rasterToPrimitive.finite() {
+		return turbulenceTileBounds{}, fmt.Errorf("invalid SVG feTurbulence stitch tile")
+	}
+	corners := [][2]float64{
+		{float64(rasterTile.Min.X), float64(rasterTile.Min.Y)},
+		{float64(rasterTile.Max.X), float64(rasterTile.Min.Y)},
+		{float64(rasterTile.Min.X), float64(rasterTile.Max.Y)},
+		{float64(rasterTile.Max.X), float64(rasterTile.Max.Y)},
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, corner := range corners {
+		x, y := rasterToPrimitive.point(corner[0], corner[1])
+		if !finiteMatrixValue(x) || !finiteMatrixValue(y) {
+			return turbulenceTileBounds{}, fmt.Errorf("%w: invalid feTurbulence stitch tile transform", ErrUnsupportedTransform)
+		}
+		minX, maxX = math.Min(minX, x), math.Max(maxX, x)
+		minY, maxY = math.Min(minY, y), math.Max(maxY, y)
+	}
+	if maxX <= minX || maxY <= minY {
+		return turbulenceTileBounds{}, fmt.Errorf("empty SVG feTurbulence primitive stitch tile")
+	}
+	return turbulenceTileBounds{minX: minX, minY: minY, maxX: maxX, maxY: maxY}, nil
 }
 
 func svgFilterTurbulencePrimitiveTile(rasterToPrimitive matrix, rasterTile image.Rectangle) (image.Rectangle, error) {
