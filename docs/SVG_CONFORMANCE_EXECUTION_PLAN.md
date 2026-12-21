@@ -451,3 +451,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - No production change or new test file was needed; this checkpoint adds a regression for the scale-invariance contract already implemented by max-absolute-weight normalization.
 - **Status:** test committed; focused/full Go tests, vet, race, and exact-HEAD CI remain unverified. Keep this numeric boundary item open until actual execution evidence is available.
 - **Next:** continue the Filter Effects matrix beyond convolution rather than expanding isolated numeric tests indefinitely; prioritize primitive-specific parsing, defaults, input requirements, subregions, color interpolation, and rendering behavior.
+
+
+## L2567 — Stabilize extreme finite feColorMatrix coefficient cancellation (2026-12-21)
+
+- Audited `applyColorMatrixInColorSpace` and found that its direct left-to-right five-term dot product could overflow an intermediate sum even when the mathematical row result is finite. For example, large positive and negative finite coefficients can produce `+Inf + (-Inf) = NaN` before the final bounded output is calculated.
+- Added `applyColorMatrixRow`: ordinary coefficients retain the direct fast path; very large finite coefficients are scaled and accumulated with Neumaier compensation, then rescaled. The output channel clamp remains in the existing caller.
+- Added `TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellation` to the consolidated `filter_test.go`. The regression uses a white opaque pixel and a row whose large terms cancel to a finite 0.5 result; expected output red is 128 rather than the NaN-to-zero result from the old path.
+- **Status:** production fix and regression committed. Focused/full Go tests, vet, race, and exact-HEAD CI remain unverified; do not mark this numerical slice validated until execution evidence arrives.
+- **Next:** extend the Filter Effects primitive matrix to other numeric operations with multi-term accumulation (especially arithmetic compositing), then return to remaining SVG 2 and SVG 1.1 conformance gaps.
