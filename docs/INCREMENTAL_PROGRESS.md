@@ -2466,3 +2466,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI #18984 on `d74609f`: Vet passed, Test was cancelled while in progress; therefore the suite is not verified. #18985 was cancelled after the corrected follow-up push; #18986 on `1aeb15e` is queued.
 - Inspected the historical #18980 log and recorded concrete Background failures: transformed nested BackgroundAlpha/BackgroundImage under filterRes, nested feImage transparent Pattern gaps, multilevel backdrop scope isolation, and temporary-surface budget rollback tests.
 - **Status:** failure signatures captured; no Background root cause or fix claimed. Continue investigation while exact-head CI is queued.
+
+
+## L2592 — Trace composed-affine BackgroundAlpha filterRes pipeline (2026-12-21)
+
+- Historical #18980 logs identify the 164-vs-192 failure in TestComposedAffineNestedSVGRegionScopesBackgroundAlpha, plus region leakage in the paired BackgroundImage/BackgroundAlpha case and BackgroundImage color errors.
+- Current implementation trace: pinned backdrop -> makeBackgroundAlphaRasterSurface bilinear alpha sampling -> filter primitive graph -> resampleFilterSurfaceToDevice output sampling. The alpha helper uses the same bilinear channel sampling model as the shared raster sampler; no evidence supports changing it or weakening pixel expectations.
+- **Status:** root cause not yet proven; likely interaction between composed-affine filter-region mapping and filterRes output sampling. CI #18986 is still queued; no exact-head pass claimed.
+- **Next:** trace region creation and raster-to-device composite call sites; isolate the input, primitive, and output alpha values in one consolidated regression within background_test.go.
