@@ -48156,6 +48156,10 @@ func TestSVGFilterInvocationReleasesSourceGraphicAfterLastUse(t *testing.T) {
 		invocation.Close()
 		t.Fatal("SourceGraphic was reinitialized after release")
 	}
+	if _, err := invocation.allocateSource(); err == nil {
+		invocation.Close()
+		t.Fatal("SourceGraphic storage was reallocated after release")
+	}
 	if got, err := invocation.lookup("SourceAlpha"); err != nil || got != alpha {
 		invocation.Close()
 		t.Fatalf("SourceAlpha changed after rejected SourceGraphic reinitialization = %p, %v; want %p", got, err, alpha)
