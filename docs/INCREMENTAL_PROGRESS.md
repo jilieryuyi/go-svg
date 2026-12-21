@@ -3348,3 +3348,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI: exact test SHA Run #19075 pending/pending; workflow SHA Run #19076 queued/pending. Test/Vet remain unverified unless their steps execute and finish.
 - Status: authoring 100%; runtime Test 0%; Vet 0%; reference renderer 0%; acceptance open. No protocol coverage percentage advanced.
 - Next: objectBoundingBox primitive subregions with non-origin Filter Region clipping, partial defaults, and fractional transformed bounds; follow exact-head CI and repair concrete errors.
+
+## L2552 — objectBoundingBox partial defaults under non-origin Filter clipping (2026-12-22)
+
+- Added one grouped regression to existing `filter_test.go` for non-origin target bounds + objectBoundingBox primitive units + non-origin Filter Region clipping.
+- Exercises fractional input bounds, explicit `x`/`height`, omitted `y`/`width`, device-space clipping before inverse object-box mapping, and per-component default inheritance.
+- Test commit: `1af1b0077e6b3d5a9c89de248d12996dd21dcfd6`; exact-head Actions: Run #19077 queued/pending.
+- Runtime Test/Vet and independent renderer remain unverified; no conformance percentage advanced.
+- Next: non-uniform target transforms and fractional transformed Filter Region edges, with exact-head CI follow-up.
