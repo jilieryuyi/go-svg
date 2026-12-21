@@ -1603,3 +1603,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - After #19022 completes, remove the remaining clip:auto viewport clipping condition from filter.go. Align filter rendering with ordinary nested-SVG overflow behavior.
 - Update the existing post-filter clipping test to use overflow hidden, and add a filter-specific regression for clip:auto plus overflow visible in filter_test.go. Keep tests grouped; no new test file.
 - Current status: identified, not implemented; waiting for the exact-head Background dual-input CI run.
+
+
+## L2615 — Filtered nested SVG clip:auto correction; Background investigation
+
+- Remove the filter compositor's `clip:auto` viewport clipping behavior and align with computed overflow semantics: complete in `dbaac71fff36314a220993eef274dab1662076e6`.
+- Update the existing filter test to assert overflow-visible output remains visible outside the nested viewport: complete in `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`.
+- Exact-head CI #19023/#19024 pending.
+- Reopen Background dual-input defect: #19022 still failed the repeated BackgroundImage test with transparent output despite independent BackgroundAlpha materialization. Trace dependency plan, active background frame, and input lookup before another production edit. Do not relax temporary pixel budget or rollback tests.
