@@ -43,3 +43,12 @@
 - Validation: Run #18692 (`50705381288`) was pending for the first test commit when checked; the cleanup commit is newer, so its exact-HEAD Test/Vet result is still pending. Do not count a queued, pending, or cancelled run as a pass.
 - Plan status: P0 exact-HEAD CI validation — in progress; P1 BackgroundAlpha direct raster mapping — targeted test authored, runtime validation pending; P2 Filter Effects semantic audit — in progress; global SVG protocol acceptance remains open, no percentage claimed.
 - Next: obtain CI for `8d8e1a9`; fix any compile/test/vet issue; then add an integration-level explicit-filterRes BackgroundAlpha test through `applySVGFilter` and inspect snapshot/secondary-input ordering. Continue with nested feImage/Pattern isolation and independent renderer comparisons.
+
+
+## L2516 — BackgroundAlpha filterRes integration regression (2026-12-21)
+
+- Added `TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap` to the existing `filter_test.go`; no new test file. The test runs the full SVG `Render`/filter-graph path with `filterRes="4 3"`, a scoped `enable-background="new"` backdrop, and `BackgroundAlpha` as a primitive input, then compares against an equivalent half-alpha height-map fixture.
+- Commit: `9412f83d9aed945f7e9aef6696e682064d349e70`.
+- This extends the direct raster helper regression from L2515 to scope capture, invocation rasterization, primitive input lookup, and end-to-end output equivalence. It is a regression assertion, not a confirmed pass: no exact-HEAD CI result is available yet.
+- Current acceptance: P1 direct BackgroundAlpha resampling test authored; P1 filterRes integration test authored; both runtime validation pending. No production fix or protocol coverage credit claimed.
+- Next: validate exact HEAD in CI; if the equivalence test fails, inspect the first differing pixel and trace scope clipping versus filterRes sampling. Then cover BackgroundImage/BackgroundAlpha shared-snapshot ordering under nested feImage and Pattern scopes.
