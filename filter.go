@@ -2564,6 +2564,48 @@ func svgFilterRegion(viewport image.Rectangle, n, filter *svgNode, m matrix, ids
 // rectangle is appropriate for surface allocation, but it must not be used
 // as the final paint clip: floor/ceil expansion otherwise lets edge pixels
 // outside a fractional filter region receive partially sampled output.
+// svgFilterUserSpaceTargetMatrix maps the referencing element's current
+// user coordinate system into device space. A nested SVG has already had its
+// viewport transform composed by applySVGFilter; other targets contribute
+// their own transform here. SVG 2's supplemental use x/y translation is
+// applied after the use transform and therefore belongs to this same matrix.
+func svgFilterUserSpaceTargetMatrix(target *svgNode, parent matrix, viewportWidth, viewportHeight float64,
+	budget *temporarySurfaceBudget) (matrix, error) {
+	if target == nil {
+		return matrix{}, fmt.Errorf("SVG filter coordinate system requires a target node")
+	}
+	base := parent
+	if target.name != "svg" {
+		local, err := nodeTransform(target)
+		if err != nil {
+			return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
+		base, err = multiplyFiniteMatrices(base, local)
+		if err != nil {
+			return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
+	}
+	if target.name == "use" {
+		parentStyle := inheritedSVGStyleForNode(target.parent)
+		targetStyle := styleFor(target, parentStyle)
+		xHeight, err := svgComputedFontXHeight(targetStyle, budget)
+		if err != nil {
+			return matrix{}, err
+		}
+		targetStyle.xHeight = xHeight
+		placement, err := svgUseSupplementalTransform(target, viewportWidth, viewportHeight,
+			targetStyle.fontSize, rootComputedFontSize(target), targetStyle.xHeight)
+		if err != nil {
+			return matrix{}, err
+		}
+		base, err = multiplyFiniteMatrices(base, placement)
+		if err != nil {
+			return matrix{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
+	}
+	return base, nil
+}
+
 func svgFilterRegionWithClip(viewport image.Rectangle, n, filter *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budgets ...*temporarySurfaceBudget) (image.Rectangle, func(float64, float64) bool, error) {
 	var budget *temporarySurfaceBudget
 	if len(budgets) > 0 {
@@ -2610,35 +2652,26 @@ func svgFilterRegionWithClip(viewport image.Rectangle, n, filter *svgNode, m mat
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
 		return image.Rectangle{}, nil, nil
 	}
-	target := identity()
-	if n.name != "svg" {
-		target, err = nodeTransform(n)
-		if err != nil {
-			return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
-		}
-	}
 	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
-	base, err := multiplyFiniteMatrices(m, target)
-	if err != nil {
-		return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
-	}
-	if units == "objectBoundingBox" {
-		base, err = multiplyFiniteMatrices(base, matrix{a: width, d: height, e: bounds.minX, f: bounds.minY})
+	var base matrix
+	if units == "userSpaceOnUse" {
+		base, err = svgFilterUserSpaceTargetMatrix(n, m, viewportWidth, viewportHeight, budget)
+		if err != nil {
+			return image.Rectangle{}, nil, err
+		}
+	} else {
+		target := identity()
+		if n.name != "svg" {
+			target, err = nodeTransform(n)
+			if err != nil {
+				return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+			}
+		}
+		base, err = multiplyFiniteMatrices(m, target)
 		if err != nil {
 			return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 		}
-	} else if n.name == "use" {
-		// SVG 2 applies use x/y to the host element's user coordinate system.
-		// A userSpaceOnUse filter region therefore follows the positioned
-		// instance, just like a userSpaceOnUse clip path or mask.
-		style := inheritedSVGStyleForNode(n.parent)
-		targetStyle := styleFor(n, style)
-		placement, placementErr := svgUseSupplementalTransform(n, viewportWidth, viewportHeight,
-			targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
-		if placementErr != nil {
-			return image.Rectangle{}, nil, placementErr
-		}
-		base, err = multiplyFiniteMatrices(base, placement)
+		base, err = multiplyFiniteMatrices(base, matrix{a: width, d: height, e: bounds.minX, f: bounds.minY})
 		if err != nil {
 			return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 		}
@@ -3084,17 +3117,17 @@ func svgFilterPrimitiveRegionMode(viewport, filterRegion, defaultRegion image.Re
 	bounds, err := nodeGeometryBounds(target, ids, make(map[string]bool), budget)
 	if err != nil { return image.Rectangle{}, err }
 	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY { return image.Rectangle{}, nil }
-	targetTransform, err := nodeTransform(target)
-	if err != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
-	base, composeErr := multiplyFiniteMatrices(m, targetTransform)
-	if composeErr != nil {
-		return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
-	}
-	if units == "objectBoundingBox" {
-		base, composeErr = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
-		if composeErr != nil {
-			return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, composeErr)
-		}
+	var base matrix
+	if units == "userSpaceOnUse" {
+		base, err = svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
+		if err != nil { return image.Rectangle{}, err }
+	} else {
+		targetTransform, transformErr := nodeTransform(target)
+		if transformErr != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, transformErr) }
+		base, err = multiplyFiniteMatrices(m, targetTransform)
+		if err != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
+		base, err = multiplyFiniteMatrices(base, matrix{a: bounds.maxX-bounds.minX, d: bounds.maxY-bounds.minY, e: bounds.minX, f: bounds.minY})
+		if err != nil { return image.Rectangle{}, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err) }
 	}
 	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
 	percentWidth, percentHeight := width, height
@@ -5312,9 +5345,16 @@ func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[stri
 	units, unitsErr := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
 	if unitsErr != nil { return matrix{}, unitsErr }
 	if units == "userSpaceOnUse" {
-		// User-space primitive lengths are already expressed in the effective
-		// filter coordinate system. They do not depend on target geometry.
-		return m, nil
+		// Primitive lengths use the current user coordinate system of the
+		// referencing element. Unlike the filter region's own resolver, this
+		// matrix is also consumed by sampling and vector-valued primitives.
+		var budget *temporarySurfaceBudget
+		if len(budgets) > 0 { budget = budgets[0] }
+		viewportWidth, viewportHeight := 0.0, 0.0
+		if budget != nil {
+			viewportWidth, viewportHeight = budget.viewportWidth, budget.viewportHeight
+		}
+		return svgFilterUserSpaceTargetMatrix(target, m, viewportWidth, viewportHeight, budget)
 	}
 	if units != "objectBoundingBox" {
 		return matrix{}, fmt.Errorf("unsupported primitiveUnits %q", units)
