@@ -1722,3 +1722,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added grouped tests to the existing `filter_test.go`: translated anisotropic scale, rotation/shear, reflection, fractional raster coordinates, round-trip composition, and singular-transform rejection.
 - The helper is intentionally not wired into `feTurbulence` dispatch yet. This isolates and tests the matrix contract before changing noise sampling; stitch tile geometry remains a separate blocker.
 - **Status:** implementation and tests authored; execution pending. Do not count as passing or accepted until exact-head Test/Vet and independent render comparisons complete.
+
+
+## Execution checkpoint — turbulence affine transform guard tests (2026-12-22)
+
+- Extended the existing `filter_test.go` group with rejection tests for non-finite primitive/raster matrices and a composed viewport × target × objectBoundingBox round-trip case.
+- The added composition case verifies the helper accepts an already-composed primitive-to-device matrix without independently reapplying target or viewport transforms.
+- No new test file and no production behavior change in this slice. The helper remains unconnected to the renderer pending primitive subregion/stitch design.
+- Run #19115 for the previous implementation commit remains pending/queued; these new tests have not been executed. Exact-head CI is required before marking them passed.

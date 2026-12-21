@@ -2145,3 +2145,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added cases to existing `filter_test.go` for translated anisotropic scaling, rotation/shear, reflection, fractional raster coordinates, round-trip mapping and singular transforms. No new test file.
 - The helper is not yet connected to turbulence rendering; stitch primitive-space bounds are still unresolved.
 - **Validation:** tests authored but not executed. Exact-head CI and independent renderer parity remain pending.
+
+
+## L2846 — Turbulence affine matrix guard coverage expanded (2026-12-22)
+
+- Added grouped tests for non-finite primitive and raster transforms and for a composed viewport × target × objectBoundingBox mapping. The composed test checks the full raster → primitive → device round trip.
+- Kept all cases in existing `filter_test.go`; no new test file.
+- No renderer integration change. Run #19115 (SHA `611d6142316783bad4f767824c05928a92e3de1d`) remains pending/queued; new tests are authored but unexecuted.

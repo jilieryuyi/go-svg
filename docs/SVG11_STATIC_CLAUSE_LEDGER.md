@@ -5443,3 +5443,8 @@ The existing `convolvePrimitiveUnitMatrix` is the source of truth for primitive-
 ## L2845 — FE-TURB-AFFINE-001 sample-map helper
 
 A reusable helper now computes `inverse(primitiveToDevice) * rasterToDevice` using the renderer's normalized affine inverse and finite matrix composition. Grouped tests were added to `filter_test.go` for anisotropic scale/translation, rotation/shear, reflection, fractional raster points and singular transforms. The helper is not yet wired into turbulence execution; stitch subregion geometry, render parity and exact-head validation remain open.
+
+
+## L2846 — FE-TURB-AFFINE-001 transform guard tests
+
+Added grouped tests for non-finite primitive/raster transforms and composed viewport × target × objectBoundingBox matrices. This validates matrix inversion/composition only; SVG turbulence rendering and stitch conformance remain open. Exact-head CI pending.

@@ -16943,3 +16943,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Added a tested-in-source helper that computes `inverse(primitiveToDevice) * rasterToDevice` with the existing normalized affine inverse and finite-matrix composition utilities.
 - Grouped tests cover translation, anisotropic scale, rotation/shear, reflection, fractional sample coordinates, round-trip composition and singular rejection.
 - Not yet wired into `feTurbulence`; stitch tile periods and rendered parity remain open. Test execution and exact-head CI pending.
+
+
+### Affine turbulence helper — transform guard tests (2026-12-22)
+
+- Added non-finite matrix rejection coverage and a composed viewport/target/objectBoundingBox round-trip case to the existing filter test group.
+- These tests validate the generic matrix helper only; they do not yet prove SVG rendering conformance. Renderer integration, stitch periods, independent output comparison and CI remain open.

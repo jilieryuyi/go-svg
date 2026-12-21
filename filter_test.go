@@ -49589,6 +49589,53 @@ func TestSVGFilterTurbulenceRasterToPrimitiveRejectsSingularTransform(t *testing
 	}
 }
 
+func TestSVGFilterTurbulenceRasterToPrimitiveRejectsNonFiniteTransform(t *testing.T) {
+	tests := []struct {
+		name string
+		primitiveToDevice matrix
+		rasterToDevice matrix
+	}{
+		{
+			name: "non-finite primitive transform",
+			primitiveToDevice: matrix{a: math.NaN(), d: 1},
+			rasterToDevice: identity(),
+		},
+		{
+			name: "non-finite raster transform",
+			primitiveToDevice: identity(),
+			rasterToDevice: matrix{a: 1, d: math.Inf(1)},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := svgFilterTurbulenceRasterToPrimitive(tt.primitiveToDevice, tt.rasterToDevice); err == nil {
+				t.Fatal("expected non-finite transform to be rejected")
+			}
+		})
+	}
+}
+
+func TestSVGFilterTurbulenceRasterToPrimitiveComposedViewportAndObjectBox(t *testing.T) {
+	viewport := matrix{a: 1.25, b: 0.2, c: -0.15, d: 0.9, e: 7, f: -3}
+	target := matrix{a: 0.8, b: 0.35, c: 0.1, d: 1.1, e: 4, f: 6}
+	objectBox := matrix{a: 30, d: 18, e: 12, f: -5}
+	primitiveToDevice := viewport.mul(target).mul(objectBox)
+	rasterToDevice := matrix{a: 0.6, d: 0.75, e: -2.25, f: 9.5}
+	sample, err := svgFilterTurbulenceRasterToPrimitive(primitiveToDevice, rasterToDevice)
+	if err != nil {
+		t.Fatalf("svgFilterTurbulenceRasterToPrimitive: %v", err)
+	}
+	for _, point := range [][2]float64{{0, 0}, {0.5, 0.5}, {19.25, 8.75}, {-4.5, 12.125}} {
+		primitiveX, primitiveY := sample.point(point[0], point[1])
+		gotX, gotY := primitiveToDevice.point(primitiveX, primitiveY)
+		wantX, wantY := rasterToDevice.point(point[0], point[1])
+		if math.Abs(gotX-wantX) > 1e-8 || math.Abs(gotY-wantY) > 1e-8 {
+			t.Fatalf("composed round-trip at %v: got device (%g,%g), want (%g,%g)",
+				point, gotX, gotY, wantX, wantY)
+		}
+	}
+}
+
 func TestSVGFilterTurbulenceRasterMappingRejectsUnsafeOffset(t *testing.T) {
 	space := svgFilterRasterSpace{
 		rasterBounds: image.Rect(0, 0, 10, 10),

@@ -3628,7 +3628,7 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 	return cfg, nil
 }
 
- 
+
 // svgFilterTurbulenceRasterToPrimitive maps filter raster coordinates back
 // into the coordinate system in which feTurbulence baseFrequency is defined.
 // primitiveToDevice must use the same transform contract as primitive-region
