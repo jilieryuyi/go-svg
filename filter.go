@@ -2845,7 +2845,7 @@ func intersectFloatBounds(a, b floatBounds) floatBounds {
 
 // floatBoundsOutwardRect converts exact float geometry into a conservative
 // integer raster clip. It is intentionally the final quantization boundary.
-func floatBoundsOutwardRect(bounds floatBounds, clip image.Rectangle) image.Rectangle {
+func floatBoundsOutwardRectUnclipped(bounds floatBounds) image.Rectangle {
 	if !bounds.finite() || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
 		return image.Rectangle{}
 	}
@@ -2856,7 +2856,12 @@ func floatBoundsOutwardRect(bounds floatBounds, clip image.Rectangle) image.Rect
 	return image.Rect(
 		int(math.Floor(bounds.minX)), int(math.Floor(bounds.minY)),
 		int(math.Ceil(bounds.maxX)), int(math.Ceil(bounds.maxY)),
-	).Intersect(clip)
+	)
+}
+
+// floatBoundsOutwardRect clips only at the raster allocation boundary.
+func floatBoundsOutwardRect(bounds floatBounds, clip image.Rectangle) image.Rectangle {
+	return floatBoundsOutwardRectUnclipped(bounds).Intersect(clip)
 }
 
 // filterPrimitiveInputFloatRegion mirrors the SVG input dependency rules of
@@ -7485,7 +7490,7 @@ func (invocation *svgFilterRasterInvocation) commitPrimitiveWithFloatDeclaredReg
 	invocation.current = surface
 	invocation.currentRegion = region
 	invocation.currentTileFloatRegion = declaredFloatRegion
-	invocation.currentTileRegion = floatBoundsOutwardRect(declaredFloatRegion, invocation.context.rasterBounds())
+	invocation.currentTileRegion = floatBoundsOutwardRectUnclipped(declaredFloatRegion)
 	invocation.primitiveCount++
 	if resultName = trimSVGWhitespace(resultName); resultName != "" {
 		invocation.results[resultName] = surface

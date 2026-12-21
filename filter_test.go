@@ -48145,6 +48145,13 @@ func TestSVGFilterRasterInvocationPublishesFloatDeclaredRegions(t *testing.T) {
 	}
 }
 
+func TestFloatBoundsOutwardRectUnclippedPreservesDeclaredOverflow(t *testing.T) {
+	bounds := floatBounds{minX: -2.25, minY: 1.5, maxX: 5.125, maxY: 9.75, valid: true}
+	if got, want := floatBoundsOutwardRectUnclipped(bounds), image.Rect(-3, 1, 6, 10); got != want {
+		t.Fatalf("unclipped declared bounds = %v, want %v", got, want)
+	}
+}
+
 func TestFloatBoundsOutwardRectRoundsOnlyAtRasterBoundary(t *testing.T) {
 	bounds := floatBounds{minX: -1.25, minY: 2.125, maxX: 4.01, maxY: 7.75, valid: true}
 	got := floatBoundsOutwardRect(bounds, image.Rect(0, 0, 8, 8))
