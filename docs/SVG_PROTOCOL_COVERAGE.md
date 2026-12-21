@@ -16618,3 +16618,23 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 | P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
 | P7 independent renderer/normative validation | Not started for this increment | 0% |
 
+## L2605 — Reconcile CI after premultiplied-pixel assertion fixes (2026-12-21)
+
+- Exact run #18809 for 99d3b5eb completed with Test failure. Its failure log no longer contains TestBackgroundImageNamedResultPreservesPrimitiveSubregion or TestBackgroundImageAndAlphaInputsComposeWithinPrimitiveSubregion, confirming the two corrected image.RGBA premultiplication assertions no longer fail. This does not establish the associated renderer behavior is fully correct; it only validates those expected stored pixel values against this run.
+- The remaining failure clusters are still broad and independent: BackgroundImage/BackgroundAlpha snapshot and scope publication; nested SVG viewport capture; affine region mapping; feImage + contextual Pattern gaps/cache retry; Mask/ClipPath composition; and named-result/filter primitive region behavior. #18809 still reports approximately 3,089 FAIL markers (includes subtests; not a count of unique root causes).
+- Commit 078ced978e24fd4e99242be2fa1f048659e0ccb3 corrects the nested new-scope red/blue blend expectation to premultiplied (64,0,128,192). Its exact-HEAD CI #50757925692 was still in progress at this checkpoint; do not mark it validated until completed.
+- Source investigation traced the nested viewport capture path through renderNodeWithBackgroundCapture, renderNode's nested-SVG offscreen clip/compositor, renderNodeContent, and accumulateBackgroundSurface. The visible control flow applies the viewport clip before publishing the captured layer, so the outside-viewport black pixel is not yet explained by a proven missing clip. No production edit is justified from current evidence; next isolate frame ownership/publication ordering with a minimal direct fixture and inspect pixel buffers at each boundary.
+- Keep all related regression cases grouped in background_test.go and filter_test.go; no test-file proliferation.
+
+### L2605 plan status refresh
+| Item | Status | Progress |
+|---|---|---:|
+| P0 exact-HEAD CI | #18809 failed; #078ced9 pending | 80% |
+| P1 Background input ownership/retry | Premultiplication assertion subset validated; scope/publication defects unresolved | 40% |
+| P2 feImage/Pattern backdrop isolation | Transparent gaps, nested retries, and cache ownership still failing | 20% |
+| P3 Filter primitive regions/filterRes/feTile | Named subregion assertion subset no longer appears in #18809; broader composition failures remain | 48% |
+| P4 nested SVG affine viewport | Viewport publication and affine region failures remain; root cause unproven | 20% |
+| P5 Mask/ClipPath/Use | Mask/ClipPath failure cluster remains | 20% |
+| P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
+| P7 independent renderer/normative validation | Not started for this increment | 0% |
+
