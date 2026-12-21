@@ -2004,3 +2004,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `5e24da95b72232ecb97a10002f6e31a38e952685`.
 - **Validation:** regression is authored but not yet executed. Run #19091 for the production fix was still queued at the last check; this test commit requires its own exact-SHA Actions result. Local Go execution remains unavailable.
 - **Plan status:** non-finite dash-offset source fix complete, regression matrix authored, execution pending. Closed-path seam semantics and zero-length dash entry behavior remain open and require separate normative review; no claim of full Stroke or SVG 1.1 conformance.
+
+## L2816 — Zero-length dash event test expectation corrected (2026-12-22)
+
+- Replaced the old `TestSplitDashRunsSkipsZeroLengthPatternEntries` expectation. It incorrectly discarded zero-length dash intervals entirely. The splitter deliberately preserves zero-length dash events so downstream cap handling can paint them for round/square caps; zero-length gaps do not produce runs.
+- The grouped test now expects three events for pattern `0 2 2 0` over a six-unit path: a zero-length dash at the origin, the positive dash from 2 to 4, and a zero-length dash at 4. This matches the dash-interval/cap construction model described in SVG 2 §13.5.7; SVG 2 clarification is not counted as SVG 1.1 acceptance.
+- Test-only commit: `895f580a4712e222e68919a1b3cbadff8df3d99e`. No production code changed in this slice.
+- **Validation:** test expectation is source-reviewed but not executed; Actions is still queue-constrained and local Go tests are unavailable. Exact-SHA CI is required before promotion.
+- **Plan status:** zero-length dash event oracle corrected; runtime verification pending. Closed-path seam behavior remains separate and unresolved.
