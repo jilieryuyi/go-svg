@@ -1338,3 +1338,12 @@
 - Corrected vertical slice expectations to use the actual 8× scale and -5/-10 y offsets for mid/max alignment. Commit: `a3b7ae7613c579bf6291543b7424812a412bb0c3`.
 - Added a focused test asserting feImage ignores `defer`, consistent with SVG 1.1 §7.8 (defer ignored on non-image elements) and §15.18 (feImage preserveAspectRatio processing identical to image). Commit: `df2158bdf4a846c3720738fa6eaf9bf1fe82edd7`.
 - Runs #18714/#18715 were cancelled before execution by subsequent pushes; current SHA has no visible run yet. No Test/Vet pass is claimed; local execution remains unavailable due to GitHub DNS resolution failure.
+
+
+## 2026-12-21 — L2524 feImage none alignment and empty-source correction
+
+- Fixed `drawFilterRaster` so an empty source clears the requested feImage primitive subregion instead of preserving stale destination pixels. Attribute validation still occurs before mutation.
+- Added tests to the existing `filter_test.go` for independent-axis `none` stretching, ignored meet/slice tokens with `none`, empty-source transparent output with untouched pixels outside the region, and transactional rejection of invalid alignment. No new test file.
+- Production commit: `2127879a56bcb9d658c70e6ea132837d435695e9`; grouped tests commit: `636eebab4268c484d76ec7fd2434d2cd7ef5a7ca`.
+- Increment status: source + regression authoring 100%; exact-head Go Test/Vet execution 0% (not yet returned); reference-renderer comparison pending. No SVG protocol coverage credit is awarded yet.
+- Historical CI #15837 (SHA `1d19c90`) failed Test and Vet because that older commit referenced the obsolete module path. The current main source already uses the correct module import; the historical failure is recorded separately and must not be conflated with the new code. Exact current-head CI result is not yet available.
