@@ -2167,3 +2167,17 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added four-corner transformed-coordinate safety checks and grouped renderer tests.
 - Stitch mode intentionally retains its prior path pending exact primitive-space tile geometry.
 - Tests authored, not run locally; exact-head CI pending.
+
+
+## L2849 — Non-stitch turbulence target-transform integration checkpoint (2026-12-22)
+
+- Current implementation: non-stitch `feTurbulence` uses `inverse(primitiveToDevice) × rasterToDevice`; stitch mode still uses the legacy raster mapping while exact primitive-space stitch tile bounds remain open.
+- Added a public-render regression comparing an untransformed target with the same target translated by `(3, 2)`. Matching local-field pixels verifies the affine map is connected to the actual renderer.
+- Plan status:
+  - [x] Build affine primitive-to-device and raster-to-primitive mapping helpers.
+  - [x] Wire affine sample mapping for non-stitch turbulence.
+  - [x] Guard transformed coordinate ranges at all raster corners.
+  - [ ] Validate public-render behavior under target translation, non-uniform scaling, rotation, and skew — in progress.
+  - [ ] Derive stitch tile bounds in primitive coordinates and integrate affine stitch sampling.
+  - [ ] Validate stitch behavior with and without filterRes against an independent reference.
+- Validation status: new regression is authored but not executed locally. Run #50879678324 for the previous HEAD was queued; no passing Test/Vet result is asserted. CI failure or queue delay does not block the next planned work item.
