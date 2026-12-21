@@ -623,3 +623,12 @@
 - The #18792 use/reference failures include a direct non-renderable resource target error (`linearGradient`), plus independent Pattern context alpha/opacity, symbol viewport clipping/dimension, and malformed/encoded URI cases. The resource-root dispatch has been fixed in `3c662f09`; exact-SHA CI is pending.
 - Do not broaden the resource-root guard to foreign namespace nodes; it is restricted to SVG namespace. Keep the use/reference and filter/backdrop workstreams distinct, and retain grouped regression tests in existing files.
 - Next: collect #18795/#18796 full results; fix the earliest common failure in the BackgroundAlpha allocation lifetime path; then isolate Pattern contextual tile alpha/compositing with one small pixel fixture before touching nested feImage behavior.
+
+
+## L2579 — Remove redundant SourceGraphic raster allocation when filterRes is absent (2026-12-21)
+
+- CI #18793/#18794 showed BackgroundAlpha budget regressions in small filters. Inspection of `applySVGFilter` found that the no-`filterRes` path rendered SourceGraphic into a device-sized scratch surface, then immediately allocated and copied it into an invocation raster with identical bounds.
+- The no-`filterRes` context is explicitly identity-mapped with raster bounds equal to device bounds. It can safely render directly into `invocation.allocateSource()`, removing one full-sized temporary surface while preserving the existing `filterRes` conversion path.
+- Implementation commit: `0cee7a56`. Existing BackgroundAlpha budget/retry tests in `background_test.go` are the regression suite; no new test file.
+- Validation: exact-SHA CI pending. Do not mark the budget cluster complete until the retry, repeated lookup, and unused-alpha tests pass.
+- Next: inspect any remaining budget failures after this optimization; then isolate the Pattern contextual alpha/compositing defects and the SVG 1.1 ClipPath foreign-child handling.
