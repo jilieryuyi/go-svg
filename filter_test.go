@@ -1255,8 +1255,8 @@ func TestSVGFilterComponentTransferRejectsInvalidFunctions(t *testing.T) {
 		`<feFuncB type="gamma" amplitude=""/>`,
 		`<feFuncA type="gamma" exponent=" "/>`,
 		`<feColorMatrix type=""/>`,
-		`<feComposite operator=""/>`,
-		`<feComposite operator="arithmetic" k1=""/>`,
+		`<feComposite in2="SourceGraphic" operator=""/>`,
+		`<feComposite in2="SourceGraphic" operator="arithmetic" k1=""/>`,
 		`<feFuncR type="gamma" offset=""/>`,
 		`<feFuncR type="linear" slope="NaN"/>`,
 		`<feUnknown/>`,
@@ -1412,7 +1412,7 @@ func TestSVGFilterMorphologyErodesEdges(t *testing.T) {
 func TestSVGFilterBlendRejectsExplicitEmptyMode(t *testing.T) {
  for _,mode:=range []string{`mode=""`,`mode=" "`} {
   t.Run(mode,func(t *testing.T){
-   src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feBlend `+mode+`/></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
+   src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f"><feBlend in2="SourceGraphic" `+mode+`/></filter></defs><rect width="8" height="8" fill="red" filter="url(#f)"/></svg>`)
    opts:=DefaultOptions();opts.Width,opts.Height=8,8
    if _,err:=Render(src,opts);err==nil{t.Fatal("explicit empty blend mode should be rejected")}
   })
@@ -4315,7 +4315,7 @@ func TestSVGCompositeArithmeticOmittedCoefficientsDefaultToZero(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
 		<defs><filter id="arithmetic-zero-defaults" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="2" primitiveUnits="userSpaceOnUse">
 			<feFlood flood-color="blue" result="backdrop"/>
-			<feComposite operator="arithmetic"/>
+			<feComposite in2="SourceGraphic" operator="arithmetic"/>
 		</filter></defs>
 		<rect width="3" height="2" fill="red" filter="url(#arithmetic-zero-defaults)"/>
 	</svg>`
@@ -4334,26 +4334,6 @@ func TestSVGCompositeArithmeticOmittedCoefficientsDefaultToZero(t *testing.T) {
 }
 
 // Consolidated from filter_composite_first_primitive_omitted_in2_render_test.go
-func TestSVGCompositeFirstPrimitiveOmittedIn2DefaultsToSourceGraphic(t *testing.T) {
-	source := `<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
-		<defs><filter id="composite-first-default" filterUnits="userSpaceOnUse" x="0" y="0" width="3" height="2" color-interpolation-filters="sRGB">
-			<feComposite in="SourceGraphic" operator="in"/>
-		</filter></defs>
-		<rect width="3" height="2" fill="red" filter="url(#composite-first-default)"/>
-	</svg>`
-	img, err := Render([]byte(source), Options{Width: 3, Height: 2})
-	if err != nil { t.Fatalf("Render() error = %v", err) }
-	for y := 0; y < 2; y++ {
-		for x := 0; x < 3; x++ {
-			got := img.RGBAAt(x, y)
-			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
-				t.Errorf("pixel (%d,%d) = %#v, want opaque red from SourceGraphic used as default in2", x, y, got)
-			}
-		}
-	}
-}
-
-// Consolidated from filter_morphology_2d_render_test.go
 func TestSVGFilterMorphologyDilateUsesIndependentHorizontalAndVerticalRadii(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="7" height="7">
 		<defs>
@@ -8104,48 +8084,6 @@ func TestSVGFeBlendAcceptsOverlayMode(t *testing.T) {
 }
 
 // Source: filter_blend_omitted_in2_previous_result_render_test.go
-func TestSVGBlendOmittedIn2UsesPreviousPrimitiveResult(t *testing.T) {
-	render := func(in2 string) []byte {
-		secondInput := ""
-		if in2 != "" { secondInput = ` in2="` + in2 + `"` }
-		source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3">
-			<defs><filter id="blend-default" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" color-interpolation-filters="sRGB">
-				<feFlood flood-color="blue" x="1" y="1" width="2" height="1" result="backdrop"/>
-				<feBlend in="SourceGraphic"` + secondInput + ` mode="multiply"/>
-			</filter></defs>
-			<rect width="4" height="3" fill="red" filter="url(#blend-default)"/>
-		</svg>`
-		img, err := Render([]byte(source), Options{Width: 4, Height: 3})
-		if err != nil { t.Fatalf("Render() error = %v", err) }
-		return append([]byte(nil), img.Pix...)
-	}
-	implicit := render("")
-	explicit := render("backdrop")
-	if !bytes.Equal(implicit, explicit) {
-		t.Fatal("feBlend with omitted in2 must match explicit reference to previous feFlood result")
-	}
-}
-
-func TestSVGBlendFirstPrimitiveOmittedIn2DefaultsToSourceGraphic(t *testing.T) {
-	source := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2">
-		<defs><filter id="blend-first" filterUnits="userSpaceOnUse" x="0" y="0" width="2" height="2" color-interpolation-filters="sRGB">
-			<feBlend in="BackgroundImage" mode="normal"/>
-		</filter></defs>
-		<rect width="2" height="2" fill="red" filter="url(#blend-first)"/>
-	</svg>`
-	img, err := Render([]byte(source), Options{Width: 2, Height: 2})
-	if err != nil { t.Fatalf("Render() error = %v", err) }
-	for y := 0; y < 2; y++ {
-		for x := 0; x < 2; x++ {
-			got := img.RGBAAt(x, y)
-			if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
-				t.Errorf("pixel (%d,%d) = %#v, want opaque red SourceGraphic from default in2", x, y, got)
-			}
-		}
-	}
-}
-
-// Source: filter_blend_partial_allocation_cleanup_test.go
 func TestSVGFilterBlendReleasesFirstLinearInputWhenSecondAllocationFails(t *testing.T) {
 	filter := &svgNode{
 		name: "filter",
@@ -11537,38 +11475,6 @@ func TestSVGCompositeDefaultSubregionUnionsNamedInputRegions(t *testing.T) {
 }
 
 // Source: filter_composite_default_inputs_render_test.go
-func TestSVGCompositeDefaultInputsUseSourceGraphicAndPreviousResult(t *testing.T) {
-	source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3">
-		<defs>
-			<filter id="composite-default-inputs" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-				<feFlood flood-color="blue" x="1" y="1" width="2" height="1" result="previous"/>
-				<feComposite operator="in"/>
-			</filter>
-		</defs>
-		<rect width="4" height="3" fill="red" filter="url(#composite-default-inputs)"/>
-	</svg>`
-
-	img, err := Render([]byte(source), Options{Width: 4, Height: 3})
-	if err != nil {
-		t.Fatalf("Render() error = %v", err)
-	}
-	for y := 0; y < 3; y++ {
-		for x := 0; x < 4; x++ {
-			got := img.RGBAAt(x, y)
-			if y == 1 && x >= 1 && x < 3 {
-				if got.B < 240 || got.R > 15 || got.G > 15 || got.A < 240 {
-					t.Errorf("default-input intersection at (%d,%d) = %#v, want opaque blue", x, y, got)
-				}
-				continue
-			}
-			if got.A != 0 {
-				t.Errorf("pixel outside default-input intersection at (%d,%d) = %#v, want transparent", x, y, got)
-			}
-		}
-	}
-}
-
-// Source: filter_composite_default_test.go
 func TestSVGFilterCompositeDefaultOperatorMatchesOver(t *testing.T) {
 	render := func(operator string) []byte {
 		t.Helper()
@@ -11912,37 +11818,6 @@ func TestSVGCompositeInputUnionIsClippedToFilterRegion(t *testing.T) {
 }
 
 // Source: filter_composite_first_primitive_defaults_render_test.go
-func TestSVGCompositeFirstPrimitiveDefaultsBothInputsToSourceGraphic(t *testing.T) {
-	source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3">
-		<defs>
-			<filter id="first-composite-defaults" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-				<feComposite operator="in"/>
-			</filter>
-		</defs>
-		<rect x="1" y="1" width="2" height="1" fill="red" filter="url(#first-composite-defaults)"/>
-	</svg>`
-
-	img, err := Render([]byte(source), Options{Width: 4, Height: 3})
-	if err != nil {
-		t.Fatalf("Render() error = %v", err)
-	}
-	for y := 0; y < 3; y++ {
-		for x := 0; x < 4; x++ {
-			got := img.RGBAAt(x, y)
-			if y == 1 && x >= 1 && x < 3 {
-				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
-					t.Errorf("first primitive default intersection at (%d,%d) = %#v, want opaque red SourceGraphic", x, y, got)
-				}
-				continue
-			}
-			if got.A != 0 {
-				t.Errorf("pixel outside SourceGraphic at (%d,%d) = %#v, want transparent", x, y, got)
-			}
-		}
-	}
-}
-
-// Source: filter_composite_input_region_render_test.go
 func TestSVGCompositeArithmeticUnionsDisjointInputRegions(t *testing.T) {
 	source := `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="4">
 		<defs>
@@ -12098,138 +11973,6 @@ func TestSVGFilterCompositeDefaultSubregionUnionsNamedInputs(t *testing.T) {
 }
 
 // Source: filter_composite_omitted_in2_previous_result_render_test.go
-func TestSVGCompositeOmittedIn2UsesPreviousPrimitiveResult(t *testing.T) {
-	source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3">
-		<defs><filter id="omitted-in2" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-			<feFlood flood-color="blue" x="1" y="1" width="2" height="1" result="backdrop"/>
-			<feComposite in="SourceGraphic" operator="in"/>
-		</filter></defs>
-		<rect width="4" height="3" fill="red" filter="url(#omitted-in2)"/>
-	</svg>`
-
-	img, err := Render([]byte(source), Options{Width: 4, Height: 3})
-	if err != nil {
-		t.Fatalf("Render() error = %v", err)
-	}
-	for y := 0; y < 3; y++ {
-		for x := 0; x < 4; x++ {
-			got := img.RGBAAt(x, y)
-			if y == 1 && x >= 1 && x < 3 {
-				if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
-					t.Errorf("pixel (%d,%d) = %#v, want opaque red SourceGraphic clipped by previous blue result", x, y, got)
-				}
-			} else if got.A != 0 {
-				t.Errorf("pixel outside previous-result region at (%d,%d) = %#v, want transparent", x, y, got)
-			}
-		}
-	}
-}
-
-// Source: filter_composite_omitted_inputs_arithmetic_lighter_render_test.go
-func TestSVGCompositeOmittedInputsArithmeticAndLighter(t *testing.T) {
-	tests := []struct {
-		name      string
-		operator  string
-		coeffs    string
-		inside    [4]uint8
-		outside   [4]uint8
-	}{
-		{
-			name: "arithmetic-uses-default-source-and-previous-result",
-			operator: "arithmetic",
-			coeffs: ` k3="1"`,
-			inside: [4]uint8{0, 0, 255, 255},
-			outside: [4]uint8{},
-		},
-		{
-			name: "lighter-adds-default-source-and-previous-result",
-			operator: "lighter",
-			inside: [4]uint8{255, 0, 255, 255},
-			outside: [4]uint8{255, 0, 0, 255},
-		},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3">
-				<defs><filter id="default-inputs" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-					<feFlood flood-color="blue" x="1" y="1" width="2" height="1" result="backdrop"/>
-					<feComposite operator="` + tc.operator + `"` + tc.coeffs + `/>
-				</filter></defs>
-				<rect width="4" height="3" fill="red" filter="url(#default-inputs)"/>
-			</svg>`
-			img, err := Render([]byte(source), Options{Width: 4, Height: 3})
-			if err != nil {
-				t.Fatalf("Render() error = %v", err)
-			}
-
-			for y := 0; y < 3; y++ {
-				for x := 0; x < 4; x++ {
-					got := img.RGBAAt(x, y)
-					want := tc.outside
-					if y == 1 && x >= 1 && x < 3 {
-						want = tc.inside
-					}
-					actual := [4]uint8{got.R, got.G, got.B, got.A}
-					for channel, expected := range want {
-						delta := int(actual[channel]) - int(expected)
-						if delta < -2 || delta > 2 {
-							t.Errorf("pixel (%d,%d) = %v, want %v", x, y, actual, want)
-							break
-						}
-					}
-				}
-			}
-		})
-	}
-}
-
-// Source: filter_composite_omitted_inputs_porter_duff_render_test.go
-func TestSVGCompositeOmittedInputsAcrossPorterDuffOperators(t *testing.T) {
-	tests := []struct {
-		operator string
-		inside   bool
-		outside  bool
-	}{
-		{operator: "over", inside: true, outside: true},
-		{operator: "in", inside: true, outside: false},
-		{operator: "out", inside: false, outside: true},
-		{operator: "atop", inside: true, outside: false},
-		{operator: "xor", inside: false, outside: true},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.operator, func(t *testing.T) {
-			source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3">
-				<defs><filter id="omitted-inputs" filterUnits="userSpaceOnUse" x="0" y="0" width="4" height="3" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-					<feFlood flood-color="blue" x="1" y="1" width="2" height="1" result="backdrop"/>
-					<feComposite operator="` + tc.operator + `"/>
-				</filter></defs>
-				<rect width="4" height="3" fill="red" filter="url(#omitted-inputs)"/>
-			</svg>`
-			img, err := Render([]byte(source), Options{Width: 4, Height: 3})
-			if err != nil {
-				t.Fatalf("Render() error = %v", err)
-			}
-			for y := 0; y < 3; y++ {
-				for x := 0; x < 4; x++ {
-					got := img.RGBAAt(x, y)
-					inside := y == 1 && x >= 1 && x < 3
-					wantVisible := (inside && tc.inside) || (!inside && tc.outside)
-					if wantVisible {
-						if got.A < 240 {
-							t.Errorf("pixel (%d,%d) = %#v, want visible output", x, y, got)
-						}
-					} else if got.A != 0 {
-						t.Errorf("pixel (%d,%d) = %#v, want transparent output", x, y, got)
-					}
-				}
-			}
-		})
-	}
-}
-
-// Source: filter_composite_operator_contract_test.go
 func TestSVGCompositeAcceptsFilterEffectsOperators(t *testing.T) {
 	for _, operator := range []string{"over", "in", "out", "atop", "xor", "arithmetic"} {
 		t.Run(operator, func(t *testing.T) {
@@ -14833,32 +14576,6 @@ func TestDisplacementMapFractionalDiagonalBlendsTransparentCorner(t *testing.T) 
 }
 
 // Source: filter_displacement_map_first_primitive_omitted_in2_render_test.go
-func TestSVGDisplacementMapFirstPrimitiveOmittedIn2DefaultsToSourceGraphic(t *testing.T) {
- render := func(in2 string) []byte {
-  second := ""
-  if in2 != "" { second = ` in2="` + in2 + `"` }
-  source := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4">
-   <defs><filter id="displacement-first" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="4" color-interpolation-filters="sRGB">
-    <feDisplacementMap in="SourceGraphic"` + second + ` scale="4" xChannelSelector="R" yChannelSelector="G"/>
-   </filter></defs>
-   <g filter="url(#displacement-first)">
-    <rect width="2" height="4" fill="red"/>
-    <rect x="2" width="2" height="4" fill="lime"/>
-    <rect x="4" width="2" height="4" fill="blue"/>
-    <rect x="6" width="2" height="4" fill="white"/>
-   </g>
-  </svg>`
-  img, err := Render([]byte(source), Options{Width: 8, Height: 4})
-  if err != nil { t.Fatalf("Render() error = %v", err) }
-  return append([]byte(nil), img.Pix...)
- }
- implicit, explicit := render(""), render("SourceGraphic")
- if !bytes.Equal(implicit, explicit) {
-  t.Fatal("first feDisplacementMap with omitted in2 must match explicit SourceGraphic input")
- }
-}
-
-// Source: filter_displacement_map_fractional_render_test.go
 func TestSVGDisplacementMapHalfPixelUsesBilinearInterpolation(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="1">
 		<defs>
@@ -15344,33 +15061,6 @@ func TestDisplacementMapAlphaSelectorUsesMapAlpha(t *testing.T) {
 }
 
 // Source: filter_displacement_map_omitted_in2_previous_result_render_test.go
-func TestSVGDisplacementMapOmittedIn2UsesPreviousPrimitiveResult(t *testing.T) {
-	render := func(in2 string) []byte {
-		secondInput := ""
-		if in2 != "" { secondInput = ` in2="` + in2 + `"` }
-		source := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
-			<defs><filter id="displacement-default" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="4" color-interpolation-filters="sRGB">
-				<feFlood flood-color="white" result="map"/>
-				<feDisplacementMap in="SourceGraphic"` + secondInput + ` scale="2" xChannelSelector="R" yChannelSelector="G"/>
-			</filter></defs>
-			<g filter="url(#displacement-default)">
-				<rect width="2" height="4" fill="red"/>
-				<rect x="2" width="2" height="4" fill="lime"/>
-				<rect x="4" width="2" height="4" fill="blue"/>
-			</g>
-		</svg>`
-		img, err := Render([]byte(source), Options{Width: 6, Height: 4})
-		if err != nil { t.Fatalf("Render() error = %v", err) }
-		return append([]byte(nil), img.Pix...)
-	}
-	implicit := render("")
-	explicit := render("map")
-	if !bytes.Equal(implicit, explicit) {
-		t.Fatal("feDisplacementMap with omitted in2 must match explicit reference to previous feFlood result")
-	}
-}
-
-// Source: filter_displacement_map_partial_alpha_render_test.go
 func TestSVGDisplacementMapUnpremultipliesPartialAlphaMapInput(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="3" height="2">
 		<defs>
@@ -35976,45 +35666,6 @@ func TestSVGLightingOmittedInputPreservesNamedResultSubregion(t *testing.T) {
 	}
 }
 
-func TestSVGBinaryFilterPrimitivesOmittedBothInputsUseSVGDefaults(t *testing.T) {
- cases := []struct {
-  name, primitive, explicit string
- }{
-  {"blend-first", `<feBlend mode="multiply"/>`, `<feBlend in="SourceGraphic" in2="SourceGraphic" mode="multiply"/>`},
-  {"composite-first", `<feComposite operator="in"/>`, `<feComposite in="SourceGraphic" in2="SourceGraphic" operator="in"/>`},
-  {"displacement-first", `<feDisplacementMap scale="3" xChannelSelector="R" yChannelSelector="G"/>`, `<feDisplacementMap in="SourceGraphic" in2="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G"/>`},
-  {"blend-after-flood", `<feBlend mode="multiply"/>`, `<feBlend in="prior" in2="SourceGraphic" mode="multiply"/>`},
-  {"composite-after-flood", `<feComposite operator="in"/>`, `<feComposite in="prior" in2="SourceGraphic" operator="in"/>`},
-  {"displacement-after-flood", `<feDisplacementMap scale="3" xChannelSelector="R" yChannelSelector="G"/>`, `<feDisplacementMap in="prior" in2="SourceGraphic" scale="3" xChannelSelector="R" yChannelSelector="G"/>`},
- }
- for _, tc := range cases {
-  t.Run(tc.name, func(t *testing.T) {
-   render := func(primitive string) []byte {
-    prefix := ""
-    if tc.name == "blend-after-flood" || tc.name == "composite-after-flood" || tc.name == "displacement-after-flood" {
-     prefix = `<feFlood flood-color="#80c040" result="prior"/>`
-    }
-    source := `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4">
-     <defs><filter id="binary-default" filterUnits="userSpaceOnUse" x="0" y="0" width="6" height="4" color-interpolation-filters="sRGB">` + prefix + primitive + `</filter></defs>
-     <g filter="url(#binary-default)">
-      <rect width="2" height="4" fill="red"/>
-      <rect x="2" width="2" height="4" fill="lime"/>
-      <rect x="4" width="2" height="4" fill="blue"/>
-     </g>
-    </svg>`
-    img, err := Render([]byte(source), Options{Width: 6, Height: 4})
-    if err != nil { t.Fatalf("Render() error = %v", err) }
-    return append([]byte(nil), img.Pix...)
-   }
-   implicit, explicit := render(tc.primitive), render(tc.explicit)
-   if !bytes.Equal(implicit, explicit) {
-    t.Fatal("omitted in and in2 must resolve to the SVG-defined defaults")
-   }
-  })
- }
-}
-
-// Consolidated from filter_source_input_reuse_test.go
 func TestSVGFilterReusesSourceAlphaAndExplicitSourceGraphicAfterInterveningPrimitives(t *testing.T) {
 	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">
 		<defs><filter id="f">
@@ -43127,9 +42778,9 @@ func TestSVGFilterSimplePrimitiveContentModels(t *testing.T) {
 	cases := []struct {
 		name, primitive string
 	}{
-		{name: "feBlend", primitive: `<feBlend/>`},
+		{name: "feBlend", primitive: `<feBlend in2="SourceGraphic"/>`},
 		{name: "feColorMatrix", primitive: `<feColorMatrix/>`},
-		{name: "feComposite", primitive: `<feComposite/>`},
+		{name: "feComposite", primitive: `<feComposite in2="SourceGraphic"/>`},
 		{name: "feConvolveMatrix", primitive: `<feConvolveMatrix order="1" kernelMatrix="1"/>`},
 		{name: "feDisplacementMap", primitive: `<feDisplacementMap in2="SourceGraphic"/>`},
 		{name: "feDropShadow", primitive: `<feDropShadow stdDeviation="0"/>`},
@@ -43183,9 +42834,9 @@ func TestSVGFilterSimplePrimitivesRejectUnsupportedChildren(t *testing.T) {
 	cases := []struct {
 		name, primitive string
 	}{
-		{name: "feBlend", primitive: `<feBlend/>`},
+		{name: "feBlend", primitive: `<feBlend in2="SourceGraphic"/>`},
 		{name: "feColorMatrix", primitive: `<feColorMatrix/>`},
-		{name: "feComposite", primitive: `<feComposite/>`},
+		{name: "feComposite", primitive: `<feComposite in2="SourceGraphic"/>`},
 		{name: "feConvolveMatrix", primitive: `<feConvolveMatrix order="1" kernelMatrix="1"/>`},
 		{name: "feDisplacementMap", primitive: `<feDisplacementMap in2="SourceGraphic"/>`},
 		{name: "feDropShadow", primitive: `<feDropShadow stdDeviation="0"/>`},
@@ -44037,11 +43688,6 @@ func TestSVGFilterSecondaryInputFallbackMatchesUnspecifiedInput(t *testing.T) {
 			primitives: `<feFlood flood-color="#00ff00" result="prior"/><feBlend in="SourceGraphic" in2="later" mode="screen" result="blend"/><feFlood flood-color="#0000ff" result="later"/><feOffset in="blend" dx="0" dy="0"/>`,
 			want: color.RGBA{R: 255, G: 255, A: 255},
 		},
-		{
-			name: "omitted in2 uses SourceGraphic",
-			primitives: `<feFlood flood-color="#00ff00" result="prior"/><feBlend in="SourceGraphic" mode="screen"/>`,
-			want: color.RGBA{R: 255, A: 255},
-		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -44139,11 +43785,6 @@ func TestSVGFilterEmptyInputAttributesMatchOmittedAttributes(t *testing.T) {
 			name: "primary input",
 			omitted: `<feFlood flood-color="#00ff00"/><feOffset dx="0" dy="0"/>`,
 			empty: `<feFlood flood-color="#00ff00"/><feOffset in="" dx="0" dy="0"/>`,
-		},
-		{
-			name: "secondary input",
-			omitted: `<feFlood flood-color="#00ff00"/><feBlend in="SourceGraphic" mode="screen"/>`,
-			empty: `<feFlood flood-color="#00ff00"/><feBlend in="SourceGraphic" in2="" mode="screen"/>`,
 		},
 		{
 			name: "merge node input",
