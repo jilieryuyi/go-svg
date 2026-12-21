@@ -4025,3 +4025,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 源码对照发现 BackgroundAlpha 快速路径与 BackgroundImage 通用输入路径在 filterRes 输入阶段都采用 raster pixel center → `rasterToUser` → 减半像素 → device bounds clamp → bilinear sample。新增 parity 用例验证了 alpha 输出与通用路径一致，缩小了排查范围，但并未解释端到端嵌套 SVG 仿射组合问题。
 - 不修改采样矩阵、不改测试期望。下一步在同一端到端 fixture 逐阶段核对 filterRegion/userBounds、rasterToUser 坐标、双背景输入、SourceGraphic、primitive output 和最终 device resample，特别关注整数 filterRegion AABB 与连续变换区域的边界对应关系。
 - Run #19288（SHA `00996c0c90b1b78720fcca2d12748552b90877a5`）当前 queued。DEV-039：新增 parity 用例在 #19287 未见失败 100%；端到端根因确认 0%；生产修复 0%；#19288 验收待开始。
+
+
+## 2026-12-22 — DEV-040：仿射 Filter region 与 filterRes 执行链
+
+- 追踪 `applySVGFilter` 的 Filter region、filterRes raster context、SourceGraphic device scratch、背景输入 materialize、primitive 执行、输出 resample 和 device composite。
+- `svgFilterRegionWithClip` 同时产生连续变换 region 的整数 AABB 和逆矩阵精确 predicate；filterRes raster space 以整数 AABB 建立轴对齐 user↔raster 映射；最终 device composite 在像素中心应用精确 predicate。
+- SourceGraphic 的 filterRes 输入路径先在 device bounds 绘制，再按整数 AABB 裁剪并重采样；最终结果从 filterRes raster 重采样回 device surface。尚未验证 primitive 中间子区域和两种 backdrop 输入在仿射 region 边缘的采样语义。
+- 暂无确定根因，不修改生产矩阵、采样公式或测试期望。下一步对照 raster sample center 与最终 device pixel center predicate，并分别检查 BackgroundImage、BackgroundAlpha、SourceGraphic 在 AABB 边缘的输入值。
+- Run #19288（SHA `00996c0c90b1b78720fcca2d12748552b90877a5`）仍处于 Test in_progress，Vet/artifact pending。DEV-040：执行链追踪 100%；边界差异定位 0%；生产修复 0%；CI 验收待完成。
