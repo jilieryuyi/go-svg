@@ -1362,3 +1362,10 @@
 - Added pixel-by-pixel render comparison between feImage references to a `symbol` and an equivalent nested `svg` for default, `none`, and `xMaxYMax slice` preserveAspectRatio behavior.
 - Grouped in `filter_test.go`; no additional test file or production change. Exact-head Go Test/Vet and independent renderer validation remain pending; no conformance credit awarded.
 - Commit: `5fc8001`.
+
+
+### L2526 CI follow-up
+
+- Run #18721 for source/test SHA `5b6c9f5` was cancelled when the subsequent code push superseded it; it did not execute tests.
+- Run #18722 for test SHA `5fc8001` is queued; its `test` job is also queued and has no step results yet. No Test/Vet pass or failure is claimed.
+- The subsequent Markdown-only plan commits do not have their own push runs under the workflow's Markdown path filter. Validation must be tied to the code SHA, not the documentation SHA.
