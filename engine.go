@@ -12159,10 +12159,7 @@ func svgGeometryCSSPropertyApplies(n *svgNode, key string) bool {
 		}
 	case "width", "height":
 		switch n.name {
-		case "rect", "image", "foreignObject", "use":
-			// SVG 2 defines width and height as geometry properties on use.
-			// The use instance viewport must therefore consume the computed
-			// stylesheet/inline value, just as it consumes XML attributes.
+		case "rect", "image", "foreignObject":
 			return true
 		case "svg":
 			// CSS width/height size only the outermost SVG element.
