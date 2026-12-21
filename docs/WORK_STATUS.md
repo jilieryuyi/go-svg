@@ -2192,3 +2192,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Primitive-space stitch tile bounds and affine stitch sampling — pending.
 - [ ] Stitch behavior with and without `filterRes` against an independent reference — pending.
 - CI: Run #50880486022 for SHA `900e1af10020c0106240e8a580954a3237d30861` is still queued; the new L2850 test has not been executed. Do not report a test pass until an exact-head run completes.
+
+
+## L2851 — Rotation/shear affine sample parity (2026-12-22)
+
+- [x] Added rotation/shear cross-axis sampling coverage using explicit affine coordinate equations.
+- [x] Kept the regression in the existing turbulence section of `filter_test.go`.
+- [ ] Public-render verification for translation, non-uniform scaling, rotation and skew — in progress; scale/translation have renderer coverage, rotation/shear currently have sampler-level parity.
+- [ ] Derive Stitch tile bounds in primitive coordinates and integrate affine periodic sampling — next major implementation task.
+- [ ] Validate Stitch with and without `filterRes` against an independent reference.
+- CI: Run #50880720905 for SHA `627ace38335828eb4686098deedfd51ff154ae24` is queued; no Test/Vet pass is asserted. New L2851 code is not yet validated by CI.
