@@ -728,3 +728,14 @@
 - This resolves a faulty test expectation, not the BackgroundAlpha implementation work. Allocation-failure retry, snapshot refresh, filterRes sampling, affine mapping, and nested scope failures remain open.
 - Next: use #18803 logs to confirm the corrected test and isolate the first reproducible allocation/retry failure. Do not change normative output assertions without deriving expected values from filter primitive semantics.
 
+
+
+## L2591 — Keep BackgroundAlpha failure/retry fixtures in the primary filter graph (2026-12-21)
+
+- Revisited the exact failure output from Run #18802. Two allocation-failure tests placed an input-consuming `feComposite` before an independent `feFlood`. Filter Effects executes only the primary primitive graph that contributes to the final result; the disconnected composite was pruned, so the intended BackgroundAlpha snapshot allocation never occurred and the test incorrectly expected an allocation error.
+- Replaced the independent flood with a CURRENT-consuming `feColorMatrix type="saturate" values="0"` in the existing `background_test.go` fixtures. The second primitive now depends on the composite result, ensuring the backdrop inputs and first output are live before the injected allocation failure.
+- Corrected the combined BackgroundImage/BackgroundAlpha budget baseline from 8 to 12 pixels: device BackgroundImage, derived BackgroundAlpha, and first primitive output each reserve four pixels; the next primitive then exceeds the budget.
+- Commit: `cc998f3a`. This is a fixture/coverage correction, not a production implementation fix. Exact-SHA CI pending.
+- Run #18803 for `0421e226` remained in progress at inspection; it cannot validate the later fixture changes. Await its result and inspect the newly triggered CI for this commit.
+- Next: verify the tests now fail at the intended allocation boundary and unwind all owned surfaces. Continue investigating the separate successful-retry publication failures and transformed/nested backdrop sampling.
+
