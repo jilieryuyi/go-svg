@@ -1150,3 +1150,10 @@ Last updated: 2026-12-21
 - Plan status: nil-map panic diagnosis — **complete**; fix — **committed**; fresh Test/Vet — **pending**; unrelated/remaining CI test failures — **triage required**; full SVG conformance — **not complete**.
 - Next: inspect fresh CI to ensure panic is eliminated, then group remaining failures by subsystem and fix root causes incrementally.
 - Regression refinement commit `46c0954b281bcf7e9ec31d9bc9528b66d46fc3b5`: the existing hard-clip test now starts with all three result maps nil and verifies named-result publication initializes them successfully.
+## L2570 — Correct non-renderable feImage fragment handling (2026-12-21)
+
+- Completed CI #18785: Test **failed**, Vet **passed**. The nil-map panic fixed in L2569 no longer appears in the log; the run still reports a broad pre-existing failure set across rendering and Filter Effects.
+- Added `svgFilterFeImageTargetIsNonRenderable` and an early transparent-result path for fragment targets that are resource definitions or metadata rather than graphics. This prevents gradients/clipPaths and similar resource nodes from entering ordinary graphic rendering. `symbol` remains specially viewport-rendered, and supported graphics targets keep the existing path.
+- Fixed the href-over-XLink regression fixture: the primary target now uses `lime` (#00ff00), not `green` (#008000), matching the test's stated full-intensity expectation. No behavior change was needed in `filterImageHref`.
+- Commits: implementation `474c62d9b51c5d784a1435fbf873fb74d1e89e7b`; fixture `c8a89988b5ffc4ed0cc4e8f4ad0c01c88fa11e57`.
+- Plan: feImage resource-target behavior — **implemented**; fixture correction — **committed**; exact-SHA CI — **pending**; BackgroundAlpha/BackgroundImage failure triage — **next**; full SVG protocol coverage — **not complete**.
