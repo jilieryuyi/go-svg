@@ -918,3 +918,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commit: `41431c6555b3eaf3b38b478098c51575addfa145` (`fix: restore target transform for filter paint fields`).
 - **Status:** code committed to `main`; exact-head CI is required. This addresses the identified FillPaint/StrokePaint transform regression only; it does not claim to fix the independent Background/filterRes, Pattern-scope, ClipPath, or resource-budget failure clusters.
 - **Next:** inspect CI for this commit; if paint-input tests pass, keep the correction and continue isolating Background and nested resource ownership separately. Do not classify the full suite as passing based on a focused subset.
+
+
+## L2618 — Separate Pattern cache failures from filter Paint transform regression (2026-12-21)
+
+- Re-read the `patternContextKey` / `patternContextCache.getOrBuild` implementation and the CI #18986 failure matrix. Contextual Pattern tiles are keyed by target geometry/transform, viewport, active Background frame identity and generation, plus nearest new-scope identity; publication is guarded against generation changes during nested builds and failed builders release reservations.
+- The #18986 failures involving Pattern paint are correlated with the broken FillPaint/StrokePaint target transform path fixed in `41431c6`; they are not yet evidence of a separate cache ownership defect. Do not change cache invalidation or release semantics until #18987 distinguishes the remaining failures.
+- CI #18987 for `41431c6555b3eaf3b38b478098c51575addfa145` is currently running Test; Vet has not started. No exact-head pass/fail result is available yet.
+- **Next:** after #18987 completes, classify remaining Pattern failures into (a) transform-dependent rendering, (b) Background scope/generation identity, and (c) ownership/retry/resource-budget failures. For any surviving cache issue, add or extend tests in `pattern_test.go` rather than creating another test file.
