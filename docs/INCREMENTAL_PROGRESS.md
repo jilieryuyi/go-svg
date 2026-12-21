@@ -2795,3 +2795,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This directly addresses the existing consolidated regression `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop`, whose pixel budget explicitly excludes an extra BackgroundImage copy. No new test file was added; the regression remains grouped in `background_test.go`.
 - Validation status: source change is committed, but no exact-HEAD test result is available yet. Run #19018 remains queued on its earlier test-only SHA `12d80f35754645b85e2994e1a6a870ede9140526`; it does not validate this source commit. Do not mark the fix as test-passing until the exact HEAD test and vet results are available.
 - Plan status: BackgroundImage identity-raster copy elimination — implemented, CI pending. Next, verify the focused regression and full suite; then continue the separate nested Background capture/publication failures without conflating them with this allocation issue.
+
+
+## L2608 — BackgroundImage fix runner queue checkpoint (2026-12-21)
+
+- Run #19018 (`50832105418`, SHA `12d80f35754645b85e2994e1a6a870ede9140526`) has started its `go test ./...` step; setup/checkout/Go setup succeeded. Test is still running and Vet has not started. This run predates production fix `49f18d84`.
+- Run #19019 (`50833737308`, SHA `49f18d84c958a6354ade52d85e1e915483dd5231`) is pending with no job assigned yet. It is the first workflow run that includes the BackgroundImage device-raster reuse change.
+- Existing grouped regression `TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop` directly verifies the zero-extra-copy pixel budget, repeated reads around BackgroundAlpha, byte-for-byte backdrop immutability, and scope identity. No duplicate test was added.
+- Code review confirms the alias is limited to the no-`filterRes` identity raster, whose device bounds match the invocation context. Explicit `filterRes` continues to materialize into its own raster. The BackgroundAlpha-only branch remains independently allocated.
+- Status remains **implemented, exact-head CI pending**. Do not treat #19018 as validation of the source fix or claim the regression passed until #19019 Test and Vet complete.
+- Continue reviewing the separate nested Background capture/publication and rollback cluster while Actions runs; do not mix that lifecycle issue with this allocation optimization.
