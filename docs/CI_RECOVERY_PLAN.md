@@ -440,3 +440,9 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - #19026 (`3269a8f`) is complete: Test failed (2,889 failure records), Vet succeeded. The staged first-read, BackgroundAlpha-gated, and repeated-read checkpoints all produce fully transparent output; the first checkpoint already fails, so focus next on whether the dependency plan selects BackgroundImage and whether `activeBackgroundFrame` / `backgroundRasterInput` is actually populated before primitive execution.
 - Keep transformed/filterRes sampling, nested feImage/Pattern snapshot/cache ownership, nested viewport publication, and budget/rollback as independent failure groups.
 - #19027 (`e3a9440`) remains queued; its test result is pending. Do not mark the regression tests or conformance item complete.
+
+
+## L2625 — Added diagnostic preconditions to grouped regression test
+
+- The BackgroundImage repeated-read test now validates frame selection, primary graph reachability of BackgroundImage and SourceGraphic, and `filterNeedsSourceGraphic` before invoking the renderer. This is intended to localize the first transparent result without speculative production changes.
+- Commit `4d12af2`; CI #19028 pending. #19027 still has no final result. Test/Vet not yet confirmed on this head.
