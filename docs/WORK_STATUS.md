@@ -1633,3 +1633,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `ad58967`; no new test file and no production renderer changes.
 - The latest test commit is newer than prior queued runs. Exact-head CI result must be checked before claiming execution or pass; the older queued run cannot validate this new commit.
 - **Next:** inspect the run for `ad58967`, then continue the affine BackgroundAlpha root-cause split. SVG 1.1/2 overall coverage remains unquantified pending a fixed normative denominator.
+
+
+## 2026-12-21 — Invocation/direct BackgroundAlpha parity test added
+
+- Added a pixel-by-pixel comparison between direct alpha-only filterRes sampling and the invocation-owned BackgroundImage→BackgroundAlpha path. It covers 8×8 and 13×11 raster sizes, non-zero origins, varying alpha, alpha-only output, and cleanup of both independent budgets.
+- Commit: `5098d92`; test stays in `background_test.go`.
+- The parity test has not yet run on exact HEAD. Prior CI runs were queued/cancelled during rapid pushes and are not passing evidence. Overall SVG protocol coverage remains without a percentage.
+- **Next:** inspect the exact-head run, then isolate composed-affine backdrop scope capture if the two materialization paths agree.
