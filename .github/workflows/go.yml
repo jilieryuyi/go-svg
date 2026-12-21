@@ -3,17 +3,17 @@ name: Go
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  # Preserve every pushed revision's validation. Rapid documentation or test
-  # commits must not cancel the in-flight Test/Vet job before it reports results.
-  # Give each commit its own concurrency group so newer pushes cannot
-  # cancel an older revision's validation before its diagnostics are available.
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # Only the latest code revision needs a full validation. Documentation-only
+  # pushes are ignored above, so they cannot cancel an in-flight code test.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
