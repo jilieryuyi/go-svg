@@ -747,3 +747,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - **Status:** implementation and regression tests committed; CI pending.
 - **Audit note:** `parseSVGFilterLightingNumber` already uses the SVG number scanner with full-input consumption; `feConvolveMatrix` order, kernel list, targets, enum and numeric paths were reviewed in this pass. No additional parser change was warranted from that inspection.
 - **Next:** continue lighting/convolve range and version-profile tests, then expand to remaining filter primitive attributes. Do not mark the broader SVG filter coverage complete based on this scalar fix.
+
+
+## L2600 — Shared SVG decimal-token boundary regression (2026-12-21)
+
+- Added `TestFilterScalarParserEnforcesSVGDecimalNumberTokens` to the existing `filter_test.go`; no new test file.
+- The grouped table protects valid SVG decimal forms (leading/trailing decimal point, signed exponent, and outer XML whitespace) and rejects incomplete exponents, Go hexadecimal floats, unit suffixes, NBSP padding, and overflow.
+- This is a shared filter scalar-parser regression, not a claim that every primitive attribute family is complete.
+- **Status:** test authored and committed; focused/full execution and exact-HEAD CI are pending.
+- **Next:** validate the grouped test on CI; then continue the primitive-attribute audit for lighting, displacement, morphology and convolution, recording normative version differences separately.

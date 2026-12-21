@@ -60458,3 +60458,47 @@ func TestSVGFilterRasterSpaceMapsOffsetAnisotropicSubregionsOutward(t *testing.T
 		t.Fatalf("disjoint subregion maps to %v, want empty", got)
 	}
 }
+
+
+// TestFilterScalarParserEnforcesSVGDecimalNumberTokens keeps filter scalar
+// attributes on the SVG decimal-number grammar rather than Go's wider float
+// syntax. The same scanner is shared by filter primitive numeric attributes.
+func TestFilterScalarParserEnforcesSVGDecimalNumberTokens(t *testing.T) {
+	valid := []struct {
+		name string
+		raw string
+		want float64
+	}{
+		{name: "leading decimal point", raw: ".5", want: 0.5},
+		{name: "trailing decimal point", raw: "1.", want: 1},
+		{name: "signed exponent", raw: "+1.e2", want: 100},
+		{name: "negative exponent", raw: "-2E-1", want: -0.2},
+		{name: "outer SVG whitespace", raw: " \t1.25\r\n", want: 1.25},
+	}
+	for _, tc := range valid {
+		t.Run("valid/"+tc.name, func(t *testing.T) {
+			got, err := parseFilterNumber(tc.raw, 0)
+			if err != nil || math.Abs(got-tc.want) > 1e-12 {
+				t.Fatalf("parseFilterNumber(%q) = %v, %v; want %v", tc.raw, got, err, tc.want)
+			}
+		})
+	}
+	invalid := []struct {
+		name string
+		raw string
+	}{
+		{name: "incomplete exponent", raw: "1e"},
+		{name: "exponent without digits", raw: "1e+"},
+		{name: "hexadecimal float", raw: "0x1p2"},
+		{name: "unit suffix", raw: "1px"},
+		{name: "NBSP padding", raw: "\u00a01\u00a0"},
+		{name: "overflow", raw: "1e9999"},
+	}
+	for _, tc := range invalid {
+		t.Run("invalid/"+tc.name, func(t *testing.T) {
+			if got, err := parseFilterNumber(tc.raw, 0); err == nil {
+				t.Fatalf("parseFilterNumber(%q) = %v, want SVG number-token error", tc.raw, got)
+			}
+		})
+	}
+}
