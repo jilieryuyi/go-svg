@@ -58542,6 +58542,58 @@ func TestSVGFilterSpatialPatternCSSCascadeTransform(t *testing.T) {
 
 // TestConvolveKernelUnitLengthUsesSVGWhitespace keeps kernelUnitLength on the
 // SVG number/comma-wsp grammar rather than Go's broader Unicode whitespace set.
+
+
+func TestConvolveKernelUnitLengthGrammarAndPositiveAxes(t *testing.T) {
+	valid := []struct {
+		name string
+		raw string
+		wantX, wantY float64
+	}{
+		{name: "single value expands to both axes", raw: "2.5", wantX: 2.5, wantY: 2.5},
+		{name: "comma separated pair", raw: "2,3", wantX: 2, wantY: 3},
+		{name: "comma whitespace pair", raw: "2 , \t3", wantX: 2, wantY: 3},
+		{name: "fractional anisotropic pair", raw: ".25 1.75", wantX: .25, wantY: 1.75},
+		{name: "scientific notation", raw: "1e-3,2E+2", wantX: 1e-3, wantY: 200},
+	}
+	for _, tc := range valid {
+		t.Run("valid/"+tc.name, func(t *testing.T) {
+			x, y, specified, err := parseConvolveKernelUnitLength(&svgNode{attrs: map[string]string{"kernelUnitLength": tc.raw}})
+			if err != nil || !specified || x != tc.wantX || y != tc.wantY {
+				t.Fatalf("parseConvolveKernelUnitLength(%q) = (%v, %v, %v, %v), want (%v, %v, true, nil)", tc.raw, x, y, specified, err, tc.wantX, tc.wantY)
+			}
+		})
+	}
+
+	invalid := []struct {
+		name string
+		raw string
+	}{
+		{name: "zero x", raw: "0 1"},
+		{name: "zero y", raw: "1 0"},
+		{name: "negative x", raw: "-1 2"},
+		{name: "negative y", raw: "1 -2"},
+		{name: "missing second value", raw: "1,"},
+		{name: "missing first value", raw: ",1"},
+		{name: "duplicate comma", raw: "1,,2"},
+		{name: "too many values", raw: "1 2 3"},
+		{name: "sign without comma whitespace", raw: "1-2"},
+		{name: "unit suffix", raw: "1px"},
+		{name: "non-finite spelling", raw: "NaN"},
+	}
+	for _, tc := range invalid {
+		t.Run("invalid/"+tc.name, func(t *testing.T) {
+			if x, y, specified, err := parseConvolveKernelUnitLength(&svgNode{attrs: map[string]string{"kernelUnitLength": tc.raw}}); err == nil || !specified {
+				t.Fatalf("parseConvolveKernelUnitLength(%q) = (%v, %v, %v, %v), want specified invalid value", tc.raw, x, y, specified, err)
+			}
+		})
+	}
+
+	if x, y, specified, err := parseConvolveKernelUnitLength(&svgNode{}); err != nil || specified || x != 1 || y != 1 {
+		t.Fatalf("omitted kernelUnitLength = (%v, %v, %v, %v), want (1, 1, false, nil)", x, y, specified, err)
+	}
+}
+
 func TestConvolveKernelUnitLengthUsesSVGWhitespace(t *testing.T) {
 	for _, tc := range []struct {
 		name string
