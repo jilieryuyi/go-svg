@@ -589,3 +589,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The test compares ordinary device raster with explicit 2x `filterRes`; it checks the half-transparent backdrop remains unchanged outside the target and the combined named-result output composites to alpha 176.
 - **Status:** regression authored at `7bd5f2ee`; exact-HEAD CI and local execution pending. This is a focused same-invocation regression, not proof of all nested/transformed filterRes behavior or failure cleanup.
 - **Next:** verify the test at exact HEAD, then add transformed/nested-scope coverage and a deterministic allocation-failure/retry case for the paired backdrop inputs.
+
+
+## L2583 — Paired backdrop raster allocation rollback (2026-12-21)
+
+- Added `TestSVGFilterRasterInvocationBackgroundInputPairAllocationFailure` to the existing `filter_test.go` raster-invocation test group.
+- The failure subtest leaves capacity for exactly one filterRes raster. BackgroundImage materialization succeeds; the subsequent BackgroundAlpha allocation must fail with `ErrTemporaryPixelLimit`. Closing the invocation must release the already-owned BackgroundImage raster and restore the prior budget baseline.
+- The success subtest verifies both inputs use the same raster bounds and pixel snapshot, BackgroundAlpha contains only alpha, the pair consumes exactly two raster surfaces, and Close returns the budget to zero.
+- **Status:** regression authored in commits `3fb6fe0e` and fixture correction `ac2bf6cd`; exact-HEAD CI and local execution pending.
+- **Next:** test nested new-scope backdrop refresh and transformed filterRes sampling; inspect whether existing Pattern/Mask failure-retry tests already cover the same cleanup contract before adding duplicates.
