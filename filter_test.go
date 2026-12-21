@@ -58298,3 +58298,56 @@ func TestSVGFilterPrimitiveRegionNegativeAndNonUniformTransform(t *testing.T) {
 		})
 	}
 }
+
+
+// L2546: rotated and skewed primitive rectangles are bounded from all four
+// transformed corners, rather than by transforming only the diagonal pair.
+func TestSVGFilterPrimitiveRegionRotationAndSkewBounds(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "0", "y": "0", "width": "100", "height": "100",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "userSpaceOnUse",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	cases := []struct {
+		name      string
+		transform matrix
+		attrs     map[string]string
+		want      image.Rectangle
+	}{
+		{
+			name: "quarter turn rotation",
+			transform: matrix{a: 0, b: 1, c: -1, d: 0, e: 50, f: 10},
+			attrs: map[string]string{"x": "10", "y": "20", "width": "15", "height": "5"},
+			want: image.Rect(25, 20, 30, 35),
+		},
+		{
+			name: "combined skew with fractional corner bounds",
+			transform: matrix{a: 1, b: 0.5, c: 0.25, d: 1, e: 20, f: 10},
+			attrs: map[string]string{"x": "0", "y": "0", "width": "10", "height": "10"},
+			want: image.Rect(20, 10, 33, 25),
+		},
+		{
+			name: "skewed rectangle clipped at viewport edge",
+			transform: matrix{a: 1, b: 1, c: 0.5, d: 1, e: 90, f: 80},
+			attrs: map[string]string{"x": "0", "y": "0", "width": "20", "height": "20"},
+			want: image.Rect(90, 80, 100, 100),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feOffset", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, image.Rect(0, 0, 1, 1),
+				target, filter, primitive, tc.transform, nil, 100, 100,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("rotated/skewed primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
