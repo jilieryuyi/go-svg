@@ -4903,12 +4903,12 @@ func applyColorMatrixInColorSpace(dst, src *image.RGBA, mode string, values []fl
 func parseCompositeCoefficientAttribute(node *svgNode,key string) (float64,error) {
  raw,specified:=node.attrs[key]
  if !specified { return 0,nil }
- if strings.TrimSpace(raw)=="" { return 0,fmt.Errorf("invalid empty SVG feComposite %s",key) }
+ if trimSVGWhitespace(raw)=="" { return 0,fmt.Errorf("invalid empty SVG feComposite %s",key) }
  return parseCompositeCoefficient(raw)
 }
 
 func parseCompositeCoefficient(raw string) (float64, error) {
-	raw = strings.TrimSpace(raw)
+	raw = trimSVGWhitespace(raw)
 	if raw == "" {
 		return 0, nil
 	}
@@ -5036,7 +5036,7 @@ func parseFilterEnumAttribute(node *svgNode,key,fallback string) (string,error) 
 func parseFilterNumberAttribute(node *svgNode, key string, fallback float64) (float64,error) {
  raw, specified := node.attrs[key]
  if !specified { return fallback,nil }
- if strings.TrimSpace(raw)=="" { return 0,fmt.Errorf("invalid empty SVG filter %s",key) }
+ if trimSVGWhitespace(raw)=="" { return 0,fmt.Errorf("invalid empty SVG filter %s",key) }
  return parseFilterNumber(raw,fallback)
 }
 
@@ -5050,10 +5050,10 @@ func parseFilterNumber(raw string,fallback float64)(float64,error){
 // flood-opacity. Percentages are converted to their unit interval equivalent;
 // the computed value is clamped by the primitive renderer.
 func parseFilterAlphaValue(raw string, fallback float64) (float64, error) {
-	raw = strings.TrimSpace(raw)
+	raw = trimSVGWhitespace(raw)
 	if raw == "" { return fallback, nil }
 	if strings.HasSuffix(raw, "%") {
-		value, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(raw, "%")), 64)
+		value, err := strconv.ParseFloat(trimSVGWhitespace(strings.TrimSuffix(raw, "%")), 64)
 		if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
 			return 0, fmt.Errorf("invalid SVG filter alpha %q", raw)
 		}
