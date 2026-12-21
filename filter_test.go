@@ -46113,10 +46113,10 @@ func TestNestedSVGClipDoesNotShrinkObjectBoundingBoxForMask(t *testing.T) {
 }
 
 
-// L1355: clip:auto remains a final viewport clip even when overflow is
-// visible. SourceGraphic outside the nested viewport must still contribute
-// through Gaussian blur to pixels inside that viewport.
-func TestNestedSVGAutoClipIsAppliedAfterFilterEffects(t *testing.T) {
+// L1355: clip:auto contributes no clipping; nested SVG viewport clipping
+// remains controlled independently by overflow. With overflow:visible,
+// filter output may remain visible outside the nested viewport.
+func TestNestedSVGClipAutoDoesNotOverrideOverflowVisibleAfterFilterEffects(t *testing.T) {
 	svg := `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="8">
 		<defs>
 			<filter id="blur" filterUnits="userSpaceOnUse" x="-3" y="0" width="4" height="4">
@@ -46131,14 +46131,16 @@ func TestNestedSVGAutoClipIsAppliedAfterFilterEffects(t *testing.T) {
 	img, err := Render([]byte(svg), Options{Width: 16, Height: 8})
 	if err != nil { t.Fatalf("Render filtered nested SVG with clip:auto: %v", err) }
 	inside := img.RGBAAt(4, 3)
-	if inside.A == 0 || inside.R < 180 || inside.A >= 250 {
-		t.Fatalf("outside-viewport source blur at viewport edge = %#v, want partial red", inside)
+	if inside.A == 0 || inside.R == 0 || inside.R != inside.A {
+		t.Fatalf("outside-viewport source blur at viewport edge = %#v, want a premultiplied red contribution", inside)
 	}
-	if got := img.RGBAAt(3, 3); got.A != 0 {
-		t.Fatalf("clip:auto failed to exclude output outside viewport: %#v", got)
+	// clip:auto contributes no clipping. With overflow:visible, the filtered
+	// contribution outside the nested viewport remains visible as well.
+	if got := img.RGBAAt(3, 3); got.A == 0 || got.R != got.A {
+		t.Fatalf("clip:auto incorrectly clipped overflow-visible filter output: %#v", got)
 	}
 	if got := img.RGBAAt(12, 3); got.A != 0 {
-		t.Fatalf("filtered output escaped far viewport edge: %#v", got)
+		t.Fatalf("filtered output escaped its filter region: %#v", got)
 	}
 }
 
