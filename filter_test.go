@@ -37538,7 +37538,7 @@ func TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedRefere
 			fx, fy := frequencyX, frequencyY
 			octaveStitch := stitch
 			for channel := 0; channel < 4; channel++ {
-				sum := 0.0
+				sum, amplitude := 0.0, 1.0
 				fx, fy = frequencyX, frequencyY
 				octaveStitch = stitch
 				for octave := 0; octave < octaves; octave++ {
@@ -37547,7 +37547,8 @@ func TestSVGFilterTurbulenceAnisotropicFilterResMatchesIndependentStitchedRefere
 						(float64(y)+cfg.offsetY)*fy,
 						&table, channel, octaveStitch,
 					)
-					sum += noise * math.Pow(0.5, float64(octave))
+					sum += noise * amplitude
+					amplitude *= 0.5
 					fx *= 2
 					fy *= 2
 					octaveStitch.width *= 2
