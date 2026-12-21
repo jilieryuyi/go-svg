@@ -286,3 +286,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Correction commit: `9cd6960aa1e58edad9ba0e5c94a247b8868e6be7`; exact-head Run #19013 (ID `50827610221`) is pending. Run #19012 (ID `50825477606`) is queued with a job but no runner steps yet.
 - Next: validate #19013's corrected pixel-center oracle; independently triage persistent Background/Pattern, ClipPath, CSS, and Use/viewport clusters. Keep module tests grouped and fix root causes rather than deleting assertions or changing unrelated pixel expectations.
 - Status: #19011 Test failed / Vet passed; #19013 pending; no full-suite green baseline and no global SVG coverage percentage claimed.
+
+## 2026-12-21 — Follow-up test-oracle correction for nested feImage meet alignment
+
+- Run #19011 also exposed an incorrect sample selection in `TestSVGFilterFeImageNestedSVGNonZeroViewBoxOriginAndMeetAlignment`. The source viewBox is 2:1 and the feImage viewport is 4×4; `xMaxYMax meet` scales content to 4×2 and bottom-aligns it inside y=[4,8), so painted sample rows are y=6..7, not y=9. The old test incorrectly expected paint outside the feImage viewport and transparent pixels over the actual fitted content.
+- Corrected only the grouped `filter_test.go` sample points: red at (6,6)/(7,6), transparent at y=4/5 and outside x positions. No production feImage behavior changed.
+- Commit: `9f23196b1fe1058ada4255d278a00a06cffff733`. New exact-head Run #19014 (ID `50827825621`) is pending. Run #19013 for the preceding test-oracle correction was cancelled when the newer pending run superseded it; #19012 remains queued.
+- Separate unresolved issue: `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping` still reports source/target color and edge mismatches. Do not adjust its expectations until viewBox slice mapping and rasterization are traced against the SVG preserveAspectRatio algorithm.
+- Status: two test-oracle corrections authored; no exact-head execution yet; Vet/Test evidence for #19014 pending; production feImage slice behavior remains under investigation.
