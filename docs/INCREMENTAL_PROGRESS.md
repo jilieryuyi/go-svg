@@ -1474,3 +1474,11 @@
 - Commit: `381971ce95442c2cff7207f2c1e61a6442df659e`. No production changes or new test files.
 - Exact-head Actions lookup returned no push run and combined status has no checks. Test/Vet remain unverified.
 - Progress: test authoring 100%; Go Test 0%; Vet 0%; independent renderer 0%; protocol acceptance 0% for this increment.
+
+
+## 2026-12-21 — L2539 default Filter primitive input-subregion clipping
+
+- Added `TestSVGFilterPrimitiveRegionDefaultInputSubregionClipping` to existing `filter_test.go`. Four cases verify default-region clipping against Filter region and viewport, disjoint input, and empty input.
+- Commit: `d21ba62213857e037153c3dbf9fada30ed18f9b6`. No production changes or additional test files.
+- Exact-head Actions lookup returned no push run; combined status has no checks. Go Test/Vet and independent renderer remain unverified.
+- Progress: test authoring 100%; Go Test 0%; Vet 0%; independent renderer 0%; protocol acceptance 0% for this increment.
