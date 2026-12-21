@@ -1871,3 +1871,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Regression: existing `filter_test.go` test renamed to `TestNestedSVGClipAutoDoesNotOverrideOverflowVisibleAfterFilterEffects`; verifies visible overflow output outside nested viewport and clipping by the filter region. Commit `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`.
 - Background fix `2b9e4542` is not accepted: #19022 still failed the repeated BackgroundImage test with transparent output. Background snapshot resolution, dependency planning, and lazy input lookup need further diagnosis.
 - #19023 queued for code SHA `dbaac71fff36314a220993eef274dab1662076e6`; #19024 pending for test SHA `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`. No source test result yet.
+
+
+## L2616 — Latest CI and open defects (2026-12-21)
+
+- #19023 (`dbaac71f`): test failed with 2,887 failure records; Vet passed. Its test source predates the test-only clip:auto expectation update.
+- #19024 (`8b6a5a3c`): queued at last poll; exact revised-test result pending.
+- BackgroundImage repeated-read regression still fails with transparent output. Keep Background dual-input/snapshot path open; the prior branch fix is not accepted as complete.
+- Filtered nested SVG clip:auto code change is committed; regression's exact-head CI remains pending.
