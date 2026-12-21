@@ -17240,3 +17240,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Extended the existing seed=1 reference-gradient test with the first 16 lattice permutation entries (`190, 142, 200, 122, 63, 159, 188, 173, 175, 247, 31, 229, 54, 38, 231, 53`). This checks the PRNG state after all 4×256 gradient vectors and the subsequent shuffle, not just selected gradient values.
 - Test commit: ce60c81e1679fb1f115b8735fccb66e73ceccd3e; plan commit: 704845a965e5fd79855e002ed50a6a1cb786cd38. CI for this exact test commit remains pending.
+
+
+## DEV-030 CI checkpoint — 2026-12-22
+
+- Loop termination fix `6193f11` triggered Run #19256, later cancelled by the subsequent golden-test commit; it has no test result to accept.
+- Latest test SHA `ce60c81e1679fb1f115b8735fccb66e73ceccd3e` maps to Run #19257 (ID `50916066689`), Pending with no jobs visible at review time.
+- Gradient loop fix and gradient/lattice golden assertions are committed. Focused/full Go tests, Vet and CI are not yet verified; wait for a run on the exact current HEAD before claiming success.
