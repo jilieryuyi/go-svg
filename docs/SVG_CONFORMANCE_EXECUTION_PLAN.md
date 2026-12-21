@@ -1367,3 +1367,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Run #19019 (SHA `49f18d84`) and #19020 (SHA `644d4699`) were cancelled by subsequent pushes. The latest validation run is #19021 (`50834682153`) for exact source/test SHA `09c9e42820249832fe68f11a650b6ecff2c3fc90`; it is queued with a test job assigned but not started.
 - The #19018 failures remain broad and independent: Background/feImage/Pattern lifecycle, Lighting/Sobel, ClipPath, path parsing, markers, and nested `<use>` viewport/overflow. Do not attribute the full failure set to the recent changes or use it as evidence that the newer fixes failed.
 - Current implementation status: BackgroundImage identity-raster reuse — implemented, exact-head CI pending; nested SVG `clip:auto` / overflow separation — implemented, exact-head CI pending. #19021 is the next gate for both. No protocol clause is marked complete and no overall coverage percentage is advanced.
+
+
+## L2611 — Exact-head validation started and regression-surface review (2026-12-21)
+
+- Run #19021 (50834682153) has moved from queued to **in_progress** for exact source/test SHA 09c9e42820249832fe68f11a650b6ecff2c3fc90. Checkout and Go setup completed; the Test step is running; Vet is pending. No test conclusion is available yet.
+- Reviewed the existing grouped regression inventory in clip_test.go and filter_test.go: nested viewport/overflow, objectBoundingBox clip paths, shared clip resources, lighting/Sobel edge support, and BackgroundAlpha/filterRes interactions already have substantial targeted tests. Continue using these files rather than creating one-off test files for the same modules.
+- The previous #19018 result is not a valid verdict for #19021: its source SHA predates both recent production changes. Keep the BackgroundImage reuse and nested SVG clip:auto changes **implemented, exact-head CI pending** until #19021 completes.
+- Next implementation gate: inspect #19021's exact failing test names/assertions first. If it remains broad, isolate the first independently reproducible root cause (Background publication/rollback, Lighting/Sobel, ClipPath, or use viewport) before changing production code. Do not weaken pixel, geometry, or temporary-surface budget assertions.
+- No SVG protocol clause is marked complete and no coverage percentage is inferred from test count.
