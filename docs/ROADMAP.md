@@ -1422,3 +1422,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #18903 (`b6c4f6cc`) is still executing its Test step; Vet has not started. No pass is claimed.
 - **Remaining conformance work:** verify the full current test suite on a runner; map each normative `feConvolveMatrix` clause to an assertion (including malformed/unsupported profile combinations); compare rendered output against an independent conforming implementation; then audit any uncovered clause before changing production code.
 - **Status:** test inventory audit complete; runtime validation pending; independent-renderer comparison pending; protocol acceptance OPEN.
+
+## L2555 — Remove arbitrary feConvolveMatrix coefficient threshold (2026-12-21)
+
+- Source audit found that `parseConvolveMatrix` rejected finite `kernelMatrix` entries when their absolute value exceeded 16. The SVG convolution kernel is real-valued; this renderer-specific threshold was not a syntax or semantic constraint in the SVG profile.
+- Removed that coefficient threshold while retaining lexical SVG-number validation, finite-number parsing, kernel-size/resource bounds, and raster channel saturation in `filterByte`.
+- Added a regression to the existing consolidated `filter_test.go`: SVG 1.1 parsing accepts finite coefficients `17` and `-32` in a 2×1 kernel.
+- Production commit: `73f4f6dcaa3b5dbe280bb570b189edb9a432907f`; regression commit: `f0f242ce97a91c398c3723ae343e47ab014f1fb5`.
+- **Status:** source change and regression committed; runtime execution and exact-head CI pending. This removes one arbitrary rejection but does not establish complete `feConvolveMatrix` or SVG conformance.
