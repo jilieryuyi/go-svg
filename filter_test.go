@@ -61971,3 +61971,55 @@ func TestSVGFilterTurbulenceExplicitPrimitiveTileRejectsInvalidGeometry(t *testi
 		})
 	}
 }
+
+
+func TestSVGFilterTurbulencePrimitiveTileBoundsPreservesFractionalAffineCorners(t *testing.T) {
+	tests := []struct {
+		name string
+		transform matrix
+		raster image.Rectangle
+		want turbulenceTileBounds
+	}{
+		{
+			name: "fractional translation and anisotropic scale",
+			transform: matrix{a: 0.5, d: 0.25, e: -3.25, f: 1.125},
+			raster: image.Rect(0, 0, 8, 6),
+			want: turbulenceTileBounds{minX: -3.25, minY: 1.125, maxX: 0.75, maxY: 2.625},
+		},
+		{
+			name: "rotation and shear",
+			transform: matrix{a: 0.5, b: 0.25, c: -0.25, d: 0.75, e: 3.5, f: -2.25},
+			raster: image.Rect(0, 0, 8, 6),
+			want: turbulenceTileBounds{minX: 2, minY: -2.25, maxX: 7.5, maxY: 4.25},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := svgFilterTurbulencePrimitiveTileBounds(tt.transform, tt.raster)
+			if err != nil {
+				t.Fatalf("svgFilterTurbulencePrimitiveTileBounds() error = %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("primitive tile = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSVGFilterTurbulencePrimitiveTileBoundsRejectsInvalidInput(t *testing.T) {
+	tests := []struct {
+		name string
+		transform matrix
+		raster image.Rectangle
+	}{
+		{name: "empty raster tile", transform: matrix{a: 1, d: 1}, raster: image.Rectangle{}},
+		{name: "non-finite transform", transform: matrix{a: math.NaN(), d: 1}, raster: image.Rect(0, 0, 2, 2)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := svgFilterTurbulencePrimitiveTileBounds(tt.transform, tt.raster); err == nil {
+				t.Fatal("expected invalid tile input to be rejected")
+			}
+		})
+	}
+}
