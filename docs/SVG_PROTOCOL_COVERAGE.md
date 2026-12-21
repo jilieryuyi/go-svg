@@ -16313,3 +16313,8 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Grouped pixel-level regression in `filter_test.go` for presentation-attribute/stylesheet precedence, ID specificity, equal-specificity declaration order, and inline-style precedence on a Symbol referenced by feImage.
 - Explicit visible/hidden reference rasters ensure the tests cannot pass on a visually identical fixture.
 - Status: test authored only. No exact-head Test/Vet execution or independent renderer comparison has been observed. No SVG 1.1 clause is marked accepted from this source-only evidence.
+
+
+### CI evidence correction — 2026-12-21
+
+- Run #18729 for the preceding Symbol selector regression was cancelled while its job was queued; no test steps executed. The latest cascade test SHA has no returned push run. No test pass/failure or accepted conformance result can be inferred.
