@@ -3411,3 +3411,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test commit: `1247ca916cce30808b8285907f861c7c9ae3aaaf`; exact-head Actions lookup returned no run.
 - Run #19084 for the previous test SHA remains queued without execution steps. No Test/Vet pass claimed.
 - Next: render-level mixed standard/named input coverage and fractional hard-clip boundary audit.
+
+## L2560 — render-level mixed standard/named input subregion (2026-12-22)
+
+- Added `TestSVGFilterBlendStandardInputWidensNamedInputDefaultSubregion` in existing `filter_test.go`; a narrow named `feFlood` plus `SourceGraphic` feed `feBlend`. Pixels beyond the named result bounds must retain the standard input's contribution.
+- Test commit: `bd8f8de75ccf9874e049e22a6322fd9b61ac6b76`.
+- W3C basis: Filter Effects §9.4 says any standard input widens the default primitive subregion to the Filter region and the Filter region hard-clips all primitive inputs.
+- Exact-head CI Run #19088 (`50870108090`) is Queued; Run #19087 also remains queued without steps/logs. No Test/Vet pass claimed.
+- Next: equivalent render coverage for feComposite, feDisplacementMap and feMerge, then fractional hard-clip edge verification.
