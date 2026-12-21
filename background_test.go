@@ -255,15 +255,15 @@ func TestComposedAffineNestedSVGRegionScopesBackgroundAlpha(t *testing.T) {
 				t.Fatalf("render composed affine nested SVG BackgroundAlpha fixture: %v", err)
 			}
 
-			if got := dst.RGBAAt(4, 1).A; got != 192 {
-				t.Fatalf("alpha inside composed transformed region = %d, want 192", got)
+			if got, want := dst.RGBAAt(4, 1), (color.RGBA{R: 128, G: 64, A: 192}); got != want {
+				t.Fatalf("pixel inside composed transformed region = %#v, want premultiplied red-over-green %#v", got, want)
 			}
 			// The first half-opacity green rectangle is still painted outside
 			// the enable-background capture region because overflow is visible.
 			// Only the filtered red contribution must be absent there.
 			for _, point := range [][2]int{{2, 3}, {4, 3}} {
-				if got := dst.RGBAAt(point[0], point[1]).A; got != 128 {
-					t.Errorf("alpha outside composed transformed BackgroundAlpha region (%d,%d) = %d, want 128", point[0], point[1], got)
+				if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{G: 128, A: 128}); got != want {
+					t.Errorf("pixel outside composed transformed BackgroundAlpha region (%d,%d) = %#v, want unchanged half-alpha green %#v", point[0], point[1], got, want)
 				}
 			}
 		})
