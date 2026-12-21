@@ -1740,3 +1740,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - #19038 log showed the outside-subregion pixel as premultiplied `RGBA(128,0,0,128)`, exactly representing the original 50%-opacity red backdrop. The old assertion incorrectly expected an unassociated red channel of 255 from `image.RGBA.RGBAAt`. Corrected the existing `background_test.go` assertion to compare premultiplied values; no renderer change.
 - Keep REC-04 open: static Pattern retry, nested cache ownership/generation, and backdrop refresh failures remain unresolved. This correction must pass a new exact-head CI run before being accepted.
+
+
+### REC-04 follow-up — static Pattern paintability isolation (2026-12-22)
+
+- Added a direct renderNode control to the existing nested feImage failure/retry test. It verifies the retained static Pattern still paints opaque blue pixels after the injected nested filter failure has been removed, before exercising the outer feImage retry. This separates Pattern tile/paint failures from feImage fragment execution failures.
+- No production code changed in this step. Exact-head CI for test commit `642fd16e` is required before deciding which execution path needs a code fix.
