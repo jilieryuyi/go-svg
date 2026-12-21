@@ -1434,3 +1434,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 ### L2617 exact-head runner state
 
 - Run #19025 (`50840135458`) is queued for code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`; job `156909830014` has not started. Do not count the fixture correction as runtime-validated. The later documentation-only commits do not alter this tested SHA.
+
+
+## L2618 — Background repeated-input pipeline isolation (2026-12-22)
+
+- Run #19025 (`50840135458`) still queued on exact code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`; Test job `156909830014` has not started. Treat as blocked/pending, not pass.
+- #19024 log confirms repeated BackgroundImage output was completely transparent (`0,0,0,0`; expected `25,5,10,32`). This is a hard data-flow defect, not tolerance noise.
+- Static trace verifies nearest-scope selection, pre-SourceGraphic capture, independent BackgroundAlpha materialization, and stable closure-based lookup are present. These checks do not establish non-zero pixel data or correct primitive execution.
+- Next diagnostic sequence: assert the exact graph's dependency plan/primary indices; inspect invocation SourceGraphic allocation; inspect first composite's in1/in2 pixel bytes; inspect committed primitive output and region clip. Keep tests grouped in `background_test.go`; do not duplicate the existing end-to-end regression. No speculative production edit or protocol acceptance.
