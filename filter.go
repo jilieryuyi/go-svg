@@ -2344,24 +2344,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if op!="over"&&op!="in"&&op!="out"&&op!="atop"&&op!="xor"&&op!="lighter"&&op!="arithmetic"{return fmt.Errorf("unsupported SVG feComposite operator %q",op)}
 			ks:=[4]float64{}
 			if op=="arithmetic"{for i,key:=range []string{"k1","k2","k3","k4"}{coefficient,parseErr:=parseCompositeCoefficientAttribute(p,key);if parseErr!=nil{return parseErr};ks[i]=coefficient}}
-			compositeA,compositeB:=in1,in2
-			var releaseA,releaseB func()
 			colorSpace,e:=filterColorInterpolation(p, filter, inheritedInterpolation);if e!=nil{return e}
-			// Porter-Duff operators combine premultiplied color channels just
-			// like arithmetic compositing. Convert both inputs to the selected
-			// interpolation space before applying any feComposite operator.
-			if colorSpace=="linearRGB" {
-				compositeA,releaseA,e=allocateAuxiliarySurface();if e!=nil{return e}
-				compositeB,releaseB,e=allocateAuxiliarySurface();if e!=nil{releaseA();return e}
-				convertFilterSurfaceColorSpace(compositeA,in1,true)
-				convertFilterSurfaceColorSpace(compositeB,in2,true)
-			}
 			out,release,err=allocatePrimitiveSurface()
-			if err!=nil {if releaseA!=nil{releaseA()};if releaseB!=nil{releaseB()};return err}
-			compositeFilterSurfaces(out,compositeA,compositeB,op,ks)
-			if releaseA!=nil {
-				releaseA();releaseB()
-				convertFilterSurfaceColorSpace(out,out,false)
+			if err!=nil { return err }
+			if colorSpace == "linearRGB" {
+				compositeFilterSurfacesLinearRGB(out, in1, in2, op, ks)
+			} else {
+				compositeFilterSurfaces(out, in1, in2, op, ks)
 			}
 		case "feSpecularLighting":
 			parameters, parseErr := parseSVGFilterLighting(p)
@@ -5460,6 +5449,99 @@ func blendFilterSurfacesNoComposite(dst, a, b *image.RGBA, mode string) {
 		}
 	}
 }
+// compositeFilterSurfacesLinearRGB applies feComposite in linearRGB without
+// allocating two full-size conversion surfaces. The byte quantization at each
+// conversion boundary intentionally matches convertFilterSurfaceColorSpace,
+// preserving the renderer's established raster results while reducing the
+// peak temporary-surface budget.
+func compositeFilterSurfacesLinearRGB(dst, a, b *image.RGBA, op string, k [4]float64) {
+	bounds := dst.Bounds()
+	toLinear := func(pixel [4]uint8) [4]uint8 {
+		var converted [4]uint8
+		alpha := float64(pixel[3]) / 255
+		for channel := 0; channel < 3; channel++ {
+			value := float64(pixel[channel]) / 255
+			if alpha > 0 {
+				value /= alpha
+			}
+			linear := srgbToLinear(value)
+			if alpha > 0 {
+				linear *= alpha
+			}
+			converted[channel] = filterByte(linear * 255)
+		}
+		converted[3] = pixel[3]
+		return converted
+	}
+	fromLinear := func(pixel [4]uint8) [4]uint8 {
+		var converted [4]uint8
+		alpha := float64(pixel[3]) / 255
+		for channel := 0; channel < 3; channel++ {
+			value := float64(pixel[channel]) / 255
+			if alpha > 0 {
+				value /= alpha
+			}
+			encoded := linearToSRGB(value)
+			if alpha > 0 {
+				encoded *= alpha
+			}
+			converted[channel] = filterByte(encoded * 255)
+		}
+		converted[3] = pixel[3]
+		return converted
+	}
+	aBounds, bBounds := a.Bounds(), b.Bounds()
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			var ap, bp [4]uint8
+			if image.Pt(x, y).In(aBounds) {
+				i := a.PixOffset(x, y)
+				copy(ap[:], a.Pix[i:i+4])
+			}
+			if image.Pt(x, y).In(bBounds) {
+				i := b.PixOffset(x, y)
+				copy(bp[:], b.Pix[i:i+4])
+			}
+			ap, bp = toLinear(ap), toLinear(bp)
+			sa, da := float64(ap[3])/255, float64(bp[3])/255
+			fa, fb := 1.0, 1.0-sa
+			switch op {
+			case "in":
+				fa, fb = da, 0
+			case "out":
+				fa, fb = 1-da, 0
+			case "atop":
+				fa, fb = da, 1-sa
+			case "xor":
+				fa, fb = 1-da, 1-sa
+			case "lighter":
+				fa, fb = 1, 1
+			}
+			var linear [4]uint8
+			for channel := 0; channel < 4; channel++ {
+				s, d := float64(ap[channel])/255, float64(bp[channel])/255
+				var value float64
+				if op == "arithmetic" {
+					value = k[0]*s*d + k[1]*s + k[2]*d + k[3]
+				} else {
+					value = fa*s + fb*d
+				}
+				linear[channel] = filterByte(value * 255)
+			}
+			if op != "arithmetic" {
+				for channel := 0; channel < 3; channel++ {
+					if linear[channel] > linear[3] {
+						linear[channel] = linear[3]
+					}
+				}
+			}
+			encoded := fromLinear(linear)
+			di := dst.PixOffset(x, y)
+			copy(dst.Pix[di:di+4], encoded[:])
+		}
+	}
+}
+
 func compositeFilterSurfaces(dst, a, b *image.RGBA, op string, k [4]float64) {
 	bounds := dst.Bounds()
 	aBounds, bBounds := a.Bounds(), b.Bounds()
