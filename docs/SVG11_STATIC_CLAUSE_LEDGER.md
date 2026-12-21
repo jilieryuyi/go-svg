@@ -5664,3 +5664,14 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 
 - Historical Run #19266 for `334e20592ca5f20df265bf594d2c8197dbaa14af` completed with Go Test failure and Go Vet success. The test log spans background/filter, clipPath, nested use, and XML modules; this is recorded as a repository validation failure, not attributed to the new filter-primitive commits without exact-SHA evidence.
 - Current test commit `348fa6bb49d224b243262a05d9b4af4dcbcb3ae4` is Run #19275, still pending with no jobs available. No current-SHA pass is claimed.
+
+
+## SVG 2 use filter coordinate-unit and transform-order regressions
+
+- Normative basis: Filter Effects 1 §8 defines filterUnits=userSpaceOnUse in the referencing element's current user coordinate system; §9.4 defines primitive subregions in the coordinate system selected by primitiveUnits. SVG 2 §5.5.2 places the supplemental use x/y translation after the use transform and applies it to host userSpaceOnUse filters.
+- Added three pixel-equivalence tests to the existing `use_test.go` (no new test file and no production-code changes in this batch):
+  - `TestUseUserSpaceOnUseFilterPercentagePlacementMatchesExplicitGroup` (25% x/y).
+  - `TestUseUserSpaceOnUseFilterEmPlacementMatchesExplicitGroup` (2em/1em with font-size 10).
+  - `TestUseUserSpaceOnUseFilterTransformPrecedesSupplementalXY` (rotate(90 10 8) followed by supplemental translate(3 4)).
+- Test commits: `e90744b6afe58744edf67f6d61b4b1ea44a85307`, `578cf992b49f3c392ffd7711fa65fe7ccb8d7f96`.
+- Latest test SHA is `578cf992b49f3c392ffd7711fa65fe7ccb8d7f96`; no exact-SHA CI result yet. Earlier #19273 remains in progress; #19275 and #19276 were cancelled by subsequent pushes. Batch further work before allowing the next full test run to execute.
