@@ -16740,3 +16740,8 @@ The consolidated regression in `background_test.go` now checks both intermediate
 ### BackgroundAlpha invocation-path parity regression (2026-12-21)
 
 Added `TestBackgroundAlphaInvocationMatchesDirectFilterResSampling` as **implemented-unverified** coverage. It compares the invocation's BackgroundImage-derived alpha with the direct alpha-only sampler over every pixel for square and anisotropic filterRes. This verifies source-level parity only after execution; it does not close the transformed-region, scope-capture, or final compositing requirements.
+
+
+### Rotated/sheared BackgroundAlpha region membership (2026-12-21)
+
+Added `TestBackgroundRegionPreservesRotatedHalfOpenPixelCenters` as **implemented-unverified** conformance coverage. It adds a non-axis-aligned affine case and explicit AABB false-positive checks. This is a unit-level geometry case only; it does not close transformed nested-SVG rendering or claim a protocol coverage percentage.
