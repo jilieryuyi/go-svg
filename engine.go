@@ -2785,6 +2785,104 @@ type xmlNumericReferenceReader struct {
 	reader *bufio.Reader
 	pending []byte
 	err error
+
+	// Track the small part of XML lexical context that determines whether
+	// character references are recognized. References are not expanded in
+	// comments, CDATA sections, or processing instructions.
+	mode uint8
+	quote byte
+	probe string
+	terminator string
+}
+
+const (
+	xmlReferenceText uint8 = iota
+	xmlReferenceMarkupStart
+	xmlReferenceTag
+	xmlReferenceComment
+	xmlReferenceCDATA
+	xmlReferencePI
+)
+
+func (r *xmlNumericReferenceReader) recognizesReferences() bool {
+	switch r.mode {
+	case xmlReferenceText:
+		return true
+	case xmlReferenceTag:
+		return r.quote != 0
+	default:
+		return false
+	}
+}
+
+func (r *xmlNumericReferenceReader) advanceLexicalState(b byte) {
+	switch r.mode {
+	case xmlReferenceText:
+		if b == '<' {
+			r.mode = xmlReferenceMarkupStart
+			r.probe = ""
+		}
+	case xmlReferenceMarkupStart:
+		r.probe += string(b)
+		if r.probe == "!--" {
+			r.mode = xmlReferenceComment
+			r.terminator = ""
+			r.probe = ""
+			return
+		}
+		if r.probe == "![CDATA[" {
+			r.mode = xmlReferenceCDATA
+			r.terminator = ""
+			r.probe = ""
+			return
+		}
+		if r.probe == "?" {
+			r.mode = xmlReferencePI
+			r.terminator = ""
+			r.probe = ""
+			return
+		}
+		if strings.HasPrefix("!--", r.probe) || strings.HasPrefix("![CDATA[", r.probe) {
+			return
+		}
+		r.mode = xmlReferenceTag
+		r.probe = ""
+		r.advanceTagState(b)
+	case xmlReferenceTag:
+		r.advanceTagState(b)
+	case xmlReferenceComment:
+		r.advanceTerminator(b, "-->", xmlReferenceText)
+	case xmlReferenceCDATA:
+		r.advanceTerminator(b, "]]>", xmlReferenceText)
+	case xmlReferencePI:
+		r.advanceTerminator(b, "?>", xmlReferenceText)
+	}
+}
+
+func (r *xmlNumericReferenceReader) advanceTagState(b byte) {
+	if r.quote != 0 {
+		if b == r.quote {
+			r.quote = 0
+		}
+		return
+	}
+	switch b {
+	case '\'', '"':
+		r.quote = b
+	case '>':
+		r.mode = xmlReferenceText
+	}
+}
+
+func (r *xmlNumericReferenceReader) advanceTerminator(b byte, end string, next uint8) {
+	r.terminator += string(b)
+	if len(r.terminator) > len(end) {
+		r.terminator = r.terminator[len(r.terminator)-len(end):]
+	}
+	if r.terminator == end {
+		r.mode = next
+		r.terminator = ""
+	}
 }
 
 func (r *xmlNumericReferenceReader) readReference() error {
@@ -2842,11 +2940,12 @@ func (r *xmlNumericReferenceReader) Read(p []byte) (int, error) {
 	for len(r.pending) < len(p) && r.err == nil {
 		b, err := r.reader.ReadByte()
 		if err != nil { r.err = err; break }
-		if b == '&' {
+		if b == '&' && r.recognizesReferences() {
 			if err := r.readReference(); err != nil { r.err = err }
-		} else {
-			r.pending = append(r.pending, b)
+			continue
 		}
+		r.advanceLexicalState(b)
+		r.pending = append(r.pending, b)
 	}
 	n := copy(p, r.pending)
 	r.pending = r.pending[n:]
