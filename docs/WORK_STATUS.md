@@ -2071,3 +2071,5 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestSplitDashRunsDetailedPreservesRepeatedPointDistances` and updated the self-intersection tangent regression to exercise `pathTangentAtDistance`.
 - Commits: `36dafa64b6a555fd7a0711753dcd03eac1e4a0d1`, `eba64e61305d2aa557b33cccf905a0e2f8a78be9`, `38f159df6881ec4f8852657a529c958cf4111080`, `191d7cb7ffa7a2fef10e8ef4c910ea925fe604e6`, `bde1bfb5ab36c6278990eaf4bd4a303586b439d7`.
 - **Validation:** exact-head Actions pending; no local Go execution. Do not mark the work as passed. SVG 2 §9.4 clarification only; SVG 1.1 baseline remains separately tracked.
+
+- Follow-up test refinement: replaced diagonal-distance fixture values with exact integer path distances and asserted distinct horizontal/vertical tangents at the repeated coordinate `(5,0)`. Commit: `6296f369de51ec76088fc326525d189b06d5c554`. Exact-head CI still pending.
