@@ -158,3 +158,11 @@
 - 证据：Run #19187（SHA `9e3b18fa5b81c3916cdb43fc0d59633459af9c9e`）Test 失败、Vet 通过；失败簇包括 Background/Filter 与嵌套 feImage/Pattern、ClipPath、Use/viewport、几何等模块，不能归因于单个卷积改动。
 - 最新可见运行：#19198（SHA `ccecca591a2ea425f7c79603a8afcbed66866226`）为 pending；目前尚未取得 job 执行结果。此前 #19197 已被取消。
 - 处理：先完成 DEV-008 后由代码提交触发 CI；检查 Test 与 Vet 的实际结果，若失败提取精确日志，按模块分组复现并修复。不得把旧 SHA 失败直接当成当前 HEAD 失败，也不得把 pending/cancelled 记作通过。
+
+### DEV-010：feConvolveMatrix 枚举属性词法与版本矩阵
+
+- 状态：**测试已提交；执行/CI 待验证**
+- 提交：`758f539d561b71ab493f40b062de34627186c31f`。
+- 在既有 `filter_test.go` 增加分组测试，覆盖 edgeMode 的默认值、duplicate/wrap/none、XML 空白修剪、大小写敏感、空值，以及 SVG 1.1 与 SVG 2 对 mirror 扩展值的差异；同时覆盖 preserveAlpha 默认 false、true/false、数字布尔值、大小写变体和空值。
+- 未改生产代码；未新增测试文件；不提升协议覆盖率，直到精确 HEAD 测试与规范核对完成。
+- 验收：gofmt、focused test、go test ./...、go vet ./...；失败继续修复。
