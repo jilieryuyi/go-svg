@@ -2347,3 +2347,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added a parsed-SVG integration regression: arithmetic `feComposite` creates non-zero RGB with zero alpha, then `feComponentTransfer` restores alpha and applies gamma in both `linearRGB` and `sRGB`. The fixture uses `k2=1`, `k3=-1` against opaque black.
 - Verifies visible outputs and a color-space-dependent difference, exercising named-result handoff between primitives.
 - Commit: `bbfc9841`. Exact-HEAD CI and test execution remain pending; no protocol coverage increase is claimed before validation.
+
+
+## L2576 — LinearRGB arithmetic composite zero-alpha regression (2026-12-21)
+
+- Documented the zero-alpha conversion behavior in the specialized linearRGB composite path and added `TestCompositeFilterSurfacesLinearRGBPreservesZeroAlphaArithmeticRGB` to the existing `filter_test.go`.
+- Audit confirmed the existing conditional premultiply logic already retains zero-alpha RGB; no runtime behavior change is claimed.
+- Commits: `1c7881f7` (clarifying comments), `befa48e1` (regression test). Exact-HEAD validation pending.
