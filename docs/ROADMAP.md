@@ -614,3 +614,12 @@
 - Implementation commit: `3c662f09c4c72a7fe5d87a5cad70cdf8af92920f`.
 - Validation: reuses `TestUseResourceTargetsDoNotContributeGeometryOrPaint`; no new test file. CI pending; no local execution claimed.
 - Remaining work: isolate Pattern context-paint alpha/opacity (many #18792 failures show alpha 0x80 where opaque was expected); fix percent-encoded fragment resolution; continue viewport and nested-use behavior. The earlier large test-failure set remains open until a current exact-SHA CI run verifies fixes.
+
+
+## L2578 — CI follow-up: separate confirmed rendering defects from filter/resource regressions (2026-12-21)
+
+- CI #18793 (`2356d698`) and #18794 (`31a7eed4`) completed with Go Test **failed** and Go Vet **passed**. Their failure logs still show the BackgroundAlpha/BackgroundImage temporary-surface budget and nested Pattern/feImage backdrop-isolation clusters. These failures are not evidence against the transform-origin and affine-inverse fixes specifically; targeted transform tests need to be verified from the complete test output before those items are marked complete.
+- CI #18795 (`317ace86`) remains in progress; CI #18796 (`3c662f09`) remains in progress at the latest poll. Neither is counted as pass.
+- The #18792 use/reference failures include a direct non-renderable resource target error (`linearGradient`), plus independent Pattern context alpha/opacity, symbol viewport clipping/dimension, and malformed/encoded URI cases. The resource-root dispatch has been fixed in `3c662f09`; exact-SHA CI is pending.
+- Do not broaden the resource-root guard to foreign namespace nodes; it is restricted to SVG namespace. Keep the use/reference and filter/backdrop workstreams distinct, and retain grouped regression tests in existing files.
+- Next: collect #18795/#18796 full results; fix the earliest common failure in the BackgroundAlpha allocation lifetime path; then isolate Pattern contextual tile alpha/compositing with one small pixel fixture before touching nested feImage behavior.
