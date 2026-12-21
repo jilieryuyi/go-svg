@@ -57023,3 +57023,49 @@ func TestSVGFilterLastSourceGraphicUseTracksPrimaryGraph(t *testing.T) {
 		})
 	}
 }
+
+
+// L2516: exercise BackgroundAlpha through the full filter graph while filterRes
+// changes the invocation raster dimensions. Compare against an equivalent
+// alpha height map so the test covers scope capture, raster resampling, and
+// primitive input lookup together.
+func TestSVGFilterBackgroundAlphaFilterResMatchesEquivalentHeightMap(t *testing.T) {
+	render := func(useBackdrop bool) []byte {
+		t.Helper()
+		heightSource := `<feFlood flood-color="white" flood-opacity="0.5"
+			x="2" y="1" width="4" height="3" result="height-map"/>`
+		scope := ""
+		if useBackdrop {
+			heightSource = `<feComposite in="BackgroundAlpha" in2="SourceGraphic"
+				operator="in" result="height-map"/>`
+			scope = `<g enable-background="new 2 1 4 3">
+				<rect width="8" height="5" fill="#804020" opacity="0.5"/>`
+		}
+		filter := `<filter id="f" filterUnits="userSpaceOnUse"
+			x="0" y="0" width="8" height="5" primitiveUnits="userSpaceOnUse"
+			filterRes="4 3" color-interpolation-filters="sRGB">` + heightSource + `
+			<feDiffuseLighting in="height-map" surfaceScale="3"
+				diffuseConstant="1" lighting-color="#f0c080"
+				x="0" y="0" width="8" height="5">
+				<feDistantLight azimuth="25" elevation="40"/>
+			</feDiffuseLighting>
+		</filter>`
+		closeScope := ""
+		if useBackdrop {
+			closeScope = `</g>`
+		}
+		svg := `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5">
+			<defs>` + filter + `</defs>` + scope + `
+			<rect width="8" height="5" fill="#204060" filter="url(#f)"/>
+			` + closeScope + `
+		</svg>`
+		img, err := Render([]byte(svg), Options{Width: 8, Height: 5})
+		if err != nil {
+			t.Fatalf("Render BackgroundAlpha filterRes fixture (backdrop=%t): %v", useBackdrop, err)
+		}
+		return append([]byte(nil), img.Pix...)
+	}
+	if got, want := render(true), render(false); !bytes.Equal(got, want) {
+		t.Fatal("BackgroundAlpha with filterRes differs from an equivalent half-alpha height map")
+	}
+}
