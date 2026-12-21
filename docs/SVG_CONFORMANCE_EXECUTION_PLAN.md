@@ -533,3 +533,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The regression asserts both downstream outputs become visible and differ according to the selected interpolation space. This checks that zero-alpha RGB survives a real parsed-SVG primitive/result boundary rather than only a direct helper call.
 - **Status:** integration regression committed; exact-HEAD CI and focused/full execution pending. No production change or normative clause acceptance is claimed until verified.
 - **Next:** execute the focused and full suites; if stable, extend the alpha audit to `feBlend`, `feComposite`, `feConvolveMatrix`, morphology, and displacement-map paths, distinguishing each primitive's alpha semantics from RGB interpolation.
+
+
+## L2576 — LinearRGB arithmetic composite with zero-alpha RGB (2026-12-21)
+
+- Audited the specialized `compositeFilterSurfacesLinearRGB` conversion path against the shared filter surface converter. The implementation already retains RGB for zero-alpha samples; this round adds explicit comments documenting why the conditional premultiplication must remain conditional, rather than claiming a behavior fix.
+- Added `TestCompositeFilterSurfacesLinearRGBPreservesZeroAlphaArithmeticRGB` to the existing Filter test suite. It feeds a non-zero-RGB/zero-alpha arithmetic intermediate through the linearRGB arithmetic path and checks the zero output alpha plus round-trip RGB within one byte.
+- **Status:** comments and regression committed; exact-HEAD CI/test execution pending. This is additional regression coverage, not a production behavior change or protocol-completion credit.
+- **Next:** verify the test on CI; continue the alpha audit with `feConvolveMatrix` preserveAlpha true/false and morphology's independent channel extrema.
