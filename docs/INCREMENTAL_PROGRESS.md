@@ -2396,3 +2396,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestFilterCombinedBackgroundInputsFilterResNamedResults` in `background_test.go`.
 - Exercises both built-in backdrop inputs in one filter graph, named intermediate results, and a second BackgroundAlpha read; compares ordinary raster with explicit 2x filterRes.
 - Commit: `7bd5f2ee`. Status: authored, exact-HEAD CI/local execution pending.
+
+
+## L2583 — Paired backdrop raster allocation rollback (2026-12-21)
+
+- Added `TestSVGFilterRasterInvocationBackgroundInputPairAllocationFailure` to the existing `filter_test.go` group.
+- Forces BackgroundImage raster allocation to succeed and the following BackgroundAlpha allocation to fail; verifies invocation Close releases the first allocation and restores the budget. The success path verifies shared raster bounds, alpha-only channel content, two-surface accounting and complete cleanup.
+- Commits: `3fb6fe0e` (test), `ac2bf6cd` (premultiplied fixture correction). Status: authored, exact-HEAD CI/local execution pending.
