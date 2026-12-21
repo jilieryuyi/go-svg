@@ -2627,6 +2627,21 @@ func svgFilterRegionWithClip(viewport image.Rectangle, n, filter *svgNode, m mat
 		if err != nil {
 			return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
 		}
+	} else if n.name == "use" {
+		// SVG 2 applies use x/y to the host element's user coordinate system.
+		// A userSpaceOnUse filter region therefore follows the positioned
+		// instance, just like a userSpaceOnUse clip path or mask.
+		style := inheritedSVGStyleForNode(n.parent)
+		targetStyle := styleFor(n, style)
+		placement, placementErr := svgUseSupplementalTransform(n, viewportWidth, viewportHeight,
+			targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
+		if placementErr != nil {
+			return image.Rectangle{}, nil, placementErr
+		}
+		base, err = multiplyFiniteMatrices(base, placement)
+		if err != nil {
+			return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
 	}
 	// Percentages in userSpaceOnUse are based on the active viewport's
 	// viewBox extents. The viewBox transform accounts for its minimum values;
