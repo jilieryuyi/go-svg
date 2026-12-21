@@ -7446,8 +7446,8 @@ func TestNestedFeImageBackgroundImageReadDoesNotMutateCallerBackdrop(t *testing.
 		for x := 0; x < 2; x++ {
 			got := withNestedRead.RGBAAt(x, y)
 			baseline := withoutNestedRead.RGBAAt(x, y)
-			if got.A < 159 || got.A > 161 {
-				t.Fatalf("pixel (%d,%d) alpha after nested BackgroundImage read = %d, want approximately 160", x, y, got.A)
+			if got.A < 191 || got.A > 193 {
+				t.Fatalf("pixel (%d,%d) alpha after nested BackgroundImage read = %d, want approximately 192 (two half-alpha layers composited)", x, y, got.A)
 			}
 			if got.A != baseline.A {
 				t.Fatalf("nested BackgroundImage read changed caller backdrop alpha: got %d, baseline %d", got.A, baseline.A)
