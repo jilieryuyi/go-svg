@@ -57790,51 +57790,29 @@ func TestSVGFilterFeImageSymbolInheritsPresentationStyleFromHost(t *testing.T) {
 		}
 		return img
 	}
-	assertPixelsEqual := func(name string, got, want *image.RGBA) {
-		t.Helper()
-		for y := 0; y < 12; y++ {
-			for x := 0; x < 14; x++ {
-				g := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
-				w := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
-				if g != w {
-					t.Fatalf("%s pixel (%d,%d) = %#v, want %#v", name, x, y, g, w)
-				}
-			}
-		}
-	}
 
 	hostGreen := render("#00ff00")
 	hostRed := render("#ff0000")
 	if reflect.DeepEqual(hostGreen.Pix, hostRed.Pix) {
 		t.Fatal("fixture is not discriminating: changing feImage host fill did not change referenced Symbol output")
 	}
-
-	// A normal SVG child with fill=inherit provides the expected host-context
-	// color. The source Symbol's original DOM ancestor is deliberately blue.
-	expectedGreen := func() *image.RGBA {
-		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
-			<defs>
-				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
-					<feFlood flood-color="#00ff00"/>
-				</filter>
-			</defs>
-			<rect width="14" height="12" fill="#ff0000" filter="url(#f)"/>
-		</svg>`
-		img, err := Render([]byte(source), Options{Width: 14, Height: 12})
-		if err != nil {
-			t.Fatalf("Render(expected): %v", err)
-		}
-		return img
-	}()
-	// Compare only the referenced image viewport, not unrelated filter pixels.
-	for y := 3; y < 7; y++ {
-		for x := 3; x < 9; x++ {
-			got := color.NRGBAModel.Convert(hostGreen.At(x, y)).(color.NRGBA)
-			if got.R != 0 || got.G != 255 || got.B != 0 || got.A != 255 {
-				t.Fatalf("host inherited fill at (%d,%d) = %#v, want opaque green", x, y, got)
+	for _, tc := range []struct {
+		name string
+		img *image.RGBA
+		want color.NRGBA
+	}{
+		{name: "host green overrides original blue ancestor", img: hostGreen, want: color.NRGBA{G: 255, A: 255}},
+		{name: "host red overrides original blue ancestor", img: hostRed, want: color.NRGBA{R: 255, A: 255}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for y := 3; y < 7; y++ {
+				for x := 3; x < 9; x++ {
+					got := color.NRGBAModel.Convert(tc.img.At(x, y)).(color.NRGBA)
+					if got != tc.want {
+						t.Fatalf("pixel (%d,%d) = %#v, want %#v", x, y, got, tc.want)
+					}
+				}
 			}
-		}
+		})
 	}
-	_ = expectedGreen
-	assertPixelsEqual("host fill control", hostGreen, render("#00ff00"))
 }
