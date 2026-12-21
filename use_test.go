@@ -6017,6 +6017,43 @@ func TestUseUserSpaceOnUseClipChildTransformMatchesResolvedGeometry(t *testing.T
 // a userSpaceOnUse clip child's transform and its explicitly resolved
 // geometry. The same referenced target and transformed <use> host are used
 // for both fixtures so the raster comparison isolates clip geometry.
+func TestUseUserSpaceOnUseMaskIncludesHostXYTranslation(t *testing.T) {
+	const combinedSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<g id="masked-target"><rect width="8" height="8" fill="navy"/></g>
+			<mask id="host-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="8">
+				<rect width="8" height="8" fill="white"/>
+			</mask>
+		</defs>
+		<use href="#masked-target" x="3" y="4" mask="url(#host-mask)"/>
+	</svg>`
+	const referenceSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="16">
+		<defs>
+			<mask id="host-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+				x="0" y="0" width="8" height="8">
+				<rect width="8" height="8" fill="white"/>
+			</mask>
+		</defs>
+		<g transform="translate(3 4)" mask="url(#host-mask)">
+			<rect width="8" height="8" fill="navy"/>
+		</g>
+	</svg>`
+	combined, err := Render([]byte(combinedSVG), Options{Width: 20, Height: 16})
+	if err != nil { t.Fatalf("Render(use host userSpaceOnUse mask): %v", err) }
+	reference, err := Render([]byte(referenceSVG), Options{Width: 20, Height: 16})
+	if err != nil { t.Fatalf("Render(transformed group mask reference): %v", err) }
+	visible := 0
+	for y := 0; y < 16; y++ {
+		for x := 0; x < 20; x++ {
+			got, want := combined.RGBAAt(x, y), reference.RGBAAt(x, y)
+			if got != want { t.Fatalf("use host mask coordinate differs from transformed group at (%d,%d): got %#v, want %#v", x, y, got, want) }
+			if got.A != 0 { visible++ }
+		}
+	}
+	if visible != 8*8 { t.Fatalf("visible pixels = %d, want %d", visible, 8*8) }
+}
+
 func TestUseUserSpaceOnUseClipChildTransformWithNonZeroViewBoxOrigin(t *testing.T) {
 	base := `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"
 		viewBox="10 20 32 20">
