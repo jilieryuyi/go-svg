@@ -2978,3 +2978,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This run validates the `background_test.go` fixture correction that gives the independent SourceGraphic probe's hand-built `rect` the SVG namespace.
 - Run #19029 is conclusively **Test failed / Vet passed**; its independent probe reported transparent pixels because the test node was not in the SVG namespace. Other Background/Pattern/viewport failures remain open.
 - Await #19030's exact test result before accepting the probe. Continue directly on `main`; no new test file; no coverage percentage advanced.
+
+
+## L2631 — CI #19029 failure-family triage; #19030 still queued (2026-12-22)
+
+- Re-polled Run #19030 (`50845248263`) against exact commit `08dd7d65dddf1e3e2806792614d6c7858e55309c`: still **queued**, no job steps, no new timestamp. The test-fixture namespace correction is committed but not verified.
+- Parsed #19029's complete test log and separated failures into: (1) Background/BackgroundAlpha composed affine and filterRes pixel sampling; (2) temporary-pixel budget and late-failure/retry expectations; (3) nested feImage and contextual Pattern caller-snapshot isolation; (4) nested SVG viewport clipping/publication; (5) Pattern cache generation/invalidation; (6) independent ClipPath geometry/reference-depth/budget failures. The independent SourceGraphic probe was itself invalid because its synthetic rect lacked the SVG namespace; fixed in `08dd7d6`.
+- Important evidence: filterRes BackgroundImage tests return tinted rather than black pixels; BackgroundAlpha tests show resampling alpha below the expected value. These are a distinct raster mapping issue, not proof of the repeated-read backdrop lookup defect. Avoid conflating them.
+- No production patch is made in this pass because the queue has not verified the corrected probe and the other failures are multiple independent families. Next: exact #19030 Test/Vet, then isolate the minimal affine filterRes pixel-center mismatch with a helper-level test and patch only that mapping; follow with nested viewport publication, feImage/Pattern snapshot ownership, then ClipPath.
+- No new test file. SVG protocol percentage remains unquantified; no conformance item promoted to complete.
