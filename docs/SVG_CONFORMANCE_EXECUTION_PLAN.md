@@ -1128,3 +1128,18 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - FilterRes input review confirms SourceGraphic and BackgroundImage share `materializeSVGFilterRasterInput` / `resampleFilterSurfaceToRaster`; BackgroundAlpha is extracted from the materialized BackgroundImage. This makes a distinct coordinate-mapping implementation for BackgroundAlpha less likely, but does not exclude different source pixels entering the shared resampler.
 - No production change is justified yet. The next diagnostic should compare, for the failing nested fixture, the ancestor accumulated snapshot, nested scope seed, post-region BackgroundImage/BackgroundAlpha, SourceGraphic, and primitive output in that order. Keep related assertions in `background_test.go`; do not add a new test file.
 - **Status:** lifecycle traced; exact-head CI queued; 13×11 constant-output restore test still unverified; root cause and production fix open. No conformance percentage advanced.
+
+
+## CI triage checkpoint — 2026-12-21 (Run #19005)
+
+- Run #19005 (Actions ID `50821056832`) tested source SHA `72419b9ff9c86b7a166bccedecf5eb0e525e06c4`: `go test ./...` failed; `go vet ./...` passed. The captured log contains 3,044 failure records (including nested subtest records), across Background/Filter, Pattern, ClipPath, CSS color/cascade, geometry, and Use/viewport suites. This is broad runtime regression evidence, not a compile failure; do not attribute every failure to the most recent Background change.
+- The Background filterRes regressions are among the failures: `TestFilterBackgroundImageFilterResUsesBackdropSnapshot`, `TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot`, and `TestFilterCombinedBackgroundInputsFilterResNamedResults`. Their failure details need comparison with the newer exact-source run before changing implementation or expected pixels.
+- Run #19006 (Actions ID `50822020940`) is running on source SHA `ffadddc87a029fcf07477a361a00141dbd539e48`; the Test step is active and Vet is pending at the time of this checkpoint. This is the latest implementation/test SHA currently under validation; no result is claimed yet.
+- Current main HEAD is later than the tested SHA because subsequent commits are documentation-only. Do not treat a documentation commit as source validation. Poll #19006, inspect the exact failure signatures and Vet result, then fix reproducible defects while continuing independent protocol work.
+
+## Updated next execution order
+
+1. Complete triage of Run #19006 for `ffadddc`; compare its Background filterRes failures against #19005 and isolate any changed behavior.
+2. Continue Background Inputs C5: verify BackgroundImage-only anisotropic filterRes sampling, lazy allocation when only one backdrop input is used, combined input snapshot consistency, and cleanup on later primitive failure. Keep all cases in the Background test group; avoid one-case files.
+3. For each reproducible CI cluster, select one bounded root-cause slice, add/adjust grouped regressions, and commit without waiting for unrelated clusters to be fully resolved.
+4. Continue P3 Filter Effects and P4 Pattern acceptance in parallel work batches after the Background regression signatures are understood. Do not advance acceptance percentages without exact-head execution and required reference evidence.
