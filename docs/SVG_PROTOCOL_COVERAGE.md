@@ -16695,3 +16695,10 @@ Existing consolidated `filter_test.go` cases cover BackgroundAlpha-only filterRe
 - W3C Filter Effects Level 1 states that feBlend uses the selected blend mode with Source Over by default, and skips alpha compositing only when `no-composite` is present. It notes BackgroundImage as a common reason to avoid double-compositing. This corroborates the revised fixture expectations, subject to CI execution.
 - Existing `filter_test.go` already groups comprehensive blend coverage for modes, color spaces, alpha combinations, no-composite, transparent boundaries, and arithmetic intermediates. No new coverage claim is made from source inspection alone.
 - Exact-HEAD CI #18817 remains queued without steps/logs. No protocol clause is marked complete and no coverage percentage is advanced.
+
+
+## 2026-12-21 — Validation execution update
+
+- CI #18817 for source SHA `e0829dbd` has progressed into `go test ./...`; checkout and Go setup passed. The full test step is still running, and Vet is pending. This is not passing validation evidence yet.
+- The associated source diff changes only five grouped Background/Filter expected pixels/comments in `background_test.go`; production filter implementation is unchanged. A stale assertion failure-message description remains to be cleaned up after the run.
+- Background Inputs C5 acceptance remains open. No feature status or protocol coverage percentage is advanced.
