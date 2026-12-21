@@ -3153,28 +3153,31 @@ func filterTileInputRegion(inputName string, currentRegion, filterRegion image.R
 }
 
 func tileFilterSurface(dst, src *image.RGBA, sourceRegion image.Rectangle) {
- sourceRegion = sourceRegion.Intersect(src.Bounds())
- if sourceRegion.Empty() {
-  for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
-   offset := dst.PixOffset(dst.Bounds().Min.X, y)
-   clear(dst.Pix[offset:offset+dst.Bounds().Dx()*4])
-  }
-  return
- }
- tileWidth, tileHeight := sourceRegion.Dx(), sourceRegion.Dy()
- destBounds := dst.Bounds()
- for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
-  sourceY := sourceRegion.Min.Y + ((y-sourceRegion.Min.Y)%tileHeight+tileHeight)%tileHeight
-  x := destBounds.Min.X
-  for x < destBounds.Max.X {
-   phase := ((x-sourceRegion.Min.X)%tileWidth + tileWidth) % tileWidth
-   count := min(tileWidth-phase, destBounds.Max.X-x)
-   sourceOffset := src.PixOffset(sourceRegion.Min.X+phase, sourceY)
-   destOffset := dst.PixOffset(x, y)
-   copy(dst.Pix[destOffset:destOffset+count*4], src.Pix[sourceOffset:sourceOffset+count*4])
-   x += count
-  }
- }
+	// Keep the declared primitive subregion as the tile period and phase
+	// origin. The Filter Region clips available input pixels, but must not
+	// move the tile origin or shrink the period to the visible intersection.
+	if sourceRegion.Empty() {
+		for y := dst.Bounds().Min.Y; y < dst.Bounds().Max.Y; y++ {
+			offset := dst.PixOffset(dst.Bounds().Min.X, y)
+			clear(dst.Pix[offset : offset+dst.Bounds().Dx()*4])
+		}
+		return
+	}
+	tileWidth, tileHeight := sourceRegion.Dx(), sourceRegion.Dy()
+	destBounds := dst.Bounds()
+	for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
+		sourceY := sourceRegion.Min.Y + ((y-sourceRegion.Min.Y)%tileHeight+tileHeight)%tileHeight
+		for x := destBounds.Min.X; x < destBounds.Max.X; x++ {
+			sourceX := sourceRegion.Min.X + ((x-sourceRegion.Min.X)%tileWidth+tileWidth)%tileWidth
+			destOffset := dst.PixOffset(x, y)
+			if !image.Pt(sourceX, sourceY).In(src.Bounds()) {
+				clear(dst.Pix[destOffset : destOffset+4])
+				continue
+			}
+			sourceOffset := src.PixOffset(sourceX, sourceY)
+			copy(dst.Pix[destOffset:destOffset+4], src.Pix[sourceOffset:sourceOffset+4])
+		}
+	}
 }
 
 func parseDisplacementMap(node *svgNode,bounds image.Rectangle)(float64,int,int,error){
