@@ -1858,7 +1858,6 @@ func TestSVGFilterTurbulenceRejectsInvalidParameters(t *testing.T) {
 		`<feTurbulence baseFrequency="-1"/>`,
 		`<feTurbulence baseFrequency="0.1 0.2 0.3"/>`,
 		`<feTurbulence numOctaves="0"/>`,
-		`<feTurbulence numOctaves="0"/>`,
 		`<feTurbulence seed="NaN"/>`,
 		`<feTurbulence stitchTiles="invalid"/>`,
 		`<feTurbulence baseFrequency=""/>`,
