@@ -2580,3 +2580,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `5098d92245a3a2519bfc3bf3e09dbc93765d4581`. No production code changed; test remains consolidated in `background_test.go`.
 - **Status:** authored and committed; exact-head CI pending. This compares the two input paths but does not establish affine region capture or final SVG compositing correctness.
 - **Next:** validate this exact commit; if parity fails, repair the demonstrated divergence between input materialization and alpha derivation. If it passes, instrument the composed-affine fixture at the backdrop snapshot and clip/composite boundary.
+
+
+## L2606 — Cover rotated/sheared BackgroundAlpha region pixel-center membership (2026-12-21)
+
+- Added `TestBackgroundRegionPreservesRotatedHalfOpenPixelCenters` to the existing `background_test.go`. It exercises a composed affine matrix with rotation plus shear, asserts the transformed axis-aligned device bounds, and checks included/excluded pixel centers against the inverse-mapped half-open user-space region.
+- The fixture explicitly covers pixels inside the AABB but outside the actual transformed quadrilateral, plus both half-open edges. This complements the existing scale-only fractional-boundary test and the nested SVG integration fixture.
+- Commit: `378845c674680cff9a7b2e1411654f6e1c0942ae`. No production code changed and no new test file created.
+- **Status:** source committed; exact-head CI pending. This validates region-membership geometry independently, not the end-to-end BackgroundAlpha compositing discrepancy.
+- **Next:** inspect CI for this exact commit; then use the rotated fixture and nested SVG fixture together to isolate region transform setup from raster input and final composite.
