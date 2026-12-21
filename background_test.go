@@ -7818,8 +7818,10 @@ func TestNestedFeImageFeMergeHonorsExplicitPrimitiveSubregion(t *testing.T) {
 				}
 				continue
 			}
-			if got.R < 250 || got.G != 0 || got.B != 0 || got.A < 127 || got.A > 129 {
-				t.Errorf("pixel outside feMerge subregion (%d,%d) = %#v, want unchanged half-alpha red backdrop", x, y, got)
+			// image.RGBA stores premultiplied channels: 50% red is
+			// (128, 0, 0, 128), not unassociated (255, 0, 0, 128).
+			if got.R < 127 || got.R > 129 || got.G != 0 || got.B != 0 || got.A < 127 || got.A > 129 {
+				t.Errorf("pixel outside feMerge subregion (%d,%d) = %#v, want unchanged premultiplied half-alpha red backdrop", x, y, got)
 			}
 		}
 	}
