@@ -681,3 +681,13 @@
 - Implementation commits: 9f6378e8 and 46efe83b.
 - Validation pending: CI #18799 validates the implementation commit; #18800 validates the parity test commit. Do not mark the budget regressions fixed until exact-SHA CI confirms.
 - CI #18798 for c033da85 completed with Test failure overall, but the previously failing ClipPath namespace retry tests no longer appear in its failure list; record that targeted regression as provisionally resolved, while the full suite remains failing.
+
+
+## L2586 — Map nested SVG feImage references into the primitive viewport (2026-12-21)
+
+- Traced the failing contextual-Pattern feImage fixtures to the same-document fragment path: unlike the symbol path, a referenced nested SVG was rendered with its definition-time x/y/width/height, even when the feImage primitive supplied a different destination rectangle.
+- Clone the referenced nested SVG root for this feImage instance and override only the viewport geometry supplied by the feImage primitive. Preserve the referenced node and its descendants; no source DOM mutation.
+- This aligns nested SVG fragment rendering with the existing symbol viewport handling and prevents the referenced fragment from being rasterized at its stale intrinsic viewport.
+- Implementation commit: 7eb30770.
+- Validation pending exact-SHA CI; existing grouped regressions TestFeImageNestedSVGUsesContextualPatternContent and TestFeImageNestedContextualPatternFilterReadsBothBackgroundInputs exercise the affected paths. Do not mark complete until CI passes.
+- Prior linearRGB commits 9f6378e8 and 46efe83b remain under CI validation.
