@@ -63981,3 +63981,50 @@ func TestParseConvolveMatrixEdgeModeAndPreserveAlphaGrammar(t *testing.T) {
 }
 
 func convolveTestStringPointer(value string) *string { return &value }
+
+
+// TestRenderTurbulenceStitchAffineRasterPreservesBothPrimitiveTileSeams checks
+// the rendered RGBA result at both edges of a fractional primitive-space tile.
+// The raster-to-primitive map is anisotropic and translated, and multiple
+// octaves ensure the doubled stitch periods preserve both seams.
+func TestRenderTurbulenceStitchAffineRasterPreservesBothPrimitiveTileSeams(t *testing.T) {
+	bounds := image.Rect(0, 0, 21, 11)
+	dst := image.NewRGBA(bounds)
+	cfg := turbulenceConfig{
+		frequencyX: 0.13,
+		frequencyY: 0.09,
+		octaves:    5,
+		seed:       83,
+		fractal:    true,
+		stitch:     true,
+		primitiveTile: turbulenceTileBounds{
+			minX: -3.25, minY: -2,
+			maxX: 9.25, maxY: 6,
+		},
+		hasPrimitiveTile: true,
+		sampleTransform: matrix{
+			a: 0.625, d: 0.8,
+			e: -3.25, f: -2,
+		},
+		useSampleTransform: true,
+	}
+	if !turbulenceStitchParametersFit(cfg) {
+		t.Fatal("valid fractional affine primitive tile failed stitch validation")
+	}
+	renderTurbulence(dst, cfg)
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		first := dst.RGBAAt(bounds.Min.X, y)
+		last := dst.RGBAAt(bounds.Max.X-1, y)
+		if first != last {
+			t.Fatalf("affine horizontal stitch seam differs at y=%d: first=%#v last=%#v", y, first, last)
+		}
+	}
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		first := dst.RGBAAt(x, bounds.Min.Y)
+		last := dst.RGBAAt(x, bounds.Max.Y-1)
+		if first != last {
+			t.Fatalf("affine vertical stitch seam differs at x=%d: first=%#v last=%#v", x, first, last)
+		}
+	}
+}
