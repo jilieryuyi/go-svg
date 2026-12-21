@@ -2534,3 +2534,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added one consolidated regression to `background_test.go`: uniform alpha must survive device→filterRes→device conversion for 8×8 and 13×11 rasters; pixels outside the filter region remain transparent; temporary allocations return to zero.
 - This separates general resampling correctness from the composed-affine edge-mask failure. It does not claim to fix the 164-vs-192 output.
 - Commit `0fa88c9`; exact-head CI pending. Earlier CI #18989 (`a55856e`) remains queued.
+
+
+## L2601 — Correct BackgroundAlpha round-trip test resource-release assertion (2026-12-21)
+
+- Review of L2600 found a deterministic test-oracle defect: the test deferred both release callbacks but asserted `budget.usedPixels == 0` before function return, so the callbacks had not run at assertion time. This made the resource-release assertion invalid and guaranteed a non-zero observation while both surfaces were still owned.
+- Updated the existing `background_test.go` case to use idempotent cleanup callbacks, explicitly release the restored device surface and alpha raster before checking the budget, and retain cleanup on all early-failure paths. No production behavior or expected pixels changed; no new test file.
+- Commit: `07ecfd0091fa90c0a6c1b555a0d37a5118d50611`.
+- Validation: Run #50815363230 was pending for the immediately preceding test SHA `0fa88c9`; it is not evidence for this correction. Exact-HEAD CI for `07ecfd0` is pending/not yet observed. Historical #50812247344 and #50810165366 completed with Test failure and Vet success, with broad pre-existing Background/Pattern/feImage/Mask and transformed-region failures; those runs do not validate this test correction.
+- **Status:** test assertion correction committed; exact-head Test/Vet pending; BackgroundAlpha affine edge discrepancy (164 vs 192) remains unresolved. No protocol coverage percentage is increased.
+- **Next:** inspect exact-head CI for `07ecfd0`; then add stage-specific alpha-step assertions for device input, filterRes intermediate, and device restoration using the same non-zero-origin region. Preserve the end-to-end 192 expectation until the first divergent stage is demonstrated.
