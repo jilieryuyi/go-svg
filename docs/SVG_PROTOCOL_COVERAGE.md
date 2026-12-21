@@ -17194,3 +17194,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Exact test SHA `bbdda7e47c08528007ff61dfe1405fd891534097` is associated with Actions Run #19251 (ID `50914857363`), Pending with no jobs exposed at review time.
 - Older Run #19247 is still executing its Test step for SHA `c8e3a34`; it is not evidence for DEV-029. No Test/Vet pass is claimed.
 - No protocol coverage percentage advanced.
+
+
+## DEV-029 follow-up — seed normalization boundaries
+
+- Extended the same table-driven test in `filter_test.go` with the Park–Miller upper bound, positive clamping, negative modulus boundaries, and exact negative multiples.
+- Test revision: 42850d36bbda3f842e9bf4b73f0fe06fb9071581. Plan revision: 02b248f056372764de043c1aab7479c428299db5.
+- Test/Vet/exact-head CI remain pending; no production-code change or coverage increase.
