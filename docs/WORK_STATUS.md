@@ -1450,3 +1450,23 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 | P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
 | P7 independent renderer/normative validation | Not started for this increment | 0% |
 
+## L2603 — Fix premultiplied-alpha expectations for BackgroundImage subregions (2026-12-21)
+
+- Exact-SHA run #18808 (c06b213312e21fe11cf7e843d3ec93c235adab06) completed with Go Test failure and Go Vet success. The corrected retry test TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure is no longer in the failure list, validating the L2600 premultiplied half-alpha assertion correction.
+- #18808 still reports independent failures in nested affine Background inputs, feImage/Pattern transparent gaps, nested viewport backdrop capture, BackgroundImage named-result/subregion, filter mask composition, ClipPath and nested Use. The log includes 3,091 FAIL markers (including subtests); this is not a count of unique root causes.
+- Two BackgroundImage subregion failures were inspected at source. Their outputs are valid premultiplied RGBA: a fully saturated red pixel at alpha 192 is stored as (192,0,0,192), and at alpha 160 as (160,0,0,160). The tests incorrectly expected unassociated red=255 while reading image.RGBA.RGBAAt. Corrected those expected values and documented the premultiplication in the existing background_test.go; production behavior and region assertions are unchanged.
+- Test commit: 99d3b5eb58488f0ea95642dc4a0c9215cdba460d. Its exact-SHA Test/Vet result is pending. No claim is made that the remaining Background, feImage/Pattern, viewport, ClipPath or Use failures are fixed.
+- Keep tests grouped in background_test.go; no additional test file was created. Next: inspect the new commit's exact CI, then isolate the remaining genuine nested-scope alpha and affine viewport defects with a minimal fixture. Preserve pixel and budget assertions; do not turn legitimate premultiplied values into unassociated expectations.
+
+### L2603 plan status refresh
+| Item | Status | Progress |
+|---|---|---:|
+| P0 exact-HEAD CI | #18808 failed Test / passed Vet; new test commit pending | 70% |
+| P1 Background input ownership/retry | Retry pixel expectation validated; two subregion expectation fixes committed, other behavior failures open | 35% |
+| P2 feImage/Pattern backdrop isolation | Transparent-gap and retry failures remain | 20% |
+| P3 Filter primitive regions/filterRes/feTile | Existing declared-region work remains pending full CI and renderer parity | 45% |
+| P4 nested SVG affine viewport | Dual-input pixel and final viewport capture failures remain | 20% |
+| P5 Mask/ClipPath/Use | Independent failure cluster remains | 20% |
+| P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global coverage percentage claimed | 10% |
+| P7 independent renderer/normative validation | Not started for this increment | 0% |
+
