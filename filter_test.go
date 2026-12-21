@@ -14304,7 +14304,7 @@ func TestConvolveMatrixPreservesCancellationAndAlphaWithExtremeWeights(t *testin
 	src.SetRGBA(1, 0, color.RGBA{R: 40, G: 30, B: 20, A: 255})
 	dst := image.NewRGBA(src.Bounds())
 
-	convolveMatrixRGBA(dst, src, []float64{1e308, -1e308}, 2, 1, 1e308, 0, 0, 0, "duplicate", true)
+	convolveMatrixRGBA(dst, src, []float64{-1e308, 1e308}, 2, 1, 1e308, 0, 0, 0, "duplicate", true)
 
 	if got := dst.RGBAAt(0, 0); got != (color.RGBA{R: 60, G: 50, B: 40, A: 255}) {
 		t.Fatalf("cancellation output = %#v, want {60 50 40 255}", got)
