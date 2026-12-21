@@ -18595,3 +18595,53 @@ func TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges(t
 		t.Fatalf("reserved filterRes pixels = %d, want %d before releases", got, want)
 	}
 }
+
+
+// TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions
+// isolates the two resampling stages from filter primitive execution and
+// affine clipping. A uniform premultiplied surface must remain uniform after
+// device -> filterRes -> device conversion, including non-zero device origins
+// and anisotropic raster dimensions.
+func TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		bounds image.Rectangle
+		width, height int
+	}{
+		{name: "upscaled-anisotropic", bounds: image.Rect(10, 18, 22, 30), width: 19, height: 17},
+		{name: "downscaled-anisotropic", bounds: image.Rect(7, 11, 19, 23), width: 5, height: 9},
+		{name: "non-square-origin-zero", bounds: image.Rect(0, 0, 8, 6), width: 13, height: 7},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			context, err := newSVGFilterRasterExecutionContext(tc.bounds, tc.bounds, tc.width, tc.height)
+			if err != nil {
+				t.Fatalf("create filterRes context: %v", err)
+			}
+			source := image.NewRGBA(tc.bounds)
+			want := color.RGBA{R: 37, G: 61, B: 19, A: 127}
+			for y := tc.bounds.Min.Y; y < tc.bounds.Max.Y; y++ {
+				for x := tc.bounds.Min.X; x < tc.bounds.Max.X; x++ {
+					source.SetRGBA(x, y, want)
+				}
+			}
+			budget := &temporarySurfaceBudget{}
+			raster, release, err := materializeSVGFilterRasterInput(context, source, budget)
+			if err != nil {
+				t.Fatalf("materialize filterRes input: %v", err)
+			}
+			defer release()
+
+			restored := image.NewRGBA(tc.bounds)
+			if err := resampleFilterSurfaceToDevice(restored, raster, context.rasterSpace); err != nil {
+				t.Fatalf("restore filterRes output: %v", err)
+			}
+			for y := tc.bounds.Min.Y; y < tc.bounds.Max.Y; y++ {
+				for x := tc.bounds.Min.X; x < tc.bounds.Max.X; x++ {
+					if got := restored.RGBAAt(x, y); got != want {
+						t.Fatalf("uniform round-trip pixel (%d,%d) = %#v, want %#v", x, y, got, want)
+					}
+				}
+			}
+		})
+	}
+}
