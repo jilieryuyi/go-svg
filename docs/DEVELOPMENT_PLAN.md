@@ -501,3 +501,9 @@
 - 修正缓冲区重置路径，保留增量读取行为；未改变引用识别规则。提交 `f9138f2c100bcd2090c4d48002626c71ef75cba1` 与 `5c7cb115a2329c2a39e149b3f86164a1a3308cdc`。
 - 当前被测源码精确 SHA 为 `5c7cb115a2329c2a39e149b3f86164a1a3308cdc`，对应 Actions Run #19239（ID `50912509294`）为 pending，Jobs 列表为空。之前 #19235–#19238 因连续推送均 cancelled；均不构成通过证据。
 - DEV-026 当前验收仍为源码审查/测试编写完成，运行、Vet、CI 和 conformance acceptance 未完成；不提升 SVG 协议覆盖率。
+
+#### DEV-026 增量：UTF-16 × 分块词法上下文（2026-12-22）
+
+- 将测试用的 `xmlTestChunkReader` 输入接口泛化为 `io.Reader`，原有 UTF-8 分块测试保持不变。
+- 新增 `TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals`：带 BOM 和 UTF-16 声明的文档，在 1、2、3、7、64 字节底层读取块大小下，联合验证 PI、注释、CDATA 中的 `&#X41;` 不触发引用解析，属性中的 `&#65;` 仍解码为 `A`。
+- 测试提交：`717189d5419f3103f470b5cb791e22afca600fe0`。精确 SHA 的 Actions 状态需在本轮结束前复查；本地未运行 Go 测试。
