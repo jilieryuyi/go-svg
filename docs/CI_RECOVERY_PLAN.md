@@ -572,3 +572,12 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Updated the test to compute `targetStyle := inheritedSVGStyleForNode(target)` once and pass the same initialized inherited style to both the independent SourceGraphic probe and filter execution. This keeps the test's direct render context aligned with normal renderer defaults; production behavior is unchanged.
 - Code commit: `ba286ef86ac025c027ffb867e78af42fba38a56d`. Await exact-head CI before marking the test fixed.
 - Next priority remains affine `filterRes` BackgroundAlpha/BackgroundImage coordinate mapping, followed by nested SVG viewport capture and nested feImage/Pattern snapshot ownership.
+
+
+## 2026-12-22 — filterRes affine sampling investigation checkpoint
+
+- Inspected `newSVGFilterRasterExecutionContext`, `newSVGFilterRasterSpace`, `resampleFilterSurfaceToRaster`, `resampleFilterSurfaceToDevice`, `makeBackgroundAlphaRasterSurface`, and `sampleFilterBilinear`.
+- The standalone BackgroundAlpha loop and generic BackgroundImage/source raster resampler use the same pixel-center mapping (`rasterToUser(x+0.5,y+0.5)` followed by `-0.5`), same bilinear weights, out-of-bounds transparent contribution, and `filterByte` quantization. The separate alpha loop is not, by itself, evidence of the affine/filterRes mismatch; do not unify it as a speculative fix.
+- Confirmed filterRes currently maps the integer device-space AABB returned by `svgFilterRegionWithClip` to the origin-zero intermediate raster. Its exact interaction with the affine filter transform and the region's inverse-mapped clip remains the key area to trace.
+- CI #19038 (run `50849856995`, code SHA `ba286ef86ac025c027ffb867e78af42fba38a56d`) remains queued at this checkpoint; no result is available.
+- Next: instrument/reason through one minimal nested-SVG affine fixture from `svgFilterRegionWithClip`'s `base` matrix and inverse clip, through `filterRes` context construction, both backdrop inputs, and final device restoration. Add a narrow regression only after the coordinate contract is established.
