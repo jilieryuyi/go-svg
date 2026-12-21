@@ -247,3 +247,12 @@
 - Exact-head push workflow lookup returned no runs and combined status returned no checks. Go Test/Vet remain unverified; no pass or failure is claimed.
 - Status: regression authored 100%; runtime 0%; Vet 0%; independent renderer 0%; conformance acceptance open.
 - Next: add CSS custom-property/var() host-context regression, then validate host inheritance semantics and move to Filter Effects primitive subregion cases. Recheck exact-head CI on every code-bearing commit; keep grouped tests in `filter_test.go`.
+
+
+## L2538 — feImage Symbol CSS custom-property host context (2026-12-21)
+
+- Added `TestSVGFilterFeImageSymbolCustomPropertyUsesHostContext` to existing `filter_test.go`. The source DOM ancestor supplies a blue `--symbol-fill`; the filter host supplies green or red; the Symbol child paints with `fill: var(--symbol-fill)`. Every pixel in the referenced viewport is checked against the host-provided value.
+- Test commit: `381971ce95442c2cff7207f2c1e61a6442df659e`. No production changes and no new test file.
+- Exact-head push workflow lookup returned no run; combined status returned no checks. Go Test/Vet remain unverified.
+- Status: regression authored 100%; runtime 0%; Vet 0%; independent renderer 0%; protocol acceptance open.
+- Next: investigate whether all inherited style/custom-property inputs are passed consistently across Symbol instance creation; then proceed to filter primitive region defaults, clipping, and coordinate transforms. Continue exact-head CI checks; no global SVG coverage claim.
