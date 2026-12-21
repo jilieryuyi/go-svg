@@ -1128,3 +1128,11 @@ Last updated: 2026-12-21
 - Plan status: cleanup-order regression — **committed**; exact-HEAD Go Test — **pending**; Vet — **pending**; CI — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
 - CI observation: the prior SourceGraphic lookup workflow #18778 was still queued at the last check; the new exact-HEAD workflow must be checked separately. Queued/no-status is not a pass.
 - Next: audit primitive-local scratch release stacks and all error exits for ownership transfer or double release.
+## L2567 — Validate primitive-local auxiliary allocation ownership (2026-12-21)
+
+- Fixed a nil release-stack panic in `allocateFilterPrimitiveAuxiliarySurface`: validate the budget and release-stack pointer before reserving pixels. This prevents a successful allocation from being stranded by a later nil-pointer dereference.
+- Added tests in `filter_test.go` for nil release stack and nil budget; both must return errors without allocations or release-stack mutations.
+- Commits: production `715f9d2fcd7b21a10c765d6c9b953a7145fcedc6`; test `75dc4a2e8c3717583d7e239648778de26d609bc8`.
+- Plan status: nil-argument guard — **committed**; regression — **committed**; exact-HEAD Go Test — **pending**; Vet — **pending**; CI — **pending**; full SVG conformance — **not complete**.
+- CI: no workflow run was returned for the current test commit at the time of this update; previous workflow observations also remain queued. No pass is claimed.
+- Next: audit manual output releases and auxiliary scratch cleanup on every primitive error exit.
