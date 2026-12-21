@@ -179,3 +179,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Shared helper functions remain package-level and reusable; no additional test file was created.
 - Commits: `f5fbd86101d6379f5c0cf13be028f8a9b5baa411` (remove misplaced Pattern block from `use_test.go`), `97717d48287bfc009fe2537e0c85cadf6ec85810` (append to `pattern_test.go`).
 - Verification: CI has not yet run against these commits; do not mark tests passed until the exact-head workflow completes.
+
+
+## CI update and Pattern test consolidation verification — 2026-12-21
+
+- Run #18824 completed with failure on SHA `6b85d457d2d100610ab6235a38298c7998fe3874`. The job executed `go test ./...` and then `go vet ./...`; the test phase failed before vet could serve as a successful verification gate.
+- The log confirms the older nearest-Background-scope assertion still expected ancestor fallback on that SHA, while the then-current implementation returned transparent. This is a real expectation/semantics conflict to resolve against the SVG compositing model; do not mark the nearest-scope behavior complete based on the source change alone.
+- Other concrete failures in that run include transformed Background input region pixel mismatches, nested `feImage` + contextual Pattern transparent-gap loss, Pattern mixed-unit FillPaint coverage, and fractional clip-edge coverage. The run is still from an earlier SHA than the latest CSS and test-layout commits.
+- Run #18825 (`88c24c7e...`) remains in progress. Runs #18839 (`f5fbd861...`) and #18840 (`97717d482...`) for the test-file move are queued.
+- Pattern suite relocation verified from current main: `use_test.go` now contains 0 `TestPattern*` functions; `pattern_test.go` contains 330. Twenty-seven Pattern tests were moved without changing their bodies; no new test file was added.
+- Current status: test organization change committed; runtime correctness remains **not verified** until exact-head CI completes. Next fix priority: reconcile nearest Background scope semantics with the spec and isolate the nested `feImage`/contextual Pattern snapshot failure before tackling downstream pixel mismatches.
