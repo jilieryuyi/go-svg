@@ -58897,6 +58897,9 @@ func TestSVGFilterRasterInvocationCommitReplacesDeclaredTileRegionForDuplicateNa
 	if got := invocation.resultTileRegions["tile-source"]; got != secondDeclared {
 		t.Fatalf("duplicate named result declared tile region = %v, want latest %v", got, secondDeclared)
 	}
+	if got := invocation.currentRegion; got != secondClipped {
+		t.Fatalf("duplicate named result CURRENT clipped region = %v, want latest %v", got, secondClipped)
+	}
 	if got := invocation.currentTileRegion; got != secondDeclared {
 		t.Fatalf("CURRENT declared tile region = %v, want latest %v", got, secondDeclared)
 	}
@@ -58948,6 +58951,9 @@ func TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion(t *testing.T)
 	if err := invocation.commitPrimitiveWithDeclaredRegion(surface, clippedRegion, declaredRegion, "empty-tile", release); err != nil {
 		release()
 		t.Fatal(err)
+	}
+	if got := invocation.currentRegion; got != clippedRegion {
+		t.Fatalf("empty CURRENT clipped region = %v, want %v", got, clippedRegion)
 	}
 	if got, ok := invocation.resultTileRegions["empty-tile"]; !ok || got != declaredRegion {
 		t.Fatalf("empty named declared region = %v, present=%v; want %v", got, ok, declaredRegion)
