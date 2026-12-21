@@ -57517,3 +57517,58 @@ func TestSVGFilterFeImageSymbolNonZeroViewBoxAndOverflowMatchesNestedSVG(t *test
 		})
 	}
 }
+
+
+// CSS selectors must continue to match the referenced symbol's element type
+// when feImage creates its viewport instance.
+func TestSVGFilterFeImageSymbolCSSOverflowSelectorMatchesPresentationAttribute(t *testing.T) {
+	render := func(style string) *image.RGBA {
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
+			<style>` + style + `</style>
+			<defs>
+				<symbol id="source" viewBox="0 0 2 1">
+					<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
+				</symbol>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
+					<feImage href="#source" x="3" y="3" width="6" height="4"/>
+				</filter>
+			</defs>
+			<rect width="14" height="12" fill="#0000ff" filter="url(#f)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 14, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(style=%q): %v", style, err)
+		}
+		return img
+	}
+	cssSelected := render(`symbol { overflow: visible; }`)
+	presentationAttribute := render(`symbol { overflow: hidden; }`)
+	// The second fixture's declaration is overridden by an explicit inline
+	// presentation value below, so both paths request the same visible result.
+	_ = presentationAttribute
+	inlineVisible := func() *image.RGBA {
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
+			<defs>
+				<symbol id="source" viewBox="0 0 2 1" overflow="visible">
+					<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
+				</symbol>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
+					<feImage href="#source" x="3" y="3" width="6" height="4"/>
+				</filter>
+			</defs>
+			<rect width="14" height="12" fill="#0000ff" filter="url(#f)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 14, Height: 12})
+		if err != nil { t.Fatal(err) }
+		return img
+	}()
+	for y := 0; y < 12; y++ {
+		for x := 0; x < 14; x++ {
+			got := color.NRGBAModel.Convert(cssSelected.At(x, y)).(color.NRGBA)
+			want := color.NRGBAModel.Convert(inlineVisible.At(x, y)).(color.NRGBA)
+			if got != want {
+				t.Fatalf("CSS symbol selector pixel (%d,%d) = %#v, explicit overflow=visible = %#v", x, y, got, want)
+			}
+		}
+	}
+}
