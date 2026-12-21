@@ -125,3 +125,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Run #18831 is queued for the grouped regression correction `5946046557b25a1c10857126965acea723832665`.
 - Earlier run #18823 remains in progress for the older Filter test cleanup SHA `700afa46f7b802efab42c4caba1e5ab18fb69cd5`; it does not validate the newer Background changes.
 - At this update no exact-source passing CI result is available. The Background scope fix remains source-complete/test-authored, execution pending.
+
+
+## Follow-up checkpoint — CSS filter-property fallback semantics (2026-12-21)
+
+- Normative review of Filter Effects §9.13 confirms `flood-opacity` computed values are clamped to [0,1], and `flood-color` is a CSS `<color>` property with initial black. CSS Cascade §5 requires invalid declarations to be excluded from the declaration set; invalid-at-computed-value declarations behave as unset rather than making the SVG filter graph fail.
+- Updated `computedSVGFilterFloodOpacity` to treat invalid post-`var()` values as the non-inherited initial value 1 and clamp valid numeric/percentage values to [0,1].
+- Removed fatal preflight checks for CSS `flood-color` / `flood-opacity` values. The color resolver already performs cascade-aware invalid-value fallback; the opacity resolver now applies the same CSS semantics. Kept structural and filter primitive numeric validation unchanged.
+- Removed four contradictory empty-region negative cases (invalid color-interpolation-filters, invalid flood-color, non-finite flood-opacity, and flood-opacity above 1) from the fatal-error matrix; added grouped tests in the existing `filter_test.go` for invalid CSS fallback, numeric/percentage clamping, and empty-target behavior.
+- Code commits: `f660eab5d8258a95b798cc5ccfd06909e644eef1` (opacity computation), `09165051659f823b9285ecacdb4f9ace147ad3fe` (preflight/execution), and `f42b4afa4d5a17b5495a5a63cbc661b7f6451e0c` (tests). CI for these exact commits is pending; no local test execution has been performed in this environment.
+- Background scope isolation remains awaiting runs #18830/#18831. Earlier #18822 failure logs include many independent Background/Pattern/ClipPath/Use mismatches, so do not attribute the whole failure set to the latest scope-seeding correction.
