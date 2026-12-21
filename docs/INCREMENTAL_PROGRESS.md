@@ -2217,3 +2217,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `e9bcec55421dbd93796d77fe94893d5645d2ac90`.
 - **Plan status:** test committed; exact-head CI pending. The prior run #18896 was still executing its Test step when this follow-up commit was pushed, so its result is not a validation of this new HEAD.
 - **Next:** inspect the new exact-head CI result; add fractional lattice-origin and negative-origin regressions, then continue the SVG Filter Effects coverage audit.
+
+
+## L2549 — fractional convolution lattice-origin phase (2026-12-21)
+
+- Added `TestConvolveSamplingLatticePreservesFractionalRasterOriginPhase` to the existing `filter_convolve_lattice_test.go` module suite.
+- Uses an affine transform with anisotropic fractional kernel-unit steps to force non-integer lattice translation components. Verifies that the implementation does not round the lattice origin, that the first raster pixel center remains the phase anchor, and that representative fractional lattice coordinates round-trip through both affine maps.
+- Commit: `e6d2efe5adef3c82b693b1c131fa016ee058947d`.
+- **Plan status:** regression committed; exact-head CI validation pending. Run #18897 for the preceding code head remained queued when this commit was pushed; it is not a pass and does not validate this new test.
+- **Next:** inspect the new exact-head workflow, then extend rendered SVG coverage for shear/rotation and edge modes with fractional KUL before the broader Filter Effects audit.
