@@ -1570,3 +1570,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Audited five failing BackgroundImage/BackgroundAlpha blend assertions against W3C formulas. Their old expected pixels did not account for alpha-aware `feBlend` compositing and default `linearRGB`. Updated expected values/comments in `background_test.go` only. Commit: `e0829dbd029ba0f4786b8946014911204ed330ee`.
 - CI #18817 (`50762506355`) is queued for the updated source commit. No claim of test success until this run completes. No production code changed in this step.
 - Next: inspect #18817 and then investigate the remaining reproducible defects, especially Pattern/feImage retry publication, nested SVG viewport capture, BackgroundImage snapshot refresh, and temporary-pixel-limit enforcement. Keep all related tests grouped in `background_test.go` / `filter_test.go`.
+
+
+## 2026-12-21 — feBlend audit and CI queue status
+
+- Verified `filter.go` feBlend default and `no-composite` paths against W3C Filter Effects Level 1. Default feBlend performs Source Over compositing; the `no-composite` keyword suppresses that alpha compositing, notably useful with BackgroundImage to avoid double-compositing.
+- Audited existing `filter_test.go`: blend modes, sRGB/linearRGB, multiple alpha pairs, no-composite/regular paths, disjoint input bounds, and zero-alpha intermediate RGB are already covered in grouped tests. Avoid adding redundant files/cases.
+- CI #18817 (`50762506355`, job `156645121328`) remains queued; GitHub returns no steps or logs. Commit `e0829dbd` therefore remains unvalidated. No runtime code change was made in this audit; Background/Filter and full protocol coverage remain open.
