@@ -765,3 +765,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This is distinct from `feSpecularLighting/@specularExponent`, which already had its own range validation.
 - **Status:** implementation and regression committed; exact-HEAD CI validation pending.
 - **Next:** inspect CI result and continue auditing lighting child attributes and primitive content-model constraints, then move to displacement/morphology filter edge cases.
+
+
+## L2602 — Correct feSpotLight exponent profile (2026-12-21)
+
+- Normative re-audit found that `feSpotLight/@specularExponent` is a distinct focus exponent, not `feSpecularLighting/@specularExponent` (which alone has the explicit 1–128 range).
+- Removed the incorrectly copied 1–128 validation from the spotlight parser.
+- Replaced the regression with accepted-value coverage above 128 (`129`, `256.5`) to prevent conflating the two attributes.
+- Reference: W3C Filter Effects Module Level 1, §11.4, `feSpotLight/@specularExponent`; it defines a `<number>` with initial value 1 and explicitly notes the different use case.
+- **Status:** correction and regression committed; CI pending. The earlier L2601 claim is superseded by this correction and must not be treated as a valid normative requirement.
+- **Next:** continue auditing displacement-map and morphology semantics against their separate SVG 1.1 and Filter Effects Level 1 definitions.

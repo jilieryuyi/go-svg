@@ -308,9 +308,6 @@ func parseSVGFilterLighting(primitive *svgNode) (svgFilterLightingParameters, er
 		if light.name == "feSpotLight" && key == "specularExponent" { fallback = 1 }
 		value, parseErr := parseSVGFilterLightingNumber(light, key, fallback)
 		if parseErr != nil { return result, parseErr }
-		if light.name == "feSpotLight" && key == "specularExponent" && (value < 1 || value > 128) {
-			return result, fmt.Errorf("SVG feSpotLight specularExponent must be between 1 and 128")
-		}
 		result.light.values[key] = value
 	}
 	if light.name == "feSpotLight" {
