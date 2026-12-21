@@ -2267,6 +2267,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// exactly one pixel in the offscreen bitmap, including when
 				// filterRes is specified.
 				if err := budget.reserveFilterConvolutionOperations(convolveInput.Bounds(), len(kernel)); err != nil {
+					release()
 					if releaseInput != nil { releaseInput() }
 					return err
 				}
