@@ -6660,7 +6660,9 @@ func svg11PropertyAppliesTo(n *svgNode, key string) bool {
 	case "stop-color", "stop-opacity":
 		return n.name == "stop"
 	case "flood-color", "flood-opacity":
-		return n.name == "feFlood"
+		// Filter Effects Level 1 extends these presentation properties to
+		// feDropShadow as well as feFlood.
+		return n.name == "feFlood" || n.name == "feDropShadow"
 	case "marker-start", "marker-mid", "marker-end":
 		return svgGraphicsElement(n.name)
 	}
