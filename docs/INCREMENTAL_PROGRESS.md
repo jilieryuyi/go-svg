@@ -2870,3 +2870,8 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure in the existing background_test.go: replaced the disconnected terminal feFlood with a dependent feComposite that consumes the first named result and SourceGraphic. This aligns the test with primary dependency-tree execution and makes its intended temporary-pixel exhaustion reachable.
 - Commit: 3f3178b8e2363623d3f04c849e232cc7439aaf67. Exact-head CI pending/not returned; do not mark runtime validation complete.
 - Still open: transparent repeated BackgroundImage output, transformed filterRes Background region sampling, nested feImage/Pattern cache ownership and snapshot restoration, and multiple failure-injection cases. SVG 1.1/2 global coverage remains unquantified.
+
+
+### L2617 CI queue update (2026-12-21)
+
+- Run #19025 (`50840135458`) targets exact code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`; Test job `156909830014` is queued, with no steps executed. The later four documentation commits do not trigger Go CI due to Markdown path filtering. Runtime validation remains pending.
