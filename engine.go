@@ -11399,13 +11399,22 @@ func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients ma
 			bbox:=matrix{a:bounds.maxX-bounds.minX,d:bounds.maxY-bounds.minY,e:bounds.minX,f:bounds.minY}
 			clipBase,err=multiplyFiniteMatrices(clipBase,bbox);if err!=nil{return fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)}
 		} else if units=="" || units=="userSpaceOnUse" {
-			// userSpaceOnUse is evaluated in the user coordinate system in
-			// effect at the referencing element. The <use> x/y attributes
-			// position only the referenced instance; they do not translate the
-			// host's clip coordinate system. Keep the host transform already
-			// represented by targetTransform, but do not append the instance
-			// placement here. For objectBoundingBox, the instance placement is
-			// already represented by the measured target bounds above.
+			// SVG 2 §5.5.2: the supplemental x/y translation is applied to the
+			// <use> element itself (after its transform list), not only to the
+			// referenced shadow content. It therefore also changes the user
+			// coordinate system used by a userSpaceOnUse clip-path on the host.
+			// Keep this separate from objectBoundingBox, whose measured bounds
+			// already include the positioned instance geometry.
+			if n.name == "use" {
+				useX := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "x"), 0,
+					parentViewportWidth, targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
+				useY := nestedSVGLengthWithFont(svgUseGeometryAttribute(n, "y"), 0,
+					parentViewportHeight, targetStyle.fontSize, rootComputedFontSize(n), targetStyle.xHeight)
+				clipBase, err = multiplyFiniteMatrices(clipBase, matrix{a: 1, d: 1, e: useX, f: useY})
+				if err != nil {
+					return fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+				}
+			}
 		} else { return fmt.Errorf("unsupported clipPathUnits %q",units) }
 		layer,releaseLayer,allocErr:=budget.allocate(dst.Bounds());if allocErr!=nil{return allocErr};defer releaseLayer()
 		leaveClipReference := enterSVGReferenceStackWithBudget(clipStack, ref, budget)
