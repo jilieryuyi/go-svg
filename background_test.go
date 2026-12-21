@@ -18119,8 +18119,16 @@ func TestBackgroundSnapshotPreservesRotatedRegionAndClipsLaterAccumulation(t *te
 		{x: 3, y: 3, want: 0},
 		{x: 2, y: 1, want: 0},
 	} {
-		if got := snapshot.surface.RGBAAt(sample.x, sample.y).A; got != sample.want {
-			t.Errorf("snapshot alpha at (%d,%d) = %d, want %d", sample.x, sample.y, got, sample.want)
+		got := snapshot.surface.RGBAAt(sample.x, sample.y)
+		if got.A != sample.want {
+			t.Errorf("snapshot alpha at (%d,%d) = %d, want %d", sample.x, sample.y, got.A, sample.want)
+		}
+		want := color.RGBA{}
+		if sample.want != 0 {
+			want = color.RGBA{G: 128, A: 128}
+		}
+		if got != want {
+			t.Errorf("snapshot pixel at (%d,%d) = %#v, want copied premultiplied pixel %#v", sample.x, sample.y, got, want)
 		}
 	}
 
