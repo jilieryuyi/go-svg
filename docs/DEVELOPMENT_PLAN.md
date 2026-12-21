@@ -1055,3 +1055,12 @@
 - 验收：新 SHA CI 的 go test ./... 与 go vet ./... 成功；并补充嵌套 SVG/use host 及 viewport origin 的端到端覆盖。当前仅完成测试编写和源码审查，尚未取得运行结果。
 - 文件组织：继续集中在 filter_test.go，不新增测试文件。
 - DEV-044：测试编写 100%；源码审查 100%；聚焦/全量测试 0%；Vet 0%；端到端规范验收 0%。
+
+
+## CI 风险与执行记录更新（2026-12-22）
+
+- Run #19290（SHA 4360e50d）：Go Test failed，Go Vet success；诊断见 `docs/INCREMENTAL_PROGRESS.md` 的 CI 诊断补充。失败覆盖 Filter/Background、nested feImage、ClipPath、use、XML 等多模块，不能简单归因于 DEV-041/043/044 的新增用例。
+- Run #19291（SHA 8bb1b601，DEV-043）：已进入 job 执行，当前正在设置 Go，Test 尚未开始。
+- Run #19292（SHA 3d5a12b8，DEV-044）：pending，等待 runner。
+- 处理原则：CI 失败不停止开发；优先提取完整日志和 artifact，按模块归类，先修复当前工作流直接相关的 Filter/Background 失败，同时保留跨模块失败清单。禁止通过跳过测试、降低断言或篡改期望值制造绿色 CI。
+- DEV-044 已增量纳入：primitive 百分比区域在 objectBoundingBox 与 userSpaceOnUse 下的基准差异；待新 SHA CI 结果后更新完成状态。
