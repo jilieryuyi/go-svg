@@ -1202,3 +1202,10 @@ Last updated: 2026-12-21
 - Confirmed CI #18792 failure: direct `<symbol>` reached unsupported-element handling.
 - Committed `317ace863d3137acba29fc01b0f0066a907fde5a`: direct SVG symbol nodes now return as non-painted templates; use instances are still promoted to SVG viewports.
 - Reuses `TestSymbolIsNotPaintedOutsideUse`; validation awaits CI.
+
+
+## L2577 — Non-painting SVG resource references (2026-12-21)
+
+- CI #18792 exposed that `<use href="#gradient">` reached unsupported-element handling.
+- Committed `3c662f09`: resource/template roots now return without painting when passed directly to renderer. Symbol instances remain promoted to SVG viewport in `<use>`.
+- Existing grouped use test reused; CI pending.
