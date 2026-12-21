@@ -729,3 +729,12 @@
 - 提交：`f50f30d40099d8c388496ee79ed60a9749f49927`。
 - 验收：规范适用元素源码审查完成；Go focused/full test 尚未运行。该测试修正必须由精确 SHA 的 Actions 结果确认。
 - 同期生产修复 `183fe049c5cf9e1822faed1792fbb5c8f4cdce08` 移除了 use 宿主 userSpaceOnUse clipPath 的重复 x/y 平移；历史日志中 sibling host clips、child/host intersection、non-zero viewBox clip child 等失败都与这一偏移路径吻合。当前精确代码测试 SHA 尚未获得 CI 结果，不提前关闭。
+
+
+## 2026-12-22 增量检查点：修正 fractional use viewport 的显式展开参照
+
+- 历史 Run #19247 的 `TestNestedUseFractionalViewportPlacementMatchesExplicitExpansion` 在像素对照处失败：`(8,7)` 的组合 use 输出 alpha 为 0x30，而显式参照 alpha 为 0x12。
+- 根因定位到测试参照结构，而非先验认定生产矩阵错误：参照把 use 的 x/y 平移写成外层 `<svg x=... y=...>`。但显式 `svg` 本身建立新的 viewport，并在默认 overflow 规则下增加 viewport clip；`<use x/y>` 仅定位引用实例，并不凭空增加一个外层 SVG viewport。因此参照在 fractional 左上边界叠加了额外的抗锯齿裁剪，不能与 use 的语义等价。
+- 修正提交：`447d85f7d3b0b170988bf451ba1aaccafa21beed`。将两个平移 wrapper 改为 `<g transform="translate(...)">`，保留其内部真实被引用 SVG 的 viewport、viewBox 和 preserveAspectRatio；仍在现有 `use_test.go` 中，不新增文件、不更改生产代码。
+- 验收：结构语义审查完成；focused/full Go tests 与精确 SHA Actions 待执行。若修正后仍有像素差异，再追踪生产矩阵或抗锯齿行为，不预先关闭该项。
+- 后续：审查相邻的三层 use 百分比对照测试，逐个确认显式展开是否忠实模拟 SVG 1.1/2 的引用语义，特别区分引用目标为 `svg/symbol` 与普通几何元素时 width/height 是否生效。
