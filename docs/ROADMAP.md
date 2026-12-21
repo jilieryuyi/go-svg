@@ -1502,3 +1502,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commits `770598a` and `1aeb15e`; corrected the expected green-channel interpolation before validation.
 - **Status:** authored; CI pending. The SVG Filter Effects workstream remains open; no overall protocol coverage percentage is asserted.
 - **Next:** validate the corrected test on exact HEAD, then continue Background nested-scope regressions and Morphology affine/resource-boundary work.
+
+
+## L2566 — CI evidence and Background nested-scope triage (2026-12-21)
+
+- #18984: Vet succeeded; Test cancelled before completion. #18985 cancelled after a subsequent push. Corrected exact-head #18986 (`1aeb15e`) is queued.
+- Historical Test log #18980 confirms distinct Background/feImage/Pattern failure groups, including filterRes affine pixel mismatches, transparent Pattern gaps, nested backdrop scope leakage, and budget rollback expectations.
+- **Status:** triage evidence recorded; root causes remain open. No overall protocol coverage percentage or suite pass is claimed.
+- **Next:** validate #18986; investigate Background capture mapping, nested snapshot ownership, and temporary-surface budget restoration in parallel with the Filter Effects conformance matrix.
