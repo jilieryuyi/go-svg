@@ -1293,3 +1293,10 @@
 - Added a render-level regression to existing `filter_test.go`: BackgroundAlpha is consumed through the real filter graph under `filterRes="4 3"` and compared with an equivalent half-alpha height map.
 - Commit: `9412f83d9aed945f7e9aef6696e682064d349e70`. No production code changed and no separate test file was added.
 - The test exercises the scope snapshot, filterRes invocation raster, BackgroundAlpha lookup, and lighting primitive chain. Exact-HEAD CI execution remains pending; no passing claim is made.
+
+
+## 2026-12-21 — L2517 Nested Pattern backdrop isolation + CI policy
+
+- Added `TestSVGLightingKeepsCallerBackdropAcrossNestedPatternFilter` to existing `filter_test.go` for both diffuse and specular Lighting. Nested Pattern content reads BackgroundImage/BackgroundAlpha; the outer Lighting output must remain byte-identical to the control without those nested reads. Commit: `03520a19eb913ab97013e9b7aef074c651ab8bbd`.
+- Changed `.github/workflows/go.yml` to `cancel-in-progress: false`, so rapid commits queue independent validations rather than cancelling active Test/Vet jobs. Commit: `8535a778c505b2570441f441660198d2fa7b0d36`.
+- Validation is pending. Run #18700 had Test skipped after Go setup cancellation, and Run #18701 was pending when checked. No successful test result is claimed.
