@@ -3401,7 +3401,7 @@ func parseTurbulenceBaseFrequency(raw string) (float64, float64, error) {
 	invalid := func() (float64, float64, error) {
 		return 0, 0, fmt.Errorf("invalid SVG feTurbulence baseFrequency")
 	}
-	raw = strings.TrimSpace(raw)
+	raw = trimSVGWhitespace(raw)
 	if raw == "" {
 		return 0, 0, nil
 	}
@@ -3465,7 +3465,7 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 
 func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, error) {
 	baseFrequency, baseFrequencySpecified := node.attrs["baseFrequency"]
-	if baseFrequencySpecified && strings.TrimSpace(baseFrequency) == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence baseFrequency") }
+	if baseFrequencySpecified && trimSVGWhitespace(baseFrequency) == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence baseFrequency") }
 	fx, fy, err := parseTurbulenceBaseFrequency(baseFrequency)
 	if err != nil {
 		return turbulenceConfig{}, err
@@ -3478,7 +3478,7 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	}
 	octaves := 1
 	if raw, specified := node.attrs["numOctaves"]; specified {
-		raw = strings.TrimSpace(raw)
+		raw = trimSVGWhitespace(raw)
 		if raw == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence numOctaves") }
 		// Filter Effects permits positive integer octave counts and explicitly
 		// allows user agents to clamp them to 9 for 8-bit channel output.
@@ -3496,7 +3496,7 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	}
 	seed := float64(0)
 	if raw, specified := node.attrs["seed"]; specified {
-		raw = strings.TrimSpace(raw)
+		raw = trimSVGWhitespace(raw)
 		if raw == "" { return turbulenceConfig{}, fmt.Errorf("invalid empty SVG feTurbulence seed") }
 		seed, err = strconv.ParseFloat(raw, 64)
 		if err != nil || math.IsNaN(seed) || math.IsInf(seed, 0) {
