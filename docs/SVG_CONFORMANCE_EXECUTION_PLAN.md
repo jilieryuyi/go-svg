@@ -541,3 +541,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added `TestCompositeFilterSurfacesLinearRGBPreservesZeroAlphaArithmeticRGB` to the existing Filter test suite. It feeds a non-zero-RGB/zero-alpha arithmetic intermediate through the linearRGB arithmetic path and checks the zero output alpha plus round-trip RGB within one byte.
 - **Status:** comments and regression committed; exact-HEAD CI/test execution pending. This is additional regression coverage, not a production behavior change or protocol-completion credit.
 - **Next:** verify the test on CI; continue the alpha audit with `feConvolveMatrix` preserveAlpha true/false and morphology's independent channel extrema.
+
+
+## L2577 — feMorphology per-channel and transparent-input audit (2026-12-21)
+
+- Reviewed `morphologyRGBA` and its sliding-window implementation. The renderer processes R, G, B, and A independently, applies the horizontal and vertical radii in separate passes, and uses transparent-zero samples for erosion at finite surface boundaries.
+- Existing focused coverage already exercises independent per-channel extrema on non-zero bounds, 2D finite-surface corners, alpha-only dilation from `SourceAlpha`, erosion through transparent gaps, dilation across transparent gaps, fractional radius quantization, and large monotonic windows. No duplicate test file or redundant generic morphology test was added.
+- **Status:** code-path audit complete; current test coverage identified and mapped. Exact-HEAD execution remains pending because the latest GitHub Actions run has not left its queued/pending state. This audit does not claim full normative conformance.
+- **Next:** continue the Filter Effects audit at `feDisplacementMap` and `feConvolveMatrix`, especially color-channel selection, component scaling, edge sampling, and preserveAlpha behavior; add tests only for uncovered normative cases.
