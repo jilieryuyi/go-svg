@@ -778,3 +778,12 @@
 - The two cross-order SourceAlpha/BackgroundAlpha retry tests still fail their successful-output publication assertions. The separate BackgroundAlpha cache retry test also still produces a transparent destination after retry. These remain production-path investigations; no assertion was removed and no production ownership change was made.
 - Next: validate this fixture change on its exact SHA; isolate why a one-primitive BackgroundAlpha composite produces no destination pixels on retry, then compare the same minimal graph with and without the BackgroundAlpha input. After retry publication is understood, proceed to nested Pattern/backdrop isolation and transformed filter-region behavior.
 
+
+
+## L2596 — Correct filter retry fixtures to use a computed parent style (2026-12-21)
+
+- The direct-call retry tests passed `svgStyle{}` to `applySVGFilter`. That zero-value style has zero inherited opacity; `applySVGFilter` correctly uses the target's computed opacity for final compositing, so the successful retry rendered a valid intermediate result but composited it with opacity 0. This explains the transparent destination without implicating invocation ownership or BackgroundAlpha lookup.
+- Corrected the three affected tests (`TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure`, `TestFilterBackgroundAlphaAllocationFailureReleasesEarlierSourceAlpha`, and `TestFilterSourceAlphaAllocationFailureReleasesEarlierBackgroundAlpha`) to use the same initialized parent style used by other direct filter tests (opaque inherited opacity and valid paint/stroke defaults). Assertions remain unchanged.
+- L2595's Morphology late-allocation fixture remains under exact-SHA CI validation. No production code changed in this increment.
+- Next: inspect Run #18805 for the Morphology test result, then validate this parent-style correction on its exact SHA. Once both pass, investigate the remaining transformed-region mismatch and nested Pattern/feImage failures as separate issues.
+
