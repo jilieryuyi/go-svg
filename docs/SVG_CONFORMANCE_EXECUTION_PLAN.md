@@ -1806,3 +1806,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Covers fractional tile origins and extents, both axes, all four noise channels, multiple interior edge samples, and octave-by-octave period doubling.
 - This verifies the noise lattice's fractional primitive-space periodicity directly. It does not prove pixel-perfect continuity after arbitrary affine rasterization or resolve the outstanding pre-rasterization input-region precision issue.
 - **Status:** test committed; CI validation pending.
+
+
+## Execution checkpoint — fractional Stitch phase offsets (2026-12-22)
+
+- Extended the fractional tile-edge periodicity test with positive and negative x/y sampling offsets.
+- The test now checks that wrap origins include the same offsets as the sampled noise coordinates, in both axes and across octave period doubling.
+- This specifically exercises the phase-origin part of the Stitch lattice; it remains a lattice-level test rather than a full affine SVG render conformance proof.
+- **Status:** test committed; CI validation pending.
