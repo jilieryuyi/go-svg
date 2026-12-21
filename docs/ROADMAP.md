@@ -2094,3 +2094,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Exact-head workflow lookup returned no run. Runtime Test/Vet and independent renderer are unverified; do not count this item as accepted protocol coverage yet.
 - Status: regression authored 100%; exact-head runtime validation 0%; independent renderer 0%; acceptance open.
 - Next: inspect exact-head Actions and add boundary matrices for negative fractional coordinates, reflected transforms, and empty intersections; repair any concrete CI failures without pausing other SVG protocol work.
+
+## L2555 — reflected fractional primitive bounds and empty intersections (2026-12-22)
+
+- Added `TestSVGFilterPrimitiveRegionReflectionAndEmptyIntersection` to existing `filter_test.go`, with grouped subtests for reflected negative-direction coordinates and a disjoint Filter Region.
+- The reflection case verifies fractional bounds are normalized by min/max before outward raster rounding (`image.Rect(5, 2, 9, 5)`); the disjoint case verifies clipping returns an empty rectangle without error.
+- Test commit: `6bd6709d16f67d98e6d36298a7eb6c5fba4e6f64`.
+- Exact-head CI lookup: #19082 queued/pending. Runtime Test/Vet and independent renderer remain unverified.
+- Status: regression authored 100%; runtime validation 0%; renderer comparison 0%; protocol acceptance open.
+- Next: audit default-region inverse mapping under rotated/skewed target transforms, including singular and near-singular matrices, then continue non-filter SVG modules in parallel with exact-head CI follow-up.
