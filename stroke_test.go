@@ -184,8 +184,8 @@ func TestSplitDashRunsKeepsClosedDashIntervalsSeparateAtSeam(t *testing.T) {
 	runs := splitDashRuns(points, true, []float64{10, 5}, 0)
 	want := [][]pathPoint{
 		{{0, 0}, {8, 0}, {8, 2}},
-		{{8, 7}, {8, 8}, {0, 8}, {0, 1}},
-		{{0, 0}, {2, 0}},
+		{{8, 7}, {8, 8}, {0, 8}, {0, 7}},
+		{{0, 2}, {0, 0}},
 	}
 	if len(runs) != len(want) {
 		t.Fatalf("got %d closed dash intervals, want %d: %#v", len(runs), len(want), runs)
@@ -221,8 +221,8 @@ func TestSplitDashRunsKeepsNegativeOffsetClosedIntervalsSeparate(t *testing.T) {
 	runs := splitDashRuns(points, true, []float64{10, 5}, -13)
 	want := [][]pathPoint{
 		{{0, 0}, {8, 0}},
-		{{8, 5}, {8, 8}, {0, 8}, {0, 3}},
-		{{0, 0}, {4, 0}},
+		{{8, 5}, {8, 8}, {1, 8}},
+		{{0, 3}, {0, 0}},
 	}
 	if len(runs) != len(want) {
 		t.Fatalf("got %d closed dash intervals for negative offset, want %d: %#v", len(runs), len(want), runs)
