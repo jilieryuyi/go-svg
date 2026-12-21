@@ -48948,6 +48948,7 @@ func TestSVGFilterTurbulenceStitchFractionalFilterResMatchesIndependentReference
 										(float64(y)+mapped.offsetY)*fy,
 										&table, channel, octaveStitch,
 									)
+									if !mapped.fractal { noise = math.Abs(noise) }
 									sum += noise * amplitude
 									amplitude *= 0.5
 									fx *= 2

@@ -1085,3 +1085,6 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Cover both turbulence and fractalNoise with shifted/negative user-space origins.
 - [ ] Validate exact combined HEAD in Actions (Test and Vet); previous checkpoint run `50776464349` is still pending.
 - [ ] Review any CI failure logs before accepting this slice; keep protocol coverage status open until full relevant suite passes.
+
+
+- [x] Keep the independent oracle's output mapping distinct: absolute noise for `turbulence`, signed normalization for `fractalNoise`.

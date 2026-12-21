@@ -1935,3 +1935,6 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Expected raster pixels use independently derived W3C stitched-frequency rounding, octave wrap recurrence, reference noise, channel mapping, and premultiplication; production raster output is compared pixel-for-pixel.
 - Tests remain consolidated in `filter_test.go`; no production algorithm changes.
 - CI for prior checkpoint `0b4d8b14` is pending as run `50776464349`; this additional test commit will have its own exact-head run. No local test pass is claimed.
+
+
+- Reference-oracle audit: the stitched fractional test explicitly applies the SVG turbulence absolute-value mapping for `type="turbulence"` and the signed normalization for `type="fractalNoise"`; this keeps the two W3C output mappings distinct.
