@@ -5546,3 +5546,9 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Generalized the test-only chunk reader to accept any `io.Reader` without adding a new test file.
 - Added `TestParseSVGDoesNotExpandNumericReferencesInUTF16MarkupLiterals`: BOM-marked UTF-16 XML is read in 1/2/3/7/64-byte chunks; PI, comment and CDATA reference-looking literals stay literal while the attribute numeric reference is decoded.
 - Test commit: `717189d5419f3103f470b5cb791e22afca600fe0`. No local Go test execution is claimed; exact-head CI must provide runtime evidence.
+
+### L2392 verification addendum — single-quoted attributes
+
+- Extended both UTF-8 and UTF-16 chunked lexical-context fixtures with a single-quoted attribute numeric reference and assert it decodes to the expected character.
+- Existing `xml_test.go` only; no new test file. Test commits: `d58b1e608a66799b35f6580060af82f04ab0cb79`, `fc378f5f148a255cb6275c39bc2442a09bbceae3`.
+- Runtime execution remains unverified pending exact-head CI.
