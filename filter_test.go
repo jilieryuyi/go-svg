@@ -60170,3 +60170,81 @@ func TestCompositeFilterSurfacesLinearRGBPreservesZeroAlphaArithmeticRGB(t *test
 		}
 	}
 }
+
+
+// L2583: BackgroundImage ownership must be rolled back when the paired
+// BackgroundAlpha allocation fails, and both snapshots must release on Close.
+func TestSVGFilterRasterInvocationBackgroundInputPairAllocationFailure(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 4, 4)
+	space, err := newSVGFilterRasterSpace(deviceBounds, 8, 8)
+	if err != nil {
+		t.Fatalf("create filterRes raster space: %v", err)
+	}
+	context, err := newSVGFilterSurfaceContext(deviceBounds, space)
+	if err != nil {
+		t.Fatalf("create filter surface context: %v", err)
+	}
+	backdrop := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			backdrop.SetRGBA(x, y, color.RGBA{R: 180, G: 70, B: 30, A: 128})
+		}
+	}
+	rasterPixels := int64(space.rasterBounds.Dx() * space.rasterBounds.Dy())
+
+	t.Run("alpha allocation failure releases image on close", func(t *testing.T) {
+		baseline := maxTemporarySurfacePixels - rasterPixels
+		budget := &temporarySurfaceBudget{usedPixels: baseline}
+		invocation, err := newSVGFilterRasterInvocation(context, nil, budget)
+		if err != nil {
+			t.Fatalf("create invocation: %v", err)
+		}
+		imageInput, alphaInput, err := invocation.materializeBackgroundInputs(backdrop)
+		if !errors.Is(err, ErrTemporaryPixelLimit) {
+			t.Fatalf("paired background materialization error = %v, want ErrTemporaryPixelLimit", err)
+		}
+		if imageInput != nil || alphaInput != nil {
+			t.Fatalf("failed paired materialization returned image=%v alpha=%v, want nil outputs", imageInput, alphaInput)
+		}
+		if got, want := budget.usedPixels, maxTemporarySurfacePixels; got != want {
+			t.Fatalf("budget after first allocation and second failure = %d, want %d", got, want)
+		}
+		invocation.Close()
+		if got, want := budget.usedPixels, baseline; got != want {
+			t.Fatalf("budget after closing failed invocation = %d, want baseline %d", got, want)
+		}
+	})
+
+	t.Run("successful pair contains shared raster snapshot", func(t *testing.T) {
+		budget := &temporarySurfaceBudget{}
+		invocation, err := newSVGFilterRasterInvocation(context, nil, budget)
+		if err != nil {
+			t.Fatalf("create invocation: %v", err)
+		}
+		imageInput, alphaInput, err := invocation.materializeBackgroundInputs(backdrop)
+		if err != nil {
+			invocation.Close()
+			t.Fatalf("materialize paired background inputs: %v", err)
+		}
+		if imageInput.Bounds() != space.rasterBounds || alphaInput.Bounds() != space.rasterBounds {
+			t.Fatalf("paired raster bounds = image %v, alpha %v; want %v", imageInput.Bounds(), alphaInput.Bounds(), space.rasterBounds)
+		}
+		for y := space.rasterBounds.Min.Y; y < space.rasterBounds.Max.Y; y++ {
+			for x := space.rasterBounds.Min.X; x < space.rasterBounds.Max.X; x++ {
+				if got, want := imageInput.RGBAAt(x, y), (color.RGBA{R: 180, G: 70, B: 30, A: 128}); got != want {
+					t.Fatalf("BackgroundImage at (%d,%d) = %#v, want %#v", x, y, got, want)
+				}
+				if got, want := alphaInput.RGBAAt(x, y), (color.RGBA{A: 128}); got != want {
+					t.Fatalf("BackgroundAlpha at (%d,%d) = %#v, want alpha-only %#v", x, y, got, want)
+				}
+			}
+		}
+		if got, want := budget.usedPixels, 2*rasterPixels; got != want {
+			t.Fatalf("paired snapshot reservation = %d, want %d", got, want)
+		}
+		invocation.Close()
+		if budget.usedPixels != 0 {
+			t.Fatalf("budget after closing successful paired invocation = %d, want 0", budget.usedPixels)
+		}
+	})
+}
