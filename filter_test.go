@@ -64114,3 +64114,28 @@ func TestParseTurbulenceSeedTruncatesTowardZero(t *testing.T) {
 		})
 	}
 }
+
+
+func TestNewTurbulenceNoiseTableMatchesSVG11ReferenceGradients(t *testing.T) {
+	table := newTurbulenceNoiseTable(1)
+	tests := []struct {
+		channel, index int
+		x, y float64
+	}{
+		{channel: 0, index: 0, x: 0.9959903964832638, y: -0.08946021525298777},
+		{channel: 0, index: 1, x: -0.17928997481573075, y: -0.9837962720658047},
+		{channel: 0, index: 2, x: 0.918412615811006, y: -0.39562389604166415},
+		{channel: 0, index: 3, x: -0.15556314184436507, y: 0.9878259507117182},
+		{channel: 0, index: 255, x: 0.9665828124945455, y: 0.2563545720094229},
+		{channel: 1, index: 0, x: -0.8298136384319196, y: -0.5580406127446097},
+		{channel: 2, index: 0, x: -0.7353559959288023, y: -0.6776810158559551},
+		{channel: 3, index: 0, x: -0.6250819226450394, y: -0.7805591521354298},
+	}
+	for _, tc := range tests {
+		got := table.gradients[tc.channel][tc.index]
+		if math.Abs(got.x-tc.x) > 1e-14 || math.Abs(got.y-tc.y) > 1e-14 {
+			t.Errorf("gradient[%d][%d] = (%.16g, %.16g), want (%.16g, %.16g)",
+				tc.channel, tc.index, got.x, got.y, tc.x, tc.y)
+		}
+	}
+}
