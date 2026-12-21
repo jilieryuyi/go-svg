@@ -5609,3 +5609,10 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - The historical regression test used `overflow` on a `g` wrapper, but SVG 1.1 §6.17 restricts the presentation attribute to viewport-establishing elements; `g` is not in that applicability set. The child `svg overflow="inherit"` therefore had no valid parent presentation value to inherit.
 - Commit `f50f30d40099d8c388496ee79ed60a9749f49927` changes the existing test wrappers to nested `svg` viewport elements with 100% width/height and explicit visible/hidden overflow. This tests inheritance from a valid parent viewport without changing production behavior or adding a new test file.
 - Acceptance: source applicability audit complete; exact-HEAD Go test and CI execution pending.
+
+
+## SVG use placement vs. nested SVG viewport creation — fractional edge reference
+
+- A `<use x/y>` placement is not itself an additional SVG viewport. An explicit expansion that models only the use placement must use a transformed group; wrapping it in another `<svg x/y>` adds a viewport and its overflow clip.
+- Commit `447d85f7d3b0b170988bf451ba1aaccafa21beed` corrects the existing fractional viewport pixel-reference fixture by replacing those outer `svg` wrappers with `g transform="translate(...)"`, while retaining the actual referenced nested SVG viewports. This removes an unintended second fractional edge clip from the reference.
+- This is a test-reference semantic correction, not production implementation evidence. Exact-HEAD CI and focused/full tests remain pending.
