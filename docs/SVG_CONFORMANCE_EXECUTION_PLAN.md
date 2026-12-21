@@ -1513,3 +1513,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - GEO-004a (negative elliptical-arc radii) remains implemented-unverified. The grouped test compares negative `rx`/`ry` variants against absolute-radius geometry and analytic bounds; exact-head CI must pass before acceptance.
 - Do not spend another source edit on this clause until its current run is reconciled. Continue other planned work while the runner is pending; do not infer test results from source review.
 - Next implementation priority remains the open Background input/snapshot and nested feImage/Pattern isolation defects, using existing `background_test.go` and exact staged diagnostics. Then continue ClipPath/Use and remaining SVG 1.1/2.0 ledger clauses. No overall coverage percentage is claimed.
+
+
+## L2629 — CI runner state refresh (2026-12-22)
+
+- Run #19041 (`50852802324`) is now **in_progress** on older source SHA `5e57f8f211950b2c02a53ff946dadcbb995189d5`. Its Test job is running; Vet has not started. This run does not include later diagnostic and path-arc commits, so it cannot validate current main source.
+- Run #19045 (`50854443787`) remains Pending with zero jobs on source SHA `39546cdb529c175f6e264cb174053c35954a6d59`. Run #19044 was cancelled/superseded; it is not a pass.
+- Keep all current fixes unaccepted until the matching exact-head run completes Test and Vet. Continue independent work while runners are pending.

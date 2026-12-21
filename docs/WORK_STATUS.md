@@ -1888,3 +1888,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - GEO-004a negative arc radii: implemented, exact-head CI pending. Background input/snapshot, nested feImage/Pattern isolation, affine filterRes, rollback/budget, ClipPath, and Use remain open.
 - Next: continue with the earliest reproducible Background or nested feImage/Pattern failure while CI queues; retain grouped module tests and strict expected pixels/budgets. CI failure is a repair signal, not a reason to stop development.
 - Overall SVG protocol coverage: unquantified; 100% is not yet established.
+
+
+## L2629 — CI queue status (2026-12-22)
+
+- Run #19041: Test in progress on older SHA `5e57f8f2`; Vet pending. Not a current-head verdict.
+- Run #19045: Pending, no jobs, exact source SHA `39546cdb`. Run #19044 cancelled/superseded.
+- Current SVG 1.1/2.0 protocol coverage remains unquantified; no 100% completion claim. Current path GEO-004a and all Background/Filter/ClipPath/Use items remain unverified or open pending exact evidence.

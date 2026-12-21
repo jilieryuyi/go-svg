@@ -3160,3 +3160,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact-head CI #19045 (`50854443787`) targets `39546cdb` and is Pending with zero jobs at the time of inspection. Test-only Run #19044 (`50854422691`) is also pending. No local Go execution is available through the GitHub integration; do not mark these tests passed.
 - Test grouping preserved: all arc grammar, geometry, bounds, and tangent regressions remain in `path_parser_test.go`; no new test file was added.
 - Next: reconcile #19045 when GitHub creates jobs; while waiting, resume Background and nested feImage/Pattern isolation from the staged regressions in `background_test.go`. Preserve strict pixel/budget assertions. Overall SVG protocol coverage remains unquantified; GEO-004a is implemented-unverified, not accepted.
+
+
+## L2654 — CI runner state refresh (2026-12-22)
+
+- Run #19041 (`50852802324`) advanced to **in_progress**. Its Test job (`156954175605`) is running; Vet and diagnostics upload are pending. Tested SHA is older `5e57f8f2`, so this is historical evidence for the current workstream, not validation of current main.
+- Exact-source Run #19045 (`50854443787`) remains Pending with no jobs for `39546cdb`. Test-only Run #19044 was cancelled/superseded. No current-head green result is available.
+- No new test pass is claimed. Continue with independent planned defects while CI runs; preserve grouped tests and do not relax expected pixels or resource-budget checks.
