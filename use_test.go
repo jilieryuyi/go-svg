@@ -7970,13 +7970,30 @@ func TestNestedUseViewportPreserveAspectRatioAlignmentOffsets(t *testing.T) {
 			t.Errorf("preserveAspectRatio alignment branch %d produced no visible pixels", i+1)
 		}
 	}
-	// The meet scale leaves vertical letterboxing. Probe the top and bottom
-	// margins for each alignment variant while retaining painted center bands.
-	for _, point := range [][2]int{{3, 4}, {3, 33}, {39, 4}, {39, 33}, {75, 4}, {75, 33}} {
-		x, y := point[0], point[1]
-		if got := combined.RGBAAt(x, y); got.A != 0 {
-			t.Errorf("alignment letterbox probe (%d,%d) must remain transparent, got %#v", x, y, got)
-		}
+	// The meet scale leaves vertical letterboxing, but alignment determines
+	// which edge receives it: xMinYMin has a bottom margin, xMidYMid has
+	// margins at both edges, and xMaxYMax has a top margin.
+	for _, probe := range []struct {
+		name string
+		x, y int
+		wantPaint bool
+	}{
+		{name: "xMinYMin aligned top edge", x: 3, y: 4, wantPaint: true},
+		{name: "xMinYMin bottom letterbox", x: 3, y: 33},
+		{name: "xMidYMid top letterbox", x: 39, y: 4},
+		{name: "xMidYMid bottom letterbox", x: 39, y: 33},
+		{name: "xMaxYMax top letterbox", x: 75, y: 4},
+		{name: "xMaxYMax aligned bottom edge", x: 75, y: 33, wantPaint: true},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			got := combined.RGBAAt(probe.x, probe.y)
+			if probe.wantPaint && got.A == 0 {
+				t.Errorf("alignment probe (%d,%d) must paint at the aligned edge", probe.x, probe.y)
+			}
+			if !probe.wantPaint && got.A != 0 {
+				t.Errorf("alignment letterbox probe (%d,%d) must remain transparent, got %#v", probe.x, probe.y, got)
+			}
+		})
 	}
 }
 
