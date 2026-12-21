@@ -314,40 +314,51 @@ func parseTransformOrigin(raw string, reference floatBounds, fontSize, rootFontS
 	if len(parts) == 0 || len(parts) > 2 {
 		return 0, 0, fmt.Errorf("invalid transform-origin %q", raw)
 	}
-	type axisValue struct { value float64; axis int; keyword bool }
+	type axisValue struct { value float64; relative bool }
 	parseAxis := func(token string, axis int) (axisValue, error) {
 		switch token {
 		case "center":
-			return axisValue{value: 0.5, axis: axis, keyword: true}, nil
+			return axisValue{value: 0.5, relative: true}, nil
 		case "left":
 			if axis != 0 { return axisValue{}, fmt.Errorf("left is not a vertical transform-origin keyword") }
-			return axisValue{value: 0, axis: axis, keyword: true}, nil
+			return axisValue{value: 0, relative: true}, nil
 		case "right":
 			if axis != 0 { return axisValue{}, fmt.Errorf("right is not a vertical transform-origin keyword") }
-			return axisValue{value: 1, axis: axis, keyword: true}, nil
+			return axisValue{value: 1, relative: true}, nil
 		case "top":
 			if axis != 1 { return axisValue{}, fmt.Errorf("top is not a horizontal transform-origin keyword") }
-			return axisValue{value: 0, axis: axis, keyword: true}, nil
+			return axisValue{value: 0, relative: true}, nil
 		case "bottom":
 			if axis != 1 { return axisValue{}, fmt.Errorf("bottom is not a horizontal transform-origin keyword") }
-			return axisValue{value: 1, axis: axis, keyword: true}, nil
+			return axisValue{value: 1, relative: true}, nil
+		}
+		if strings.HasSuffix(token, "%") {
+			percentage, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(token, "%")), 64)
+			if err != nil || !finiteMatrixValue(percentage) {
+				return axisValue{}, fmt.Errorf("invalid transform-origin component %q", token)
+			}
+			return axisValue{value: percentage / 100, relative: true}, nil
 		}
 		referenceSize := reference.width()
 		if axis == 1 { referenceSize = reference.height() }
 		value := nestedSVGLengthWithFont(token, math.NaN(), referenceSize, fontSize, rootFontSize)
 		if !finiteMatrixValue(value) { return axisValue{}, fmt.Errorf("invalid transform-origin component %q", token) }
-		return axisValue{value: value, axis: axis}, nil
+		return axisValue{value: value}, nil
+	}
+	resolveAxis := func(minimum, size float64, value axisValue) float64 {
+		if value.relative { return minimum + value.value*size }
+		return minimum + value.value
 	}
 	var x, y float64
 	if len(parts) == 1 {
 		switch parts[0] {
 		case "top", "bottom":
 			v, err := parseAxis(parts[0], 1); if err != nil { return 0, 0, err }
-			y = reference.minY + v.value*reference.height()
+			y = resolveAxis(reference.minY, reference.height(), v)
 			x = reference.minX + reference.width()/2
 		default:
 			v, err := parseAxis(parts[0], 0); if err != nil { return 0, 0, err }
-			x = reference.minX + v.value*reference.width()
+			x = resolveAxis(reference.minX, reference.width(), v)
 			y = reference.minY + reference.height()/2
 		}
 	} else {
@@ -363,8 +374,8 @@ func parseTransformOrigin(raw string, reference floatBounds, fontSize, rootFontS
 			if err == nil { yv, err = parseAxis(second, 1) }
 		}
 		if err != nil { return 0, 0, err }
-		x = reference.minX + xv.value*reference.width()
-		y = reference.minY + yv.value*reference.height()
+		x = resolveAxis(reference.minX, reference.width(), xv)
+		y = resolveAxis(reference.minY, reference.height(), yv)
 	}
 	if !finiteMatrixValue(x) || !finiteMatrixValue(y) { return 0, 0, fmt.Errorf("transform-origin resolved to non-finite coordinates") }
 	return x, y, nil
