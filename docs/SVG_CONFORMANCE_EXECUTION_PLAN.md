@@ -1057,3 +1057,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 
 - The three raster modes now assert full premultiplied output color inside the transformed BackgroundAlpha region and unchanged green pixels outside it. This gives a stronger end-to-end oracle while the 164/192 discrepancy is investigated; it does not presume a production root cause.
 - Commit `29c5efc`; implemented-unverified pending CI. Keep the composed-affine discrepancy open.
+
+
+## L2635 — Add transformed capture-to-raster diagnostic
+
+- Added a focused test of region-masked half-alpha accumulation followed by the production BackgroundAlpha rasterizer for device, 8×8, and 13×11 raster sizes. It checks that exterior pixels stay transparent, RGB stays zero, and resampling never amplifies the captured alpha.
+- Commit `247dbee`; implemented-unverified pending CI. The composed-affine renderer mismatch remains open; this test narrows the diagnostic boundary but does not claim the root cause is fixed.
