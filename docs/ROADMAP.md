@@ -1967,3 +1967,16 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | SVG 1.1 / SVG 2 协议覆盖审计 | 持续进行 | 未量化 | 本轮聚焦 filterRes，不代表协议覆盖完成 |
 
 修复采用 edge extension，而不是放宽输出断言或扩大 filter region。若 CI 证实旧仿射用例通过，再继续独立处理 Filter/Mask retry、feImage 预算与 Pattern 缓存问题。
+
+### 2026-12-22 追加执行记录：CI 驱动的 Background scope 校正
+
+| 计划项 | 状态 | 完成度 | 说明 |
+|---|---|---:|---|
+| Background capture 失败回滚测试一致性 | 已修正，待 CI | 90% | 失败后新建 owner surface 应原子回滚；旧断言保留 surface 且 nil 解引用，已统一为调用前预算/owner 状态断言 |
+| 不可用 new scope 的 child canvas | 测试语义已校正，待 CI | 90% | Background input 不可用不等于不创建 child-paint canvas；明确 available=false 与 surface 生命周期 |
+| enable-background inherit | 代码已修正，待 CI | 85% | 保留 inherit 关键字交给 computedEnableBackground 使用活动 scope，而不是依赖可能不存在的 XML parent 指针 |
+| applySVGFilter source clone fixture | 测试夹具已校正，待 CI | 90% | 明确 userSpaceOnUse 10×10 区域，避免 offset 输出被默认 objectBoundingBox filter region 裁掉 |
+| filterRes 仿射采样修复 | 已提交，待 CI | 85% | Run #19056 在旧 SHA 上仍失败；Run #19064 应验证包含边缘采样修正后的当前测试树 |
+| CSS 选择器与颜色解析失败项 | 待按新 CI 分类 | 0% | Run #19056 有多项失败，待新 SHA 复验后分解实现任务，不与 Background scope 混修 |
+
+当前有效验证基线为 Run #19064（ID 50863693573，head SHA 17eeec28fc77f88df76f0955e6bbbd3d56740f68），状态 Pending。Run #19056 的 Test 失败/Vet 通过仅作为旧 SHA 的诊断依据，不代表当前 HEAD 的最终结果。
