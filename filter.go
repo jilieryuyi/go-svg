@@ -667,11 +667,13 @@ func svgFilterRequiredPrimitiveInputRegionsWithSubregions(filter *svgNode, outpu
 				// clipping it to the producer's primitive subregion below.
 				input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
 			case primitive.name == "feConvolveMatrix":
-				_, _, _, _, _, _, _, edgeMode, _, parseErr := parseConvolveMatrix(primitive)
+				_, columns, _, _, _, _, _, edgeMode, _, parseErr := parseConvolveMatrix(primitive)
 				if parseErr != nil {
 					return nil, false, parseErr
 				}
-				if edgeMode == "wrap" {
+				if columns == 0 {
+					input, ok = requested, true
+				} else if edgeMode == "wrap" {
 					input, ok = filterCompleteInputDependencyRegion(dependency.SourceIndex, filterRegion, primitiveRegions)
 				} else {
 					input, ok, err = filterPrimitiveRequiredInputBounds(primitive, requested, transform)
@@ -1226,10 +1228,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				return err
 			}
 		case "feConvolveMatrix":
-			if _, _, _, _, _, _, _, _, _, err := parseConvolveMatrix(primitive, budget.svgVersion); err != nil {
+			_, columns, _, _, _, _, _, _, _, err := parseConvolveMatrix(primitive, budget.svgVersion)
+			if err != nil {
 				return err
 			}
-			if _, _, _, err := parseConvolveKernelUnitLength(primitive); err != nil { return err }
+			if columns != 0 {
+				if _, _, _, err := parseConvolveKernelUnitLength(primitive); err != nil { return err }
+			}
 			if _, err := filterColorInterpolation(primitive, filter, inheritedInterpolation); err != nil {
 				return err
 			}
@@ -2172,6 +2177,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		case "feConvolveMatrix":
 			kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha, e := parseConvolveMatrix(p, budget.svgVersion)
 			if e != nil { return e }
+			if columns == 0 {
+				// Materialize the pass-through result in this primitive's own
+				// region so standard subregion clipping and result naming apply.
+				out, release, err = allocatePrimitiveSurface()
+				if err != nil { return err }
+				copyFilterSurface(out, in1)
+				break
+			}
 			// SVG defines the convolution with the kernel rotated 180 degrees
 			// relative to the input image. Keep parseConvolveMatrix's result in
 			// source-attribute order; reverse only for execution.
@@ -4849,14 +4862,13 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		if offset == len(raw) || raw[offset] == ',' {
 			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix list")
 		}
-		if len(kernel) >= expectedKernelValues {
-			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernelMatrix has too many values")
-		}
 		value, end, parseErr := parseSVGNumberAt(raw, offset)
 		if parseErr != nil {
 			return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("invalid SVG feConvolveMatrix kernelMatrix number")
 		}
-		kernel = append(kernel, value)
+		if len(kernel) < expectedKernelValues {
+			kernel = append(kernel, value)
+		}
 		offset = end
 		whitespaceStart := offset
 		for offset < len(raw) && isSVGWhitespaceByte(raw[offset]) {
@@ -4876,6 +4888,12 @@ func parseConvolveMatrix(node *svgNode, versions ...SVGVersion) ([]float64, int,
 		}
 	}
 	if len(kernel) != expectedKernelValues {
+		if version != SVGVersion11 {
+			// Filter Effects Level 1 §9.9 defines a mismatched coefficient
+			// count as a pass-through primitive. Keep the legacy SVG 1.1
+			// profile's strict validation behavior separate.
+			return nil, 0, 0, 0, 0, 0, 0, "", false, nil
+		}
 		return nil, 0, 0, 0, 0, 0, 0, "", false, fmt.Errorf("SVG feConvolveMatrix kernelMatrix requires %d values", expectedKernelValues)
 	}
 	sum := 0.0
@@ -6981,6 +6999,9 @@ func filterPrimitiveRequiredInputBounds(primitive *svgNode, output image.Rectang
 	case "feConvolveMatrix":
 		_, columns, rows, _, _, targetX, targetY, edgeMode, _, err := parseConvolveMatrix(primitive)
 		if err != nil { return image.Rectangle{}, false, err }
+		if columns == 0 {
+			return output, true, nil
+		}
 		if edgeMode == "wrap" {
 			// Wrapping can read from the opposite edge of the complete input.
 			return image.Rectangle{}, false, nil
