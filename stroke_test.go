@@ -1311,6 +1311,26 @@ func TestZeroLengthDashEventsRespectLineCap(t *testing.T) {
 	}
 }
 
+// SVG 2 §13.5.4 requires a zero-length square cap to align with the
+// effective path tangent. A diagonal path distinguishes that square from an
+// incorrectly axis-aligned fallback square.
+func TestZeroLengthSquareDashCapFollowsPathTangent(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+		<path d="M4 4 L24 24" fill="none" stroke="black" stroke-width="4"
+			stroke-linecap="square" stroke-dasharray="0 40"/>
+	</svg>`)
+	img, err := Render(source, Options{Width: 32, Height: 32})
+	if err != nil {
+		t.Fatalf("Render diagonal zero-length square dash: %v", err)
+	}
+	if got := img.RGBAAt(6, 4); got.A == 0 {
+		t.Fatalf("diagonal square dash cap does not follow path tangent at (6,4): %#v", got)
+	}
+	if got := img.RGBAAt(6, 2); got.A != 0 {
+		t.Fatalf("diagonal square dash cap unexpectedly paints outside its tangent-aligned bounds at (6,2): %#v", got)
+	}
+}
+
 func TestStrokeDashArrayAllZeroRendersSolid(t *testing.T) {
 	render := func(dashArray string) *image.RGBA {
 		t.Helper()
