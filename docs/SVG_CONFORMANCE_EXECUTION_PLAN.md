@@ -505,3 +505,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The test compares the downstream primitive's inherited configuration with an explicit `linearRGB` configuration (must be byte-identical), then compares against explicit downstream `sRGB` (must differ). This checks the scope of a primitive-level override across a named-result boundary and exercises a downstream color-sensitive primitive.
 - **Status:** integration regression source committed; focused/full tests, vet, race, and exact-HEAD CI remain unverified. No production code changed in this slice.
 - **Next:** test Alpha invariance and transparent-pixel handling through the same color-space boundary; then audit other color-sensitive primitives for accidental mutation of inherited filter state.
+
+
+## L2573 — Filter color-space conversion alpha and transparent-component invariance (2026-12-21)
+
+- Added a grouped regression in `filter_color_space_test.go` for the shared sRGB/linearRGB surface conversion boundary.
+- Exercises zero-alpha pixels with retained non-zero RGB (possible after arithmetic `feComposite`), partially transparent premultiplied samples, and opaque samples. Checks that both conversion directions preserve alpha exactly and that a linearRGB → sRGB round trip restores stored RGB within one 8-bit unit.
+- This complements L2571–L2572: those cover primitive-level override and downstream inheritance; this increment isolates channel/alpha preservation at the conversion helper boundary.
+- No production change and no SVG clause acceptance is claimed. The test file groups color-space conversion regressions as one module rather than adding cases to unrelated test files.
+- **Status:** regression authored and committed; focused/full tests, vet, race, exact-HEAD CI, and independent-renderer comparison remain pending. Coverage credit remains unchanged until execution and normative behavior are verified.
+- **Next:** validate the exact current HEAD; then extend parsed-SVG integration coverage for transparent arithmetic results crossing a primitive color-space boundary, and audit alpha invariance for each color-sensitive primitive family.
