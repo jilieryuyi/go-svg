@@ -3949,6 +3949,46 @@ func TestSeedNestedBackgroundScopeStartsFromAncestorAndOverlaysCurrentLayer(t *t
 	}
 }
 
+func TestSeedNestedBackgroundScopeDoesNotSkipNearestUninitializedNewScope(t *testing.T) {
+	bounds := image.Rect(0, 0, 2, 1)
+	for _, tc := range []struct {
+		name      string
+		available bool
+	}{
+		{name: "unavailable", available: false},
+		{name: "available_without_surface", available: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			outerSurface := image.NewRGBA(bounds)
+			outerSurface.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+			outer := &backgroundContext{
+				mode: enableBackgroundNew, available: true, surface: outerSurface,
+			}
+			middle := &backgroundContext{
+				parent: outer, mode: enableBackgroundNew, available: tc.available,
+			}
+			inner := &backgroundContext{
+				parent: middle, mode: enableBackgroundNew, available: true,
+			}
+			dst := image.NewRGBA(bounds)
+			dst.SetRGBA(1, 0, color.RGBA{B: 255, A: 255})
+			budget := &temporarySurfaceBudget{background: inner}
+			if err := budget.seedCurrentBackgroundScope(dst); err != nil {
+				t.Fatalf("seed nested scope behind nearest new boundary: %v", err)
+			}
+			defer inner.release()
+			for x := 0; x < bounds.Dx(); x++ {
+				if got := inner.surface.RGBAAt(x, 0); got != (color.RGBA{}) {
+					t.Errorf("inner backdrop pixel %d = %#v, want transparent; nearest ancestor new scope blocks older canvases", x, got)
+				}
+			}
+			if got := outer.surface.RGBAAt(0, 0); got != (color.RGBA{R: 255, A: 255}) {
+				t.Fatalf("outer backdrop mutated while seeding isolated inner scope: %#v", got)
+			}
+		})
+	}
+}
+
 func TestSeedOutermostBackgroundScopeIgnoresOffscreenCanvas(t *testing.T) {
 	bounds := image.Rect(0, 0, 2, 1)
 	layer := image.NewRGBA(bounds)
