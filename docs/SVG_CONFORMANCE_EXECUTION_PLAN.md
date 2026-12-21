@@ -1866,3 +1866,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - SVG 2 explicit zero divisor selects the computed default; explicit nonzero values override it.
 - Normative distinction checked against SVG 1.1 and Filter Effects Level 1 references. No production code or new test file.
 - CI #19200 exposed a compile-time test-field mismatch in an earlier commit; fixed in `b43c9743a1d539113f47e3e5578687e672f65440`. The fixed SHA still requires a fresh test run.
+
+## DEV-015 — feConvolveMatrix order truncation boundaries (2026-12-22)
+
+- Corrected legacy test expectations that treated `3.0` and `3e0` as invalid under SVG 2; Filter Effects Level 1 specifies truncation toward zero for non-integer order values.
+- Added positive/negative fractional boundaries, fractions below one, exponent-form fractions, and an integer-valued decimal notation case.
+- Commits: `26c6471675c642734afd402268fb3eb75537fe5c`, `ce484c29fb58b3b505910dc576328048c074e480`.
+- Existing `filter_test.go` only; no production code or new test file. Formatting and execution gates remain pending.
