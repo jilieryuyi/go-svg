@@ -2519,3 +2519,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - #18987 (`41431c6`): Test failed, Vet passed. The target-transform correction resolved only the spatial objectBoundingBox gradient transform cases; FillPaint/StrokePaint geometry coverage and paint-server sampling still failed.
 - #18988 (`5590109`) was cancelled by the next push. #18989 (`a55856e`) is queued; Test job `156817751100` has not started. This run includes both the selected-paint geometry renderer and corrected synthetic filter nodes.
+
+
+## L2599 — BackgroundAlpha filterRes path and failure boundary narrowed (2026-12-21)
+
+- Verified the active path: nested SVG configures the Background region with its composed transform; capture uses half-open pixel-center membership; filterRes BackgroundAlpha maps raster centers to device and bilinearly samples the captured alpha; final output is bilinearly restored to device.
+- `materializeBackgroundInputs` is not called by this active route. `applySVGFilter` has separate paths for BackgroundImage and BackgroundAlpha, with Alpha derived from the pinned raster image only when both are requested.
+- 164 vs 192 remains an unproven two-stage resampling / affine region mapping issue. Do not switch to nearest-neighbor or relax expected values without intermediate evidence.
+- CI #18989 (`a55856e`) remains queued; Test job `156817751100` has not started.
