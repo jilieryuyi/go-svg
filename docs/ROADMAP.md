@@ -513,3 +513,10 @@
 - Implementation/test commits: `e9a19247a8bb73ddd90ee378bcaa2f94fafe87c8`, `8aecc065463e58f3d4b779f82feabe75ad0cf49f`.
 - Status: implementation and regression authored/committed; exact-HEAD Go Test, Vet, and independent renderer comparison pending. Conformance acceptance remains open.
 - Next: audit built-in input resolution through the dependency planner and verify no legitimate optional-input fallback depends on nil-success semantics.
+## L2566 — Invocation-owned auxiliary surface release ordering (2026-12-21)
+
+- Audited invocation Close/releaseSourceGraphic and SourceAlpha ownership. SourceAlpha is separately allocated and remains valid after SourceGraphic release; source release is also present in the invocation cleanup stack, whose budget-release callback is exercised by the existing early-release/Close regression.
+- Added a focused ownership regression proving auxiliary surfaces release in reverse registration order, repeated Close does not repeat releases, and a closed invocation rejects new ownership. Kept it in the existing filter_test.go.
+- Test commit: `fd1b9abe9059523f1a9c90e0b9dbf34961c4f5d5` (the immediately preceding test commit `3df31be9ddf2afadc2bcaa14cec3f4c001e71f32` was amended by the version-independent loop capture).
+- Status: regression authored/committed; exact-HEAD Go Test and Vet pending; CI pending; independent renderer comparison pending; full SVG conformance acceptance remains open.
+- Next: continue checking filter primitive-local scratch ownership and error exits against invocation-level ownership, then expand spec-derived coverage.
