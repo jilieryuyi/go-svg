@@ -388,6 +388,8 @@
 
 - 在既有 `filter_test.go` 增加 `TestSVGFilterObjectBoundingBoxFractionalBoundsUnderAffineTransform`，以表驱动方式覆盖 objectBoundingBox 百分比区域与负向 X 缩放、非均匀缩放、斜切及平移的组合。
 - 两个场景分别验证负百分比原点/超 100% 尺寸的四角包围盒，以及对象最大角附近亚像素区域的向外取整；没有新增测试文件，也没有改动生产逻辑。
-- 测试提交：`3e434fd32aec625637b62e4290ff1c8eade070e1`。
+- 测试提交：`bbbace5b0dc062bef287bb1babdc48d0cdc75363`。
 - 状态：测试编写 100%；精确 HEAD Go Test、Vet、独立渲染器及规范验收均待执行；不计协议覆盖通过率。
 - 下一步：先取得精确 SHA 的 CI Test/Vet 证据并修复实际失败；随后开始按 SVG Filter Effects 规范逐条核对 primitive subregion 的坐标系、默认值、裁剪顺序和取整边界，补充独立渲染器差异用例。
+
+- 期望值复核：第二个亚像素用例的 X 包围区间为 [44,45)，已在后续测试提交 `bbbace5b0dc062bef287bb1babdc48d0cdc75363` 修正；该修正仍待精确 HEAD CI 验证。
