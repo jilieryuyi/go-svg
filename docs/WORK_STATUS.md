@@ -1703,3 +1703,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 ### Run #19005 failure signatures
 
 - Background filterRes exact failures: BackgroundImage-only outside-target pixel R=253 vs 255; BackgroundAlpha-only outside-target alpha=129 vs 128; combined BackgroundImage/BackgroundAlpha outside-target alpha=160 (device) / 148 (filterRes) vs 128. Treat these as real pixel mismatches on SHA `72419b9`; compare the exact newer Run #19006 before changing code or test oracles.
+
+
+## L2583 — Fractional filter-region clipping fix
+
+- Implemented exact pixel-center clipping for the transformed filter region in `filter.go`. Integer bounds remain outward-rounded for allocation; final output compositing now inverse-maps each device pixel center and rejects samples outside the true filter region. Existing nested viewport clipping remains composed with the new predicate.
+- Added two grouped cases to `filter_chain_region_test.go`: objectBoundingBox default fractional bounds and explicit fractional userSpaceOnUse bounds. No one-test file was added.
+- Commits: `95e34f0646fed012cafb652e8273337fd573c6d2` (implementation), `0ee1694b45df4e9b29e4cfcd1ec02fad5b2bba4e` (regression).
+- Validation: Run #19006 was cancelled by the newer source commit; #19007 and #19008 were queued, with #19008 targeting the latest test HEAD. No runtime pass is claimed. Next: inspect exact-head CI and compare the three Background filterRes regressions from #19005, then fix any remaining reproducible errors.
