@@ -400,3 +400,10 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Exact Run #19025 remains queued with no Test job steps started; head code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`. Documentation-only follow-up commits are path-ignored by Go CI.
 - Prior #19024 failure log gives exact transparent output for repeated BackgroundImage reads (actual all-zero RGBA vs non-zero expected). Source inspection confirms active-scope selection and invocation-entry capture are present; therefore do not retry the same speculative dual-input initialization patch.
 - Next: instrument/cover the dependency plan, SourceGraphic allocation, first composite input bytes, and primitive commit boundary; fix only the first proven divergence. Continue other independent SVG protocol work while CI is queued. No passing result claimed.
+
+
+## L2619 — CI validation of staged BackgroundImage regression (2026-12-22)
+
+- New grouped staged-output regression committed as `3269a8f6d8897d7450befa64e143648a0d2b4752`. It checks output after each of three primitives and retains budget/backdrop invariants.
+- Commit-to-workflow lookup has not yet returned a run. Previous Run #19025 is still in progress (Test job active, Vet pending) at last poll; do not infer its result for the newer SHA.
+- Next: poll exact SHA workflow discovery, wait for both jobs, then use the first failing stage to guide the narrowest fix. Continue without marking this coverage item complete prematurely.
