@@ -2371,8 +2371,11 @@ func TestNestedViewportClipPathAllocationFailuresRestoreBudgetAndRetry(t *testin
 			if inside.R < 200 || inside.A < 200 {
 				t.Fatalf("successful retry did not paint nested clipped interior: %#v", inside)
 			}
-			if outsideClip.A != 0 {
-				t.Fatalf("successful retry painted outside child ClipPath: %#v", outsideClip)
+			// The clip edge falls one quarter into this device pixel after the
+			// fractional nested viewport translation. Preserve the expected
+			// antialias coverage, but reject substantial paint outside the clip.
+			if outsideClip.A > 64 {
+				t.Fatalf("successful retry painted too far outside child ClipPath: %#v", outsideClip)
 			}
 			if outsideViewport.A != 0 {
 				t.Fatalf("successful retry painted outside nested viewport: %#v", outsideViewport)
