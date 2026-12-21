@@ -3456,8 +3456,8 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 	cfg.offsetY = -transform.f
 	if !finiteMatrixValue(cfg.frequencyX) || !finiteMatrixValue(cfg.frequencyY) ||
 		!finiteMatrixValue(cfg.offsetX) || !finiteMatrixValue(cfg.offsetY) ||
-		!turbulenceFrequencyFitsCoordinates(cfg.frequencyX, space.rasterBounds, cfg.octaves) ||
-		!turbulenceFrequencyFitsCoordinates(cfg.frequencyY, space.rasterBounds, cfg.octaves) {
+		!turbulenceFrequencyFitsCoordinates(cfg.frequencyX, float64(space.rasterBounds.Min.X), float64(space.rasterBounds.Max.X-1), cfg.offsetX, cfg.octaves) ||
+		!turbulenceFrequencyFitsCoordinates(cfg.frequencyY, float64(space.rasterBounds.Min.Y), float64(space.rasterBounds.Max.Y-1), cfg.offsetY, cfg.octaves) {
 		return turbulenceConfig{}, fmt.Errorf("SVG feTurbulence filterRes frequency exceeds safe raster coordinate range")
 	}
 	return cfg, nil
@@ -3519,8 +3519,8 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 	if bounds.Empty() {
 		return turbulenceConfig{}, fmt.Errorf("empty SVG feTurbulence bounds")
 	}
-	if !turbulenceFrequencyFitsCoordinates(fx, bounds, octaves) ||
-		!turbulenceFrequencyFitsCoordinates(fy, bounds, octaves) {
+	if !turbulenceFrequencyFitsCoordinates(fx, float64(bounds.Min.X), float64(bounds.Max.X-1), 0, octaves) ||
+		!turbulenceFrequencyFitsCoordinates(fy, float64(bounds.Min.Y), float64(bounds.Max.Y-1), 0, octaves) {
 		return turbulenceConfig{}, fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe coordinate range")
 	}
 	return turbulenceConfig{
@@ -3531,21 +3531,29 @@ func parseTurbulence(node *svgNode, bounds image.Rectangle) (turbulenceConfig, e
 		fractal:    typeName == "fractalNoise",
 	}, nil
 }
-// turbulenceFrequencyFitsCoordinates prevents float-to-int overflow in the
-// lattice lookup while allowing every frequency representable for the active
-// image bounds and octave count.
-func turbulenceFrequencyFitsCoordinates(frequency float64, bounds image.Rectangle, octaves int) bool {
+// turbulenceFrequencyFitsCoordinates prevents float-to-int overflow and
+// negative lattice coordinates in the noise lookup. The raster offset is part
+// of the sampled coordinate, so it must participate in the range check too.
+func turbulenceFrequencyFitsCoordinates(frequency, minCoordinate, maxCoordinate, offset float64, octaves int) bool {
 	if frequency == 0 {
 		return true
 	}
-	maxCoordinate := math.Max(math.Max(math.Abs(float64(bounds.Min.X)), math.Abs(float64(bounds.Max.X-1))),
-		math.Max(math.Abs(float64(bounds.Min.Y)), math.Abs(float64(bounds.Max.Y-1))))
+	minSample := math.Min(minCoordinate+offset, maxCoordinate+offset)
+	maxSample := math.Max(minCoordinate+offset, maxCoordinate+offset)
+	maxCoordinate = math.Max(math.Abs(minSample), math.Abs(maxSample))
 	if maxCoordinate < 1 {
 		maxCoordinate = 1
 	}
 	maxInt := float64(int(^uint(0) >> 1))
-	maxSafe := (maxInt/4 - turbulencePerlinN) / (maxCoordinate * math.Ldexp(1, octaves-1))
-	return frequency <= maxSafe
+	octaveScale := math.Ldexp(1, octaves-1)
+	maxSafe := (maxInt/4 - turbulencePerlinN) / (maxCoordinate * octaveScale)
+	if frequency > maxSafe {
+		return false
+	}
+	// turbulenceNoise adds PerlinN before converting to an integer lattice
+	// index. Reject mapped coordinates that would cross below that origin;
+	// Go's integer conversion truncates toward zero and is not floor there.
+	return minSample*frequency*octaveScale >= -turbulencePerlinN
 }
 
 // normalizeTurbulenceSeed applies truncation toward zero and the SVG
