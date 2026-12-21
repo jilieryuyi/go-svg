@@ -524,3 +524,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This validates the helper's buffer-alias behavior and non-zero-origin indexing without creating another test file. No production change or protocol acceptance credit is claimed.
 - **Status:** regression committed; exact-HEAD CI and focused/full execution pending.
 - **Next:** inspect the queued Actions run and continue checking color-space conversion boundaries for primitives that read/write alpha and RGB independently.
+
+
+## L2575 — Transparent RGB across Filter primitive color-space boundary (2026-12-21)
+
+- Added `TestSVGFilterTransparentRGBSurvivesPrimitiveColorSpaceBoundary` to the existing `filter_test.go` Filter integration suite.
+- The first primitive uses `feColorMatrix` to retain RGB while producing zero alpha; the named result then enters `feComponentTransfer`, which restores alpha and applies gamma in separately selected `linearRGB` and `sRGB` modes.
+- The regression asserts both downstream outputs become visible and differ according to the selected interpolation space. This checks that zero-alpha RGB survives a real parsed-SVG primitive/result boundary rather than only a direct helper call.
+- **Status:** integration regression committed; exact-HEAD CI and focused/full execution pending. No production change or normative clause acceptance is claimed until verified.
+- **Next:** execute the focused and full suites; if stable, extend the alpha audit to `feBlend`, `feComposite`, `feConvolveMatrix`, morphology, and displacement-map paths, distinguishing each primitive's alpha semantics from RGB interpolation.
