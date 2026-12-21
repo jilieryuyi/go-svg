@@ -4496,15 +4496,17 @@ func newTurbulenceNoiseTable(seed int64) turbulenceNoiseTable {
 				gx := float64(state%512-256) / 256
 				state = nextTurbulenceRandom(state)
 				gy := float64(state%512-256) / 256
-				if gx == 0 && gy == 0 {
-					continue
-				}
 				length := math.Hypot(gx, gy)
-				if length > 1 {
-					continue
+				// SVG 1.1 §15.24 normalizes each generated vector directly.
+				// Do not reject vectors outside the unit circle: doing so
+				// consumes extra PRNG values and changes every later gradient.
+				// A zero vector is retained as zero to avoid NaN while
+				// preserving the reference algorithm's two-value PRNG stride.
+				if length == 0 {
+					table.gradients[channel][i] = turbulenceGradient{}
+				} else {
+					table.gradients[channel][i] = turbulenceGradient{x: gx / length, y: gy / length}
 				}
-				table.gradients[channel][i] = turbulenceGradient{x: gx / length, y: gy / length}
-				break
 			}
 		}
 	}
