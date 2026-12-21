@@ -2137,14 +2137,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			cfg.useSampleTransform = true
 			if cfg.stitch {
 				var exactTile bool
-				cfg.tile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
+				cfg.primitiveTile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
 					p, filter, primitiveToDevice, viewportWidth, viewportHeight, budget,
 				)
 				if transformErr != nil { return transformErr }
-				if !exactTile {
-					cfg.tile, exactTile, transformErr = svgFilterTurbulenceDeclaredPrimitiveTile(p)
-					if transformErr != nil { return transformErr }
-				}
+				cfg.hasPrimitiveTile = exactTile
 				if !exactTile {
 					cfg.tile, transformErr = svgFilterTurbulencePrimitiveTile(cfg.sampleTransform, primitiveRegion)
 					if transformErr != nil { return transformErr }
@@ -3131,6 +3128,10 @@ func clipFilterSurface(surface *image.RGBA, region image.Rectangle) {
 
 
 
+type turbulenceTileBounds struct {
+	minX, minY, maxX, maxY float64
+}
+
 type turbulenceConfig struct {
 	frequencyX, frequencyY float64
 	offsetX, offsetY       float64
@@ -3138,6 +3139,8 @@ type turbulenceConfig struct {
 	seed                   int64
 	fractal, stitch        bool
 	tile                   image.Rectangle
+	primitiveTile          turbulenceTileBounds
+	hasPrimitiveTile       bool
 	sampleTransform        matrix
 	useSampleTransform     bool
 }
@@ -3671,9 +3674,9 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 // primitive coordinates. It avoids converting a raster AABB back through an
 // affine transform. Missing components are left to the existing region
 // resolver because their defaults depend on the input subregion.
-func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primitiveToDevice matrix, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (image.Rectangle, bool, error) {
+func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primitiveToDevice matrix, viewportWidth, viewportHeight float64, budget *temporarySurfaceBudget) (turbulenceTileBounds, bool, error) {
 	if primitive == nil || filter == nil {
-		return image.Rectangle{}, false, nil
+		return turbulenceTileBounds{}, false, nil
 	}
 	if !primitiveToDevice.finite() {
 		return image.Rectangle{}, false, fmt.Errorf("%w: invalid feTurbulence primitive transform", ErrUnsupportedTransform)
@@ -3721,22 +3724,15 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 	}
 	x, y, width, height := values[0], values[1], values[2], values[3]
 	if width <= 0 || height <= 0 {
-		return image.Rectangle{}, false, nil
+		return turbulenceTileBounds{}, false, nil
 	}
-	maxInt := float64(int(^uint(0) >> 1))
-	minInt := -maxInt - 1
 	maxX, maxY := x+width, y+height
 	if !finiteMatrixValue(x) || !finiteMatrixValue(y) ||
 		!finiteMatrixValue(width) || !finiteMatrixValue(height) ||
-		!finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
-		x < minInt || y < minInt || maxX >= maxInt || maxY >= maxInt {
-		return image.Rectangle{}, false, fmt.Errorf("%w: feTurbulence primitive tile exceeds integer range", ErrUnsupportedTransform)
+		!finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) {
+		return turbulenceTileBounds{}, false, fmt.Errorf("%w: feTurbulence primitive tile is non-finite", ErrUnsupportedTransform)
 	}
-	tile := image.Rect(int(math.Floor(x)), int(math.Floor(y)), int(math.Ceil(maxX)), int(math.Ceil(maxY)))
-	if tile.Empty() {
-		return image.Rectangle{}, false, nil
-	}
-	return tile, true, nil
+	return turbulenceTileBounds{minX:x, minY:y, maxX:maxX, maxY:maxY}, true, nil
 }
 
 func svgFilterTurbulenceDeclaredPrimitiveTile(primitive *svgNode) (image.Rectangle, bool, error) {
