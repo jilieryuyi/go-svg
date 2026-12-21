@@ -1143,3 +1143,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 2. Continue Background Inputs C5: verify BackgroundImage-only anisotropic filterRes sampling, lazy allocation when only one backdrop input is used, combined input snapshot consistency, and cleanup on later primitive failure. Keep all cases in the Background test group; avoid one-case files.
 3. For each reproducible CI cluster, select one bounded root-cause slice, add/adjust grouped regressions, and commit without waiting for unrelated clusters to be fully resolved.
 4. Continue P3 Filter Effects and P4 Pattern acceptance in parallel work batches after the Background regression signatures are understood. Do not advance acceptance percentages without exact-head execution and required reference evidence.
+
+
+### Run #19005 Background filterRes failure detail
+
+- The three Background filterRes failures are specifically pixel-oracle mismatches, not panics or allocation errors: BackgroundImage-only leaves an outside-target red pixel at R=253 instead of 255; BackgroundAlpha-only leaves outside-target alpha 129 instead of 128; the combined-input test observes outside-target alpha 160 (device raster) / 148 (filterRes raster) instead of 128. The combined test also fails inside the filter graph in later assertions, so inspect its full log before changing expectations.
+- These values suggest the test's outside-target pixel is being modified during filter output restoration/compositing, but that is only a hypothesis until the exact `ffadddc` run is read. Do not mask the mismatch with wider tolerances; verify the intended filter region, restoration sampling and premultiplied-alpha compositing.
