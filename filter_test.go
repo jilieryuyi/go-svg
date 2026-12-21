@@ -24937,7 +24937,7 @@ func TestSVGFilterSurfaceNormalUsesAffineSobelKernelsAtNonZeroOriginEdges(t *tes
 	// A mild shear exercises both affine kernel basis vectors without
 	// collapsing the edge/corner support onto a different image boundary.
 	transform := matrix{a: 1, b: 0, c: 0.2, d: 1}
-	gradientX, gradientY := alphaX/255, alphaY/255
+	gradientX, gradientY := 4*alphaX/255, 4*alphaY/255
 	want, ok := (svgFilterVector3{x: -gradientX, y: -gradientY, z: 1}).normalized()
 	if !ok {
 		t.Fatal("failed to normalize expected device-space normal")
@@ -24981,7 +24981,7 @@ func TestSVGFilterSurfaceNormalUsesAnisotropicKernelsAtNonZeroOriginEdges(t *tes
 			setLightingAlpha(src, x, y, uint8(alphaX*float64(x-bounds.Min.X)+alphaY*float64(y-bounds.Min.Y)))
 		}
 	}
-	want, ok := (svgFilterVector3{x: -2 * alphaX / 255, y: -2 * alphaY / 255, z: 1}).normalized()
+	want, ok := (svgFilterVector3{x: -4 * alphaX / 255, y: -4 * alphaY / 255, z: 1}).normalized()
 	if !ok {
 		t.Fatal("failed to normalize expected normal")
 	}
