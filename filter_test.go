@@ -37826,6 +37826,17 @@ func TestSVGFilterTurbulenceLargeSeedMatchesNormalizedSeed(t *testing.T) {
 		}
 		return append([]byte(nil), img.Pix...)
 	}
+	aliases := []struct { raw, normalized string }{
+		{raw: "-2147483646", normalized: "1"},
+		{raw: "-2147483647", normalized: "2"},
+		{raw: "2147483647", normalized: "2147483646"},
+		{raw: "-0.9", normalized: "1"},
+	}
+	for _, tc := range aliases {
+		if !bytes.Equal(render(tc.raw), render(tc.normalized)) {
+			t.Errorf("seed %s output differs from normalized seed %s", tc.raw, tc.normalized)
+		}
+	}
 	if !bytes.Equal(render("1000000000000"), render("2147483646")) {
 		t.Fatal("large positive seed output differs from its normalized modulus ceiling")
 	}
@@ -37862,6 +37873,12 @@ func TestParseTurbulenceNormalizesLargeAndFractionalSeeds(t *testing.T) {
 		{name: "large negative seed uses modulus remainder", raw: "-1000000000000", want: 1420104611},
 		{name: "very large finite positive seed is normalized safely", raw: "1e300", want: turbulenceRandomModulus - 1},
 		{name: "very large finite negative seed is normalized safely", raw: "-1e300", want: 27494497},
+		{name: "zero maps to one", raw: "0", want: 1},
+		{name: "negative zero boundary maps to one", raw: "-0.9", want: 1},
+		{name: "negative modulus boundary maps to one", raw: "-2147483646", want: 1},
+		{name: "negative value beyond modulus maps to two", raw: "-2147483647", want: 2},
+		{name: "positive modulus ceiling is retained", raw: "2147483646", want: turbulenceRandomModulus - 1},
+		{name: "positive value above modulus ceiling clamps", raw: "2147483647", want: turbulenceRandomModulus - 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1095,3 +1095,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [x] Add XML-whitespace acceptance and NBSP rejection cases to the existing turbulence parser test group.
 - [ ] Verify the combined source/test checkpoint with Actions Test and Vet.
 - [ ] Continue seed normalization and filterRes reference-boundary coverage after CI feedback.
+
+
+## 2026-12-21 — seed normalization boundary coverage
+
+- [x] Add parser cases at zero, negative zero, negative modulus boundaries, and positive modulus ceiling.
+- [x] Add deterministic public Render equivalence cases for normalized seed aliases.
+- [ ] Validate exact combined HEAD with Actions Test and Vet.
+- [ ] Revisit seed output against independent reference vectors if CI exposes any discrepancy.
