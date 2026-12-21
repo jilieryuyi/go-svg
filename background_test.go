@@ -5434,7 +5434,12 @@ func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testin
 			if allocErr != nil {
 				t.Fatalf("allocate SourceGraphic probe: %v", allocErr)
 			}
-			renderErr := renderNode(sourceProbe, target, svgStyle{}, identity(), nil, nil,
+			// Use the renderer's normal initial inherited style. A zero-value
+			// svgStyle has zero opacity/fill-opacity and is not a valid SVG root
+			// style; it would make otherwise opaque SourceGraphic geometry
+			// transparent in this direct renderNode probe.
+			targetStyle := inheritedSVGStyleForNode(target)
+			renderErr := renderNode(sourceProbe, target, targetStyle, identity(), nil, nil,
 				map[string]*svgNode{}, make(map[string]bool), make(map[string]bool), budget)
 			sourceProbePixel := sourceProbe.RGBAAt(0, 0)
 			releaseSourceProbe()
@@ -5445,7 +5450,7 @@ func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testin
 				t.Fatalf("independent SourceGraphic probe pixel = %#v, want opaque target geometry", sourceProbePixel)
 			}
 			dst := image.NewRGBA(bounds)
-			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+			if err := applySVGFilter(dst, target, targetStyle, identity(), nil, nil,
 				map[string]*svgNode{"repeated-image": &filterCopy}, make(map[string]bool),
 				make(map[string]bool), budget, "repeated-image"); err != nil {
 				t.Fatalf("filter through %d primitive(s): %v", tt.primitiveN, err)
