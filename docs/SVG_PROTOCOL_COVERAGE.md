@@ -16265,3 +16265,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Final test source SHA: `f63dded45856c4836c5e6bf30a8bfa0219821cb1`.
 - Run #18725 is pending with its test job queued. Previous superseded runs were cancelled before execution. No test pass or conformance credit is claimed.
+
+
+## 2026-12-21 — feImage Symbol CSS selector identity (L2529)
+
+- Source behavior change: internal Symbol viewport adaptation now preserves the original selector type separately from the rendering element type. CSS type selectors and type-position matching use the preserved identity.
+- Regression test covers stylesheet type selector application to referenced Symbol overflow behavior.
+- Exact-head validation is pending (Run #18727 queued); independent browser/reference renderer comparison pending. No verified coverage credit is assigned.
