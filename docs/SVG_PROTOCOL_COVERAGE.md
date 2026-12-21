@@ -16853,3 +16853,10 @@ The SVG 2 `preserveAspectRatio` value is read from the XML attribute; it is not 
 ## Transformed ClipPath fixture note — 2026-12-22
 
 The skewX, skewY, and centered-rotation regression fixture now translates the transformed clip geometry into the target regions being sampled. The previous test placed geometry at the origin while asserting offset target bands; this was a fixture-coordinate mismatch, not evidence of a production transform defect. Commit `49bb04194667113558f15f1e74b2188c3c7c004a`; exact-head CI #19035 pending.
+
+
+## Background input validation update — 2026-12-22
+
+- Retry-budget test now reflects the production allocation contract: in the identity/device-raster path BackgroundImage borrows the immutable backdrop snapshot; BackgroundAlpha is materialized separately. The test now fails at the intended second primitive output allocation.
+- Repeated BackgroundImage lookup test's independent SourceGraphic probe now carries the SVG namespace, so it tests backdrop lookup rather than a non-renderable unnamespaced synthetic node.
+- Commits: `015032617676f7c388fa08125d3cdeb75b47d75a`, `f3cb7add692cd7917f72346d589d493b90339ca5`. Exact-head Run #19037 pending; not yet validated by CI.
