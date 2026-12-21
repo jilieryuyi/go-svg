@@ -1182,3 +1182,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added `TestSVGFilterFractionalRegionClipsRenderedOutputAfterRotation` to the existing Filter region test group. The SVG rotates the filtered target by a 90-degree affine matrix while retaining fractional `userSpaceOnUse` filter bounds; final pixels are checked on both sides of the transformed region boundary.
 - This is an integration-level complement to the direct inverse-affine membership test. It is authored evidence only until exact-head CI and a reference-render comparison complete.
 - Commit: `54ca25828a1bad3f5c4861143eca9c80dad7577b`.
+
+
+## L2588 — CI queue checkpoint and Background filterRes failure evidence (2026-12-21)
+
+- Polled exact-head Run #19011 (`54ca25828a1bad3f5c4861143eca9c80dad7577b`): GitHub reports `pending`; its `test` job remains `queued`. This is neither a pass nor a failure. Run #19010 for `82d5a39` was cancelled when the rotated integration-test commit superseded it.
+- Retrieved the full Run #19005 log (`72419b9`). It confirms the three Background filterRes pixel mismatches: BackgroundImage outside-target red channel 253 vs 255; BackgroundAlpha outside-target alpha 129 vs 128; combined BackgroundImage/BackgroundAlpha outside-target alpha 160 on device raster and 148 on filterRes raster vs 128. These are from an older SHA and must be rechecked on the latest exact-head run before attributing them to current source.
+- The latest grouped filter-region suite now covers direct fractional pixel-center membership, inverse affine rotation/shear, and end-to-end `feFlood` output clipping both without and with target rotation. No additional test file was created.
+- Next: allow #19011 to execute before another source commit; inspect its full test and Vet results, then triage current Background failures independently from unrelated historical failure clusters. Do not change expected pixels to hide edge discrepancies.
