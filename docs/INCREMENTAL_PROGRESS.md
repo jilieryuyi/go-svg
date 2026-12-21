@@ -3719,3 +3719,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI investigation: Run #50893559908 exposed a compile error, duplicate `intersectFloatBounds` declaration in `filter.go` vs `engine.go`. Removed the local duplicate; exact-head Run #50894541561 is pending.
 - No local test execution is claimed. The float Stitch propagation implementation is in place, but full end-to-end rendered pixel assertions under filterRes/rotation/shear are still needed before claiming protocol behavior complete.
 - **Progress:** float Stitch inherited-tile propagation 100%; end-to-end filterRes/Stitch matrix 0%; exact-head Test/Vet pending; independent renderer 0%.
+
+
+## L2882 — XML 1.0 declaration conformance matrix (2026-12-22)
+
+- Plan-first commit: `c21701111c74c00835bef9b7579385bca19b14a6`; grouped test commit: `4e38bfc57f6b0215d288052bc352bf528147b7ae`.
+- Added one table-driven test to the existing `xml_test.go`; no new test file and no production change.
+- Matrix distinguishes XML 1.0 declaration grammar from supported byte encodings: valid version/UTF-8/standalone forms and xml-stylesheet PI; invalid version, field order, standalone value, encoding-name grammar, unsupported/mismatched encodings, duplicate declaration, and misplaced declaration.
+- This is regression coverage only. No XML clause is marked accepted until focused/full tests, vet, exact-head CI, and any required independent conformance review complete.
+- **Progress:** plan 100%; implementation audit 100%; grouped tests 100%; production fix 0% (no demonstrated defect yet); gofmt/focused/full tests/vet 0%; exact-head CI pending; conformance acceptance 0%.
