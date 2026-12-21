@@ -1757,3 +1757,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added grouped tests in the existing `filter_test.go` for fractional primitive tiles, integer raster tiles, overflowing periods, overflowing wrap origins, empty tiles, and the non-stitch bypass.
 - This is a defensive arithmetic/conformance slice; it does not resolve omitted primitive-region defaults or establish pixel-level seam parity.
 - **Status:** source and tests authored; runtime and exact-head CI validation pending. Continue with omitted-component primitive-space region resolution and affine seam comparisons after validation.
+
+
+## Execution checkpoint — feTurbulence primitive-tile invalid geometry coverage (2026-12-22)
+
+- Extended the existing grouped filter tests for svgFilterTurbulenceExplicitPrimitiveTile.
+- Added cases for zero width, negative height, unsupported primitiveUnits, malformed percentage input, non-finite primitive transforms, and overflow of the far edge (x + width).
+- These tests distinguish an intentionally empty primitive region from malformed/non-finite geometry errors; no new test file was introduced.
+- **Status:** tests authored and committed; CI/runtime execution remains pending. Existing partial-component fallback remains a separate conformance task and is not marked complete.
