@@ -4264,6 +4264,14 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 	divisor, bias float64, targetX, targetY int, edgeMode string, preserveAlpha bool,
 	stepX, stepY matrix) {
 	bounds := src.Bounds()
+	weightScale := 0.0
+	for _, weight := range kernel {
+		weightScale = math.Max(weightScale, math.Abs(weight))
+	}
+	scaledDivisor := divisor
+	if weightScale > 0 {
+		scaledDivisor = divisor / weightScale
+	}
 	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 		for x := bounds.Min.X; x < bounds.Max.X; x++ {
 			var sums [4]float64
@@ -4274,12 +4282,13 @@ func convolveMatrixRGBAWithUnitLength(dst, src *image.RGBA, kernel []float64, co
 					sample := convolveSampleRGBA(src, float64(x)+dx, float64(y)+dy, edgeMode, preserveAlpha)
 					// SVG defines kernelMatrix in matrix order but applies it rotated 180 degrees.
 				weight := kernel[(rows-1-ky)*columns+(columns-1-kx)]
+					if weightScale > 0 { weight /= weightScale }
 					for channel := 0; channel < 4; channel++ {
 						sums[channel] += sample[channel] * weight
 					}
 				}
 			}
-			writeConvolvePixel(dst, src, x, y, sums, divisor, bias, preserveAlpha)
+			writeConvolvePixel(dst, src, x, y, sums, scaledDivisor, bias, preserveAlpha)
 		}
 	}
 }
@@ -4341,12 +4350,17 @@ func convolvePrimitiveUnitMatrix(target, filter *svgNode, m matrix, ids map[stri
 
 func convolveMatrixRGBA(dst,src *image.RGBA,kernel []float64,columns,rows int,divisor,bias float64,targetX,targetY int,edgeMode string,preserveAlpha bool) {
 	bounds:=src.Bounds()
+	weightScale:=0.0
+	for _,weight:=range kernel { weightScale=math.Max(weightScale,math.Abs(weight)) }
+	scaledDivisor:=divisor
+	if weightScale>0 { scaledDivisor=divisor/weightScale }
 	for y:=bounds.Min.Y;y<bounds.Max.Y;y++ { for x:=bounds.Min.X;x<bounds.Max.X;x++ {
 		var sums [4]float64
 		for ky:=0;ky<rows;ky++ { for kx:=0;kx<columns;kx++ {
 			sx,sy:=x+kx-targetX,y+ky-targetY
 			if edgeMode=="wrap" { sx=bounds.Min.X+((sx-bounds.Min.X)%bounds.Dx()+bounds.Dx())%bounds.Dx();sy=bounds.Min.Y+((sy-bounds.Min.Y)%bounds.Dy()+bounds.Dy())%bounds.Dy() } else if edgeMode=="mirror" { sx=mirrorConvolveIndex(sx,bounds.Min.X,bounds.Max.X);sy=mirrorConvolveIndex(sy,bounds.Min.Y,bounds.Max.Y) } else if edgeMode=="duplicate" { sx=max(bounds.Min.X,min(bounds.Max.X-1,sx));sy=max(bounds.Min.Y,min(bounds.Max.Y-1,sy)) } else if !image.Pt(sx,sy).In(bounds) { continue }
 			si:=src.PixOffset(sx,sy);weight:=kernel[(rows-1-ky)*columns+(columns-1-kx)]
+			if weightScale>0 { weight/=weightScale }
 			alpha:=float64(src.Pix[si+3])
 			for ch:=0;ch<4;ch++ {
 				value:=float64(src.Pix[si+ch])
