@@ -60004,3 +60004,28 @@ func TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellatio
 		t.Fatalf("extreme coefficient cancellation = %#v, want %#v", got, want)
 	}
 }
+
+
+func TestSVGCompositeArithmeticPreservesCancellationWithExtremeCoefficients(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	a, b := image.NewRGBA(bounds), image.NewRGBA(bounds)
+	a.SetRGBA(0, 0, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	b.SetRGBA(0, 0, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	coefficients := [4]float64{1e308, 1e308, -1e308, -1e308}
+
+	for _, tc := range []struct {
+		name string
+		render func(*image.RGBA)
+	}{
+		{"sRGB", func(dst *image.RGBA) { compositeFilterSurfaces(dst, a, b, "arithmetic", coefficients) }},
+		{"linearRGB", func(dst *image.RGBA) { compositeFilterSurfacesLinearRGB(dst, a, b, "arithmetic", coefficients) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dst := image.NewRGBA(bounds)
+			tc.render(dst)
+			if got, want := dst.RGBAAt(0, 0), (color.RGBA{}); got != want {
+				t.Fatalf("extreme arithmetic cancellation = %#v, want %#v", got, want)
+			}
+		})
+	}
+}
