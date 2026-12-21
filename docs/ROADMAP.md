@@ -527,3 +527,9 @@
 - Production fix: `715f9d2fcd7b21a10c765d6c9b953a7145fcedc6`; regression: `75dc4a2e8c3717583d7e239648778de26d609bc8`.
 - Status: code and regression committed; exact-HEAD Go Test/Vet pending; CI pending; SVG filter conformance remains open.
 - Next: inspect every primitive path that manually releases its output and then returns an error, verifying idempotence and cleanup of all auxiliary resources.
+## L2568 — Repair filter primitive region compilation failure (2026-12-21)
+
+- Inspected the failed CI logs for run #18780/#18782. Both `go test ./...` and `go vet ./...` failed at the filter primitive region conversion because a local `bounds` name collided with an existing `floatBounds` variable; the compiler then treated the `image.Rectangle` expression as the wrong type.
+- Renamed the raster rectangle local to `rasterBounds` and updated the intersection/return paths. Fix commit: `5b57335072cccdb12ed5faea1eb93b3514392d19`.
+- Status: compile fix committed; CI run #18783 (`50747353164`) queued at documentation update time; no passing validation yet.
+- Next: verify #18783 test and vet results, repair any remaining failures, then resume primitive error-exit ownership audit.
