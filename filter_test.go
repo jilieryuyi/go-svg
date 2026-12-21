@@ -61626,3 +61626,31 @@ func TestRenderTurbulenceAffineRotationShearMatchesPointSamples(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGFilterTurbulencePrimitiveTileUsesAffinePrimitiveBounds(t *testing.T) {
+	rasterTile := image.Rect(0, 0, 8, 6)
+	transform := matrix{a: 0.5, b: 0.25, c: -0.25, d: 0.75, e: 3.5, f: -2.25}
+	got, err := svgFilterTurbulencePrimitiveTile(transform, rasterTile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Transformed corners: (3.5,-2.25), (7.5,-0.25),
+	// (2,2.25), (6,4.25). The returned integer envelope must
+	// conservatively contain every transformed corner.
+	want := image.Rect(2, -3, 8, 5)
+	if got != want {
+		t.Fatalf("primitive stitch tile = %v, want %v", got, want)
+	}
+}
+
+func TestSVGFilterTurbulenceStitchSupportsAffineTargetAndFilterRes(t *testing.T) {
+	for _, filterRes := range []string{"", " filterRes=\"48 40\""} {
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="28">
+			<defs><filter id="noise"` + filterRes + `><feTurbulence type="fractalNoise" baseFrequency="0.13 0.09" numOctaves="3" seed="29" stitchTiles="stitch"/></filter></defs>
+			<rect x="3" y="4" width="18" height="14" fill="white" filter="url(#noise)" transform="matrix(0.9 0.35 -0.2 1.1 4 2)"/>
+		</svg>`)
+		if _, err := Render(source, Options{Width: 32, Height: 28}); err != nil {
+			t.Fatalf("stitch render with filterRes %q: %v", filterRes, err)
+		}
+	}
+}
