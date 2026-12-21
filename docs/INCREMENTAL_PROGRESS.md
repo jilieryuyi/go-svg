@@ -3676,3 +3676,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This isolates the geometry operation needed by filterRes, but current invocation state still supplies integer rectangles; end-to-end behavior is not fixed yet.
 - CI observation: prior exact-head run #50891975909 for `abd7b784` is now Cancelled, while #50890473934 remains Queued. Neither ran tests for `70f4e88`; no Test/Vet result is claimed.
 - **Progress:** float inverse-mapping primitive 100%; invocation float state 0%; resolver wiring 0%; exact-head Test/Vet 0%; independent renderer 0%.
+
+
+## L2878 — float input dependency resolver (2026-12-22)
+
+- Commit: `cbe34498f012350cbd7b6d09ccfa907e811c64a2`.
+- Added `filterPrimitiveInputFloatRegion`, `floatBoundsFromRect`, `unionFloatBounds`, and `intersectFloatBounds`.
+- The float resolver mirrors the integer resolver's input selection semantics, including CURRENT, built-in inputs, named/forward references, feBlend/feComposite/feDisplacementMap dual inputs, feMerge nodes, generator primitives, and defined empty named results.
+- Four regression tests were added to existing `filter_test.go` for fractional named regions, multi-input union plus filter clipping, empty named results, and default/built-in behavior.
+- **Important:** this resolver is currently a tested foundation; the invocation still publishes/consumes integer region maps. It is not yet wired into rendering and does not fix end-to-end filterRes precision.
+- Latest head workflow status: see Actions for this commit; no local test run is claimed.
+- **Progress:** float inverse mapping 100%; float dependency resolver 100%; invocation float-state propagation 0%; float primitive-region integration 0%; exact-head CI pending; independent renderer 0%.

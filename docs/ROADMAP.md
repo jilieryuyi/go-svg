@@ -2287,3 +2287,11 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Kept `filterPrimitiveDefaultBounds(image.Rectangle, ...)` as a compatibility adapter for existing non-filterRes callers. The new float helper is the intended entry point for the upcoming invocation float-region propagation.
 - Added two grouped tests to the existing `filter_test.go`: fractional affine corner preservation and invalid/non-finite/reversed bounds rejection. No new test file.
 - **Status:** float inverse-mapping primitive 100%; invocation CURRENT/named float-state propagation 0%; end-to-end wiring 0%; CI and independent renderer validation pending.
+
+
+## L2580 — float input dependency resolver (2026-12-22)
+
+- Added float-space equivalents for region conversion, union, intersection, and primitive input dependency resolution in `filter.go`.
+- The resolver preserves fractional edges while matching the existing dependency rules for CURRENT, SourceGraphic/SourceAlpha and other built-ins, named results, unresolved/forward references, two-input primitives, feMerge, and empty named results.
+- Added four focused cases to the existing `filter_test.go`; no additional test file.
+- **Status:** float inverse mapping 100%; float input dependency resolver 100%; invocation float-state publication and region-mode integration remain pending.

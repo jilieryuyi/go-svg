@@ -17114,3 +17114,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Existing integer-region callers remain source-compatible through a wrapper; therefore the filterRes execution path still needs to carry the original floating subregion into this helper.
 - Regression cases were added to the existing `filter_test.go`; no new test file.
 - This is a foundational implementation increment only. No SVG clause is marked complete and no protocol coverage percentage is raised. Exact-head Test/Vet and independent renderer checks remain pending.
+
+
+## Execution checkpoint — float input dependency resolution (2026-12-22)
+
+- Implemented a float-space input-region resolver with the same SVG filter graph semantics as the existing integer resolver. It preserves fractional coordinates and supports input unions and filter-region clipping.
+- Added tests for named results, two-input primitives, empty named results, defaults, and built-in inputs in the existing filter test module.
+- The rendering invocation still uses integer region state, so this checkpoint is not counted as completed end-to-end SVG protocol coverage. No percentage or clause completion is changed.
