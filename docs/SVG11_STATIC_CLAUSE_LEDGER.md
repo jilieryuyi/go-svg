@@ -5602,3 +5602,10 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Correct geometry: for a 30×30 viewport and 12×8 viewBox under `meet`, the painted content is 30×20. `xMinYMin` aligns the painted area to the top (top edge paints, bottom is letterbox); `xMidYMid` leaves both top and bottom letterbox; `xMaxYMax` aligns to the bottom (top is letterbox, bottom edge paints).
 - Test correction: commit `0cfa358c56efca7573fea51d5d0df61962f0e2c8` updates the existing test's probes to match the selected alignment. No production behavior was changed and no test file was added.
 - Acceptance: exact-HEAD CI pending; historical failure is classified as an incorrect test expectation, not a production rendering defect. Confirm against the current SHA before closing.
+
+
+## SVG 1.1 §6.17 — overflow presentation attribute applicability and explicit inheritance
+
+- The historical regression test used `overflow` on a `g` wrapper, but SVG 1.1 §6.17 restricts the presentation attribute to viewport-establishing elements; `g` is not in that applicability set. The child `svg overflow="inherit"` therefore had no valid parent presentation value to inherit.
+- Commit `f50f30d40099d8c388496ee79ed60a9749f49927` changes the existing test wrappers to nested `svg` viewport elements with 100% width/height and explicit visible/hidden overflow. This tests inheritance from a valid parent viewport without changing production behavior or adding a new test file.
+- Acceptance: source applicability audit complete; exact-HEAD Go test and CI execution pending.
