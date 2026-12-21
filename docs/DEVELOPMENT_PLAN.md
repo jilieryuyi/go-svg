@@ -343,3 +343,14 @@
 - 修正：将采样点改为 `(3,3)`，它位于嵌套视口内但在 enable-background capture region 外，能准确验证“过滤贡献被排除、未过滤底图仍保留”。
 - 提交：`2fc303c099bb676b641fa893b607837af2b80757`。
 - 这是第二项由失败日志与几何边界直接确认的测试断言缺陷；不改生产代码，不放宽断言。修正仍待 CI 验证。
+
+
+### DEV-021 增量：旋转嵌套视口两处像素分类修正（2026-12-22）
+
+- 诊断来源：旧 CI Run `50906392182` 的完整 `go-test.log` artifact。
+- 新确认两处测试坐标分类错误，均为同一几何：nested SVG viewport 为 x=[1,4)、y=[1,2)，绕中心 (2.5,1.5) 旋转 90° 后，device-space viewport 为 x=[2,3)、y=[0,3)。
+- `TestBackgroundCaptureUsesRotatedNestedSVGViewportContribution` 将 (2,0) 错放在 viewport 外部集合；已移至 viewport 内部的黑色像素断言集合。
+- `TestRotatedNestedSVGFilterReadsPriorSiblingBackdropAndPublishesOnce` 将 x=2,y=0 错判为 viewport 外部；已将 y=0 加入内部区域分类。
+- 提交：`bf7f60e6e4b5fb836db54a99cc675c5bab05cc4f`、`bd57e9f8412d3cbb285e7fe9b4e6642e23ae72a2`。
+- 这两处修正依据同一明确仿射几何边界；没有改生产代码或放宽像素断言。其余 Background/Pattern/feImage 失败继续逐项审查。
+- 修正后的测试尚未执行，等待最新 SHA CI。
