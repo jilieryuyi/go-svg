@@ -3227,3 +3227,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry` had `available=false` by zero value on its manually constructed new Background frame. `BackgroundAlpha` is deliberately unavailable in such a frame, so the filter saw transparent input and the prior red destination pixel satisfied the old weak `A != 0` assertion.
 - The fixture now sets `available: true` and requires exact opaque green visible output as well as green parent Background publication. Commit `85fc861e2dec84bb0ed29c266c2785e6be079148`, test-only; exact-SHA CI pending.
 - The BackgroundImage retry fixture style correction is separately in commit `6dcd6dc...`; its run was still queued at the time of this investigation. No production code changed. Remaining filterRes and nested feImage/cache failures remain open.
+
+
+## L2780 — feImage render-wide scope regression coverage (2026-12-22)
+
+- Added grouped cases in `filter_test.go` for `renderFeImageFragment` success/error/panic with the shared render-wide reference counter. The test verifies nested scope cleanup preserves a pre-existing caller count, local key cleanup, and surface reservation lifecycle.
+- Commit `893fec57bf4317311e08c47b3a71f48fa8aea87c`; CI pending. Run #19048 (`85fc861`) was cancelled before jobs started; Run #19047 (`6dcd6dc`) is still queued. No production code changed.
