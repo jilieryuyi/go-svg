@@ -1251,3 +1251,11 @@ Last updated: 2026-12-21
 - #18798 validates c033da85; run in progress, Test pending.
 - #18797 validates 0cee7a56; Test still in progress. BackgroundAlpha budget/retry cluster remains unverified.
 - No current in-progress run is counted as passing.
+
+
+## L2584 — Corrected CI result for SourceGraphic allocation work (2026-12-21)
+
+- #18797 for 0cee7a5692472658e16133eba782d5ed71042afb completed: Test failed. BackgroundAlpha budget/retry cluster remains unresolved; SourceGraphic optimization is not considered a completed fix.
+- Nested feImage contextual Pattern mark/gap and affine Background input tests also remain failing.
+- #18798 for c033da85a58b29e6edb8da286ccd4fac9580b63e remains in progress; ClipPath fix is pending validation.
+- Next focus is allocation/lifetime tracing across filter primitives, with existing tests grouped in background_test.go.
