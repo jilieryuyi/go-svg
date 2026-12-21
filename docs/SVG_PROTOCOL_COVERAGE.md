@@ -16840,3 +16840,11 @@ The latest completed diagnostic run (#19029) is **Test FAIL / Vet PASS**. Its gr
 ## Validation note — preserveAspectRatio attribute semantics (2026-12-22)
 
 The SVG 2 `preserveAspectRatio` value is read from the XML attribute; it is not a CSS property. A previous regression test incorrectly asserted CSS cascade/inheritance behavior and has been replaced by attribute-vs-CSS isolation cases in `clip_test.go` (commit `45531ac7d7b6866608794a0451ff1c4247f5711e`). Exact-head CI #19031 is pending; this is not yet counted as executed coverage.
+
+
+## ClipPath conformance update — 2026-12-22
+
+- CSS Masking Level 1 §6.1 direct `clipPath` children are descriptive, animation, shape, text, or `use` elements. Direct container children `g`, nested `svg`, `symbol`, and `switch` are now covered as rejected inputs.
+- Allocation/reuse fixtures now exercise legal nested child clipping via shape children rather than invalid direct container children.
+- Fractional nested viewport placement may yield a narrow antialias fringe at a clip boundary; the regression now bounds this fringe (64/255) instead of asserting zero alpha at a partially covered device pixel.
+- Source commits: `9f8cce90`, `e0d0a60f`, `87a9ec7f`. Exact-head CI #19034 pending; these items are not marked executed/complete yet.
