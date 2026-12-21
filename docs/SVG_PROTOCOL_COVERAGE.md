@@ -16235,3 +16235,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added implementation and grouped regression coverage for `none` independent-axis scaling and transparent output from an empty raster source. Empty-source rendering now clears only the primitive subregion; invalid alignment remains transactional.
 - Evidence level: source/test inventory only. Exact-head Go Test/Vet and independent SVG 1.1 renderer validation are pending. This entry does not increase accepted protocol coverage or imply full feImage conformance.
+
+
+## 2026-12-21 — feImage preserveAspectRatio default and XML whitespace (L2525)
+
+- Source/test inventory covers omitted and empty preserveAspectRatio values (initial value `xMidYMid meet`), XML whitespace token separators, and rejection of NBSP as a non-XML separator.
+- Exact-head execution and SVG 1.1/reference-renderer comparison are pending. No conformance clause is accepted on authored tests alone.
