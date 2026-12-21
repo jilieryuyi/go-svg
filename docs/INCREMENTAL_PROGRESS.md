@@ -1719,3 +1719,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `48f423ffbf5b9b657f23543d817255241a8ffbdc` (`fix: capture immutable backdrop before source traversal`).
 - Validation: CI for `30d7f927` remained in progress at last check; exact-HEAD CI for `48f423ff` was queued. No test-pass claim. Local test execution remains unavailable in this environment.
 - Next: inspect CI, confirm budget/retry cleanup and the nested feImage/Pattern fixtures, then isolate nested SVG viewport publication.
+
+
+## L2608 — Avoid duplicate backdrop raster allocation (2026-12-21)
+
+- CI for the first immutable-copy implementation (`48f423ff`) exposed temporary-pixel budget regressions. Reworked capture to materialize the already-required BackgroundImage input before SourceGraphic, or only the BackgroundAlpha raster for Alpha-only graphs; both inputs share the pinned BackgroundImage raster where applicable.
+- Removed obsolete frame-state variable. Current code: `86ae5dac8d85b62c80a4b2dc9b99bf9fc4180d4b` (with core materialization change in `8e84dfa3bf094023c9601897b89f0ec0ac1dba3c`).
+- Exact-HEAD Actions run `50760420167` was queued at last check; no test-pass claim.
