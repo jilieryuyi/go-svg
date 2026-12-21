@@ -1276,3 +1276,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The oversized case asserts the specific `ErrTemporaryPixelLimit` sentinel rather than merely accepting any error.
 - Test commit: `dc0e5e6ecfc291453b5eae672aa608e8b637b48e`.
 - **Plan status:** lattice input validation and oversized allocation rejection — regression tests authored, CI pending. This tests the shared lattice constructor used by filter sampling; the full renderer error propagation and cleanup paths remain to be audited.
+
+
+## L2539 — feConvolveMatrix fractional edge interpolation matrix (2026-12-21)
+
+- Extended the existing grouped `filter_convolve_edge_test.go` with bilinear samples half a pixel beyond the left and right source edges.
+- Covered `none`, `duplicate`, `wrap`, and the separately scoped draft `mirror` edge mode, using a non-zero/negative source origin and a two-row color ramp. Expected values are calculated from the four independently extended bilinear taps.
+- Kept the cases in the existing convolution edge test file; no new test file and no production behavior change.
+- Test commits: `f6b6a3e2b94baf43c544b054f08e7679ace25cc3` (initial matrix) and `2746cc01abe85dc123529921b83dbeb618d700e5` (corrected right-edge `none` oracle after manually tracing the single in-bounds column).
+- CI: prior Run #18885 (`50782386466`, source HEAD `dc0e5e6`) completed with Test and Vet failures; the current run #18887 (`50782657531`, exact code HEAD `2746cc01`) is queued. The failure's test diagnostics have not yet been retrieved, so no root cause is asserted. No local Go execution is available in this session.
+- **Plan status:** fractional edge interpolation — test authored 100%, runtime validation pending 0%, independent renderer comparison 0%; P0 exact-HEAD CI triage — in progress; global SVG protocol coverage remains unquantified and acceptance OPEN.
+- **Next:** inspect exact-HEAD Run #18887 and the failed Run #18885 diagnostics; fix confirmed failures without pausing implementation. Continue feConvolveMatrix transparent-edge and primitive-region integration, then advance to the next uncovered Filter Effects clause.
