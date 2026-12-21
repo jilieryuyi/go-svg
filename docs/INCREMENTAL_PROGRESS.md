@@ -2442,3 +2442,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The earliest failure cluster is transformed nested-SVG BackgroundAlpha/BackgroundImage capture and nested feImage/Pattern snapshot isolation; later clusters span ClipPath, CSS, geometry, and nested use/viewports. The run predates later fixes and is not evidence for the current HEAD.
 - **Status:** logs retrieved and clusters classified; root cause unresolved. The exact-head run for `65f32a1` remains queued. No tests are marked passed from this evidence.
 - **Next:** inspect the exact-head CI result; if Background failures persist, minimize the first alpha 164-vs-192 mismatch and trace capture region, filterRes sampling and composite inputs. Continue independent SVG protocol tasks without waiting for the queue.
+
+
+
+## L2589 — Fix Vet compile error in infinite FillPaint test (2026-12-21)
+
+- CI #18983 (SHA `65f32a1`) reached Test and Vet but both failed. Job log identifies `filter_test.go:57381`: a red-channel `uint8` was compared to an `int` threshold in the infinite solid FillPaint morphology assertion.
+- Added explicit `int(got.R)` conversion; commit `d74609f5d10de8ef7fd3a583e0158f1c623f20ce`.
+- **Status:** compile error corrected; exact-head validation pending. No suite pass claimed.
+- **Next:** inspect the new CI run, then address runtime failures one by one; keep Background/feImage/Pattern regression investigation active.
