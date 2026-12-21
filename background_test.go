@@ -18250,33 +18250,43 @@ func TestRotatedBackgroundAlphaSamplingUsesAccumulatedRegionPixels(t *testing.T)
 func TestFilterResConstantOutputRestoresWithoutAlphaLoss(t *testing.T) {
 	deviceBounds := image.Rect(0, 0, 8, 8)
 	filterRegion := image.Rect(3, 0, 5, 4)
-	context, err := newSVGFilterRasterExecutionContext(deviceBounds, filterRegion, 8, 8)
-	if err != nil {
-		t.Fatalf("create filterRes execution context: %v", err)
-	}
+	for _, tc := range []struct {
+		name string
+		width, height int
+	}{
+		{name: "square", width: 8, height: 8},
+		{name: "anisotropic", width: 13, height: 11},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			context, err := newSVGFilterRasterExecutionContext(deviceBounds, filterRegion, tc.width, tc.height)
+			if err != nil {
+				t.Fatalf("create filterRes execution context: %v", err)
+			}
 
-	dst := image.NewRGBA(deviceBounds)
-	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
-		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
-			dst.SetRGBA(x, y, color.RGBA{G: 128, A: 128})
-		}
-	}
-	raster := image.NewRGBA(context.rasterBounds())
-	for y := raster.Bounds().Min.Y; y < raster.Bounds().Max.Y; y++ {
-		for x := raster.Bounds().Min.X; x < raster.Bounds().Max.X; x++ {
-			raster.SetRGBA(x, y, color.RGBA{R: 128, A: 128})
-		}
-	}
-	deviceScratch := image.NewRGBA(deviceBounds)
-	if err := compositeSVGFilterRasterSurface(dst, raster, deviceScratch, context, filterRegion, 1, nil); err != nil {
-		t.Fatalf("restore and composite constant filterRes output: %v", err)
-	}
+			dst := image.NewRGBA(deviceBounds)
+			for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+				for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+					dst.SetRGBA(x, y, color.RGBA{G: 128, A: 128})
+				}
+			}
+			raster := image.NewRGBA(context.rasterBounds())
+			for y := raster.Bounds().Min.Y; y < raster.Bounds().Max.Y; y++ {
+				for x := raster.Bounds().Min.X; x < raster.Bounds().Max.X; x++ {
+					raster.SetRGBA(x, y, color.RGBA{R: 128, A: 128})
+				}
+			}
+			deviceScratch := image.NewRGBA(deviceBounds)
+			if err := compositeSVGFilterRasterSurface(dst, raster, deviceScratch, context, filterRegion, 1, nil); err != nil {
+				t.Fatalf("restore and composite constant filterRes output: %v", err)
+			}
 
-	if got, want := dst.RGBAAt(4, 1), (color.RGBA{R: 128, G: 64, A: 192}); got != want {
-		t.Fatalf("constant filterRes output after device restoration = %#v, want %#v", got, want)
-	}
-	if got, want := dst.RGBAAt(2, 1), (color.RGBA{G: 128, A: 128}); got != want {
-		t.Fatalf("pixel outside filter region after restoration = %#v, want unchanged backdrop %#v", got, want)
+			if got, want := dst.RGBAAt(4, 1), (color.RGBA{R: 128, G: 64, A: 192}); got != want {
+				t.Fatalf("constant filterRes output after device restoration = %#v, want %#v", got, want)
+			}
+			if got, want := dst.RGBAAt(2, 1), (color.RGBA{G: 128, A: 128}); got != want {
+				t.Fatalf("pixel outside filter region after restoration = %#v, want unchanged backdrop %#v", got, want)
+			}
+		})
 	}
 }
 
