@@ -18210,54 +18210,99 @@ func TestRenderFeImageFragmentIsolatesCallerBackgroundPublication(t *testing.T) 
 // feImage must isolate that canvas even though BackgroundImage/Alpha inputs
 // are unavailable to the nested fragment.
 func TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas(t *testing.T) {
-	budget := &temporarySurfaceBudget{}
-	bounds := image.Rect(0, 0, 2, 2)
-	backdrop, releaseBackdrop, err := budget.allocate(bounds)
-	if err != nil {
-		t.Fatalf("allocate caller canvas: %v", err)
-	}
-	backdrop.SetRGBA(0, 0, color.RGBA{R: 96, A: 96})
-	owner := &backgroundContext{
-		mode: enableBackgroundNew, available: false,
-		surface: backdrop, release: releaseBackdrop,
-	}
-	budget.background = owner
-	before := append([]byte(nil), backdrop.Pix...)
+	for _, mode := range []string{"success", "error", "panic"} {
+		t.Run(mode, func(t *testing.T) {
+			budget := &temporarySurfaceBudget{}
+			bounds := image.Rect(0, 0, 2, 2)
+			backdrop, releaseBackdrop, err := budget.allocate(bounds)
+			if err != nil {
+				t.Fatalf("allocate caller canvas: %v", err)
+			}
+			backdrop.SetRGBA(0, 0, color.RGBA{R: 96, A: 96})
+			owner := &backgroundContext{
+				mode: enableBackgroundNew, available: false,
+				surface: backdrop, release: releaseBackdrop,
+			}
+			budget.background = owner
+			before := append([]byte(nil), backdrop.Pix...)
+			generation := owner.generation
 
-	out, releaseOut, err := budget.allocate(bounds)
-	if err != nil {
-		releaseBackdrop()
-		t.Fatalf("allocate feImage output: %v", err)
-	}
-	stack := make(map[string]bool)
-	err = renderFeImageFragment(out, bounds, stack, "feImage:unavailable", releaseOut, func() error {
-		if budget.background == owner {
-			return errors.New("unavailable child canvas was not isolated")
-		}
-		if budget.background.available {
-			return errors.New("unavailable Background input became available in feImage snapshot")
-		}
-		layer := image.NewRGBA(bounds)
-		layer.SetRGBA(0, 0, color.RGBA{B: 255, A: 255})
-		budget.accumulateBackgroundSurface(layer, 1)
-		return nil
-	}, budget)
-	if err != nil {
-		t.Fatalf("render isolated feImage: %v", err)
-	}
-	if budget.background != owner {
-		t.Fatal("feImage did not restore unavailable caller frame")
-	}
-	if !bytes.Equal(backdrop.Pix, before) {
-		t.Fatal("feImage published nested drawing into unavailable caller canvas")
-	}
-	if budget.usedPixels != 8 {
-		t.Fatalf("temporary pixels after successful render = %d, want caller canvas + feImage output (8)", budget.usedPixels)
-	}
-	releaseOut()
-	releaseBackdrop()
-	if budget.usedPixels != 0 {
-		t.Fatalf("temporary pixels after cleanup = %d, want 0", budget.usedPixels)
+			out, releaseOut, err := budget.allocate(bounds)
+			if err != nil {
+				releaseBackdrop()
+				t.Fatalf("allocate feImage output: %v", err)
+			}
+			stack := make(map[string]bool)
+			wantErr := errors.New("injected unavailable-scope fragment failure")
+			render := func() error {
+				snapshot := budget.background
+				if snapshot == owner || snapshot == nil {
+					return errors.New("unavailable child canvas was not isolated")
+				}
+				if snapshot.available {
+					return errors.New("unavailable Background input became available in feImage snapshot")
+				}
+				if snapshot.surface == nil || snapshot.surface == owner.surface {
+					return errors.New("feImage snapshot did not own an independent child-paint canvas")
+				}
+				layer := image.NewRGBA(bounds)
+				layer.SetRGBA(0, 0, color.RGBA{B: 255, A: 255})
+				budget.accumulateBackgroundSurface(layer, 1)
+				if snapshot.surface.RGBAAt(0, 0) != (color.RGBA{B: 255, A: 255}) {
+					return errors.New("nested drawing was not published into isolated unavailable canvas")
+				}
+				switch mode {
+				case "error":
+					return wantErr
+				case "panic":
+					panic("injected unavailable-scope fragment panic")
+				default:
+					return nil
+				}
+			}
+			invoke := func() error {
+				return renderFeImageFragment(out, bounds, stack, "feImage:unavailable", releaseOut, render, budget)
+			}
+			if mode == "panic" {
+				func() {
+					defer func() {
+						if got := recover(); got != "injected unavailable-scope fragment panic" {
+							t.Fatalf("panic = %v, want injected unavailable-scope fragment panic", got)
+						}
+					}()
+					_ = invoke()
+				}()
+			} else {
+				gotErr := invoke()
+				if mode == "error" && !errors.Is(gotErr, wantErr) {
+					t.Fatalf("render error = %v, want %v", gotErr, wantErr)
+				}
+				if mode == "success" && gotErr != nil {
+					t.Fatalf("successful nested render returned error: %v", gotErr)
+				}
+			}
+			if budget.background != owner || owner.available {
+				t.Fatal("feImage did not restore the caller's unavailable Background frame")
+			}
+			if !bytes.Equal(backdrop.Pix, before) || owner.generation != generation {
+				t.Fatal("nested feImage mutated caller canvas pixels or generation")
+			}
+			if stack["feImage:unavailable"] {
+				t.Fatal("nested feImage left its reference key active")
+			}
+			wantPixels := int64(4)
+			if mode == "success" {
+				wantPixels += 4 // successful feImage output remains owned by caller
+				releaseOut()
+			}
+			if budget.usedPixels != wantPixels {
+				t.Fatalf("temporary pixels after %s = %d, want %d", mode, budget.usedPixels, wantPixels)
+			}
+			releaseBackdrop()
+			if budget.usedPixels != 0 {
+				t.Fatalf("temporary pixels after caller cleanup = %d, want 0", budget.usedPixels)
+			}
+		})
 	}
 }
 
