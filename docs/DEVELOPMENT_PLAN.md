@@ -683,3 +683,11 @@
 - 验收状态：XML 规范预期复核 100%；测试夹具修正 100%；focused/full `go test ./...` 尚未取得执行结果；`go vet ./...` 尚未取得执行结果；精确提交 SHA 的 Actions 运行待检查。修正本身不提升 SVG 协议覆盖率。
 - CI 处理：本次修改了 Go 测试文件，会触发 main push workflow；待新 run 出现后检查 job 状态与 Test/Vet 日志。若 runner 仍未分配，继续开发其它规范条款，不把 Pending/Queued 视为通过。
 - 下一步：继续审查 XML reader 的词法状态边界与 SVG 文档结构约束；优先检查实体/DOCTYPE/声明处理是否与项目 fail-closed 策略一致，再选择有规范依据的独立缺口补充同模块测试。
+
+
+### DEV-026 增量：防止实体替换后的二次字符引用展开
+
+- 在既有 `xml_test.go` 的 UTF-8 与 UTF-16 分块用例中增加 `data-escaped="&amp;#65;"`，并断言结果为字面字符串 `&#65;`。同时在 `style` 文本中追加 `&amp;#70;`，断言解析文本为 `C&#69;&#70;`。
+- 该用例验证 XML 实体替换结果不会被输入预处理器再次扫描：源文档中由 `&amp;` 生成的 ampersand 不能触发二次 numeric-reference expansion。覆盖 1/2/3/7/64 字节底层分块及 UTF-8 / UTF-16 两种输入。
+- 测试提交：`e38181cc0b22d9c778c84068621efc6b355e0fb3`。仍是测试增量，没有生产实现变更；未新增测试文件。
+- 验收：测试夹具/断言已提交；Go focused/full tests、Vet、exact-HEAD CI 尚未获得执行结果；协议条款仍不计完成。
