@@ -749,3 +749,13 @@
 - Run #18802 still shows the broader unresolved clusters: nested backdrop snapshot/scope and Pattern cache isolation; transformed/rotated/sheared BackgroundImage/BackgroundAlpha sampling; BackgroundImage primitive subregion behavior; and ClipPath/`<use>` geometry, viewport, reference-depth, and CSS cascade cases. Do not infer these are caused by one shared defect without isolating them.
 - Next implementation slice: wait for exact-SHA results of #18804; if the allocation tests now reach the intended boundary, isolate the separate successful-retry output publication failures in the two SourceAlpha/BackgroundAlpha ordering tests. If they still fail at unexpected allocation positions, inspect the per-test log and recalculate actual allocation order before touching production ownership code. Keep Pattern/transform and ClipPath/`<use>` as separate workstreams.
 
+
+
+## L2593 — Validate the repeated-alpha correction against exact-SHA CI (2026-12-21)
+
+- Run #18803 for commit `0421e226` completed with failure. Its full test log no longer reports `TestBackgroundAlphaRepeatedPrimitiveLookupsShareOneMaterialization`; this confirms the corrected expected alpha (64 after two `in` composites) matches the implementation's observed output.
+- #18803 still fails the allocation/retry tests that were subsequently corrected in `cc998f3a`, so it is not a validation of that later fixture patch.
+- Run #18804 for `cc998f3a` is still in the Go Test step at the latest poll; no final result available.
+- The unchanged failure groups in #18803 remain substantial: backdrop retry/publication and nested scope/cache behavior, transformed background sampling, primitive subregions, ClipPath, and `<use>`. The alpha expectation correction removes one test failure only.
+- Next: inspect #18804 once complete, specifically the four allocation/retry tests adjusted in `cc998f3a`. If they now fail at the intended budget boundary, continue from the remaining publication assertions; otherwise inspect actual per-test allocation and filter graph order. Keep CI failures non-blocking for planned development.
+
