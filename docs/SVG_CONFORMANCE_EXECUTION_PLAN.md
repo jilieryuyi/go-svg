@@ -409,3 +409,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Both convolution renderers now divide kernel weights by their maximum absolute magnitude before accumulation and divide the divisor by the same scale. This preserves the convolution ratio while bounding each normalized weight to [-1, 1]; the existing output conversion continues to clamp out-of-range channel values.
 - Added one consolidated pixel-level regression covering both render paths with a coefficient and divisor of `1e308`, asserting that the normalized convolution preserves the source pixel.
 - **Status:** implementation and regression committed; CI pending. More cancellation/underflow and preserveAlpha numerical cases remain to audit.
+
+## L2562 — Verify cancellation and preserveAlpha with extreme finite convolution weights (2026-12-21)
+
+- Extended the convolution numeric audit beyond simple coefficient/divisor scaling. Added a focused regression using opposite-sign `1e308` coefficients and an opaque two-pixel source to verify cancellation, coefficient rotation order, duplicate-edge sampling, and `preserveAlpha` output.
+- Kept the test in the existing consolidated `filter_test.go`; no additional test file was introduced.
+- **Status:** regression committed. The prior CI run (#18916) was still queued at last inspection; this new commit has not yet returned a CI run result. Full test execution remains unverified.
