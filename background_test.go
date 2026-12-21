@@ -5399,6 +5399,33 @@ func TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop(t *testin
 			}
 			filterCopy := *filter
 			filterCopy.children = filter.children[:tt.primitiveN]
+			if got := activeBackgroundFrame(budget); got != background {
+				t.Fatalf("active Background frame = %p, want configured frame %p", got, background)
+			}
+			primary, planErr := svgFilterPrimaryPrimitiveIndices(&filterCopy)
+			if planErr != nil {
+				t.Fatalf("build primary filter dependency graph: %v", planErr)
+			}
+			plan, planErr := svgFilterDependencyPlan(&filterCopy)
+			if planErr != nil {
+				t.Fatalf("build filter dependency plan: %v", planErr)
+			}
+			usesPrimaryBackgroundImage := false
+			usesPrimarySourceGraphic := false
+			for _, dependency := range plan {
+				if !primary[dependency.PrimitiveIndex] {
+					continue
+				}
+				usesPrimaryBackgroundImage = usesPrimaryBackgroundImage || dependency.InputName == "BackgroundImage"
+				usesPrimarySourceGraphic = usesPrimarySourceGraphic || dependency.InputName == "SourceGraphic"
+			}
+			if !usesPrimaryBackgroundImage || !usesPrimarySourceGraphic {
+				t.Fatalf("primary dependency graph misses required inputs: BackgroundImage=%t SourceGraphic=%t plan=%+v primary=%v",
+					usesPrimaryBackgroundImage, usesPrimarySourceGraphic, plan, primary)
+			}
+			if !filterNeedsSourceGraphic(&filterCopy) {
+				t.Fatal("filter dependency analysis did not request SourceGraphic")
+			}
 			dst := image.NewRGBA(bounds)
 			if err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
 				map[string]*svgNode{"repeated-image": &filterCopy}, make(map[string]bool),
