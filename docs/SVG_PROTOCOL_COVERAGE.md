@@ -16891,3 +16891,8 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Both BackgroundImage and BackgroundAlpha are derived from a device-space backdrop snapshot clipped at device pixel centers, then bilinearly sampled into filterRes. Affine region-edge attenuation from interpolation against transparent pixels outside the captured region is a plausible shared cause of the remaining failures.
 - Hypothesis only: requires a focused regression and standards validation before implementation. Do not count this area as conformant or complete. Latest code CI #19038 remains queued.
+
+### Path-data conformance — negative elliptical-arc radii (2026-12-22)
+
+- Added GEO-004a evidence to the SVG 1.1 static clause ledger: negative `rx`/`ry` normalize by magnitude consistently across geometry and analytic bounds.
+- Implementation and grouped regression are committed (`6d8b1b65`, `39546cdb`); exact-head CI #19045 remains Pending with no jobs. This is authored/unverified evidence only. Overall SVG protocol coverage remains unquantified; no percentage or clause-completion claim is made.
