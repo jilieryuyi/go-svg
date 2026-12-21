@@ -1764,3 +1764,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Compared the BackgroundImage/BackgroundAlpha blend fixtures with W3C Filter Effects and Compositing definitions. The old assertions assumed black/partial-alpha output for opaque-blue SourceGraphic over half-alpha-red BackgroundImage, which conflicts with the default alpha-aware `feBlend` formula and the initial `linearRGB` interpolation. Corrected five related assertions in the existing `background_test.go` (no new test files and no production code change): chain/affine/mask+clip cases now expect the formula-derived `(148,0,117,224)` result; opaque-blue region+mask cases expect `(0,0,187,255)`.
 - Commit `e0829dbd029ba0f4786b8946014911204ed330ee`; CI #18817 (`50762506355`) queued for this exact source SHA. These tests are not yet confirmed passing.
 - Remaining observed failures include nested Pattern/feImage retry and publication, nested viewport background capture, repeated BackgroundImage lookup, and allocation-budget failures. Investigate each independently; no runtime implementation change is claimed.
+
+
+## 2026-12-21 — Audit feBlend semantics and existing tests
+
+- Verified the current `feBlend` behavior against W3C Filter Effects Level 1: default path performs Source Over alpha compositing; `no-composite="no-composite"` selects mixing without alpha compositing. The specification specifically calls out BackgroundImage as a use case for avoiding double compositing.
+- Inspected `filter_test.go`: broad existing tests cover blend modes, sRGB/linearRGB, alpha combinations, no-composite and regular paths, disjoint input bounds, and zero-alpha RGB preservation. Keep those cases grouped; no extra test file is warranted.
+- #18817 job `156645121328` remains queued with no step data/logs. Thus commit `e0829dbd` is pending CI validation; do not claim the changed assertions pass. No renderer code changed in this audit.
