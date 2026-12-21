@@ -1626,3 +1626,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - A second manual distance-along-polyline audit caught incorrect expected coordinates in the newly authored seam tests before execution. Corrected the second and third dash intervals to the exact points at path distances 15/25/30/32 and 13/23/28/32 respectively. The expected sequences now follow the square's four 8-unit sides and the normalized negative offset phase.
 - Follow-up test commits: `bc6b0c4f7d810e63d44ffed88c0d313d76b81bf8` and `7d5c52b0f94e8ea6970931d5dbef2d366215ff9b`. This illustrates why source review is not a substitute for executing the regression.
 - Execution and reference-renderer comparison remain pending.
+
+### Zero-length dash cap integration regression (2026-12-22)
+
+- Added a rendering-level regression in the existing `stroke_test.go`, not a new test file. It exercises `stroke-dasharray="0 8"` on a finite line: round caps must paint the zero-length dash positions, butt caps must paint no area for those events, and the intervening gap midpoints must remain transparent.
+- This is an SVG 2 §13.5.7 cap-event clarification. The SVG 1.1 baseline is not upgraded based on this SVG 2-only explanatory algorithm; SVG 1.1 clause review remains separate.
+- Commit: `8dd2ce841bfe9e1bb5862567a1ae799befa4dcc9`. Test authored; exact-SHA CI and rendered pixel assertions have not yet executed.
