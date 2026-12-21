@@ -279,3 +279,12 @@
 - 计划与测试已提交；现有测试编写完成。旧条目中的“测试 0%”属于提交前快照，不代表当前状态。
 - 最新测试 SHA：`464b43e92df674538a43d01648aa3723b400f1b7`；对应 Actions Run #19213 仍为 pending，Jobs 列表为空，未执行 Test/Vet。
 - 当前 main HEAD 已推进至 `589d915b4d344964d2205fe0199ed410671ce4ea`（仅后续开发文档提交）；不把 pending 当作成功。
+
+
+#### DEV-019 实施增量（2026-12-22）
+
+- 测试提交：`6ef4ada6086c0724adbd0296a0c94065f015ad36`。
+- 在既有 `filter_test.go` 新增 `TestRenderTurbulenceStitchAffineRasterPreservesBothPrimitiveTileSeams`。
+- 使用非零平移、X/Y 不同缩放率、分数 primitive tile 边界和 5 个 octave，直接比较最终 RGBA 栅格的水平/垂直两条 Stitch 接缝。
+- 该测试补足了此前仿射渲染用例只检查“有输出”或单点周期的证据；未新增测试文件、未改生产代码。
+- 进度：实现审查 100%；测试设计 100%；新增边界测试 100%；源码修复 0%（目前测试尚未证明生产缺陷）；聚焦/全量测试、vet、精确 SHA CI 0%；规范验收待测试结果。
