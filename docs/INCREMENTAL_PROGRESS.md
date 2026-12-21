@@ -1331,3 +1331,10 @@
 
 - Added `TestDrawFilterRasterPreserveAspectRatioAllSliceAlignments` to the existing `filter_test.go`: horizontal crop alignment xMin/xMid/xMax, vertical crop alignment yMin/yMid/yMax, exact pixel sampling and full-region coverage. Combined with the preceding meet matrix, every alignment keyword has meet and slice test coverage. Commit: `a0fab7eae2db4dacbd3391ae66c20c1be02592ec`.
 - The earlier Run #18713 for SHA `8255ec1e` was cancelled by the newer code push. At inspection, a run for the current SHA had not appeared; older runs remained queued and no Test/Vet success was recorded. Local test execution is unavailable due to GitHub DNS failure. Runtime validation remains pending.
+
+
+## 2026-12-21 — L2523 slice oracle correction and feImage defer semantics
+
+- Corrected vertical slice expectations to use the actual 8× scale and -5/-10 y offsets for mid/max alignment. Commit: `a3b7ae7613c579bf6291543b7424812a412bb0c3`.
+- Added a focused test asserting feImage ignores `defer`, consistent with SVG 1.1 §7.8 (defer ignored on non-image elements) and §15.18 (feImage preserveAspectRatio processing identical to image). Commit: `df2158bdf4a846c3720738fa6eaf9bf1fe82edd7`.
+- Runs #18714/#18715 were cancelled before execution by subsequent pushes; current SHA has no visible run yet. No Test/Vet pass is claimed; local execution remains unavailable due to GitHub DNS resolution failure.
