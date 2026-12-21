@@ -1369,3 +1369,10 @@
 - Run #18721 for source/test SHA `5b6c9f5` was cancelled when the subsequent code push superseded it; it did not execute tests.
 - Run #18722 for test SHA `5fc8001` is queued; its `test` job is also queued and has no step results yet. No Test/Vet pass or failure is claimed.
 - The subsequent Markdown-only plan commits do not have their own push runs under the workflow's Markdown path filter. Validation must be tied to the code SHA, not the documentation SHA.
+
+
+## 2026-12-21 — L2527 feImage symbol non-zero viewBox and overflow
+
+- Added pixel parity tests for symbol and nested SVG references with a non-zero viewBox origin, oversized content, explicit overflow clipping, and three preserveAspectRatio modes.
+- Grouped in `filter_test.go`; no new file. Commit `0684aaf`.
+- Previous Run #18722 for `5fc8001` was later cancelled before test execution by a newer push. No exact-head run for `0684aaf` was returned at inspection; Test/Vet and independent renderer validation remain pending.
