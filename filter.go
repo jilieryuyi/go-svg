@@ -2148,7 +2148,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if err != nil {
 				return err
 			}
-			cfg.tile = primitiveRegion
 			renderTurbulence(out, cfg)
 			if colorSpace == "linearRGB" {
 				// Turbulence channel values are generated in the primitive's
