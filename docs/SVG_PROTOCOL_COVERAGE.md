@@ -16515,3 +16515,11 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - The runner used Go 1.23.0, which matches the module directive.
 - CI #18788 tests the expanded L2571 resource-target table at `e57aa6baa032776c67efae8ee09e017ab9f447f1`; pending at this snapshot.
 - feImage resource-target behavior and its expanded tests remain implemented but **not CI-verified**. Full protocol coverage remains incomplete.
+
+## L2573 — Synthetic SVG node property eligibility
+
+- CI #18788 exposed a direct failure in `TestEnableBackgroundReadsPresentationAttributeAndStyle`: property applicability rejected namespace-less synthetic SVG nodes before reading their attributes. The same shared gate affected multiple synthetic-node property tests.
+- Added `isSVGElementNode`, allowing parser-resolved SVG nodes and namespace-less internal SVG nodes while excluding explicit foreign no-namespace descendants and foreign-namespace elements. Applied consistently to SVG 1.1 and SVG 2 presentation/property applicability and geometry CSS checks.
+- Added a regression assertion preserving foreign-node exclusion in `enable_background_test.go`.
+- Commits: `fdc51dee165a329009dbbdfe5aeede4ad786edc5`, `de818488b74d7d7c5b2ad16fa8005cb69d06c2f8`, `ce4af008d542907cde289d69a7ba62d4c167a035`, `4fa9eaaa569104818f54350141363ee38e937fc0`.
+- CI #18792 pending; this repair is implemented but not yet CI-verified. feImage resource-target expansion also remains pending CI verification; complete protocol coverage is not complete.
