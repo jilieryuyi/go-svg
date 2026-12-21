@@ -2333,3 +2333,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `filter_color_space_test.go` with one table-driven test covering zero-alpha/non-zero-RGB, partially transparent, and opaque samples through sRGB → linearRGB → sRGB conversion.
 - The regression asserts exact alpha preservation in both directions and ±1 channel round-trip tolerance. No production change; no protocol acceptance credit until executed.
 - Exact-head CI, full test suite, vet, race, and independent-renderer checks remain pending. Continue with parsed-SVG transparent arithmetic/color-space boundary coverage.
+
+
+## L2574 — In-place Filter color-space conversion regression (2026-12-21)
+
+- Added an in-place versus separate-destination comparison for both conversion directions, including a non-zero/negative raster origin and varying alpha. Kept it in the existing `filter_color_space_test.go` module suite.
+- Commit: `6ea8803c`.
+- Exact-HEAD CI and local focused/full test execution remain pending; no pass or protocol coverage increase is claimed.
