@@ -5414,3 +5414,13 @@ The authored extended-input fixture represents unassociated sRGB red 2. Applying
 
 - Added no-BOM UTF-16BE and UTF-16LE XML-declaration signature fixtures with non-ASCII and supplementary-plane attribute content.
 - Existing parser signature detection is exercised through the public parser path; acceptance awaits focused and exact-HEAD CI execution. This is XML parser conformance evidence, not SVG rendering feature coverage.
+
+## L2653 — SVG elliptical-arc negative-radius normalization and analytic bounds
+
+| ID | SVG 1.1 clause area | Atomic behavior under review | Regression location | Evidence state | Open audit question |
+|---|---|---|---|---|---|
+| GEO-004a | §8.3.8 elliptical arc command | Negative `rx` and/or `ry` are interpreted by magnitude consistently in path geometry, raster output, and analytic path bounds; zero-radius behavior remains the separate straight-line rule | `path.go`: `arcToPoints`, `exactArcBounds`, `exactPathBounds`; `path_parser_test.go`: `TestSVGArcNegativeRadiiUseAbsoluteValues` | Implemented + regression authored — runtime unverified | Execute exact-head focused/full tests and compare rendered output/bounds with an independent SVG implementation; then reconcile with the complete GEO-004 flag/radii-correction matrix |
+
+The bounds walker previously rejected negative radii before calling `exactArcBounds`, despite both path flattening and `exactArcBounds` already normalizing by absolute value. The contradictory guard was removed. The grouped test now compares exact bounds for negative-rx, negative-ry, and both-negative paths against their positive-radius equivalents, in addition to existing parsed-geometry and pixel equivalence checks.
+
+Commits: test `6d8b1b653b4778cbde7f7aac40f822a68ff7ff60`; implementation `39546cdb529c175f6e264cb174053c35954a6d59`. CI #19045 remains Pending with no jobs; do not promote this row to verified or count it as completed coverage until execution and independent comparison.
