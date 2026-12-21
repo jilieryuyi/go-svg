@@ -1942,3 +1942,15 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | SVG 1.1 / SVG 2 协议条款覆盖审计与独立渲染器对照 | 持续进行 | 未量化 | 按条款证据验收；不得以已实现功能数量推算全局百分比 |
 
 执行约束：Run #19057（ID 50862142147）针对提交 df32ca57，当前 Pending；Run #19054/#19055 已取消，均不能视为通过。当前 main HEAD 的文档提交不会触发 paths-ignore 掉的 Go push 工作流。下一轮先读取 #19057 的精确结果，再继续 A（filterRes 分层诊断）→B（Filter/Mask 父级发布）→C（feImage/Pattern 资源生命周期）；CI 失败仅用于定位和修复，不停止计划推进。测试集中放入既有模块文件，不为每个小场景新建文件。
+
+
+### 2026-12-22 追加执行记录：仿射 filterRes 分阶段定位
+
+| 计划项 | 状态 | 完成度 | 当前证据/下一步 |
+|---|---|---:|---|
+| Run #19057 工作流调度核查 | 已核查，等待调度恢复 | 100%（核查项） | run Pending 且 jobs=0；不是 Test 失败，也不是通过。持续监控，出现 job 后读取 Test/Vet |
+| 仿射 filterRes 问题定位 | 进行中 | 35% | 区域内部采样点也失败；BackgroundAlpha 与 BackgroundImage 输入采样路径已有逐像素一致性测试。下一步分离 primitive raster、deviceScratch 回采样、device clip/composite |
+| Filter/Mask 父级 Background 重试发布 | 待开始 | 0% | 复用现有 background_test.go 定向重试测试，先获取可运行的 CI 反馈 |
+| feImage 预算 / Pattern 缓存生命周期 | 待开始 | 0% | 维持独立问题域，不与 filterRes 混修 |
+
+本批次只补充了可核查的调查记录，没有提交未经证明的生产修复，也没有放宽失败像素断言。CI 排队状态不阻止后续开发；由于当前未获得可运行的 job，下一次代码修改应以能区分 filterRes 三个执行阶段的最小诊断为准，测试继续合并在 background_test.go。
