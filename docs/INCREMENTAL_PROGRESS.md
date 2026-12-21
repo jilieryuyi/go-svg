@@ -2642,3 +2642,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Exact code SHA Run #19004 (Actions ID `50819473690`) has acquired a runner. Checkout and Go setup passed; the Test step is running; Vet is pending. Do not mark this test executed or accepted yet.
 - P2 Background Inputs C5 remains open (70% planning estimate); the composed-affine nested SVG output discrepancy remains unresolved. No overall SVG protocol coverage percentage is claimed.
 - Next: inspect exact Run #19004 Test and Vet logs; fix any reproduced failure, then continue isolating the capture-to-filter-to-composite path. CI failure or delay does not pause independent protocol work.
+
+
+## L2614 — Record historical CI failure clusters and avoid superseding active validation (2026-12-21)
+
+- Inspected failed Actions Run #18816 (ID `50812247344`, SHA prefix `41431c65`): `go test ./...` failed after 188.669s; `go vet ./...` passed.
+- Exact Background/Filter observations include transformed BackgroundAlpha filterRes alpha 164 vs 192, BackgroundImage filterRes output color mismatch, uniform backdrop alpha 129 vs 128, and combined named-result backdrop alpha 160/148 vs 128. The same run also contains failures in feImage/Pattern scope/cache, ClipPath geometry/budget, CSS/geometry and Use/viewport/overflow. These are evidence from that historical SHA only.
+- Current code SHA `247dbece...` validation Run #19004 is still running at last check (Test active; Vet pending). Its result must be read independently. The CI workflow cancels older runs on new commits to main, so avoid code commits until this run finishes; docs-only changes are excluded by `.github/workflows/go.yml` paths-ignore.
+- Next: reproduce the uniform-alpha resampling discrepancy with a focused case in the existing `background_test.go`, trace the conversion/rounding path, and only then make a production fix if confirmed. Keep transformed integration alpha mismatch as the next gate.
