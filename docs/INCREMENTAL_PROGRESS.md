@@ -2389,3 +2389,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot` in `background_test.go`, paired with the BackgroundImage filterRes regression.
 - Checks alpha 128 outside the filtered target and alpha 192 after `feComposite in2="BackgroundAlpha"`, in ordinary and explicit 2x filterRes modes.
 - Commit: `771585bc`. Status: authored; exact-HEAD CI/local execution pending.
+
+
+## L2582 — Combined BackgroundImage + BackgroundAlpha filterRes graph (2026-12-21)
+
+- Added `TestFilterCombinedBackgroundInputsFilterResNamedResults` in `background_test.go`.
+- Exercises both built-in backdrop inputs in one filter graph, named intermediate results, and a second BackgroundAlpha read; compares ordinary raster with explicit 2x filterRes.
+- Commit: `7bd5f2ee`. Status: authored, exact-HEAD CI/local execution pending.
