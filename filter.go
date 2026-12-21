@@ -3686,7 +3686,7 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 		return turbulenceTileBounds{}, false, err
 	}
 	if units != "userSpaceOnUse" && units != "objectBoundingBox" {
-		return image.Rectangle{}, false, fmt.Errorf("unsupported primitiveUnits %q", units)
+		return turbulenceTileBounds{}, false, fmt.Errorf("unsupported primitiveUnits %q", units)
 	}
 	values := [4]float64{}
 	for i, key := range []string{"x", "y", "width", "height"} {
