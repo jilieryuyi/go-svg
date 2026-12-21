@@ -319,7 +319,10 @@ func TestApplySVGFilterSourceCloneRestoresBackgroundScope(t *testing.T) {
 	}
 	filter := &svgNode{
 		name: "filter",
-		attrs: map[string]string{"id": "f"},
+		attrs: map[string]string{
+			"id": "f", "filterUnits": "userSpaceOnUse",
+			"x": "0", "y": "0", "width": "10", "height": "10",
+		},
 		children: []*svgNode{{name: "feOffset", attrs: map[string]string{"dx": "2", "dy": "1"}}},
 	}
 	base := svgStyle{
