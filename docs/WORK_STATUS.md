@@ -999,7 +999,9 @@ Last updated: 2026-12-21
 
 ## 2026-12-21 — L2553 development checkpoint
 
-- Active branch: `main`; L2553 test commit: `3e434fd32aec625637b62e4290ff1c8eade070e1`.
+- Active branch: `main`; L2553 test commit: `bbbace5b0dc062bef287bb1babdc48d0cdc75363`.
 - Added one table-driven affine objectBoundingBox regression to existing `filter_test.go`; no extra test file and no production code change.
 - L2553: test authoring 100%; exact-head runtime 0%; Vet 0%; independent renderer 0%; normative acceptance open. Overall SVG protocol 100% coverage is not achieved.
 - Next: inspect the exact SHA's Actions run; repair any demonstrated compile/test/vet failures without pausing independent work; continue the Filter Effects normative acceptance matrix.
+
+- Follow-up test-oracle correction: the reflected subpixel X interval is `[44,45)`; corrected in `bbbace5b0dc062bef287bb1babdc48d0cdc75363`. Exact-head validation remains pending.
