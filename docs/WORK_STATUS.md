@@ -1120,3 +1120,11 @@ Last updated: 2026-12-21
 - Plan status: implementation — **committed**; regression — **authored**; exact-HEAD Go Test — **pending**; Vet — **pending**; renderer comparison — **pending**; conformance acceptance — **not complete**.
 - CI for the test commit: checked exact commit; see returned workflow/status evidence. Missing runs are not treated as success.
 - Next: audit built-in input resolution through the dependency planner and ensure legitimate optional-input fallbacks do not rely on nil-success.- Exact-HEAD CI observation for test commit `8aecc065463e58f3d4b779f82feabe75ad0cf49f`: Go workflow run **#18778** (`50745926776`) is **queued**; its test job (`156591581058`) is also **queued**. Combined commit status currently has no status entries. This is pending, not a pass.
+## L2566 — Verify invocation auxiliary surface cleanup order (2026-12-21)
+
+- Lifecycle audit: SourceAlpha has its own invocation-owned allocation and remains usable after SourceGraphic storage is released. Existing tests also verify the early SourceGraphic release plus Close sequence returns budget usage to zero.
+- Added a regression for LIFO release of invocation-owned auxiliary surfaces, idempotent repeated Close, and rejection of ownership transfer after Close. Kept tests grouped in `filter_test.go`.
+- Commit: `fd1b9abe9059523f1a9c90e0b9dbf34961c4f5d5`.
+- Plan status: cleanup-order regression — **committed**; exact-HEAD Go Test — **pending**; Vet — **pending**; CI — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
+- CI observation: the prior SourceGraphic lookup workflow #18778 was still queued at the last check; the new exact-HEAD workflow must be checked separately. Queued/no-status is not a pass.
+- Next: audit primitive-local scratch release stacks and all error exits for ownership transfer or double release.
