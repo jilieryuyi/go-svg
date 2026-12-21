@@ -892,3 +892,13 @@ Last updated: 2026-12-21
 - No new test file was added. These tests protect the release point before further Filter budget work.
 - The prior source-head run #18681 (`50703244374`) was cancelled before its job started; the test-head run #18683 (`50703498824`) was queued at this checkpoint. Neither is a passing validation. No local Go test was run.
 - **Next:** validate the combined source + regression test head after the documentation checkpoint; if CI exposes compile/test errors, repair them before proceeding. Then isolate the BackgroundAlpha zero-alpha integration path and the remaining budget failure cases.
+
+
+## 2026-12-21 — L2512 SourceGraphic / SourceAlpha ownership regression
+
+- Active branch: `main`; test commit: `0b7e9a9cbcae30d68b726a0da0dc11350295e9ed`.
+- Added `TestSVGFilterInvocationReleasesSourceGraphicAfterLastUse` to the existing Filter test module in `filter_test.go`.
+- The test allocates invocation-owned SourceGraphic and cached SourceAlpha, releases SourceGraphic early, verifies the SourceAlpha pixel and cached lookup remain valid, verifies the SourceGraphic lookup is no longer available, and confirms repeated early release plus invocation Close returns the shared pixel budget to zero without double release.
+- No new test file was added. This is regression coverage for the L2510 lifecycle optimization; it does not itself prove the BackgroundAlpha integration failures are fixed.
+- Latest queued validation before this test commit was #18684 (`01ab556`); test commit triggers a newer exact-head workflow. No local Go test was run and no green CI is claimed.
+- **Next:** inspect the exact-head workflow for this test commit. Then continue with BackgroundAlpha invocation input/output tracing and nested feImage/Pattern snapshot isolation.
