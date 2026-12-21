@@ -135,3 +135,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Removed four contradictory empty-region negative cases (invalid color-interpolation-filters, invalid flood-color, non-finite flood-opacity, and flood-opacity above 1) from the fatal-error matrix; added grouped tests in the existing `filter_test.go` for invalid CSS fallback, numeric/percentage clamping, and empty-target behavior.
 - Code commits: `f660eab5d8258a95b798cc5ccfd06909e644eef1` (opacity computation), `09165051659f823b9285ecacdb4f9ace147ad3fe` (preflight/execution), and `f42b4afa4d5a17b5495a5a63cbc661b7f6451e0c` (tests). CI for these exact commits is pending; no local test execution has been performed in this environment.
 - Background scope isolation remains awaiting runs #18830/#18831. Earlier #18822 failure logs include many independent Background/Pattern/ClipPath/Use mismatches, so do not attribute the whole failure set to the latest scope-seeding correction.
+
+
+## Follow-up checkpoint — feDropShadow CSS property applicability (2026-12-21)
+
+- Filter Effects Level 1 defines `flood-color` and `flood-opacity` for both `feFlood` and `feDropShadow`. The SVG 1.1-only property applicability gate previously admitted only `feFlood`, causing valid drop-shadow declarations to fall back to initial values.
+- Extended the shared applicability check to include `feDropShadow`, with a grouped regression verifying explicit red `flood-color` and 25% `flood-opacity` resolve correctly.
+- Commits: `ece4afb053cae3840f9f0129f32f5bf01611dbee` (property applicability), `f62be829e5ed966ac39722ea21b4a65fb7ed8c6c` (test), and `b9a56f1f32eae3a4232f584e824520eefed1d454` (assertion syntax correction).
+- This is an SVG/Filter Effects profile extension, not a change to the SVG 1.1 Appendix M.2 element list. Exact-head CI is pending; do not mark the workstream complete before it runs.
