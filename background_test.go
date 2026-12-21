@@ -16988,9 +16988,18 @@ func TestTransformedNestedSVGBackgroundRegionClipsFilterBackdrop(t *testing.T) {
 			t.Errorf("pixel inside transformed background region (%d,%d) = %#v, want opaque black", point[0], point[1], got)
 		}
 	}
-	for _, point := range [][2]int{{3, 1}, {3, 2}, {1, 1}, {4, 1}} {
+	for _, point := range [][2]int{{3, 1}, {3, 2}} {
 		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{G: 255, A: 255}) {
-			t.Errorf("pixel outside transformed background region (%d,%d) = %#v, want unmodified lime", point[0], point[1], got)
+			t.Errorf("pixel outside transformed background region but inside viewport (%d,%d) = %#v, want unmodified lime", point[0], point[1], got)
+		}
+	}
+	// The nested SVG has overflow:hidden. Pixels outside its transformed
+	// viewport must remain untouched by both the blue backdrop and the
+	// filtered lime sibling; the filter's background region cannot enlarge
+	// the containing viewport.
+	for _, point := range [][2]int{{1, 1}, {4, 1}} {
+		if got := dst.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+			t.Errorf("pixel outside transformed nested SVG viewport (%d,%d) = %#v, want transparent", point[0], point[1], got)
 		}
 	}
 }
