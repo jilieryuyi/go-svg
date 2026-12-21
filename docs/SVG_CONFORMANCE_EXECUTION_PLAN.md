@@ -515,3 +515,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - No production change and no SVG clause acceptance is claimed. The test file groups color-space conversion regressions as one module rather than adding cases to unrelated test files.
 - **Status:** regression authored and committed; focused/full tests, vet, race, exact-HEAD CI, and independent-renderer comparison remain pending. Coverage credit remains unchanged until execution and normative behavior are verified.
 - **Next:** validate the exact current HEAD; then extend parsed-SVG integration coverage for transparent arithmetic results crossing a primitive color-space boundary, and audit alpha invariance for each color-sensitive primitive family.
+
+
+## L2574 — In-place Filter color-space conversion alias safety (2026-12-21)
+
+- Extended the existing `filter_color_space_test.go` module suite with `TestFilterColorSpaceConversionSupportsInPlaceBuffers`.
+- Compares in-place conversion against a separate destination for both sRGB → linearRGB and linearRGB → sRGB paths, using a non-zero/negative image origin and varied alpha values.
+- This validates the helper's buffer-alias behavior and non-zero-origin indexing without creating another test file. No production change or protocol acceptance credit is claimed.
+- **Status:** regression committed; exact-HEAD CI and focused/full execution pending.
+- **Next:** inspect the queued Actions run and continue checking color-space conversion boundaries for primitives that read/write alpha and RGB independently.
