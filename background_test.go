@@ -18687,6 +18687,89 @@ func TestFilterResRoundTripPreservesUniformDeviceSurfaceAcrossOffsetRegions(t *t
 // complete capture-to-input boundary without filter primitive execution:
 // transformed-region clipping, backdrop accumulation, filterRes materialization,
 // and the alpha-only fast path must all describe the same captured pixels.
+// TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes keeps the alpha-only
+// optimization equivalent to the ordinary BackgroundImage resampler for
+// non-uniform content, transparent edges, offset device origins and anisotropic
+// filterRes dimensions. The source pattern deliberately varies per channel so
+// accidental reuse of color-channel data cannot satisfy the alpha comparison.
+func TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes(t *testing.T) {
+	deviceBounds := image.Rect(10, 18, 22, 30)
+	frame := &backgroundContext{
+		mode: enableBackgroundNew, available: true, hasRegion: true,
+		region: enableBackgroundRegion{x: 0.25, y: 0.25, width: 2, height: 1.5},
+	}
+	transform := matrix{a: 1, b: 0.25, c: -0.5, d: 1, e: 12, f: 20}
+	if err := configureBackgroundRegion(frame, transform, deviceBounds); err != nil {
+		t.Fatalf("configure affine backdrop region: %v", err)
+	}
+	budget := &temporarySurfaceBudget{background: frame}
+	if err := budget.ensureBackgroundSurface(deviceBounds); err != nil {
+		t.Fatalf("allocate captured backdrop: %v", err)
+	}
+	t.Cleanup(func() {
+		if frame.release != nil {
+			frame.release()
+			frame.release = nil
+		}
+	})
+
+	layer := image.NewRGBA(deviceBounds)
+	for y := deviceBounds.Min.Y; y < deviceBounds.Max.Y; y++ {
+		for x := deviceBounds.Min.X; x < deviceBounds.Max.X; x++ {
+			alpha := uint8((x*29 + y*17) % 256)
+			// Keep RGB premultiplied while making all channels non-uniform.
+			layer.SetRGBA(x, y, color.RGBA{
+				R: uint8((int(alpha) * (x + 1)) % 256),
+				G: uint8((int(alpha) * (y + 3)) % 256),
+				B: uint8(int(alpha) / 3),
+				A: alpha,
+			})
+		}
+	}
+	budget.accumulateBackgroundSurface(layer, 1)
+
+	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 19, 17)
+	if err != nil {
+		t.Fatalf("create affine filterRes context: %v", err)
+	}
+	backgroundImage, releaseImage, err := materializeSVGFilterRasterInput(context, frame.surface, budget)
+	if err != nil {
+		t.Fatalf("materialize captured BackgroundImage: %v", err)
+	}
+	t.Cleanup(releaseImage)
+	backgroundAlpha, releaseAlpha, err := makeBackgroundAlphaRasterSurface(context, budget, frame.surface)
+	if err != nil {
+		t.Fatalf("materialize captured BackgroundAlpha: %v", err)
+	}
+	t.Cleanup(releaseAlpha)
+
+	inside, outside, varied := 0, 0, false
+	firstAlpha := uint8(0)
+	for y := context.rasterBounds().Min.Y; y < context.rasterBounds().Max.Y; y++ {
+		for x := context.rasterBounds().Min.X; x < context.rasterBounds().Max.X; x++ {
+			want := backgroundImage.RGBAAt(x, y).A
+			if got := backgroundAlpha.RGBAAt(x, y).A; got != want {
+				t.Fatalf("patterned BackgroundAlpha at raster (%d,%d) = %d, want BackgroundImage alpha %d",
+					x, y, got, want)
+			}
+			if want == 0 {
+				outside++
+			} else {
+				inside++
+			}
+			if x == context.rasterBounds().Min.X && y == context.rasterBounds().Min.Y {
+				firstAlpha = want
+			} else if want != firstAlpha {
+				varied = true
+			}
+		}
+	}
+	if inside == 0 || outside == 0 || !varied {
+		t.Fatalf("patterned affine capture coverage inside=%d outside=%d varied=%v; want transparent, covered and non-uniform samples",
+			inside, outside, varied)
+	}
+}
+
 func TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes(t *testing.T) {
 	deviceBounds := image.Rect(10, 18, 22, 30)
 	budget := &temporarySurfaceBudget{}
