@@ -170,3 +170,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Representative failures include nested Background snapshot/scope isolation, Pattern contextual paint and target bounds, ClipPath/Mask composition, Use context-fill/context-stroke, nested SVG viewport overflow and transform parity. This confirms the earlier run is a broad historical regression baseline, not evidence that the latest CSS flood-property changes caused those failures.
 - Later commits on main modify several affected paths, so this historical log must not be used as the acceptance result for current HEAD. Current exact-head run #18838 for `6aaf1748f913e1472b732e6a1d05ad3430258d9f` remains queued; runs #18830–#18837 also remain queued at the time of inspection.
 - Triage decision: do not mass-edit assertions or attempt a sweeping patch from this stale log. Wait for a run against the current source, then group failures by shared implementation path and fix the earliest causal defect first. Status remains **CI verification pending**.
+
+
+## Test organization checkpoint — Pattern suite consolidation (2026-12-21)
+
+- Relocated 27 Pattern-specific regression tests from the tail of `use_test.go` into the existing `pattern_test.go`.
+- No test logic or assertions were intentionally changed; this is a module-cohesion/file-count cleanup aligned with the repository rule to keep same-module tests together.
+- Shared helper functions remain package-level and reusable; no additional test file was created.
+- Commits: `f5fbd86101d6379f5c0cf13be028f8a9b5baa411` (remove misplaced Pattern block from `use_test.go`), `97717d48287bfc009fe2537e0c85cadf6ec85810` (append to `pattern_test.go`).
+- Verification: CI has not yet run against these commits; do not mark tests passed until the exact-head workflow completes.
