@@ -166,3 +166,6 @@
 - 在既有 `filter_test.go` 增加分组测试，覆盖 edgeMode 的默认值、duplicate/wrap/none、XML 空白修剪、大小写敏感、空值，以及 SVG 1.1 与 SVG 2 对 mirror 扩展值的差异；同时覆盖 preserveAlpha 默认 false、true/false、数字布尔值、大小写变体和空值。
 - 未改生产代码；未新增测试文件；不提升协议覆盖率，直到精确 HEAD 测试与规范核对完成。
 - 验收：gofmt、focused test、go test ./...、go vet ./...；失败继续修复。
+
+
+- DEV-010 follow-up: helper name collision risk reduced in `b672275ddeb2d5d5737755737f08bbb43110e22d`. Run #19199 was cancelled before job creation; no pass/fail result exists. Do not mark the parser matrix complete until a runner-backed exact-head run executes.
