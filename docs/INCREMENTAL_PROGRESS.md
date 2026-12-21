@@ -2199,3 +2199,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `7e32a44b9d86fb1ca3c5e868f58cfd4e809055dc`.
 - **Plan status:** test authored and committed; exact-head CI validation pending. Earlier run #18894 remains queued; it does not validate this newer commit.
 - **Next:** inspect exact-head CI and fix concrete failures; add a separate filter-region versus primitive-region clipping comparison, then cover transformed non-uniform object bounding boxes and fractional lattice origins.
+
+
+## L2547 — independent filter-region and primitive-subregion clipping (2026-12-21)
+
+- Added `TestSVGConvolveMatrixFilterAndPrimitiveRegionsClipIndependently` to the consolidated `filter_test.go` suite.
+- Compares two equivalent cases: a wide filter region with a narrow convolution primitive subregion, and a narrow filter region with a wide primitive subregion. The rendered pixels must match, remain visible inside the shared clip rectangle, and be transparent outside it.
+- Commit: `31e126eef488b56938d67307c16ee8f9b7e807a1`.
+- **Plan status:** regression authored and committed; exact-head CI validation pending. Run #18895 for the prior head remains queued/cancelled by the subsequent push and is not evidence of a pass.
+- **Next:** validate this head; add non-uniform transformed objectBoundingBox and fractional lattice-origin cases, then proceed to the next Filter Effects primitives after convolution coverage is reviewed.
