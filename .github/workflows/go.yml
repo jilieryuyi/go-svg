@@ -13,7 +13,8 @@ concurrency:
   # Only the latest code revision needs a full validation. Documentation-only
   # pushes are ignored above, so they cannot cancel an in-flight code test.
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep each code revision's validation alive; later pushes must not cancel it.
+  cancel-in-progress: false
 
 permissions:
   contents: read
