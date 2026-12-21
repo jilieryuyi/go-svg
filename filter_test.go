@@ -61882,3 +61882,55 @@ func TestRenderTurbulenceStitchRepeatsAtFractionalPrimitiveTilePeriod(t *testing
 		}
 	}
 }
+
+
+func TestTurbulenceStitchParametersFit(t *testing.T) {
+	tests := []struct {
+		name string
+		cfg  turbulenceConfig
+		want bool
+	}{
+		{
+			name: "fractional primitive tile",
+			cfg: turbulenceConfig{frequencyX: 0.17, frequencyY: 0.11, octaves: 4, stitch: true,
+				hasPrimitiveTile: true, primitiveTile: turbulenceTileBounds{minX: 0.25, minY: -1.5, maxX: 37.75, maxY: 22.125}},
+			want: true,
+		},
+		{
+			name: "integer raster tile",
+			cfg: turbulenceConfig{frequencyX: 0.2, frequencyY: 0.15, octaves: 3, stitch: true,
+				tile: image.Rect(-10, 4, 90, 64)},
+			want: true,
+		},
+		{
+			name: "overflowing primitive period",
+			cfg: turbulenceConfig{frequencyX: 1e100, frequencyY: 1e100, octaves: 9, stitch: true,
+				hasPrimitiveTile: true, primitiveTile: turbulenceTileBounds{minX: 0, minY: 0, maxX: 1e100, maxY: 1e100}},
+			want: false,
+		},
+		{
+			name: "overflowing wrap origin",
+			cfg: turbulenceConfig{frequencyX: 0.1, frequencyY: 0.1, offsetX: 1e100, octaves: 2, stitch: true,
+				hasPrimitiveTile: true, primitiveTile: turbulenceTileBounds{minX: 0, minY: 0, maxX: 20, maxY: 20}},
+			want: false,
+		},
+		{
+			name: "empty primitive tile",
+			cfg: turbulenceConfig{frequencyX: 0.1, frequencyY: 0.1, octaves: 1, stitch: true,
+				hasPrimitiveTile: true, primitiveTile: turbulenceTileBounds{minX: 1, minY: 1, maxX: 1, maxY: 10}},
+			want: false,
+		},
+		{
+			name: "non-stitch ignores tile",
+			cfg: turbulenceConfig{frequencyX: 0.1, frequencyY: 0.1, octaves: 9, tile: image.Rectangle{}},
+			want: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := turbulenceStitchParametersFit(tt.cfg); got != tt.want {
+				t.Fatalf("turbulenceStitchParametersFit() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
