@@ -60061,3 +60061,23 @@ func TestSVGCompositeArithmeticExtremeCoefficientsWithMixedAlphaAndChannels(t *t
 		}
 	}
 }
+
+
+func TestSVGFilterArithmeticConsumesNamedResultsAndFeedsNextPrimitive(t *testing.T) {
+	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="8">
+		<defs><filter id="f">
+			<feFlood flood-color="blue" result="blueBase"/>
+			<feComposite operator="arithmetic" in="blueBase" in2="SourceGraphic" k1="0" k2="1" k3="1" k4="0" result="combined"/>
+			<feComposite operator="arithmetic" in="combined" in2="SourceGraphic" k1="0" k2="1" k3="0" k4="0" result="preserved"/>
+			<feOffset in="preserved" dx="2"/>
+		</filter></defs>
+		<rect x="2" y="2" width="3" height="3" fill="lime" filter="url(#f)"/>
+	</svg>`)
+	options := DefaultOptions()
+	options.Width, options.Height = 14, 8
+	img, err := Render(source, options)
+	if err != nil { t.Fatalf("Render(arithmetic named-result chain): %v", err) }
+	got := img.RGBAAt(5, 3)
+	if got.G < 240 || got.R > 8 || got.B > 8 || got.A < 240 { t.Fatalf("arithmetic named-result chain output = %#v, want opaque green", got) }
+	if got := img.RGBAAt(3, 3); got.A != 0 { t.Fatalf("pre-offset arithmetic result = %#v, want transparent", got) }
+}
