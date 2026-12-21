@@ -2433,3 +2433,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Moved the parent-transform snapshot into `renderNode` and removed the misplaced declaration. Fix commit: `65f32a1950200b2d1d256f65df1b50e6e7c14c0c`.
 - **Status:** compile fix committed; exact-head CI, focused tests, full suite, Vet and renderer parity are pending. No test pass or SVG coverage increase is claimed.
 - **Next:** validate exact SHA `65f32a1`; then continue the existing grouped Morphology affine tests and `feDisplacementMap` transform audit without waiting for CI queue completion.
+
+
+
+## L2588 — Historical full-suite regression log triage (2026-12-21)
+
+- Retrieved CI #18980 job logs (SHA `746511b2`): `go test ./...` failed with 3,091 failure markers; `go vet ./...` passed on that historical revision.
+- The earliest failure cluster is transformed nested-SVG BackgroundAlpha/BackgroundImage capture and nested feImage/Pattern snapshot isolation; later clusters span ClipPath, CSS, geometry, and nested use/viewports. The run predates later fixes and is not evidence for the current HEAD.
+- **Status:** logs retrieved and clusters classified; root cause unresolved. The exact-head run for `65f32a1` remains queued. No tests are marked passed from this evidence.
+- **Next:** inspect the exact-head CI result; if Background failures persist, minimize the first alpha 164-vs-192 mismatch and trace capture region, filterRes sampling and composite inputs. Continue independent SVG protocol tasks without waiting for the queue.
