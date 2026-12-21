@@ -1819,3 +1819,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - The fixture expected `BackgroundAlpha` while its manually created new scope had `available=false`; the filter correctly received transparent input. The old visible-output assertion was too weak and passed on the earlier red sibling.
 - Set `available: true` and assert exact opaque green output, alongside parent Background publication. Test-only commit `85fc861e2dec84bb0ed29c266c2785e6be079148`; CI pending.
+
+
+### feImage render-wide scope test coverage — 2026-12-22
+
+- Added success/error/panic cases verifying `renderFeImageFragment` balances the shared reference counter while preserving the caller's existing scope count, removes the local key, and releases or retains its surface according to outcome.
+- Test-only commit `893fec57bf4317311e08c47b3a71f48fa8aea87c`; CI pending. Run #19048 was cancelled before job start; Run #19047 remains queued.
