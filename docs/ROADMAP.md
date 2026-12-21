@@ -787,3 +787,12 @@
 - L2595's Morphology late-allocation fixture remains under exact-SHA CI validation. No production code changed in this increment.
 - Next: inspect Run #18805 for the Morphology test result, then validate this parent-style correction on its exact SHA. Once both pass, investigate the remaining transformed-region mismatch and nested Pattern/feImage failures as separate issues.
 
+
+
+## L2597 — Apply valid inherited opacity to all affected refresh/retry fixtures (2026-12-21)
+
+- Expanded the L2596 diagnosis: the same zero-value `svgStyle{}` also affected `TestBackgroundAlphaSnapshotIsReleasedAndRefreshedAfterFilterFailure` and `TestCombinedBackgroundInputsRefreshAfterFilterFailure`. Both retry tests assert visible output after successful evaluation, so they also need a realistic parent style.
+- Updated those two tests to use the same initialized parent style (opacity 1, visible, valid paint/stroke defaults). Together with L2596, five direct filter retry/publication tests now use a nonzero inherited opacity. Allocation and rollback assertions are unchanged.
+- The CI run for the L2596 SHA is still being monitored; it does not include this follow-up correction. The new correction will be validated by the workflow triggered from this commit.
+- Next: validate the five corrected tests on the exact CI SHA; then isolate the transformed nested-SVG dual-input pixel mismatch and nested Pattern/feImage transparent-gap regression.
+
