@@ -2052,3 +2052,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - CI Run #18875 (`50780892511`) for the preceding parser-test commit was still queued at the last poll; it must not be treated as passing. The corrected lattice-test commit requires its own exact-HEAD Actions run. No local Go execution is available in this session.
 - **Plan status:** P0 exact-HEAD CI validation/triage — in progress; P1 edge-mode boundary tests — authored, CI pending; P1 preserveAlpha sampling/output — authored, CI pending; P1 kernelUnitLength parsing — authored, CI pending; P1 anisotropic/fractional raster sampling — authored, CI pending; P2 lattice phase/origin invariance, objectBoundingBox mapping and color-interpolation-filters — open; full SVG protocol acceptance — open.
 - **Next:** validate the exact HEAD Actions run; extend tests to the full affine sampling lattice (translation, non-uniform scale, rotation/shear policy, inverse output restoration), then audit objectBoundingBox primitiveUnits and filter color-space interactions.
+
+
+## L2531 — feConvolveMatrix affine lattice phase and inverse mapping (2026-12-21)
+
+- Extended the existing grouped convolve-lattice test file (no new test file) with translation-invariance coverage: translating raster bounds and the affine transform together must preserve lattice bounds/basis and lattice phase at the first pixel center.
+- Added affine round-trip coverage for a rotated/sheared, anisotropic lattice at raster corners and an interior point. The tests exercise the same lattice constructor used by the SVG filter execution path.
+- Commit: `d622fcbef379c58ebf251c83490abb04744129d2`.
+- CI status for preceding exact head remained queued at the last poll; this new commit needs a fresh exact-commit run. Local Go test execution is unavailable in this session.
+- **Plan status:** edge-mode, preserveAlpha, parser, anisotropic step, fractional step, translation phase and affine inverse tests — authored; exact-HEAD CI verification remains open. objectBoundingBox primitive mapping and color-interpolation-filters interaction — open. SVG protocol 100% acceptance — open.
+- **Next:** validate this commit in CI; then add full resample-input/output round-trip tests (including transparent boundary behavior and destination/source rectangles with differing origins), and continue objectBoundingBox and filter color-space coverage.
