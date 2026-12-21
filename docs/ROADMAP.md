@@ -1640,3 +1640,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - The repeated BackgroundImage defect is now split into three observable stages within the existing background test module. This provides a deterministic first-failure boundary while retaining the immutable-snapshot and strict allocation invariants.
 - Test commit `3269a8f6d8897d7450befa64e143648a0d2b4752` awaits CI discovery; previous Run #19025 is still running. No production patch is asserted and no SVG protocol clause is marked complete.
+
+
+## L2621 — CI-driven prioritization (2026-12-22)
+
+- #19025 failed on 2,886 test failure records; failures begin with BackgroundAlpha/BackgroundImage transformed-region/filterRes and nested feImage/Pattern behaviors, and extend to ClipPath and Use/nested SVG viewport cases.
+- #19026 is validating the staged BackgroundImage checkpoints but remains in progress. Keep protocol completion percentages conservative; no Background or filter-effects conformance milestone is complete while these tests fail.
+- Priority remains to isolate and fix the Background/filter input chain first, then transformed raster regions, nested resource/cache ownership, rollback, and then broader ClipPath/Use and other SVG protocol gaps. CI failure does not block independent work, but exact-head Test and Vet success are required before closure.
