@@ -61587,3 +61587,42 @@ func TestRenderTurbulenceAffineNonUniformScaleMatchesFrequencyMapping(t *testing
 		t.Fatal("non-uniform affine scale differs from equivalent per-axis frequency mapping")
 	}
 }
+
+
+// Rotation and shear require both raster axes to contribute to both
+// primitive-space coordinates. Compare the full affine render against
+// independently rendered one-pixel samples at explicitly transformed points.
+func TestRenderTurbulenceAffineRotationShearMatchesPointSamples(t *testing.T) {
+	bounds := image.Rect(-2, 1, 5, 6)
+	got := image.NewRGBA(bounds)
+	const (
+		a = 0.8
+		b = 0.6
+		c = -0.35
+		d = 1.1
+		e = 2.125
+		f = -1.375
+	)
+	cfg := turbulenceConfig{
+		frequencyX: 0.163, frequencyY: 0.127, octaves: 3, seed: 41, fractal: true,
+		sampleTransform: matrix{a: a, b: b, c: c, d: d, e: e, f: f},
+		useSampleTransform: true,
+	}
+	renderTurbulence(got, cfg)
+
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			// Spell out the affine equations here rather than using matrix.point,
+			// so this reference catches swapped coefficients and missing terms.
+			sampleX := a*float64(x) + c*float64(y) + e
+			sampleY := b*float64(x) + d*float64(y) + f
+			onePixel := image.NewRGBA(image.Rect(0, 0, 1, 1))
+			reference := cfg
+			reference.sampleTransform = matrix{e: sampleX, f: sampleY}
+			renderTurbulence(onePixel, reference)
+			if pixel, want := got.RGBAAt(x, y), onePixel.RGBAAt(0, 0); pixel != want {
+				t.Fatalf("affine turbulence pixel (%d,%d) = %#v, want transformed point (%g,%g) sample %#v", x, y, pixel, sampleX, sampleY, want)
+			}
+		}
+	}
+}
