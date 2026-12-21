@@ -48515,6 +48515,42 @@ func TestSVGFilterPositiveFilterResRasterSensitivePrimitives(t *testing.T) {
 // L1968: verify that filterRes changes turbulence sampling density without
 // shifting the underlying device-space noise coordinates, including stitched
 // tile origins that are not at device coordinate zero.
+func TestRenderTurbulenceStitchRepeatsAtNonzeroTileOrigin(t *testing.T) {
+	tests := []struct {
+		name string
+		offsetX, offsetY float64
+		octaves int
+	}{
+		{name: "fractional positive offset", offsetX: 2.25, offsetY: 1.5, octaves: 1},
+		{name: "negative fractional offset with multiple octaves", offsetX: -3.75, offsetY: -1.25, octaves: 4},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dst := image.NewRGBA(image.Rect(0, 0, 20, 20))
+			cfg := turbulenceConfig{
+				frequencyX: 0.31, frequencyY: 0.27,
+				offsetX: tt.offsetX, offsetY: tt.offsetY,
+				octaves: tt.octaves, seed: 17, stitch: true,
+				fractal: true, tile: image.Rect(3, 5, 11, 13),
+			}
+			renderTurbulence(dst, cfg)
+			for _, pair := range [][2]image.Point{
+				{{3, 5}, {11, 5}},
+				{{3, 9}, {11, 9}},
+				{{3, 13}, {11, 13}},
+				{{7, 5}, {7, 13}},
+				{{7, 9}, {15, 9}},
+			} {
+				gotA := dst.RGBAAt(pair[0].X, pair[0].Y)
+				gotB := dst.RGBAAt(pair[1].X, pair[1].Y)
+				if gotA != gotB {
+					t.Errorf("stitched samples at %v and %v differ: %#v != %#v", pair[0], pair[1], gotA, gotB)
+				}
+			}
+		})
+	}
+}
+
 func TestTurbulenceFrequencySafetyIncludesRasterOffset(t *testing.T) {
 	tests := []struct {
 		name   string
