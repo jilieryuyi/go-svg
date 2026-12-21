@@ -850,6 +850,12 @@ func allocateSVGFilterInvocationAuxiliarySurface(invocation *svgFilterRasterInvo
 }
 
 func allocateFilterPrimitiveAuxiliarySurface(budget *temporarySurfaceBudget, bounds image.Rectangle, releases *[]func()) (*image.RGBA, func(), error) {
+	if budget == nil {
+		return nil, nil, fmt.Errorf("nil SVG filter surface budget")
+	}
+	if releases == nil {
+		return nil, nil, fmt.Errorf("nil SVG filter auxiliary release stack")
+	}
 	surface, release, err := budget.allocate(bounds)
 	if err != nil {
 		return nil, nil, err
