@@ -1702,3 +1702,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 | P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
 | P7 independent renderer/normative validation | Not started for this increment | 0% |
 
+## L2606 — Pin filter backdrop before SourceGraphic traversal (2026-12-21)
+
+- Added a primary-dependency check in `applySVGFilter` for reachable `BackgroundImage` / `BackgroundAlpha` inputs.
+- When needed, `pushBackgroundSnapshot(dst.Bounds())` now runs before `SourceGraphic` is rendered. The snapshot is invocation-scoped, budget-accounted, and restored with `defer`; disconnected filter trees do not incur this allocation.
+- Rationale: SourceGraphic rendering can recurse through nested SVG, Pattern, Mask and feImage content. Resolving Background inputs only later in the primitive loop risks observing contributions published during that traversal rather than the backdrop at filter-invocation entry.
+- Commit: `30d7f927af53f44b81a4b08e633413f1a2912be5` (`fix: pin backdrop before rendering filtered source graphic`).
+- Validation: exact-HEAD CI not yet observed. Local `go test ./...` could not run because this environment cannot resolve github.com for a repository clone. No passing-test claim is made.
+- Follow-up: inspect CI for snapshot budget impact, caller-backdrop immutability, nested feImage/Pattern cache isolation, and retry restoration. Keep regression cases grouped in existing module test files.
