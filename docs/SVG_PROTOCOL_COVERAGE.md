@@ -16272,3 +16272,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Source behavior change: internal Symbol viewport adaptation now preserves the original selector type separately from the rendering element type. CSS type selectors and type-position matching use the preserved identity.
 - Regression test covers stylesheet type selector application to referenced Symbol overflow behavior.
 - Exact-head validation is pending (Run #18727 queued); independent browser/reference renderer comparison pending. No verified coverage credit is assigned.
+
+
+## 2026-12-21 — feImage Symbol namespaced and positional selectors (L2530)
+
+- Added regression tests for namespace-qualified and type-positional CSS selectors on Symbol instances.
+- These are test inventory additions only; exact-head execution and independent reference-renderer validation are pending. No verified coverage credit is awarded.
