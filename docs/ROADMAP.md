@@ -1701,3 +1701,10 @@ This batch prioritizes executable evidence over nominal feature counts. CI failu
 | REC-07 | Reconcile the fixed SVG 1.1/SVG 2 clause denominator and report coverage only from accepted, executed evidence | Blocked on evidence inventory | 0% |
 
 Acceptance rule: authored source/tests are not complete until exact-head CI executes them; a passing Vet job does not imply passing tests. Do not convert raw failure counts or authored-test counts into a protocol coverage percentage. A failed CI run is diagnostic input, not a reason to stop unrelated planned work.
+
+
+### REC-02 addendum — affine backdrop edge sampling trace (2026-12-22)
+
+- Confirmed the backdrop region's geometric predicate is held in `backgroundContext` and applied during device-space capture at pixel centers, while generic filterRes input resampling does not receive that predicate. Intermediate-raster centers outside the geometric region may therefore receive bilinear contributions from neighboring in-region backdrop pixels.
+- This is a concrete candidate for the transformed edge mismatch, not yet a proven root cause. Required next step: add a minimal edge fixture to existing `background_test.go`, compare device-raster and filterRes outputs on both sides of the affine boundary, and only then implement backdrop-specific region-aware sampling if the expected contract requires it. Generic SourceGraphic/other input resampling must remain unchanged.
+- Status: investigation 40%; regression not yet authored; no implementation change.
