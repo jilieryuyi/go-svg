@@ -2199,3 +2199,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added objectBoundingBox public-render cases for omitted and partially omitted primitive geometry, including percentage width, using fractional target geometry and explicit normalized tile references.
 - Commit: `fe2e2f241ba1365bbd1c8c470735cb4a213e4aef`.
 - Open correctness risk: inherited bounds currently originate from integer raster rectangles; preserving the exact pre-rasterization float input subregion remains planned. CI result not yet available.
+
+## L2568 — rotated objectBoundingBox Stitch case (2026-12-22)
+
+- Added a public-render comparison of omitted versus explicit normalized Stitch geometry on a rotated target with fractional bounds.
+- Commit: `3a982efbc40744327ea65619e07e9e1703b88981`.
+- Status: awaiting runner-backed Test/Vet result; use this oracle to guide exact primitive-space inherited-bound handling.
