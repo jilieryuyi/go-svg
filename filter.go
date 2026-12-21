@@ -6311,6 +6311,18 @@ func (invocation *svgFilterRasterInvocation) commitPrimitiveWithDeclaredRegion(s
 	// ownership boundary. This also guarantees that an empty subregion is
 	// transparent black before CURRENT or a named result can expose the surface.
 	clipFilterSurface(surface, region)
+	// Lazily initialize result maps because focused callers and tests may
+	// construct an invocation directly instead of using the constructor.
+	// Do this only after validation, before publishing any named result.
+	if invocation.results == nil {
+		invocation.results = make(map[string]*image.RGBA)
+	}
+	if invocation.resultRegions == nil {
+		invocation.resultRegions = make(map[string]image.Rectangle)
+	}
+	if invocation.resultTileRegions == nil {
+		invocation.resultTileRegions = make(map[string]image.Rectangle)
+	}
 	// No state is changed until every validation above has succeeded.
 	if err := invocation.ownSurface(surface, release); err != nil {
 		return err
