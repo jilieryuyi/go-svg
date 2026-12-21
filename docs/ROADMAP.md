@@ -148,3 +148,12 @@
 - Commit: `0684aafb2e578334a53fee744c564236335cd365`. No production change and no new test file.
 - **Status:** test authoring complete; exact-head Test/Vet not yet observed; independent renderer comparison pending. No conformance clause or global coverage credit is advanced.
 - **Next:** validate this exact test commit; if parity fails, isolate whether symbol instantiation, viewport clipping, or the equivalent nested-SVG fixture is incorrect before changing production code.
+
+
+## L2528 — feImage symbol CSS selector preservation (2026-12-21)
+
+- Added a grouped render regression in `filter_test.go` comparing a stylesheet rule `symbol { overflow: visible }` with an equivalent explicit `overflow="visible"` presentation attribute on the referenced symbol.
+- The test targets selector matching across the internal symbol-to-svg viewport instantiation path. It is a diagnostic regression test; do not assume the current implementation passes.
+- Commit: `b82397bf08a3ac43b7ff6b616bc4552437191771`.
+- **Status:** test authored; exact-head Test/Vet pending; independent browser/reference renderer confirmation pending. No protocol clause or coverage percentage is accepted.
+- **Next:** inspect the exact-head CI result. If the regression fails, preserve original selector identity/computed style for the symbol instance while retaining SVG viewport behavior; add a focused fix and rerun.
