@@ -80,16 +80,16 @@
 
 - 状态：**持续执行**
 - 最近失败：#19172，失败根因是 DEV-001 的重复声明；Vet 失败为同一编译错误的连带结果，不是第二个独立问题。
-- 最近排队：#19176（commit `bb07c6810523dd650e9118da36783f5eb0f938b2`）pending、尚无 jobs；#19174 和 #19175 已被后续 push 取消。
+- 最近 CI：#19182（DEV-005 测试提交 `a30b286fe769fd1443c76ee5fa062bd79fbde7de`）pending 且无 jobs；#19181/#19180/#19179/#19178/#19177 因后续 push 被取消；#19173 仍 queued。
 - 操作：对失败 run 检查 job steps 和完整日志；对最新修复提交检查新的 run；如果队列延迟，继续静态审查和计划内实现，但保持验证状态为 pending。
 
 ## 本轮状态快照（2026-12-22）
 
-- 分支：`main`；DEV-005 测试提交 HEAD：`a30b286fe769fd1443c76ee5fa062bd79fbde7de`；当前状态文档更新基于此 HEAD。
+- 分支：`main`；当前 HEAD：`0742ae4cd9bb4c5607ec06282b64bb65c9807f62`（DEV-005 测试代码提交为 `a30b286fe769fd1443c76ee5fa062bd79fbde7de`，其后为 gap matrix 与计划文档提交）。
 - 计划建立提交：`35596c9d10c65404a20dafc9390a7fe4016636b7`；DEV-002 测试提交：`baa236dfd7b31381047681136a23c2d2cfb83442`、`bb07c6810523dd650e9118da36783f5eb0f938b2`；本状态更新提交：`4ef1c6310d81a9d4f8096e8baae8e2d5e0a88b30`。
 - DEV-001 修复所在提交 `38aa172d414835fb62647b7445653db84b769ff0` 已删除重复声明并保留 `engine.go` 中统一实现。
 - #19172：失败（Test/Vet 均因重复声明失败，根因已修复）；#19174/#19175 因后续 push 被取消。
-- #19176：commit `bb07c6810523dd650e9118da36783f5eb0f938b2`，仍为 pending 且尚无 jobs；本状态更新后的最新 HEAD 暂未出现对应 CI run。
+- #19182：对应 DEV-005 测试提交，pending 且尚无 jobs；当前最新 HEAD 为 docs-only 提交，工作流配置忽略 Markdown 路径，因此无需另起源码 CI。
 - 本轮 DEV-005 源码与解析回归已提交，但尚未执行 gofmt、聚焦/全量测试、vet 或独立渲染器性能验证；不提升规范验收状态或覆盖率。
 - 新增 DEV-006/L2388：发现 Filter Effects Level 1 对 kernelMatrix 数量不匹配规定 pass-through，而当前实现直接报错；下一轮先审计全部调用点并按 profile 实施。
 - Actions #19182 对应 DEV-005 测试提交，pending 且无 jobs；#19177/#19176 已取消，#19173 仍 queued。CI 尚无执行证据，不能记为通过。
@@ -99,3 +99,6 @@
 
 - 2026-12-22：建立本计划，统一阶段、验收门槛、CI 失败处理和 DEV-001/002/003 状态。
 - 2026-12-22：扩展 `filter_test.go` 中浮点 Stitch tile 边界回归，增加 90°旋转和剪切矩阵，并独立核算剪切场景期望值。
+- 2026-12-22：新增 fractional userSpace filter/source region 的公开 Render Stitch 回归；默认与显式 filterRes 均对比省略/显式小数 primitive subregion 的像素结果。
+- 2026-12-22：移除 feConvolveMatrix 固定 81 系数上限，增加架构安全的维度与乘积检查，避免根据不可信 order 预分配巨型 slice；补充 10×10、12×9 解析回归。
+- 2026-12-22：根据 W3C SVG 1.1 §15.13 与 Filter Effects Level 1 §9.9 记录 kernelMatrix 数量不匹配时的版本语义差异，登记 DEV-006。
