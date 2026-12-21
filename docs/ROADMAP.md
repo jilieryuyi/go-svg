@@ -1626,3 +1626,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 ### L2617 CI queue update
 
 - Exact push Run #19025 (`50840135458`) is now visible for code/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67`; its Test job `156909830014` is queued with no steps started. The four subsequent Markdown-only plan/progress commits are intentionally ignored by push path filtering and do not change the tested code SHA. Wait for #19025 Test and Vet before marking the corrected retry fixture validated.
+
+
+## L2618 — Background input pipeline narrowed (2026-12-22)
+
+- Repeated BackgroundImage read regression has an exact all-zero output failure in #19024; expected pixel is non-zero. This remains a P1 blocker.
+- Static source trace confirms nearest-new-scope resolution, invocation-entry backdrop capture, independent BackgroundAlpha materialization, and stable repeated lookup are already present. Next work must identify the first incorrect boundary among dependency graph/primary indices, SourceGraphic allocation, first composite inputs, and primitive commit/region clipping.
+- Run #19025 for source/test SHA `3f3178b8e2363623d3f04c849e232cc7439aaf67` remains queued with no Test steps started. Do not mark the retry fixture validated until an exact-head run executes.
+- No duplicate test files, no assertion weakening, and no speculative production edit. Overall SVG 1.1/2 coverage remains unquantified; protocol acceptance still requires exact tests and full CI.
