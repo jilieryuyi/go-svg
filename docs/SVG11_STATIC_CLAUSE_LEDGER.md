@@ -5497,3 +5497,11 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Corrected `TestRotatedNestedSVGBackgroundRegionUsesHalfOpenPixelCenters` to sample `(3,3)`, which is inside the rotated nested viewport but outside the capture region.
 - The previous `(4,0)` sample was outside the nested viewport itself, so expecting the unfiltered red backdrop there was invalid.
 - Commit `2fc303c099bb676b641fa893b607837af2b80757`; no production code change. This improves the test's isolation of the enable-background region semantics, pending CI execution.
+
+
+## SVG nested viewport clipping — rotated 3×1 probe classification
+
+- The 3×1 nested viewport transformed by 90° around (2.5,1.5) occupies device bounds [2,3)×[0,3).
+- Pixel center (2.5,0.5), corresponding to pixel (2,0), lies inside. Two existing Background tests had incorrectly classified it as outside.
+- Corrected the assertions in `background_test.go`, commits `bf7f60e6e4b5fb836db54a99cc675c5bab05cc4f` and `bd57e9f8412d3cbb285e7fe9b4e6642e23ae72a2`.
+- This isolates viewport contribution from outside-viewport leakage; test execution pending.
