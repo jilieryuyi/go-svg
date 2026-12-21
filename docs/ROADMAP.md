@@ -957,3 +957,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 | P5 Mask/ClipPath/Use | Independent failure cluster remains | 20% |
 | P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
 | P7 independent renderer/normative validation | Not started for this increment | 0% |
+
+
+## L2607 — Make filter-entry backdrop truly immutable (2026-12-21)
+
+- Corrected L2606's first implementation: `pushBackgroundSnapshot` is a mutable working scope and can itself receive SourceGraphic contributions, so it does not guarantee an immutable invocation-entry backdrop.
+- `applySVGFilter` now resolves the active Background frame before SourceGraphic traversal and copies its surface into a budget-accounted invocation-owned raster. The lookup closure uses this pinned surface; if no available frame exists at entry, nested scopes created later cannot retroactively become this invocation's Background input.
+- Commit: `48f423ffbf5b9b657f23543d817255241a8ffbdc`. This supersedes the mutable-scope approach from `30d7f927`.
+- CI for `30d7f927` was still running at last observation; `48f423ff` workflow was queued. Do not mark either implementation validated until exact-HEAD Actions finishes.
+- Next: verify BackgroundImage/Alpha consistency, transparent-at-entry behavior, budget cleanup on early errors, nested feImage/Pattern and retries; then continue viewport isolation.
