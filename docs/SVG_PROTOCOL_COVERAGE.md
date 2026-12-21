@@ -16391,3 +16391,8 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added one grouped test in `filter_test.go` for inverse-mapping an input subregion through a skew matrix, independently inheriting omitted primitive components, then transforming the inherited bounds forward with outward rounding.
 - Test commit: `4302d1a30dab122f1d12cabb509d377c400db04c`. Exact-head Run #18747 (ID `50712507620`) is pending; runtime/Vet/independent renderer evidence not yet available.
+
+## 2026-12-21 — L2548 inverse-mapped defaults under rotation
+
+- Added a quarter-turn rotation case to existing `filter_test.go`, checking inverse-mapped input bounds, three independently inherited components, and one explicit x override.
+- Test commit: `2cd2ae702c80f8d17b70508ff95b69837cf115d3`. Exact-head CI, Vet, and independent renderer evidence pending; no conformance acceptance claimed.
