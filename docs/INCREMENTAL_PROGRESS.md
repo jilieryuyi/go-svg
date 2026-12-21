@@ -4079,3 +4079,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 失败不是单个 DEV-041 测试：日志显示大量既有模块回归失败。与当前 Filter 工作直接相关的明确失败包括 `TestComposedAffineNestedSVGRegionScopesBackgroundAlpha` 的 filterRes-raster 与 anisotropic-fractional-filterRes 子场景（实际像素分别为 RGBA(47,104,0,151)、RGBA(83,86,0,169)，期望 RGBA(128,64,0,192)）；`TestComposedAffineNestedSVGRegionScopesBackgroundImage` 两个 filterRes 子场景也出现非预期混色。另有 BackgroundAlpha/BackgroundImage filterRes backdrop、nested feImage scope/cache、clip/use、XML markup 等多组失败。
 - Vet 成功不等于测试通过。该 CI SHA 为 `4360e50d`，早于 DEV-043/044 的新测试提交；不可用它判断新测试编译状态，但它明确暴露当前 main 的全量测试基线不健康。
 - 后续优先独立复现并定位两个 affine nested SVG + filterRes 背景输入失败，按阶段记录 raster sample 与 backdrop input；同时分批分析其他模块失败，避免用跳过测试或放宽期望掩盖回归。DEV-041 仍未验收；DEV-043/044 的新 SHA CI pending。
+
+
+## 2026-12-22 — DEV-045：仿射 filterRes Background 输入采样回归
+
+- 源码追踪确认 `newSVGFilterRasterSpaceWithGeometry` 将 `rasterToUser` 字段存放完整 `filterToDevice * rasterToFilter` 映射；`resampleFilterSurfaceToRaster` 与 `makeBackgroundAlphaRasterSurface` 都按 raster sample center 逆向采样 device backdrop。之前已有 PatternedAffine 测试只用无 geometry 的 `newSVGFilterRasterExecutionContext`，未覆盖 DEV-041 的新 geometry 路径。
+- 在 background_test.go 增加 `TestAffineFilterResBackgroundInputsFollowFilterToDevice`，使用 90° 旋转、8×4 filterRes、16×16 device surface 和非均匀 premultiplied 像素，逐点校验 raster(x,y) 对应 device(11-y,2+x)，同时检查 BackgroundImage 与 BackgroundAlpha。
+- 测试提交：`47d906e37ea79f3a42e4e2c07fea18cfa491d25b`。尚未取得该 SHA 的 CI 运行结果；当前 #19291（8bb1b601）仍在 Test in_progress，#19292（3d5a12b8）仍 pending；均早于 DEV-045，不能验收本测试。
+- 本轮未执行本地 Go 测试，不声称通过。DEV-045：测试编写 100%；代码审查 100%；本地执行 0%；CI 0%；nested SVG BackgroundAlpha/BackgroundImage 端到端失败的根因确认及生产修复仍为 0%。
