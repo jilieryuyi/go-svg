@@ -5512,3 +5512,10 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - The nested feImage regression fixture composites a half-alpha (128) filtered result over a half-alpha (128) backdrop. Correct source-over alpha is 192, not 160.
 - Corrected the expected alpha interval to 191–193 while preserving comparison with a control render that does not perform the nested BackgroundImage read.
 - Commit: `fde7c3cfd196c116e26e9e8febfdad759bdc2022`. Test execution pending.
+
+
+## Pattern cache / Background scope lifecycle review
+
+- Reviewed cache key scope identity and Background generation, stale entry invalidation, failed-build rollback, nested scope cleanup, and render teardown.
+- Existing focused tests exercise failure/retry, ancestor retention, child invalidation, generation transitions, and idempotent close.
+- No SVG protocol clause status changed: this is implementation lifecycle validation, not evidence of 100% SVG 1.1 conformance.
