@@ -1857,6 +1857,7 @@ func TestConvolveMatrixOrderSVG2TruncatesAndSVG11RequiresIntegers(t *testing.T) 
 		{name: "single fractional value", order: "2.9", columns: 2, rows: 2},
 		{name: "two fractional values", order: "2.9 1.8", columns: 2, rows: 1},
 		{name: "scientific notation", order: "2e0", columns: 2, rows: 2},
+		{name: "integer-valued decimal notation", order: "3.0 2", columns: 3, rows: 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			kernel := strings.TrimSpace(strings.Repeat("1 ", tc.columns*tc.rows))
