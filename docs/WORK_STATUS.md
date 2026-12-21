@@ -2271,3 +2271,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Resolve percentage and omitted primitive region dimensions exactly.
 - [ ] Add pixel-level seam/periodicity reference tests for affine targets.
 - [ ] Obtain completed Actions Test and Vet results; latest commits are not yet validated.
+
+
+## L2859 — Declared primitive tile conversion safety
+
+- [x] Validate all explicit coordinate/extent values and computed edges are finite.
+- [x] Reject upper integer boundary values that cannot be safely represented after float64 conversion.
+- [x] Add overflow regression test in existing filter test group.
+- [ ] Obtain completed CI Test/Vet run.
