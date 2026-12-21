@@ -2123,3 +2123,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - CI: exact-head lookup returned no run. The previous Run #19082 for commit `6bd6709d` is still queued with no steps/logs. Runtime Test/Vet are unverified; CI queue remains an active blocker for validation, not implementation.
 - Status: regression authored 100%; exact-head runtime validation 0%; independent renderer 0%; protocol acceptance open.
 - Next: audit primitive input-region propagation for named results and multi-input primitives against SVG Filter Effects semantics; keep the CI queue under observation and avoid claiming any new test passed before execution.
+
+## L2558 — feTile default primitive subregion per Filter Effects §9.4 (2026-12-22)
+
+- Audited `filterPrimitiveInputRegion` against W3C Filter Effects Module Level 1 §9.4. The implementation already treats `feTile` as the special full-Filter-region default; corrected its misleading source comment, which had incorrectly described `feTile` as having no referenced input.
+- Added `TestFilterPrimitiveInputRegionFeTileDefaultsToFilterRegion` to existing `filter_test.go`, covering a narrow named input, a defined-empty named input, and implicit CURRENT. All three must still use the full Filter region as the default output subregion because tiling can expand beyond the source tile.
+- Source comment commit: `5ccf594be42d2e95f4f00ded1d50cd7c077213f5`; test commit: `b88b6959838444ba8424447ccd440393aba20f69`.
+- CI: exact-head lookup for the test commit returned no run. Run #19084 for the prior test SHA remains Queued with no steps/logs. No runtime Test/Vet success is claimed.
+- Status: normative rule audit and regression authored 100%; runtime validation 0%; independent renderer comparison 0%; protocol acceptance remains open.
+- Next: audit the remaining §9.4 exception boundaries—no-referenced-node primitives, standard-input operands in mixed multi-input graphs, and `feMerge` node lists—then inspect implementation paths for any mismatch and keep the runner queue under observation.
