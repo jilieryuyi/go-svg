@@ -61247,3 +61247,31 @@ func TestSVGFilterPrimitivePartialDefaultsInverseMapRotatedSkewedFractionalTrans
 		t.Fatalf("rotated/skewed partial primitive region = %v, want %v", got, want)
 	}
 }
+
+func TestFilterPrimitiveInputRegionFeTileDefaultsToFilterRegion(t *testing.T) {
+	filterRegion := image.Rect(-3, 2, 17, 14)
+	current := image.Rect(1, 3, 4, 6)
+	named := map[string]image.Rectangle{
+		"small-tile": image.Rect(7, 5, 9, 8),
+		"empty-tile": image.Rectangle{},
+	}
+	for _, tc := range []struct {
+		name string
+		input string
+	}{
+		{name: "named bounded input", input: "small-tile"},
+		{name: "defined empty input", input: "empty-tile"},
+		{name: "implicit current input"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feTile", attrs: map[string]string{}}
+			if tc.input != "" {
+				primitive.attrs["in"] = tc.input
+			}
+			got := filterPrimitiveInputRegion(primitive, current, filterRegion, named)
+			if got != filterRegion {
+				t.Fatalf("feTile default input subregion = %v, want full Filter region %v", got, filterRegion)
+			}
+		})
+	}
+}
