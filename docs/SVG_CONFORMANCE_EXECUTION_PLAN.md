@@ -424,3 +424,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The latest plan entry's reference to prior Run #18916 is not evidence for this newer SHA. Keep the convolution slice open until a runner reports tests and vet for the exact head.
 - No test file was added; convolution regressions remain grouped in `filter_test.go` and `filter_convolve_lattice_test.go`.
 - **Status:** evidence reconciliation complete; implementation/test execution pending. Continue development independently of this CI gap, then re-check exact-head Actions and repair any reproducible failures.
+
+
+## L2564 — Cover subnormal explicit divisors in both convolution render paths (2026-12-21)
+
+- Extended the feConvolveMatrix numeric-boundary audit to the opposite scale extreme: a smallest-positive-subnormal explicit divisor with an ordinary finite kernel coefficient.
+- Added one consolidated regression to the existing filter_test.go, covering both the regular raster renderer and the kernelUnitLength lattice renderer. The expected channel result saturates to opaque white; the case guards against accidental NaN/zero output when the quotient overflows.
+- No production change was made: both render paths already route quotient conversion through filterByte, whose defined positive-infinity behavior is channel saturation. The regression records that contract at the convolution boundary.
+- **Status:** test authored and committed; focused/full Go execution, vet, race, and exact-HEAD CI remain unverified. Do not mark the numeric slice accepted until those checks pass.
+- **Next:** inspect the exact-head workflow result. Continue the divisor/kernel magnitude matrix with subnormal coefficients, mixed-sign cancellation, and preserveAlpha; then return to the broader primitive-by-primitive Filter Effects matrix.
