@@ -2391,3 +2391,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 修正旧用例将 SVG 2 `3.0` / `3e0` 错判为非法的断言；Filter Effects Level 1 明确非整数 order 向零截断，整数值的十进制/指数形式不应被当成非整数。
 - 新增正/负小数、低于 1 的小数及科学计数法截断边界测试；仍区分 SVG 1.1 的非整数拒绝规则。
 - 只修改既有 `filter_test.go`，无生产代码改动、无新增测试文件。尚未执行 gofmt、focused test、全量测试或 vet；CI 尚待核对。
+
+## 2026-12-22 — DEV-015 order 截断边界与断言校正
+
+- 代码提交：`26c6471675c642734afd402268fb3eb75537fe5c`、`ce484c29fb58b3b505910dc576328048c074e480`、`ccd0dc484dd1da88ad24cb8104a20818d1692d79`。
+- 修正旧用例将 SVG 2 `3.0` / `3e0` 错判为非法的断言；Filter Effects Level 1 明确非整数 order 向零截断，整数值的十进制/指数形式不应被当成非整数。
+- 新增正/负小数、低于 1 的小数及科学计数法截断边界测试；仍区分 SVG 1.1 的非整数拒绝规则。
+- 只修改既有 `filter_test.go`，无生产代码改动、无新增测试文件。尚未取得 gofmt、focused test、全量测试或 vet 成功结果；CI 以精确 SHA 查询为准。
