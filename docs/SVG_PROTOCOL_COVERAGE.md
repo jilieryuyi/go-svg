@@ -16436,3 +16436,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Required behaviors mapped: `primitiveUnits` coordinate space and default; default primitive subregion union of referenced inputs; full filter-region defaults for no input, standard inputs, and feTile; non-positive dimensions disable effect; filter-region input hard clip; primitive-subregion output hard clip; offscreen allocation bounded by the intersection while preserving partially intersecting pixels; feTile references its producer subregion.
 - Existing implementation/tests provide source-level evidence for several behaviors, including named-input union, built-in inputs, empty/non-positive regions, clipping, outward rounding, and feTile. Each remains pending exact-head execution and independent-renderer acceptance unless separately recorded as passed.
 - Do not award 100% coverage or a numeric percentage from source presence alone.
+
+
+## L2555 — Standard filter inputs force full primitive subregion (2026-12-21)
+
+- Added `TestFilterPrimitiveInputRegionStandardInputsForceFilterRegionDefault` to the existing `filter_test.go` (no new test file). It exercises all six standard inputs (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, `StrokePaint`) in single-input, two-input and `feMergeNode` configurations alongside a narrower named result.
+- Expected behavior: any standard input makes the default primitive subregion the complete Filter region, not merely the union bounding box narrowed to the named result. Normative basis: W3C Filter Effects 1.0 §9.4.
+- Test commit: `5bdc49676975bb25a09cf0b485592d87f48457fe`. Test authored; exact-SHA Go Test/Vet and renderer parity remain pending. Do not count this as accepted protocol coverage until execution and independent reference comparison complete.
