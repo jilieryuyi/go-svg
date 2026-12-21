@@ -3300,3 +3300,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 代码提交：724da72a936f11f15a8fac8b80f4284b417c55b9（feImage backdrop isolation）；412da7f5c6c7e114b237733999d2411eaf5c5c7b（隔离 success/error/panic 测试）；1412cf170ef2a5e8601811a7b96ca2991eb3f43a（无既有 owner surface 时回滚临时 scaffolding）。
 - Run #19068（ID 50864903557）对应 SHA 1412cf170ef2a5e8601811a7b96ca2991eb3f43a，当前 Pending 且尚无 Job；它是本轮完整隔离修复的验证基线。Run #19064 的失败日志来自旧 SHA，不包含本轮 feImage snapshot isolation，不能用来判断该修复失败。
 - 本轮未执行本地 Go 测试；新行为、预算增量与多层嵌套用例均待 Run #19068 验证。仿射 filterRes、feImage budget trigger、Pattern ancestor cache 等失败项仍分别列为未完成，不宣称已修复。
+## L2832 — feImage 隔离不可用 Background scope 的 child canvas（2026-12-22）
+
+- 复核 Run #19064 的历史失败日志后，继续检查 `pushBackgroundSnapshot` 的前置条件。发现其早先要求 `owner.available == true`，但 `available` 仅表示 BackgroundImage/BackgroundAlpha 是否可读，不代表 new scope 是否拥有 child-paint canvas。SVG 实现已明确：不可用的 new scope 仍拥有自己的子树绘制缓冲区。
+- 这使得 feImage 在 `available=false` 的 new scope 中仍可能直接把被引用片段的绘制贡献写入调用方 canvas。修正 `pushBackgroundSnapshot`：只在不存在 nearest new frame 时 no-op；无论 Background 输入是否可用，都建立独立、budgeted 的 snapshot frame，并原样保留 `available` 状态。这样隔离了绘制副作用，同时不会错误地把不可用 Background 输入变为可读。
+- 更新 helper 注释，明确 snapshot 的目标是 new-scope canvas isolation，而不是仅复制 enabled backdrop。原有 enabled scope 的快照行为不变。
+- 在现有 `filter_test.go` 新增 `TestRenderFeImageFragmentIsolatesUnavailableBackgroundCanvas`：构造 `available=false` 但拥有有效 child canvas 的 new frame，执行嵌套 feImage 绘制，断言 nested frame 仍不可读、caller canvas 像素不变、调用方 frame 恢复、snapshot 预算释放、feImage 输出 surface 继续归调用方所有。
+- 代码提交：a5a977ac1613b34e0b508824372fac095df20e9f（修复不可用 Background child canvas 隔离）；00127c83bf090f6e634d07bf3490cc3f48e95a4a（新增回归测试）。
+- Run #19068（SHA 1412cf17）已被取消，Run #19065（SHA 318f3508）仍 queued；最新代码测试提交触发 Run #19070（ID 50865394624，SHA 00127c83bf090f6e634d07bf3490cc3f48e95a4a），当前 Pending。Run #19069（仅生产代码 SHA a5a977ac）已取消。待 Run #19070 实际创建 Test/Vet jobs 后验证。
+- 本轮没有本地 Go 测试执行结果。该修正尚未得到 CI 证实；历史 Run #19064 失败日志只作为根因线索，不代表本轮代码结果。SVG 协议覆盖 100% 目标仍未完成。
