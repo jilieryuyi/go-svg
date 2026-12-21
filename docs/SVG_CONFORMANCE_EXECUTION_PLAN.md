@@ -1167,3 +1167,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This directly exercises the inverse composed affine transform rather than only identity/axis-aligned cases. No new test file created.
 - Commit: `ccdb24cfb1cbf433cfc1896600cd7b2a4a9f5679`.
 - Validation: Run #19008 for SHA `0ee1694b45df4e9b29e4cfcd1ec02fad5b2bba4e` was still queued at last poll; the new test commit triggers a newer run. No test or conformance acceptance is claimed until the exact latest SHA completes.
+
+
+## L2586 — End-to-end fractional filter-region output clipping (2026-12-21)
+
+- Added `TestSVGFilterFractionalRegionClipsFloodOutputAtPixelCenters` to the existing `filter_chain_region_test.go` group. It renders a 4×4 SVG with a fractional userSpaceOnUse filter region and `feFlood`, then checks both included interior pixels and excluded exterior pixel centers in the final image.
+- This complements the direct geometry tests (axis-aligned, rotation, shear) by exercising the production filter invocation and final compositor. Expected output is opaque red only where the exact fractional filter region contains the device pixel center.
+- Commit: `82d5a3944c7db367b6ef9fefeeae8b237cd316d6`.
+- Validation: exact-head CI for this commit is required; previous Run #19009 targets `ccdb24c` and does not validate this added integration test. No passing claim or acceptance percentage is made.
