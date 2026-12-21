@@ -60101,3 +60101,21 @@ func TestSVGCompositeArithmeticPrimitiveColorSpaceOverridesFilter(t *testing.T) 
 	if !bytes.Equal(primitiveLinear, filterLinear) { t.Fatal("primitive-level linearRGB must override filter-level sRGB for feComposite arithmetic") }
 	if bytes.Equal(filterSRGB, filterLinear) { t.Fatal("fixture must distinguish sRGB from linearRGB arithmetic output") }
 }
+
+
+func TestSVGCompositePrimitiveOverrideDoesNotLeakIntoDownstreamColorSpace(t *testing.T) {
+	render := func(transferSpace string) []byte {
+		t.Helper()
+		transferAttr := ""
+		if transferSpace != "" { transferAttr = ` color-interpolation-filters="` + transferSpace + `"` }
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><defs><filter id="f" color-interpolation-filters="linearRGB"><feFlood flood-color="#000000" result="black"/><feComposite in="SourceGraphic" in2="black" operator="arithmetic" k2="0.5" k3="0.5" color-interpolation-filters="sRGB" result="mixed"/><feComponentTransfer in="mixed"` + transferAttr + `><feFuncR type="gamma" amplitude="1" exponent="2" offset="0"/><feFuncG type="gamma" amplitude="1" exponent="2" offset="0"/><feFuncB type="gamma" amplitude="1" exponent="2" offset="0"/></feComponentTransfer></filter></defs><rect width="4" height="4" fill="#808080" filter="url(#f)"/></svg>`
+		img, err := Render([]byte(source), Options{Width: 4, Height: 4})
+		if err != nil { t.Fatalf("Render(transferSpace=%q): %v", transferSpace, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+	inheritedLinear := render("")
+	explicitLinear := render("linearRGB")
+	explicitSRGB := render("sRGB")
+	if !bytes.Equal(inheritedLinear, explicitLinear) { t.Fatal("downstream feComponentTransfer must inherit filter-level linearRGB, not the preceding feComposite primitive override") }
+	if bytes.Equal(inheritedLinear, explicitSRGB) { t.Fatal("fixture must distinguish downstream inherited linearRGB from explicit sRGB") }
+}
