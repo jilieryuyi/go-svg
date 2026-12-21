@@ -1119,4 +1119,4 @@ Last updated: 2026-12-21
 - Commits: `e9a19247a8bb73ddd90ee378bcaa2f94fafe87c8`, `8aecc065463e58f3d4b779f82feabe75ad0cf49f`.
 - Plan status: implementation — **committed**; regression — **authored**; exact-HEAD Go Test — **pending**; Vet — **pending**; renderer comparison — **pending**; conformance acceptance — **not complete**.
 - CI for the test commit: checked exact commit; see returned workflow/status evidence. Missing runs are not treated as success.
-- Next: audit built-in input resolution through the dependency planner and ensure legitimate optional-input fallbacks do not rely on nil-success.
+- Next: audit built-in input resolution through the dependency planner and ensure legitimate optional-input fallbacks do not rely on nil-success.- Exact-HEAD CI observation for test commit `8aecc065463e58f3d4b779f82feabe75ad0cf49f`: Go workflow run **#18778** (`50745926776`) is **queued**; its test job (`156591581058`) is also **queued**. Combined commit status currently has no status entries. This is pending, not a pass.
