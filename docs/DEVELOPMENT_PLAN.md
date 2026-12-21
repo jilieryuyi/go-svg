@@ -422,3 +422,14 @@
 - 现有回归矩阵已再次核对：`use_test.go` 已覆盖 symbol 的 stylesheet CSS math、CSS specificity/custom properties、普通 SVG 引用尺寸、百分比/字体相对单位、geometry bounds 与 viewport clipping。当前没有发现需要重复添加同类测试的缺口。
 - 下一步保持测试集合集中在 `use_test.go`：等待 #19224 启动并读取 Test/Vet 日志；若新 CI 仍失败，按最新失败的首个可复现根因继续修复。DEV-019 的 Stitch 仿射 seam / raster-density 测试也已存在于 `filter_test.go`，但仍待执行验收。
 - 本增量完成：现有测试矩阵复核 100%；最新 CI 执行/结果 0%；DEV-023 总体验收仍 OPEN。
+
+### DEV-024：按 SVG 2 CR 修正 `use` 几何属性 CSS 适用范围
+
+- 状态：**生产代码与回归测试已提交；CI 待验证**
+- 规范依据：W3C SVG 2 CR 2026-10-06，§7.6–7.8 明确 `x`/`y` CSS 属性不适用于 `use`；`use` 虽有 width/height XML 属性，但不接受同名 CSS 属性。Document Structure 的 `use` 章节将 x/y/width/height 作为几何属性说明；这些属性不等于 CSS 属性适用范围。规范原文：https://www.w3.org/TR/2026/CR-SVG2-20261006/single-page.html
+- 纠正 DEV-023：此前把 `use` 加入 CSS width/height 适用元素范围的修复不符合该 CR，现已撤销。DEV-023 中“CSS width/height 应覆盖 use XML 属性”的根因判断和测试预期均标记为 **SUPERSEDED / INVALID**；本轮并未宣称该修复通过。
+- 生产代码：`engine.go` 的 `svgGeometryCSSPropertyApplies` 恢复仅对 rect/image/foreignObject 及外层 svg 应用 CSS width/height；x/y 同样不包含 use。XML 几何属性解析和 use 实例 viewport 路径保持不变。提交 `e55ed79b1fa21771ff45c3397aede719c0cea1e3`。
+- 测试修订：在现有 `use_test.go` 中重写 CSS specificity/custom property/math、负 CSS 尺寸、referenced SVG viewport、geometry bounds、nested/affine viewport 等用例，使其验证 CSS x/y/width/height 不改变 use XML 几何属性；同时保留 XML percentage、physical length、negative XML dimension、nested viewport 和 raster/bounds 对照。提交 `1dadf1157f2e5bc316c5b0a2714f07857059ba07`、`28cc3469b6c1157941bbc0215da611036a4408f7`。
+- 覆盖范围：本项仅修正 SVG 2 use CSS geometry applicability；不影响 SVG 1.1 的 XML 属性解析目标，也不表示 SVG 2 use 全条款完成。
+- 验收状态：代码修正 100%；测试预期修订 100%（需 CI 编译/运行确认）；focused/full `go test ./...` 0%；`go vet ./...` 0%；精确 HEAD CI 0%。不把 Pending/Cancelled 计为通过。
+- 下一步：先获取最新 HEAD 的 Actions 结果；若测试失败，按最新日志逐条复核剩余不符合 CR 的测试预期或真正的实现缺陷；随后回到 DEV-019 feTurbulence Stitch 和 SVG 1.1 静态条款主线。
