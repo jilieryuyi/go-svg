@@ -2312,3 +2312,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19197（SHA `878cab3d062d7f74eeab69875febc4e4177444bc`）仍为 pending，Jobs 数量为 0；目前没有当前卷积修复的 Test/Vet 执行证据。
 - DEV-008 已加入开发计划：将三个 feConvolveMatrix 专项测试文件合并到既有 `filter_test.go`，不改变断言、不删减用例、不新增文件。完成后由代码提交触发新 CI。
 - 验证状态：DEV-005/006/007 仍是源码与回归已提交、执行/CI 未验收；不提高 SVG 协议覆盖率。
+
+
+## 2026-12-22 — DEV-008 卷积测试集中整理已提交
+
+- 当前分支：`main`；本轮代码提交：`ccecca591a2ea425f7c79603a8afcbed66866226`。
+- 已将 `filter_convolve_alpha_test.go`、`filter_convolve_edge_test.go`、`filter_convolve_lattice_test.go` 的 24 个测试函数并入现有 `filter_test.go`，并删除三个独立文件。仅移动测试代码，不改变生产代码和断言。
+- 仓库树复核：三个 `filter_convolve_*.go` 文件均已不存在；`filter_test.go` 已包含合并后的测试。
+- 精确提交 Actions Run #19198（ID `50900451211`）已创建，状态 pending；尚未看到 jobs，不能标记 go test/vet 通过。
+- Run #19187 的 Test FAIL / Vet PASS 属于较早 SHA `9e3b18f`，包含 Background/Filter、嵌套 feImage/Pattern、ClipPath、Use/viewport 与几何等多个失败簇；仍需以新 HEAD 的运行结果判断，不能把旧失败直接归因于本次测试移动。
+- DEV-008：测试移动完成 100%；CI/格式/执行验证 0%，总体验收未完成。
