@@ -1064,3 +1064,12 @@
 - Run #19292（SHA 3d5a12b8，DEV-044）：pending，等待 runner。
 - 处理原则：CI 失败不停止开发；优先提取完整日志和 artifact，按模块归类，先修复当前工作流直接相关的 Filter/Background 失败，同时保留跨模块失败清单。禁止通过跳过测试、降低断言或篡改期望值制造绿色 CI。
 - DEV-044 已增量纳入：primitive 百分比区域在 objectBoundingBox 与 userSpaceOnUse 下的基准差异；待新 SHA CI 结果后更新完成状态。
+
+
+## 2026-12-22 — DEV-045：旋转 filterRes 下 Background 输入采样坐标
+
+- 目标：锁定 BackgroundImage 与 BackgroundAlpha 在显式 filterRes 下使用完整 filterToDevice 仿射映射的行为，覆盖旋转及非方形中间栅格。
+- 测试：在既有 background_test.go 新增 TestAffineFilterResBackgroundInputsFollowFilterToDevice。构造 90° 旋转 filterToDevice、8×4 filterRes 与 16×16 device surface，使用非均匀且 premultiplied 的像素输入，逐点验证 raster (x,y) 对应 device (11-y,2+x)，并分别验证 BackgroundImage 全通道与 BackgroundAlpha 通道。
+- 文件组织：复用 background_test.go，不新增测试文件。
+- 验收：新 SHA Actions 的测试和 Vet 结果；若失败按日志定位，不降低期望。此测试覆盖输入采样的矩阵映射，不等同于 nested SVG 背景捕获端到端问题已修复。
+- DEV-045：测试编写 100%；源码审查 100%；本地执行 0%；CI 执行 0%；nested SVG 端到端根因/修复 0%。
