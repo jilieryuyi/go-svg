@@ -64148,3 +64148,43 @@ func TestNewTurbulenceNoiseTableMatchesSVG11ReferenceGradients(t *testing.T) {
 		}
 	}
 }
+
+
+// TestSVGFilterResRasterFollowsAffineFilterCoordinateSystem guards the
+// SVG 1.1 requirement that filterRes axes remain parallel to the referencing
+// element's user-space axes, even when that coordinate system is sheared.
+func TestSVGFilterResRasterFollowsAffineFilterCoordinateSystem(t *testing.T) {
+	deviceBounds := image.Rect(0, 0, 8, 8)
+	filterToDevice := matrix{a: 0, b: 1, c: -1, d: 1, e: 5, f: 0}
+	geometry := svgFilterRasterGeometry{
+		filterToDevice: filterToDevice,
+		x: 0, y: 0, width: 4, height: 4,
+		valid: true,
+	}
+	context, err := newSVGFilterRasterExecutionContextWithGeometry(
+		deviceBounds, image.Rect(1, 0, 5, 8), 8, 8, geometry,
+	)
+	if err != nil {
+		t.Fatalf("create affine filterRes context: %v", err)
+	}
+
+	gotX, gotY := context.rasterSpace.rasterToUser.point(0.5, 0.5)
+	wantX, wantY := filterToDevice.point(0.25, 0.25)
+	if math.Abs(gotX-wantX) > 1e-12 || math.Abs(gotY-wantY) > 1e-12 {
+		t.Fatalf("first filterRes sample maps to device (%g,%g), want affine user-space sample (%g,%g)",
+			gotX, gotY, wantX, wantY)
+	}
+	rasterX, rasterY := context.rasterSpace.userToRaster.point(gotX, gotY)
+	if math.Abs(rasterX-0.5) > 1e-12 || math.Abs(rasterY-0.5) > 1e-12 {
+		t.Fatalf("affine filterRes round trip = (%g,%g), want (0.5,0.5)", rasterX, rasterY)
+	}
+
+	// Mapping a device rectangle through a rotated/sheared inverse requires
+	// all four corners. Two diagonal corners alone under-estimate this region.
+	gotRegion := context.rasterSpace.userRectToRaster(image.Rect(2, 4, 4, 6))
+	wantRegion := image.Rect(2, 2, 8, 6)
+	if gotRegion != wantRegion {
+		t.Fatalf("affine device subregion maps to raster %v, want conservative four-corner bounds %v",
+			gotRegion, wantRegion)
+	}
+}
