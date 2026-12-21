@@ -1429,7 +1429,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	if !hasRenderablePrimitive {
 		return nil
 	}
-	region,err:=svgFilterRegion(dst.Bounds(),n,filter,filterMatrix,ids,viewportWidth,viewportHeight,budget);if err!=nil{return err}
+	region, filterRegionClip, err := svgFilterRegionWithClip(dst.Bounds(), n, filter, filterMatrix, ids, viewportWidth, viewportHeight, budget)
+	if err != nil { return err }
 	if region.Empty() {
 		// Preserve strict validation for invisible filters: compressed image
 		// payloads in the primary tree must still decode even when no pixels
@@ -2438,6 +2439,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		clipInverse, clipInverseOK = newAffineInverse(clipTransform)
 	}
 	deviceClip := func(x, y float64) bool {
+		if filterRegionClip != nil && !filterRegionClip(x, y) {
+			return false
+		}
 		if nestedViewportClip {
 			if !clipInverseOK {
 				return false
@@ -2483,75 +2487,164 @@ func nestedSVGViewportContains(transform matrix, x, y, width, height, px, py flo
 	return ok && ux >= x && ux < x+width && uy >= y && uy < y+height
 }
 
-func svgFilterRegion(viewport image.Rectangle,n,filter *svgNode,m matrix,ids map[string]*svgNode,viewportWidth,viewportHeight float64,budgets ...*temporarySurfaceBudget)(image.Rectangle,error){
- var budget *temporarySurfaceBudget
- if len(budgets)>0 { budget=budgets[0] }
- if n == nil { return image.Rectangle{}, fmt.Errorf("SVG filter region requires a target node") }
- if filter == nil { return image.Rectangle{}, fmt.Errorf("SVG filter region requires a filter node") }
- effectiveFilter, inheritErr := resolveSVGFilterInheritance(filter, ids)
- if inheritErr != nil { return image.Rectangle{}, inheritErr }
- filter = effectiveFilter
- units, unitsErr := parseFilterEnumAttribute(filter, "filterUnits", "objectBoundingBox")
- if unitsErr != nil { return image.Rectangle{}, unitsErr }
- if units!="objectBoundingBox"&&units!="userSpaceOnUse"{return image.Rectangle{},fmt.Errorf("unsupported filterUnits %q",units)}
- // Validate explicit values before geometry can short-circuit an empty target.
- for _, key := range []string{"x","y","width","height"} {
-  raw:=trimSVGWhitespace(filter.attrs[key]);if raw==""{continue}
-  if strings.HasSuffix(raw,"%") { raw=trimSVGWhitespace(strings.TrimSuffix(raw,"%"));if raw=="" { return image.Rectangle{},fmt.Errorf("invalid SVG filter number %q",filter.attrs[key]) } }
-  if _,err:=parseFilterNumber(raw,0);err!=nil{return image.Rectangle{},err}
- }
- bounds,err:=nodeGeometryBounds(n,ids,make(map[string]bool),budget);if err!=nil{return image.Rectangle{},err}
- if !bounds.valid||bounds.maxX<=bounds.minX||bounds.maxY<=bounds.minY{return image.Rectangle{},nil}
- target:=identity()
- if n.name != "svg" { target,err=nodeTransform(n);if err!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,err)} }
- width,height:=bounds.maxX-bounds.minX,bounds.maxY-bounds.minY
- base,composeErr:=multiplyFiniteMatrices(m,target);if composeErr!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}
- if units=="objectBoundingBox"{base,composeErr=multiplyFiniteMatrices(base,matrix{a:width,d:height,e:bounds.minX,f:bounds.minY});if composeErr!=nil{return image.Rectangle{},fmt.Errorf("%w: %v",ErrUnsupportedTransform,composeErr)}}
- // Percentages in userSpaceOnUse are based on the active viewport's
- // viewBox extents. The viewBox transform accounts for its minimum values;
- // they must not be added to percentage-derived x/y coordinates.
- // objectBoundingBox percentages remain relative to the target geometry.
- percentWidth, percentHeight := width, height
- if units == "userSpaceOnUse" {
-  percentWidth, percentHeight = viewportWidth, viewportHeight
- }
- originX, originY := 0.0, 0.0
- if units == "userSpaceOnUse" && budget != nil { originX, originY = budget.viewportOriginX, budget.viewportOriginY }
- value := func(key string, fallback, axis float64) (float64, error) {
-  raw := trimSVGWhitespace(filter.attrs[key])
-  if raw == "" { return fallback, nil }
-  if strings.HasSuffix(raw, "%") {
-   v, err := parseFilterNumber(trimSVGWhitespace(strings.TrimSuffix(raw, "%")), 0)
-   if err != nil { return 0, err }
-   resolved := v / 100 * axis
-   if units == "userSpaceOnUse" && (key == "x" || key == "y") {
-    if key == "x" { resolved += originX } else { resolved += originY }
-   }
-   return resolved, nil
-  }
-  return parseFilterNumber(raw, 0)
- }
- // FilterUnits=objectBoundingBox expresses the default region in
- // normalized object-bounding-box coordinates. The base matrix below
- // applies the target width/height exactly once.
- xFallback, yFallback := -0.1, -0.1
- wFallback, hFallback := 1.2, 1.2
- if units == "userSpaceOnUse" {
-  xFallback, yFallback = originX-0.1*viewportWidth, originY-0.1*viewportHeight
-  wFallback, hFallback = 1.2*viewportWidth, 1.2*viewportHeight
- }
- x, err := value("x", xFallback, percentWidth)
- if err != nil { return image.Rectangle{}, err }
- y, err := value("y", yFallback, percentHeight)
- if err != nil { return image.Rectangle{}, err }
- w, err := value("width", wFallback, percentWidth)
- if err != nil { return image.Rectangle{}, err }
- h, err := value("height", hFallback, percentHeight)
- if err != nil { return image.Rectangle{}, err }
- if w<=0||h<=0{return image.Rectangle{},nil}
- b,valid:=transformedFilterBounds(base,x,y,w,h);if !valid{return image.Rectangle{},fmt.Errorf("non-finite SVG filter region")};minX:=math.Max(float64(viewport.Min.X),b.minX);minY:=math.Max(float64(viewport.Min.Y),b.minY);maxX:=math.Min(float64(viewport.Max.X),b.maxX);maxY:=math.Min(float64(viewport.Max.Y),b.maxY)
- if maxX<=minX||maxY<=minY{return image.Rectangle{},nil};return image.Rect(int(math.Floor(minX)),int(math.Floor(minY)),int(math.Ceil(maxX)),int(math.Ceil(maxY))).Intersect(viewport),nil
+func svgFilterRegion(viewport image.Rectangle, n, filter *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budgets ...*temporarySurfaceBudget) (image.Rectangle, error) {
+	region, _, err := svgFilterRegionWithClip(viewport, n, filter, m, ids, viewportWidth, viewportHeight, budgets...)
+	return region, err
 }
+
+// svgFilterRegionWithClip returns both the conservative integer allocation
+// bounds and the exact transformed filter-region predicate. The integer
+// rectangle is appropriate for surface allocation, but it must not be used
+// as the final paint clip: floor/ceil expansion otherwise lets edge pixels
+// outside a fractional filter region receive partially sampled output.
+func svgFilterRegionWithClip(viewport image.Rectangle, n, filter *svgNode, m matrix, ids map[string]*svgNode, viewportWidth, viewportHeight float64, budgets ...*temporarySurfaceBudget) (image.Rectangle, func(float64, float64) bool, error) {
+	var budget *temporarySurfaceBudget
+	if len(budgets) > 0 {
+		budget = budgets[0]
+	}
+	if n == nil {
+		return image.Rectangle{}, nil, fmt.Errorf("SVG filter region requires a target node")
+	}
+	if filter == nil {
+		return image.Rectangle{}, nil, fmt.Errorf("SVG filter region requires a filter node")
+	}
+	effectiveFilter, err := resolveSVGFilterInheritance(filter, ids)
+	if err != nil {
+		return image.Rectangle{}, nil, err
+	}
+	filter = effectiveFilter
+	units, err := parseFilterEnumAttribute(filter, "filterUnits", "objectBoundingBox")
+	if err != nil {
+		return image.Rectangle{}, nil, err
+	}
+	if units != "objectBoundingBox" && units != "userSpaceOnUse" {
+		return image.Rectangle{}, nil, fmt.Errorf("unsupported filterUnits %q", units)
+	}
+	// Validate explicit values before geometry can short-circuit an empty target.
+	for _, key := range []string{"x", "y", "width", "height"} {
+		raw := trimSVGWhitespace(filter.attrs[key])
+		if raw == "" {
+			continue
+		}
+		if strings.HasSuffix(raw, "%") {
+			raw = trimSVGWhitespace(strings.TrimSuffix(raw, "%"))
+			if raw == "" {
+				return image.Rectangle{}, nil, fmt.Errorf("invalid SVG filter number %q", filter.attrs[key])
+			}
+		}
+		if _, err := parseFilterNumber(raw, 0); err != nil {
+			return image.Rectangle{}, nil, err
+		}
+	}
+	bounds, err := nodeGeometryBounds(n, ids, make(map[string]bool), budget)
+	if err != nil {
+		return image.Rectangle{}, nil, err
+	}
+	if !bounds.valid || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY {
+		return image.Rectangle{}, nil, nil
+	}
+	target := identity()
+	if n.name != "svg" {
+		target, err = nodeTransform(n)
+		if err != nil {
+			return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
+	}
+	width, height := bounds.maxX-bounds.minX, bounds.maxY-bounds.minY
+	base, err := multiplyFiniteMatrices(m, target)
+	if err != nil {
+		return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+	}
+	if units == "objectBoundingBox" {
+		base, err = multiplyFiniteMatrices(base, matrix{a: width, d: height, e: bounds.minX, f: bounds.minY})
+		if err != nil {
+			return image.Rectangle{}, nil, fmt.Errorf("%w: %v", ErrUnsupportedTransform, err)
+		}
+	}
+	// Percentages in userSpaceOnUse are based on the active viewport's
+	// viewBox extents. The viewBox transform accounts for its minimum values;
+	// they must not be added to percentage-derived x/y coordinates.
+	percentWidth, percentHeight := width, height
+	if units == "userSpaceOnUse" {
+		percentWidth, percentHeight = viewportWidth, viewportHeight
+	}
+	originX, originY := 0.0, 0.0
+	if units == "userSpaceOnUse" && budget != nil {
+		originX, originY = budget.viewportOriginX, budget.viewportOriginY
+	}
+	value := func(key string, fallback, axis float64) (float64, error) {
+		raw := trimSVGWhitespace(filter.attrs[key])
+		if raw == "" {
+			return fallback, nil
+		}
+		if strings.HasSuffix(raw, "%") {
+			v, err := parseFilterNumber(trimSVGWhitespace(strings.TrimSuffix(raw, "%")), 0)
+			if err != nil {
+				return 0, err
+			}
+			resolved := v / 100 * axis
+			if units == "userSpaceOnUse" && (key == "x" || key == "y") {
+				if key == "x" {
+					resolved += originX
+				} else {
+					resolved += originY
+				}
+			}
+			return resolved, nil
+		}
+		return parseFilterNumber(raw, 0)
+	}
+	// FilterUnits=objectBoundingBox expresses the default region in
+	// normalized object-bounding-box coordinates. The base matrix below
+	// applies the target width/height exactly once.
+	xFallback, yFallback := -0.1, -0.1
+	wFallback, hFallback := 1.2, 1.2
+	if units == "userSpaceOnUse" {
+		xFallback, yFallback = originX-0.1*viewportWidth, originY-0.1*viewportHeight
+		wFallback, hFallback = 1.2*viewportWidth, 1.2*viewportHeight
+	}
+	x, err := value("x", xFallback, percentWidth)
+	if err != nil {
+		return image.Rectangle{}, nil, err
+	}
+	y, err := value("y", yFallback, percentHeight)
+	if err != nil {
+		return image.Rectangle{}, nil, err
+	}
+	w, err := value("width", wFallback, percentWidth)
+	if err != nil {
+		return image.Rectangle{}, nil, err
+	}
+	h, err := value("height", hFallback, percentHeight)
+	if err != nil {
+		return image.Rectangle{}, nil, err
+	}
+	if w <= 0 || h <= 0 {
+		return image.Rectangle{}, nil, nil
+	}
+	deviceBounds, valid := transformedFilterBounds(base, x, y, w, h)
+	if !valid {
+		return image.Rectangle{}, nil, fmt.Errorf("non-finite SVG filter region")
+	}
+	minX := math.Max(float64(viewport.Min.X), deviceBounds.minX)
+	minY := math.Max(float64(viewport.Min.Y), deviceBounds.minY)
+	maxX := math.Min(float64(viewport.Max.X), deviceBounds.maxX)
+	maxY := math.Min(float64(viewport.Max.Y), deviceBounds.maxY)
+	if maxX <= minX || maxY <= minY {
+		return image.Rectangle{}, nil, nil
+	}
+	region := image.Rect(int(math.Floor(minX)), int(math.Floor(minY)), int(math.Ceil(maxX)), int(math.Ceil(maxY))).Intersect(viewport)
+	inverse, invertible := newAffineInverse(base)
+	clip := func(px, py float64) bool {
+		if !invertible {
+			return false
+		}
+		ux, uy, ok := inverse.point(base, px, py)
+		return ok && ux >= x && ux < x+w && uy >= y && uy < y+h
+	}
+	return region, clip, nil
+}
+
 func transformedFilterBounds(base matrix, x, y, width, height float64) (floatBounds, bool) {
 	var bounds floatBounds
 	right, bottom := x+width, y+height
