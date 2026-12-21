@@ -1450,3 +1450,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The staged checks preserve strict pixel-budget cleanup and immutable-backdrop assertions. No new test file and no expected-value relaxation.
 - Commit `3269a8f6d8897d7450befa64e143648a0d2b4752`; exact-head CI not yet discovered. Run #19025 remains in progress for the preceding commit at last poll.
 - Acceptance remains blocked until CI identifies the first failing stage and production behavior is corrected. Overall SVG coverage remains unquantified.
+
+
+## L2620 — Static review of staged BackgroundImage regression (2026-12-22)
+
+- Reviewed the current dependency planner, primary primitive closure, SourceGraphic requirement, input lookup, and Porter-Duff `in` compositor against the staged three-step fixture. The graph is connected (primitive 3 → primitive 2 → primitive 1), and both built-in Background inputs should be identified as primary dependencies. This review does not establish runtime correctness.
+- CI #19025 remains `in_progress` without an update since 2026-12-21 16:01:50Z; #19026 remains `pending` without jobs. Exact-head test validation is blocked by runner state, not accepted.
+- No speculative production change. Keep BackgroundImage/Alpha, nested feImage/Pattern, transformed filterRes, and rollback defects open until reproducible focused evidence and completed exact-head CI are available.
