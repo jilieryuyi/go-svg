@@ -711,7 +711,7 @@ func TestUseXLinkHrefFallbackWithAlternatePrefix(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	got := color.RGBAModel.Convert(img.At(1, 4)).(color.RGBA)
+	got := color.RGBAModel.Convert(img.At(1, 1)).(color.RGBA)
 	if want := (color.RGBA{B: 255, A: 255}); got != want {
 		t.Fatalf("rendered pixel = %#v, want %#v", got, want)
 	}
