@@ -2839,12 +2839,10 @@ func TestSVGFilterDropShadowRejectsInvalidParameters(t *testing.T) {
 	cases := []string{
 		`<feDropShadow dx="NaN"/>`,
 		`<feDropShadow stdDeviation="-1"/>`,
-		`<feDropShadow flood-opacity="1.5"/>`,
 		`<feDropShadow dx=""/>`,
 		`<feDropShadow dy=" "/>`,
 		`<feOffset dx=""/>`,
 		`<feOffset dy=" "/>`,
-		`<feDropShadow flood-color="not-a-color"/>`,
 	}
 	for _, primitive := range cases {
 		t.Run(primitive, func(t *testing.T) {
@@ -2852,7 +2850,23 @@ func TestSVGFilterDropShadowRejectsInvalidParameters(t *testing.T) {
 			opts := DefaultOptions()
 			opts.Width, opts.Height = 8, 8
 			if _, err := Render(src, opts); err == nil {
-				t.Fatal("invalid feDropShadow parameters should fail")
+				t.Fatal("invalid feDropShadow geometry parameters should fail")
+			}
+		})
+	}
+}
+
+func TestSVGFilterDropShadowFloodPropertiesUseCSSFallback(t *testing.T) {
+	primitives := []string{
+		`<feDropShadow flood-opacity="1.5"/>`,
+		`<feDropShadow flood-color="not-a-color"/>`,
+		`<feDropShadow style="flood-color:not-a-color; flood-opacity:Inf"/>`,
+	}
+	for _, primitive := range primitives {
+		t.Run(primitive, func(t *testing.T) {
+			src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><defs><filter id="f">` + primitive + `</filter></defs><rect width="4" height="4" fill="red" filter="url(#f)"/></svg>`)
+			if _, err := Render(src, Options{Width: 8, Height: 8}); err != nil {
+				t.Fatalf("invalid CSS flood property must fall back instead of invalidating feDropShadow: %v", err)
 			}
 		})
 	}
