@@ -17743,13 +17743,27 @@ func TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop(t *testing.T)
 			if err != nil {
 				t.Fatalf("materialize BackgroundAlpha raster: %v", err)
 			}
-			defer releaseAlpha()
+			alphaReleased := false
+			releaseAlphaOnce := func() {
+				if !alphaReleased {
+					releaseAlpha()
+					alphaReleased = true
+				}
+			}
+			t.Cleanup(releaseAlphaOnce)
 
 			restored, releaseRestored, err := budget.allocate(deviceBounds)
 			if err != nil {
 				t.Fatalf("allocate restored device surface: %v", err)
 			}
-			defer releaseRestored()
+			restoredReleased := false
+			releaseRestoredOnce := func() {
+				if !restoredReleased {
+					releaseRestored()
+					restoredReleased = true
+				}
+			}
+			t.Cleanup(releaseRestoredOnce)
 			if err := resampleFilterSurfaceToDevice(restored, alpha, context.rasterSpace); err != nil {
 				t.Fatalf("restore BackgroundAlpha to device space: %v", err)
 			}
@@ -17760,6 +17774,8 @@ func TestBackgroundAlphaFilterResRoundTripPreservesUniformBackdrop(t *testing.T)
 			if got := restored.RGBAAt(2, 1).A; got != 0 {
 				t.Errorf("BackgroundAlpha outside filter region = %d, want transparent", got)
 			}
+			releaseRestoredOnce()
+			releaseAlphaOnce()
 			if budget.usedPixels != 0 {
 				t.Errorf("temporary pixel budget after releases = %d, want 0", budget.usedPixels)
 			}
