@@ -44,3 +44,32 @@ func TestFilterColorSpaceConversionPreservesAlphaAndTransparentRGB(t *testing.T)
 		}
 	}
 }
+
+func TestFilterColorSpaceConversionSupportsInPlaceBuffers(t *testing.T) {
+	bounds := image.Rect(-2, 3, 2, 4)
+	src := image.NewRGBA(bounds)
+	for x := bounds.Min.X; x < bounds.Max.X; x++ {
+		i := src.PixOffset(x, 3)
+		src.Pix[i], src.Pix[i+1], src.Pix[i+2], src.Pix[i+3] = uint8(40+x*20), uint8(20+x*10), uint8(10+x*5), uint8(96+x*32)
+	}
+
+	for _, toLinear := range []bool{true, false} {
+		want := image.NewRGBA(bounds)
+		convertFilterSurfaceColorSpace(want, src, toLinear)
+
+		inPlace := image.NewRGBA(bounds)
+		copy(inPlace.Pix, src.Pix)
+		convertFilterSurfaceColorSpace(inPlace, inPlace, toLinear)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				wi, gi := want.PixOffset(x, y), inPlace.PixOffset(x, y)
+				for channel := 0; channel < 4; channel++ {
+					if inPlace.Pix[gi+channel] != want.Pix[wi+channel] {
+						t.Errorf("in-place conversion toLinear=%t pixel (%d,%d) channel %d = %d, want %d",
+							toLinear, x, y, channel, inPlace.Pix[gi+channel], want.Pix[wi+channel])
+					}
+				}
+			}
+		}
+	}
+}
