@@ -17622,3 +17622,37 @@ func TestFilterBackgroundImageFilterResUsesBackdropSnapshot(t *testing.T) {
 		})
 	}
 }
+
+
+// L2581: BackgroundAlpha must be derived from the same active backdrop
+// snapshot when the filter executes in a separate filterRes raster.
+func TestFilterBackgroundAlphaFilterResUsesBackdropSnapshot(t *testing.T) {
+	for _, tc := range []struct {
+		name, filterRes string
+	}{
+		{name: "device-raster"},
+		{name: "filterRes-raster", filterRes: ` filterRes="8 8"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svg := `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4">
+				<defs><filter id="f"` + tc.filterRes + `>
+					<feComposite in="SourceGraphic" in2="BackgroundAlpha" operator="in"/>
+				</filter></defs>
+				<g enable-background="new">
+					<rect width="4" height="4" fill="red" opacity="0.5"/>
+					<rect x="1" y="1" width="2" height="2" fill="blue" filter="url(#f)"/>
+				</g>
+			</svg>`
+			dst := image.NewRGBA(image.Rect(0, 0, 4, 4))
+			if _, _, err := renderDocument(strings.NewReader(svg), dst); err != nil {
+				t.Fatalf("render BackgroundAlpha with %s: %v", tc.name, err)
+			}
+			if got, want := dst.RGBAAt(0, 0).A, uint8(128); got != want {
+				t.Fatalf("backdrop alpha outside filtered target = %d, want %d", got, want)
+			}
+			if got, want := dst.RGBAAt(1, 1).A, uint8(192); got != want {
+				t.Fatalf("BackgroundAlpha composite output alpha = %d, want %d", got, want)
+			}
+		})
+	}
+}
