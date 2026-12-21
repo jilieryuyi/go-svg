@@ -2100,3 +2100,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Reverted the speculative clamp, restoring `background_filter_inputs.go` to its pre-L2839 implementation. No SVG rendering fix is claimed from L2839.
 - Run #19037 is 223 commits behind the current main HEAD and must not be used as evidence about the current tree. Run #19112 is the first run associated with the prior main head, but was observed queued; the new revert commit requires its own exact-head run.
 - **Validation:** no local Go tests executed. Continue with the previously documented affine filterRes trace: device-space region capture, raster mapping, inverse clipping, and final device reconstruction. Do not change the interpolation kernel until the coordinate contract and normative edge semantics are established.
+
+
+## L2841 — Reapply BackgroundAlpha edge parity after current-source comparison (2026-12-22)
+
+- Rechecked the exact current implementations rather than relying on an older investigation note. `resampleFilterSurfaceToRaster` clamps filterRes samples to the outer device-surface edge before bilinear interpolation; `makeBackgroundAlphaRasterSurface` did not. The two paths therefore had different current edge policies.
+- Restored the same outer-device-bounds clamp in the alpha-only sampler. The clamp does not alter transparent pixels inside the captured backdrop or extend across an enable-background region boundary.
+- The grouped regression tests already exist in `background_test.go`: `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges` and `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes`. No new test file was created.
+- This supersedes the provisional withdrawal recorded in L2840: the earlier rollback was based on a stale coordinate-audit note that predated the current generic-resampler clamp. L2840's historical CI-distance warning remains valid; Run #19037 is not current-head validation.
+- **Validation:** not locally executed. Exact-head Actions must pass Test and Vet before this behavior is accepted. Nested feImage/Pattern scope and cache failures remain separate.

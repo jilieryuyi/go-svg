@@ -1683,10 +1683,10 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Next: continue the P3 Filter Effects matrix with any uncovered normative primitive/attribute behavior, then P5/P6 clause gaps. Keep module tests grouped in existing files. After the workflow change, inspect the newest `main` run and triage Test and Vet independently; a failed CI run is a repair signal, not a reason to stop independent work.
 
 
-## Execution checkpoint — BackgroundAlpha filterRes edge parity (2026-12-22; hypothesis withdrawn)
+## Execution checkpoint — BackgroundAlpha filterRes edge parity (2026-12-22; source re-audit)
 
-- Run #19037 (SHA `f3cb7add692cd7917f72346d589d493b90339ca5`) showed affine nested-SVG BackgroundAlpha/BackgroundImage filterRes failures. It is historical evidence only; current main is 223 commits ahead of that SHA and includes extensive intervening fixes and test-fixture corrections.
-- The initial theory that the alpha-only sampler's out-of-bounds edge extension differed from the BackgroundImage resampler was not supported by the subsequent coordinate audit. Both paths use the same pixel-center mapping, bilinear weights, transparent out-of-bounds contribution, and quantization. The committed clamp in `makeBackgroundAlphaRasterSurface` was therefore speculative and is withdrawn.
-- The clamp was reverted in commit `48d39ed4b17540b69cc215c3c32804d67a7b8297`; do not treat the prior change as a fix or count it as conformance evidence.
-- Current investigation remains the shared device-space backdrop snapshot clipped at device pixel centers, then sampled into filterRes. The affine transform composition and inverse-mapped filter-region clip require an end-to-end trace before any further implementation change.
-- Nested feImage/Pattern snapshot ownership and transparent-gap failures are independent open work. Exact-head CI remains the acceptance gate.
+- Run #19037 (SHA `f3cb7add692cd7917f72346d589d493b90339ca5`) is historical evidence only; current main has 223 commits after that SHA and includes many intervening source/test changes.
+- Re-opened the current source side-by-side. `resampleFilterSurfaceToRaster` clamps each filterRes sample to the nearest outer device pixel before bilinear interpolation. `makeBackgroundAlphaRasterSurface`, however, still used transparent extension for samples in the half-pixel footprint outside the device surface. The earlier claim that the two current paths had identical edge handling was stale relative to the current implementation.
+- Restored the clamp in the alpha-only sampler so BackgroundAlpha follows the same outer-device-boundary policy as BackgroundImage. The clamp does not cross transparent pixels *inside* the backdrop, including transparent pixels outside the explicit enable-background region.
+- Existing grouped tests `TestBackgroundAlphaFilterResMatchesBackgroundImageAcrossAffineRegionEdges` and `TestCapturedAffineBackgroundAlphaMatchesImageAtFilterRes` directly compare the two paths. No new test file was added.
+- **Status:** source change committed; exact-head Test/Vet and focused regression execution pending. This is not an accepted SVG 1.1 clause yet. Nested feImage/Pattern snapshot ownership remains independent open work.

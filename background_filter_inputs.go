@@ -155,11 +155,16 @@ func makeBackgroundAlphaRasterSurface(context svgFilterSurfaceContext, budget *t
 			}
 			sx, sy := ux-0.5, uy-0.5
 			bounds := backdrop.Bounds()
-			if math.IsNaN(sx) || math.IsNaN(sy) || math.IsInf(sx, 0) || math.IsInf(sy, 0) ||
-				sx < float64(bounds.Min.X)-1 || sx >= float64(bounds.Max.X) ||
-				sy < float64(bounds.Min.Y)-1 || sy >= float64(bounds.Max.Y) {
+			if bounds.Empty() || math.IsNaN(sx) || math.IsNaN(sy) || math.IsInf(sx, 0) || math.IsInf(sy, 0) {
 				continue
 			}
+			// Keep BackgroundAlpha's edge sampling identical to
+			// resampleFilterSurfaceToRaster, which clamps the filterRes sample
+				// center to the nearest outer device pixel before bilinear sampling.
+			// This clamp applies only to the allocated device-surface boundary;
+			// transparent pixels inside the captured backdrop remain transparent.
+			sx = math.Max(float64(bounds.Min.X), math.Min(float64(bounds.Max.X-1), sx))
+			sy = math.Max(float64(bounds.Min.Y), math.Min(float64(bounds.Max.Y-1), sy))
 			x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
 			fx, fy := sx-float64(x0), sy-float64(y0)
 			alpha := 0.0

@@ -16906,10 +16906,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - **Status: implemented-unverified; not counted as accepted conformance.** Global protocol coverage remains unquantified until the ledger denominator and exact-head evidence are audited.
 
 
-### BackgroundAlpha filterRes edge sampling parity — 2026-12-22 (hypothesis withdrawn)
+### BackgroundAlpha filterRes edge sampling parity — 2026-12-22 (current-source correction)
 
-- Historical Run #19037 on SHA `f3cb7add692cd7917f72346d589d493b90339ca5` showed affine nested-SVG BackgroundAlpha/BackgroundImage filterRes failures. It predates 223 commits on current main.
-- The initial claim that BackgroundAlpha and BackgroundImage used different outer-edge sampling policies was incorrect. The coordinate audit found matching pixel-center mapping, bilinear weights, transparent out-of-bounds contribution, and quantization.
-- The speculative clamp in `makeBackgroundAlphaRasterSurface` was reverted; it is not conformance evidence and no fix is claimed.
-- Remaining hypothesis: both inputs sample a device-space snapshot already clipped at device pixel centers, and affine region-edge attenuation may arise from the interaction between that capture, filterRes mapping, and inverse-mapped filter-region clipping. This requires a focused coordinate trace and normative validation before implementation.
-- Nested feImage/Pattern snapshot isolation remains a separate open area.
+- Historical Run #19037 on SHA `f3cb7add692cd7917f72346d589d493b90339ca5` predates 223 commits on current main and is not exact-head validation.
+- Current-source comparison found a real policy mismatch: `resampleFilterSurfaceToRaster` clamps filterRes samples to the nearest outer device pixel, while `makeBackgroundAlphaRasterSurface` previously blended with transparent out-of-bounds pixels in the half-pixel edge footprint.
+- Restored the matching clamp in the alpha-only sampler. Transparent pixels inside the captured backdrop remain unchanged. The existing grouped parity regressions cover both direct and captured-scope paths.
+- The earlier speculative-fix withdrawal was superseded after this direct source comparison; exact-head Test/Vet remain pending and no clause is marked accepted.
+- Nested feImage/Pattern snapshot isolation remains separate open work.
