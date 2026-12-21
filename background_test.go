@@ -2845,10 +2845,11 @@ func TestComposedAffineNestedSVGFilterReadsBothBackgroundInputsFromSameRegion(t 
 	// This point is inside the nested viewport but outside the explicit
 	// background region. The filtered element must not consume either
 	// background input there, leaving the earlier half-alpha red sibling.
-	for _, point := range [][2]int{{3, 1}, {4, 3}} {
-		if got, want := dst.RGBAAt(point[0], point[1]), (color.RGBA{R: 128, A: 128}); got != want {
-			t.Errorf("pixel outside transformed region (%d,%d) = %#v, want %#v", point[0], point[1], got, want)
-		}
+	// (3,1) maps to the inclusive x=0 edge of the user-space region
+	// under matrix(0 1 -1 1 5 0), so it is an inside sample, not an
+	// outside-region assertion. (4,3) maps beyond the exclusive x=2 edge.
+	if got, want := dst.RGBAAt(4, 3), (color.RGBA{R: 128, A: 128}); got != want {
+		t.Errorf("pixel outside transformed region (4,3) = %#v, want %#v", got, want)
 	}
 }
 
@@ -5556,6 +5557,7 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 	// complete two-primitive dependency chain: truncating the consumer would
 	// leave the named first result disconnected, so it would no longer execute.
 	backdrop.SetRGBA(0, 0, color.RGBA{G: 255, A: 255})
+	backdropBeforeRetry := append([]byte(nil), backdrop.Pix...)
 	budget.usedPixels = baseline - 4 // make room for the second primitive on retry
 	if err := applySVGFilter(dst, target, inheritedSVGStyleForNode(target), identity(), nil, nil, ids, useStack, make(map[string]bool), budget, "retry-filter"); err != nil {
 		t.Fatalf("retry after changing backdrop: %v", err)
@@ -5567,7 +5569,7 @@ func TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure(t *test
 		t.Fatalf("temporary pixels after successful retry = %d, want retained baseline %d", budget.usedPixels, baseline-4)
 	}
 	budget.usedPixels = baseline
-	if !bytes.Equal(backdrop.Pix, backdropPixels) || budget.background != background {
+	if !bytes.Equal(backdrop.Pix, backdropBeforeRetry) || budget.background != background {
 		t.Fatal("successful BackgroundImage retry mutated the caller backdrop or replaced its background context")
 	}
 	if len(budget.filterStack) != 0 || len(useStack) != 0 {
