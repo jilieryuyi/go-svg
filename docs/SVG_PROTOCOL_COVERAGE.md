@@ -16299,3 +16299,10 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 - Open normative question: retaining the original parent pointer does not itself prove correct selector ancestry or structural pseudo-class sibling semantics for referenced Symbol content. Source-tree and instantiated viewport/instance-tree relationships must be evaluated separately against the applicable SVG/CSS specifications.
 - Next evidence: grouped tests in existing `filter_test.go` for descendant/child combinators at the Symbol boundary, sibling/type-position matching within the referenced subtree, namespace-qualified selectors, and cascade interaction with presentation attributes. Include both positive and negative controls.
 - Status: source inspection only; no executed Test/Vet result and no independent-renderer comparison. This increment contributes no accepted protocol coverage.
+
+
+## 2026-12-21 — L2534 Symbol ancestor/sibling selector regression inventory
+
+- Added grouped pixel-level tests in existing `filter_test.go` for `g > symbol`, descendant matching, `:nth-of-type(2)`, `:last-of-type`, and negative ancestor/position controls on a referenced feImage Symbol.
+- The fixture asserts that visible and hidden overflow produce distinct pixels before evaluating selector controls, avoiding a vacuous pass.
+- Evidence status: authored only. Exact-head Go Test/Vet execution and independent renderer comparison have not been observed. This does not close the Symbol selector clause or advance accepted protocol coverage.
