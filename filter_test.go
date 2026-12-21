@@ -57612,3 +57612,78 @@ func TestSVGFilterFeImageSymbolNamespaceAndPositionalSelectors(t *testing.T) {
 		})
 	}
 }
+
+
+// Referenced Symbol CSS matching uses the source element's tree relationships.
+// The feImage viewport clone must not lose ancestor or sibling selector context.
+func TestSVGFilterFeImageSymbolAncestorAndSiblingSelectorContext(t *testing.T) {
+	render := func(style, overflow string) *image.RGBA {
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="12" viewBox="0 0 14 12">
+			<style>` + style + `</style>
+			<defs>
+				<g id="host">
+					<symbol id="preceding" viewBox="0 0 2 1"><rect width="2" height="1"/></symbol>
+					<symbol id="source" viewBox="0 0 2 1" overflow="` + overflow + `">
+						<rect x="-1" y="0" width="4" height="1" fill="#ff0000"/>
+					</symbol>
+				</g>
+				<filter id="f" filterUnits="userSpaceOnUse" x="0" y="0" width="14" height="12">
+					<feImage href="#source" x="3" y="3" width="6" height="4"/>
+				</filter>
+			</defs>
+			<rect width="14" height="12" fill="#0000ff" filter="url(#f)"/>
+		</svg>`
+		img, err := Render([]byte(source), Options{Width: 14, Height: 12})
+		if err != nil {
+			t.Fatalf("Render(style=%q overflow=%q): %v", style, overflow, err)
+		}
+		return img
+	}
+	assertPixelsEqual := func(name string, got, want *image.RGBA) {
+		t.Helper()
+		for y := 0; y < 12; y++ {
+			for x := 0; x < 14; x++ {
+				g := color.NRGBAModel.Convert(got.At(x, y)).(color.NRGBA)
+				w := color.NRGBAModel.Convert(want.At(x, y)).(color.NRGBA)
+				if g != w {
+					t.Fatalf("%s pixel (%d,%d) = %#v, want %#v", name, x, y, g, w)
+				}
+			}
+		}
+	}
+
+	visible := render("", "visible")
+	hidden := render("", "hidden")
+	if reflect.DeepEqual(visible.Pix, hidden.Pix) {
+		t.Fatal("fixture is not discriminating: visible and hidden Symbol overflow rendered identically")
+	}
+
+	positiveSelectors := []struct {
+		name  string
+		style string
+	}{
+		{name: "direct-ancestor", style: `g#host > symbol#source { overflow: visible; }`},
+		{name: "ancestor-descendant", style: `g#host symbol#source { overflow: visible; }`},
+		{name: "second-of-type", style: `g#host > symbol:nth-of-type(2) { overflow: visible; }`},
+		{name: "last-of-type", style: `g#host > symbol:last-of-type { overflow: visible; }`},
+	}
+	for _, tc := range positiveSelectors {
+		t.Run(tc.name, func(t *testing.T) {
+			assertPixelsEqual(tc.name, render(tc.style, "hidden"), visible)
+		})
+	}
+
+	negativeSelectors := []struct {
+		name  string
+		style string
+	}{
+		{name: "wrong-ancestor", style: `svg > symbol#source { overflow: visible; }`},
+		{name: "first-of-type", style: `g#host > symbol:first-of-type { overflow: visible; }`},
+		{name: "wrong-sibling-index", style: `g#host > symbol:nth-of-type(1) { overflow: visible; }`},
+	}
+	for _, tc := range negativeSelectors {
+		t.Run(tc.name, func(t *testing.T) {
+			assertPixelsEqual(tc.name, render(tc.style, "hidden"), hidden)
+		})
+	}
+}
