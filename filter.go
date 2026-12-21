@@ -2144,9 +2144,9 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			cfg.useSampleTransform = true
 			if cfg.stitch {
 				var exactTile bool
-				// Omitted primitive-subregion components inherit the input subregion,
-				// not the filter-clipped output region. Keep the pre-clipping input
-				// bounds so Stitch frequency quantization uses the declared period.
+				// feTurbulence has no input nodes, so omitted primitive-subregion
+				// components default to the complete filter region. Keep its exact
+				// pre-raster float bounds for Stitch frequency quantization.
 				inheritedTile, tileErr := svgFilterTurbulencePrimitiveFloatTileBounds(cfg.sampleTransform, defaultPrimitiveFloatRegion)
 				if tileErr != nil { return tileErr }
 				cfg.primitiveTile, exactTile, transformErr = svgFilterTurbulenceExplicitPrimitiveTile(
