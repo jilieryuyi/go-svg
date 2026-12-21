@@ -301,3 +301,12 @@
 - 测试提交：`696ed9576bbb0c26048cb763144eaa70848a37cf`。
 - 状态：测试编写 100%；精确 HEAD 的 Go Test 0%、Vet 0%、独立渲染器对照 0%；协议验收未完成。后续查到精确 SHA 对应 Run #18742（ID `50711864290`），状态 queued，Test job 尚未执行，不能视为通过。
 - 下一步：获取该 SHA 的实际 CI 执行证据；继续验证 userSpaceOnUse 非零视口原点下百分比坐标、负向/非均匀变换的裁剪与取整，并对照 SVG Filter Effects 规范及独立实现。
+
+## L2544 — userSpaceOnUse 百分比与非零视口原点（2026-12-21）
+
+- 在既有 `filter_test.go` 增加 `TestSVGFilterUserSpacePercentagesWithNonZeroViewportOrigin`，用三组场景覆盖 x/y 百分比原点偏移、width/height 仅按视口尺寸解析、显式用户坐标不受原点重复偏移，以及视口边界裁剪。
+- 测试使用现有 `temporarySurfaceBudget` 提供活动视口原点，保持同模块测试集中，不新增文件、不改生产代码。
+- 初始期望值经手工检查修正：全视口高度延伸到视口外时应裁剪至 viewport.Max.Y。
+- 测试提交：`5126ab9f272d79f623a801d647a12b9e28a743a9`；边界期望修正提交：`c83964f9c9f35a0a8533834da62fe424558be95e`。
+- 状态：测试编写 100%；精确 HEAD Go Test/Vet/独立渲染器对照均待验证；协议验收未完成。本轮精确 SHA workflow 查询暂未返回运行记录。
+- 下一步：跟进本提交 CI；随后覆盖负向及非均匀变换下的 primitive region 裁剪、边界取整与空区域行为。
