@@ -2367,3 +2367,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 此项为健壮性修复，不计入 SVG 协议覆盖率提升。
 - CI 复核：#19201（测试提交 SHA `95f415f`）已 cancelled 且 0 jobs；#19200（SHA `b672275`）仍 queued。当前修复提交尚未取得可见的精确 SHA workflow 结果。
 - 尚未执行本地 gofmt、focused tests、`go test ./...` 或 `go vet ./...`；不能标记验证通过。
+
+
+## 2026-12-22 — DEV-013 kernelMatrix 数量/版本矩阵
+
+- 代码提交：`64bc0e9df0b0183d025975bc99da3c34ecbf519c`，仅修改既有 `filter_test.go`。
+- 新增 SVG 1.1 短列表/超量列表拒绝测试；SVG 2 两种数量不匹配 pass-through 测试。
+- 附加检查：SVG 2 数量不匹配时仍必须校验 targetX 和 edgeMode，非法值不能因 pass-through 而被忽略。
+- 未改生产代码、未新增测试文件。测试代码已提交；尚无本地或 CI 执行结果。
+- CI 现状以精确代码 SHA 查询为准；pending/queued/cancelled 均不作为测试通过证据。
