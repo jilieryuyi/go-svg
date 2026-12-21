@@ -1843,6 +1843,8 @@ func TestSVGFilterTurbulenceModesAndDefaults(t *testing.T) {
 		`<feTurbulence/>`,
 		`<feTurbulence type="turbulence" baseFrequency="0.1" numOctaves="2"/>`,
 		`<feTurbulence type="fractalNoise" baseFrequency="0.1 0.2" numOctaves="4" seed="9"/>`,
+		`<feTurbulence numOctaves="9"/>`,
+		`<feTurbulence numOctaves="999999999999999999999999999999"/>`,
 	} {
 		src:=[]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><defs><filter id="f">`+primitive+`</filter></defs><rect width="12" height="12" fill="white" filter="url(#f)"/></svg>`)
 		opts:=DefaultOptions();opts.Width,opts.Height=12,12
@@ -1856,7 +1858,7 @@ func TestSVGFilterTurbulenceRejectsInvalidParameters(t *testing.T) {
 		`<feTurbulence baseFrequency="-1"/>`,
 		`<feTurbulence baseFrequency="0.1 0.2 0.3"/>`,
 		`<feTurbulence numOctaves="0"/>`,
-		`<feTurbulence numOctaves="9"/>`,
+		`<feTurbulence numOctaves="0"/>`,
 		`<feTurbulence seed="NaN"/>`,
 		`<feTurbulence stitchTiles="invalid"/>`,
 		`<feTurbulence baseFrequency=""/>`,
