@@ -1347,3 +1347,11 @@
 - Production commit: `2127879a56bcb9d658c70e6ea132837d435695e9`; grouped tests commit: `636eebab4268c484d76ec7fd2434d2cd7ef5a7ca`.
 - Increment status: source + regression authoring 100%; exact-head Go Test/Vet execution 0% (not yet returned); reference-renderer comparison pending. No SVG protocol coverage credit is awarded yet.
 - Historical CI #15837 (SHA `1d19c90`) failed Test and Vet because that older commit referenced the obsolete module path. The current main source already uses the correct module import; the historical failure is recorded separately and must not be conflated with the new code. Exact current-head CI result is not yet available.
+
+
+## 2026-12-21 — L2525 feImage default alignment and XML whitespace
+
+- `drawFilterRaster` now splits preserveAspectRatio tokens only on the four XML whitespace characters. NBSP no longer silently acts as a token separator.
+- Added grouped tests for omitted/empty default (`xMidYMid meet`), XML whitespace, and transactional rejection of NBSP. Corrected test escape literals before recording the final test commit.
+- Commits: `d7155e5` implementation, `0d33d3f` initial tests, `5b6c9f5` corrected test literals.
+- Status: source/test authoring 100%; exact-head Test/Vet 0% (no run returned); independent reference comparison pending. No SVG protocol acceptance is claimed.
