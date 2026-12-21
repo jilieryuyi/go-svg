@@ -62023,3 +62023,50 @@ func TestSVGFilterTurbulencePrimitiveTileBoundsRejectsInvalidInput(t *testing.T)
 		})
 	}
 }
+
+
+func TestRenderTurbulenceStitchUsesFractionalAffinePrimitiveTileBounds(t *testing.T) {
+	transforms := []struct {
+		name string
+		rasterToPrimitive matrix
+	}{
+		{name: "fractional translation and anisotropic scale", rasterToPrimitive: matrix{a: 0.625, d: 0.75, e: -3.25, f: 1.125}},
+		{name: "rotation and shear", rasterToPrimitive: matrix{a: 0.5, b: 0.25, c: -0.25, d: 0.75, e: 3.5, f: -2.25}},
+		{name: "reflection", rasterToPrimitive: matrix{a: -0.8, d: 1.1, e: 7.25, f: -4.5}},
+	}
+	for _, tt := range transforms {
+		t.Run(tt.name, func(t *testing.T) {
+			bounds := image.Rect(0, 0, 16, 12)
+			tile, err := svgFilterTurbulencePrimitiveTileBounds(tt.rasterToPrimitive, bounds)
+			if err != nil {
+				t.Fatalf("svgFilterTurbulencePrimitiveTileBounds() error = %v", err)
+			}
+			cfg := turbulenceConfig{
+				frequencyX: 0.13, frequencyY: 0.09,
+				octaves: 4, seed: 41, fractal: true, stitch: true,
+				primitiveTile: tile, hasPrimitiveTile: true,
+				sampleTransform: tt.rasterToPrimitive, useSampleTransform: true,
+			}
+			if !turbulenceStitchParametersFit(cfg) {
+				t.Fatalf("fractional affine tile failed stitch parameter validation: %+v", tile)
+			}
+			img := image.NewRGBA(bounds)
+			renderTurbulence(img, cfg)
+			if img.Bounds() != bounds {
+				t.Fatalf("render bounds = %v, want %v", img.Bounds(), bounds)
+			}
+			nonTransparent := false
+			for y := bounds.Min.Y; y < bounds.Max.Y && !nonTransparent; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					if img.RGBAAt(x, y).A != 0 {
+						nonTransparent = true
+						break
+					}
+				}
+			}
+			if !nonTransparent {
+				t.Fatal("affine stitch render produced no samples")
+			}
+		})
+	}
+}
