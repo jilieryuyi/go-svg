@@ -17129,3 +17129,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Primitive input dependency selection uses the float resolver; outward rounding is performed at the raster clipping boundary. Declared regions outside the raster remain unclipped for feTile period semantics.
 - The primitive-region calculator still supplies integer declared regions. This checkpoint does not complete fractional filterRes propagation to the primitive geometry or Stitch tile period, and does not raise the protocol coverage percentage.
 - Exact-head CI and independent renderer validation remain pending.
+
+
+## Execution checkpoint — primitive float geometry calculation (2026-12-22)
+
+- Primitive geometry is now calculated and clipped in float space; omitted coordinates and dimensions inherit the float input subregion after affine inverse mapping.
+- Both clipped raster allocation bounds and unclipped declared float geometry are derived from the same float calculation. The latter is retained in Invocation and named results without integer round-tripping.
+- feTurbulence Stitch period/phase has not yet been converted to consume this exact float metadata. End-to-end protocol validation remains pending; no coverage percentage is increased at this checkpoint.

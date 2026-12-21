@@ -3699,3 +3699,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - **Precision limitation:** the existing primitive-region calculator still returns integer declared regions, so the float state currently receives integer-derived values. The next step is to retain float geometry inside primitive-region calculation and pass it directly into commit/Stitch.
 - Exact-head Actions run #50893559908 is Pending with no result yet. Earlier run #50893449039 was Cancelled. No local test execution or pass result is claimed.
 - **Progress:** float dependency resolver 100%; invocation state + execution-loop resolver wiring 100%; primitive geometry float return 0%; Stitch direct float period 0%; exact-head Test/Vet pending; independent renderer 0%.
+
+
+## L2880 — primitive region calculation retained in float space (2026-12-22)
+
+- Commit: `9beb27e0b3182e15c6d34caa4d08210f0963754e`.
+- Added float counterpart of primitive region mode, including affine inverse mapping of omitted input defaults, percentage resolution, objectBoundingBox/userSpaceOnUse handling, transformed four-corner bounds, and float clipping.
+- Filter execution now obtains both clipped raster bounds and the unclipped float declared region from the float calculator. The declared float result is committed directly rather than reconstructed from an integer rectangle.
+- Added two tests in existing `filter_test.go` for fractional explicit geometry and fractional inherited input defaults.
+- Remaining: pass exact float tile period/phase through feTurbulence Stitch; add end-to-end tests under filterRes and transformed primitiveUnits; wait for exact-head Actions. No local Go tests are claimed.
+- **Progress:** float dependency resolver 100%; invocation float state 100%; primitive float region calculation and execution wiring 100%; Stitch float period 0%; end-to-end filterRes tests 0%; independent renderer 0%.

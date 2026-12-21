@@ -2305,3 +2305,13 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Added grouped tests for float CURRENT/named publication, outward raster rounding, and preservation of declared bounds outside the raster.
 - **Scope qualification:** current primitive-region calculation still produces the declared geometry as an integer rectangle before publication. Therefore this wires float state through invocation and input dependency resolution, but fractional geometry has not yet been sourced from the primitive-region calculation itself. That is the next implementation step; no end-to-end precision fix or protocol coverage increase is claimed.
 - **Status:** invocation float state and resolver wiring 100%; float primitive declared-region calculation 0%; direct Stitch float tile geometry 0%; exact-head CI pending.
+
+
+## L2582 — float primitive-region geometry calculation (2026-12-22)
+
+- Added `svgFilterPrimitiveFloatRegionMode`, a float-space counterpart to the integer compatibility path. It validates units and explicit values, resolves omitted x/y/width/height from the float input subregion through the inverse affine transform, resolves percentages, transforms all four geometry corners, and clips in float space.
+- Added raster-space wrappers for clipped and unclipped primitive regions. The filter execution loop now uses these float functions directly; only the final pixel region is converted outward to an integer raster rectangle.
+- The exact unclipped float declared region is committed to the Invocation and named-result map, so fractional geometry can survive across primitive dependencies and into downstream feTile input metadata.
+- Added two focused cases in the existing `filter_test.go`: fractional explicit geometry and fractional input defaults with only one explicit coordinate.
+- **Remaining:** feTurbulence Stitch still consumes integer period/region information in its renderer path. The primitive float geometry stage is implemented, but full Stitch float period propagation and end-to-end rendered filterRes verification remain open.
+- **Status:** primitive float region calculation 100%; float execution-loop wiring 100%; direct Stitch float period 0%; exact-head CI pending; protocol coverage percentage unchanged pending broad conformance validation.
