@@ -1789,3 +1789,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The test validates stitch lattice safety before rendering and checks that each affine case produces a non-empty raster result.
 - The region source remains the integer raster primitive subregion; exact pre-rasterization bounds for inherited/omitted components are still open and explicitly not marked complete.
 - **Status:** integration test committed; CI validation pending.
+
+
+## Execution checkpoint — mixed explicit/inherited feTurbulence tile components (2026-12-22)
+
+- Changed `svgFilterTurbulenceExplicitPrimitiveTile` to accept an optional inherited floating-point tile. Each explicit x/y/width/height component is parsed independently; only omitted components inherit the corresponding floating-point origin or extent.
+- Updated Stitch setup to compute inherited primitive-space bounds from the raster subregion once, then merge explicit numeric/percentage components. This avoids discarding explicitly supplied fractional values merely because another component is omitted.
+- Added grouped tests for fractional explicit origins, percentage lengths, objectBoundingBox percentages, and invalid inherited bounds. Existing no-fallback behavior remains unchanged for callers/tests that expect unresolved omitted components.
+- **Limitation:** inherited geometry still originates from the currently available raster subregion. Exact pre-rasterization geometry propagation through upstream primitives remains open.
+- **Status:** implementation and tests committed; CI validation pending.
