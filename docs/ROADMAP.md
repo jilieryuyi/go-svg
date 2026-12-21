@@ -1033,3 +1033,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Source audit found a concrete inconsistency: `activeBackgroundFrame` treats the nearest `enable-background:new` as a hard boundary when unavailable, while `seedCurrentBackgroundScope` skipped an uninitialized intermediate `new` frame and searched farther ancestors. Changed seeding to stop at the nearest ancestor `new` frame, inheriting its canvas only when that frame is available and initialized. Added grouped table-driven regressions for unavailable and available-but-uninitialized nearest scopes in `background_test.go`.
 - Corrected the stale chained-background blend failure diagnostic to describe the actual alpha-aware pixel.
 - Source/test commits: `d4359acf` (scope boundary fix), `8e79c374` (regression), `a03e5084` (diagnostic). Exact-HEAD validation is queued as run `50763808174`; acceptance remains open until its test and vet results are retrieved.
+
+
+## 2026-12-21 — Filter primitive required-input validation
+
+- Reviewed the failed `filter_test.go` cluster from CI #18817. It exposed a real preflight gap: `feBlend`, `feComposite`, and `feDisplacementMap` were allowed to omit required `in2`; dependency planning silently treated blank secondary input as SourceGraphic. Added explicit `in2` presence validation in `applySVGFilter` before execution, including for empty filter regions.
+- Corrected the empty-region test case that labelled `feBlend mode="overlay"` unsupported: `overlay` is a supported blend mode, so the case now uses an invalid token. Added a missing-`in2` feComposite case alongside existing blend/displacement cases.
+- Commits: `8592bfc4` (runtime validation), `09d59113` (grouped tests). Exact-HEAD CI run `50764357103` is queued. The previous background-scope validation run `50763808174` is also still queued; neither has a result yet.
+- Note: pure dependency/region helper tests that intentionally model omitted in2 remain helper-level tests; runtime validation now enforces required primitive attributes.
