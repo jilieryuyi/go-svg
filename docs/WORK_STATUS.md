@@ -2302,3 +2302,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Resolve omitted x/y/width/height using exact input-subregion metadata.
 - [ ] Add affine/filterRes full-render pixel reference comparisons.
 - [ ] Obtain completed CI Test/Vet results for current main.
+
+
+## 2026-12-22 — CI 证据与卷积测试组织增量
+
+- 当前工作分支：`main`。本轮基线 HEAD：`8fe98d197ccd6459ab5766f96f28a5b216907feb`。
+- 最新实现提交 `878cab3d062d7f74eeab69875febc4e4177444bc` 修复普通 raster 卷积预算拒绝时未释放输出 surface 的问题；随后 `8fe98d1` 仅补充计划/状态文档。
+- Run #19187（SHA `9e3b18fa5b81c3916cdb43fc0d59633459af9c9e`）Test FAIL、Vet PASS。日志显示大量失败集中于 Background/Filter、嵌套 feImage/Pattern、ClipPath、Use/viewport 与几何等模块；该 SHA 早于当前卷积预算修复，不能作为当前 HEAD 的失败结论，也不能据此认定卷积改动已通过。
+- Run #19197（SHA `878cab3d062d7f74eeab69875febc4e4177444bc`）仍为 pending，Jobs 数量为 0；目前没有当前卷积修复的 Test/Vet 执行证据。
+- DEV-008 已加入开发计划：将三个 feConvolveMatrix 专项测试文件合并到既有 `filter_test.go`，不改变断言、不删减用例、不新增文件。完成后由代码提交触发新 CI。
+- 验证状态：DEV-005/006/007 仍是源码与回归已提交、执行/CI 未验收；不提高 SVG 协议覆盖率。
