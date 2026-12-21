@@ -1086,3 +1086,11 @@ Last updated: 2026-12-21
 - Plan status: implementation/test authoring — **complete**; exact-HEAD Go Test — **pending**; Vet — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
 - CI note: the latest commit-specific workflow lookup returned no run records, so this is not evidence of a pass or failure. Recheck the exact HEAD's Actions status and inspect logs if a run appears. CI availability/failure does not pause the next development item.
 - Next: validate the exact HEAD, then continue the declared-region lifecycle matrix (CURRENT, duplicate names, SourceGraphic initialization/release, empty and clipped regions) before broadening the Filter Effects conformance audit.
+
+## L2562 — Empty declared feTile region publication regression (2026-12-21)
+
+- Added `TestSVGFilterRasterInvocationPreservesEmptyDeclaredTileRegion` in the existing `filter_test.go` group. It verifies an empty named primitive subregion remains present and empty through invocation metadata, remains empty at the `feTile` input adapter, and publishes transparent-black pixels even when the allocated surface was initially filled.
+- Final test edit commit: `69ac5bc8d194c3bd548b1ffc3c7e494ca43fed64`.
+- Plan status: test authoring — **complete**; exact-HEAD Go Test — **pending**; Vet — **pending**; independent renderer comparison — **pending**; conformance acceptance — **not complete**.
+- CI: no commit-specific workflow run or status check has yet been returned for the current sequence. This is unavailable evidence, not a pass. Recheck Actions and diagnose any actual failures when the run becomes visible.
+- Next: validate this exact HEAD, then proceed with declared-region lifecycle edge cases and the wider SVG 1.1 Filter Effects audit. Do not pause feature work solely because CI is queued or unavailable.
