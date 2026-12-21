@@ -939,3 +939,21 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 | P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
 | P7 independent renderer/normative validation | Not started for this increment | 0% |
 
+## L2606 — Pin filter backdrop before SourceGraphic traversal (2026-12-21)
+
+- P1/P2 implementation: when the primary filter dependency graph consumes `BackgroundImage` or `BackgroundAlpha`, `applySVGFilter` now creates an invocation-local background snapshot before rendering the filter's `SourceGraphic`. This prevents nested SVG/Pattern/Mask/feImage traversal during SourceGraphic construction from changing the backdrop later primitives observe.
+- Scope is restricted to background dependencies reachable from the final primary primitive tree; disconnected filter branches do not trigger the snapshot allocation. Snapshot creation remains charged to the existing temporary-surface budget and is restored on every return path.
+- Production commit: `30d7f927af53f44b81a4b08e633413f1a2912be5`. Exact-HEAD CI has not yet been observed; local execution is unavailable in this environment because GitHub network access is unavailable. Do not mark this fix validated until CI runs.
+- Next: inspect exact-HEAD CI; verify caller backdrop immutability, nested feImage dual-input isolation, retry/cache cleanup and allocation-budget behavior. If the extra snapshot exposes budget regressions, correct ownership/lifetime rather than bypassing budget accounting.
+
+### L2606 plan status
+| Item | Status | Progress |
+|---|---|---:|
+| P0 exact-HEAD CI | New production commit awaiting observed workflow run | 80% |
+| P1 Background input ownership/retry | Added pre-SourceGraphic snapshot for reachable backdrop consumers; retry/publication issues remain | 48% |
+| P2 feImage/Pattern backdrop isolation | New invocation pin targets nested traversal mutation; transparent gaps/cache retry still require CI proof | 28% |
+| P3 Filter primitive regions/filterRes/feTile | Existing region and mask composition failures remain | 48% |
+| P4 nested SVG affine viewport | Viewport capture and transformed-region failures remain | 20% |
+| P5 Mask/ClipPath/Use | Independent failure cluster remains | 20% |
+| P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
+| P7 independent renderer/normative validation | Not started for this increment | 0% |
