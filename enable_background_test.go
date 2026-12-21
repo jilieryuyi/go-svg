@@ -803,19 +803,28 @@ func TestAccumulateBackgroundSurfaceSharesNearestNewOwner(t *testing.T) {
 	}
 }
 
-func TestInvalidNewBackgroundDoesNotAllocateSurface(t *testing.T) {
+func TestInvalidNewBackgroundOwnsChildCanvasWithoutExposingInput(t *testing.T) {
 	budget := &temporarySurfaceBudget{}
 	restore := budget.pushBackgroundScope(enableBackground{
 		mode: enableBackgroundNew,
 		region: enableBackgroundRegion{width: 0, height: 5},
 		hasRegion: true, regionValid: true,
 	})
-	defer restore()
 	if err := budget.ensureBackgroundSurface(image.Rect(0, 0, 4, 4)); err != nil {
 		t.Fatal(err)
 	}
-	if budget.background.surface != nil || budget.usedPixels != 0 {
-		t.Fatalf("invalid new region allocated surface: surface=%v used=%d", budget.background.surface, budget.usedPixels)
+	if budget.background.available {
+		t.Fatal("zero-width new region unexpectedly exposes a Background input")
+	}
+	if budget.background.surface == nil || budget.background.surface.Bounds() != image.Rect(0, 0, 4, 4) {
+		t.Fatalf("unavailable new scope child canvas = %v, want destination-sized surface", budget.background.surface)
+	}
+	if budget.usedPixels != 16 {
+		t.Fatalf("child canvas reservation = %d, want 16", budget.usedPixels)
+	}
+	restore()
+	if budget.usedPixels != 0 {
+		t.Fatalf("invalid new scope leaked child canvas reservation: %d", budget.usedPixels)
 	}
 }
 
