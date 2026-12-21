@@ -1641,3 +1641,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `5098d92`; test stays in `background_test.go`.
 - The parity test has not yet run on exact HEAD. Prior CI runs were queued/cancelled during rapid pushes and are not passing evidence. Overall SVG protocol coverage remains without a percentage.
 - **Next:** inspect the exact-head run, then isolate composed-affine backdrop scope capture if the two materialization paths agree.
+
+
+## 2026-12-21 — Rotated/sheared BackgroundAlpha region test added
+
+- Added `TestBackgroundRegionPreservesRotatedHalfOpenPixelCenters` in `background_test.go`. It tests a rotation/shear transform, exact device AABB, inverse-mapped half-open pixel centers, and AABB false positives.
+- Commit: `378845c`; no production changes. Latest test run must be matched to this exact SHA before claiming pass.
+- BackgroundAlpha affine integration, raster interpolation, and full SVG protocol coverage remain open. Coverage percentage remains unreported until the normative feature denominator is established.
+- **Next:** inspect latest exact-head CI; use failures to isolate geometry versus sampling/compositing.
