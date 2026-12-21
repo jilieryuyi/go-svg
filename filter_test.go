@@ -14458,7 +14458,7 @@ func TestParseConvolveMatrixKernelResourceAndNumericBoundaries(t *testing.T) {
 		{name: "square kernel beyond former cap", order: "10", kernel: strings.Repeat("1 ", 99) + "1"},
 		{name: "non-square kernel beyond former cap", order: "12 9", kernel: strings.Repeat("0 ", 107) + "1"},
 		{name: "dimension cannot convert to int", order: "1e300", kernel: "1", wantErr: true},
-		{name: "dimension product overflows int", order: "1000000000 1000000000", kernel: "1", wantErr: true},
+		{name: "dimension product overflows int", order: "4000000000 4000000000", kernel: "1", wantErr: true},
 		{name: "finite kernel coefficient above former cap", order: "1", kernel: "16.0001"},
 		{name: "negative finite kernel coefficient above former cap", order: "1", kernel: "-16.0001"},
 		{name: "finite kernel coefficient far beyond former cap", order: "1", kernel: "1e300"},
