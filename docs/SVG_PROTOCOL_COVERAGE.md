@@ -16191,3 +16191,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added an end-to-end render fixture to the existing filter test group. It checks BackgroundAlpha as a primitive input under a non-identity `filterRes` raster against an equivalent half-alpha height-map render.
 - Status: regression authored, execution pending. This adds test inventory only; no SVG 1.1 conformance item is marked complete until runtime and reference-renderer checks pass.
+
+
+## 2026-12-21 — Nested Pattern backdrop isolation test inventory (L2517)
+
+- Added a render-level regression for nested Pattern content whose child filter reads both BackgroundImage and BackgroundAlpha while the caller's Lighting primitive reads the caller backdrop. Both diffuse and specular Lighting variants are covered in `filter_test.go`.
+- Test execution and independent renderer comparison remain pending. This is test inventory only; no conformance requirement is marked complete.
