@@ -1230,3 +1230,10 @@ Last updated: 2026-12-21
 - #18795 and #18796: Test failed, Vet passed. #18796 is the resource-root guard run; inspect its individual resource test result.
 - #18797: in progress for commit 0cee7a56, which removes the redundant no-filterRes SourceGraphic scratch allocation. Budget/retry tests remain unverified pending this run.
 - Pattern/feImage compositing, nested ClipPath/use viewport, and URI resolution remain open.
+
+
+## L2581 — Resource-root regression check (2026-12-21)
+
+- #18796 failure log has no failure entry for TestUseResourceTargetsDoNotContributeGeometryOrPaint or TestSymbolIsNotPaintedOutsideUse; targeted resource-root regressions appear resolved on 3c662f09.
+- Overall Test job still failed for other cases; this is not a full CI pass.
+- 0cee7a56 allocation optimization awaits #18797.
