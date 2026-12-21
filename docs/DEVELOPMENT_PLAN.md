@@ -660,3 +660,15 @@
 - 测试提交：`57881ede3aca3e4d729c9fd2aefa410aa50506d3`。
 - 对应 Run #19258（ID `50916488830`），检查时 Pending、Jobs 尚未返回；Focused/full tests、Vet 均无 CI 通过证据。
 - Run #19257（旧测试 SHA `ce60c81`）已被新测试提交触发取消。当前以 #19258 精确测试 SHA 为验收入口。
+
+
+## 2026-12-22 增量检查点：XML 词法扫描与 feTurbulence CI 状态复核
+
+- 当前工作分支：`main`。本轮开始时远程 HEAD 为 `3e7694d2d3248e0197e6070d3a3c0044538bf700`；最近一次包含生产/测试变更的 SHA 为 `57881ede3aca3e4d729c9fd2aefa410aa50506d3`。
+- 复核 `engine.go` 的 `xmlNumericReferenceReader`：当前扫描器已区分普通文本、标签属性、注释、CDATA、处理指令，并通过有界终止符缓冲处理跨 Read 分块；UTF-8/UTF-16 分块测试覆盖双/单引号属性、元素文本、预定义实体、字面大于号、CDATA/PI/注释中的引用样式文本及非法数字引用。
+- 复核 `xml_test.go`：DEV-026 至 DEV-028 的回归均集中在既有 XML 测试文件，没有新增碎片化测试文件。当前未发现足以在未运行测试的情况下安全修改生产解析器的确定性新缺陷；因此本检查点不做猜测性代码改动，也不增加协议覆盖率。
+- feTurbulence DEV-030 当前代码已按 SVG 1.1 §15.24 参考算法修正梯度初始化的随机数消费步进，并刷新 seed=1/seed=17 的梯度、lattice、noise 与像素黄金值。该变更属于规范一致性修复，仍需精确 SHA 的 Go 执行结果确认。
+- 精确测试 SHA `57881ede3aca3e4d729c9fd2aefa410aa50506d3` 对应 Actions Run #19258（ID `50916488830`）：复查时为 Pending，Jobs 为空；没有 Test/Vet 执行结果。连续 push 导致的 Cancelled runs 不计为验证。当前远程 HEAD 的后续提交仅更新 Markdown，工作流配置的 `paths-ignore: '**/*.md'` 不会为这些文档提交触发新的测试 run。
+- 验收状态：XML 词法扫描源码审查 100%；现有测试设计审查 100%；Go focused/full test、Vet、exact-code-SHA CI 均未获得通过证据；feTurbulence 参考黄金执行验收仍为 0%；SVG 协议覆盖率不变。
+- 下一步执行顺序：继续从 `docs/SVG_PROTOCOL_COVERAGE.md` 与 `docs/SVG11_STATIC_CLAUSE_LEDGER.md` 选择未验收的规范条款；优先检查 XML/文档结构与 Filter Effects 的规范边界，实施前先定位具体源码路径和缺失断言；同模块测试继续追加到现有测试文件。同步跟踪 #19258 的 jobs/logs，若出现失败按最早根因修复，不等待 CI 队列才开展下一条款。
+- 本检查点仅更新计划状态，不宣称测试已运行或通过，不将 Pending/Cancelled 记为成功。
