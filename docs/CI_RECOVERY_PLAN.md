@@ -261,3 +261,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - **Next execution order:** (1) poll #19011/#19012 and capture Test/Vet evidence; (2) if a run completes, classify only failures from its exact SHA and repair demonstrated defects in the existing module test files; (3) while queued, continue the normative SVG 1.1/SVG 2 inventory by mapping each uncovered clause to parser/runtime/rendering behavior and positive/negative tests; (4) prioritize remaining independent Filter Effects, Pattern, ClipPath/Mask, and nested viewport gaps based on the ledger, not speculative test additions.
 - **Status:** CI-0 complete; CI-1 full-suite green baseline still open (0% accepted); CI-3 Background/filterRes remains open; CI-5 exact-head Test/Vet pending; CI-6 normative clause audit ongoing. Overall SVG protocol coverage remains **unquantified** until the normative denominator is fixed and acceptance evidence exists. Do not claim 100%.
 - Keep same-module tests consolidated in `background_test.go`, `filter_test.go`, `filter_chain_region_test.go`, `pattern_test.go`, `clip_test.go`, and the existing viewport/Use groups. Do not create one-test files.
+
+## 2026-12-21 — Follow-up poll: Run #19011 actively executing
+
+- Re-polled exact filter-region test commit `54ca25828a1bad3f5c4861143eca9c80dad7577b`: Run #19011 (ID `50824412301`) has acquired a runner. Checkout and Go setup completed successfully; the `Test` step is actively running; `Vet` and diagnostics upload have not started. This is **in progress**, not a pass or failure.
+- Run #19012 (ID `50825477606`) for workflow change `8755ec38830c1ddb53c79ab0f9b7d607ae30b574` remains pending with no jobs.
+- Attempted to retrieve the live job log, but GitHub has not published a downloadable log artifact while the job is running. Do not infer test status from the unavailable log.
+- Continue development without altering test expectations. Next source-review queue remains the Filter Effects gap matrix, then Pattern/ClipPath and nested viewport gaps. Any new code slice must have grouped focused tests, exact-head Actions evidence, and normative edition-specific review before acceptance.
+- Status: Test step executing; Vet not started; no new clause accepted; total SVG protocol coverage remains unquantified.
