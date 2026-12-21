@@ -1859,3 +1859,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added a direct parser regression asserting zero octaves are accepted and preserved as `cfg.octaves == 0`.
 - Commit: `a68200b123e872a0fc2e0ad1f25cfa82ac4313c3`. Kept all turbulence cases grouped in `filter_test.go`.
 - Validation: prior offset-safety CI run `50773040390` was cancelled by concurrency; it did not report a test failure or pass. Exact-head CI for this correction is pending.
+
+
+## 2026-12-21 — feTurbulence StitchTiles nonzero-origin periodicity
+
+- Audited the stitch setup and octave recurrence against the W3C reference: tile origin contributes to wrap thresholds, first-octave periods are rounded integer cycle counts, and higher octaves double widths/heights while updating wrap with `2*wrap - PerlinN`.
+- Added `TestRenderTurbulenceStitchRepeatsAtNonzeroTileOrigin` to existing `filter_test.go`. Cases cover nonzero tile origin, fractional positive/negative offsets, one and four octaves, and equality across horizontal/vertical tile periods and boundary samples.
+- No production code change; implementation matched the reference recurrence in this audit. Commit: `64a80ad6c4345469edab128b3b45f42bf54137c6`.
+- Validation: exact-source CI pending; no local Go test pass claimed. This closes only a focused periodicity regression slice.
