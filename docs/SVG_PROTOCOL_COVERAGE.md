@@ -17041,3 +17041,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Added a public-render metamorphic regression for a sheared target in the existing `filter_test.go`. The fixture compares corresponding primitive-space noise samples with an untransformed reference at integer-aligned device coordinates.
 - Together with the scale regression, this tests both diagonal and cross-axis affine sample mapping through the real filter pipeline.
 - **Status:** test authored and committed as `3b624b88ee1bcb7acb178da2237eeccb4662de92`; exact-head CI, Vet, and independent renderer evidence remain pending. Rotation/reflection, non-identity filterRes density, and inherited omitted-region geometry remain open. No global coverage percentage is advanced.
+
+## Execution checkpoint — omitted feTurbulence Stitch region inherits input before output clipping (2026-12-22)
+
+- Corrected the source of inherited primitive tile bounds: use the pre-clipping input subregion rather than the already filter-clipped primitive output region.
+- Added a public `Render` regression with a non-origin filter output clip and compared omitted `feTurbulence` region attributes against an explicit full input-subregion tile.
+- This addresses the all-components-omitted case only. Partially omitted components, percentages mixed with omitted components, objectBoundingBox transforms, and rotated/sheared input geometry still need dedicated coverage.
+- **Status:** implementation and regression committed; latest code-head Actions Run #19159 is pending. No passing validation or global coverage percentage is claimed.
