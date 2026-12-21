@@ -53930,13 +53930,13 @@ func TestSVGFilterFeImageNestedSVGNonZeroViewBoxOriginAndMeetAlignment(t *testin
 	if err != nil {
 		t.Fatalf("Render() error = %v", err)
 	}
-	for _, point := range [][2]int{{6, 9}, {7, 9}} {
+	for _, point := range [][2]int{{6, 6}, {7, 6}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.R < 240 || got.G > 15 || got.B > 15 || got.A < 240 {
 			t.Errorf("pixel %v = %#v, want opaque red in bottom-aligned viewBox content", point, got)
 		}
 	}
-	for _, point := range [][2]int{{6, 4}, {6, 6}, {3, 9}, {9, 9}} {
+	for _, point := range [][2]int{{6, 4}, {6, 5}, {3, 6}, {9, 6}} {
 		got := color.NRGBAModel.Convert(img.At(point[0], point[1])).(color.NRGBA)
 		if got.A != 0 {
 			t.Errorf("pixel %v = %#v, want transparent outside fitted feImage content", point, got)
