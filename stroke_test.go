@@ -304,6 +304,7 @@ func TestSplitDashRunsRejectsNonFiniteInputs(t *testing.T) {
 	}{
 		{name: "nan offset", points: []pathPoint{{0, 0}, {10, 0}}, pattern: []float64{2, 2}, offset: math.NaN()},
 		{name: "infinite offset", points: []pathPoint{{0, 0}, {10, 0}}, pattern: []float64{2, 2}, offset: math.Inf(1)},
+		{name: "negative infinite offset", points: []pathPoint{{0, 0}, {10, 0}}, pattern: []float64{2, 2}, offset: math.Inf(-1)},
 		{name: "nan pattern", points: []pathPoint{{0, 0}, {10, 0}}, pattern: []float64{2, math.NaN()}, offset: 0},
 		{name: "negative pattern", points: []pathPoint{{0, 0}, {10, 0}}, pattern: []float64{2, -1}, offset: 0},
 		{name: "non finite point", points: []pathPoint{{0, 0}, {math.Inf(1), 0}}, pattern: []float64{2, 2}, offset: 0},
