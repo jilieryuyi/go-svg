@@ -1753,3 +1753,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Refined the investigation: the filterRes raster uses the outward-rounded integer filter region for allocation/resampling, while exact transformed filter-region membership is applied later by `deviceClip` during device-space compositing. This is intentional two-stage behavior; do not move the exact clip to the allocation stage without evidence.
 - BackgroundImage-first and BackgroundAlpha-only access still take different materialization paths; the combined case may derive alpha from the resampled image. The existing grouped BackgroundAlpha filterRes tests, invocation parity tests, and fractional/rotated final-output filter tests cover relevant stages but remain unverified until CI runs.
 - Run #19011 remains `pending` / `queued` with no steps or logs. Keep it as the validation target; avoid a new source commit that cancels it. No source or conformance completion claim in this checkpoint.
+
+
+## L2591 — CI cancellation regression corrected
+
+- `.github/workflows/go.yml` had drifted back to `cancel-in-progress: true`, contradicting the documented requirement to preserve active validation. Changed it to `false`, keeping test/vet commands and manual dispatch unchanged. Pending runs may still be superseded by GitHub's concurrency semantics, but an already-running job is no longer cancelled by a later push.
+- Commit `8755ec38830c1ddb53c79ab0f9b7d607ae30b574`; run #19012 targets this exact SHA. Runs #19011 and #19012 remain pending with no execution result yet. No Go test/vet pass or SVG conformance acceptance is claimed.
