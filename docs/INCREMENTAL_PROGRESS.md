@@ -2589,3 +2589,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Commit: `378845c674680cff9a7b2e1411654f6e1c0942ae`. No production code changed and no new test file created.
 - **Status:** source committed; exact-head CI pending. This validates region-membership geometry independently, not the end-to-end BackgroundAlpha compositing discrepancy.
 - **Next:** inspect CI for this exact commit; then use the rotated fixture and nested SVG fixture together to isolate region transform setup from raster input and final composite.
+
+
+## L2607 — Verify rotated-region clipping at background accumulation boundary (2026-12-21)
+
+- Added `TestBackgroundAccumulationClipsRotatedRegionWithoutAABBLeak` to the existing `background_test.go`. It feeds a fully opaque child layer through the production `accumulateBackgroundSurface` path under the same rotation/shear region and asserts only inverse-mapped in-region pixel centers enter the Background surface.
+- The test explicitly catches AABB false positives and checks the temporary surface budget returns to zero after release. No new test file and no production change.
+- Commit: `3bde9227fd62fec2781b35b9035aec04f988de46`.
+- **Status:** committed, exact-head CI pending. This narrows coverage to the accumulation/publish boundary; it does not yet explain or fix the nested-SVG alpha discrepancy.
+- **Next:** compare this boundary test with the exact-head nested integration run; if it passes, instrument/factor the nested SVG's child capture and filter composite stages rather than changing affine interpolation speculatively.
