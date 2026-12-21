@@ -372,3 +372,12 @@
 - 状态：测试编写 100%；精确 SHA CI、运行时、Vet、独立渲染器验证待执行；规范验收未完成。
 - CI：此前 L2550 对应 Run #18750（ID `50712936801`）已被后续 push 取消，未产生测试结论。
 - 下一步：检查 objectBoundingBox 负尺寸、目标几何退化和边界舍入的交互；随后按 Filter Effects 规范逐条建立可追踪验收矩阵。
+
+## L2552 — objectBoundingBox 有符号坐标与尺寸边界（2026-12-21）
+
+- 在既有 `filter_test.go` 增加 `TestSVGFilterObjectBoundingBoxSignedAndOversizedPrimitiveRegion`，包含负百分比原点、超过 100% 的尺寸、负宽度、负高度和零高度。
+- 验证负 x/y 坐标本身有效，超出视口的结果按 viewport 裁剪；width/height 非正时结果为空。
+- 测试提交：`0c10df8085d83c49a30bd27d0ed76bec8a567a13`。
+- 状态：测试编写 100%；运行时、Vet、独立渲染器及规范验收待执行。
+- CI：L2551 对应 Run #18751（ID `50713142182`）在后续 push 后取消，未形成通过结论。
+- 下一步：检查对象包围盒边界的浮点外扩取整、非均匀/旋转变换组合；并安排连续 CI 验收窗口，避免每次增量 push 都取消上一轮运行。
