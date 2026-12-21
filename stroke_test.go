@@ -1314,6 +1314,28 @@ func TestZeroLengthDashEventsRespectLineCap(t *testing.T) {
 // SVG 2 §13.5.4 requires a zero-length square cap to align with the
 // effective path tangent. A diagonal path distinguishes that square from an
 // incorrectly axis-aligned fallback square.
+func TestPathTangentAtPointPrefersForwardSegmentAtVertex(t *testing.T) {
+	path := []pathPoint{{0, 0}, {10, 0}, {10, 0}, {10, 10}}
+	got, ok := pathTangentAtPoint(path, pathPoint{10, 0})
+	if !ok {
+		t.Fatal("pathTangentAtPoint did not find the vertex tangent")
+	}
+	if math.Abs(got.x) > 1e-12 || math.Abs(got.y-1) > 1e-12 {
+		t.Fatalf("vertex tangent = (%g,%g), want (0,1)", got.x, got.y)
+	}
+}
+
+func TestPathTangentAtPointFallsBackAtFinalEndpoint(t *testing.T) {
+	path := []pathPoint{{0, 0}, {0, 0}, {0, 10}}
+	got, ok := pathTangentAtPoint(path, pathPoint{0, 10})
+	if !ok {
+		t.Fatal("pathTangentAtPoint did not use the preceding segment at the final endpoint")
+	}
+	if math.Abs(got.x) > 1e-12 || math.Abs(got.y-1) > 1e-12 {
+		t.Fatalf("final endpoint tangent = (%g,%g), want (0,1)", got.x, got.y)
+	}
+}
+
 func TestZeroLengthSquareDashCapFollowsPathTangent(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
 		<path d="M4 4 L24 24" fill="none" stroke="black" stroke-width="4"
