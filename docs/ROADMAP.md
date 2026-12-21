@@ -1041,3 +1041,19 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Corrected the empty-region test case that labelled `feBlend mode="overlay"` unsupported: `overlay` is a supported blend mode, so the case now uses an invalid token. Added a missing-`in2` feComposite case alongside existing blend/displacement cases.
 - Commits: `8592bfc4` (runtime validation), `09d59113` (grouped tests). Exact-HEAD CI run `50764357103` is queued. The previous background-scope validation run `50763808174` is also still queued; neither has a result yet.
 - Note: pure dependency/region helper tests that intentionally model omitted in2 remain helper-level tests; runtime validation now enforces required primitive attributes.
+
+
+
+## 2026-12-21 — feTurbulence / filterRes incremental plan checkpoint
+
+- [x] Add W3C-derived octave-count parsing boundaries, zero-octave output mapping, and 9-octave clamp tests in the existing `filter_test.go`.
+- [x] Add StitchTiles nonzero-origin periodicity and octave-wrap recurrence regressions in the existing `filter_test.go`.
+- [x] Add negative/fractional coordinate-origin safety checks, including explicit filterRes offset validation.
+- [x] Add anisotropic filterRes coordinate invariance and identity-raster end-to-end equivalence checks.
+- [x] Add anisotropic stitched filterRes output comparison using an independent W3C turbulence reference field.
+- [ ] Execute and accept the exact latest source checkpoint: Actions run `50775309445` is queued for `b0779269701f471dea8eaa3cc84ecdf004d98f98`; Test and Vet are not yet verified.
+- [ ] Extend non-identity filterRes coverage to fractional scale ratios and shifted/non-origin raster bounds.
+- [ ] Compare `noStitch` output through filterRes against independently mapped device-space noise.
+- [ ] Expand independent reference seed vectors to parser normalization boundaries and retain deterministic full-output comparisons.
+- [ ] Reconcile any exact-head CI failures by tracing production behavior and correcting grouped tests only when the W3C oracle proves the expected result.
+- Progress accounting: 5 implementation/test slices authored; 0/5 exact-head accepted in this checkpoint. This is a scoped work-plan count, not an SVG protocol coverage percentage.
