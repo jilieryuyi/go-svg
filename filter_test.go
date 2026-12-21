@@ -61555,3 +61555,35 @@ func TestSVGFilterTurbulenceNonStitchFieldFollowsTargetTranslation(t *testing.T)
 		}
 	}
 }
+
+
+// Non-uniform affine scale is equivalent to scaling each axis frequency
+// independently before sampling. Keep this parity check beside the other
+// turbulence affine-sampling tests.
+func TestRenderTurbulenceAffineNonUniformScaleMatchesFrequencyMapping(t *testing.T) {
+	bounds := image.Rect(-3, 2, 11, 10)
+	affine := image.NewRGBA(bounds)
+	frequencyEquivalent := image.NewRGBA(bounds)
+
+	const scaleX, scaleY = 1.75, 0.625
+	const translateX, translateY = -2.25, 3.5
+	affineCfg := turbulenceConfig{
+		frequencyX: 0.137, frequencyY: 0.219, octaves: 4, seed: 73, fractal: true,
+		sampleTransform: matrix{
+			a: scaleX, d: scaleY, e: translateX, f: translateY,
+		},
+		useSampleTransform: true,
+	}
+	frequencyCfg := turbulenceConfig{
+		frequencyX: affineCfg.frequencyX * scaleX,
+		frequencyY: affineCfg.frequencyY * scaleY,
+		octaves: affineCfg.octaves, seed: affineCfg.seed, fractal: affineCfg.fractal,
+		offsetX: translateX, offsetY: translateY,
+	}
+
+	renderTurbulence(affine, affineCfg)
+	renderTurbulence(frequencyEquivalent, frequencyCfg)
+	if !bytes.Equal(affine.Pix, frequencyEquivalent.Pix) {
+		t.Fatal("non-uniform affine scale differs from equivalent per-axis frequency mapping")
+	}
+}
