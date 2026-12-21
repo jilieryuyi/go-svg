@@ -496,3 +496,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - It asserts that the primitive-level override raster is byte-identical to the filter-level linearRGB raster, while the sRGB baseline differs. This specifically verifies that parsed primitive attributes take precedence over the parent filter's `color-interpolation-filters` setting for arithmetic compositing.
 - **Status:** regression source committed; focused/full Go tests, vet, race, and exact-HEAD CI remain unverified. No production behavior was changed in this slice.
 - **Next:** cover a mixed chain where arithmetic uses a primitive-level color-space override and a downstream primitive inherits the filter-level value; then audit per-primitive conversion boundaries and alpha preservation.
+
+
+## L2572 — Ensure primitive color-space override does not leak to downstream primitives (2026-12-21)
+
+- Added `TestSVGCompositePrimitiveOverrideDoesNotLeakIntoDownstreamColorSpace` to the consolidated `filter_test.go` integration suite.
+- The SVG filter declares `linearRGB` at filter level, overrides only an intermediate `feComposite` to `sRGB`, names that result, and feeds it into `feComponentTransfer` with a gamma function.
+- The test compares the downstream primitive's inherited configuration with an explicit `linearRGB` configuration (must be byte-identical), then compares against explicit downstream `sRGB` (must differ). This checks the scope of a primitive-level override across a named-result boundary and exercises a downstream color-sensitive primitive.
+- **Status:** integration regression source committed; focused/full tests, vet, race, and exact-HEAD CI remain unverified. No production code changed in this slice.
+- **Next:** test Alpha invariance and transparent-pixel handling through the same color-space boundary; then audit other color-sensitive primitives for accidental mutation of inherited filter state.
