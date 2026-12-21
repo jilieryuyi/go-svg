@@ -5699,3 +5699,10 @@ Non-stitch feTurbulence now maps raster pixel coordinates into primitive coordin
 - Previous validation Run #19279 (test SHA adeca75062faa1c262af2cf90230c5aa2b2d35f5) is still In Progress at its Test step; it does not validate DEV-032.
 - Historical Run #19273 completed with Test failure and Vet success. Its failures span Background/Filter, ClipPath, nested SVG/use, and other areas; treat them as historical open triage, not as failures caused by DEV-032.
 - Documentation-only checkpoint commits are excluded by workflow paths-ignore; the exact code SHA above remains the CI acceptance target.
+
+
+## DEV-032 follow-up — absolute CSS unit regression coverage
+
+- Expanded the existing `mask_test.go` coverage with `TestUserSpaceMaskCSSAbsoluteLengths`; grouped subtests cover px/in/cm and mm/q/pt/pc in userSpaceOnUse mask geometry.
+- Checks one interior sample and four exterior boundaries per unit combination. No new test file and no production-code change.
+- Runtime verification remains pending; this test is not yet counted as passing.

@@ -2164,3 +2164,36 @@ func TestUserSpaceMaskFontRelativeAndAbsoluteLengths(t *testing.T) {
 		if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) { t.Errorf("outside mask region at %v = %#v, want transparent", point, got) }
 	}
 }
+
+
+// DEV-032 follow-up: CSS absolute units resolve against the 96dpi CSS pixel.
+func TestUserSpaceMaskCSSAbsoluteLengths(t *testing.T) {
+	cases := []struct {
+		name, x, y, width, height string
+	}{
+		{"px-in-cm", "1px", "2px", "1in", "2.54cm"},
+		{"mm-q-pt-pc", "72pt", "6pc", "25.4mm", "101.6q"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := []byte(fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="210" height="210">
+				<defs><mask id="m" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse"
+					x="%s" y="%s" width="%s" height="%s"><rect width="210" height="210" fill="white"/></mask></defs>
+				<rect width="210" height="210" fill="red" mask="url(#m)"/>
+			</svg>`, tc.x, tc.y, tc.width, tc.height))
+			img, err := Render(src, Options{Width: 210, Height: 210})
+			if err != nil { t.Fatalf("Render(userSpaceOnUse absolute mask lengths): %v", err) }
+			red := color.RGBA{R: 255, A: 255}
+			for _, point := range [][2]int{{110, 110}} {
+				if got := img.RGBAAt(point[0], point[1]); got != red {
+					t.Errorf("inside absolute-unit mask at %v = %#v, want %#v", point, got, red)
+				}
+			}
+			for _, point := range [][2]int{{0, 110}, {110, 0}, {194, 110}, {110, 194}} {
+				if got := img.RGBAAt(point[0], point[1]); got != (color.RGBA{}) {
+					t.Errorf("outside absolute-unit mask at %v = %#v, want transparent", point, got)
+				}
+			}
+		})
+	}
+}
