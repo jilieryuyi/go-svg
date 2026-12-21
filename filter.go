@@ -1477,12 +1477,24 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			break
 		}
 	}
+	// Resolve and copy the invocation-entry backdrop before SourceGraphic
+	// traversal. A pushed Background scope is not sufficient here: rendering
+	// SourceGraphic can accumulate into that scope, changing a working copy.
+	backgroundFrameResolved := usesBackgroundInput
+	var backgroundSurface *image.RGBA
 	if usesBackgroundInput {
-		restoreBackgroundSnapshot, snapshotErr := budget.pushBackgroundSnapshot(dst.Bounds())
-		if snapshotErr != nil {
-			return snapshotErr
+		if frame := activeBackgroundFrame(budget); frame != nil && frame.surface != nil {
+			pinned, releasePinned, pinErr := budget.allocate(frame.surface.Bounds())
+			if pinErr != nil {
+				return pinErr
+			}
+			copy(pinned.Pix, frame.surface.Pix)
+			if ownErr := invocation.ownSurface(pinned, releasePinned); ownErr != nil {
+				releasePinned()
+				return ownErr
+			}
+			backgroundSurface = pinned
 		}
-		defer restoreBackgroundSnapshot()
 	}
 	// The default path retains identity device coordinates. An explicit
 	// filterRes instead owns a region-sized intermediate raster; every input,
@@ -1705,8 +1717,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// nested feImage render may temporarily push another background context;
 	// it must not cause later primitives in the caller's filter to switch
 	// backdrop frames.
-	var backgroundFrameResolved bool
-	var backgroundSurface *image.RGBA
 	var backgroundRasterInput *image.RGBA
 	var backgroundAlphaInput *image.RGBA
 	lookup:=func(name string)(*image.RGBA,error){
@@ -1717,14 +1727,6 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 		}
 		if name == "FillPaint" || name == "StrokePaint" { return materializePaint(name) }
 		if name == "BackgroundImage" || name == "BackgroundAlpha" {
-			if !backgroundFrameResolved {
-				if frame := activeBackgroundFrame(budget); frame != nil {
-					// Pin the surface itself, not just its context: nested
-					// rendering may temporarily replace fields on a context.
-					backgroundSurface = frame.surface
-				}
-				backgroundFrameResolved = true
-			}
 			if backgroundSurface == nil {
 				return transparentBackground()
 			}
