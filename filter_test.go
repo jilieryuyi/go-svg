@@ -48085,6 +48085,74 @@ func TestSVGFilterInvocationMaterializeDeviceInputRejectsMismatchedAndClosed(t *
 
 // L1958: SourceGraphic is rendered in device space, then published in the
 // invocation raster; SourceAlpha must be derived from that materialized image.
+
+func TestSVGFilterInvocationReleasesSourceGraphicAfterLastUse(t *testing.T) {
+	bounds := image.Rect(3, 5, 7, 9)
+	context, err := newSVGFilterRasterExecutionContext(bounds, bounds, 4, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	device := image.NewRGBA(bounds)
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			device.SetRGBA(x, y, color.RGBA{R: 90, G: 40, B: 10, A: 137})
+		}
+	}
+	budget := &temporarySurfaceBudget{}
+	invocation, err := newSVGFilterRasterInvocation(context, device, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := invocation.source
+	if source == nil {
+		invocation.Close()
+		t.Fatal("constructor did not materialize SourceGraphic")
+	}
+	alpha, err := invocation.lookup("SourceAlpha")
+	if err != nil {
+		invocation.Close()
+		t.Fatal(err)
+	}
+	wantReserved := int64(bounds.Dx() * bounds.Dy() * 2)
+	if budget.usedPixels != wantReserved {
+		invocation.Close()
+		t.Fatalf("reserved pixels before SourceGraphic release = %d, want %d", budget.usedPixels, wantReserved)
+	}
+
+	invocation.releaseSourceGraphic()
+	if invocation.source != nil || invocation.sourceRelease != nil {
+		invocation.Close()
+		t.Fatal("SourceGraphic storage or release callback remained attached after release")
+	}
+	if budget.usedPixels != int64(bounds.Dx()*bounds.Dy()) {
+		invocation.Close()
+		t.Fatalf("reserved pixels after SourceGraphic release = %d, want only SourceAlpha storage", budget.usedPixels)
+	}
+	if got := alpha.RGBAAt(bounds.Min.X, bounds.Min.Y); got != (color.RGBA{A: 137}) {
+		invocation.Close()
+		t.Fatalf("cached SourceAlpha after SourceGraphic release = %#v, want alpha-only 137", got)
+	}
+	if got, err := invocation.lookup("SourceAlpha"); err != nil || got != alpha {
+		invocation.Close()
+		t.Fatalf("cached SourceAlpha lookup after release = %p, %v; want %p", got, err, alpha)
+	}
+	if _, err := invocation.lookup("SourceGraphic"); err == nil {
+		invocation.Close()
+		t.Fatal("SourceGraphic lookup succeeded after its storage was released")
+	}
+
+	// The explicit early release and Close's reverse-order cleanup must not
+	// release the same reservation twice.
+	invocation.releaseSourceGraphic()
+	invocation.Close()
+	if budget.usedPixels != 0 {
+		t.Fatalf("reserved pixels after Close = %d, want 0", budget.usedPixels)
+	}
+	if source.Bounds() != bounds {
+		t.Fatal("test source backing image unexpectedly changed bounds")
+	}
+}
+
 func TestSVGFilterInvocationSetsRasterSourceAndDerivesSourceAlpha(t *testing.T) {
 	deviceBounds := image.Rect(7, 13, 11, 17)
 	context, err := newSVGFilterRasterExecutionContext(deviceBounds, deviceBounds, 8, 8)
