@@ -1176,3 +1176,13 @@ Last updated: 2026-12-21
 - Added a regression assertion that foreign no-namespace nodes do not receive SVG presentation attributes. Existing test file reused.
 - Commits: `fdc51dee`, `de818488`, `ce4af008`, `4fa9eaaa`.
 - CI #18792 (source `4fa9eaaa569104818f54350141363ee38e937fc0`) pending. L2573 implementation committed; CI verification pending.
+
+
+## L2574 — Background Filter CI triage snapshot (2026-12-21)
+
+- Branch: `main`; source CI #18792 tests `4fa9eaaa569104818f54350141363ee38e937fc0`; latest docs-only HEAD at snapshot: `e7cc0baf2b8f53b9dffacbcd6bed93cf8f4486fb`.
+- #18788: Test **failed**, Vet **passed**. #18792: Test **in progress** at the time of this update; no result claimed.
+- BackgroundAlpha/BackgroundImage: implementation path inspected in `background_filter_inputs.go` and filter input resolver in `filter.go`; no production root cause yet confirmed. Pixel-output failures and allocation-budget failures remain separate investigations.
+- SourceGraphic lifetime: budget fixtures that expect allocation after the last SourceGraphic consumer may be stale after early release. Verify dependency liveness before changing fixtures; do not undo correct release behavior to satisfy outdated budget expectations.
+- Progress: CI triage evidence captured; production repair **0%**; exact-head validation for #18792 **pending**; Filter Effects conformance **not complete**.
+- Next: isolate the 2×2 BackgroundAlpha output mismatch; then repair only demonstrated snapshot/raster/compositing defects and update budget tests whose assumptions are proven obsolete.
