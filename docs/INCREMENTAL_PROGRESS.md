@@ -3989,3 +3989,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 常量 surface round-trip 测试不能覆盖非均匀内容/透明边缘；端到端 nested SVG 测试又只检查少量最终像素，缺少 intermediate raster 定位点。当前证据不足以决定生产修复方向。
 - DEV-036：测试缺口定位 100%；fixture 设计/实现 0%；根因确认 0%；生产修复 0%；CI 验收 0%。本轮未改生产代码和 golden 值。
 - 下一步：在 background_test.go 现有组增加非均匀透明 backdrop 与同一仿射 filter region 的对照，分别观测 SourceGraphic、BackgroundImage、BackgroundAlpha 和最终输出，定位首个出现差异的阶段。
+
+
+## 2026-12-22 — DEV-036：非均匀背景 alpha 重采样回归
+
+- 在既有 `background_test.go` 增加 `TestPatternedAffineBackgroundAlphaMatchesImageAtFilterRes`，不新建测试文件。输入包含仿射背景捕获区域、非零 device origin、19×17 anisotropic filterRes、非均匀预乘颜色和透明边缘；逐像素比较 BackgroundAlpha 与 BackgroundImage 的 alpha 输出。
+- 测试强制检查透明像素、非透明像素和 alpha 非均匀性，避免仅用常量 surface 验证路径一致。
+- 提交 `d3014f26a7ec3f1124070032a27c08c42f6a013c`；测试输入的 RGB 预乘关系已在 `00996c0c90b1b78720fcca2d12748552b90877a5` 修正。
+- 这只是重采样输入阶段的针对性回归，不代表 nested SVG + affine Filter region 端到端问题已解决；未改生产逻辑、未调整 golden 像素。
+- DEV-036：alpha 路径对照测试实现 100%；端到端 affine Filter region 测试 0%；本地执行 0%；根因确认 0%；生产修复 0%；新 SHA CI 验收待执行。当前环境没有可用的本地 Go checkout/test runner，不能声称测试通过。
