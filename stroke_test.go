@@ -143,14 +143,21 @@ func TestSplitDashRunsDoesNotBridgeTinyGaps(t *testing.T) {
 	}
 }
 
-func TestSplitDashRunsSkipsZeroLengthPatternEntries(t *testing.T) {
+func TestSplitDashRunsPreservesZeroLengthDashEventsAndSkipsZeroLengthGaps(t *testing.T) {
 	points := []pathPoint{{0, 0}, {6, 0}}
 	runs := splitDashRuns(points, false, []float64{0, 2, 2, 0}, 0)
-	if len(runs) != 1 || len(runs[0]) != 2 {
-		t.Fatalf("got zero-entry dash runs %#v, want one two-point run", runs)
+	want := [][]pathPoint{
+		{{0, 0}, {0, 0}}, // zero-length initial dash; cap style decides whether it paints
+		{{2, 0}, {4, 0}}, // positive-length dash after the two-unit gap
+		{{4, 0}, {4, 0}}, // zero-length dash after the trailing zero gap
 	}
-	if runs[0][0] != (pathPoint{2, 0}) || runs[0][1] != (pathPoint{4, 0}) {
-		t.Fatalf("zero-entry dash endpoints = %#v, want (2,0) and (4,0)", runs[0])
+	if len(runs) != len(want) {
+		t.Fatalf("got zero-entry dash runs %#v, want %#v", runs, want)
+	}
+	for i := range want {
+		if len(runs[i]) != 2 || runs[i][0] != want[i][0] || runs[i][1] != want[i][1] {
+			t.Fatalf("dash event %d = %#v, want %#v", i, runs[i], want[i])
+		}
 	}
 }
 
