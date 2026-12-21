@@ -1498,3 +1498,11 @@
 - Commit: `46ca88e0cbdf904fd7c95caaaec2dd5aed295ebb`. Test-only change; no new test file.
 - Exact-head Actions lookup returned no push run; combined status has no checks. Go Test/Vet and independent renderer remain unverified.
 - Progress: test authoring 100%; Go Test 0%; Vet 0%; independent renderer 0%; protocol acceptance 0% for this increment.
+
+
+## 2026-12-21 — L2542 zero-height objectBoundingBox target
+
+- Added three cases in `TestSVGFilterObjectBoundingBoxZeroHeightTarget`: fully explicit primitive bounds, x-only explicit bounds, and height-only explicit bounds against a zero-height target.
+- Commit: `8259df84a5f61b385d2e7dd011476d352d6c498a`. Test-only change; no new test file.
+- Exact-head Actions lookup returned no push run; combined status has no checks. Go Test/Vet and independent renderer remain unverified.
+- Progress: test authoring 100%; Go Test 0%; Vet 0%; independent renderer 0%; protocol acceptance 0% for this increment.
