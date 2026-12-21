@@ -765,3 +765,12 @@
 - 回归测试提交：`12afc72676e16c863c57fc1022b131696fb04a1d`，在现有 `use_test.go` 增加 `TestUseUserSpaceOnUseMaskIncludesHostXYTranslation`，将带 x/y 的 use host mask 与显式平移 group 参考图逐像素比较。
 - 验收状态：代码与测试已提交；精确 SHA 的 CI 尚待触发/完成，未宣称测试通过。
 - 下一步：检查 filter region 与 primitive user-space 矩阵是否需要相同的补充平移；增加 filter 对照测试；审查 objectBoundingBox mask 不重复叠加及 use x/y 的百分比/font-relative 长度。
+
+
+## 2026-12-22 增量检查点：补齐 use 宿主 userSpaceOnUse filter region
+
+- 生产提交：`3841b78b47130d39e31329added6a5255863b192`。在 `svgFilterRegionWithClip` 中，当目标为 `use` 且 `filterUnits=userSpaceOnUse` 时，将共享的 `svgUseSupplementalTransform` 追加到目标 transform 后，使 filter region 随实例 x/y 定位。objectBoundingBox 分支保持基于实例 bounds，不重复叠加。
+- 回归测试提交：`bc22f2b4f70a6f629b003c8b42e1a040ab2384ff`。新增 `TestUseUserSpaceOnUseFilterRegionIncludesHostXYTranslation`，使用 feFlood 和显式平移 group 参考进行逐像素比较；mask 测试 `TestUseUserSpaceOnUseMaskIncludesHostXYTranslation` 同样保留在 `use_test.go`。
+- 本批累计：clipPath、mask region/content、filter region 三类宿主 userSpaceOnUse 图形效果都使用同一个 use x/y 解析函数。
+- 验收状态：生产代码与回归测试已提交；当前精确 SHA 的 CI 仍待完成，未宣称 Go tests 通过。
+- 后续待办：检查 filter primitive user-space sampling（尤其 feTurbulence 的绝对采样坐标）是否需纳入 use host 平移；增加 objectBoundingBox mask/filter 对照，确认不重复平移；验证 x/y 百分比和 em/ex 单位。
