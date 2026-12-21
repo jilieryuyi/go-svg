@@ -1537,7 +1537,8 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 						// than charging the pixel budget for an identical copy.
 						backgroundRasterInput = backgroundSurface
 					}
-				} else if usesBackgroundAlpha {
+				}
+				if usesBackgroundAlpha {
 					var releaseAlpha func()
 					backgroundAlphaInput, releaseAlpha, err = makeBackgroundAlphaRasterSurface(
 						invocation.context, invocation.budget, backgroundSurface,
