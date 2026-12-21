@@ -2698,3 +2698,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The job-log endpoint returned no downloadable log while the test step was active; this is not evidence of a test failure or pass.
 - No source changes were made during this poll. Continue source/standard audit while the runner executes; do not rewrite pixel oracles. Once complete, classify failures against this exact SHA and continue fixes even if CI is red.
 - Acceptance remains open: no full-suite green result, Vet result, independent renderer parity, or overall SVG coverage percentage is claimed.
+
+## L2595 — Historical exact-run diagnostics and triage order (2026-12-21)
+
+- #19005 at `72419b9`: Test failed; Vet passed. The failure log identifies Background/feImage/Pattern, ClipPath, CSS cascade/custom properties, CSS Color 4, and nested Use/viewport as separate groups.
+- #19011 at `54ca258`: Test still running when polled; Vet pending. GitHub had not published a downloadable log artifact. #19012 remained pending.
+- Use #19005 only as a historical baseline. Re-evaluate the later exact-head run before making fixes; don't assume older failing tests are still failing or rewrite their assertions.
+- Next increment: compare #19011 failure list against the baseline, then repair the highest-leverage common root cause with module-grouped regressions.
