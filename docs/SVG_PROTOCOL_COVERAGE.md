@@ -16385,4 +16385,9 @@ The expected red byte for the extended-input fixture was corrected from 43 to 64
 
 - Added `TestSVGFilterPrimitiveRegionRotationAndSkewBounds` to the existing `filter_test.go`: quarter-turn rotation, combined skew/scale, fractional four-corner bounds, and viewport clipping.
 - Test commit: `cccaf23e4f1ce380d6a18415fd5fd23517e18e37`. Authored only; exact-head Go Test/Vet and independent renderer comparison remain pending.
-- Run #18745 for L2545 ended as `cancelled` after a later push; it provides no pass/fail evidence.
+- Run #18746 for L2546 was cancelled by a later push; it provides no pass/fail evidence.
+
+## 2026-12-21 — L2547 inverse-mapped defaults under skew
+
+- Added one grouped test in `filter_test.go` for inverse-mapping an input subregion through a skew matrix, independently inheriting omitted primitive components, then transforming the inherited bounds forward with outward rounding.
+- Test commit: `4302d1a30dab122f1d12cabb509d377c400db04c`. Exact-head Run #18747 (ID `50712507620`) is pending; runtime/Vet/independent renderer evidence not yet available.
