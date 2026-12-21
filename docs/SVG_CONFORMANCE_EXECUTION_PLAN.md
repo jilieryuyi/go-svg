@@ -606,3 +606,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The fixture combines a nested SVG viewport, a composed affine transform (rotation/reflection plus translation), `overflow="visible"`, and a bounded `enable-background="new"` region. It checks alpha inside the transformed capture region and confirms pixels outside it retain only the unfiltered half-opacity backdrop.
 - **Status:** regression authored at `9eee8b26`; exact-HEAD CI and local execution pending. This extends one affine nested-scope scenario; it does not establish parity for arbitrary transforms or all filterRes resolutions.
 - **Next:** inspect transformed BackgroundImage coverage and add a paired case only if existing Pattern/Mask tests do not already exercise the same path; then validate the latest HEAD in CI.
+
+
+## L2585 — Transformed nested BackgroundImage with filterRes (2026-12-21)
+
+- Extended the existing `TestComposedAffineNestedSVGRegionScopesBackgroundImage` in `background_test.go` to run paired ordinary device-raster and explicit `filterRes="8 8"` cases.
+- Reuses the same nested SVG viewport, composed affine transform, visible overflow and bounded `enable-background="new"` region as the BackgroundAlpha regression. It checks the filtered pixel inside the transformed capture region becomes opaque black from the blue backdrop × lime source, while a pixel outside the capture region remains lime.
+- **Status:** regression authored at `481a1246`; exact-HEAD CI and local execution pending. This tests one transform and resolution only; it does not establish arbitrary transform or resampling parity.
+- **Next:** inspect non-integer filterRes ratios and edge sampling; compare the raster-to-device mapping and boundary inclusion rules against existing FilterRes conformance tests before adding another focused regression.
