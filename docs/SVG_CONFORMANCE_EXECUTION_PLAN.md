@@ -660,3 +660,13 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The accepted whitespace fixture uses only SVG whitespace code points; NBSP is deliberately excluded from SVG's whitespace production.
 - **Status:** regression cases committed; exact-HEAD CI queued. The preceding CI run was cancelled by a newer push before its test step completed, so it provides no test result.
 - **Next:** await the current test job, fix any failure, then move from parser micro-cases to broader Filter Effects primitive/default-value conformance.
+
+
+
+## L2591 — SVG whitespace semantics for filter enum attributes (2026-12-21)
+
+- Changed `parseFilterEnumAttribute` to trim only SVG whitespace via the shared `trimSVGWhitespace` helper, instead of Go's broader Unicode-aware `strings.TrimSpace`.
+- Added an integration regression to the existing Filter Effects tests: `feBlend mode` rejects leading/trailing NBSP and trailing EM SPACE while normal keyword values remain covered by the existing accepted-mode tests.
+- This closes a parser conformance gap where non-SVG Unicode whitespace could be silently discarded and an invalid keyword accepted.
+- **Status:** implementation and regression committed; exact-HEAD CI validation pending. The preceding #18950 run was cancelled before its Test step completed by later pushes, so no pass/fail result is attributed to it.
+- **Next:** check the new CI run, then audit other filter keyword/enumeration attributes for the same whitespace normalization issue and centralize only where the SVG/XML grammar requires it.
