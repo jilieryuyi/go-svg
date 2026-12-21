@@ -189,3 +189,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Run #18825 (`88c24c7e...`) remains in progress. Runs #18839 (`f5fbd861...`) and #18840 (`97717d482...`) for the test-file move are queued.
 - Pattern suite relocation verified from current main: `use_test.go` now contains 0 `TestPattern*` functions; `pattern_test.go` contains 330. Twenty-seven Pattern tests were moved without changing their bodies; no new test file was added.
 - Current status: test organization change committed; runtime correctness remains **not verified** until exact-head CI completes. Next fix priority: reconcile nearest Background scope semantics with the spec and isolate the nested `feImage`/contextual Pattern snapshot failure before tackling downstream pixel mismatches.
+
+
+## Follow-up CI reconciliation — 2026-12-21
+
+- Run #18825 completed with failure on SHA `88c24c7e354dccdcb18344734b9d7334bd10e7da`. Its log repeats the broad Background/feImage/Pattern/ClipPath/Use failure set from earlier runs. Crucially, this SHA predates the subsequent Background scope-boundary changes and the latest Pattern test relocation; its failures are historical evidence, not an exact-head verdict for current main.
+- The #18825 runner used Go 1.23.0 and ran `go test ./...`; the test command failed, so the following `go vet ./...` step is not evidence of a clean validation. The large count of `--- FAIL` lines includes nested subtests and should not be interpreted as independent root causes.
+- Current code-bearing validation runs: #18839 (`f5fbd86101d6379f5c0cf13be028f8a9b5baa411`) status `queued`; #18840 (`97717d48287bfc009fe2537e0c85cadf6ec85810`) status `queued`. Both are still queued at this checkpoint. Current main also has a documentation-only plan commit after those source revisions, so #18840 is the latest source-equivalent CI run.
+- No code change is justified by the stale #18825 log alone. Preserve the current implementation and wait for #18840's exact-source test result before making another behavior change; once available, compare failures against the old log to isolate regressions that remain.
+- Plan status: Pattern test consolidation = completed; runtime conformance for Pattern/Background/feImage/ClipPath/Use = pending exact-source CI; SVG protocol coverage target = not complete.
