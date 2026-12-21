@@ -1274,3 +1274,9 @@ Last updated: 2026-12-21
 - Committed 7eb30770: when feImage references a nested SVG fragment, render a shallow instance clone whose x/y/width/height are taken from the feImage primitive when supplied, matching the already-supported symbol viewport behavior. The original referenced node is not mutated.
 - The contextual Pattern regressions in background_test.go cover the referenced nested SVG viewport and nested Background inputs. Exact-SHA CI is pending; no completion claim yet.
 - CI #18799 (9f6378e8) and #18800 (46efe83b) remain in progress at last poll.
+
+
+## L2587 — Nested SVG feImage viewport regression test (2026-12-21)
+
+- Added a focused test in the existing background_test.go; no new test file. It verifies x/y/width/height from feImage override a referenced nested SVG root's original viewport.
+- Commit: ecde1f68. CI for 7eb30770 and this test commit is pending; not yet marked complete.
