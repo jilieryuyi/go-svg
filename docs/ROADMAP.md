@@ -1518,3 +1518,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Traced the BackgroundAlpha-only path through pinned backdrop materialization, bilinear alpha rasterization, filter execution, and final raster-to-device sampling. The helper's interpolation model matches the shared bilinear sampler; do not change it without isolating the observed stage.
 - **Status:** investigation narrowed, root cause open. Latest exact-head CI #18986 remains queued.
 - **Next:** isolate filter-region mapping and final composite sampling before changing rendering behavior; keep Pattern/feImage snapshot isolation and temporary-surface budget failures as distinct work items.
+
+
+## L2568 — Isolate Background filterRes-only regression path (2026-12-21)
+
+- The historical #18980 device-raster variants of the composed-affine BackgroundAlpha/BackgroundImage tests pass; square and anisotropic filterRes variants fail. A paired-input test also reports output outside the explicit enable-background region.
+- Current trace localizes the shared divergence to filterRes device-to-raster and raster-to-device bilinear resampling, while the transformed background scope has separate geometry-boundary tests. This is a narrowing observation, not a confirmed root cause.
+- **Status:** exact-head #18986 still running Test; Vet pending. No production fix or conformance pass claimed.
+- **Next:** capture input, intermediate, and restored pixel values at the same location; fix only after a coordinate-level oracle identifies the stage introducing the discrepancy.
