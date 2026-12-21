@@ -3825,3 +3825,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
   - BackgroundImage-only failure case: 4 + 4 + 4 = 12 pixels; default raster borrows the pinned backdrop.
   - Combined BackgroundImage/BackgroundAlpha case: 16 pixels, with one pinned image snapshot and a separately allocated alpha surface.
 - No test budget or production allocation changes made; the existing failure assertions are consistent with the code path.
+
+
+## 2026-12-22 — Pattern cache lifecycle review
+
+- Audited cache key frame/generation/scope identity, stale-generation invalidation, failed-build rollback, scope-exit cleanup, and render-close cleanup.
+- Existing tests cover nested Pattern failure/retry, preserving ancestor entries, invalidating child entries, generation changes, and idempotent close.
+- No source-proven implementation defect found in this pass. CI for the latest code SHA remains pending; no test-pass claim.
