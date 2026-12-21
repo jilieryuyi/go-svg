@@ -2398,3 +2398,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - 修正旧用例将 SVG 2 `3.0` / `3e0` 错判为非法的断言；Filter Effects Level 1 明确非整数 order 向零截断，整数值的十进制/指数形式不应被当成非整数。
 - 新增正/负小数、低于 1 的小数及科学计数法截断边界测试；仍区分 SVG 1.1 的非整数拒绝规则。
 - 只修改既有 `filter_test.go`，无生产代码改动、无新增测试文件。尚未取得 gofmt、focused test、全量测试或 vet 成功结果；CI 以精确 SHA 查询为准。
+
+## 2026-12-22 — DEV-016 comma-wsp 语法断言修订
+
+- 代码提交：`7285484d9c9a412b7dd0382c781f92d4f88474c1`、`804c8dca35ae3e52fdad65ac6760757759130d8a`。
+- 依据 SVG number-optional-number 与 number-list grammar，第二个 order number 和 kernelMatrix 后续系数必须有 comma-wsp；不能用紧邻的 `+` / `-` 代替分隔符。
+- 将邻接符号的 order/kernel 用例修订为拒绝；保留逗号/空白加显式正负号的合法输入；将 `2 10` 和 `2e0 3` 改为有效 order 测试；删除把系数数量不匹配误判为词法错误的 case。
+- CI #19205（SHA `1730517`）全量测试失败、vet 成功；日志包含多个既有 Use、Filter 渲染/资源预算测试失败，以及已定位的旧 order/list 断言失败。该 run 早于 DEV-015/016 的修订，不能作为当前 SHA 的验收结果。后续仍需精确 SHA 验证。
