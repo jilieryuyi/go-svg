@@ -2202,3 +2202,14 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Derive Stitch tile bounds in primitive coordinates and integrate affine periodic sampling — next major implementation task.
 - [ ] Validate Stitch with and without `filterRes` against an independent reference.
 - CI: Run #50880720905 for SHA `627ace38335828eb4686098deedfd51ff154ae24` is queued; no Test/Vet pass is asserted. New L2851 code is not yet validated by CI.
+
+
+## L2852 — Primitive-space Stitch implementation (2026-12-22)
+
+- [x] Route Stitch and non-Stitch `feTurbulence` through the shared raster-to-primitive affine sampler.
+- [x] Derive the stitch tile envelope from transformed primitive-region corners.
+- [x] Use primitive-space tile extents for frequency quantization and lattice wrap initialization.
+- [x] Add affine tile helper test and public-render smoke tests with/without `filterRes`.
+- [ ] Add exact primitive-space horizontal/vertical period continuity tests across octave wrapping.
+- [ ] Compare transformed Stitch output with independent reference fixtures and confirm filterRes density invariance.
+- CI: implementation SHA is pending its Actions run; tests have not been run locally. Do not mark validation complete until CI executes.
