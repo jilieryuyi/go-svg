@@ -55579,43 +55579,35 @@ func TestTileFilterSurfacePreservesPhaseAcrossNegativeDestinationBounds(t *testi
 
 // L2228: tile input regions are clipped to the finite source surface before
 // their periodic origin and dimensions are calculated.
-func TestTileFilterSurfaceClipsRequestedSourceRegionBeforeTiling(t *testing.T) {
-	sourceBounds := image.Rect(-3, 2, 3, 6)
+func TestTileFilterSurfacePreservesDeclaredPeriodWhenSourceRegionIsClipped(t *testing.T) {
+	sourceBounds := image.Rect(0, 0, 3, 2)
 	src := image.NewRGBA(sourceBounds)
 	for y := sourceBounds.Min.Y; y < sourceBounds.Max.Y; y++ {
 		for x := sourceBounds.Min.X; x < sourceBounds.Max.X; x++ {
-			src.SetRGBA(x, y, color.RGBA{
-				R: uint8((x + 4) * 17),
-				G: uint8((y - 1) * 23),
-				B: uint8((x - y + 8) * 11),
-				A: 255,
-			})
+			src.SetRGBA(x, y, color.RGBA{R: uint8(10 + x), G: uint8(20 + y), A: 255})
 		}
 	}
 
-	requestedRegion := image.Rect(-5, 1, 2, 5)
-	clippedRegion := requestedRegion.Intersect(sourceBounds)
-	if clippedRegion != image.Rect(-3, 2, 2, 5) {
-		t.Fatalf("test clipped region = %v, want (-3,2)-(2,5)", clippedRegion)
-	}
-	destBounds := image.Rect(-8, -4, 7, 4)
-	dst := image.NewRGBA(destBounds)
-	tileFilterSurface(dst, src, requestedRegion)
+	// The declared source tile starts before the Filter Region. Pixels at
+	// x=-2,-1 are clipped, but the tile period remains four pixels wide.
+	declaredRegion := image.Rect(-2, 0, 2, 2)
+	dst := image.NewRGBA(image.Rect(0, 0, 10, 2))
+	tileFilterSurface(dst, src, declaredRegion)
 
-	for y := destBounds.Min.Y; y < destBounds.Max.Y; y++ {
-		sy := clippedRegion.Min.Y + ((y-clippedRegion.Min.Y)%clippedRegion.Dy()+clippedRegion.Dy())%clippedRegion.Dy()
-		for x := destBounds.Min.X; x < destBounds.Max.X; x++ {
-			sx := clippedRegion.Min.X + ((x-clippedRegion.Min.X)%clippedRegion.Dx()+clippedRegion.Dx())%clippedRegion.Dx()
-			if got, want := dst.RGBAAt(x, y), src.RGBAAt(sx, sy); got != want {
-				t.Errorf("clipped-source tile pixel (%d,%d) = %#v, want clipped source (%d,%d) %#v", x, y, got, sx, sy, want)
+	for y := 0; y < 2; y++ {
+		for x := 0; x < 10; x++ {
+			phaseX := ((x-declaredRegion.Min.X)%declaredRegion.Dx() + declaredRegion.Dx()) % declaredRegion.Dx()
+			sourceX := declaredRegion.Min.X + phaseX
+			var want color.RGBA
+			if image.Pt(sourceX, y).In(src.Bounds()) {
+				want = src.RGBAAt(sourceX, y)
+			}
+			if got := dst.RGBAAt(x, y); got != want {
+				t.Errorf("tile pixel (%d,%d) = %#v, want %#v (declared tile origin %d)", x, y, got, want, declaredRegion.Min.X)
 			}
 		}
 	}
 }
-
-
-// L2229: a finite morphology result keeps its declared tile period when
-// consumed by feTile through a named result in the public Render pipeline.
 func TestSVGFilterMorphologyNamedResultFeedsTileWithFiniteRegion(t *testing.T) {
 	source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="9" height="6">
 		<defs>
