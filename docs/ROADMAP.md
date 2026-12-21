@@ -2076,3 +2076,12 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - Exact-head CI lookup: Run #19077 queued/pending. Test/Vet are pending until jobs actually execute; no runtime pass or independent-renderer parity is claimed.
 - Status: test authoring 100%; runtime Test/Vet 0%; reference renderer 0%; protocol acceptance open. No global coverage percentage is claimed.
 - Next: extend the same grouped matrix to non-uniform target transforms and fractional transformed Filter Region edges; inspect exact-head CI and repair concrete failures.
+
+## L2553 — objectBoundingBox partial defaults under anisotropic affine mapping (2026-12-22)
+
+- Added `TestSVGFilterObjectBoundingBoxPartialDefaultsUnderAnisotropicTransform` to the existing `filter_test.go`; no new test file.
+- Covers a non-origin target bounding box under independent X/Y scales and translation, a non-origin Filter Region, clipped device-space input defaults, inverse mapping to objectBoundingBox coordinates, and independently explicit `y`/`width` overriding only those components.
+- Test commit: `5a6cee9d4d9b8033e0f933572a5f28206ea0e545`.
+- Exact-head Actions lookup currently returns no run; this is not a pass. Runtime Test/Vet and independent renderer remain unverified.
+- Status: regression authored 100%; exact-head runtime validation 0%; independent renderer 0%; protocol acceptance open. No global SVG coverage percentage is claimed.
+- Next: test fractional transformed Filter Region edges with rotation/skew and verify outward raster rounding; then inspect exact-head CI and repair any concrete failures.
