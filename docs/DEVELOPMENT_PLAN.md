@@ -178,3 +178,6 @@
 - 在既有 `filter_test.go` 增加集中测试：单值扩展为双轴、逗号/逗号空白分隔、非对称小数、科学计数法；拒绝零/负轴、缺失项、重复逗号、额外分量、无分隔符符号拼接、单位后缀与 NaN；验证属性省略时默认 (1,1) 且 specified=false。
 - 不改生产代码、不新增测试文件；本项仅补齐 parser 词法/值域回归，不代表运行链路验收。
 - 验收：gofmt、聚焦测试、全量测试、vet 和精确 HEAD CI；若发现规范/实现不一致，再增量修复。
+
+
+- CI follow-up: #19200 (SHA `b672275ddeb2d5d5737755737f08bbb43110e22d`) has one queued job; #19201 (exact DEV-011 test SHA `95f415f2d8ba23f5477ebd0176bd341ceb5488b4`) is pending with zero jobs. Workflow concurrency now preserves active runs (`cancel-in-progress: false`). No new test/vet result is available yet.
