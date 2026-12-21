@@ -16866,3 +16866,10 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 
 - Inspected the downloaded test diagnostic: 1,533 top-level failure records across multiple modules; Vet passed. Background signatures include affine/filterRes BackgroundAlpha/Image sample mismatches, nested viewport backdrop leakage, and nested feImage/Pattern snapshot isolation. This run is on older SHA `08dd7d65` and is not the validation run for the two subsequent Background test-fixture corrections.
 - Run #19037 (`50847654416`, SHA `f3cb7add692cd7917f72346d589d493b90339ca5`) has started with Test in progress and Vet pending. No protocol clause is promoted to complete; overall SVG protocol coverage remains unquantified.
+
+
+### Exact-head CI #19037 — Background fixture and remaining conformance evidence (2026-12-22)
+
+- Exact source SHA `f3cb7add692cd7917f72346d589d493b90339ca5` was tested by Run #19037 (`50847654416`): Test **FAIL**, Vet **PASS**. Diagnostic log has 1,521 top-level failure records. This is not a percentage or denominator for SVG protocol coverage.
+- The combined Background dual-input retry-budget test is no longer failing, so its updated allocation expectation is validated. The independent SourceGraphic probe remains transparent despite the SVG namespace correction; that test remains open and is not marked complete.
+- Affine/filterRes Background sampling, nested viewport capture, nested feImage/Pattern snapshot ownership, and cache rollback remain open. No SVG protocol clause is promoted to complete from this run.
