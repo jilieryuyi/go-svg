@@ -2136,8 +2136,13 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			if transformErr != nil { return transformErr }
 			cfg.useSampleTransform = true
 			if cfg.stitch {
-				cfg.tile, transformErr = svgFilterTurbulencePrimitiveTile(cfg.sampleTransform, primitiveRegion)
+				var exactTile bool
+				cfg.tile, exactTile, transformErr = svgFilterTurbulenceDeclaredPrimitiveTile(p)
 				if transformErr != nil { return transformErr }
+				if !exactTile {
+					cfg.tile, transformErr = svgFilterTurbulencePrimitiveTile(cfg.sampleTransform, primitiveRegion)
+					if transformErr != nil { return transformErr }
+				}
 			}
 			if !svgFilterTurbulenceSampleCoordinatesFit(cfg, invocation.context.rasterBounds()) {
 				return fmt.Errorf("SVG feTurbulence baseFrequency exceeds safe transformed coordinate range")
@@ -3649,6 +3654,46 @@ func mapSVGFilterTurbulenceToRaster(cfg turbulenceConfig, space svgFilterRasterS
 // svgFilterTurbulencePrimitiveTile maps the rasterized primitive subregion
 // back into primitive coordinates. The four transformed corners define the
 // conservative axis-aligned tile envelope used by the stitch frequency rules.
+// svgFilterTurbulenceDeclaredPrimitiveTile returns the exact axis-aligned
+// tile expressed by explicit numeric x/y/width/height attributes. Unlike an
+// inverse-mapped device-space AABB, these values remain exact under target
+// rotation and shear because filter primitive geometry is defined in
+// primitive coordinate space. Percentages and omitted values require the
+// full region resolver and deliberately fall back to its conservative path.
+func svgFilterTurbulenceDeclaredPrimitiveTile(primitive *svgNode) (image.Rectangle, bool, error) {
+	if primitive == nil {
+		return image.Rectangle{}, false, nil
+	}
+	values := [4]float64{}
+	for i, key := range []string{"x", "y", "width", "height"} {
+		raw := trimSVGWhitespace(primitive.attrs[key])
+		if raw == "" || strings.HasSuffix(raw, "%") {
+			return image.Rectangle{}, false, nil
+		}
+		value, err := parseFilterNumber(raw, 0)
+		if err != nil {
+			return image.Rectangle{}, false, err
+		}
+		values[i] = value
+	}
+	x, y, width, height := values[0], values[1], values[2], values[3]
+	if width <= 0 || height <= 0 {
+		return image.Rectangle{}, false, nil
+	}
+	maxInt := float64(int(^uint(0) >> 1))
+	minInt := -maxInt - 1
+	maxX, maxY := x+width, y+height
+	if !finiteMatrixValue(maxX) || !finiteMatrixValue(maxY) ||
+		x < minInt || y < minInt || maxX > maxInt || maxY > maxInt {
+		return image.Rectangle{}, false, fmt.Errorf("%w: feTurbulence declared primitive tile exceeds integer range", ErrUnsupportedTransform)
+	}
+	tile := image.Rect(int(math.Floor(x)), int(math.Floor(y)), int(math.Ceil(maxX)), int(math.Ceil(maxY)))
+	if tile.Empty() {
+		return image.Rectangle{}, false, nil
+	}
+	return tile, true, nil
+}
+
 func svgFilterTurbulencePrimitiveTile(rasterToPrimitive matrix, rasterTile image.Rectangle) (image.Rectangle, error) {
 	if rasterTile.Empty() || !rasterToPrimitive.finite() {
 		return image.Rectangle{}, fmt.Errorf("invalid SVG feTurbulence stitch tile")
