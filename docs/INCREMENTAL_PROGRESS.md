@@ -2768,3 +2768,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The SpotLight non-zero-origin test now compares the same device pixel in raster and lattice coordinate spaces.
 - New exact-head Actions Run #19018 is pending for SHA `12d80f3`. Run #19017 still references the earlier test commit `869652c`; neither run is accepted as passing until the exact current HEAD has completed successfully.
 - Lighting production-path diffuse alpha/region behavior remains open; the test corrections do not resolve that production issue. No conformance completion or percentage is claimed.
+
+
+## L2605 — Lighting CI follow-up plan and exact-head validation gate (2026-12-21)
+
+- Added a staged recovery queue to `docs/SVG_CONFORMANCE_EXECUTION_PLAN.md`: affine lattice normal/device-frame mapping, Point/SpotLight identity-grid parity, diffuse alpha/primitive-region clipping after filterRes restoration, and full-suite CI recovery.
+- Exact CI evidence at checkpoint: #19016 (`b8c173b`) Test failed / Vet passed; 3,053 failure records. Focused feImage meet/slice regressions are absent from the failure log and therefore passed on that SHA. #19017 (`869652c`) remains in progress at Test with Vet pending; #19018 (`12d80f3`) remains pending without a job. These are not current-HEAD passes.
+- Current main source HEAD before this documentation increment was `b2f2f028eca3d9a540a9f5e25eaf8a0cfd8ed6af`; the plan checkpoint is committed separately. No production code changed and no protocol coverage percentage or Lighting acceptance status is advanced.
+- Next: inspect #19017's completed logs; then trace the remaining diffuse alpha and transformed primitive-region discrepancy through lattice output, primitive commit, and final filterRes restoration. Keep the existing grouped `filter_test.go`; do not add a one-off test file or weaken pixel assertions.
