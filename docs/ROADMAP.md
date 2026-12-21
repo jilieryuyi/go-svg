@@ -806,3 +806,12 @@
 - New test commit: `3f623a66`. Its exact-SHA CI is pending. Run #18806 and #18807 are also still in progress at the latest poll; no passing status inferred.
 - Next: validate the retry-style correction; then investigate the independent nested affine BackgroundImage/BackgroundAlpha sampling mismatch and nested feImage/Pattern transparent-gap corruption. Keep those as separate production workstreams.
 
+
+
+## L2599 — CI failure triage and scope separation (2026-12-21)
+
+- Run #18807 (`1ee85f57`) completed failure. Its failure set includes: BackgroundAlpha/SourceAlpha retry publication, affine nested-SVG dual-background sampling, nested feImage + contextual Pattern transparent gaps, nested SVG viewport backdrop clipping, BackgroundImage primitive subregion/named-result handling, mask/clip composition, plus independent ClipPath and nested `<use>` viewport/transform cases.
+- Important SHA boundary: #18807 predates commit `3f623a66`; it cannot validate or invalidate the final retry-style replacement. #18808 (`3f623a66`) is still running; no result inferred. Runs #18806 and #18807 have not been conflated with #18808.
+- Source inspection confirms the background-scope seeding and publication paths are distinct: `seedCurrentBackgroundScope` seeds nested new scopes; `renderNodeWithBackgroundCapture` renders an isolated layer and then publishes it; `compositeSurfaceOverBackground` enforces explicit region. The observed nested-scope and final-viewport failures require targeted trace tests before changing these paths. No production patch made from correlation alone.
+- Keep the following plan items open: (a) validate retry allocation/cleanup tests on #18808; (b) isolate nested new-scope ancestor-alpha composition; (c) isolate final nested-SVG viewport contribution; (d) address affine dual-input sampling and Pattern/feImage gap preservation; (e) continue separate ClipPath/`<use>` viewport coverage. Existing test files remain the preferred home for same-module cases.
+
