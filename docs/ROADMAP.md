@@ -1012,3 +1012,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Audited the feBlend assertions against W3C Filter Effects / Compositing formulas. For the fixtures with opaque blue SourceGraphic and half-alpha red BackgroundImage, default `linearRGB` multiply yields an opaque blue contribution (sRGB-encoded blue byte 187), not the old expected red/alpha values. For the chained BackgroundAlpha + BackgroundImage fixture, the premultiplied alpha blend followed by final source-over composition yields the CI-observed `(148,0,117,224)` pixel. Updated only five related assertions/comments in `background_test.go`; no production renderer code changed in this step.
 - Test correction commit: `e0829dbd029ba0f4786b8946014911204ed330ee`. CI #18817 (`50762506355`) for this exact HEAD is queued; acceptance remains pending until it finishes.
 - Next: inspect #18817, then continue with independent Background/Pattern retry, snapshot viewport clipping, and temporary-pixel-budget failures. Do not mark Filter/Background complete based on expected-value corrections alone.
+
+
+## 2026-12-21 — feBlend implementation audit / runner queue
+
+- Checked the implementation in `filter.go` against the current W3C Filter Effects Level 1 definition: absent `no-composite`, feBlend combines the selected blend mode with Source Over; when the attribute is present, it omits alpha compositing. The W3C note explicitly identifies BackgroundImage as a common reason to use `no-composite`. This supports the test expectation correction in `e0829dbd`, not a renderer code change.
+- Audited existing grouped `filter_test.go` coverage: it already exercises all supported blend modes across sRGB/linearRGB, several source/backdrop alpha pairs, both compositing modes, non-overlapping bounds, and zero-alpha arithmetic intermediates. Do not duplicate these cases in new test files.
+- CI #18817 (`50762506355`, job `156645121328`) remains `queued`; GitHub reports no steps and no logs, so the updated test expectations have not yet been executed. No source runtime change is justified until exact-HEAD tests run.
