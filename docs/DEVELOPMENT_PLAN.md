@@ -946,3 +946,12 @@
 - 首个具体差异：TestComposedAffineNestedSVGRegionScopesBackgroundAlpha 的两个 filterRes 子场景像素为 RGBA(72,92,0,164)，期望 RGBA(128,64,0,192)；device-raster 子场景未失败。对应 BackgroundImage 用例的 filterRes 子场景也有不同像素。这提示优先审计 filterRes raster 与嵌套仿射背景快照的坐标/采样链路，但目前尚未确认共同根因，禁止直接改期望值。
 - DEV-034 状态：诊断已记录；实现修复未开始（0%）。下一步先等待/检查 #19286 对当前代码 SHA 的结果；对上述首个 filterRes 差异定位 raster-to-user 坐标映射、背景快照裁剪和重采样顺序，并用同一测试组增加最小可区分回归。随后分开处理预算/生命周期、Clip/Mask/Use/XML 等独立失败簇，避免把多个症状合并成未经证实的单一根因。
 - 验证约束：本轮没有在本地执行 Go 测试；不得将源文件检查、Vet PASS 或 queued/cancelled run 标记为通过。所有测试继续留在既有模块文件（背景模块 background_test.go、Filter Effects filter_test.go、Clip/viewport/Use 对应现有测试文件）。
+
+
+## 2026-12-22 — DEV-034 后续源码复核（filterRes 背景输入）
+
+- 复核了 filter.go 的 `applySVGFilter` 输入准备、`svgFilterRasterExecutionContext` 构造、`resampleFilterSurfaceToRaster`、`resampleFilterSurfaceToDevice`，以及 background_filter_inputs.go 的 `makeBackgroundAlphaRasterSurface`。
+- 已确认 filterRes 输入采样使用 raster 像素中心经 `rasterToUser` 映射，再减 0.5 转换到 image.RGBA 像素中心坐标，并对源 surface 外沿做 clamp；BackgroundAlpha 的专用路径重复实现了同类双线性 alpha 采样。当前代码没有足够证据证明这里存在单纯的半像素偏移，不能据此直接调整矩阵或采样公式。
+- 关键待验证假设收敛为：filter region 的 device/user 坐标边界是否在 nested SVG + composed affine transform 下与背景 frame 的 surface 坐标严格一致；尤其是背景 frame 的区域裁剪发生在 device space，而 filterRes 的输入栅格按 filter region 重采样。应先用最小几何计算与既有像素回归确认两者的实际 bounds / transform，再决定是否需要统一采样入口。
+- CI #19286（SHA 748ed6421e960d4a9f9970e6d78d5dc04f15f12e）仍为 pending；job 157205708463 为 queued，steps 为空。当前没有任何最新 SHA 的测试结果。本轮未修改生产代码，未把推测写成修复。
+- DEV-034 当前进度：CI 失败分类 100%；源码路径复核 100%；根因确认 0%；生产修复 0%；当前 SHA 全量验证 0%。
