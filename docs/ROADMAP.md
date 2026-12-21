@@ -489,3 +489,11 @@
 - Final test edit commit: `69ac5bc8d194c3bd548b1ffc3c7e494ca43fed64` (initial draft commit `26fd0e1` was immediately corrected to avoid introducing an unnecessary import).
 - Status: authored/committed; exact-HEAD Go Test, Vet, and independent renderer comparison pending. No conformance acceptance until verified.
 - Next: validate the exact HEAD, then continue the declared-region lifecycle and broader SVG Filter Effects conformance matrix.
+## L2563 — Assert clipped raster region and declared tile period independently (2026-12-21)
+
+- Strengthened the L2561 duplicate-result regression to assert `currentRegion` follows the latest clipped output rectangle while `currentTileRegion` and the named tile metadata retain the separate declared rectangle.
+- Strengthened L2562 empty-subregion coverage to assert the clipped CURRENT region is empty independently of the preserved declared zero-width rectangle.
+- This prevents tests from conflating two coordinate/region contracts: the actual raster write clip versus the declared feTile repetition period.
+- Test commit: `58c8a3e97c9eed128ee29794f98650882e2befa5`.
+- Status: assertions authored/committed; exact-HEAD Go Test, Vet, and independent renderer comparison pending. SVG conformance acceptance remains open.
+- Next: continue auditing SourceGraphic/SourceAlpha lifetime and primitive region transitions, then move to the next Filter Effects clause group.
