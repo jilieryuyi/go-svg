@@ -64138,4 +64138,13 @@ func TestNewTurbulenceNoiseTableMatchesSVG11ReferenceGradients(t *testing.T) {
 				tc.channel, tc.index, got.x, got.y, tc.x, tc.y)
 		}
 	}
+	// The shuffle starts only after all 4*256 gradient vectors have consumed
+	// exactly two random values apiece. These reference entries also guard the
+	// PRNG state carried from the A channel into the lattice permutation.
+	wantLattice := []int{190, 142, 200, 122, 63, 159, 188, 173, 175, 247, 31, 229, 54, 38, 231, 53}
+	for i, want := range wantLattice {
+		if got := table.lattice[i]; got != want {
+			t.Errorf("lattice[%d] = %d, want SVG 1.1 reference value %d", i, got, want)
+		}
+	}
 }
