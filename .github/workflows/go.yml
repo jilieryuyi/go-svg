@@ -10,8 +10,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # Only the latest code revision needs a full validation. Documentation-only
-  # pushes are ignored above, so they cannot cancel an in-flight code test.
+  # Documentation-only pushes are ignored above. Code revisions are validated
+  # independently; keep queued/running checks alive across subsequent pushes.
   group: ${{ github.workflow }}-${{ github.ref }}
   # Keep each code revision's validation alive; later pushes must not cancel it.
   cancel-in-progress: false
