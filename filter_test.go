@@ -166,6 +166,19 @@ func TestSVGFilterPrimitiveUnknownOrForwardInputFallsBackForEmptyRegion(t *testi
 	}
 }
 
+func TestSVGFilterAcceptsZeroTurbulenceOctaves(t *testing.T) {
+	cfg, err := parseTurbulence(&svgNode{
+		name: "feTurbulence",
+		attrs: map[string]string{"numOctaves": "0", "type": "fractalNoise"},
+	}, image.Rect(0, 0, 8, 8))
+	if err != nil {
+		t.Fatalf("parse zero-octave turbulence: %v", err)
+	}
+	if cfg.octaves != 0 {
+		t.Fatalf("parsed octave count = %d, want 0", cfg.octaves)
+	}
+}
+
 func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 	target := &svgNode{name: "rect", attrs: map[string]string{"width": "0", "height": "4"}}
 	parent := svgStyle{fill: color.Black, currentColor: color.Black, visibility: "visible", strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, lineCap: "butt", lineJoin: "miter", miterLimit: 4}
@@ -179,7 +192,6 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 		{name: "component transfer function contains child element", primitive: &svgNode{name: "feComponentTransfer", children: []*svgNode{{name: "feFuncR", attrs: map[string]string{"type": "identity"}, children: []*svgNode{{name: "rect"}}}}}},
 		{name: "invalid turbulence type", primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{"type": "noise"}}},
 		{name: "invalid turbulence stitch mode", primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{"stitchTiles": "repeat"}}},
-		{name: "zero turbulence octaves", primitive: &svgNode{name: "feTurbulence", attrs: map[string]string{"numOctaves": "0"}}},
 		{name: "missing convolution kernel", primitive: &svgNode{name: "feConvolveMatrix", attrs: map[string]string{}}},
 		{name: "non-finite offset", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"dx": "NaN"}}},
 		{name: "offset exceeds viewport limit", primitive: &svgNode{name: "feOffset", attrs: map[string]string{"dy": "100"}}},
