@@ -1952,3 +1952,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 
 - Found that `TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry` left the manually created `enableBackgroundNew` frame unavailable. `activeBackgroundFrame` therefore correctly suppressed `BackgroundAlpha`; the old nonzero-alpha check merely observed the prior red sibling rather than new retry output.
 - Set `available: true` and strengthen the visible retry check to exact opaque green. Commit `85fc861e2dec84bb0ed29c266c2785e6be079148`; exact-SHA CI pending. Test-only change; no production fix claimed.
+
+
+## L2765 — feImage reference scope coverage added
+
+- Added a grouped regression test for success, error, and panic cleanup in `renderFeImageFragment` with `temporarySurfaceBudget`. It checks caller-owned reference-count preservation, local stack cleanup, and temporary surface release/retention semantics.
+- Test-only commit `893fec57bf4317311e08c47b3a71f48fa8aea87c`; CI pending. Previous Run #19048 was cancelled; Run #19047 remains queued. No production code fix claimed.
