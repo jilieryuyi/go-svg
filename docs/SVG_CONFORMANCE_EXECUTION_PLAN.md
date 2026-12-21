@@ -1585,3 +1585,9 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - The failing retry fixture created its active `enableBackgroundNew` frame with `available` left false, then expected `BackgroundAlpha` to read the completed sibling. `activeBackgroundFrame` intentionally returns nil for an unavailable new scope, so the filter correctly received transparent BackgroundAlpha; the old assertion only checked nonzero destination alpha and therefore mistook the prior red sibling for newly rendered output.
 - Set `available: true` in the test frame and strengthened the retry assertion to require exact opaque green output, matching the expected `SourceGraphic IN BackgroundAlpha` result. The parent Background assertion still requires the retry contribution to be published.
 - Test-only commit `85fc861e2dec84bb0ed29c266c2785e6be079148`; await exact-SHA CI. This is a fixture correction, not a production rendering fix. Affine filterRes sampling and nested feImage/cache failures remain open.
+
+
+## L2765 — feImage render-wide scope cleanup coverage (2026-12-22)
+
+- Added one grouped regression test in `filter_test.go` covering success, returned error, and panic paths of `renderFeImageFragment` when a render-wide `temporarySurfaceBudget` is supplied. Each case begins with a nonzero caller-owned scope count and verifies the helper restores that count, removes its local reference key, and releases temporary pixels on failure; success retains the surface until the pipeline releases it.
+- Test commit `893fec57bf4317311e08c47b3a71f48fa8aea87c`. CI is pending; this is test-only and does not claim a production defect or fix. Run #19048 for the preceding test commit was cancelled; #19047 remains queued.
