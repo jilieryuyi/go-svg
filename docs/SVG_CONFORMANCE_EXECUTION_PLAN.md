@@ -1159,3 +1159,11 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Commits: implementation `95e34f0646fed012cafb652e8273337fd573c6d2`; regression `0ee1694b45df4e9b29e4cfcd1ec02fad5b2bba4e`.
 - Status: source and regression authored/committed; exact-head CI, focused/full tests, Vet, race checks and independent-renderer comparison pending. Do not increase P2/P3 accepted coverage until exact-head validation passes and the older Background filterRes mismatches are resolved.
 - Run #19006 (SHA `ffadddc87a029fcf07477a361a00141dbd539e48`) was cancelled after the new source commit superseded it. Run #19007 (source SHA `95e34f0`) and #19008 (test SHA `0ee1694`) were queued at this update; inspect the latest exact-head run rather than treating cancellation or queue status as validation.
+
+
+## L2585 — Rotation/shear coverage for exact filter-region clip (2026-12-21)
+
+- Extended the existing `filter_chain_region_test.go` group with `TestSVGFilterRegionClipUsesInverseComposedTransform`. It checks exact inside/outside pixel-center membership after a 90-degree rotation and a non-orthogonal shear, using userSpaceOnUse filter bounds.
+- This directly exercises the inverse composed affine transform rather than only identity/axis-aligned cases. No new test file created.
+- Commit: `ccdb24cfb1cbf433cfc1896600cd7b2a4a9f5679`.
+- Validation: Run #19008 for SHA `0ee1694b45df4e9b29e4cfcd1ec02fad5b2bba4e` was still queued at last poll; the new test commit triggers a newer run. No test or conformance acceptance is claimed until the exact latest SHA completes.
