@@ -1596,6 +1596,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 	// The invocation now owns all persistent filter-result surfaces. Auxiliary
 	// backdrop/paint surfaces are also registered here for one cleanup path.
 	paintInputs := make(map[string]*image.RGBA, 2)
+	solidPaintInputs := make(map[string]bool, 2)
 	var emptyBackground *image.RGBA
 	transparentBackground := func() (*image.RGBA, error) {
 		if emptyBackground != nil {
@@ -1638,6 +1639,7 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 			releasePaint()
 			if materializeErr != nil { return nil, materializeErr }
 			paintInputs[name] = rasterPaint
+			solidPaintInputs[name] = true
 			return rasterPaint, nil
 		}
 		// Spatial paint servers must be sampled as paint fields, not rendered
@@ -2335,7 +2337,14 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				if releaseInput != nil { releaseInput() }
 				return err
 			}
-			if axisAligned {
+			if solidPaintInputs[trimSVGWhitespace(p.attrs["in"])] {
+				// Solid FillPaint and StrokePaint are constant fields over the
+				// filter region, with the same value beyond its raster boundary.
+				// Morphology is therefore an identity operation; applying the
+				// finite-surface transparent exterior would incorrectly erode
+				// pixels along the filter-region edge.
+				copyFilterSurface(out, morphologyInput)
+			} else if axisAligned {
 				tmp, releaseTmp, allocErr := allocateAuxiliarySurface()
 				if allocErr != nil {
 					release()

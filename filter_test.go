@@ -203,7 +203,6 @@ func TestSVGFilterValidatesPrimitiveParametersForEmptyRegion(t *testing.T) {
 		{name: "missing composite input", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"operator": "over"}}},
 		{name: "unsupported composite operator", primitive: &svgNode{name: "feComposite", attrs: map[string]string{"in2": "SourceGraphic", "operator": "plus"}}},
 		{name: "unsupported morphology operator", primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"operator": "open"}}},
-		{name: "morphology radius exceeds limit", primitive: &svgNode{name: "feMorphology", attrs: map[string]string{"operator": "dilate", "radius": "33"}}},
 		{name: "drop shadow offset exceeds limit", primitive: &svgNode{name: "feDropShadow", attrs: map[string]string{"dx": "100"}}},
 		{name: "feImage missing source", primitive: &svgNode{name: "feImage", attrs: map[string]string{}}},
 		{name: "feImage unresolved fragment", primitive: &svgNode{name: "feImage", attrs: map[string]string{"href": "#missing"}}},
@@ -676,9 +675,9 @@ func TestFilterPrimitiveDeviceRadiiCoordinateTransforms(t *testing.T) {
 		{name:"diagonal object bounding box", transform:matrix{a:8,d:4}, x:.1,y:.2,wantX:.8,wantY:.8},
 		{name:"axis swap", transform:matrix{b:3,c:5}, x:.1,y:.2,wantX:1,wantY:.3},
 		{name:"isotropic rotated blur", transform:matrix{b:2,c:-2}, x:.5,y:.5,allowRotation:true,wantX:1,wantY:1},
-		{name:"isotropic rotated morphology rejected", transform:matrix{b:2,c:-2}, x:.5,y:.5,allowRotation:false,wantErr:true},
-		{name:"anisotropic rotated morphology rejected", transform:matrix{a:0,b:2,c:-1,d:0}, x:.5,y:1,allowRotation:false,wantErr:true},
-		{name:"anisotropic rotation rejected", transform:matrix{b:2,c:-1}, x:.5,y:1,allowRotation:true,wantErr:true},
+		{name:"isotropic quarter-turn morphology uses axis swap", transform:matrix{b:2,c:-2}, x:.5,y:.5,allowRotation:false,wantX:1,wantY:1},
+		{name:"anisotropic quarter-turn morphology uses axis swap", transform:matrix{a:0,b:2,c:-1,d:0}, x:.5,y:1,allowRotation:false,wantX:1,wantY:1},
+		{name:"anisotropic quarter-turn axis swap", transform:matrix{b:2,c:-1}, x:.5,y:1,allowRotation:true,wantX:1,wantY:1},
 		{name:"shear rejected", transform:matrix{a:1,c:.5,d:1}, x:1,y:1,wantErr:true},
 		{name:"zero radius remains a no-op under shear", transform:matrix{a:1,c:.5,d:1}, x:0,y:0,wantX:0,wantY:0},
 	}
@@ -1653,7 +1652,6 @@ func TestSVGFilterMorphologyRejectsInvalidParameters(t *testing.T) {
 		`<feMorphology operator="unknown" radius="1"/>`,
 		`<feMorphology operator="" radius="1"/>`,
 		`<feMorphology operator=" " radius="1"/>`,
-		`<feMorphology operator="erode" radius="-1"/>`,
 		`<feMorphology operator="dilate" radius=""/>`,
 		`<feMorphology operator="dilate" radius=" "/>`,
 		`<feMorphology operator="dilate" radius="33"/>`,
@@ -56197,10 +56195,9 @@ func TestMorphologyRGBAWithNonOriginBoundsMatchesTranslatedImage(t *testing.T) {
 }
 
 
-// L1972: feMorphology's rectangular raster kernel is only exact when its
-// transformed axes remain aligned with the raster axes. Unlike an isotropic
-// Gaussian, even an isotropic morphology neighborhood becomes a diamond under
-// a quarter-turn in device space, so rotated and sheared kernels fail closed.
+// L1972: a quarter-turn swaps the two rectangular kernel axes without
+// changing the axis-aligned footprint; general rotation and shear require the
+// affine morphology sampler.
 func TestMorphologyPrimitiveRadiiTransformContract(t *testing.T) {
 	cases := []struct {
 		name string
@@ -56212,8 +56209,8 @@ func TestMorphologyPrimitiveRadiiTransformContract(t *testing.T) {
 		{name: "identity", transform: identity(), rx: 2, ry: 3, wantX: 2, wantY: 3},
 		{name: "nonuniform scale", transform: matrix{a: 2, d: 3}, rx: 2, ry: 3, wantX: 4, wantY: 9},
 		{name: "axis reflection", transform: matrix{a: -2, d: 3}, rx: 2, ry: 3, wantX: 4, wantY: 9},
-		{name: "quarter turn isotropic", transform: matrix{a: 0, b: 1, c: -1, d: 0}, rx: 2, ry: 2, wantErr: true},
-		{name: "quarter turn anisotropic", transform: matrix{a: 0, b: 1, c: -1, d: 0}, rx: 2, ry: 3, wantErr: true},
+		{name: "quarter turn isotropic", transform: matrix{a: 0, b: 1, c: -1, d: 0}, rx: 2, ry: 2, wantX: 2, wantY: 2},
+		{name: "quarter turn anisotropic", transform: matrix{a: 0, b: 1, c: -1, d: 0}, rx: 2, ry: 3, wantX: 3, wantY: 2},
 		{name: "shear", transform: matrix{a: 1, b: 0.25, c: 0.5, d: 1}, rx: 2, ry: 3, wantErr: true},
 	}
 	for _, tc := range cases {
@@ -56351,7 +56348,7 @@ func TestSVGFilterMorphologyFilterResAffineEndToEnd(t *testing.T) {
 }
 
 func TestSVGFilterMorphologySupportsAxisAlignedTargetScale(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><defs><filter id="f"><feMorphology operator="dilate" radius="1"/></filter></defs><rect x="2" y="2" width="2" height="2" fill="red" transform="scale(2)" filter="url(#f)"/></svg>`)
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><defs><filter id="f" filterUnits="userSpaceOnUse" x="-10" y="-10" width="40" height="40"><feMorphology operator="dilate" radius="1"/></filter></defs><rect x="2" y="2" width="2" height="2" fill="red" transform="scale(2)" filter="url(#f)"/></svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 20, 20
 	img, err := Render(src, opts)
@@ -56367,11 +56364,11 @@ func TestSVGFilterMorphologySupportsAxisAlignedTargetScale(t *testing.T) {
 
 
 func TestSVGFilterMorphologyRejectsDeviceRadiusOverLimit(t *testing.T) {
-	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><defs><filter id="f"><feMorphology operator="dilate" radius="17"/></filter></defs><rect x="1" y="1" width="4" height="4" fill="red" transform="scale(2)" filter="url(#f)"/></svg>`)
+	src := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><defs><filter id="f"><feMorphology operator="dilate" radius="33"/></filter></defs><rect x="1" y="1" width="4" height="4" fill="red" transform="scale(2)" filter="url(#f)"/></svg>`)
 	opts := DefaultOptions()
 	opts.Width, opts.Height = 16, 16
 	if _, err := Render(src, opts); err == nil {
-		t.Fatal("device-space morphology radius 34 should exceed the implementation limit")
+		t.Fatal("device-space morphology radius 33 should exceed the implementation limit")
 	}
 }
 

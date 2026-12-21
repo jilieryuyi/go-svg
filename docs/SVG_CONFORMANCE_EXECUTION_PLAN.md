@@ -824,3 +824,14 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Added grouped tests for a large primitive-space radius under a small target transform and an end-to-end affine Morphology render using anisotropic `filterRes`.
 - **Status:** code and tests committed; exact-HEAD CI pending. The earlier L2606 note about reduced filterRes radii is now backed by removing the remaining raw-radius cap in dependency propagation.
 - **Next:** inspect CI; add a pixel-exact independent affine morphology oracle and verify both SVG 1.1 and SVG2 behavior with filterRes; then resume the displacement-map conformance audit.
+
+
+## L2608 — CI-driven Morphology contract corrections (2026-12-21)
+
+- CI for `d691ad3707c705b004f30acbab8314c6c4f1961a` failed in Test (Vet passed). Morphology-specific failures identified: obsolete quarter-turn rejection expectations, SVG 2 negative-radius expectation incorrectly listed as an unconditional invalid case, a device-limit test whose transform did not reliably exercise the intended bound, and erosion of constant FillPaint/StrokePaint at finite raster edges.
+- Updated axis-swap unit expectations to reflect the rectangular kernel's exact 90-degree axis permutation; retained rejection for true shear/general unsupported helper transforms.
+- Removed negative radius from the edition-neutral invalid-input table (edition-specific coverage remains) and removed the device-work cap case from the empty-target validation table (no raster work is performed there).
+- Widened the axis-scale integration fixture's filter region so the tested expanded pixel is not clipped by the SVG filter region. Made the device-cap fixture exercise an untransformed radius of 33 directly.
+- Marked materialized solid FillPaint/StrokePaint inputs as constant infinite fields; Morphology now preserves these fields instead of treating the finite raster boundary as transparent exterior.
+- **Status:** changes prepared for commit; CI not yet run. Other non-Morphology CI failures remain separately triaged.
+- **Next:** run exact-HEAD CI; inspect remaining Morphology failures, then fix mask-bound expansion and budget failure-injection expectations without weakening assertions.
