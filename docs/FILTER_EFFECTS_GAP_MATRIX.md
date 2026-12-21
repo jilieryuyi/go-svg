@@ -142,3 +142,11 @@
 - Added architecture-safe integer conversion and order-product overflow checks. Kernel slice capacity is bounded by the actual attribute byte length and expected coefficient count; it is never preallocated from an untrusted huge order. Excess coefficients are rejected before append.
 - Grouped regressions remain in `filter_test.go`; malformed/overflowing dimensions and too few/many coefficients remain rejected.
 - Source and tests are authored on `main`; gofmt, focused tests, full tests, vet, CI and renderer-performance validation remain pending. No protocol coverage percentage advanced.
+
+
+## L2388 — feConvolveMatrix kernelMatrix count mismatch behavior by SVG profile
+
+- Normative review found an edition-specific conformance question: SVG 1.1 §15.13 states the coefficient count must equal `orderX × orderY` but does not specify a recovery result in the cited text; Filter Effects Level 1 §9.9 explicitly says a mismatched list makes the primitive a pass-through filter.
+- Current `parseConvolveMatrix` returns a hard parse error for both too-few and too-many coefficients. The SVG 2 / Filter Effects Level 1 path therefore appears stricter than its specification; the SVG 1.1 error-handling path must be assessed separately.
+- Next: model mismatch as an explicit parser outcome, propagate pass-through semantics through validation, dependency-bound calculation, and Render, while preserving SVG 1.1 behavior only where normative text requires it. Add grouped Render tests for both profiles. Do not change this behavior until all call sites are audited.
+- References: https://www.w3.org/TR/SVG11/REC-SVG11-20110816.pdf#page=452 and https://www.w3.org/TR/filter-effects-1/#elementdef-feConvolveMatrix.
