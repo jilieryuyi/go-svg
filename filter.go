@@ -4528,7 +4528,7 @@ func parseComponentTransferFunction(node *svgNode) (componentTransferFunction, e
 		}
 	}
 	kind, enumErr := parseFilterEnumAttribute(node, "type", "identity")
- if enumErr != nil { return fn, enumErr }
+ if enumErr != nil { return componentTransferFunction{}, enumErr }
  fn := componentTransferFunction{kind: kind, slope:1, amplitude:1, exponent:1}
 	switch fn.kind {
 	case "identity":
