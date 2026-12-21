@@ -1223,3 +1223,10 @@ Last updated: 2026-12-21
 
 - Committed `0cee7a56`: when `filterRes` is absent, render SourceGraphic directly into the invocation-owned raster because its coordinate space is already identity/device-sized. Retain the device scratch + materialization path for explicit `filterRes`.
 - Reuses BackgroundAlpha budget/retry tests in `background_test.go`; CI pending.
+
+
+## L2580 — CI validation update (2026-12-21)
+
+- #18795 and #18796: Test failed, Vet passed. #18796 is the resource-root guard run; inspect its individual resource test result.
+- #18797: in progress for commit 0cee7a56, which removes the redundant no-filterRes SourceGraphic scratch allocation. Budget/retry tests remain unverified pending this run.
+- Pattern/feImage compositing, nested ClipPath/use viewport, and URI resolution remain open.
