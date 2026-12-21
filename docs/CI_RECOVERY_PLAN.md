@@ -474,3 +474,12 @@ cause. Diagnose each against the exact source and failing assertion before editi
   3. Make the smallest production correction at the first proven divergence and add/retain its regression in `filter_test.go` or `background_test.go`; do not add another test file.
   4. Update this plan and `INCREMENTAL_PROGRESS.md`, then validate the new exact main SHA. Continue to classify ClipPath, Pattern/feImage, Use/nested SVG, and geometry failures separately.
 - Status: CI-0 **Complete (100%)**; CI-1 **In progress (0% accepted green baseline)**; CI-3 Background/Filter recovery **In progress (diagnostic stage isolation; no conformance clause closed)**; CI-5 exact-head validation **In progress**; SVG protocol overall coverage remains **unquantified / not accepted**.
+
+
+## 2026-12-22 — Run #19029 probe fixture correction
+
+- Run #19029 (ID `50844217064`, tested SHA `63f5f0066d2f828e568abc29d21fbc3e1622c1b8`) reached Test failure and Vet success. Its log confirms the independent SourceGraphic probe failed before filter execution: the hand-built target `rect` had no `namespaceURI`, so it did not model a parsed SVG element and produced transparent output.
+- Corrected the fixture directly on `main`: `background_test.go` now sets `namespaceURI: svgNamespaceURI` on that synthetic target. Commit `08dd7d65dddf1e3e2806792614d6c7858e55309c`.
+- This is a test-fixture correction only; it does not establish a production BackgroundImage fix. The same Run #19029 log still reports independent failures in transformed Background regions/filterRes, combined-input budget rollback, nested feImage/Pattern snapshot isolation, nested viewport contribution, and cache-generation lifecycle.
+- Next: inspect exact-head CI for `08dd7d6`; if the SourceGraphic probe passes, use the staged BackgroundImage pixel assertions to locate the first remaining failing boundary. Do not weaken assertions or mark protocol coverage accepted.
+- CI-1 remains in progress (0% accepted green baseline); CI-3 remains in progress; overall SVG protocol coverage remains unquantified.
