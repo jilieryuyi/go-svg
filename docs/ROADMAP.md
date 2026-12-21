@@ -1980,3 +1980,16 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | CSS 选择器与颜色解析失败项 | 待按新 CI 分类 | 0% | Run #19056 有多项失败，待新 SHA 复验后分解实现任务，不与 Background scope 混修 |
 
 当前有效验证基线为 Run #19064（ID 50863693573，head SHA 17eeec28fc77f88df76f0955e6bbbd3d56740f68），状态 Pending。Run #19056 的 Test 失败/Vet 通过仅作为旧 SHA 的诊断依据，不代表当前 HEAD 的最终结果。
+### 2026-12-22 追加执行记录：Run #19060 复验结论
+
+| 计划项 | 状态 | 完成度 | 证据与后续动作 |
+|---|---|---:|---|
+| 通用 filterRes 均匀表面往返采样 | 独立不变量已通过，集成问题未解决 | 100%（该不变量） | Run #19060 失败清单未包含新 round-trip 测试；edge clamp 仍未修复仿射背景集成用例 |
+| 仿射 BackgroundAlpha / BackgroundImage filterRes | 仍失败，根因待定位 | 35% | 同一内部像素仍出现 RGBA(72,92,0,164)；下一步分阶段探测 primitive raster 与 device composite |
+| BackgroundImage retry fixture | 已修正，待 CI | 90% | 比较基线改为主动修改 caller backdrop 后、retry 开始前的快照 |
+| 仿射 Background region edge fixture | 已修正，待 CI | 90% | (3,1) 逆映射到 user x=0 的包含边界，不再误判为区域外；真正外部点保留 |
+| Background capture 原子回滚测试 / inherit | 已修正，待 CI | 90% | 对齐未提交 surface 回滚、不可用 scope child canvas 及活动 scope inherit 语义 |
+| feImage 预算与 Pattern 缓存生命周期 | 仍有失败，分项排查 | 20% | Run #19060 预算失败触发条件和 ancestor Pattern cache entry 存活仍未满足；分别追 allocation accounting 与 cache invalidation |
+| CI 最新验证 | 等待 | 0% | Run #19064（SHA 17eeec28）仍运行；Run #19065（SHA 318f3508）Pending，后者包含最新 fixture 修正 |
+
+本轮不能把 edge clamp 记为仿射问题已修复；它只通过了均匀表面往返这一独立不变量。协议覆盖目标继续推进，以上 CI 失败不作为停止开发的理由。
