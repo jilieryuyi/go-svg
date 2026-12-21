@@ -1822,6 +1822,30 @@ func TestParseSVGDoesNotExpandNumericReferencesInMarkupLiterals(t *testing.T) {
 	}
 }
 
+func TestParseSVGRejectsInvalidNumericReferencesInTextAndQuotedAttributesAcrossChunks(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		source string
+	}{
+		{name: "character data", source: `<svg>&#X41;</svg>`},
+		{name: "double-quoted attribute", source: `<svg id="&#X41;"/>`},
+		{name: "single-quoted attribute", source: `<svg id='&#X41;'/>`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, chunkSize := range []int{1, 2, 3, 7, 64} {
+				t.Run(fmt.Sprintf("chunk-%d", chunkSize), func(t *testing.T) {
+					if _, err := parseSVG(&xmlTestChunkReader{
+						reader: strings.NewReader(tc.source),
+						chunkSize: chunkSize,
+					}); err == nil {
+						t.Fatalf("parseSVG() accepted invalid numeric reference in %q", tc.source)
+					}
+				})
+			}
+		})
+	}
+}
+
 func TestParseSVGRejectsInvalidXMLNumericCharacterReferences(t *testing.T) {
 	for _, source := range []string{
 		`<svg id="&#xD800;"/>`,
