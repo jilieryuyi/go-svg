@@ -478,3 +478,12 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - This extends L2568's extreme-coefficient cancellation coverage to mixed-alpha, non-identical channel data and both output saturation directions. No additional test file or production change was needed.
 - **Status:** regression source committed; focused/full Go tests, vet, race, and exact-HEAD CI remain unverified. Keep L2568-L2569 open pending execution evidence.
 - **Next:** exercise arithmetic compositing through parsed SVG filter primitives and named-result chains, then audit cross-primitive color-space and alpha handling.
+
+
+## L2570 — Exercise feComposite arithmetic through parsed named-result chains (2026-12-21)
+
+- Added `TestSVGFilterArithmeticConsumesNamedResultsAndFeedsNextPrimitive` to the consolidated `filter_test.go` integration section.
+- The SVG document creates a named blue flood result, consumes it with `feComposite operator="arithmetic"` together with `SourceGraphic`, stores the arithmetic output under a second result name, consumes that named result in another arithmetic primitive, and finally passes it through `feOffset` using an explicit input.
+- The pixel assertion checks the expected cyan composite after the offset and verifies the pre-offset location remains transparent. This exercises XML parsing, named result lookup, arithmetic primitive dispatch, result registration, explicit `in` resolution, and subsequent primitive chaining in one real document.
+- **Status:** integration regression committed; execution of focused/full tests, vet, race, and exact-HEAD CI remains unverified. The existing L2568-L2570 arithmetic coverage remains pending runtime evidence.
+- **Next:** extend the parsed-document matrix to `color-interpolation-filters` inheritance/override across arithmetic and a downstream primitive, then continue auditing filter input defaults and named-result edge cases.
