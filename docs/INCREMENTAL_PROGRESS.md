@@ -3954,3 +3954,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Run #19285 (ID `50925408083`, intermediate test SHA `b1b1615...`) was cancelled as a newer pending run replaced it. Run #19286 (ID `50925656595`) is `pending` for the latest code SHA `748ed642...`; no runner job has started.
 - Current code verification is therefore pending on #19286. No test/Vet pass is claimed, and protocol coverage percentages remain unchanged.
 - Avoid further source pushes until #19284 completes and #19286 starts; workflow concurrency keeps one active run and one latest pending run.
+
+
+## 2026-12-22 — DEV-034：CI 失败簇复核
+
+- Run #19284（SHA 651890792cc8a7ebd1f17bf4cebf44442cbb3cfc）：Go Test FAIL、Go Vet PASS。失败集中在背景输入/嵌套 feImage、ClipPath、Mask、Marker、Gradient、Use/viewport 和 XML。
+- 首个 filterRes 复合背景回归的 device-raster 子场景通过，两个 filterRes 子场景得到 RGBA(72,92,0,164)，期望 RGBA(128,64,0,192)；BackgroundImage 对应 filterRes 子场景也失败。先定位 raster/user 坐标映射与背景快照采样，不改断言。
+- Run #19286（SHA 748ed6421e960d4a9f9970e6d78d5dc04f15f12e）仍 queued、无 job steps；最新 use host-level Mask parity 测试尚未执行验证。
+- 本轮状态：CI 失败已分类，DEV-034 诊断记录完成；源码修复 0%，聚焦测试/全量测试/Vet 当前 SHA 验证待完成。没有声称本地测试通过。
+- 下一步：先检查 #19286；然后优先复现 filterRes 失败，按模块拆分背景生命周期/预算、Clip/Mask、Use/viewport、XML 失败簇。测试继续集中在现有模块测试文件。
