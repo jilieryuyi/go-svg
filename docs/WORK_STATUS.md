@@ -2446,3 +2446,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The test renders a translated, anisotropically scaled sample map over fractional primitive tile bounds with five octaves, then compares final RGBA values along both horizontal and vertical tile seams.
 - This extends prior affine tests that checked successful rendering or a limited sample pair. No new test file and no production change.
 - Authored test: 100%; focused/full tests, vet, exact-head CI: pending; conformance acceptance: pending.
+
+
+## CI 复核（2026-12-22）
+
+- DEV-019 测试 SHA `6ef4ada6086c0724adbd0296a0c94065f015ad36` 的 Actions Run `50906988275` 仍 pending，Jobs 尚未创建。
+- 前序 DEV-018 SHA `464b43e92df674538a43d01648aa3723b400f1b7` 的 Run `50906392182` 已运行 Test，仍 in_progress；它不是当前 main HEAD。
+- 旧 Run `50903700920` 日志确认 Test 失败、Vet 成功，失败主要聚集于 Use viewport/style/clipPath 和嵌套 SVG 视口相关用例。需独立复现与分组处理，当前不宣称修复。
+- 本轮新增 feTurbulence 接缝测试尚无执行结果。
