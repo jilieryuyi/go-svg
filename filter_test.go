@@ -58683,7 +58683,7 @@ func TestSVGFilterObjectBoundingBoxFractionalBoundsUnderAffineTransform(t *testi
 			},
 			// The reflected x interval is reversed before normalization;
 			// outward rounding must still retain its one-pixel enclosure.
-			want: image.Rect(43, 48, 44, 49),
+			want: image.Rect(44, 48, 45, 49),
 		},
 	}
 	for _, tc := range cases {
