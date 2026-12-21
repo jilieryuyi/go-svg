@@ -614,3 +614,54 @@ func TestSVGFilterRegionClipUsesFractionalPixelCenters(t *testing.T) {
 		})
 	}
 }
+
+
+// L2585: exact filter-region clipping must remain correct under composed
+// rotation and shear, not just axis-aligned transforms.
+func TestSVGFilterRegionClipUsesInverseComposedTransform(t *testing.T) {
+	target := &svgNode{
+		name: "rect",
+		attrs: map[string]string{"x": "0", "y": "0", "width": "4", "height": "4"},
+	}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"filterUnits": "userSpaceOnUse",
+		"x": "1", "y": "1", "width": "2", "height": "2",
+	}}
+	for _, tc := range []struct {
+		name string
+		transform matrix
+		insideX, insideY float64
+		outsideX, outsideY float64
+	}{
+		{
+			name: "rotation",
+			transform: matrix{a: 0, b: 1, c: -1, d: 0, e: 4, f: 0},
+			insideX: 1.5, insideY: 1.5,
+			outsideX: 0.5, outsideY: 1.5,
+		},
+		{
+			name: "shear",
+			transform: matrix{a: 1, b: 0.5, c: 0.5, d: 1, e: 0, f: 0},
+			insideX: 2.25, insideY: 2.25,
+			outsideX: 0.25, outsideY: 2.25,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, clip, err := svgFilterRegionWithClip(
+				image.Rect(0, 0, 8, 8), target, filter, tc.transform, nil, 8, 8,
+			)
+			if err != nil {
+				t.Fatalf("resolve transformed filter region: %v", err)
+			}
+			if clip == nil {
+				t.Fatal("transformed filter region did not provide a clip")
+			}
+			if !clip(tc.insideX, tc.insideY) {
+				t.Errorf("transformed inside sample (%g,%g) was rejected", tc.insideX, tc.insideY)
+			}
+			if clip(tc.outsideX, tc.outsideY) {
+				t.Errorf("transformed outside sample (%g,%g) was accepted", tc.outsideX, tc.outsideY)
+			}
+		})
+	}
+}
