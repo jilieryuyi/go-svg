@@ -75,3 +75,9 @@
 - Reviewed the new L2517 fixture and found its original comparison mixed two concerns: enabling the nested filter also changed the Pattern's visible output. Corrected the fixture so the nested filter still evaluates both `BackgroundImage` and `BackgroundAlpha` probes, but its final primitive copies `SourceGraphic`; the comparison now isolates backdrop-scope leakage rather than expected visual filter output. Commit: `5a513f25792096de3635a9697921780275e9d804`.
 - CI queue review showed per-SHA concurrency caused every documentation commit to enqueue a full Go suite. Workflow now ignores Markdown-only pushes and uses a single ref-level latest-code validation group. Thus docs-only plan updates do not cancel code validation, while a newer code revision supersedes an older revision. Commit: `0a4d86dd7b42adcc190cf6253be20902016436b1`.
 - Validation: Runs #18701–#18709 were queued/pending with no Go test steps started when inspected; no pass/fail claim. The latest workflow change itself triggers a validation for current main. Next verify its Test and Vet steps, then continue Filter Effects primitive attribute/region coverage.
+
+
+## L2520 — CI runner queue follow-up (2026-12-21)
+
+- Run #18711 validates commit `0a4d86dd7b42adcc190cf6253be20902016436b1`, which includes the nested Pattern test-oracle correction and the workflow policy. It remains `queued`; its `test` job is also `queued`, with no Test or Vet step started. The subsequent Markdown-only plan updates are ignored by push path filtering and do not create new runs.
+- Local execution was also unavailable in this environment because the GitHub clone attempt could not resolve `github.com`. Therefore no local test result is claimed. Continue implementation while the hosted runner queue drains; once a job starts, inspect both Test and Vet outcomes and fix actual failures.
