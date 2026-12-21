@@ -1153,3 +1153,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - [ ] Validate current accumulated main HEAD through GitHub Actions Test/Vet.
 - [ ] Add an independent pixel-value oracle for fractional affine KUL edge extension and transformed output reconstruction.
 - [ ] Continue Filter Effects primitive coverage beyond feConvolveMatrix.
+
+
+## 2026-12-21 — fractional affine edge-mode coverage
+
+- [x] Add edge-extension checks on a fractional anisotropic KUL lattice under a shear transform and negative raster coordinates.
+- [x] Cover all four feConvolveMatrix edgeMode values at the independent lattice boundary.
+- [ ] Validate accumulated main HEAD with GitHub Actions Test/Vet.
+- [ ] Add a public Render-level oracle for transformed fractional KUL edge handling.
+- [ ] Continue SVG Filter Effects primitive conformance coverage.

@@ -2002,3 +2002,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Independently checks translation invariance at three stages: lattice bounds, resampled lattice input pixels, and the complete convolve-plus-restored output buffer.
 - Keeps tests grouped in filter_test.go; no production changes or additional test files.
 - CI for the previous HEAD was queued when checked; the accumulated HEAD must be validated by its own Actions run.
+
+
+## 2026-12-21 — fractional affine KUL edge extension
+
+- Added TestConvolveMatrixKernelUnitLengthFractionalAffineLatticeEdgeModes.
+- Exercises none/duplicate/wrap/mirror on a negative-origin independent lattice produced by non-integer anisotropic kernelUnitLength and a sheared affine transform.
+- Uses a horizontal ramp and checks the right-edge sample against explicit edge-extension expectations for all four modes.
+- Test remains grouped in filter_test.go; no production algorithm changes or additional test files.
+- GitHub Actions for the previous HEAD was still pending at inspection; this accumulated commit needs its own CI result.

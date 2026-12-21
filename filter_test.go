@@ -56777,6 +56777,51 @@ func TestSVGConvolveKernelUnitLengthWithAnisotropicFilterRes(t *testing.T) {
 
 // L2288: explicit kernelUnitLength must preserve SVG edgeMode behavior on
 // the independent convolution lattice, not only on direct raster sampling.
+
+func TestConvolveMatrixKernelUnitLengthFractionalAffineLatticeEdgeModes(t *testing.T) {
+	rasterBounds := image.Rect(-7, -3, 5, 6)
+	transform := matrix{a: 0.85, b: 0.2, c: -0.3, d: 1.1, e: 2.25, f: -1.5}
+	lattice, err := newSVGFilterLightingSamplingLattice(rasterBounds, transform, 0.65, 1.35)
+	if err != nil {
+		t.Fatalf("create fractional affine KUL lattice: %v", err)
+	}
+	if lattice.bounds.Min.X >= 0 || lattice.bounds.Min.Y >= 0 || lattice.bounds.Dx() < 3 {
+		t.Fatalf("fixture must exercise a negative-origin lattice with at least three columns, got %v", lattice.bounds)
+	}
+	input := image.NewRGBA(lattice.bounds)
+	for y := lattice.bounds.Min.Y; y < lattice.bounds.Max.Y; y++ {
+		for x := lattice.bounds.Min.X; x < lattice.bounds.Max.X; x++ {
+			// A horizontal ramp makes each edge extension distinguishable.
+			v := uint8(10 + (x-lattice.bounds.Min.X)*7)
+			input.SetRGBA(x, y, color.RGBA{R: v, G: v, B: v, A: 255})
+		}
+	}
+	lastX, sampleY := lattice.bounds.Max.X-1, lattice.bounds.Min.Y+lattice.bounds.Dy()/2
+	firstValue := input.RGBAAt(lattice.bounds.Min.X, sampleY).R
+	lastValue := input.RGBAAt(lastX, sampleY).R
+	for _, tc := range []struct {
+		mode string
+		want uint8
+	}{
+		{mode: "none", want: 0},
+		{mode: "duplicate", want: lastValue},
+		{mode: "wrap", want: firstValue},
+		{mode: "mirror", want: lastValue},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			output := image.NewRGBA(lattice.bounds)
+			// The 2-tap kernel is reversed by SVG convolution semantics;
+			// this fixture reads exactly one sample beyond the right edge.
+			convolveMatrixRGBA(output, input, []float64{1, 0}, 2, 1, 1, 0, 0, 0, tc.mode, false)
+			got := output.RGBAAt(lastX, sampleY)
+			want := color.RGBA{R: tc.want, G: tc.want, B: tc.want, A: tc.want}
+			if got != want {
+				t.Fatalf("right-edge sample on fractional affine lattice with edgeMode=%q = %#v, want %#v", tc.mode, got, want)
+			}
+		})
+	}
+}
+
 func TestConvolveMatrixKernelUnitLengthLatticeEdgeModes(t *testing.T) {
 	bounds := image.Rect(-2, 4, 1, 5)
 	source := image.NewRGBA(bounds)
