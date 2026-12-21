@@ -53836,14 +53836,17 @@ func TestSVGFilterRegionTransformedFractionalEdgesClipRenderedAlpha(t *testing.T
 		{
 			name:      "horizontal reflection",
 			transform: "translate(12.25 2.5) scale(-1.5 1.25)",
-			// The filter surface uses the outward-rounded integer region.
-			want: image.Rect(5, 4, 11, 7),
+			// Only pixels whose centers lie inside the transformed fractional
+			// filter rectangle are painted; the outward-rounded allocation also
+			// contains the two transparent edge columns.
+			want: image.Rect(6, 4, 10, 7),
 		},
 		{
 			name:      "quarter turn rotation",
 			transform: "translate(8.25 1.5) rotate(90)",
-			// The filter surface uses the outward-rounded integer region.
-			want: image.Rect(4, 2, 7, 6),
+			// The integer allocation bounds are wider than the pixel-center
+			// intersection of the rotated fractional rectangle.
+			want: image.Rect(5, 3, 7, 6),
 		},
 	}
 
