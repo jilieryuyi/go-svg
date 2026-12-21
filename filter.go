@@ -2251,6 +2251,11 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 					if releaseInput != nil { releaseInput() }
 					return err
 				}
+				if err := budget.reserveFilterConvolutionOperations(lattice.bounds, len(kernel)); err != nil {
+					release()
+					if releaseInput != nil { releaseInput() }
+					return err
+				}
 				convolveMatrixRGBA(latticeOutput, latticeInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
 				if err := resampleSVGFilterConvolveOutput(out, latticeOutput, lattice); err != nil {
 					release()
@@ -2261,6 +2266,10 @@ func applySVGFilter(dst *image.RGBA, n *svgNode, parent svgStyle, m matrix, grad
 				// Without an explicit kernelUnitLength, the implicit grid is
 				// exactly one pixel in the offscreen bitmap, including when
 				// filterRes is specified.
+				if err := budget.reserveFilterConvolutionOperations(convolveInput.Bounds(), len(kernel)); err != nil {
+					if releaseInput != nil { releaseInput() }
+					return err
+				}
 				convolveMatrixRGBA(out, convolveInput, kernel, columns, rows, divisor, bias, targetX, targetY, edgeMode, preserveAlpha)
 			}
 			if releaseInput != nil {
