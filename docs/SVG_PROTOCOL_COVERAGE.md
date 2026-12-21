@@ -17035,3 +17035,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The comparison covers both the default filter raster and explicit identity `filterRes="16 12"`, with `stitchTiles="stitch"` and explicit primitive-space tile geometry.
 - This is an authored end-to-end transform-composition regression, not a completed conformance claim. It does not yet cover rotation/shear, non-identity filterRes density, or inherited/omitted primitive subregion geometry.
 - **Status:** committed in `2e42accd76b80e3ac371007bf21e803685807753`; exact-head execution, Vet, and independent renderer comparison remain pending. No protocol coverage percentage is advanced.
+
+## Execution checkpoint — public affine shear feTurbulence Stitch samples (2026-12-22)
+
+- Added a public-render metamorphic regression for a sheared target in the existing `filter_test.go`. The fixture compares corresponding primitive-space noise samples with an untransformed reference at integer-aligned device coordinates.
+- Together with the scale regression, this tests both diagonal and cross-axis affine sample mapping through the real filter pipeline.
+- **Status:** test authored and committed as `3b624b88ee1bcb7acb178da2237eeccb4662de92`; exact-head CI, Vet, and independent renderer evidence remain pending. Rotation/reflection, non-identity filterRes density, and inherited omitted-region geometry remain open. No global coverage percentage is advanced.
