@@ -1018,3 +1018,10 @@ Last updated: 2026-12-21
 - Next: inspect queued/current exact-head CI Test/Vet results and logs; proceed with missing per-primitive default/input matrix cases in existing `filter_test.go`.
 
 - CI concurrency: workflow now has per-commit concurrency groups (`${{ github.sha }}`) plus `cancel-in-progress: false` (commit `57b8e3a861667e4bc37869930931e2e5a19a27d1`). This addresses both in-progress cancellation and replacement of a pending run in a shared group. #18755 remained cancelled, #18756 pending, and L2553 #18754 queued at the last poll; no green Test/Vet evidence yet.
+
+
+## L2555 — Standard filter inputs force full primitive subregion (2026-12-21)
+
+- Added `TestFilterPrimitiveInputRegionStandardInputsForceFilterRegionDefault` to the existing `filter_test.go` (no new test file). It exercises all six standard inputs (`SourceGraphic`, `SourceAlpha`, `BackgroundImage`, `BackgroundAlpha`, `FillPaint`, `StrokePaint`) in single-input, two-input and `feMergeNode` configurations alongside a narrower named result.
+- Expected behavior: any standard input makes the default primitive subregion the complete Filter region, not merely the union bounding box narrowed to the named result. Normative basis: W3C Filter Effects 1.0 §9.4.
+- Test commit: `5bdc49676975bb25a09cf0b485592d87f48457fe`. Test authored; exact-SHA Go Test/Vet and renderer parity remain pending. Do not count this as accepted protocol coverage until execution and independent reference comparison complete.
