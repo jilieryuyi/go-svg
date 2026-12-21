@@ -2338,3 +2338,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Test helper was renamed to the unique `convolveTestStringPointer` in commit `b672275ddeb2d5d5737755737f08bbb43110e22d` to reduce package-level helper collision risk.
 - Run #19199 for test commit `758f539d561b71ab493f40b062de34627186c31f` ended `cancelled` before any job was created; it is not a test failure and not a pass.
 - No Actions run is currently visible for helper-only commit `b672275ddeb2d5d5737755737f08bbb43110e22d`. Exact-head execution remains unverified. The current main HEAD is this helper rename commit plus the subsequent documentation updates.
+
+
+## 2026-12-22 — DEV-011 kernelUnitLength 解析矩阵
+
+- 提交：`95f415f2d8ba23f5477ebd0176bd341ceb5488b4`。
+- 在 `filter_test.go` 添加 5 类有效输入和 11 类非法输入，并验证 omitted 默认值及 specified 状态。
+- 覆盖有效语法：单值、双值逗号分隔、逗号后 XML 空白、小数非对称轴、科学计数法。
+- 覆盖拒绝：任一轴为零/负数、首尾缺项、重复逗号、三分量、缺少分隔符、单位后缀、NaN。
+- 无生产代码改动、无新增测试文件。测试代码已提交；gofmt、编译、聚焦测试、全量测试和 vet 尚无执行证据。
+- 最新可见 CI #19200（SHA `b672275ddeb2d5d5737755737f08bbb43110e22d`）pending 且 0 jobs；DEV-011 新提交后的 run 尚待核对。不得将排队/取消视为通过。
