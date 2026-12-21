@@ -1383,3 +1383,9 @@
 - Added render-level regression comparing a CSS type selector on the referenced symbol with the equivalent explicit presentation attribute.
 - This specifically probes selector matching after symbol viewport instantiation. The test outcome is pending; it is not recorded as passing.
 - Final test commit: `f63dded`. Exact-head CI and independent reference-renderer/browser comparison pending.
+
+
+### L2528 CI status correction
+
+- Run #18723 (prior symbol overflow test SHA) and Run #18724 (initial CSS-selector test SHA) were cancelled before test execution when superseded.
+- Final CSS-selector test SHA `f63dded` maps to Run #18725; its test job is queued. No Test/Vet result is available.
