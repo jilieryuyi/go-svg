@@ -1611,3 +1611,13 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Update the existing filter test to assert overflow-visible output remains visible outside the nested viewport: complete in `8b6a5a3ca051363413b3fe7781a0e84ecbe636eb`.
 - Exact-head CI #19023/#19024 pending.
 - Reopen Background dual-input defect: #19022 still failed the repeated BackgroundImage test with transparent output despite independent BackgroundAlpha materialization. Trace dependency plan, active background frame, and input lookup before another production edit. Do not relax temporary pixel budget or rollback tests.
+
+
+## L2617 — Background retry fixture dependency correction (2026-12-21)
+
+- Inspected exact CI Run #19024 (50837583900, checkout SHA 8b6a5a3ca051363413b3fe7781a0e84ecbe636eb): Test failed; Vet passed. The failure log confirms the nested Background/feImage/Pattern lifecycle cluster remains, including transparent output from TestBackgroundImageRepeatedPrimitiveLookupsReuseImmutableBackdrop, transformed-region sampling mismatches, Pattern cache invalidation, and caller-snapshot mutation. This run validates neither current main nor the new change below.
+- One failure was a stale test graph: TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure ended with input-independent feFlood, so the earlier BackgroundImage composite was disconnected from the final result and correctly excluded by primary-tree execution. Its expected allocation failure was therefore impossible under the renderer's primary dependency semantics.
+- Corrected the existing grouped test in background_test.go: the second output is now a dependent feComposite consuming the first named result and SourceGraphic. The test still exercises the intended budget-exhaustion/retry path without weakening the pixel, budget, or rollback assertions. No new test file.
+- Test commit: 3f3178b8e2363623d3f04c849e232cc7439aaf67. Exact-head Actions run has not yet been returned by the commit-run lookup; validation remains pending.
+- Plan status: Background retry fixture graph — corrected (implementation/test authoring 100%, runtime validation pending); BackgroundImage transparent-output and nested backdrop/cache isolation — open; filterRes transformed-region parity — open; global SVG 1.1/2 coverage — unquantified and not accepted.
+- Next: validate exact HEAD; then trace the remaining transparent BackgroundImage regression from active frame selection through invocation input lookup and primary dependency selection. Keep Background tests in background_test.go, preserve all existing strict assertions, and continue independently with feImage/Pattern snapshot/cache isolation. CI failure does not stop development.
