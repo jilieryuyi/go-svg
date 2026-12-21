@@ -1287,3 +1287,13 @@ Last updated: 2026-12-21
 - #18799 (9f6378e8) completed with Test failure. The broad BackgroundAlpha allocation-fit tests that failed in earlier runs no longer appear, but retry/publication, snapshot-refresh, repeated-composition alpha, affine backdrop mapping, and nested feImage/Pattern failures remain.
 - The linearRGB parity test commit #18800 and nested-SVG feImage implementation/test #18801/#18802 were still running/queued at the latest poll; check their exact-SHA results before accepting either change.
 - Keep the BackgroundAlpha budget/lifetime work open; no suite pass is claimed.
+
+
+## Current main checkpoint — L2589 (2026-12-21)
+
+- Active branch: `main`; current documentation HEAD `cbbe4449c78800b991f031a3040cceca43cee999`. Latest inspected code/test SHA: `ecde1f68abbe00a639ddbb82c68b905056ab2fa0`.
+- Exact-SHA Run #18802: Test **failed**, Vet **passed**. The focused `TestFeImageNestedSVGFragmentUsesPrimitiveViewport` is absent from the failure list and is provisionally validated; this does not make the full run green. Run #18801 also failed Test / passed Vet.
+- Remaining dominant failures: BackgroundAlpha cache lifetime, repeated materialization, allocation-failure cleanup/retry, filterRes and affine region mapping; nested feImage/Pattern backdrop and cache isolation; independent ClipPath and `<use>` viewport/overflow/URI/context-paint regressions.
+- Status: feImage nested SVG viewport override — targeted regression provisionally passed; full suite pending. BackgroundAlpha lifecycle — open. Pattern contextual paint/cache — open. ClipPath and `<use>` conformance — open. SVG 1.1 protocol coverage remains incomplete; no percentage is claimed.
+- Next: focus on BackgroundAlpha cache ownership/reuse/retry in existing module test files, reproduce one deterministic failure, trace invocation ownership and release order, then commit the smallest production fix and regression. CI failure does not pause other development; do not weaken tests or treat Vet success as Test success.
+
