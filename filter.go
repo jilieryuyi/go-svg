@@ -4792,6 +4792,43 @@ func parseColorMatrixValuesWithPresence(mode, raw string, specified bool) ([]flo
 	return values, nil
 }
 
+
+// applyColorMatrixRow evaluates a five-term matrix row. For ordinary SVG
+// coefficients the direct path is both faster and sufficiently precise. Very
+// large finite coefficients use a scaled compensated sum so intermediate
+// overflow does not turn a mathematically finite cancellation into NaN.
+func applyColorMatrixRow(matrix [20]float64, row int, input [5]float64) float64 {
+	const largeCoefficientThreshold = 1e150
+	start := row * 5
+	scale := 0.0
+	for column := 0; column < 5; column++ {
+		coefficient := math.Abs(matrix[start+column])
+		if coefficient > scale {
+			scale = coefficient
+		}
+	}
+	if scale <= largeCoefficientThreshold || math.IsInf(scale, 0) || math.IsNaN(scale) {
+		var sum float64
+		for column := 0; column < 5; column++ {
+			sum += matrix[start+column] * input[column]
+		}
+		return sum
+	}
+
+	var sum, compensation float64
+	for column := 0; column < 5; column++ {
+		term := (matrix[start+column] / scale) * input[column]
+		next := sum + term
+		if math.Abs(sum) >= math.Abs(term) {
+			compensation += (sum - next) + term
+		} else {
+			compensation += (term - next) + sum
+		}
+		sum = next
+	}
+	return (sum + compensation) * scale
+}
+
 func applyColorMatrix(dst, src *image.RGBA, mode string, values []float64) {
 	applyColorMatrixInColorSpace(dst, src, mode, values, false)
 }
@@ -4849,9 +4886,7 @@ func applyColorMatrixInColorSpace(dst, src *image.RGBA, mode string, values []fl
 			input[3], input[4] = alpha, 1
 			var output [4]float64
 			for row := 0; row < 4; row++ {
-				for column := 0; column < 5; column++ {
-					output[row] += matrix[row*5+column] * input[column]
-				}
+				output[row] = applyColorMatrixRow(matrix, row, input)
 				output[row] = math.Max(0, math.Min(1, output[row]))
 			}
 			outputAlpha := output[3]
