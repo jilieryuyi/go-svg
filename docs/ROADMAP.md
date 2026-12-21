@@ -2025,3 +2025,10 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | unavailable new-scope 的 snapshot 二次分配失败回滚 | 回归测试已提交，待 CI | 95% | 第一张 lazy owner canvas 成功、第二张 snapshot surface 因预算失败时，检查 surface/release/generation/像素预算完整回滚 |
 
 测试 SHA：11c80d61e146696cadfc26b0d8b004955fe5983c；进度文档提交：bc919d350f10ccb479918a81d40b24e7dc7e5e8f。CI 未完成前不得将上述条目标为验收通过。
+### 2026-12-22 追加：unavailable feImage 退出路径矩阵
+
+| 计划项 | 状态 | 完成度 | 验收说明 |
+|---|---|---:|---|
+| unavailable new-scope feImage success/error/panic 生命周期 | 回归测试已补齐，待 CI | 95% | 三种退出路径均检查隔离 surface、available=false、caller 像素/generation 不变、frame/reference stack 恢复和临时预算释放 |
+
+测试提交：2125a863f5d71eff999daa320e178dec40166d51；进度文档提交：1f595376fa86557111f084d6875543e604c7fd1c。CI 尚未执行，不计入通过。
