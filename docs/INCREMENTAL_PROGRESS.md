@@ -2424,3 +2424,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `filterRes="13 11"` to both transformed nested BackgroundAlpha and BackgroundImage regressions, retaining device-raster and `8 8` comparison cases.
 - This exercises independent anisotropic scaling ratios while preserving the same transformed `enable-background` region assertions.
 - Commit: `8aac6c94`. Status: authored; exact-HEAD CI/local execution pending.
+
+
+
+## L2587 — Repair filter parent-transform compile regression (2026-12-21)
+
+- Inspected CI #18981 job logs for SHA `b94fc0bb0419e33bf739e0fcaef3717f0e5d9567`: Test and Vet both failed because `parentTransform` was declared in `renderNodeContent` but referenced in the separate `renderNode` scope. The same failed build also showed unused filter-paint locals, subsequently removed in commit `9bf8861`.
+- Moved the parent-transform snapshot into `renderNode` and removed the misplaced declaration. Fix commit: `65f32a1950200b2d1d256f65df1b50e6e7c14c0c`.
+- **Status:** compile fix committed; exact-head CI, focused tests, full suite, Vet and renderer parity are pending. No test pass or SVG coverage increase is claimed.
+- **Next:** validate exact SHA `65f32a1`; then continue the existing grouped Morphology affine tests and `feDisplacementMap` transform audit without waiting for CI queue completion.
