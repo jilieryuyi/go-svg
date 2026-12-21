@@ -1732,3 +1732,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added a rotated-target SVG render test for fractional `userSpaceOnUse` filter-region clipping. It asserts included and excluded final pixels after a 90-degree affine transform.
 - Commit: `54ca25828a1bad3f5c4861143eca9c80dad7577b`; reused `filter_chain_region_test.go`.
 - CI and reference-render validation are pending; no acceptance status advanced.
+
+
+## L2588 — Latest CI queue and historical Background mismatch details
+
+- Exact-head Run #19011 targets source SHA `54ca25828a1bad3f5c4861143eca9c80dad7577b`; latest poll reports `pending` with its `test` job `queued`. No validation pass is claimed. Run #19010 (`82d5a39`) was cancelled by the subsequent source commit.
+- Full log from older Run #19005 confirms Background filterRes mismatches: BackgroundImage R=253 vs 255 outside target; BackgroundAlpha alpha=129 vs 128; combined input alpha=160 (device raster) and 148 (filterRes raster) vs 128. These values are historical evidence only; verify against #19011 before concluding the current implementation still fails.
+- Filter region tests now include direct pixel-center checks, inverse affine rotation/shear, and end-to-end unrotated/rotated `feFlood` output. All remain unverified until exact-head CI executes.
