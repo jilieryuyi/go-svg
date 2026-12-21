@@ -62182,3 +62182,44 @@ func TestTurbulenceNoiseStitchWrapMatchesFractionalPrimitiveTileEdges(t *testing
 		})
 	}
 }
+
+// TestSVGFilterTurbulenceStitchAffineScalePreservesPrimitiveSamples exercises
+// the public filter pipeline: target transforms must map raster samples back to
+// primitive coordinates, while stitch periods remain in that same space.
+func TestSVGFilterTurbulenceStitchAffineScalePreservesPrimitiveSamples(t *testing.T) {
+	render := func(width, height int, transform, filterRes string) *image.RGBA {
+		t.Helper()
+		filterResAttribute := ""
+		if filterRes != "" {
+			filterResAttribute = ` filterRes="` + filterRes + `"`
+		}
+		source := []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="` + strconv.Itoa(width) + `" height="` + strconv.Itoa(height) + `">
+			<defs><filter id="noise" filterUnits="userSpaceOnUse" x="0" y="0" width="8" height="6"
+				primitiveUnits="userSpaceOnUse"` + filterResAttribute + `>
+				<feTurbulence x="0" y="0" width="8" height="6" type="fractalNoise"
+					baseFrequency="0.37 0.29" numOctaves="3" seed="41" stitchTiles="stitch"/>
+			</filter></defs>
+			<rect width="8" height="6" transform="` + transform + `" fill="white" filter="url(#noise)"/>
+		</svg>`)
+		img, err := Render(source, Options{Width: width, Height: height})
+		if err != nil {
+			t.Fatalf("Render(transform=%q, filterRes=%q): %v", transform, filterRes, err)
+		}
+		return img
+	}
+
+	base := render(8, 6, "translate(0 0)", "")
+	scaled := render(16, 12, "scale(2)", "")
+	scaledFilterRes := render(16, 12, "scale(2)", "16 12")
+	for y := 0; y < 6; y++ {
+		for x := 0; x < 8; x++ {
+			want := base.RGBAAt(x, y)
+			if got := scaled.RGBAAt(2*x, 2*y); got != want {
+				t.Fatalf("scaled primitive sample at (%d,%d) = %#v, want base sample %#v", 2*x, 2*y, got, want)
+			}
+			if got := scaledFilterRes.RGBAAt(2*x, 2*y); got != want {
+				t.Fatalf("scaled filterRes primitive sample at (%d,%d) = %#v, want base sample %#v", 2*x, 2*y, got, want)
+			}
+		}
+	}
+}
