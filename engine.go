@@ -11014,12 +11014,15 @@ func (b *temporarySurfaceBudget) allocate(bounds image.Rectangle) (*image.RGBA,f
 }
 
 func renderNode(dst *image.RGBA,n *svgNode,parent svgStyle,m matrix,gradients map[string]*svgGradient,patterns map[string]*svgPattern,ids map[string]*svgNode,useStack map[string]bool,clipStack map[string]bool,budget *temporarySurfaceBudget) error {
-	// SVG 1.1 §5.5: symbol is a reusable template and is never rendered
-	// directly. A successful <use> reference promotes a shallow clone to an
-	// SVG viewport before entering this renderer, so this guard cannot suppress
-	// a legitimate symbol instance or its descendants.
-	if n != nil && n.name == "symbol" && isSVGElementNode(n) {
-		return nil
+	// SVG resource/template elements define reusable content but do not
+	// paint when encountered directly or through <use>. A referenced symbol
+	// is promoted to an SVG viewport by the <use> branch before it reaches here.
+	if n != nil && isSVGElementNode(n) {
+		switch n.name {
+		case "defs", "symbol", "clipPath", "filter", "linearGradient",
+			"radialGradient", "pattern", "mask", "marker":
+			return nil
+		}
 	}
 	// SVG 1.1 §23.1: unknown foreign-namespaced elements are retained by
 	// the XML parser but ignored by the SVG renderer. Return before applying
