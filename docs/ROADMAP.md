@@ -14,7 +14,7 @@
 
 | 阶段 | 范围 | 完成标准 | 状态 |
 |---|---|---|---|
-| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18672（`50700778515`，HEAD `f23a7a5`）Test FAIL / Vet PASS，3,562 条失败记录；Run #18676（`50702332340`，HEAD `0e29352`）当前 Test 仍运行、Vet 待开始。L2506 已修正 ConditionalProcessing 测试夹具的 SVG namespace；L2507 已实现 legacy unnamespaced root 的合成默认 SVG namespace，并保留显式 `xmlns=""` 重置，等待精确 HEAD 验证。失败簇仍包括 BackgroundAlpha/Filter、嵌套 feImage/Pattern、ClipPath、Marker、Geometry、Use/Viewport。协议覆盖率冻结。 |
+| P0 | 基线与 CI | 固定 main HEAD；Go test、vet、Actions 全绿；失败逐项修复 | **进行中 / 未通过**：Run #18672（`50700778515`，HEAD `f23a7a5`）Test FAIL / Vet PASS，3,562 条失败记录。Run #18676（`50702332340`）及 #18677（`50702697391`）均已 cancelled；Run #18678（`50702703504`，HEAD `c0a93bf`）当前 queued，Test 尚未启动。L2506/L2507 仍待精确 HEAD 验证。BackgroundAlpha 失败集中于 Filter invocation allocation/ownership、预算错误传播及 alpha 输出；其他失败簇包括嵌套 feImage/Pattern、ClipPath、Marker、Geometry、Use/Viewport。协议覆盖率冻结。 |
 | P1 | Pattern / Paint Server | patternUnits/contentUnits、href/XLink、transform/cascade/origin、opacity、context paint、循环/深度/资源限制及错误处理 | 进行中：L2307–L2317 已有实现与分组回归；transform-box、完整 href/继承边界、独立渲染对照及精确 HEAD CI 仍待闭环。 |
 | P2 | Gradient / Paint | linear/radial gradient、spreadMethod、gradientTransform、继承、stop、context-fill/stroke、色彩与透明度 | 进行中：L2321–L2330 覆盖 userSpaceOnUse 单位/百分比、径向半径边界及可选 SVG 1.1/SVG 2 profile；零半径 edition 差异、剩余条款、CI 和独立渲染对照未完成。 |
 | P3 | Filter Effects | filter region/units、全部基元与输入输出、颜色空间、边界、资源预算、链式与引用行为 | 持续审计；Run #18672 在最新 SHA 仍复现 BackgroundAlpha 输出 alpha=0、临时像素预算错误未触发、背景快照/嵌套 Pattern 与 feImage 隔离失败。下一步从 `applySVGFilter` 的 primary primitive graph、背景帧 pinning 和 filter invocation ownership 建立最小复现；不以单个 alpha 重采样 helper 视为根因修复。 |
@@ -1538,3 +1538,11 @@ The legacy-root compatibility is now represented as a synthetic default SVG name
 - L2507 implements the missing root default namespace as a synthetic SVG namespace declaration, preserving XML namespace reset semantics for descendants with explicit `xmlns=""`. L2506 corrects the conditional-processing fixtures to use SVG namespace-qualified elements.
 - Acceptance remains **pending CI**. The previous exact-head Run #18672 had Test FAIL / Vet PASS and 3,562 failure records; broad module failures remain open. Do not advance protocol coverage on source inspection alone.
 - Next: inspect #18676, then take one reproducible BackgroundAlpha snapshot/budget failure as the next implementation slice. Keep tests in `background_test.go`; fix root causes, not expected outputs or workflow gates.
+
+
+## L2509 — CI cancellation correction and BackgroundAlpha investigation (2026-12-21)
+
+- Active branch: `main`; current exact HEAD `c0a93bf35dec6a984b3a66ace4ecedd721168be7`.
+- Correct status: #18676 and #18677 are cancelled; #18678 is queued and has not started its test job. Do not describe any as running or passing.
+- Run #18672 logs provide reproducible evidence: multiple integration tests expected `ErrTemporaryPixelLimit` but received nil; other BackgroundAlpha graph cases output alpha 0. Direct alpha-surface helper tests are not sufficient to validate the public Filter execution path.
+- Next: trace `applySVGFilter` invocation setup, budget reservation, BackgroundAlpha lookup and cleanup against the failing grouped tests. Fix the root cause; keep regressions in `background_test.go`; run exact-HEAD Actions and report test/vet independently. No coverage credit until verified.
