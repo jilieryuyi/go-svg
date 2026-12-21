@@ -3675,6 +3675,9 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 	if primitive == nil || filter == nil {
 		return image.Rectangle{}, false, nil
 	}
+	if !primitiveToDevice.finite() {
+		return image.Rectangle{}, false, fmt.Errorf("%w: invalid feTurbulence primitive transform", ErrUnsupportedTransform)
+	}
 	units, err := parseFilterEnumAttribute(filter, "primitiveUnits", "userSpaceOnUse")
 	if err != nil {
 		return image.Rectangle{}, false, err
@@ -3716,7 +3719,6 @@ func svgFilterTurbulenceExplicitPrimitiveTile(primitive, filter *svgNode, primit
 			}
 		}
 	}
-	_ = primitiveToDevice // The transform is validated by the caller and is not applied to primitive-space tile dimensions.
 	x, y, width, height := values[0], values[1], values[2], values[3]
 	if width <= 0 || height <= 0 {
 		return image.Rectangle{}, false, nil
