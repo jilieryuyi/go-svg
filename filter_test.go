@@ -60125,7 +60125,7 @@ func TestSVGFilterTransparentRGBSurvivesPrimitiveColorSpaceBoundary(t *testing.T
 	render := func(transferSpace string) []byte {
 		t.Helper()
 		source := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs><filter id="f" color-interpolation-filters="sRGB">
-			<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 0" result="transparentRGB"/>
+			<feFlood flood-color="#000000" result="opaqueBlack"/><feComposite in="SourceGraphic" in2="opaqueBlack" operator="arithmetic" k2="1" k3="-1" result="transparentRGB"/>
 			<feComponentTransfer in="transparentRGB" color-interpolation-filters="` + transferSpace + `">
 				<feFuncR type="gamma" amplitude="1" exponent="2" offset="0"/>
 				<feFuncG type="gamma" amplitude="1" exponent="2" offset="0"/>
