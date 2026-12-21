@@ -58649,3 +58649,56 @@ func TestSVGFilterObjectBoundingBoxSignedAndOversizedPrimitiveRegion(t *testing.
 		})
 	}
 }
+
+
+// L2553: objectBoundingBox percentage regions retain outward-rounded device bounds under reflection, non-uniform scale, and skew.
+func TestSVGFilterObjectBoundingBoxFractionalBoundsUnderAffineTransform(t *testing.T) {
+	target := &svgNode{name: "rect", attrs: map[string]string{
+		"x": "10", "y": "20", "width": "30", "height": "20",
+	}}
+	filter := &svgNode{name: "filter", attrs: map[string]string{
+		"primitiveUnits": "objectBoundingBox",
+	}}
+	viewport := image.Rect(0, 0, 100, 100)
+	affine := matrix{a: -1.25, b: 0.2, c: 0.35, d: 0.75, e: 80.2, f: 10.4}
+	cases := []struct {
+		name  string
+		attrs map[string]string
+		want  image.Rectangle
+	}{
+		{
+			name: "signed fractional extents under reflection and skew",
+			attrs: map[string]string{
+				"x": "-12.5%", "y": "12.5%", "width": "125%", "height": "75%",
+			},
+			// Transform all four corners of the normalized object box before
+			// taking the device-space AABB: x=[33.3875,85.5125],
+			// y=[28.525,47.275].
+			want: image.Rect(33, 28, 86, 48),
+		},
+		{
+			name: "subpixel region at the maximum object-box corner",
+			attrs: map[string]string{
+				"x": "100%", "y": "100%", "width": "0.125%", "height": "0.125%",
+			},
+			// The reflected x interval is reversed before normalization;
+			// outward rounding must still retain its one-pixel enclosure.
+			want: image.Rect(43, 48, 44, 49),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			primitive := &svgNode{name: "feFlood", attrs: tc.attrs}
+			got, err := svgFilterPrimitiveRegion(
+				viewport, viewport, viewport, target, filter, primitive,
+				affine, nil, 100, 100,
+			)
+			if err != nil {
+				t.Fatalf("svgFilterPrimitiveRegion() failed: %v", err)
+			}
+			if got != tc.want {
+				t.Fatalf("affine objectBoundingBox primitive region = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
