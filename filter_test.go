@@ -60119,3 +60119,33 @@ func TestSVGCompositePrimitiveOverrideDoesNotLeakIntoDownstreamColorSpace(t *tes
 	if !bytes.Equal(inheritedLinear, explicitLinear) { t.Fatal("downstream feComponentTransfer must inherit filter-level linearRGB, not the preceding feComposite primitive override") }
 	if bytes.Equal(inheritedLinear, explicitSRGB) { t.Fatal("fixture must distinguish downstream inherited linearRGB from explicit sRGB") }
 }
+
+
+func TestSVGFilterTransparentRGBSurvivesPrimitiveColorSpaceBoundary(t *testing.T) {
+	render := func(transferSpace string) []byte {
+		t.Helper()
+		source := `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><defs><filter id="f" color-interpolation-filters="sRGB">
+			<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0 0" result="transparentRGB"/>
+			<feComponentTransfer in="transparentRGB" color-interpolation-filters="` + transferSpace + `">
+				<feFuncR type="gamma" amplitude="1" exponent="2" offset="0"/>
+				<feFuncG type="gamma" amplitude="1" exponent="2" offset="0"/>
+				<feFuncB type="gamma" amplitude="1" exponent="2" offset="0"/>
+				<feFuncA type="linear" slope="0" intercept="1"/>
+			</feComponentTransfer>
+		</filter></defs><rect width="2" height="2" fill="#808080" filter="url(#f)"/></svg>`
+		img, err := Render([]byte(source), Options{Width: 2, Height: 2})
+		if err != nil { t.Fatalf("Render(transferSpace=%q): %v", transferSpace, err) }
+		return append([]byte(nil), img.Pix...)
+	}
+
+	linear := render("linearRGB")
+	srgb := render("sRGB")
+	if bytes.Equal(linear, srgb) {
+		t.Fatal("transparent RGB must survive the primitive boundary and be interpreted in the downstream primitive's selected color space")
+	}
+	for i := 3; i < len(linear); i += 4 {
+		if linear[i] != 255 || srgb[i] != 255 {
+			t.Fatalf("downstream alpha transfer must restore visibility: linear alpha=%d, sRGB alpha=%d", linear[i], srgb[i])
+		}
+	}
+}
