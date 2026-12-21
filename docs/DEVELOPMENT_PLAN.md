@@ -372,3 +372,13 @@
 - 确认 `TestNestedFeImageBackgroundImageFailureReleasesSurfacesAndStacksForRetry`：外层 feImage 输出 4 + 内层 SourceGraphic 4 + 首个 primitive 输出 4 = 12 像素。默认 device-raster 路径借用 pinned BackgroundImage，不重复分配完整帧；后续输出触发预算限制。
 - 确认 `TestNestedFeImageCombinedBackgroundInputsFailureRestoresScopesForRetry` 与 BackgroundAlpha 用例同为 16 像素峰值；BackgroundImage 与 BackgroundAlpha 同时使用时共享 pinned BackgroundImage 快照，alpha 单独分配。
 - 以上核算与当前实现分配顺序一致，暂未发现这三个测试的预算注释/边界错误；不修改断言或生产预算。继续等待 CI 并追踪旧日志中其他失败簇。
+
+
+### DEV-021 增量：Pattern 缓存作用域与 generation 生命周期审查（2026-12-22）
+
+- 审查范围：`pattern.go` 的 `patternContextCache.getOrBuild`、`invalidateBackgroundFrame`、`invalidateBackgroundGeneration`、`close` 与 `svgPattern.contextualTile`；`engine.go` 的 `pushBackgroundScope`、`pushBackgroundSnapshot`。
+- 已核实缓存键同时区分 active Background frame、generation 和最近的 new-scope identity；缓存命中前校验当前 frame/scope，generation 变化会回收旧条目及快速路径。
+- 构建期间 generation 变化时，`getOrBuild` 不发布混合快照 tile，并通过 defer 释放未发布 tile；Pattern 构建 guard 在 defer 中恢复，避免递归构建标记残留。
+- 作用域退出时先调用 `invalidateBackgroundFrame` 清理依赖该 frame 或 scope 的条目/fast path，再释放 frame surface；render close 同样清除 Pattern 快速引用并释放全部 entry。
+- 已检查现有 `background_test.go` / `pattern_test.go` 对失败重试、祖先缓存保留、子缓存回收、generation 变化、重复 close 的覆盖。当前未发现可由源码证据支持的生产缺陷，不做猜测性修改。
+- CI Run `50908776744` 对应 SHA `fde7c3cfd196c116e26e9e8febfdad759bdc2022` 仍 pending；更早 Run `50907806765` 不是当前 SHA，不能作为本轮验证。
