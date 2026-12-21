@@ -59986,3 +59986,21 @@ func TestConvolveMatrixSubnormalKernelCoefficientScalesWithDivisor(t *testing.T)
 		})
 	}
 }
+
+
+func TestApplyColorMatrixPreservesFiniteResultAfterExtremeCoefficientCancellation(t *testing.T) {
+	bounds := image.Rect(0, 0, 1, 1)
+	src := image.NewRGBA(bounds)
+	src.SetRGBA(0, 0, color.RGBA{R: 255, G: 255, B: 255, A: 255})
+	dst := image.NewRGBA(bounds)
+	values := []float64{
+		1e308, 1e308, -1e308, -1e308, 0.5,
+		0, 1, 0, 0, 0,
+		0, 0, 1, 0, 0,
+		0, 0, 0, 1, 0,
+	}
+	applyColorMatrix(dst, src, "matrix", values)
+	if got, want := dst.RGBAAt(0, 0), (color.RGBA{R: 128, G: 255, B: 255, A: 255}); got != want {
+		t.Fatalf("extreme coefficient cancellation = %#v, want %#v", got, want)
+	}
+}
