@@ -1593,7 +1593,12 @@ func TestBackgroundAlphaCacheReleasedAfterLaterPrimitiveAllocationFailure(t *tes
 	ids := map[string]*svgNode{"f": filter}
 	dst := image.NewRGBA(bounds)
 
-	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	parent := svgStyle{
+		fill: color.RGBA{R: 255, A: 255}, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		ids, make(map[string]bool), make(map[string]bool), budget, "f")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
 		t.Fatalf("filter error = %v, want ErrTemporaryPixelLimit from the later primitive", err)
@@ -2135,7 +2140,12 @@ func TestFilterBackgroundAlphaAllocationFailureReleasesEarlierSourceAlpha(t *tes
 	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
 	before := append([]byte(nil), dst.Pix...)
 
-	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	parent := svgStyle{
+		fill: color.RGBA{R: 255, A: 255}, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		map[string]*svgNode{"f": filter}, make(map[string]bool),
 		make(map[string]bool), budget, "f")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
@@ -2427,7 +2437,12 @@ func TestFilterSourceAlphaAllocationFailureReleasesEarlierBackgroundAlpha(t *tes
 	dst.SetRGBA(0, 0, color.RGBA{R: 3, G: 5, B: 7, A: 11})
 	before := append([]byte(nil), dst.Pix...)
 
-	err := applySVGFilter(dst, target, svgStyle{}, identity(), nil, nil,
+	parent := svgStyle{
+		fill: color.RGBA{R: 255, A: 255}, currentColor: color.Black, visibility: "visible",
+		opacity: 1, fillOpacity: 1, strokeOpacity: 1, strokeWidth: 1,
+		lineCap: "butt", lineJoin: "miter", miterLimit: 4,
+	}
+	err := applySVGFilter(dst, target, parent, identity(), nil, nil,
 		map[string]*svgNode{"f": filter}, make(map[string]bool),
 		make(map[string]bool), budget, "f")
 	if !errors.Is(err, ErrTemporaryPixelLimit) {
