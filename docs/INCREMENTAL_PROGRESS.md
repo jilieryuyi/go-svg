@@ -3658,3 +3658,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added partial omission cases (x, y, height, and percentage width) under rotation/reflection/shear and non-identity filterRes. Each compares public Render output against the equivalent fully explicit normalized tile.
 - Commit: `abd7b78495518131d68a85c3cc1733cccb52d8e5`; exact-head Actions Run #50891975909 is pending with no jobs yet, so no Test/Vet result is claimed. This remains an oracle extension, not proof of exact pre-raster geometry.
 
+
+
+## L2876 — float subregion propagation source trace (2026-12-22)
+
+- Traced the exact integer precision boundary in `filter.go`: invocation state stores current and named tile regions as `image.Rectangle`; `svgFilterRasterPrimitiveInputRegion` applies the existing CURRENT/named/built-in selection in raster coordinates; omitted primitive components are then recovered by inverse-mapping that rounded rectangle in `filterPrimitiveDefaultBounds`.
+- Next production change should introduce parallel validated floating bounds without replacing raster rectangles used by surface allocation/clipping. Propagate float bounds through invocation current/result state, resolve partial primitive defaults in float coordinates, then rasterize only for surface clipping. Stitch should consume the same unrounded resolved tile.
+- Exact-head run #50891975909 is still Pending with no jobs; #50890473934 is Queued. No tests were executed in these runs, so no pass/fail claim is made.
+- **Progress:** source trace/design 100%; float-state implementation 0%; end-to-end validation 0%; independent renderer comparison 0%.

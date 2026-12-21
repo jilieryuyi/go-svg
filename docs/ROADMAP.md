@@ -2264,3 +2264,18 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 - The expanded partial-inheritance regression is now on main at `abd7b78495518131d68a85c3cc1733cccb52d8e5`. Its push-triggered Actions Run #50891975909 is Pending; the Jobs endpoint currently returns no jobs.
 - Avoid additional source pushes until this runner is assigned, so the expanded matrix can receive a stable exact-head execution. Documentation-only updates do not trigger the configured Go workflow (`paths-ignore: **/*.md`).
 - Acceptance remains open: Test, Vet, independent renderer parity, and exact pre-raster float-bound propagation are not complete.
+
+
+## L2577 — float subregion propagation design for filterRes (2026-12-22)
+
+- Source trace confirms the precision boundary: `svgFilterRasterInvocation` stores `currentTileRegion` and `resultTileRegions` as `image.Rectangle`; `svgFilterRasterPrimitiveInputRegion` selects/merges those integer regions; `svgFilterPrimitiveRegionMode` inverse-maps the integer rectangle through the primitive transform before resolving omitted components.
+- This means adding more affine test cases alone cannot repair the lost fractional geometry. The production fix must carry a parallel primitive/device-space floating region through CURRENT and named-result selection, while retaining integer raster rectangles for allocation, clipping, and pixel loops.
+- Planned implementation sequence: (1) define validated float-region representation and rectangle conversion at raster boundaries; (2) preserve current/named-result input semantics in a float input-region resolver; (3) resolve explicit and omitted primitive components in float space; (4) derive the integer surface clip from the resolved float bounds; (5) feed the unrounded primitive-space bounds to feTurbulence Stitch and compare with public Render plus an independent renderer.
+- Do not change protocol coverage percentage until all five stages and exact-head Test/Vet are verified.
+- **Status:** source trace/design 100%; implementation 0%; integration tests 0%; independent renderer 0%.
+
+## L2578 — Actions queue diagnosis (2026-12-22)
+
+- Checked all 100 latest main-branch workflow runs. Run #50891975909 for source SHA `abd7b78495518131d68a85c3cc1733cccb52d8e5` remains Pending with no jobs; the preceding #50890473934 remains Queued. No main-branch run is currently in_progress.
+- The workflow already uses `cancel-in-progress: false`; therefore no evidence supports changing concurrency or treating this as a source/test failure. Keep the runner queue as an external validation blocker and continue source audit/design without repeated pushes that supersede the pending test commit.
+- **Status:** queue checked; no Test/Vet execution result.

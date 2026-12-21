@@ -17098,3 +17098,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - Extended the existing grouped affine/filterRes public-render test with partial omission of x, y, and height plus percentage width. Rotation, reflection and shear remain represented, with non-identity uniform/nonuniform filterRes.
 - Each partial declaration is compared byte-for-byte with its fully explicit normalized objectBoundingBox tile. No additional test file was created.
 - This only increases regression coverage. Integer-raster-derived inherited bounds remain an explicit open precision limitation; no clause or global coverage percentage is marked complete pending exact-head CI and independent renderer comparison.
+
+
+## Execution checkpoint — float primitive-subregion propagation audit (2026-12-22)
+
+- Audited `svgFilterRasterInvocation`, `svgFilterRasterPrimitiveInputRegion`, and `svgFilterPrimitiveRegionMode`. The current/named tile-region state is integer `image.Rectangle`; the omitted-component fallback inverse-maps that already-rounded rectangle. The loss therefore occurs before Stitch's floating-point tile-bound helper receives its input.
+- Corrective design: retain a parallel floating-point region for CURRENT and named results, preserve the same input-reference resolution rules, compute partial primitive defaults from those float bounds, and convert to outward-rounded raster rectangles only for surface allocation/clipping. Pass the resolved unrounded primitive tile to feTurbulence Stitch.
+- This is an implementation audit/design checkpoint only. No source behavior changed and no protocol coverage percentage is advanced.
+- Exact-head Actions #50891975909 remains Pending without jobs; #50890473934 remains Queued. Test/Vet and independent renderer validation are still outstanding.
