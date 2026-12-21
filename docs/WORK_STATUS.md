@@ -1946,3 +1946,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - `TestBackgroundImageSnapshotIsRestoredAndRefreshedAfterFilterFailure` used `svgStyle{}` for both direct `applySVGFilter` calls. That zero-value style has opacity 0; `applySVGFilter` correctly applies that opacity to the result, explaining why the destination stayed unchanged even though BackgroundImage was refreshed.
 - Both calls now use `inheritedSVGStyleForNode(target)`. Commit: `6dcd6dc1396f19c48174865b2f0d94ead54b4669` (test-only). Exact-SHA CI must verify before completion.
 - This removes the retry test's false signal; it does not fix the independent Filter/Mask sibling publication regression. Affine filterRes Background mismatch remains open. Production code unchanged.
+
+
+## L2735 — Filter/Mask fixture availability corrected
+
+- Found that `TestBackgroundFilterMaskFailurePreservesCompletedSiblingForRetry` left the manually created `enableBackgroundNew` frame unavailable. `activeBackgroundFrame` therefore correctly suppressed `BackgroundAlpha`; the old nonzero-alpha check merely observed the prior red sibling rather than new retry output.
+- Set `available: true` and strengthen the visible retry check to exact opaque green. Commit `85fc861e2dec84bb0ed29c266c2785e6be079148`; exact-SHA CI pending. Test-only change; no production fix claimed.
