@@ -3419,3 +3419,10 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - W3C basis: Filter Effects §9.4 says any standard input widens the default primitive subregion to the Filter region and the Filter region hard-clips all primitive inputs.
 - Exact-head CI Run #19088 (`50870108090`) is Queued; Run #19087 also remains queued without steps/logs. No Test/Vet pass claimed.
 - Next: equivalent render coverage for feComposite, feDisplacementMap and feMerge, then fractional hard-clip edge verification.
+
+## L2561 — feComposite and feMerge mixed standard/named input rendering (2026-12-22)
+
+- Added `TestSVGFilterCompositeAndMergeStandardInputsWidenNamedInputRegion` in existing `filter_test.go`; verifies that `SourceGraphic` remains visible outside the narrower named input for both `feComposite` and `feMerge`.
+- Test commit: `ee928a2d606b6f60fab7e1075ee5221f473d0a63`.
+- Run #19088 for the preceding feBlend test SHA remains queued without execution steps; exact-head lookup for this commit returned no run. No Test/Vet success claimed.
+- Next: mixed standard/named feDisplacementMap render case and fractional Filter Region hard-clip boundary tests.
