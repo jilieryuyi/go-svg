@@ -2474,3 +2474,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Current implementation trace: pinned backdrop -> makeBackgroundAlphaRasterSurface bilinear alpha sampling -> filter primitive graph -> resampleFilterSurfaceToDevice output sampling. The alpha helper uses the same bilinear channel sampling model as the shared raster sampler; no evidence supports changing it or weakening pixel expectations.
 - **Status:** root cause not yet proven; likely interaction between composed-affine filter-region mapping and filterRes output sampling. CI #18986 is still queued; no exact-head pass claimed.
 - **Next:** trace region creation and raster-to-device composite call sites; isolate the input, primitive, and output alpha values in one consolidated regression within background_test.go.
+
+
+## L2593 — Narrow Background filterRes-only divergence (2026-12-21)
+
+- Exact #18980 log confirms the transformed BackgroundAlpha and BackgroundImage tests pass in device-raster mode but fail with square and anisotropic filterRes. The paired input chain also leaks outside the explicit transformed region.
+- Traced the shared path through the axis-aligned device filter-region bounds, bilinear device-to-raster materialization, and bilinear raster-to-device restoration. The composed affine background-region membership logic is separate and already has direct boundary tests.
+- **Status:** common failure localized to the filterRes sampling path; exact intermediate values and root cause remain unknown. CI #18986 is still running Test, Vet pending.
+- **Next:** instrument device backdrop, filterRes input, and restored output at the same device pixel; compare all three raster modes before changing interpolation.
