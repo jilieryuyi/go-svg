@@ -2683,3 +2683,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - This narrows the investigation: the tested final restoration/composition path is not sufficient to reproduce the loss. Input sampling or primitive-stage behavior remains unproven; no production fix is claimed.
 - Extended the existing `background_test.go` diagnostic with a 13×11 anisotropic filterRes case, alongside 8×8. Commit: `ffadddc87a029fcf07477a361a00141dbd539e48`.
 - **Next:** inspect exact-SHA CI for the anisotropic diagnostic, then add stage-level assertions at BackgroundAlpha/SourceGraphic materialization and filter primitive output. Other failing Background/FeImage/Pattern, ClipPath, and Use families remain separately tracked; Vet passed.
+
+
+## L2619 — Trace nested background snapshot lifecycle (2026-12-21)
+
+- Actions Run #19006 (ID `50822020940`) still reports run/job **queued** for code SHA `ffadddc87a029fcf07477a361a00141dbd539e48`; Test/Vet have not started. No code commit was made, preserving the exact-SHA run.
+- Source trace in `engine.go`: nested `svg` scope is pushed in `renderNodeContent`; the composed nested viewport transform is passed to `configureBackgroundRegion`; `seedCurrentBackgroundScope` copies the nearest ancestor's accumulated surface and overlays the transactional child destination within the explicit region. `renderNodeWithBackgroundCapture` publishes the completed child layer to the visible destination and background owner only after successful rendering.
+- FilterRes SourceGraphic and BackgroundImage share the same device-to-raster materialization/resampling helper. BackgroundAlpha is extracted from the resulting BackgroundImage raster. Thus the current evidence points to checking which backdrop pixels reach the nested scope seed before blaming the shared resampler.
+- **Next:** add stage assertions in the existing `background_test.go` for ancestor snapshot → nested seed → BackgroundImage/BackgroundAlpha → SourceGraphic → primitive result. Wait for exact-SHA CI before any code commit. No production fix or coverage increase is claimed.
