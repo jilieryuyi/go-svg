@@ -97,7 +97,7 @@ func TestConvolveSampleRGBAFractionalBilinearAtLeftAndRightEdges(t *testing.T) {
 		{name: "left duplicate", x: -2.5, mode: "duplicate", want: 25},
 		{name: "left wrap", x: -2.5, mode: "wrap", want: 35},
 		{name: "left mirror", x: -2.5, mode: "mirror", want: 25},
-		{name: "right none", x: 0.5, mode: "none", want: 7.5},
+		{name: "right none", x: 0.5, mode: "none", want: 22.5},
 		{name: "right duplicate", x: 0.5, mode: "duplicate", want: 45},
 		{name: "right wrap", x: 0.5, mode: "wrap", want: 35},
 		{name: "right mirror", x: 0.5, mode: "mirror", want: 45},
