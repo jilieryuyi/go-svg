@@ -3490,3 +3490,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Added `TestRenderTurbulenceStitchUsesPrimitiveTileBeyondRasterBounds` in the existing `filter_test.go`; it checks a 2x raster-to-primitive scale where the primitive tile is larger than the 8x6 intermediate raster and verifies the output depends on the primitive extent.
 - **Validation:** not run locally. Latest exact-head Actions result must be checked; preceding runs have been repeatedly cancelled before execution.
 - **Next:** add reference comparisons for transformed tile edge vectors and filterRes density invariance; investigate why Actions runs are being cancelled before tests start.
+
+
+## L2856 — filterRes primitive-sample density invariance (2026-12-22)
+
+- Added `TestRenderTurbulenceStitchFilterResDensityPreservesPrimitiveSamples` in the existing turbulence test group.
+- Renders the same primitive-space Stitch tile at two raster densities (8×6 and 16×12), with corresponding raster-to-primitive affine scales, then compares pixels at matching primitive sample coordinates.
+- Together with L2855, this covers both the primitive tile extent being independent of raster bounds and the invariance of shared primitive samples as filterRes density changes.
+- **Validation:** test authored but not executed locally. CI for the previous test batch was pending; this latest test commit needs its own completed run.
+- **Next:** add a public SVG fixture comparing filterRes resolutions and transformed targets; investigate Actions cancellations and continue auditing SVG protocol gaps beyond feTurbulence.
