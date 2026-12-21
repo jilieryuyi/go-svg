@@ -3736,3 +3736,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Final test commit: `464b43e92df674538a43d01648aa3723b400f1b7`. The existing `xml_test.go` now adds only lowercase UTF-8 and lowercase UTF-16 encoding declarations, with UTF-16 big-endian and little-endian BOM fixtures and a Unicode attribute round-trip assertion.
 - Source audit found the implementation already normalizes the declared encoding name case-insensitively; no production change was justified.
 - No new test file. Formatting, focused/full tests, vet, and exact-head Actions remain pending. No conformance clause or coverage percentage is advanced.
+
+
+### DEV-019 — feTurbulence Stitch affine sampling oracle (2026-12-22)
+
+- Source audit found existing production support for affine primitive-space sampling and fractional primitive tile periods, with overflow guards in stitch parameter validation.
+- Existing grouped tests already cover fractional affine tile geometry, rotation/shear/reflection, overflow rejection, direct periodic noise, and a public non-origin Render case. No duplicate tests were added.
+- Planned next step: independent reference tests for affine periodic sample equivalence and filterRes density invariance, using a reference implementation independent of production stitch helpers.
+- Status: audit 100%; test design 100%; new tests 0%; source changes 0%; focused/full tests, vet, exact-head CI 0%; clause acceptance 0%.
+- DEV-018 latest exact test SHA `464b43e92df674538a43d01648aa3723b400f1b7`, Run #19213 remains pending with no jobs. It is not a pass.
