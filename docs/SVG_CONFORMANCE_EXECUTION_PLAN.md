@@ -1701,3 +1701,16 @@ Use focused test names while iterating, but the full suite remains an acceptance
 - Existing filterRes tests cover axis-aligned anisotropic scaling, fractional raster sizes, stitch/noStitch and reference vectors. Rotation/shear/reflection render oracles are not present in the inspected test inventory.
 - **Implementation sequencing:** first centralize/expose the effective primitive coordinate matrix and exact declared primitive subregion without changing rendering; add unit tests for composition order, nested SVG, objectBoundingBox and singular transforms. Then add a raster-to-primitive sample transform for non-stitch turbulence. Finally implement stitch periods in primitive coordinates and add transformed seam tests. Keep tests in existing `filter_test.go`.
 - Current main source SHA `7b0de39a4bd792a792fbea6b7e353b3b22a5570e` has Actions Run #19114 queued. No Test/Vet result is available. This is still an open Filter Effects candidate gap, not accepted behavior.
+
+
+## Execution checkpoint — feTurbulence primitive matrix composition traced (2026-12-22)
+
+- Followed the production call chain through `applySVGFilter`: `filterMatrix` starts from the current render transform `m`; for a nested `svg`, its local transform and `nestedSVGViewportMatrix` are composed before primitive execution.
+- Confirmed the existing helper `convolvePrimitiveUnitMatrix(target, filter, filterMatrix, ids, budget)` already defines the primitive coordinate-to-device transform used by convolution/morphology-style operations:
+  - `primitiveUnits="userSpaceOnUse"`: returns `filterMatrix`.
+  - `primitiveUnits="objectBoundingBox"`: returns `filterMatrix * objectBoundingBox(target)`.
+  - Its source comment confirms the target transform is already represented in `m`; applying `nodeTransform(target)` again would double-transform the mapping.
+- Confirmed `svgFilterRasterSpace.rasterToUser` is the raster-to-device mapping (despite the historical field name `user` referring to the filter's device/user plane). Thus the candidate sample map can be built from `inverse(convolvePrimitiveUnitMatrix(...)) * rasterSpace.rasterToUser`. For non-filterRes execution, raster-to-device is identity.
+- This removes the earlier uncertainty about whether the target transform should be composed separately: it must not be added a second time. It does **not** yet establish the exact unrounded primitive subregion required by `stitchTiles`.
+- Next implementation slice: add a small tested helper for the inverse-composition and sample-coordinate bounds; use it for non-stitch turbulence first, preserving existing sample conventions for identity transforms. Keep stitch handling unchanged until exact declared primitive bounds are exposed from the shared primitive-region resolver. Add tests in `filter_test.go` for userSpaceOnUse, objectBoundingBox, nested viewport composition, reflection and singular matrices before enabling the sampler.
+- **Status:** matrix composition traced from source; no implementation or tests completed in this checkpoint. Run #19114 remains queued on source SHA `7b0de39a4bd792a792fbea6b7e353b3b22a5570e`; no Test/Vet pass is claimed.

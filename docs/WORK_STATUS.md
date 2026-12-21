@@ -2128,3 +2128,12 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Stitch mode additionally needs the unrounded declared primitive subregion in primitive coordinates. Inverting its rounded device AABB is not a correct substitute under rotation/shear.
 - **Next:** centralize the primitive coordinate matrix and declared subregion geometry; test composition order, nested SVG, objectBoundingBox and singular cases in existing `filter_test.go`. Then implement non-stitch affine sampling and finally primitive-space stitch periods/seam tests.
 - **Validation:** no source change in this checkpoint; current main source Run #19114 remains queued, with no Test/Vet evidence. Do not claim the earlier proposed affine mapper implementation exists.
+
+
+## L2844 — feTurbulence primitive matrix composition traced (2026-12-22)
+
+- `applySVGFilter` composes `filterMatrix` from the incoming render matrix; nested SVG local transform and viewport mapping are applied before filter primitive dispatch.
+- Existing `convolvePrimitiveUnitMatrix` is the shared primitive-to-device contract: userSpaceOnUse returns `filterMatrix`; objectBoundingBox returns `filterMatrix * targetBBox`. The target transform is already in the incoming matrix and must not be applied again.
+- `svgFilterRasterSpace.rasterToUser` maps raster coordinates to the device/filter plane. Candidate turbulence sample mapping is `inverse(convolvePrimitiveUnitMatrix(...)) * rasterToUser`; identity is the raster-to-device mapping when filterRes is absent.
+- This is a source-traced design result, not an implementation or test pass. The exact unrounded primitive subregion for stitch period remains unresolved. Next: unit-test the inverse-composition helper, then enable non-stitch affine sampling; keep stitch behavior unchanged until its primitive-space tile bounds are available.
+- Validation remains pending: Run #19114 is queued on source SHA `7b0de39a4bd792a792fbea6b7e353b3b22a5570e`; no Test/Vet pass is claimed.

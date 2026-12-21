@@ -16928,3 +16928,11 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - The missing data is the effective primitive-coordinate-to-device matrix, including target/nested-SVG and primitiveUnits semantics. Turbulence currently samples raster X/Y after only compensating filterRes scale/translation.
 - Stitch mode also requires the exact declared primitive subregion in primitive coordinates; inverse-mapping a rounded device AABB is insufficient for rotated/sheared regions.
 - Centralize these shared coordinate contracts before changing the noise sampler. No clause accepted; transformed render parity remains unverified.
+
+
+### feTurbulence affine filterRes — primitive matrix composition traced (2026-12-22)
+
+- `applySVGFilter` composes the active `filterMatrix`, including nested SVG viewport mapping before primitive dispatch.
+- `convolvePrimitiveUnitMatrix` supplies the existing primitive-to-device matrix contract: `filterMatrix` for userSpaceOnUse, or `filterMatrix * targetBBox` for objectBoundingBox. The target transform is already included in the incoming render matrix.
+- The candidate raster sample transform is `inverse(primitiveToDevice) * rasterToDevice`, where rasterToDevice is `svgFilterRasterSpace.rasterToUser` (identity without filterRes).
+- Stitch periodicity remains open because the current primitive-region APIs return rounded raster rectangles, not the exact unrounded declared primitive subregion in primitive coordinates. No conformance acceptance is claimed.
