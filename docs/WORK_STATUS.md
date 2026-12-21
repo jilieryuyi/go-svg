@@ -1766,3 +1766,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - Audited the consolidated `filter_test.go` Lighting coverage: all three light-source types, diffuse/specular paths, alpha-height inputs, named results, color spaces, transformed/subregion rendering, affine anisotropic lattice, edge/corner Sobel support, negative origins, failure atomicity, memory-budget rollback, and production filterRes path already have grouped tests. Continue grouping Lighting tests in this file.
 - Seven end-to-end SVG fixtures and a zero-tolerance-by-default librsvg comparison harness exist under `testdata/filter-lighting-reference/` and `scripts/compare-filter-lighting-reference.sh`. They have not been executed here; they are comparison evidence, not the normative SVG specification.
 - Run #19012 is still pending with no job records; #19011 is pending with Test queued. Current Markdown-only plan/status commits do not trigger CI. No Go test/Vet or reference-renderer pass is claimed. Lighting acceptance and global protocol coverage remain open.
+
+
+## L2593 — Background/filterRes normative audit
+
+- Rechecked SVG 1.1 semantics: BackgroundImage is the canvas snapshot under the filter region at invocation; BackgroundAlpha is its alpha-only counterpart, gated by the applicable `enable-background: new` scope. Standard inputs cause the default primitive subregion to span the filter region; explicit primitive bounds hard-clip, while offscreen storage must include partially intersecting pixels.
+- Current source captures the active backdrop before SourceGraphic traversal and keeps the snapshot stable for the invocation. Existing `background_test.go` already has stage-specific sampling and filterRes parity tests. The available source review has not established a root cause for the historical pixel mismatches.
+- Do not alter expected pixels or make speculative clipping/resampling changes. Wait for exact-head CI and independent rendering; if reproduced, isolate input materialization, filterRes restoration, and final compositing within the existing test group. SVG Compositing 2011 Working Draft is supplemental diagnostic context only, not a normative SVG 1.1 acceptance source.
+- #19011 and #19012 remain pending without Test/Vet logs. No runtime pass, pixel parity, or conformance acceptance is claimed.
