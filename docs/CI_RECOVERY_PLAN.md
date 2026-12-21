@@ -294,3 +294,11 @@ cause. Diagnose each against the exact source and failing assertion before editi
 - Commit: `9f23196b1fe1058ada4255d278a00a06cffff733`. New exact-head Run #19014 (ID `50827825621`) is pending. Run #19013 for the preceding test-oracle correction was cancelled when the newer pending run superseded it; #19012 remains queued.
 - Separate unresolved issue: `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping` still reports source/target color and edge mismatches. Do not adjust its expectations until viewBox slice mapping and rasterization are traced against the SVG preserveAspectRatio algorithm.
 - Status: two test-oracle corrections authored; no exact-head execution yet; Vet/Test evidence for #19014 pending; production feImage slice behavior remains under investigation.
+
+## 2026-12-21 — feImage SVG-fragment viewport fitting fixed
+
+- Failure-log diagnosis for `TestSVGFilterFeImageNestedSVGViewBoxSliceAlignmentAndCropping` and `TestSVGFilterFeImageNestedSVGNonZeroViewBoxOriginAndMeetAlignment`: when a same-document `feImage` references an `<svg>` fragment, the renderer cloned the referenced root and overrode x/y/width/height, but left the referenced root's own `preserveAspectRatio` in place. Consequently the nested SVG's default `xMidYMid meet` controlled viewport fitting and silently ignored the host `feImage`'s requested alignment/slice mode.
+- Production fix in `filter.go`: copy the `feImage` primitive's explicit `preserveAspectRatio` onto the referenced SVG viewport clone; when absent, remove the target's attribute so the nested viewport uses its initial value. This makes the host primitive own the fitting/cropping behavior while retaining the referenced SVG's viewBox/content.
+- Commit: `06eb7f913cd9e420a1b3ff3b9653d5b39468ea8f`. Exact-head Run #19015 (ID `50828317547`) is pending. #19014 was cancelled by the newer push before executing; #19012 remains queued.
+- The prior test-only meet sample correction remains consistent with the feImage host alignment: the xMaxYMax fit places the 4×2 content at the bottom of the 4×4 primitive region.
+- Status: production fix committed; not yet executed. Await exact-head Test/Vet; do not mark feImage slice complete until the grouped alignment/cropping test passes on the exact commit.
