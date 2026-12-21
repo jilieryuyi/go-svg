@@ -1486,3 +1486,11 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 - The filter-paint locals were removed in `9bf8861`; the remaining parent-transform declaration was moved into `renderNode` in fix commit `65f32a1`.
 - **Plan status:** CI compile diagnosis — complete; source correction — committed; exact-head Test/Vet — pending. `feConvolveMatrix` implementation inventory remains audited but not accepted; execution and independent-renderer evidence remain open. Morphology affine behavior and `feDisplacementMap` transform support remain active protocol workstreams.
 - **Next:** verify CI on exact SHA `65f32a1`; continue the Morphology affine oracle and resource-budget cases, then close the affine `feDisplacementMap` clause matrix. Do not publish a global coverage percentage until the S0 normative denominator is stable and evidence gates are met.
+
+
+
+## L2564 — Latest CI follow-up (2026-12-21)
+
+- Exact-head CI #18983 on `65f32a1` exposed a test compilation error in `filter_test.go:57381` (mixed uint8/int comparison), corrected in `d74609f`.
+- **Plan status:** source compile correction committed; new Test/Vet evidence pending. Background nested-scope, Morphology affine, and DisplacementMap workstreams remain open. No global SVG protocol coverage percentage is asserted.
+- **Next:** validate `d74609f`, then prioritize reproducible renderer failures from the current-head suite while continuing independent filter primitive coverage.
