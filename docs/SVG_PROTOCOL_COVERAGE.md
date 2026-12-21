@@ -16885,3 +16885,9 @@ The skewX, skewY, and centered-rotation regression fixture now translates the tr
 - BackgroundAlpha and BackgroundImage use separate entry points but matching pixel-center/bilinear sampling conventions. This inspection does not establish that their sampling kernels cause the observed affine mismatch.
 - The current filterRes context maps the device-space filter-region AABB to the requested raster dimensions. The affine transform composition and inverse-mapped filter-region clip need an end-to-end coordinate trace before claiming conformance or changing implementation.
 - CI for the latest code fix remains pending (run #19038); SVG protocol coverage is still not certified at 100%.
+
+
+### filterRes backdrop edge reconstruction — investigation (2026-12-22)
+
+- Both BackgroundImage and BackgroundAlpha are derived from a device-space backdrop snapshot clipped at device pixel centers, then bilinearly sampled into filterRes. Affine region-edge attenuation from interpolation against transparent pixels outside the captured region is a plausible shared cause of the remaining failures.
+- Hypothesis only: requires a focused regression and standards validation before implementation. Do not count this area as conformant or complete. Latest code CI #19038 remains queued.
