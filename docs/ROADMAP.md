@@ -1825,3 +1825,9 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 
 - Added success/error/panic cases verifying `renderFeImageFragment` balances the shared reference counter while preserving the caller's existing scope count, removes the local key, and releases or retains its surface according to outcome.
 - Test-only commit `893fec57bf4317311e08c47b3a71f48fa8aea87c`; CI pending. Run #19048 was cancelled before job start; Run #19047 remains queued.
+
+
+### Affine filterRes backdrop sampling audit — 2026-12-22
+
+- Audited the coordinate contract: `userBounds` in the filter surface context is the device-space filter region, and `rasterToUser` returns filterRes pixel centers to device coordinates. The existing BackgroundAlpha mapping is consistent; do not apply the nested SVG transform a second time.
+- The affine failure remains unresolved and should be isolated across backdrop capture, primitive raster transform/subregion, and final device resampling. No speculative production change. Run #19049 remains pending for `893fec57...`.
