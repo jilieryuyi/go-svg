@@ -164,3 +164,13 @@
 - The first CSS-selector test commit `b82397b` was superseded by a fixture cleanup; its Run #18724 was cancelled before execution.
 - Final test commit is `f63dded45856c4836c5e6bf30a8bfa0219821cb1`; Run #18725 is pending and its test job is queued. Exact-head Test/Vet has not run yet.
 - Continue only to source investigation while awaiting CI; do not record the regression as passing.
+
+
+## L2529 — preserve CSS selector identity for feImage Symbol viewport instances (2026-12-21)
+
+- Source audit confirmed that feImage adapts a referenced `symbol` by cloning it and changing `name` to `svg`. CSS type-selector matching previously read the adapted name, so a rule such as `symbol { overflow: visible }` could stop matching the source element after adaptation.
+- Added `svgNode.selectorName` as an internal selector identity, preserved during symbol-to-svg viewport adaptation. CSS type selectors (including namespace-qualified selectors) and `:nth-of-type` sibling type comparisons now use the preserved source type while rendering/layout continue to use the adapted `svg` node name.
+- Added production changes in `engine.go` and `filter.go`; regression test remains grouped in `filter_test.go`.
+- Commits: engine `345aae4015188fca3f515dd5dd5656859286432b`; filter `202602a1972a34f3f7d88616eb265f7e22a428d1`.
+- **Status:** implementation and regression authored; exact-head Test/Vet pending (Run #18727 queued); independent browser/reference renderer comparison pending. No protocol clause or coverage percentage is accepted until validation.
+- **Next:** check Run #18727; extend parity coverage to namespaced/type positional selectors only if needed, then inspect CSS cascade interactions (CSS declaration versus presentation attribute) on the symbol viewport instance.
