@@ -14,3 +14,12 @@
 - Test commit: `0b7e9a9cbcae30d68b726a0da0dc11350295e9ed`.
 - Validation: prior exact-head run #18684 was queued before this test commit; the new commit triggers its own validation. No local test run or passing CI is claimed.
 - Next: validate the exact test head; investigate BackgroundAlpha integration and nested feImage/Pattern snapshot isolation.
+
+
+## L2513 — exact-head CI review and test coordinate correction (2026-12-21)
+
+- Run #18686 (`50703711268`, HEAD `9e7a90f`) completed with Test **failure** and Vet **success**; 3,537 failure markers were recorded in the package log. This is not a passing baseline.
+- The new SourceGraphic/SourceAlpha ownership test initially addressed an invocation raster with device-space coordinates. Corrected its sample to the raster bounds origin and its bounds assertion to `context.rasterBounds()` in commit `2291e0554eeeda688803b926547cc2d08a3c0e14`.
+- Added a table case proving descriptive and `display:none` children do not shift filter execution indices (`1d677aa`).
+- BackgroundAlpha zero-alpha and budget-error signatures are also present in earlier #18672 logs, predating the SourceGraphic lifetime optimization; root cause remains open.
+- **Next:** validate the corrected exact HEAD, then trace BackgroundAlpha's captured surface, raster sample, and feComposite inputs with a focused regression.

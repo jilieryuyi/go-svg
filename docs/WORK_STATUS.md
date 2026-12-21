@@ -902,3 +902,14 @@ Last updated: 2026-12-21
 - No new test file was added. This is regression coverage for the L2510 lifecycle optimization; it does not itself prove the BackgroundAlpha integration failures are fixed.
 - Latest queued validation before this test commit was #18684 (`01ab556`); test commit triggers a newer exact-head workflow. No local Go test was run and no green CI is claimed.
 - **Next:** inspect the exact-head workflow for this test commit. Then continue with BackgroundAlpha invocation input/output tracing and nested feImage/Pattern snapshot isolation.
+
+
+## 2026-12-21 — L2513 exact-head CI review and raster-coordinate test correction
+
+- Active branch: `main`; test commits: `1d677aa21dcb624aa2e657284a383d5ca880dc1a` and `2291e0554eeeda688803b926547cc2d08a3c0e14`.
+- Exact-head Actions run #18686 (ID `50703711268`, HEAD `9e7a90faad63f4870d92e8baf9cc48883b4aeac2`) completed **failure**: Test failed; Vet passed. The full package log contains 3,537 `--- FAIL:` markers (3,536 distinct test/subtest names), so this is not a green repository baseline.
+- The newly added `TestSVGFilterInvocationReleasesSourceGraphicAfterLastUse` initially failed because its assertion used device-space bounds to address a filterRes raster surface. The invocation raster is zero-origin even when device bounds are offset. Corrected the test to inspect `alpha.Bounds().Min` and compare against `context.rasterBounds()`; this corrects the test's coordinate-space assumption, not production rendering code.
+- Added one table case for `svgFilterLastSourceGraphicUse` ensuring descriptive and `display:none` children do not shift effective primitive indices.
+- The BackgroundAlpha failure cluster (zero alpha, unexpected nil allocation errors, nested feImage/Pattern output mismatches) also appears in the earlier pre-lifetime CI run #18672; it is not evidence that the L2510 SourceGraphic release introduced those existing failures. Preserve the failing assertions and continue isolating the root cause.
+- The L2512 lifecycle behavior is **not yet validated** until the corrected exact-head run completes. No local Go test was run.
+- **Next:** validate corrected tests on the latest HEAD; then investigate BackgroundAlpha's source snapshot and primitive composite inputs independently. Keep test/vet results separate and do not count broad existing failures as fixed.
