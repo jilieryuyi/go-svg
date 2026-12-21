@@ -335,3 +335,12 @@
 - 测试提交：`4302d1a30dab122f1d12cabb509d377c400db04c`。
 - 状态：测试编写 100%；精确 SHA 对应 Run #18747（ID `50712507620`）pending，尚无执行结果；Vet/独立渲染器待验证。
 - 下一步：覆盖旋转下的 omitted defaults、奇异变换拒绝、空/退化输入子区域，以及规范定义的默认区域行为。
+
+## L2548 — 旋转下的输入默认区域逆变换（2026-12-21）
+
+- 在现有 `filter_test.go` 增加 `TestSVGFilterPrimitiveRegionPartialDefaultsUnderRotation`，使用 90 度旋转矩阵验证输入区域逆映射、三个省略分量继承及单一显式 x 分量覆盖。
+- 该用例验证逆映射后的局部边界再经正向旋转后，输出子区域仍按正确方向与边界裁剪；不新增测试文件、不修改生产代码。
+- 测试提交：`2cd2ae702c80f8d17b70508ff95b69837cf115d3`。
+- 状态：测试编写 100%；精确 SHA 的 CI/Vet/独立渲染器验证待执行；协议验收未完成。
+- CI：L2547 对应 Run #18747（ID `50712507620`）在本轮后续 push 前为 pending，后续状态需继续查询；不将 pending/cancelled 计为通过。
+- 下一步：继续检查 partial defaults 在非可逆矩阵、空输入、退化输入与 filterRegion 裁剪边界上的一致性。
