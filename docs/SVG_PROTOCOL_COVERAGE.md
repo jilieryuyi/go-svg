@@ -16638,3 +16638,9 @@ Progress values above are workstream estimates, not a claimed SVG conformance pe
 | P6 remaining SVG 1.1/2 protocol inventory | Ongoing; no global conformance percentage claimed | 10% |
 | P7 independent renderer/normative validation | Not started for this increment | 0% |
 
+## L2606 — Background filter invocation snapshot (2026-12-21)
+
+- Implemented: filters whose final primary dependency graph reads `BackgroundImage` or `BackgroundAlpha` now pin a budgeted snapshot before `SourceGraphic` traversal. This gives all later primitive reads a stable invocation-entry backdrop even if nested source rendering enters other SVG scopes.
+- Commit: `30d7f927af53f44b81a4b08e633413f1a2912be5`.
+- Validation pending exact-HEAD CI. This is a targeted implementation increment, not proof that BackgroundImage/BackgroundAlpha semantics or overall SVG protocol coverage are complete.
+- Still open: nested feImage/Pattern gaps and cache unwind, failure/retry resource ownership, nested SVG viewport clipping/publication, affine region sampling, Filter/Mask/ClipPath composition, and full SVG 1.1/2 conformance inventory.
