@@ -2005,3 +2005,15 @@ Acceptance rule: authored source/tests are not complete until exact-head CI exec
 | 仿射 filterRes BackgroundAlpha/Image | 根因未定位 | 25% | Run #19064 仍有旧失败；继续将输入栅格、primitive output、device reconstruction 和 clip/composite 分阶段观测 |
 
 当前验证基线 Run #19068（ID 50864903557，SHA 1412cf170ef2a5e8601811a7b96ca2991eb3f43a）处于 Pending，尚无 Job。Run #19064 的失败来自旧代码 SHA 17eeec28，不包含本轮 feImage 隔离改动。
+### 2026-12-22 追加执行记录：不可用 Background scope 的 feImage canvas isolation
+
+| 计划项 | 状态 | 完成度 | 说明 |
+|---|---|---:|---|
+| feImage 对 enabled Background frame 的隔离 | 已实现，待 CI | 85% | 已通过 pushBackgroundSnapshot 建立独立快照；success/error/panic 生命周期测试已提交 |
+| feImage 对 unavailable new-scope child canvas 的隔离 | 代码与测试已提交，待 CI | 90% | available=false 只禁用 Background 输入读取，不取消 child-paint canvas；snapshot 保留不可用状态并隔离嵌套绘制 |
+| Background snapshot 语义 | 已澄清，待 CI | 90% | helper 现在按 nearest new frame 建立 canvas snapshot，不再把 input availability 当作是否需要隔离的条件 |
+| feImage / Background 临时预算 | 待 CI 复验 | 25% | snapshot 额外 surface 进入同一临时像素预算；需由 exact-head CI 验证预算边界、失败回滚与重试 |
+| Pattern ancestor cache 生命周期 | 待 CI 复验 | 20% | 检查 snapshot frame 失效只清理依赖该 frame 的条目，不误删仍存活 ancestor entry |
+| 仿射 filterRes BackgroundAlpha/Image | 根因未定位 | 25% | 继续分解输入 raster、primitive output、device reconstruction、clip/composite |
+
+最新代码测试 SHA `00127c83bf090f6e634d07bf3490cc3f48e95a4a` 对应 Run #19070（ID 50865394624，Pending）。Run #19068 和 #19069 已取消；Run #19065（旧 SHA `318f3508`）仍 queued。取消/排队/无 Job 均不计为通过。
